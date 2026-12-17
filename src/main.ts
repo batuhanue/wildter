@@ -4,6 +4,7 @@ import {FixedClock,InputState,Action} from './simulation/core.ts'
 import {surfaceAt,surfaces} from './world.ts'
 import {createView} from './client/view.ts'
 import {createMap} from './client/map.ts'
+import {panel} from './client/panel.ts'
 import './style.css'
 
 const el=(id:string)=>document.getElementById(id)!
@@ -95,11 +96,13 @@ async function start(){
    for(const name of ['pointerup','pointercancel','lostpointercapture'] as const)
     b.addEventListener(name,e=>input.pointers.delete(e.pointerId),options)
   }
-  let frames=0,last=0,physics=0,steps=0,render=0,throttle=0
+  const lab=panel(g,options,()=>input.clear())
+  let squared=0,frames=0,last=performance.now(),physics=0,steps=0,render=0,throttle=0
   function frame(now:number){
    if(paused||disposed)return
    try{
     const dt=Math.max(0,(now-prev)/1000)
+    squared+=(dt*1000)**2
     prev=now
     clock.advance(dt,tick=>{
      const command=input.read(tick),a=command.actions
@@ -118,6 +121,7 @@ async function start(){
      const t=performance.now()
      g.step(command)
      physics+=performance.now()-t
+     lab.record(command)
      steps++
     })
     const t=performance.now()
@@ -132,27 +136,15 @@ async function start(){
      const contacts=g.contacts()
      contacts.forEach((c,i)=>el('wheels').children[i].classList.toggle('contact',c))
      el('speed').textContent=String(Math.round(speed))
-     el('gear').textContent=g.gear
+     el('gear').textContent=g.gear+(g.gear==='D'?g.drive.ratio:'')
+     el('drive').textContent=g.drive.range
      el('surface').textContent=surface.label
      if(!el('minimap').hidden)drawMap(p,q)
-     const m={mode:v.mode,tick:clock.tick,active,frames,steps,render,physics,elapsed:now-last,
+     const m={rms:Math.sqrt(squared/frames),roll:g.telemetry().roll,lane:g.lane,mass:g.chassis.mass(),mode:v.mode,tick:clock.tick,active,frames,steps,render,physics,elapsed:now-last,
        x:p.x,z:p.z,speed,throttle,dropped:clock.dropped,backlog:clock.peakBacklog,resets:g.resets}
      el('stats').dataset.sample=JSON.stringify(m)
-     if(!el('telemetry').hidden)el('stats').textContent=[
-      'FPS           '+Math.round(frames*1000/m.elapsed),
-      'Render        '+(render/frames).toFixed(2)+' ms',
-      'Fizik 60 Hz   '+(physics/Math.max(steps,1)).toFixed(2)+' ms',
-      'Adım          '+clock.tick+' / aktif '+active,
-      'Kayıp süre    '+clock.dropped.toFixed(3)+' s',
-      'En uzun kuyruk '+clock.peakBacklog,
-      'Hız           '+speed.toFixed(1)+' km/sa',
-      'Konum         '+p.x.toFixed(1)+', '+p.z.toFixed(1)+' m',
-      'Yüzey         '+surface.label+' · '+surface.grip,
-      'Temas         '+contacts.map(c=>c?'●':'○').join(' '),
-      'Yay (m)       '+contacts.map((_,i)=>g.vehicle.wheelSuspensionLength(i)?.toFixed(2)).join(' / '),
-      'Ağ            Çevrimdışı'
-     ].join('\n')
-     frames=steps=physics=render=0
+     if(!el('telemetry').hidden)el('stats').textContent=lab.format(m)
+     squared=frames=steps=physics=render=0
      last=now
     }
     frameId=requestAnimationFrame(frame)

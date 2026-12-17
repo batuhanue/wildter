@@ -125,18 +125,23 @@ test('V06 natural rollover and explicit recovery',()=>{
 })
 test('V07 COM and roll with 120 kg',()=>{
  for(const lane of [0,9]){
+  const curves=[]
   const data=[false,true].map(roof=>run(lane,g=>{
+   const curve=[];curves.push(curve)
    let roll=0
    for(let i=0;i<245;i++){
     g.step({throttle:.8,steer:lane===0&&i>130?.55:0})
+    curve.push(g.telemetry().roll)
     roll=Math.max(roll,Math.abs(g.telemetry().roll))
    }
    return [g.chassis.mass(),g.chassis.localCom().y,roll,g.telemetry().yaw]
   },roof))
-  results['V07-'+lane]=data
+  const maxDifference=Math.max(...curves[0].map((v,i)=>Math.abs(v-curves[1][i])))
+  console.log('V07 max paired difference',lane,maxDifference)
+  results['V07-'+lane]={data,curves,maxDifference}
   console.log('V07',lane,JSON.stringify(data))
   assert(Math.abs(data[1][0]-data[0][0]-120)<.1&&data[1][1]>data[0][1]+.05)
-  assert(Math.abs(data[1][2]-data[0][2])>.01)
+  assert(maxDifference>.05)
   if(!lane)assert(Math.abs(data[0][3])>10)
  }
 })

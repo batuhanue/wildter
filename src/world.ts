@@ -9,9 +9,9 @@ function course(x:number,z:number){
   const rise=Math.max(0,Math.min(z+110,20,-55-z))
   return rise*Math.tan((i-3)*Math.PI/18)*Math.min(1,3.75-Math.abs(dx))
  }
- if(i===9||i===14){
-  const k=Math.max(0,Math.min(1,i===14?(z+100)/5:(z+118)/12,(-55-z)/12))
-  return (3.75-Math.abs(dx-1.9))*Math.min(1,3.75-Math.abs(dx))*k*Math.tan((i===9?17:57)*Math.PI/180)
+ if(i===9){
+  const k=Math.max(0,Math.min(1,(z+118)/12,(-55-z)/12))
+  return (3.75-Math.abs(dx-1.9))*Math.min(1,3.75-Math.abs(dx))*k*Math.tan(17*Math.PI/180)
  }
  if(i===10&&Math.abs(z+100)<5)return -Math.min(1,(5-Math.abs(z+100))*.4)
  return 0
@@ -69,6 +69,11 @@ export function buildWorld(){
   if((x>20&&z< -40)||surfaceAt(x,z)!=='grass'||Math.abs(x-roadX(z))<10||Math.hypot(x-65,z-55)<44||Math.hypot(x+3,z+55)<20||x>13&&x<53&&z>-20&&z<35)continue
   const k=.7+rng()*1.25
   if(place('tree',x,z,.42*k,6*k,.42*k))count++
+ }
+ // A straight approach lets the left wheels climb a narrow launch ramp.
+ for(let j=0;j<42;j++){
+  const h=.05*(j+1)
+  blocks.push({kind:'fixture',x:laneX(14)+1,y:h/2,z:-98+j*.135,w:1.4,h,d:.135})
  }
  for(const i of [7,8]){
   const x=laneX(i)+(i===7?.81:-.81)

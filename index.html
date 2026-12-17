@@ -1,11 +1,16 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/><meta name="theme-color" content="#263729"/><title>Wild Terrain — Physics Lab</title></head><body><div id="game"></div>
-<header><div class="brand"><span class="mountain">▲</span><div><strong>WILD TERRAIN</strong><small>FOUNDATION 0.0 · GRAYBOX</small></div></div><div class="status"><i></i><span id="status">Fizik yükleniyor</span></div></header>
+<header><div class="brand"><span class="mountain">▲</span><div><strong>WILD TERRAIN</strong><small>PHYSICS LAB 0.1A · GRAYBOX</small></div></div><div class="status"><i></i><span id="status">Fizik yükleniyor</span></div></header>
 <section class="map" id="minimap"><canvas id="map" width="180" height="180"></canvas><span>TEST VADİSİ</span></section>
 <div id="zone"><span class="pin">◆</span> <span id="surface">Toprak yol</span></div>
-<section class="dashboard"><div class="speed"><span id="speed">0</span><small>KM/SA</small></div><div class="separator"></div><div><small>ÇEKİŞ</small><strong>4×4</strong></div><div><small>VİTES</small><strong id="gear">N</strong></div><div class="wheelstatus"><small>TEKER TEMASI</small><div id="wheels"><i></i><i></i><i></i><i></i></div></div></section>
+<section class="dashboard"><div class="speed"><span id="speed">0</span><small>KM/SA</small></div><div class="separator"></div><div><small>ÇEKİŞ</small><strong id="drive">4H</strong></div><div><small>VİTES</small><strong id="gear">N</strong></div><div class="wheelstatus"><small>TEKER TEMASI</small><div id="wheels"><i></i><i></i><i></i><i></i></div></div></section>
 <div class="tools"><button id="toggleMap" aria-pressed="true">Harita <kbd>M</kbd></button><button id="camera" title="Kamera değiştir"><span id="cameraName">Takip</span> <kbd>C</kbd></button><button id="reset" title="Aracı başlangıca getir">Kurtar <kbd>R</kbd></button><button id="debug" title="Fizik verileri">Fizik <kbd>T</kbd></button></div>
 <div class="help"><b>W A S D</b> Sürüş <span>·</span> <b>SPACE</b> Fren <span>·</span> <b>C</b> Kamera <span>·</span> <b>R</b> Kurtar</div>
 <div hidden class="touch" id="touch"><div><button data-key="KeyA" aria-label="Sol">◀</button><button data-key="KeyD" aria-label="Sağ">▶</button></div><div><button data-key="Space" aria-label="Fren">■</button><button data-key="KeyS" aria-label="Geri">▼</button><button data-key="KeyW" aria-label="Gaz">▲</button></div></div>
-<div id="telemetry" hidden><strong>FİZİK TELEMETRİSİ</strong><pre id="stats"></pre></div>
+<div id="telemetry" hidden><strong>FİZİK TELEMETRİSİ</strong><div class="lab">
+<select aria-label="Test pisti" id="lane"></select>
+<select aria-label="Aktarma" id="range"><option>2H</option><option selected>4H</option><option>4L</option></select>
+<label><input type="checkbox" id="load">120 kg</label>
+<button id="save">JSON ↓</button>
+</div><pre id="stats"></pre></div>
 <div id="loading"><div><div class="loader"></div><h1>Wild Terrain</h1><p>Fizik motoru ve vadi hazırlanıyor.</p><button id="retry" hidden>Tekrar yükle</button></div></div>
 <script type="module" src="/src/main.ts"></script></body></html>

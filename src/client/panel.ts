@@ -1,0 +1,63 @@
+import {lanes} from '../world.ts'
+import {ranges,profile} from '../simulation/drive.ts'
+import {config,type InputFrame} from '../simulation/core.ts'
+import type {Game} from '../simulation/game.ts'
+
+type Metrics={elapsed:number,frames:number,render:number,physics:number,steps:number,active:number,dropped:number,rms:number,backlog:number}
+export function panel(game:Game,options:AddEventListenerOptions,clear:()=>void){
+ const lane=document.querySelector<HTMLSelectElement>('#lane')!
+ const range=document.querySelector<HTMLSelectElement>('#range')!
+ const load=document.querySelector<HTMLInputElement>('#load')!
+ const save=document.querySelector<HTMLButtonElement>('#save')!
+ lane.replaceChildren(...['Vadi',...lanes].map((name,i)=>new Option(name,String(i-1))))
+ range.value=game.drive.range
+ load.checked=false
+ const history:Array<{input:InputFrame,vehicle:ReturnType<Game['telemetry']>,metrics?:Metrics}>=[]
+ let cursor=0,latest:Metrics|undefined
+ function change(){
+  clear()
+  game.drive.range=ranges[range.selectedIndex]
+  game.setLoad(load.checked)
+  game.select(Number(lane.value))
+  history.length=cursor=0
+  latest=undefined
+  if(document.activeElement instanceof HTMLElement)document.activeElement.blur()
+ }
+ for(const control of [lane,load,range])control.addEventListener('change',change,options)
+ save.addEventListener('click',()=>{
+  const rows=history.slice(cursor).concat(history.slice(0,cursor))
+  const data={profile,config,step:1/60,lane:game.lane,range:game.drive.range,loaded:!!game.roof,
+   units:'m kg s N, steering rad, body and slip angles deg, rpm and slip estimated',rows}
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}))
+  link.download='lab-'+game.tick+'.json'
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+ },options)
+ function record(input:InputFrame){
+  if(document.getElementById('telemetry')!.hidden)return
+  const state=game.telemetry()
+  history[cursor]={input,vehicle:{...state,wheels:state.wheels.map(w=>({...w}))},metrics:latest}
+  cursor=(cursor+1)%1800
+ }
+ function format(m:Metrics){
+  latest=m
+  const s=game.telemetry(),d=game.drive,p=s.position
+  const f=(n:number)=>n.toFixed(2)
+  const triplet=(x:number,y:number,z:number)=>[x,y,z].map(f).join(' / ')
+  return [
+   '60 Hz · '+s.tick+' adım · '+m.active+' aktif · '+Math.round(m.frames*1000/m.elapsed)+' FPS',
+   'ms  RMS '+f(m.rms)+'  çizim '+f(m.render/m.frames)+'  fizik '+f(m.physics/Math.max(1,m.steps)),
+   'Kayıp '+f(m.dropped)+' s · en uzun kuyruk '+m.backlog,
+   'XYZ m   '+triplet(p.x,p.y,p.z),
+   'Eğim / yatış / yön °  '+triplet(s.pitch,s.roll,s.yaw),
+   s.mass.toFixed(0)+' kg · KM m '+triplet(s.com.x,s.com.y,s.com.z),
+   f(s.signedSpeed*3.6)+' km/sa · '+s.range+' '+s.gear+(s.gear==='D'?s.ratio:'')+' · ≈'+Math.round(s.rpm)+' rpm',
+   'Gaz '+f(s.throttle)+'  Fren '+f(s.brake)+'  Oran '+f(d.gear==='R'?profile.reverse:d.gear==='N'?0:profile.ratios[s.ratio-1]),
+   '     yay m  açı°  grip  kayma≈  yük N',
+   ...s.wheels.map((w,i)=>['ÖSğ','ÖSl','ASğ','ASl'][i]+(w.contact?'● ':'○ ')+f(w.length)+' '+f(w.angle*180/Math.PI).padStart(6)+' '+f(w.grip)+' '+f(w.slip).padStart(6)+' '+Math.round(w.load)+' '+w.surface),
+   'Yanal≈ ° '+s.wheels.map(w=>f(w.lateral)).join(' / ')
+  ].join('\n')
+ }
+ return {format,record}
+}
