@@ -1,0 +1,26 @@
+name: P1 visibility
+on:
+  push:
+    branches: ['feature/g3-p1-visibility']
+    paths: ['src/**','tests/p1/**','.github/workflows/p1.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - run: node tests/p1/run.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visibility
+          path: visibility.json
