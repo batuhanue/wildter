@@ -1,3 +1,17 @@
+# G3 / P1 · 17 Aralık 2026 · Graybox görünürlük
+
+**Karar** — G2/M0 karşılaştırması sonrasında kullanıcı Colyseus seçimini onayladı. Bu karar ilerideki M1 çalışması için kaydedildi. Ağ kodu değişmedi. Sürüm ve nanoid uyumluluğu üretim öncesinde yeniden incelenmeli.
+
+**Kapsam** — Teknik Belge Koordinasyonu v1 G3/P1 ve World Streaming, Visibility & Performance v1.1 §§5, 9, 21–22. Dal feature/g3-p1-visibility. 32 m görünürlük bölgeleri, kamera ve gölge sınırları, mesafeye göre sis kesimi ve kalite A/B deneyi. Tek arazi, fizik, collider ve CPU çizim yolu korundu.
+
+- [P1 kabulü 6013376](https://github.com/batuhanue/wildter/actions/runs/50084864187) geçti. 540 ağaç, 75 dolu bölge, 628 collider. Normal sisle 5/5 karede RGB farkı sıfır. Ağaç gönderimi 2.700 → 1.678, üçgen 393.996 → 369.468, çizim çağrısı 406 → 406. Her açıda 19–84 ağaç yalnız gölge için korundu.
+- İlk karede gölge projeksiyonu ve deneysel yoğun sis ufku düzeltildi. Yoğun sis A/B farkı en çok 1/255. Varsayılan yoğunlukta sis kesimi beş pozda hiç tetiklenmedi. İki yönlü sınır testi ayrıca geçti.
+- [Genel test #49](https://github.com/batuhanue/wildter/actions/runs/50084863683) bu kayıtta sürüyor. Derleme, Node, hızlandırılmış fizik ve tarayıcı arayüzü geçti. G1 CPU aşaması ve sonraki adımlar için sonuç bekleniyor.
+- [P1 ölçüm raporu](docs/performance/P1.md) · [Veri](reports/p1-visibility.json)
+- Açık riskler arasında hareketli kamerada matris yükleme maliyeti, fiziksel GPU ve mobil kare süreleri var. SwiftShader sayımlarıyla FPS hedefi doğrulanmadı. P2, M1, main ve deployment başlatılmadı.
+
+---
+
 # G2 / M0 · 17 Aralık 2026 · Ağ deneyi
 
 Koordinasyon v1 G2 ve Multiplayer Network Architecture v1.0 §12 M0 uygulandı. G1 yetki incelemesi ile mevcut Game ve 0.1A sürüşü temel alındı. Deney dalı feature/g2-m0-network. Oyun kaynak kodu ve kök bağımlılıkları değişmedi.

@@ -1,0 +1,231 @@
+{
+  "sha": "6013376c6e8038b6a8f3e7fca1adc23f129e5ef6",
+  "run": 50084864187,
+  "meta": [
+    "P1META fog boundary and reverse camera verified",
+    "P1META 540 628"
+  ],
+  "rows": [
+    {
+      "profile": "baseline",
+      "i": 0,
+      "calls": 137,
+      "triangles": 79598,
+      "diff": 0,
+      "max": 0
+    },
+    {
+      "profile": "baseline",
+      "i": 1,
+      "calls": 57,
+      "triangles": 78438,
+      "diff": 0,
+      "max": 0
+    },
+    {
+      "profile": "baseline",
+      "i": 2,
+      "calls": 81,
+      "triangles": 78680,
+      "diff": 0,
+      "max": 0
+    },
+    {
+      "profile": "baseline",
+      "i": 3,
+      "calls": 30,
+      "triangles": 78322,
+      "diff": 0,
+      "max": 0
+    },
+    {
+      "profile": "baseline",
+      "i": 4,
+      "calls": 101,
+      "triangles": 78958,
+      "diff": 0,
+      "max": 0
+    },
+    {
+      "profile": "spatial",
+      "i": 0,
+      "calls": 137,
+      "triangles": 77174,
+      "diff": 0,
+      "max": 0,
+      "regions": 75,
+      "front": 417,
+      "shadowOnly": 22,
+      "fogged": 0,
+      "submitted": 439,
+      "uploads": 1
+    },
+    {
+      "profile": "spatial",
+      "i": 1,
+      "calls": 57,
+      "triangles": 72198,
+      "diff": 0,
+      "max": 0,
+      "regions": 75,
+      "front": 196,
+      "shadowOnly": 84,
+      "fogged": 0,
+      "submitted": 280,
+      "uploads": 2
+    },
+    {
+      "profile": "spatial",
+      "i": 2,
+      "calls": 81,
+      "triangles": 71672,
+      "diff": 0,
+      "max": 0,
+      "regions": 75,
+      "front": 181,
+      "shadowOnly": 67,
+      "fogged": 0,
+      "submitted": 248,
+      "uploads": 3
+    },
+    {
+      "profile": "spatial",
+      "i": 3,
+      "calls": 30,
+      "triangles": 70930,
+      "diff": 0,
+      "max": 0,
+      "regions": 75,
+      "front": 189,
+      "shadowOnly": 43,
+      "fogged": 0,
+      "submitted": 232,
+      "uploads": 4
+    },
+    {
+      "profile": "spatial",
+      "i": 4,
+      "calls": 101,
+      "triangles": 77494,
+      "diff": 0,
+      "max": 0,
+      "regions": 75,
+      "front": 460,
+      "shadowOnly": 19,
+      "fogged": 0,
+      "submitted": 479,
+      "uploads": 5
+    },
+    {
+      "profile": "fog-baseline",
+      "i": 0,
+      "calls": 137,
+      "triangles": 79598,
+      "diff": 0,
+      "max": 0
+    },
+    {
+      "profile": "fog-baseline",
+      "i": 1,
+      "calls": 57,
+      "triangles": 78438,
+      "diff": 0,
+      "max": 0
+    },
+    {
+      "profile": "fog-baseline",
+      "i": 2,
+      "calls": 81,
+      "triangles": 78680,
+      "diff": 0,
+      "max": 0
+    },
+    {
+      "profile": "fog-baseline",
+      "i": 3,
+      "calls": 30,
+      "triangles": 78322,
+      "diff": 0,
+      "max": 0
+    },
+    {
+      "profile": "fog-baseline",
+      "i": 4,
+      "calls": 101,
+      "triangles": 78958,
+      "diff": 0,
+      "max": 0
+    },
+    {
+      "profile": "fog-test",
+      "i": 0,
+      "calls": 137,
+      "triangles": 68606,
+      "diff": 0,
+      "max": 0,
+      "regions": 75,
+      "front": 60,
+      "shadowOnly": 22,
+      "fogged": 357,
+      "submitted": 82,
+      "uploads": 1
+    },
+    {
+      "profile": "fog-test",
+      "i": 1,
+      "calls": 57,
+      "triangles": 68718,
+      "diff": 0,
+      "max": 1,
+      "regions": 75,
+      "front": 51,
+      "shadowOnly": 84,
+      "fogged": 145,
+      "submitted": 135,
+      "uploads": 2
+    },
+    {
+      "profile": "fog-test",
+      "i": 2,
+      "calls": 81,
+      "triangles": 69920,
+      "diff": 0,
+      "max": 0,
+      "regions": 75,
+      "front": 108,
+      "shadowOnly": 67,
+      "fogged": 73,
+      "submitted": 175,
+      "uploads": 3
+    },
+    {
+      "profile": "fog-test",
+      "i": 3,
+      "calls": 30,
+      "triangles": 68194,
+      "diff": 0,
+      "max": 0,
+      "regions": 75,
+      "front": 75,
+      "shadowOnly": 43,
+      "fogged": 114,
+      "submitted": 118,
+      "uploads": 4
+    },
+    {
+      "profile": "fog-test",
+      "i": 4,
+      "calls": 101,
+      "triangles": 68854,
+      "diff": 0,
+      "max": 1,
+      "regions": 75,
+      "front": 100,
+      "shadowOnly": 19,
+      "fogged": 360,
+      "submitted": 119,
+      "uploads": 5
+    }
+  ],
+  "artifact": "https://github.com/batuhanue/wildter/actions/runs/50084864187/artifacts/17129494493"
+}
