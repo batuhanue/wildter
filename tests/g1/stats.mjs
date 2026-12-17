@@ -14,3 +14,21 @@ export function summarize(raw){
   over33:raw.frame.filter(ms=>ms>1000/30).length,
   over50:raw.frame.filter(ms=>ms>50).length,longTasks:distribution(raw.longTasks)}
 }
+
+// Keep every sample, including stalls. Reject interrupted sessions separately
+// from quality targets so poor frame rates never disappear from a report.
+export function continuity(raw,durationMs){
+ const issues=new Set()
+ for(const [name] of raw.events){
+  if(['hidden','resize','lost'].includes(name))issues.add(name)
+ }
+ let elapsed=0
+ for(const dt of raw.frame){
+  if(!Number.isFinite(dt)||dt<0)issues.add('clock')
+  if(dt>=5000)issues.add('frame-gap')
+  elapsed+=dt
+ }
+ if(!raw.frame.length||elapsed+1e-4<durationMs)issues.add('short')
+ if(elapsed>durationMs+5000)issues.add('overrun')
+ return {continuous:issues.size===0,issues:[...issues]}
+}

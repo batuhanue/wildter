@@ -6,7 +6,7 @@ import R from '@dimforge/rapier3d-compat'
 import {Game} from '../src/simulation/game.ts'
 import {config, FixedClock, FIXED_DT} from '../src/simulation/core.ts'
 import {height, surfaceAt, surfaces} from '../src/world.ts'
-import {distribution,summarize} from './g1/stats.mjs'
+import {distribution,summarize,continuity} from './g1/stats.mjs'
 
 await R.init()
 const out='test-results/g1'
@@ -143,4 +143,19 @@ test('T0 and Network §13: seeded full-world reruns, including moving crate',()=
  }
  write('terrain',{sha:process.env.GITHUB_SHA??null,seed:config.seed,version:config.version,
   dt:FIXED_DT,settle:90,routes,results})
+})
+
+test('G1 keeps slow frames but flags an interrupted real-time drive',()=>{
+ const slow={events:[['reverse',10]],frame:[250,250,250,250]}
+ assert.deepEqual(continuity(slow,1000),{continuous:true,issues:[]})
+ const stalled={events:[],frame:[791877,3414607.1]}
+ const result=continuity(stalled,1200000)
+ assert(!result.continuous)
+ assert.deepEqual(result.issues,['frame-gap','overrun'])
+ assert.equal(stalled.frame[1],3414607.1)
+ for(const kind of ['hidden','lost','resize']){
+  assert.deepEqual(continuity({...slow,events:[[kind,0]]},1000).issues,[kind])
+ }
+ assert.deepEqual(continuity(slow,15000).issues,['short'])
+ assert(!continuity({events:[],frame:[NaN]},1).continuous)
 })
