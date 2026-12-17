@@ -16,7 +16,7 @@ export async function experiment(mode,test){
   if(kind!=='ready')child.send(kind)
   await until(()=>messages.length||child.exitCode!==null,kind,10000)
   const m=messages.shift()
-  assert.equal(m?.kind,kind)
+  assert.equal(m?.kind,kind==='stop'?'report':kind)
   return m
  }
  try{
