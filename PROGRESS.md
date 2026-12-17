@@ -1,6 +1,6 @@
 # G1 · 17 Aralık 2026 · Ortak ölçümler
 
-**Kesintisiz uzun GPU doğrulaması açık.** Graybox ve 0.1A sürüş davranışı korundu. Oyun referansı 9630edd, dal feature/g1-baseline. [Kontrol #21](https://github.com/batuhanue/wildter/actions/runs/50061716170) üzerinde 20 Node testi ve Chrome paketi geçti.
+**Masaüstü ölçümleri tamamlandı.** Graybox ve 0.1A sürüş davranışı korundu. Oyun referansı 9630edd, dal feature/g1-baseline. [Son kontrol #24](https://github.com/batuhanue/wildter/actions/runs/50076065714) ile kesinti denetimi dahil 21 Node testi ve tarayıcı paketi geçti.
 
 | Koordinasyon v1 / G1 kaynağı | Kullanılan bölüm ve kanıt |
 |---|---|
@@ -10,11 +10,11 @@
 | Meshy Pipeline v1 §§1–6, 9 • A | 9 FBX ve 10 GLB, sırasıyla 99.790 ve 28.113 üçgen eşdeğeri. 36/36 gömülü PNG yan dosyalarla eşleşti. Ölçek, pivot ve PBR görsel kontrolü açık. |
 | Multiplayer v1.0 §§1–8, 13 • inceleme | Yerel saat, yetki, kimlik ve snapshot eksikleri kaydedildi. Ağ ve kalıcı kayıt NOT RUN. |
 
-20 dakikalık gerçek zamanlı Canvas deneyi 72.000 adım ve 123 yön değişimiyle tamamlandı. Kayıp süre sıfır. İkinci donanım koşusu henüz değerlendirilmedi.
+20 dakikalık gerçek zamanlı Canvas deneyi 72.000 adım ve 123 yön değişimiyle tamamlandı. Kayıp süre sıfır. Intel Arc 130V uzun sürüşünde 72000 adım ve 10,703 km. Kare p95 16,90 ms, p99 17,10 ms. GPU p95 11,39 ms. Toplam atılan süre 0,000 s.
 
 [Ölçümler ve tekrar komutları](docs/performance/BASELINE.md) · [JSON](reports/performance-baseline.json) · [Varlıklar](docs/performance/ASSETS.md) · [Yetki incelemesi](docs/performance/AUTHORITY.md)
 
-**Sonraki kapı G2 / M0.** Ayrı onay bekliyor. 03, main, Vercel, Neon ve model dönüşümü başlatılmadı. Aşağıdaki bölümler tarihsel kayıtlardır.
+**G2 / M0** için yalnız ayrı deney dalı onaylandı. 03, main, Vercel, Neon ve model dönüşümü başlatılmadı. Aşağıdaki bölümler tarihsel kayıtlardır.
 
 ---
 
