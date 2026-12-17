@@ -37,14 +37,19 @@ try{
  assert(data.rows.length<=1800)
  assert(data.rows.every((r,i)=>!i||r.vehicle.tick>data.rows[i-1].vehicle.tick))
  assert(data.rows.some(r=>r.vehicle.wheels.some(w=>w.contact&&w.terrain?.normal&&w.normalLoadN>0&&w.controllerOmegaRadS!==null)))
- const readings={},applied={}
+ const readings={},applied={},kinds=new Set()
+ let driving=false
  for(const row of data.rows){
   const v=row.vehicle
+  driving ||= !!row.input.throttle||!!row.input.steer
   if(v.wheels.every(w=>w.contact)){
    for(const w of v.wheels){
-    assert.equal(w.grip,2.8)
+    kinds.add(w.terrain.kind)
+    assert.equal(w.grip,data.terrain.materials[w.terrain.kind].dryGrip)
     assert.equal(w.terrain.wetness,data.terrain.scenarios[v.terrainScenario])
    }
+   if(driving)continue
+   assert(v.wheels.every(w=>w.terrain.kind==='asphalt'))
    readings[v.terrainScenario]=v.wheels[0].terrain.predictedGrip
    applied[v.terrainScenario]=v.wheels[0].appliedGrip
   }
@@ -52,5 +57,5 @@ try{
  assert.deepEqual(Object.keys(readings),['dry','damp','wet'])
  for(const [k,g] of Object.entries(readings))assert(Math.abs(applied[k]-g)<.005)
  assert.deepEqual(errors,[])
- console.log('VBbrowser',JSON.stringify({rows:data.rows.length,readings,applied,chrome:browser.version()}))
+ console.log('VBbrowser',JSON.stringify({rows:data.rows.length,kinds:[...kinds],readings,applied,chrome:browser.version()}))
 }finally{await browser.close();server.httpServer.close()}
