@@ -13,7 +13,7 @@ mkdirSync(folder,{recursive:true})
 const report={sha:process.env.GITHUB_SHA,base:'992b0eb3f479d75cd1f1b34a1cac06454024392e',seed:config.seed,rapier:R.version(),tireConfig,rows:[]}
 const cases=[
  ['launch',0,0,300],
- ...[0,1,3].flatMap(lane=>[25,50,80].map(speed=>['stop',lane,speed,480])),
+ ...[0,1,3].flatMap(lane=>[25,50,80].map(speed=>['stop',lane,speed,speed===80&&lane===3?1200:480])),
  ['turn',0,25,120],['slalom',0,25,240],['step',7,0,250],['step',8,0,250],
  ['split',0,25,240],['splitStart',0,0,150],
  ...['2H','4H','4L'].map(range=>['grade',3,0,180,range])
@@ -48,13 +48,21 @@ function trace(C,model,spec,scenario,fps,save){
    g.world.gravity={x:0,y:-9.81*Math.cos(a),z:-9.81*Math.sin(a)}
    b.wakeUp()
   }
+  let wrapped=0,passes=0
   let stop=null,t30=null,t60=null,peak=0,loss=0,locks=0,slip=0,peakG=0,peakRoll=0,maxYaw=0
   while(clock.tick<ticks)clock.advance(1/fps,n=>{
+   // Continue the flat strip before any wheel can leave the material.
+   // Only Z is translated. No vehicle reset or change of wheel momentum.
+   if(kind==='stop'&&b.translation().z>-60){
+    const p=b.translation()
+    b.setTranslation({x:p.x,y:p.y,z:p.z-68},true)
+    wrapped+=68;passes++
+   }
    const input=command(kind,n)
    g.step(input)
    const t=g.telemetry(),w=t.wheels,v=b.linvel(),s=Math.hypot(v.x,v.z)
    assert.equal(g.resets,resets)
-   if(input.brake&&s<.1&&stop===null)stop=b.translation().z-start.z
+   if(input.brake&&s<.1&&stop===null)stop=wrapped+b.translation().z-start.z
    if(kind==='launch'&&s>=30/3.6&&t30===null)t30=(n+1)/60
    if(kind==='launch'&&s>=60/3.6&&t60===null)t60=(n+1)/60
    const state=[g.snapshot(),b.angvel(),t.rpm,t.gear,w.map(a=>[a.contact,a.length,a.load,a.angle,a.force,a.brake,a.slip,a.lateral,a.omega,a.appliedGrip])]
@@ -67,6 +75,7 @@ function trace(C,model,spec,scenario,fps,save){
    maxYaw=Math.max(maxYaw,Math.abs(t.yaw))
    for(const [i,a] of w.entries()){
     if(a.contact)slip=Math.max(slip,Math.abs(a.slip))
+    if(kind==='stop'&&a.contact)assert.equal(a.terrain.kind,['asphalt','gravel','dirt','mud'][lane])
     if(!custom){assert.equal(a.patch,null);continue}
     assert.equal(g.vehicle.wheelEngineForce(i),0)
     assert.equal(g.vehicle.wheelBrake(i),0)
@@ -83,7 +92,7 @@ function trace(C,model,spec,scenario,fps,save){
   if(save){
    const id=[kind,lane,speed,range,scenario,model].join('-')
    const item={id,ticks,model,digest,stop,t30,t60,peak,loss,locks,slip,peakG,peakRoll,maxYaw,
-    dz:b.translation().z-start.z,dx:b.translation().x-start.x,finalSpeed:Math.hypot(b.linvel().x,b.linvel().z)}
+    passes,dz:wrapped+b.translation().z-start.z,dx:b.translation().x-start.x,finalSpeed:Math.hypot(b.linvel().x,b.linvel().z)}
    console.log('VCROW',JSON.stringify(item))
    report.rows.push(item)
    writeFileSync(folder+'/'+id+'.json.gz',gzipSync(JSON.stringify({item,curve})))
