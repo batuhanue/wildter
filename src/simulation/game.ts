@@ -70,7 +70,7 @@ export class Game {
   const b=this.chassis,d=this.drive
   return {tick:this.tick,lane:this.lane,range:d.range,gear:d.gear,ratio:d.ratio,rpm:d.rpm,
    throttle:d.throttle,brake:d.brake,signedSpeed:d.speed,position:b.translation(),...angles(b),
-   mass:b.mass(),com:b.localCom(),wheels:d.wheels}
+   mass:b.mass(),com:b.localCom(),terrainScenario:d.scenario,wheels:d.wheels}
  }
  reset(request?:R.Vector){
   const b=this.chassis

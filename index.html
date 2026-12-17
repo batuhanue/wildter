@@ -11,6 +11,10 @@
 <select aria-label="Aktarma" id="range"><option>2H</option><option selected>4H</option><option>4L</option></select>
 <label><input type="checkbox" id="load">120 kg</label>
 <button id="save">JSON ↓</button>
+</div><div class="lab terrain">
+<label for="moisture">Zemin nemi</label>
+<select id="moisture"><option value="dry">Kuru</option><option value="damp">Nemli</option><option value="wet">Islak</option></select>
+<span>T1 · Yalnızca ölçüm</span>
 </div><pre id="stats"></pre></div>
 <div id="loading"><div><div class="loader"></div><h1>Wild Terrain</h1><p>Fizik motoru ve vadi hazırlanıyor.</p><button id="retry" hidden>Tekrar yükle</button></div></div>
 <script type="module" src="/src/main.ts"></script></body></html>
