@@ -1,0 +1,114 @@
+const {chromium}=require('playwright')
+const fs=require('node:fs')
+const os=require('node:os')
+const assert=require('node:assert/strict')
+const out='test-results'
+fs.mkdirSync(out,{recursive:true})
+
+async function exercise(url,cpu){
+ const browser=await chromium.launch({channel:'chrome',args:cpu?['--disable-webgl']:['--enable-unsafe-swiftshader']})
+ try{
+  const p=await browser.newPage({viewport:{width:1024,height:640}})
+  p.setDefaultTimeout(20000)
+  const errors=[]
+  p.on('pageerror',e=>{console.error(e);errors.push(e.message)})
+  p.on('console',m=>{if(m.type()==='error')console.log('Browser:',m.text().slice(0,300))})
+  const until=fn=>p.waitForFunction(fn)
+  const sample=()=>p.evaluate(()=>JSON.parse(document.querySelector('#stats').dataset.sample))
+  const ready=()=>until(()=>document.body.dataset.phase==='running'&&document.querySelectorAll('#wheels .contact').length===4)
+  await p.goto(url)
+  await ready()
+  const first=await sample()
+  if(cpu)assert.equal(first.mode,'CPU')
+  const info=await p.evaluate(()=>{
+   const gl=document.querySelector('#game canvas').getContext('webgl2')
+   const debug=gl?.getExtension('WEBGL_debug_renderer_info')
+   return debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):'unavailable'
+  })
+  console.log('F06',first.mode,info,browser.version())
+  const pic=await p.screenshot({path:out+'/'+(cpu?'cpu':'default')+'.jpg',quality:55})
+  assert(pic.length>4000)
+  if(!cpu)console.log('VIEW='+pic.toString('base64'))
+  assert.equal(await p.isVisible('#telemetry'),false)
+  await p.keyboard.press('t')
+  await p.waitForSelector('#telemetry',{state:'visible'})
+  await until(()=>document.querySelector('#stats').textContent.includes('60 Hz'))
+  await p.click('#toggleMap')
+  await p.waitForSelector('#minimap',{state:'hidden'})
+  await p.keyboard.press('m')
+  await p.waitForSelector('#minimap')
+  const map=()=>p.evaluate(()=>document.querySelector('#map').toDataURL())
+  const initialMap=await map()
+  await p.click('#camera')
+  await until(()=>document.querySelector('#cameraName').textContent==='Kabin')
+  const cabin=await p.screenshot({path:out+'/cabin-'+cpu+'.jpg',quality:55})
+  assert(!pic.equals(cabin))
+  await p.keyboard.press('c')
+  await until(()=>document.querySelector('#cameraName').textContent==='Uzak')
+  await p.keyboard.down('w')
+  await until(()=>JSON.parse(document.querySelector('#stats').dataset.sample).z> -58)
+  await p.keyboard.up('w')
+  assert.notEqual(initialMap,await map())
+  await p.click('#reset')
+  await until(()=>Math.abs(JSON.parse(document.querySelector('#stats').dataset.sample).z+65)<.3)
+  assert.equal(await p.innerText('#surface'),'Asfalt')
+  console.log('F05 PASS',first.mode)
+  await p.keyboard.down('ArrowUp')
+  await until(()=>JSON.parse(document.querySelector('#stats').dataset.sample).throttle===1)
+  await p.evaluate(()=>window.dispatchEvent(new Event('blur')))
+  const tick=(await sample()).tick
+  await p.waitForTimeout(700)
+  assert.equal((await sample()).tick,tick)
+  await p.evaluate(()=>window.dispatchEvent(new Event('focus')))
+  await until(()=>JSON.parse(document.querySelector('#stats').dataset.sample).throttle===0)
+  await p.keyboard.up('ArrowUp')
+  await p.setViewportSize({width:800,height:600})
+  await until(()=>document.querySelector('#game canvas').width===800)
+  await p.reload()
+  await ready()
+  await p.evaluate(()=>document.querySelector('#game canvas').dispatchEvent(new Event('webglcontextlost',{cancelable:true})))
+  await p.waitForSelector('#retry')
+  await p.click('#retry')
+  await ready()
+  assert.equal(await p.locator('#game canvas').count(),1)
+  await p.keyboard.press('c')
+  await until(()=>document.querySelector('#cameraName').textContent==='Kabin')
+  assert.equal(errors.length,0)
+  console.log('F07 PASS',first.mode)
+  if(cpu&&process.argv.includes('--benchmark')){
+   await p.keyboard.press('c')
+   await until(()=>document.querySelector('#cameraName').textContent==='Uzak')
+   await p.keyboard.press('c')
+   await until(()=>document.querySelector('#cameraName').textContent==='Takip')
+   const rows=await p.evaluate(async()=>{
+    const stats=document.querySelector('#stats'),rows=[]
+    const start=performance.now()
+    await new Promise((resolve,reject)=>{
+     const watch=new MutationObserver(()=>{
+      const elapsed=performance.now()-start
+      rows.push({elapsedWall:elapsed,...JSON.parse(stats.dataset.sample)})
+      if(elapsed>=60000){watch.disconnect();clearTimeout(timer);resolve()}
+     })
+     const timer=setTimeout(()=>reject(Error('benchmark stalled')),90000)
+     watch.observe(stats,{attributes:true,attributeFilter:['data-sample']})
+    })
+    return rows
+   })
+   const sum=k=>rows.reduce((n,r)=>n+r[k],0)
+   const result={cpu:os.cpus()[0].model,cores:os.cpus().length,mode:first.mode,viewport:'800x600',scenario:'stationary chase',
+    ms:rows.at(-1).elapsedWall,frames:sum('frames'),fps:1000*sum('frames')/sum('elapsed'),
+    renderMs:sum('render')/sum('frames'),physicsMs:sum('physics')/sum('steps'),ticks:sum('steps'),
+    activeMin:Math.min(...rows.map(r=>r.active)),activeMax:Math.max(...rows.map(r=>r.active)),dropped:rows.at(-1).dropped-rows[0].dropped}
+   console.log('F08',JSON.stringify(result))
+   fs.writeFileSync(out+'/benchmark.json',JSON.stringify({result,rows},null,2))
+   assert(result.ticks>0&&result.ms>=60000)
+  }
+ }finally{await browser.close()}
+}
+;(async()=>{
+ const {preview}=await import('vite')
+ const server=await preview({preview:{host:'127.0.0.1',port:4173,strictPort:true}})
+ try{
+  for(const cpu of [false,true])await exercise('http://127.0.0.1:4173/',cpu)
+ }finally{server.httpServer.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

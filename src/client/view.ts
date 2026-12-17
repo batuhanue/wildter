@@ -1,0 +1,121 @@
+import * as THREE from 'three'
+import R from '@dimforge/rapier3d-compat'
+import {height,surfaceAt,surfaces,seedRandom} from '../world.ts'
+import {config} from '../simulation/core.ts'
+import type {Game} from '../simulation/game.ts'
+import {SoftwareRenderer} from '../software.ts'
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z)
+const material=(color:number)=>new THREE.MeshStandardMaterial({color,flatShading:true})
+export function createView(game:Game,host:HTMLElement){
+ const rng=seedRandom(config.seed)
+  let renderer:THREE.WebGLRenderer|SoftwareRenderer;try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;}catch{renderer=new SoftwareRenderer()}renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));host.appendChild(renderer.domElement);
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0xb4cfd3);scene.fog=new THREE.FogExp2(0xb9cfd1,.0045);
+ const cam=new THREE.PerspectiveCamera(63,innerWidth/innerHeight,.15,850);
+ const skyLight=new THREE.HemisphereLight(0xf4f5df,0x7c8467,2.1);scene.add(skyLight);
+ const sun=new THREE.DirectionalLight(0xffe4b5,3.0);sun.position.set(-45,70,-30);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;sun.shadow.camera.near=1;sun.shadow.camera.far=155;sun.shadow.bias=-.0002;sun.shadow.normalBias=.035;scene.add(sun,sun.target);
+
+ const {verts,idx,blocks}=game.terrain
+ const colors:number[]=[]
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(new THREE.BufferAttribute(idx,1));
+ const groundGeo=geo.toNonIndexed();const pos=groundGeo.getAttribute('position');for(let i=0;i<pos.count;i+=3){const x=(pos.getX(i)+pos.getX(i+1)+pos.getX(i+2))/3,z=(pos.getZ(i)+pos.getZ(i+1)+pos.getZ(i+2))/3;let c=new THREE.Color(surfaces[surfaceAt(x,z)].color);for(let q=0;q<3;q++)colors.push(c.r,c.g,c.b)}groundGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));groundGeo.computeVertexNormals();
+ const terrain=new THREE.Mesh(groundGeo,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}));terrain.receiveShadow=true;scene.add(terrain);
+
+ geo.dispose()
+  const mountainMat=material(0x919a9e);
+ for(let i=0;i<23;i++){const a=i/23*Math.PI*2;const m=new THREE.Mesh(new THREE.ConeGeometry(32+rng()*45,50+rng()*85,5),mountainMat);m.position.set(Math.sin(a)*220,-1,Math.cos(a)*220);m.rotation.y=rng()*6;scene.add(m)}
+ const lake=new THREE.Mesh(new THREE.CircleGeometry(34,60),new THREE.MeshStandardMaterial({color:0x71aeb3,roughness:1}));lake.rotation.x=-Math.PI/2;lake.scale.set(1,1.22,1);lake.position.set(65,-1.8,55);scene.add(lake);
+
+  const box=(parent:THREE.Object3D,x:number,y:number,z:number,w:number,h:number,d:number,c:number)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(c));mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh}
+
+ const trees=blocks.filter(b=>b.kind==='tree')
+ const trunk=new THREE.InstancedMesh(new THREE.BoxGeometry(),material(0x515958),trees.length)
+ const crown=new THREE.InstancedMesh(new THREE.BoxGeometry(),material(0x788783),trees.length)
+ const dummy=new THREE.Object3D()
+ trees.forEach(({x,y,z,w,h,d},i)=>{
+  dummy.position.set(x,y,z)
+  dummy.scale.set(w,h,d)
+  dummy.updateMatrix()
+  trunk.setMatrixAt(i,dummy.matrix)
+  dummy.position.y+=h*.24
+  dummy.scale.set(w*5,h*.52,d*5)
+  dummy.updateMatrix()
+  crown.setMatrixAt(i,dummy.matrix)
+ })
+ for(const m of [trunk,crown]){m.castShadow=true;scene.add(m)}
+ for(const b of blocks){
+  if(b.kind==='tree')continue
+  box(scene,b.x,b.y,b.z,b.w,b.h,b.d,b.kind==='rock'?0x808486:0xa7a7a3)
+  if(b.kind==='sign')box(scene,b.x,b.y+.7,b.z,2.4,.55,.12,0xd1d0bc)
+ }
+ const nodes=new Map<string,THREE.Object3D>()
+ const car=new THREE.Group(),wheels:THREE.Group[]=[]
+ scene.add(car)
+ for(const e of game.registry.entries.values())
+  nodes.set(e.id,e.kind==='vehicle'?car:box(scene,0,0,0,1.04,1,1.04,0xbb976a))
+ box(car,0,0,0,1.78,.68,3.66,0x506574)
+ box(car,0,.79,-.62,1.7,.9,2.05,0x91a3aa)
+ box(car,0,.43,1.07,1.75,.2,1.45,0x687e88)
+ const radius=config.car.radius
+ for(const _ of config.car.axles){
+  const pivot=new THREE.Group(),rolling=new THREE.Group()
+  pivot.add(rolling);car.add(pivot);wheels.push(pivot)
+  const tire=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,.32,16),material(0x262b30))
+  tire.rotation.z=Math.PI/2;tire.castShadow=true;rolling.add(tire)
+  box(rolling,0,0,0,.335,.08,.64,0x919589)
+ }
+ const resize=()=>{
+  const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight)
+  cam.aspect=w/h
+  cam.updateProjectionMatrix()
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))
+  renderer.setSize(w,h)
+ }
+ let lastReset=-1,lastMode=-1
+ function draw(dt:number,mode:number){
+  for(const [id,node] of nodes){
+   const b=game.world.getRigidBody(game.registry.entries.get(id)!.handle)
+   const p=b.translation(),q=b.rotation()
+   node.position.set(p.x,p.y,p.z)
+   node.quaternion.set(q.x,q.y,q.z,q.w)
+  }
+  config.car.axles.forEach(([x,y,z],i)=>{
+   wheels[i].position.set(x,y-(game.vehicle.wheelSuspensionLength(i)??config.car.rest),z)
+   wheels[i].rotation.y=i<2?game.steer:0
+   wheels[i].children[0].rotation.x=game.vehicle.wheelRotation(i)??0
+  })
+  const f=V(0,0,1).applyQuaternion(car.quaternion),yaw=Math.atan2(f.x,f.z)
+  const target=car.position.clone(),origin=target.clone().add(V(0,.85,0))
+  const offset=mode===0?V(0,4.25,-8.6):mode===1?V(0,1.18,.23):V(0,7.1,-13.5)
+  const goal=target.clone().add(offset.applyAxisAngle(V(0,1,0),yaw))
+  const snap=lastReset!==game.resets||lastMode!==mode||mode===1
+  lastReset=game.resets;lastMode=mode
+  cam.position.lerp(goal,snap?1:1-Math.exp(-dt*5.5))
+  if(mode!==1){
+   cam.position.y=Math.max(cam.position.y,height(cam.position.x,cam.position.z)+.65)
+   const dir=cam.position.clone().sub(origin),distance=dir.length()
+   const hit=game.world.castRay(new R.Ray(origin,dir.normalize()),distance,true,undefined,undefined,undefined,game.chassis)
+   if(hit)cam.position.copy(origin).addScaledVector(dir,Math.max(.1,hit.timeOfImpact-.35))
+  }
+  cam.lookAt(target.clone().add(V(0,mode===1?1.06:.85,mode===1?18:4).applyAxisAngle(V(0,1,0),yaw)))
+  car.visible=mode!==1&&cam.position.distanceTo(origin)>2
+  sun.target.position.copy(target)
+  sun.position.copy(target).add(V(-45,70,-30))
+  renderer.render(scene,cam)
+ }
+ function dispose(){
+  scene.traverse(o=>{
+   if(o instanceof THREE.InstancedMesh)o.dispose()
+   if(o instanceof THREE.Mesh){
+    o.geometry.dispose()
+    for(const m of [o.material].flat()){
+     if(m instanceof THREE.MeshStandardMaterial)m.map?.dispose()
+     m.dispose()
+    }
+   }
+  })
+  sun.shadow.dispose()
+  if(renderer instanceof THREE.WebGLRenderer)renderer.dispose()
+  renderer.domElement.remove()
+ }
+ return {draw,resize,dispose,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
+}
