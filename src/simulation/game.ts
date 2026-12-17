@@ -1,3 +1,4 @@
+import {dynamics} from './telemetry.ts'
 import R from '@dimforge/rapier3d-compat'
 import {Drive,angles} from './drive.ts'
 import {buildWorld,height,roadX,laneX,lanes,SIZE} from '../world.ts'
@@ -68,7 +69,7 @@ export class Game {
  }
  telemetry(){
   const b=this.chassis,d=this.drive
-  return {tick:this.tick,lane:this.lane,range:d.range,gear:d.gear,ratio:d.ratio,rpm:d.rpm,
+  return {tick:this.tick,resets:this.resets,dynamics:dynamics(b,d),lane:this.lane,range:d.range,gear:d.gear,ratio:d.ratio,rpm:d.rpm,
    throttle:d.throttle,brake:d.brake,signedSpeed:d.speed,position:b.translation(),...angles(b),
    mass:b.mass(),com:b.localCom(),terrainScenario:d.scenario,wheels:d.wheels}
  }
