@@ -1,4 +1,5 @@
 import {build} from 'vite'
+import {pathToFileURL} from 'node:url'
 import {chromium} from 'playwright'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -16,14 +17,20 @@ fs.mkdirSync(folder,{recursive:true})
 const bundle=await build({configFile:false,build:{write:false,target:'es2022',
  lib:{entry:'tests/g1/probe.mjs',name:'WildterProbe',formats:['iife']}}})
 const code=(Array.isArray(bundle)?bundle[0]:bundle).output.find(f=>f.type==='chunk').code
-const browser=await chromium.launch({channel:'chrome',args:cpu?['--disable-webgl']:[]})
+const kit=folder+'/Wildter-G1.html'
+const template=fs.readFileSync('tests/g1/standalone.html','utf8')
+assert(/^[a-f0-9]{40}$/i.test(sha))
+fs.writeFileSync(kit,template.replaceAll('__SHA__',sha)
+ .replace('/* BUNDLE */',()=>code.replace(/<\/script/gi,'<\\/script')))
+const browser=await chromium.launch({channel:'chrome',args:cpu?['--disable-webgl']:process.argv.includes('--software')?['--enable-unsafe-swiftshader']:[]})
 try{
  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1})
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  page.on('console',m=>{if(m.text().startsWith('tick '))console.log(m.text())})
- await page.setContent('<!doctype html><body style="margin:0;overflow:hidden"><main id="game"></main>')
- await page.addScriptTag({content:code})
+ await page.route(/^https?:/,route=>route.abort())
+ await page.goto(pathToFileURL(kit).href)
+ await page.evaluate(()=>document.body.classList.add('busy'))
  for(let i=0;i<(long?1:3);i++){
   const trace=await page.evaluate(ms=>window.WildterProbe.measure(ms,s=>console.log('tick '+s.tick)),duration)
   const run={sha,reference:'9630eddc86e1b9c4a0e8d8c01d4f197e36ea959e',cpu:os.cpus()[0].model,

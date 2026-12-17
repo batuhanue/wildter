@@ -1,0 +1,2129 @@
+{
+  "version": 1,
+  "inputs": [
+    {
+      "archive": "Meshy_models_20261217_105808.zip",
+      "sha256": "5d65f1fac35fe13a1b824e472b87e76a56b1c3fbf5531e195d1d2c408e12b171",
+      "assets": [
+        {
+          "file": "Meshy_AI_Offroad_Vehicle_Body_20261217_texture_7384581d/Meshy_AI_Offroad_Vehicle_Body_20261217_texture.fbx",
+          "sha256": "c22d7a2f2631041d172fc1c7baf0b16451223bc720e5882667167c5436bd8e54",
+          "bytes": 8754908,
+          "parts": [
+            {
+              "vertices": 2304,
+              "polygons": 2467,
+              "triangles": 4496,
+              "localBounds": [
+                [
+                  -0.210693,
+                  -0.197021,
+                  -0.499756
+                ],
+                [
+                  0.210693,
+                  0.197021,
+                  0.499756
+                ]
+              ],
+              "attributes": [
+                "LayerElementMaterial",
+                "LayerElementNormal",
+                "LayerElementUV"
+              ]
+            }
+          ],
+          "materials": [
+            "517694414"
+          ],
+          "textures": [
+            {
+              "id": "232184917",
+              "file": "texture_0.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "91544505",
+              "file": "texture_0_normal.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "404511064",
+              "file": "texture_0_roughness.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "68894263",
+              "file": "texture_0_metallic.png",
+              "externalFilenameMatch": false
+            }
+          ],
+          "connections": [
+            {
+              "texture": "232184917",
+              "material": "517694414",
+              "slot": "DiffuseColor"
+            },
+            {
+              "texture": "91544505",
+              "material": "517694414",
+              "slot": "NormalMap"
+            },
+            {
+              "texture": "404511064",
+              "material": "517694414",
+              "slot": "ShininessExponent"
+            },
+            {
+              "texture": "68894263",
+              "material": "517694414",
+              "slot": "ReflectionFactor"
+            }
+          ],
+          "models": [
+            {
+              "Lcl Rotation": [
+                -0.0000043257111045250854,
+                0,
+                0
+              ],
+              "Lcl Scaling": [
+                100,
+                100,
+                100
+              ]
+            }
+          ],
+          "units": {
+            "UpAxis": [
+              1
+            ],
+            "UpAxisSign": [
+              1
+            ],
+            "FrontAxis": [
+              2
+            ],
+            "FrontAxisSign": [
+              1
+            ],
+            "UnitScaleFactor": [
+              1
+            ]
+          },
+          "version": 7400,
+          "images": {
+            "Meshy_AI_Offroad_Vehicle_Body_20261217_texture.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "b3efb5fd15927dacc0bc42b08282a5e1682251020d52a7adf92f09231e94b43f",
+              "bytes": 3948451
+            },
+            "Meshy_AI_Offroad_Vehicle_Body_20261217_texture_metallic.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "54d7bd37d9512c257b2596e4cb17cb170e2b61c23fd018b50ad6c94c13ff3699",
+              "bytes": 14360
+            },
+            "Meshy_AI_Offroad_Vehicle_Body_20261217_texture_normal.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "fd159e7e08af2ef3cfb7bb356201f30fc74076d04f10be7604acf7a4991f105f",
+              "bytes": 3641027
+            },
+            "Meshy_AI_Offroad_Vehicle_Body_20261217_texture_roughness.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "825e2ce1bcfc2ebc977e321a8dba97087accb555ba73f19251d6613b2fec9e19",
+              "bytes": 1001146
+            }
+          }
+        },
+        {
+          "file": "Meshy_AI_Offroad_Vehicle_Tire_20261217_texture_e09ea479/Meshy_AI_Offroad_Vehicle_Tire_20261217_texture.fbx",
+          "sha256": "fb40f55281e4b20ec82a4ebff1173d1a6b060c8d205c51eddc4750abb0c48057",
+          "bytes": 10997372,
+          "parts": [
+            {
+              "vertices": 8035,
+              "polygons": 8297,
+              "triangles": 14917,
+              "localBounds": [
+                [
+                  -0.498779,
+                  -0.499756,
+                  -0.198975
+                ],
+                [
+                  0.498779,
+                  0.499756,
+                  0.198975
+                ]
+              ],
+              "attributes": [
+                "LayerElementMaterial",
+                "LayerElementNormal",
+                "LayerElementUV"
+              ]
+            }
+          ],
+          "materials": [
+            "287610089"
+          ],
+          "textures": [
+            {
+              "id": "549982850",
+              "file": "texture_0.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "682664545",
+              "file": "texture_0_normal.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "108323544",
+              "file": "texture_0_roughness.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "645945148",
+              "file": "texture_0_metallic.png",
+              "externalFilenameMatch": false
+            }
+          ],
+          "connections": [
+            {
+              "texture": "549982850",
+              "material": "287610089",
+              "slot": "DiffuseColor"
+            },
+            {
+              "texture": "682664545",
+              "material": "287610089",
+              "slot": "NormalMap"
+            },
+            {
+              "texture": "108323544",
+              "material": "287610089",
+              "slot": "ShininessExponent"
+            },
+            {
+              "texture": "645945148",
+              "material": "287610089",
+              "slot": "ReflectionFactor"
+            }
+          ],
+          "models": [
+            {
+              "Lcl Rotation": [
+                -0.0000043257111045250854,
+                0,
+                0
+              ],
+              "Lcl Scaling": [
+                100,
+                100,
+                100
+              ]
+            }
+          ],
+          "units": {
+            "UpAxis": [
+              1
+            ],
+            "UpAxisSign": [
+              1
+            ],
+            "FrontAxis": [
+              2
+            ],
+            "FrontAxisSign": [
+              1
+            ],
+            "UnitScaleFactor": [
+              1
+            ]
+          },
+          "version": 7400,
+          "images": {
+            "Meshy_AI_Offroad_Vehicle_Tire_20261217_texture.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "ceb1b4d6cf35f4d05f25416196e62bf775aacd2ea874eb3ef2dc49aac4fedea2",
+              "bytes": 4651341
+            },
+            "Meshy_AI_Offroad_Vehicle_Tire_20261217_texture_metallic.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "ad670f418ad279b1274c289ab382b04487b6b3ac056b41ae1f2b2e721b7b2f70",
+              "bytes": 370036
+            },
+            "Meshy_AI_Offroad_Vehicle_Tire_20261217_texture_normal.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "cd39bcfe1715498a74f281c37f57f64971e499e16ff0d538be7d0f247cdf48a3",
+              "bytes": 4223713
+            },
+            "Meshy_AI_Offroad_Vehicle_Tire_20261217_texture_roughness.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "c15def47fe2f916c43e14185ca355892954fc42fcb8b5db01cb8a33f5d1b635b",
+              "bytes": 1279432
+            }
+          }
+        },
+        {
+          "file": "Meshy_AI_Vehicle_Chassis_Frame_20261217_texture_e30582d8/Meshy_AI_Vehicle_Chassis_Frame_20261217_texture.fbx",
+          "sha256": "d6e23c5e7e08a1bed0654ca31624f57011a2f22c7e876cddd89550726064c3b4",
+          "bytes": 11354428,
+          "parts": [
+            {
+              "vertices": 8130,
+              "polygons": 8675,
+              "triangles": 15697,
+              "localBounds": [
+                [
+                  -0.202881,
+                  -0.091553,
+                  -0.499756
+                ],
+                [
+                  0.202881,
+                  0.091553,
+                  0.499756
+                ]
+              ],
+              "attributes": [
+                "LayerElementMaterial",
+                "LayerElementNormal",
+                "LayerElementUV"
+              ]
+            }
+          ],
+          "materials": [
+            "517694414"
+          ],
+          "textures": [
+            {
+              "id": "232184917",
+              "file": "texture_0.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "91544505",
+              "file": "texture_0_normal.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "404511064",
+              "file": "texture_0_roughness.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "68894263",
+              "file": "texture_0_metallic.png",
+              "externalFilenameMatch": false
+            }
+          ],
+          "connections": [
+            {
+              "texture": "232184917",
+              "material": "517694414",
+              "slot": "DiffuseColor"
+            },
+            {
+              "texture": "91544505",
+              "material": "517694414",
+              "slot": "NormalMap"
+            },
+            {
+              "texture": "404511064",
+              "material": "517694414",
+              "slot": "ShininessExponent"
+            },
+            {
+              "texture": "68894263",
+              "material": "517694414",
+              "slot": "ReflectionFactor"
+            }
+          ],
+          "models": [
+            {
+              "Lcl Rotation": [
+                -0.0000043257111045250854,
+                0,
+                0
+              ],
+              "Lcl Scaling": [
+                100,
+                100,
+                100
+              ]
+            }
+          ],
+          "units": {
+            "UpAxis": [
+              1
+            ],
+            "UpAxisSign": [
+              1
+            ],
+            "FrontAxis": [
+              2
+            ],
+            "FrontAxisSign": [
+              1
+            ],
+            "UnitScaleFactor": [
+              1
+            ]
+          },
+          "version": 7400,
+          "images": {
+            "Meshy_AI_Vehicle_Chassis_Frame_20261217_texture.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "00f83fbbcfd99f2b4b09bbe671c44c3a9a9d651c662e3363ce56d1f9b034c780",
+              "bytes": 4513325
+            },
+            "Meshy_AI_Vehicle_Chassis_Frame_20261217_texture_metallic.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "d1f9d737b406d89ca6ecf14d0e17f8c17246ad0b27bcf27e42e35bc3e56ba112",
+              "bytes": 418557
+            },
+            "Meshy_AI_Vehicle_Chassis_Frame_20261217_texture_normal.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "4ff020d3a8b1420fc296f7451000bbf3bf43505b049349d29f74267397f030fa",
+              "bytes": 4582621
+            },
+            "Meshy_AI_Vehicle_Chassis_Frame_20261217_texture_roughness.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "c67da0546c5c6b7cc6b61804b1ced42b9172129fa1049e642958526c114996f5",
+              "bytes": 1370341
+            }
+          }
+        },
+        {
+          "file": "Meshy_AI_Vehicle_Front_Door_20261217_texture_0a7ecd3c/Meshy_AI_Vehicle_Front_Door_20261217_texture.fbx",
+          "sha256": "775c5a49399b22dfc11aa585e15c7603506f4f59f02fd6f9b6ed549d296d481f",
+          "bytes": 8168620,
+          "parts": [
+            {
+              "vertices": 7241,
+              "polygons": 7656,
+              "triangles": 13993,
+              "localBounds": [
+                [
+                  -0.41333,
+                  -0.499756,
+                  -0.174561
+                ],
+                [
+                  0.41333,
+                  0.499756,
+                  0.174561
+                ]
+              ],
+              "attributes": [
+                "LayerElementMaterial",
+                "LayerElementNormal",
+                "LayerElementUV"
+              ]
+            }
+          ],
+          "materials": [
+            "597174929"
+          ],
+          "textures": [
+            {
+              "id": "401022873",
+              "file": "texture_0.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "456051345",
+              "file": "texture_0_normal.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "986105043",
+              "file": "texture_0_roughness.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "911983981",
+              "file": "texture_0_metallic.png",
+              "externalFilenameMatch": false
+            }
+          ],
+          "connections": [
+            {
+              "texture": "401022873",
+              "material": "597174929",
+              "slot": "DiffuseColor"
+            },
+            {
+              "texture": "456051345",
+              "material": "597174929",
+              "slot": "NormalMap"
+            },
+            {
+              "texture": "986105043",
+              "material": "597174929",
+              "slot": "ShininessExponent"
+            },
+            {
+              "texture": "911983981",
+              "material": "597174929",
+              "slot": "ReflectionFactor"
+            }
+          ],
+          "models": [
+            {
+              "Lcl Rotation": [
+                -0.0000043257111045250854,
+                0,
+                0
+              ],
+              "Lcl Scaling": [
+                100,
+                100,
+                100
+              ]
+            }
+          ],
+          "units": {
+            "UpAxis": [
+              1
+            ],
+            "UpAxisSign": [
+              1
+            ],
+            "FrontAxis": [
+              2
+            ],
+            "FrontAxisSign": [
+              1
+            ],
+            "UnitScaleFactor": [
+              1
+            ]
+          },
+          "version": 7400,
+          "images": {
+            "Meshy_AI_Vehicle_Front_Door_20261217_texture.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "665001ef7671e04cb09fd0ddb30d426845cb2f3e35c7cb5006741f810b60a642",
+              "bytes": 3418907
+            },
+            "Meshy_AI_Vehicle_Front_Door_20261217_texture_metallic.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "d3a5c1b2d0f36f817e0759abf6771003ad98d1483f2779b456bf1b53fdbd6ced",
+              "bytes": 323980
+            },
+            "Meshy_AI_Vehicle_Front_Door_20261217_texture_normal.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "44f63b72f961fde884769e0bded24a5fd99a60181361374cb1f790c8878ac4d8",
+              "bytes": 3035362
+            },
+            "Meshy_AI_Vehicle_Front_Door_20261217_texture_roughness.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "ba70fbe536b6efea677b180f88c87b6c88cb98c824be334d55814338bfd129ee",
+              "bytes": 980774
+            }
+          }
+        },
+        {
+          "file": "Meshy_AI_Vehicle_Rear_Door_20261217_texture_420f9b42/Meshy_AI_Vehicle_Rear_Door_20261217_texture.fbx",
+          "sha256": "da5f08b9a4d239e1352926ef2cc47a77615b6ba77b3b2ef372fa6619e55ef7ea",
+          "bytes": 5687548,
+          "parts": [
+            {
+              "vertices": 2004,
+              "polygons": 2126,
+              "triangles": 3889,
+              "localBounds": [
+                [
+                  -0.391357,
+                  -0.499756,
+                  -0.083252
+                ],
+                [
+                  0.391357,
+                  0.499756,
+                  0.083252
+                ]
+              ],
+              "attributes": [
+                "LayerElementMaterial",
+                "LayerElementNormal",
+                "LayerElementUV"
+              ]
+            }
+          ],
+          "materials": [
+            "196338580"
+          ],
+          "textures": [
+            {
+              "id": "277306047",
+              "file": "texture_0.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "310112805",
+              "file": "texture_0_normal.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "243230942",
+              "file": "texture_0_roughness.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "722744696",
+              "file": "texture_0_metallic.png",
+              "externalFilenameMatch": false
+            }
+          ],
+          "connections": [
+            {
+              "texture": "277306047",
+              "material": "196338580",
+              "slot": "DiffuseColor"
+            },
+            {
+              "texture": "310112805",
+              "material": "196338580",
+              "slot": "NormalMap"
+            },
+            {
+              "texture": "243230942",
+              "material": "196338580",
+              "slot": "ShininessExponent"
+            },
+            {
+              "texture": "722744696",
+              "material": "196338580",
+              "slot": "ReflectionFactor"
+            }
+          ],
+          "models": [
+            {
+              "Lcl Rotation": [
+                -0.0000043257111045250854,
+                0,
+                0
+              ],
+              "Lcl Scaling": [
+                100,
+                100,
+                100
+              ]
+            }
+          ],
+          "units": {
+            "UpAxis": [
+              1
+            ],
+            "UpAxisSign": [
+              1
+            ],
+            "FrontAxis": [
+              2
+            ],
+            "FrontAxisSign": [
+              1
+            ],
+            "UnitScaleFactor": [
+              1
+            ]
+          },
+          "version": 7400,
+          "images": {
+            "Meshy_AI_Vehicle_Rear_Door_20261217_texture.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "73b331657ea4e8a0fd2c25d7fae564297a4083102458ea9c1349fb11a3775c61",
+              "bytes": 2646022
+            },
+            "Meshy_AI_Vehicle_Rear_Door_20261217_texture_metallic.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "6524e9a2f0dc733652abb87785d052c2f00da85ef8923c27845743f7108fe31b",
+              "bytes": 77366
+            },
+            "Meshy_AI_Vehicle_Rear_Door_20261217_texture_normal.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "e66e8118aa8742acc0db13d1b50ddcda413819f490c70a15b786348cabb0d694",
+              "bytes": 2256127
+            },
+            "Meshy_AI_Vehicle_Rear_Door_20261217_texture_roughness.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "2bcdacd37d5d90c0b9e7dfebebc76c4c5b1337381037c3800c49d7780598bd49",
+              "bytes": 580706
+            }
+          }
+        },
+        {
+          "file": "Meshy_AI_Vehicle_Roof_Rack_20261217_texture_383d0ee4/Meshy_AI_Vehicle_Roof_Rack_20261217_texture.fbx",
+          "sha256": "b64cf14dbd3a66518ed0e5ce4c0f28b9718405c7c76e2f47a8613a062bdf54e3",
+          "bytes": 8474556,
+          "parts": [
+            {
+              "vertices": 7413,
+              "polygons": 7878,
+              "triangles": 14699,
+              "localBounds": [
+                [
+                  -0.499756,
+                  -0.123779,
+                  -0.332764
+                ],
+                [
+                  0.499756,
+                  0.123779,
+                  0.332764
+                ]
+              ],
+              "attributes": [
+                "LayerElementMaterial",
+                "LayerElementNormal",
+                "LayerElementUV"
+              ]
+            }
+          ],
+          "materials": [
+            "597174929"
+          ],
+          "textures": [
+            {
+              "id": "401022873",
+              "file": "texture_0.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "456051345",
+              "file": "texture_0_normal.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "986105043",
+              "file": "texture_0_roughness.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "911983981",
+              "file": "texture_0_metallic.png",
+              "externalFilenameMatch": false
+            }
+          ],
+          "connections": [
+            {
+              "texture": "401022873",
+              "material": "597174929",
+              "slot": "DiffuseColor"
+            },
+            {
+              "texture": "456051345",
+              "material": "597174929",
+              "slot": "NormalMap"
+            },
+            {
+              "texture": "986105043",
+              "material": "597174929",
+              "slot": "ShininessExponent"
+            },
+            {
+              "texture": "911983981",
+              "material": "597174929",
+              "slot": "ReflectionFactor"
+            }
+          ],
+          "models": [
+            {
+              "Lcl Rotation": [
+                -0.0000043257111045250854,
+                0,
+                0
+              ],
+              "Lcl Scaling": [
+                100,
+                100,
+                100
+              ]
+            }
+          ],
+          "units": {
+            "UpAxis": [
+              1
+            ],
+            "UpAxisSign": [
+              1
+            ],
+            "FrontAxis": [
+              2
+            ],
+            "FrontAxisSign": [
+              1
+            ],
+            "UnitScaleFactor": [
+              1
+            ]
+          },
+          "version": 7400,
+          "images": {
+            "Meshy_AI_Vehicle_Roof_Rack_20261217_texture.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "9b607d1dfb28b6156f40674490c0c5222f783e424373ba703b5691f8d6b61244",
+              "bytes": 3209833
+            },
+            "Meshy_AI_Vehicle_Roof_Rack_20261217_texture_metallic.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "75432fe89d2db49df82908c961b1f0c9e36e7b107d501c5bf990aab1ce9f6f36",
+              "bytes": 839410
+            },
+            "Meshy_AI_Vehicle_Roof_Rack_20261217_texture_normal.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "5ac1e13f5d576dc629f209a61702f3aea25884e7153e66e53e4b881f1bd50104",
+              "bytes": 3146203
+            },
+            "Meshy_AI_Vehicle_Roof_Rack_20261217_texture_roughness.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "85f8fb2fc3d8c5661498332b1bd959a3e088beeafd1416bfaeae4e7110cba26c",
+              "bytes": 857603
+            }
+          }
+        },
+        {
+          "file": "Meshy_AI_Vehicle_Seat_20261217_texture_698a8978/Meshy_AI_Vehicle_Seat_20261217_texture.fbx",
+          "sha256": "7fa7d7f4a0e248ca246866952e600da28144c02a152f597781af59f4a332dc09",
+          "bytes": 9902652,
+          "parts": [
+            {
+              "vertices": 7113,
+              "polygons": 7245,
+              "triangles": 13809,
+              "localBounds": [
+                [
+                  -0.282471,
+                  -0.499756,
+                  -0.368896
+                ],
+                [
+                  0.282471,
+                  0.499756,
+                  0.368896
+                ]
+              ],
+              "attributes": [
+                "LayerElementMaterial",
+                "LayerElementNormal",
+                "LayerElementUV"
+              ]
+            }
+          ],
+          "materials": [
+            "337210631"
+          ],
+          "textures": [
+            {
+              "id": "454350515",
+              "file": "texture_0.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "969651928",
+              "file": "texture_0_normal.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "396323708",
+              "file": "texture_0_roughness.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "173610063",
+              "file": "texture_0_metallic.png",
+              "externalFilenameMatch": false
+            }
+          ],
+          "connections": [
+            {
+              "texture": "454350515",
+              "material": "337210631",
+              "slot": "DiffuseColor"
+            },
+            {
+              "texture": "969651928",
+              "material": "337210631",
+              "slot": "NormalMap"
+            },
+            {
+              "texture": "396323708",
+              "material": "337210631",
+              "slot": "ShininessExponent"
+            },
+            {
+              "texture": "173610063",
+              "material": "337210631",
+              "slot": "ReflectionFactor"
+            }
+          ],
+          "models": [
+            {
+              "Lcl Rotation": [
+                -0.0000043257111045250854,
+                0,
+                0
+              ],
+              "Lcl Scaling": [
+                100,
+                100,
+                100
+              ]
+            }
+          ],
+          "units": {
+            "UpAxis": [
+              1
+            ],
+            "UpAxisSign": [
+              1
+            ],
+            "FrontAxis": [
+              2
+            ],
+            "FrontAxisSign": [
+              1
+            ],
+            "UnitScaleFactor": [
+              1
+            ]
+          },
+          "version": 7400,
+          "images": {
+            "Meshy_AI_Vehicle_Seat_20261217_texture.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "cd05671471e01adea1e6fd58a47f01bff0c385a15fa6a1900cbbd520cb6fc9ff",
+              "bytes": 4679667
+            },
+            "Meshy_AI_Vehicle_Seat_20261217_texture_metallic.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "cdb79d9a9aa8cb85496f97da3d005a4ebff9f1b1fd1ce554819791b1c65fe0aa",
+              "bytes": 20973
+            },
+            "Meshy_AI_Vehicle_Seat_20261217_texture_normal.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "17883d4bf14a09fbf1efdada8b8fe2274548ef259cc27ba8f2e9e89821b631c0",
+              "bytes": 3853644
+            },
+            "Meshy_AI_Vehicle_Seat_20261217_texture_roughness.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "9f2253d196e83b475b6c481d9b85cc99dcfecbcc05a1908914425eb16400b527",
+              "bytes": 949610
+            }
+          }
+        },
+        {
+          "file": "Meshy_AI_Vehicle_Steering_Wheel_20261217_texture_c4f993f5/Meshy_AI_Vehicle_Steering_Wheel_20261217_texture.fbx",
+          "sha256": "7bff588852051d9eeeff5576211f416b01c6d0055d86bf62910dcd14e8a1c935",
+          "bytes": 10659532,
+          "parts": [
+            {
+              "vertices": 7233,
+              "polygons": 7500,
+              "triangles": 13931,
+              "localBounds": [
+                [
+                  -0.493896,
+                  -0.499756,
+                  -0.171143
+                ],
+                [
+                  0.493896,
+                  0.499756,
+                  0.171143
+                ]
+              ],
+              "attributes": [
+                "LayerElementMaterial",
+                "LayerElementNormal",
+                "LayerElementUV"
+              ]
+            }
+          ],
+          "materials": [
+            "196338580"
+          ],
+          "textures": [
+            {
+              "id": "277306047",
+              "file": "texture_0.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "310112805",
+              "file": "texture_0_normal.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "243230942",
+              "file": "texture_0_roughness.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "722744696",
+              "file": "texture_0_metallic.png",
+              "externalFilenameMatch": false
+            }
+          ],
+          "connections": [
+            {
+              "texture": "277306047",
+              "material": "196338580",
+              "slot": "DiffuseColor"
+            },
+            {
+              "texture": "310112805",
+              "material": "196338580",
+              "slot": "NormalMap"
+            },
+            {
+              "texture": "243230942",
+              "material": "196338580",
+              "slot": "ShininessExponent"
+            },
+            {
+              "texture": "722744696",
+              "material": "196338580",
+              "slot": "ReflectionFactor"
+            }
+          ],
+          "models": [
+            {
+              "Lcl Rotation": [
+                -0.0000043257111045250854,
+                0,
+                0
+              ],
+              "Lcl Scaling": [
+                100,
+                100,
+                100
+              ]
+            }
+          ],
+          "units": {
+            "UpAxis": [
+              1
+            ],
+            "UpAxisSign": [
+              1
+            ],
+            "FrontAxis": [
+              2
+            ],
+            "FrontAxisSign": [
+              1
+            ],
+            "UnitScaleFactor": [
+              1
+            ]
+          },
+          "version": 7400,
+          "images": {
+            "Meshy_AI_Vehicle_Steering_Wheel_20261217_texture.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "7e60fa4f93e8977094133da1970caa4848192b36095d58f2bf6a8721c222384d",
+              "bytes": 4797299
+            },
+            "Meshy_AI_Vehicle_Steering_Wheel_20261217_texture_metallic.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "13dfde496c53a6df9fb21dd2cdae82856d3d8bfd264870e5e8bba72958a43aa2",
+              "bytes": 301402
+            },
+            "Meshy_AI_Vehicle_Steering_Wheel_20261217_texture_normal.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "f61700774e0d2eca52f3b1fda7f0dc5ae6e091312d1af2e47aa9f2edfa7e6392",
+              "bytes": 4124127
+            },
+            "Meshy_AI_Vehicle_Steering_Wheel_20261217_texture_roughness.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "f1196713f11a1a4f7846ccc2f29e0c9977f0059b04d28ee2c2853c60c37e104c",
+              "bytes": 1029573
+            }
+          }
+        },
+        {
+          "file": "Meshy_AI_Vehicle_Tailgate_20261217_texture_bc5d22b4/Meshy_AI_Vehicle_Tailgate_20261217_texture.fbx",
+          "sha256": "17ead9b6a28c57b4767f5fd8b56c3ae8392de13e822a1bebe6e7d19c473e0306",
+          "bytes": 6823884,
+          "parts": [
+            {
+              "vertices": 2341,
+              "polygons": 2358,
+              "triangles": 4359,
+              "localBounds": [
+                [
+                  -0.499756,
+                  -0.450439,
+                  -0.316162
+                ],
+                [
+                  0.499756,
+                  0.450439,
+                  0.316162
+                ]
+              ],
+              "attributes": [
+                "LayerElementMaterial",
+                "LayerElementNormal",
+                "LayerElementUV"
+              ]
+            }
+          ],
+          "materials": [
+            "274609845"
+          ],
+          "textures": [
+            {
+              "id": "401446661",
+              "file": "texture_0.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "507488796",
+              "file": "texture_0_normal.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "84350505",
+              "file": "texture_0_roughness.png",
+              "externalFilenameMatch": false
+            },
+            {
+              "id": "79131010",
+              "file": "texture_0_metallic.png",
+              "externalFilenameMatch": false
+            }
+          ],
+          "connections": [
+            {
+              "texture": "401446661",
+              "material": "274609845",
+              "slot": "DiffuseColor"
+            },
+            {
+              "texture": "507488796",
+              "material": "274609845",
+              "slot": "NormalMap"
+            },
+            {
+              "texture": "84350505",
+              "material": "274609845",
+              "slot": "ShininessExponent"
+            },
+            {
+              "texture": "79131010",
+              "material": "274609845",
+              "slot": "ReflectionFactor"
+            }
+          ],
+          "models": [
+            {
+              "Lcl Rotation": [
+                -0.0000043257111045250854,
+                0,
+                0
+              ],
+              "Lcl Scaling": [
+                100,
+                100,
+                100
+              ]
+            }
+          ],
+          "units": {
+            "UpAxis": [
+              1
+            ],
+            "UpAxisSign": [
+              1
+            ],
+            "FrontAxis": [
+              2
+            ],
+            "FrontAxisSign": [
+              1
+            ],
+            "UnitScaleFactor": [
+              1
+            ]
+          },
+          "version": 7400,
+          "images": {
+            "Meshy_AI_Vehicle_Tailgate_20261217_texture.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "13ef93f4281557e66c9e6e2cc16e350984eb0c1548e208888285e588bfc339ea",
+              "bytes": 3207291
+            },
+            "Meshy_AI_Vehicle_Tailgate_20261217_texture_metallic.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "29a5ca9016d5fcef0bf8b77717d66a07227d69ac65d1b66c61489137e4833fc4",
+              "bytes": 94282
+            },
+            "Meshy_AI_Vehicle_Tailgate_20261217_texture_normal.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "c5fa147d7d98fd28394079609afc8ebda178b4ed06b263fde575a2522a2f7213",
+              "bytes": 2483124
+            },
+            "Meshy_AI_Vehicle_Tailgate_20261217_texture_roughness.png": {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "c1751735d68143aa02d080c660a6803715beee876ca01677ca9aeff50383f9c9",
+              "bytes": 891083
+            }
+          }
+        }
+      ],
+      "triangles": 99790,
+      "members": {
+        ".png": 36,
+        ".fbx": 9
+      }
+    },
+    {
+      "archive": "Meshy_models_20261217_111456.zip",
+      "sha256": "174e665fec647f2a2b68f42eb25bc52f934848d27a30bd8702d95be747eadbc6",
+      "assets": [
+        {
+          "file": "Meshy_AI_Balcony_Townhouse_20261217_texture_b3a59de1/Meshy_AI_Balcony_Townhouse_20261217_texture.glb",
+          "sha256": "a35437901111ed7b79fa1bfdb5e9db91e756f9386cb83d14e6bd0aad5d618b57",
+          "bytes": 8414800,
+          "parts": [
+            {
+              "vertices": 3568,
+              "triangles": 3248,
+              "localBounds": [
+                [
+                  -0.427002,
+                  -0.499756,
+                  -0.414795
+                ],
+                [
+                  0.430908,
+                  0.499756,
+                  0.414795
+                ]
+              ],
+              "attributes": [
+                "NORMAL",
+                "POSITION",
+                "TEXCOORD_0"
+              ],
+              "material": 0
+            }
+          ],
+          "materials": [
+            {
+              "slots": {
+                "normalTexture": 2,
+                "baseColorTexture": 0,
+                "metallicRoughnessTexture": 1
+              },
+              "alpha": "OPAQUE",
+              "twoSided": true
+            }
+          ],
+          "images": [
+            {
+              "format": "jpeg",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "3c5d54a4fc73c3f70d2d89eb215aca3e338afe98aa91b84a284c59736a0077b9",
+              "bytes": 3128606
+            },
+            {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "7d83d6237b853d44fc747e5a8447c36f94c623921e35c22e2cba273c3e68cd10",
+              "bytes": 1641579
+            },
+            {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "d374c0abc9ea90bd16d81b51a0fd2bee82939c753e88eaf25dbdf5be104693d2",
+              "bytes": 3489205
+            }
+          ],
+          "nodes": [
+            {
+              "mesh": 0,
+              "matrix": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "file": "Meshy_AI_Stone_House_20261217_texture_0801ac67/Meshy_AI_Stone_House_20261217_texture.glb",
+          "sha256": "cd459963e2a13d26e25268c04f89a3aa82efc5e3cb1cc79ba002671ffa969f87",
+          "bytes": 9389032,
+          "parts": [
+            {
+              "vertices": 3035,
+              "triangles": 2825,
+              "localBounds": [
+                [
+                  -0.493896,
+                  -0.415283,
+                  -0.499756
+                ],
+                [
+                  0.49585,
+                  0.415283,
+                  0.499756
+                ]
+              ],
+              "attributes": [
+                "NORMAL",
+                "POSITION",
+                "TEXCOORD_0"
+              ],
+              "material": 0
+            }
+          ],
+          "materials": [
+            {
+              "slots": {
+                "normalTexture": 2,
+                "baseColorTexture": 0,
+                "metallicRoughnessTexture": 1
+              },
+              "alpha": "OPAQUE",
+              "twoSided": true
+            }
+          ],
+          "images": [
+            {
+              "format": "jpeg",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "43b2fded097c004dac4a807614aea8522337c04d0547e537457a00a99651b097",
+              "bytes": 3545047
+            },
+            {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "be1d13c182d73683a2b97c9571e23371f889932e4523b5839de4222a84142fbc",
+              "bytes": 1602739
+            },
+            {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "dc7d470e3b442a099bb72be288857c762e79876043332e66888dc0f9ab6ec379",
+              "bytes": 4107953
+            }
+          ],
+          "nodes": [
+            {
+              "mesh": 0,
+              "matrix": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "file": "Meshy_AI_Two_Story_House_20261217_texture_6a37f72c/Meshy_AI_Two_Story_House_20261217_texture.glb",
+          "sha256": "77007dbf6bbd055b2f0f3784cf6d51c5d5bba1068df13edd752dfb3519cf7001",
+          "bytes": 7594872,
+          "parts": [
+            {
+              "vertices": 3822,
+              "triangles": 2974,
+              "localBounds": [
+                [
+                  -0.397217,
+                  -0.388428,
+                  -0.499756
+                ],
+                [
+                  0.397217,
+                  0.388428,
+                  0.499756
+                ]
+              ],
+              "attributes": [
+                "NORMAL",
+                "POSITION",
+                "TEXCOORD_0"
+              ],
+              "material": 0
+            }
+          ],
+          "materials": [
+            {
+              "slots": {
+                "normalTexture": 2,
+                "baseColorTexture": 0,
+                "metallicRoughnessTexture": 1
+              },
+              "alpha": "OPAQUE",
+              "twoSided": true
+            }
+          ],
+          "images": [
+            {
+              "format": "jpeg",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "5bf0e3eff092f022645013cc8440d9dcec562b3ab15aa1215b6b5104a6ccce0f",
+              "bytes": 2904581
+            },
+            {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "45f33ce35cac1216bb9d428c4cef1eda5ab93e38740a65f7d72f7f3da83ad3c5",
+              "bytes": 1519296
+            },
+            {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "af1d94e7cbfda5d07e4c5eadebe25637357877e1fa555ce9aadb29b0c99e1611",
+              "bytes": 3010763
+            }
+          ],
+          "nodes": [
+            {
+              "mesh": 0,
+              "matrix": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "file": "Meshy_AI_Village_Bakery_Shop_20261217_texture_0fa60bf9/Meshy_AI_Village_Bakery_Shop_20261217_texture.glb",
+          "sha256": "9485680384672b9622104b446e4385f9112aabbaccc610200a1c594bdeaf82aa",
+          "bytes": 7621556,
+          "parts": [
+            {
+              "vertices": 2949,
+              "triangles": 2876,
+              "localBounds": [
+                [
+                  -0.462646,
+                  -0.44165,
+                  -0.499756
+                ],
+                [
+                  0.462646,
+                  0.44165,
+                  0.499756
+                ]
+              ],
+              "attributes": [
+                "NORMAL",
+                "POSITION",
+                "TEXCOORD_0"
+              ],
+              "material": 0
+            }
+          ],
+          "materials": [
+            {
+              "slots": {
+                "normalTexture": 2,
+                "baseColorTexture": 0,
+                "metallicRoughnessTexture": 1
+              },
+              "alpha": "OPAQUE",
+              "twoSided": true
+            }
+          ],
+          "images": [
+            {
+              "format": "jpeg",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "697f630bed006daa3f3b0782e0c7af9b06f80ebba33b23fdef19f8f492494efd",
+              "bytes": 2858463
+            },
+            {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "63b21cb0aeb4199c3a872708115a5346a6e22fa7b417103fff5c254537e5cadf",
+              "bytes": 1568903
+            },
+            {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "18ad0353d5c68c502da5e18c08f3bfa51fbe767a9bbc1fc514933c12f3856a6f",
+              "bytes": 3063038
+            }
+          ],
+          "nodes": [
+            {
+              "mesh": 0,
+              "matrix": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "file": "Meshy_AI_Village_Barn_20261217_texture_d4bfbfbf/Meshy_AI_Village_Barn_20261217_texture.glb",
+          "sha256": "02f409c6fbf178c911f8ac473988dcc3de92df6197d2b4e66d85d142f640b331",
+          "bytes": 8830716,
+          "parts": [
+            {
+              "vertices": 3399,
+              "triangles": 2445,
+              "localBounds": [
+                [
+                  -0.33667,
+                  -0.300049,
+                  -0.499756
+                ],
+                [
+                  0.33667,
+                  0.300049,
+                  0.499756
+                ]
+              ],
+              "attributes": [
+                "NORMAL",
+                "POSITION",
+                "TEXCOORD_0"
+              ],
+              "material": 0
+            }
+          ],
+          "materials": [
+            {
+              "slots": {
+                "normalTexture": 2,
+                "baseColorTexture": 0,
+                "metallicRoughnessTexture": 1
+              },
+              "alpha": "OPAQUE",
+              "twoSided": true
+            }
+          ],
+          "images": [
+            {
+              "format": "jpeg",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "1b1693161645fde1a687f8280772043230b525629d93af3b751396b40dec99c1",
+              "bytes": 3385115
+            },
+            {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "f23d3ff35c941af16b9f98d5d73f7952fea7fbaf20b9981517567a1efb8810b8",
+              "bytes": 1683549
+            },
+            {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "d501b087484a084098914bf927d952858667aa1c4ceee8d0ca3a9abaea9039a2",
+              "bytes": 3621685
+            }
+          ],
+          "nodes": [
+            {
+              "mesh": 0,
+              "matrix": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "file": "Meshy_AI_Village_Church_20261217_texture_9322ca77/Meshy_AI_Village_Church_20261217_texture.glb",
+          "sha256": "9bab4c47911d4146b5d989ebad6caf48d62935da252986528e8534991faeb3b7",
+          "bytes": 8249996,
+          "parts": [
+            {
+              "vertices": 3157,
+              "triangles": 2588,
+              "localBounds": [
+                [
+                  -0.4021,
+                  -0.499756,
+                  -0.487061
+                ],
+                [
+                  0.4021,
+                  0.499756,
+                  0.487061
+                ]
+              ],
+              "attributes": [
+                "NORMAL",
+                "POSITION",
+                "TEXCOORD_0"
+              ],
+              "material": 0
+            }
+          ],
+          "materials": [
+            {
+              "slots": {
+                "normalTexture": 2,
+                "baseColorTexture": 0,
+                "metallicRoughnessTexture": 1
+              },
+              "alpha": "OPAQUE",
+              "twoSided": true
+            }
+          ],
+          "images": [
+            {
+              "format": "jpeg",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "cf387e527bf701d83aefcb379474f3ae1114c6b3e157b582aeb0af0783e635df",
+              "bytes": 3154094
+            },
+            {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "3c99fbdceb255b912299b69d02ab9797f99ff5fb8d522d046ba2829725e6ecb7",
+              "bytes": 1489214
+            },
+            {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "dd1a71a26a222781f911a4f947f95fdaa593ae513bcf836344e627be610b84e3",
+              "bytes": 3472367
+            }
+          ],
+          "nodes": [
+            {
+              "mesh": 0,
+              "matrix": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "file": "Meshy_AI_Village_Cottage_20261217_texture_3846c585/Meshy_AI_Village_Cottage_20261217_texture.glb",
+          "sha256": "5a97568c5832919a6d9450de04407f3c67d0195d7dc069b01f1a25916f2d2a6c",
+          "bytes": 8819872,
+          "parts": [
+            {
+              "vertices": 3869,
+              "triangles": 3055,
+              "localBounds": [
+                [
+                  -0.453857,
+                  -0.450928,
+                  -0.499756
+                ],
+                [
+                  0.453857,
+                  0.450928,
+                  0.499756
+                ]
+              ],
+              "attributes": [
+                "NORMAL",
+                "POSITION",
+                "TEXCOORD_0"
+              ],
+              "material": 0
+            }
+          ],
+          "materials": [
+            {
+              "slots": {
+                "normalTexture": 2,
+                "baseColorTexture": 0,
+                "metallicRoughnessTexture": 1
+              },
+              "alpha": "OPAQUE",
+              "twoSided": true
+            }
+          ],
+          "images": [
+            {
+              "format": "jpeg",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "a928a36765d656aef0562543aca2a96104628409cb09ed899b2fe3d5aaab8cbe",
+              "bytes": 3298978
+            },
+            {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "251ce1b2051418b18b6d6101ce6f9f1106add88412e9b0ae314f045f041b6bb6",
+              "bytes": 1603623
+            },
+            {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "e50d21cebee96e4a8711c966ca2dd1f18ec5e29612523fa87c1257cd332630e1",
+              "bytes": 3754563
+            }
+          ],
+          "nodes": [
+            {
+              "mesh": 0,
+              "matrix": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "file": "Meshy_AI_Village_Garage_20261217_texture_b9fa5764/Meshy_AI_Village_Garage_20261217_texture.glb",
+          "sha256": "0f703c59c2e5b81e69f4038349984487b5fb8c2c45646c5f73893d2243544a01",
+          "bytes": 7378868,
+          "parts": [
+            {
+              "vertices": 2993,
+              "triangles": 2557,
+              "localBounds": [
+                [
+                  -0.447998,
+                  -0.317627,
+                  -0.499756
+                ],
+                [
+                  0.447998,
+                  0.317627,
+                  0.499756
+                ]
+              ],
+              "attributes": [
+                "NORMAL",
+                "POSITION",
+                "TEXCOORD_0"
+              ],
+              "material": 0
+            }
+          ],
+          "materials": [
+            {
+              "slots": {
+                "normalTexture": 2,
+                "baseColorTexture": 0,
+                "metallicRoughnessTexture": 1
+              },
+              "alpha": "OPAQUE",
+              "twoSided": true
+            }
+          ],
+          "images": [
+            {
+              "format": "jpeg",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "44c45fef4cdcaaafd993bf055a9b0291bc6c70d82e2e9a4264910cec78797fe9",
+              "bytes": 2782263
+            },
+            {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "725f755085cce4b2721020629e4b7846ea8a0fadb89b4a45bdf16b00ffe7d271",
+              "bytes": 1405826
+            },
+            {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "45a70f24af85c27014ab2d5967b1706a316fff0dafdfc144496ad76ec62a403a",
+              "bytes": 3062065
+            }
+          ],
+          "nodes": [
+            {
+              "mesh": 0,
+              "matrix": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "file": "Meshy_AI_Village_Gas_Station_20261217_texture_ccce8ea9/Meshy_AI_Village_Gas_Station_20261217_texture.glb",
+          "sha256": "6beb5196acbcf81924ece8cf7f40189c81e47dd9c50bc69b53a1f6bd0283711d",
+          "bytes": 7163508,
+          "parts": [
+            {
+              "vertices": 3590,
+              "triangles": 2672,
+              "localBounds": [
+                [
+                  -0.499756,
+                  -0.314209,
+                  -0.36499
+                ],
+                [
+                  0.499756,
+                  0.314209,
+                  0.36499
+                ]
+              ],
+              "attributes": [
+                "NORMAL",
+                "POSITION",
+                "TEXCOORD_0"
+              ],
+              "material": 0
+            }
+          ],
+          "materials": [
+            {
+              "slots": {
+                "normalTexture": 2,
+                "baseColorTexture": 0,
+                "metallicRoughnessTexture": 1
+              },
+              "alpha": "OPAQUE",
+              "twoSided": true
+            }
+          ],
+          "images": [
+            {
+              "format": "jpeg",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "9a5df238cc340fa94e99d53a77b84dd46539479102ecea9c9c67d86f42305a3a",
+              "bytes": 2748120
+            },
+            {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "88a266377ec1999a40ed652f814a64922643f202fe93b49bd4378273614c9022",
+              "bytes": 1421360
+            },
+            {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "ff5f98fcfffd74531aec6d2a54bc7dcc00a7b7c397670c41b596bad2f0b86a86",
+              "bytes": 2844813
+            }
+          ],
+          "nodes": [
+            {
+              "mesh": 0,
+              "matrix": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "file": "Meshy_AI_Wooden_Cabin_20261217_texture_76d541d6/Meshy_AI_Wooden_Cabin_20261217_texture.glb",
+          "sha256": "31505ebd6a18f1d1ab2d42102515ff71af71d1e7b1fec6a27412a89a30a5b7ef",
+          "bytes": 7159440,
+          "parts": [
+            {
+              "vertices": 3131,
+              "triangles": 2873,
+              "localBounds": [
+                [
+                  -0.367432,
+                  -0.363525,
+                  -0.499756
+                ],
+                [
+                  0.367432,
+                  0.363525,
+                  0.499756
+                ]
+              ],
+              "attributes": [
+                "NORMAL",
+                "POSITION",
+                "TEXCOORD_0"
+              ],
+              "material": 0
+            }
+          ],
+          "materials": [
+            {
+              "slots": {
+                "normalTexture": 2,
+                "baseColorTexture": 0,
+                "metallicRoughnessTexture": 1
+              },
+              "alpha": "OPAQUE",
+              "twoSided": true
+            }
+          ],
+          "images": [
+            {
+              "format": "jpeg",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "de6bad4b5e9be6b584caba094d1a064646bc4a49138e571a693cd76c30062b98",
+              "bytes": 2618838
+            },
+            {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "c2eb132a82d8d0f2801443bb659e99a3f65505134058d6d4117eecb6bd9e5ea9",
+              "bytes": 1566319
+            },
+            {
+              "format": "png",
+              "width": 2048,
+              "height": 2048,
+              "sha256": "d6a45d46334ab844e971c085254c53f5bfa54c7d44d93d88e9ba8c8a8987fe46",
+              "bytes": 2837342
+            }
+          ],
+          "nodes": [
+            {
+              "mesh": 0,
+              "matrix": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "triangles": 28113,
+      "members": {
+        ".glb": 10
+      }
+    }
+  ],
+  "scope": "Meshy original exports. Local bounds before node transforms. FBX polygon triangle equivalents. License, fit, pivots, pixel content, GPU and runtime validation pending. Video content hashes not captured in this first report. An external filename mismatch does not imply missing embedded data."
+}

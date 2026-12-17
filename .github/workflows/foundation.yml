@@ -18,7 +18,12 @@ jobs:
       - run: npm test
       - run: node --expose-gc tests/soak.mjs
       - run: npm run ui -- --benchmark
-      - run: node tests/g1/run.mjs --cpu
+      - run: npm run g1 -- --cpu
+      - run: npm run g1 -- --software
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wildter-G1
+          path: test-results/g1/Wildter-G1.html
       - uses: actions/upload-artifact@v4
         if: always()
         with:
