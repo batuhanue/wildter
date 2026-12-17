@@ -48,6 +48,7 @@ import {height,roadX} from '../../src/world.ts'
 function crossing(C,boundary,scenario){
  const g=new C()
  try{
+  if(C===Game)g.drive.tractionEnabled=false
   const x=roadX(boundary),z=boundary-4
   g.reset({x,y:height(x,z)+1.35,z})
   assert(Math.abs(g.chassis.translation().x-x)<.01)

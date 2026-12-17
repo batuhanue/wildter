@@ -90,7 +90,7 @@ export class Drive {
    const target=sample?.predictedGrip??surface.grip
    const blend=FIXED_DT/(FIXED_DT+tractionProfile.responseSeconds)
    const smooth=sample&&this.scenario!=='dry'&&w.appliedGrip>0
-   const grip=smooth?w.appliedGrip+blend*(target-w.appliedGrip):target
+   const grip=smooth?Math.min(surface.grip,w.appliedGrip+blend*(target-w.appliedGrip)):target
    const ratio=Math.min(1,grip/surface.grip)
    const sideGrip=Math.min(1,surface.grip*profile.lateralScale)*ratio
    const limit=load*grip*profile.tractionScale
