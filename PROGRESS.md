@@ -1,3 +1,23 @@
+# G1 · 17 Aralık 2026 · Ortak ölçümler
+
+**Kesintisiz uzun GPU doğrulaması açık.** Graybox ve 0.1A sürüş davranışı korundu. Oyun referansı 9630edd, dal feature/g1-baseline. [Kontrol #21](https://github.com/batuhanue/wildter/actions/runs/50061716170) üzerinde 20 Node testi ve Chrome paketi geçti.
+
+| Koordinasyon v1 / G1 kaynağı | Kullanılan bölüm ve kanıt |
+|---|---|
+| World Streaming v1.1 §§8, 15–17, 20–22 • P0 | 1080p Intel Arc 130V, üç kısa koşu 59,94–60,00 FPS. Kare p95 16,9–17,0 ms. Önerilen 16,67 ms hedefi karşılanmadı. Mobil NOT RUN. |
+| Vehicle Review v1 §§3–6, 8 • A | Rapier 0.19.3 fren sınırı kaynak ve altı deneyle kontrol edildi. 180 N istekte 60 Hz için 3 N·s. V01–V08 ve hızlandırılmış V09 korundu. |
+| Terrain Roadmap v1 §§2–5, 7–9 • T0 | 11 rotada 30/60/120 FPS yerel tekrar özetleri eşleşti. Altı geçişin altısında önceki temasın tutuşu kullanıldı. Bir adım gecikme açık. |
+| Meshy Pipeline v1 §§1–6, 9 • A | 9 FBX ve 10 GLB, sırasıyla 99.790 ve 28.113 üçgen eşdeğeri. 36/36 gömülü PNG yan dosyalarla eşleşti. Ölçek, pivot ve PBR görsel kontrolü açık. |
+| Multiplayer v1.0 §§1–8, 13 • inceleme | Yerel saat, yetki, kimlik ve snapshot eksikleri kaydedildi. Ağ ve kalıcı kayıt NOT RUN. |
+
+20 dakikalık gerçek zamanlı Canvas deneyi 72.000 adım ve 123 yön değişimiyle tamamlandı. Kayıp süre sıfır. İkinci donanım koşusu henüz değerlendirilmedi.
+
+[Ölçümler ve tekrar komutları](docs/performance/BASELINE.md) · [JSON](reports/performance-baseline.json) · [Varlıklar](docs/performance/ASSETS.md) · [Yetki incelemesi](docs/performance/AUTHORITY.md)
+
+**Sonraki kapı G2 / M0.** Ayrı onay bekliyor. 03, main, Vercel, Neon ve model dönüşümü başlatılmadı. Aşağıdaki bölümler tarihsel kayıtlardır.
+
+---
+
 # Physics Lab 0.1A · 17 Aralık 2026
 
 Araç kabul kapısı V01–V08 geçti. Paket 0.1.0-a.1. Fizik ölçümleri 08b605e, Foundation ana dal kaydı 75e0a2f. Son kontrolde CPU çizimi, 50 m işaretleri ve ek pist regresyonları eklendi.

@@ -1,0 +1,1528 @@
+{
+  "schema": 1,
+  "date": "2026-12-17",
+  "reference": "9630eddc86e1b9c4a0e8d8c01d4f197e36ea959e",
+  "measurementSource": "792aae1e40a6350ea3f97a5148b674658417c416",
+  "continuityCheck": "01243a9ab37e3003e471e48f53a4c99f6182b5f0",
+  "units": {
+    "durationMs": "ms",
+    "frame": "ms",
+    "physics": "ms/tick",
+    "renderCPU": "ms/frame",
+    "gpu": "ms",
+    "distance": "absolute Z path in m",
+    "dropped": "s",
+    "heap": "bytes",
+    "peak": "m/s",
+    "cap": "N s"
+  },
+  "route": {
+    "name": "asphalt-shuttle-v1",
+    "seed": 84,
+    "worldConfig": 2,
+    "driveProfile": 1,
+    "physicsHz": 60,
+    "settleSteps": 90,
+    "warmFrames": 8,
+    "throttle": 0.7,
+    "reversalZ": [
+      -70,
+      -127
+    ],
+    "cameraPeriodTicks": 240
+  },
+  "local": {
+    "cpu": "Intel Core Ultra 5 226V",
+    "os": "Windows build 26340",
+    "driver": "32.0.101.8860",
+    "build": "Local TypeScript transpilation with r180 and Rapier 0.19.3 from supplied Foundation dist. No HUD.",
+    "sources": {
+      "src/client/view.ts": "6df4262329f8d91447b3a2a1917079862cac7cd8567ecfa01b474e676c6319d0",
+      "src/simulation/core.ts": "1bb965a9b7b1fd13e189a1436d63ce7660e7258aff8b6255ebbd08e2938c79c8",
+      "src/simulation/drive.ts": "19b788ab1e52d54c05f877f36f3a6bcfe4e511246ab6eb1409bed4cb63559076",
+      "src/simulation/game.ts": "aef3564957ce59e2698e01f29c58b62b9439c938046386f3eb5bbd7f01056965",
+      "src/software.ts": "134194ec97b9a3c2b4777159aae5c896c5146515474f29cf7c04c2b6ec18630f",
+      "src/world.ts": "ca3ce1f3ce519be75ba5e59b2e0dadfc67819b8536914f19ea94b67b7d13888a",
+      "tests/g1/probe.mjs": "2959e62ec89ad7b9e7219b9922ced5e7328d8cee180197a8dd541194820ac84b",
+      "tests/g1/stats.mjs": "32595e7feb3af3329cd5a033984ae7c28a2d91527ac8c8e5b1948e39516a4cb3"
+    },
+    "runs": [
+      {
+        "file": "1200-0.json",
+        "sha256": "85d39f7e90d7f89bd45cccc9b7097687c90816219ae38dd8077a010b6ab60c7a",
+        "summary": {
+          "three": "180",
+          "rapier": "0.19.3",
+          "seed": 84,
+          "profile": 2,
+          "viewport": [
+            1920,
+            1080
+          ],
+          "dpr": 1,
+          "buffer": [
+            1920,
+            1080
+          ],
+          "backend": "WebGL 2",
+          "adapter": "ANGLE (Intel, Intel(R) Arc(TM) 130V GPU (8GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+          "cores": 8,
+          "longTask": true,
+          "temperature": null,
+          "firstDrawMs": 559.6000000238419,
+          "durationMs": 1200000,
+          "elapsed": 4206484.100000001,
+          "turns": 81,
+          "distance": 7049.086357116699,
+          "ticks": 47460,
+          "resets": 0,
+          "dropped": 3415.4824000000003,
+          "peakBacklog": 9,
+          "timer": {
+            "supported": true,
+            "discarded": 2
+          },
+          "frame": {
+            "count": 47407,
+            "mean": 88.7312865188697,
+            "p50": 16.699999999953434,
+            "p95": 16.900000000023283,
+            "p99": 17.100000000093132,
+            "max": 3414607.1
+          },
+          "fps": 11.269981978536272,
+          "physics": {
+            "count": 47460,
+            "mean": 1.107903497813374,
+            "p50": 1,
+            "p95": 2.100000023841858,
+            "p99": 2.700000047683716,
+            "max": 49
+          },
+          "renderCPU": {
+            "count": 47407,
+            "mean": 2.0482629150184266,
+            "p50": 1.899999976158142,
+            "p95": 3.399999976158142,
+            "p99": 4.800000071525574,
+            "max": 78.29999995231628
+          },
+          "gpu": {
+            "count": 47405,
+            "mean": 6.379133496065861,
+            "p50": 3.972135,
+            "p95": 15.688332,
+            "p99": 17.800729,
+            "max": 921.922395
+          },
+          "over33": 22,
+          "over50": 7,
+          "longTasks": {
+            "count": 6,
+            "mean": 66.5,
+            "p50": 66,
+            "p95": 82,
+            "p99": 82,
+            "max": 82
+          }
+        },
+        "resources": {
+          "calls": {
+            "first": 137,
+            "last": 105,
+            "min": 71,
+            "max": 146
+          },
+          "triangles": {
+            "first": 79598,
+            "last": 79218,
+            "min": 78604,
+            "max": 79700
+          },
+          "points": {
+            "first": 0,
+            "last": 0,
+            "min": 0,
+            "max": 0
+          },
+          "geometries": {
+            "first": 156,
+            "last": 160,
+            "min": 156,
+            "max": 160
+          },
+          "textures": {
+            "first": 1,
+            "last": 1,
+            "min": 1,
+            "max": 1
+          },
+          "heap": {
+            "first": 32896215,
+            "last": 20863881,
+            "min": 18902437,
+            "max": 34728273
+          }
+        },
+        "sampled": 786,
+        "events": 81,
+        "continuous": false
+      },
+      {
+        "file": "15-0.json",
+        "sha256": "9e1ebe0368a042bf33e6972ca3178f0e4ba29e7e74e76ad8bb41aa7646c7abb9",
+        "summary": {
+          "three": "180",
+          "rapier": "0.19.3",
+          "seed": 84,
+          "profile": 2,
+          "viewport": [
+            1920,
+            1080
+          ],
+          "dpr": 1,
+          "buffer": [
+            1920,
+            1080
+          ],
+          "backend": "WebGL 2",
+          "adapter": "ANGLE (Intel, Intel(R) Arc(TM) 130V GPU (8GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+          "cores": 8,
+          "longTask": true,
+          "temperature": null,
+          "firstDrawMs": 472.60000002384186,
+          "durationMs": 15000,
+          "elapsed": 15016.1,
+          "turns": 1,
+          "distance": 122.20880126953125,
+          "ticks": 900,
+          "resets": 0,
+          "dropped": 0,
+          "peakBacklog": 2,
+          "timer": {
+            "supported": true,
+            "discarded": 1
+          },
+          "frame": {
+            "count": 901,
+            "mean": 16.66603773584908,
+            "p50": 16.699999999999818,
+            "p95": 17,
+            "p99": 17.100000000000364,
+            "max": 22.299999999999272
+          },
+          "fps": 60.00226423638619,
+          "physics": {
+            "count": 900,
+            "mean": 0.934111110634274,
+            "p50": 0.8999999761581421,
+            "p95": 1.7000000476837158,
+            "p99": 2.0999999046325684,
+            "max": 3.299999952316284
+          },
+          "renderCPU": {
+            "count": 901,
+            "mean": 1.5694783563486876,
+            "p50": 1.399999976158142,
+            "p95": 3,
+            "p99": 3.799999952316284,
+            "max": 5.099999904632568
+          },
+          "gpu": {
+            "count": 900,
+            "mean": 5.861394872222226,
+            "p50": 5.361406,
+            "p95": 8.232552,
+            "p99": 9.71901,
+            "max": 10.979531
+          },
+          "over33": 0,
+          "over50": 0,
+          "longTasks": null
+        },
+        "resources": {
+          "calls": {
+            "first": 137,
+            "last": 119,
+            "min": 75,
+            "max": 137
+          },
+          "triangles": {
+            "first": 79598,
+            "last": 79384,
+            "min": 78652,
+            "max": 79598
+          },
+          "points": {
+            "first": 0,
+            "last": 0,
+            "min": 0,
+            "max": 0
+          },
+          "geometries": {
+            "first": 156,
+            "last": 156,
+            "min": 156,
+            "max": 156
+          },
+          "textures": {
+            "first": 1,
+            "last": 1,
+            "min": 1,
+            "max": 1
+          },
+          "heap": {
+            "first": 37011227,
+            "last": 33391301,
+            "min": 20929697,
+            "max": 37011227
+          }
+        },
+        "sampled": 16,
+        "events": 1,
+        "continuous": true
+      },
+      {
+        "file": "15-1.json",
+        "sha256": "4207d420c12816cf36c603ba95b1e09f1235a3d24dff3aee5222c49c1beb05ab",
+        "summary": {
+          "three": "180",
+          "rapier": "0.19.3",
+          "seed": 84,
+          "profile": 2,
+          "viewport": [
+            1920,
+            1080
+          ],
+          "dpr": 1,
+          "buffer": [
+            1920,
+            1080
+          ],
+          "backend": "WebGL 2",
+          "adapter": "ANGLE (Intel, Intel(R) Arc(TM) 130V GPU (8GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+          "cores": 8,
+          "longTask": true,
+          "temperature": null,
+          "firstDrawMs": 216.60000002384186,
+          "durationMs": 15000,
+          "elapsed": 15016.099999999999,
+          "turns": 1,
+          "distance": 122.20880126953125,
+          "ticks": 900,
+          "resets": 0,
+          "dropped": 0,
+          "peakBacklog": 2,
+          "timer": {
+            "supported": true,
+            "discarded": 1
+          },
+          "frame": {
+            "count": 901,
+            "mean": 16.666037735849056,
+            "p50": 16.69999999999709,
+            "p95": 16.900000000001455,
+            "p99": 17.100000000002183,
+            "max": 17.299999999999272
+          },
+          "fps": 60.00226423638628,
+          "physics": {
+            "count": 900,
+            "mean": 0.6217777783340878,
+            "p50": 0.6000000238418579,
+            "p95": 1.100000023841858,
+            "p99": 1.3000000715255737,
+            "max": 1.899999976158142
+          },
+          "renderCPU": {
+            "count": 901,
+            "mean": 1.6755826848990116,
+            "p50": 1.600000023841858,
+            "p95": 2.8000000715255737,
+            "p99": 3.399999976158142,
+            "max": 4.899999976158142
+          },
+          "gpu": {
+            "count": 900,
+            "mean": 7.074024712222217,
+            "p50": 6.507395,
+            "p95": 9.799791,
+            "p99": 11.176406,
+            "max": 12.436302
+          },
+          "over33": 0,
+          "over50": 0,
+          "longTasks": null
+        },
+        "resources": {
+          "calls": {
+            "first": 137,
+            "last": 119,
+            "min": 75,
+            "max": 137
+          },
+          "triangles": {
+            "first": 79598,
+            "last": 79384,
+            "min": 78652,
+            "max": 79598
+          },
+          "points": {
+            "first": 0,
+            "last": 0,
+            "min": 0,
+            "max": 0
+          },
+          "geometries": {
+            "first": 156,
+            "last": 156,
+            "min": 156,
+            "max": 156
+          },
+          "textures": {
+            "first": 1,
+            "last": 1,
+            "min": 1,
+            "max": 1
+          },
+          "heap": {
+            "first": 54658983,
+            "last": 21090161,
+            "min": 20829665,
+            "max": 62643135
+          }
+        },
+        "sampled": 16,
+        "events": 1,
+        "continuous": true
+      },
+      {
+        "file": "15-2.json",
+        "sha256": "0bc06eac91e3eaa2d6bdf637aa97818f5adde296eab5493a5519d78249764fc2",
+        "summary": {
+          "three": "180",
+          "rapier": "0.19.3",
+          "seed": 84,
+          "profile": 2,
+          "viewport": [
+            1920,
+            1080
+          ],
+          "dpr": 1,
+          "buffer": [
+            1920,
+            1080
+          ],
+          "backend": "WebGL 2",
+          "adapter": "ANGLE (Intel, Intel(R) Arc(TM) 130V GPU (8GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+          "cores": 8,
+          "longTask": true,
+          "temperature": null,
+          "firstDrawMs": 227.80000007152557,
+          "durationMs": 15000,
+          "elapsed": 15016,
+          "turns": 1,
+          "distance": 122.20880126953125,
+          "ticks": 900,
+          "resets": 0,
+          "dropped": 0,
+          "peakBacklog": 3,
+          "timer": {
+            "supported": true,
+            "discarded": 1
+          },
+          "frame": {
+            "count": 900,
+            "mean": 16.684444444444445,
+            "p50": 16.69999999999709,
+            "p95": 17,
+            "p99": 17.19999999999709,
+            "max": 35.5
+          },
+          "fps": 59.936068193926474,
+          "physics": {
+            "count": 900,
+            "mean": 0.7490000001589457,
+            "p50": 0.6999999284744263,
+            "p95": 1.399999976158142,
+            "p99": 1.7999999523162842,
+            "max": 2.600000023841858
+          },
+          "renderCPU": {
+            "count": 900,
+            "mean": 1.8026666671699947,
+            "p50": 1.6999999284744263,
+            "p95": 3.100000023841858,
+            "p99": 4.100000023841858,
+            "max": 6.5
+          },
+          "gpu": {
+            "count": 899,
+            "mean": 6.646310938820915,
+            "p50": 6.174322,
+            "p95": 9.629114,
+            "p99": 11.162864,
+            "max": 12.31151
+          },
+          "over33": 1,
+          "over50": 0,
+          "longTasks": null
+        },
+        "resources": {
+          "calls": {
+            "first": 137,
+            "last": 119,
+            "min": 75,
+            "max": 137
+          },
+          "triangles": {
+            "first": 79598,
+            "last": 79384,
+            "min": 78652,
+            "max": 79598
+          },
+          "points": {
+            "first": 0,
+            "last": 0,
+            "min": 0,
+            "max": 0
+          },
+          "geometries": {
+            "first": 156,
+            "last": 156,
+            "min": 156,
+            "max": 156
+          },
+          "textures": {
+            "first": 1,
+            "last": 1,
+            "min": 1,
+            "max": 1
+          },
+          "heap": {
+            "first": 31859947,
+            "last": 29292505,
+            "min": 21573753,
+            "max": 33898189
+          }
+        },
+        "sampled": 16,
+        "events": 1,
+        "continuous": true
+      }
+    ]
+  },
+  "ci": {
+    "short": {
+      "id": 50061716170,
+      "run": "https://github.com/batuhanue/wildter/actions/runs/50061716170",
+      "artifacts": [
+        "https://github.com/batuhanue/wildter/actions/runs/50061716170/artifacts/17120012633",
+        "https://github.com/batuhanue/wildter/actions/runs/50061716170/artifacts/17119717879"
+      ],
+      "node": "v24.22.3",
+      "physics": {
+        "ticks": 72000,
+        "seconds": 1200,
+        "wallSeconds": 11.374005258999999,
+        "turns": 123,
+        "distance": 10698.245132446289,
+        "p50": 0.18839399999978923,
+        "p95": 0.23849999999947613,
+        "backlog": 2,
+        "dropped": 0,
+        "heapDelta": 481552,
+        "resets": 0
+      },
+      "stationary": {
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "cores": 4,
+        "mode": "CPU",
+        "viewport": "800x600",
+        "scenario": "stationary chase",
+        "ms": 60035.8,
+        "frames": 3608,
+        "fps": 60.00242803616776,
+        "renderMs": 3.2949833702881763,
+        "physicsMs": 0.3274944567625373,
+        "ticks": 3608,
+        "activeMin": 1,
+        "activeMax": 9,
+        "dropped": 0
+      },
+      "profiles": [
+        {
+          "three": "180",
+          "rapier": "0.19.3",
+          "seed": 84,
+          "profile": 2,
+          "viewport": [
+            800,
+            600
+          ],
+          "dpr": 1,
+          "buffer": [
+            800,
+            600
+          ],
+          "backend": "CPU",
+          "adapter": null,
+          "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+          "cores": 4,
+          "longTask": true,
+          "temperature": null,
+          "firstDrawMs": 183.8000000000029,
+          "durationMs": 15000,
+          "elapsed": 15016.099999999999,
+          "turns": 1,
+          "distance": 122.20880126953125,
+          "ticks": 900,
+          "resets": 0,
+          "dropped": 0,
+          "peakBacklog": 2,
+          "timer": {
+            "supported": false,
+            "discarded": 0
+          },
+          "frame": {
+            "count": 901,
+            "mean": 16.666037735849198,
+            "p50": 16.699999999999818,
+            "p95": 16.700000000000728,
+            "p99": 16.800000000000182,
+            "max": 16.80000000000109
+          },
+          "fps": 60.00226423638577,
+          "physics": {
+            "count": 900,
+            "mean": 0.441666666666699,
+            "p50": 0.40000000002328306,
+            "p95": 0.6999999999825377,
+            "p99": 0.8000000000174623,
+            "max": 2.2000000000116415
+          },
+          "renderCPU": {
+            "count": 901,
+            "mean": 2.751609322974583,
+            "p50": 2.6999999999825377,
+            "p95": 3.3999999999941792,
+            "p99": 3.8999999999941792,
+            "max": 5
+          },
+          "gpu": null,
+          "over33": 0,
+          "over50": 0,
+          "longTasks": null
+        },
+        {
+          "three": "180",
+          "rapier": "0.19.3",
+          "seed": 84,
+          "profile": 2,
+          "viewport": [
+            800,
+            600
+          ],
+          "dpr": 1,
+          "buffer": [
+            800,
+            600
+          ],
+          "backend": "CPU",
+          "adapter": null,
+          "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+          "cores": 4,
+          "longTask": true,
+          "temperature": null,
+          "firstDrawMs": 94.39999999999418,
+          "durationMs": 15000,
+          "elapsed": 15016,
+          "turns": 1,
+          "distance": 122.20880126953125,
+          "ticks": 900,
+          "resets": 0,
+          "dropped": 0,
+          "peakBacklog": 2,
+          "timer": {
+            "supported": false,
+            "discarded": 0
+          },
+          "frame": {
+            "count": 901,
+            "mean": 16.665926748057714,
+            "p50": 16.700000000000728,
+            "p95": 16.700000000000728,
+            "p99": 16.799999999999272,
+            "max": 16.80000000000291
+          },
+          "fps": 60.00266382525306,
+          "physics": {
+            "count": 900,
+            "mean": 0.39466666666638855,
+            "p50": 0.39999999999417923,
+            "p95": 0.6000000000058208,
+            "p99": 0.7000000000116415,
+            "max": 1.1000000000058208
+          },
+          "renderCPU": {
+            "count": 901,
+            "mean": 2.7156492785792463,
+            "p50": 2.6000000000058208,
+            "p95": 3.3999999999941792,
+            "p99": 4.399999999994179,
+            "max": 5.900000000023283
+          },
+          "gpu": null,
+          "over33": 0,
+          "over50": 0,
+          "longTasks": null
+        },
+        {
+          "three": "180",
+          "rapier": "0.19.3",
+          "seed": 84,
+          "profile": 2,
+          "viewport": [
+            800,
+            600
+          ],
+          "dpr": 1,
+          "buffer": [
+            800,
+            600
+          ],
+          "backend": "CPU",
+          "adapter": null,
+          "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+          "cores": 4,
+          "longTask": true,
+          "temperature": null,
+          "firstDrawMs": 118.89999999999418,
+          "durationMs": 15000,
+          "elapsed": 15015.999999999996,
+          "turns": 1,
+          "distance": 122.20880126953125,
+          "ticks": 900,
+          "resets": 0,
+          "dropped": 0,
+          "peakBacklog": 2,
+          "timer": {
+            "supported": false,
+            "discarded": 0
+          },
+          "frame": {
+            "count": 901,
+            "mean": 16.66592674805771,
+            "p50": 16.69999999999709,
+            "p95": 16.700000000004366,
+            "p99": 16.80000000000291,
+            "max": 16.80000000000291
+          },
+          "fps": 60.00266382525307,
+          "physics": {
+            "count": 900,
+            "mean": 0.3918888888890312,
+            "p50": 0.39999999999417923,
+            "p95": 0.6000000000058208,
+            "p99": 0.7000000000116415,
+            "max": 1.1999999999825377
+          },
+          "renderCPU": {
+            "count": 901,
+            "mean": 2.7038845726966607,
+            "p50": 2.6999999999825377,
+            "p95": 3.2000000000116415,
+            "p99": 4,
+            "max": 6.699999999982538
+          },
+          "gpu": null,
+          "over33": 0,
+          "over50": 0,
+          "longTasks": null
+        },
+        {
+          "three": "180",
+          "rapier": "0.19.3",
+          "seed": 84,
+          "profile": 2,
+          "viewport": [
+            1920,
+            1080
+          ],
+          "dpr": 1,
+          "buffer": [
+            1920,
+            1080
+          ],
+          "backend": "WebGL 2",
+          "adapter": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+          "cores": 4,
+          "longTask": true,
+          "temperature": null,
+          "firstDrawMs": 307.29999999998836,
+          "durationMs": 15000,
+          "elapsed": 15166,
+          "turns": 1,
+          "distance": 63.70091247558594,
+          "ticks": 427,
+          "resets": 0,
+          "dropped": 8.049299999999993,
+          "peakBacklog": 9,
+          "timer": {
+            "supported": false,
+            "discarded": 0
+          },
+          "frame": {
+            "count": 72,
+            "mean": 210.6388888888888,
+            "p50": 216.6999999999989,
+            "p95": 233.39999999999964,
+            "p99": 233.40000000000146,
+            "max": 233.40000000000146
+          },
+          "fps": 4.747461426875908,
+          "physics": {
+            "count": 427,
+            "mean": 0.3199063231852298,
+            "p50": 0.29999999998835847,
+            "p95": 0.7000000000116415,
+            "p99": 1.3999999999941792,
+            "max": 2.8999999999941792
+          },
+          "renderCPU": {
+            "count": 72,
+            "mean": 1.6736111111123237,
+            "p50": 1.5,
+            "p95": 2.7999999999883585,
+            "p99": 4,
+            "max": 4
+          },
+          "gpu": null,
+          "over33": 71,
+          "over50": 71,
+          "longTasks": {
+            "count": 72,
+            "mean": 213.08333333333334,
+            "p50": 225,
+            "p95": 233,
+            "p99": 237,
+            "max": 237
+          }
+        },
+        {
+          "three": "180",
+          "rapier": "0.19.3",
+          "seed": 84,
+          "profile": 2,
+          "viewport": [
+            1920,
+            1080
+          ],
+          "dpr": 1,
+          "buffer": [
+            1920,
+            1080
+          ],
+          "backend": "WebGL 2",
+          "adapter": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+          "cores": 4,
+          "longTask": true,
+          "temperature": null,
+          "firstDrawMs": 172.70000000001164,
+          "durationMs": 15000,
+          "elapsed": 15066,
+          "turns": 1,
+          "distance": 63.50200653076172,
+          "ticks": 426,
+          "resets": 0,
+          "dropped": 7.94939999999999,
+          "peakBacklog": 9,
+          "timer": {
+            "supported": false,
+            "discarded": 0
+          },
+          "frame": {
+            "count": 72,
+            "mean": 209.25,
+            "p50": 216.59999999999854,
+            "p95": 233.40000000000146,
+            "p99": 250,
+            "max": 250
+          },
+          "fps": 4.778972520908005,
+          "physics": {
+            "count": 426,
+            "mean": 0.28521126760542886,
+            "p50": 0.20000000001164153,
+            "p95": 0.6000000000058208,
+            "p99": 0.7000000000116415,
+            "max": 6.399999999994179
+          },
+          "renderCPU": {
+            "count": 72,
+            "mean": 1.5000000000012126,
+            "p50": 1.5,
+            "p95": 2,
+            "p99": 2.6000000000058208,
+            "max": 2.6000000000058208
+          },
+          "gpu": null,
+          "over33": 71,
+          "over50": 71,
+          "longTasks": {
+            "count": 72,
+            "mean": 211.69444444444446,
+            "p50": 221,
+            "p95": 232,
+            "p99": 244,
+            "max": 244
+          }
+        },
+        {
+          "three": "180",
+          "rapier": "0.19.3",
+          "seed": 84,
+          "profile": 2,
+          "viewport": [
+            1920,
+            1080
+          ],
+          "dpr": 1,
+          "buffer": [
+            1920,
+            1080
+          ],
+          "backend": "WebGL 2",
+          "adapter": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+          "cores": 4,
+          "longTask": true,
+          "temperature": null,
+          "firstDrawMs": 200.60000000000582,
+          "durationMs": 15000,
+          "elapsed": 15182.700000000004,
+          "turns": 1,
+          "distance": 63.70091247558594,
+          "ticks": 427,
+          "resets": 0,
+          "dropped": 8.065999999999992,
+          "peakBacklog": 9,
+          "timer": {
+            "supported": false,
+            "discarded": 0
+          },
+          "frame": {
+            "count": 72,
+            "mean": 210.8708333333334,
+            "p50": 216.59999999999854,
+            "p95": 233.40000000000146,
+            "p99": 250,
+            "max": 250
+          },
+          "fps": 4.742239522614553,
+          "physics": {
+            "count": 427,
+            "mean": 0.2864168618268069,
+            "p50": 0.20000000001164153,
+            "p95": 0.5999999999767169,
+            "p99": 0.7000000000116415,
+            "max": 4.7000000000116415
+          },
+          "renderCPU": {
+            "count": 72,
+            "mean": 1.527777777776161,
+            "p50": 1.400000000023283,
+            "p95": 2,
+            "p99": 4.599999999976717,
+            "max": 4.599999999976717
+          },
+          "gpu": null,
+          "over33": 71,
+          "over50": 71,
+          "longTasks": {
+            "count": 72,
+            "mean": 213.19444444444446,
+            "p50": 224,
+            "p95": 234,
+            "p99": 236,
+            "max": 236
+          }
+        }
+      ],
+      "resources": [
+        [
+          {
+            "elapsed": 16.599999999999966,
+            "tick": 0,
+            "camera": 0,
+            "x": 30,
+            "z": -128.00009155273438,
+            "heap": 37300000,
+            "dropped": 0,
+            "calls": null,
+            "triangles": null,
+            "points": null,
+            "geometries": null,
+            "textures": null
+          },
+          {
+            "elapsed": 15016.099999999999,
+            "tick": 900,
+            "camera": 0,
+            "x": 30,
+            "z": -109.03870391845703,
+            "heap": 37300000,
+            "dropped": 0,
+            "calls": null,
+            "triangles": null,
+            "points": null,
+            "geometries": null,
+            "textures": null
+          }
+        ],
+        [
+          {
+            "elapsed": 16.600000000000364,
+            "tick": 0,
+            "camera": 0,
+            "x": 30,
+            "z": -128.00009155273438,
+            "heap": 37300000,
+            "dropped": 0,
+            "calls": null,
+            "triangles": null,
+            "points": null,
+            "geometries": null,
+            "textures": null
+          },
+          {
+            "elapsed": 15016,
+            "tick": 900,
+            "camera": 0,
+            "x": 30,
+            "z": -109.03870391845703,
+            "heap": 37300000,
+            "dropped": 0,
+            "calls": null,
+            "triangles": null,
+            "points": null,
+            "geometries": null,
+            "textures": null
+          }
+        ],
+        [
+          {
+            "elapsed": 16.599999999998545,
+            "tick": 0,
+            "camera": 0,
+            "x": 30,
+            "z": -128.00009155273438,
+            "heap": 37300000,
+            "dropped": 0,
+            "calls": null,
+            "triangles": null,
+            "points": null,
+            "geometries": null,
+            "textures": null
+          },
+          {
+            "elapsed": 15015.999999999996,
+            "tick": 900,
+            "camera": 0,
+            "x": 30,
+            "z": -109.03870391845703,
+            "heap": 37300000,
+            "dropped": 0,
+            "calls": null,
+            "triangles": null,
+            "points": null,
+            "geometries": null,
+            "textures": null
+          }
+        ],
+        [
+          {
+            "elapsed": 16.699999999999818,
+            "tick": 1,
+            "camera": 0,
+            "x": 30,
+            "z": -127.9993667602539,
+            "heap": 37300000,
+            "dropped": 0,
+            "calls": 137,
+            "triangles": 79598,
+            "points": 0,
+            "geometries": 156,
+            "textures": 1
+          },
+          {
+            "elapsed": 15166,
+            "tick": 427,
+            "camera": 1,
+            "x": 30,
+            "z": -64.29917907714844,
+            "heap": 37300000,
+            "dropped": 8.049299999999993,
+            "calls": 75,
+            "triangles": 78652,
+            "points": 0,
+            "geometries": 156,
+            "textures": 1
+          }
+        ],
+        [
+          {
+            "elapsed": 16.600000000002183,
+            "tick": 0,
+            "camera": 0,
+            "x": 30,
+            "z": -128.00009155273438,
+            "heap": 37300000,
+            "dropped": 0,
+            "calls": 137,
+            "triangles": 79598,
+            "points": 0,
+            "geometries": 156,
+            "textures": 1
+          },
+          {
+            "elapsed": 15066,
+            "tick": 426,
+            "camera": 1,
+            "x": 30,
+            "z": -64.49808502197266,
+            "heap": 37300000,
+            "dropped": 7.94939999999999,
+            "calls": 75,
+            "triangles": 78652,
+            "points": 0,
+            "geometries": 156,
+            "textures": 1
+          }
+        ],
+        [
+          {
+            "elapsed": 16.700000000004366,
+            "tick": 1,
+            "camera": 0,
+            "x": 30,
+            "z": -127.9993667602539,
+            "heap": 37300000,
+            "dropped": 0,
+            "calls": 137,
+            "triangles": 79598,
+            "points": 0,
+            "geometries": 156,
+            "textures": 1
+          },
+          {
+            "elapsed": 15182.700000000004,
+            "tick": 427,
+            "camera": 1,
+            "x": 30,
+            "z": -64.29917907714844,
+            "heap": 37300000,
+            "dropped": 8.065999999999992,
+            "calls": 75,
+            "triangles": 78652,
+            "points": 0,
+            "geometries": 156,
+            "textures": 1
+          }
+        ]
+      ],
+      "routes": [
+        {
+          "name": "asphalt",
+          "hz": 60,
+          "hash": "2ba04268ee6ecc21674ef463d5409a1dc20eae3486fa99aecefb94aeb7096847",
+          "surfaces": [
+            "asphalt"
+          ],
+          "switches": 0,
+          "lag": 0,
+          "air": 0,
+          "splitTicks": 0,
+          "peak": 16.386037826538086,
+          "last": [
+            30,
+            0.7680509686470032,
+            -79.82321166992188
+          ]
+        },
+        {
+          "name": "gravel",
+          "hz": 60,
+          "hash": "80e51ec9183faeac913a01104ef1e206a8405a1b016ad57307794b2d3ac68142",
+          "surfaces": [
+            "gravel"
+          ],
+          "switches": 0,
+          "lag": 0,
+          "air": 0,
+          "splitTicks": 0,
+          "peak": 15.491787910461426,
+          "last": [
+            37.5,
+            0.7684444189071655,
+            -77.48550415039062
+          ]
+        },
+        {
+          "name": "dirt",
+          "hz": 60,
+          "hash": "d0fd713f9e326373fc3c94f7da114d39f61c25a615d5cba2fa18d76a332581f9",
+          "surfaces": [
+            "dirt"
+          ],
+          "switches": 0,
+          "lag": 0,
+          "air": 0,
+          "splitTicks": 0,
+          "peak": 14.87168025970459,
+          "last": [
+            45,
+            0.7686160206794739,
+            -80.97501373291016
+          ]
+        },
+        {
+          "name": "mud",
+          "hz": 60,
+          "hash": "015906af6ab6a550be235dd20aa63eae0c9f93b0bd3e00561717e5c471125a4d",
+          "surfaces": [
+            "mud"
+          ],
+          "switches": 0,
+          "lag": 0,
+          "air": 0,
+          "splitTicks": 0,
+          "peak": 5.95766019821167,
+          "last": [
+            52.5,
+            0.7690691351890564,
+            -107.07876586914062
+          ]
+        },
+        {
+          "name": "split",
+          "hz": 60,
+          "hash": "471177e6783b7416873d806c31927b6b85751f9f36e70f7b2a30e013fccfb4d6",
+          "surfaces": [
+            "dirt",
+            "mud"
+          ],
+          "switches": 0,
+          "lag": 0,
+          "air": 0,
+          "splitTicks": 360,
+          "peak": 6.672095593426855,
+          "last": [
+            48.982906341552734,
+            0.7687220573425293,
+            -102.35443115234375
+          ]
+        },
+        {
+          "name": "step",
+          "hz": 60,
+          "hash": "25f922b758bc51ae3083260f677c23e16f89857d5b0e57c5da1a720e0ad2f0bf",
+          "surfaces": [
+            "asphalt"
+          ],
+          "switches": 0,
+          "lag": 0,
+          "air": 41,
+          "splitTicks": 0,
+          "peak": 7.834315792529713,
+          "last": [
+            82.4930419921875,
+            0.7689611911773682,
+            -107.90586853027344
+          ]
+        },
+        {
+          "name": "rock",
+          "hz": 60,
+          "hash": "b4cdab351ee697ad7e6e8caaf4bbb55ee6b350d5a3abe86943545322d376be50",
+          "surfaces": [
+            "rock"
+          ],
+          "switches": 0,
+          "lag": 0,
+          "air": 46,
+          "splitTicks": 0,
+          "peak": 9.984096028925299,
+          "last": [
+            112.52925109863281,
+            0.7687445878982544,
+            -98.22071075439453
+          ]
+        },
+        {
+          "name": "grade",
+          "hz": 60,
+          "hash": "0628a773dd85d0b21faae143af0403f35dce3ac520d7a19c45fb3975671c4c7f",
+          "surfaces": [
+            "asphalt"
+          ],
+          "switches": 0,
+          "lag": 0,
+          "air": 0,
+          "splitTicks": 0,
+          "peak": 11.71638298034668,
+          "last": [
+            67.48448181152344,
+            7.2938385009765625,
+            -92.22309112548828
+          ]
+        },
+        {
+          "name": "water",
+          "hz": 60,
+          "hash": "5b4e97d213459530734b59437a500abcd3170e46f1c6939c3c7741fc4359f32e",
+          "surfaces": [
+            "water"
+          ],
+          "switches": 0,
+          "lag": 0,
+          "air": 0,
+          "splitTicks": 0,
+          "peak": 3.0855681688363354,
+          "last": [
+            64.94673156738281,
+            -2.2215678691864014,
+            64.81139373779297
+          ]
+        },
+        {
+          "name": "crossing",
+          "hz": 60,
+          "hash": "1c6b6c2bb34a07dc897b4ca45b0d945bbde204af1914e3273b4460f63f08e1fe",
+          "surfaces": [
+            "asphalt",
+            "gravel",
+            "dirt"
+          ],
+          "switches": 6,
+          "lag": 6,
+          "air": 0,
+          "splitTicks": 193,
+          "peak": 12.128356638600703,
+          "last": [
+            43.762325286865234,
+            0.7686365246772766,
+            -84.66012573242188
+          ]
+        },
+        {
+          "name": "box",
+          "hz": 60,
+          "hash": "59026771d7518d985b890b4077624dcd30a546028feee9f18338de562190a4d3",
+          "surfaces": [
+            "asphalt"
+          ],
+          "switches": 0,
+          "lag": 0,
+          "air": 0,
+          "splitTicks": 0,
+          "peak": 12.905613900501923,
+          "last": [
+            127.49662017822266,
+            0.7678095102310181,
+            -92.02140045166016
+          ]
+        }
+      ],
+      "brake": [
+        {
+          "dt": 0.03333333333333333,
+          "cap": 6,
+          "impulses": [
+            -6,
+            -6,
+            -6,
+            -6
+          ],
+          "after": 7.984516143798828
+        },
+        {
+          "dt": 0.03333333333333333,
+          "cap": 12,
+          "impulses": [
+            -12,
+            -12,
+            -12,
+            -12
+          ],
+          "after": 7.969032287597656
+        },
+        {
+          "dt": 0.016666666666666666,
+          "cap": 3,
+          "impulses": [
+            -3,
+            -3,
+            -3,
+            -3
+          ],
+          "after": 7.992258071899414
+        },
+        {
+          "dt": 0.016666666666666666,
+          "cap": 6,
+          "impulses": [
+            -6,
+            -6,
+            -6,
+            -6
+          ],
+          "after": 7.984516143798828
+        },
+        {
+          "dt": 0.008333333333333333,
+          "cap": 1.5,
+          "impulses": [
+            -1.5,
+            -1.5,
+            -1.5,
+            -1.5
+          ],
+          "after": 7.996128082275391
+        },
+        {
+          "dt": 0.008333333333333333,
+          "cap": 3,
+          "impulses": [
+            -3,
+            -3,
+            -3,
+            -3
+          ],
+          "after": 7.992258071899414
+        }
+      ],
+      "sha": "792aae1e40a6350ea3f97a5148b674658417c416"
+    },
+    "long": {
+      "id": 50057349473,
+      "run": "https://github.com/batuhanue/wildter/actions/runs/50057349473",
+      "artifacts": [
+        "https://github.com/batuhanue/wildter/actions/runs/50057349473/artifacts/17118919691"
+      ],
+      "node": "v24.24.0",
+      "profiles": [
+        {
+          "three": "180",
+          "rapier": "0.19.3",
+          "seed": 84,
+          "profile": 2,
+          "viewport": [
+            800,
+            600
+          ],
+          "dpr": 1,
+          "buffer": [
+            800,
+            600
+          ],
+          "backend": "CPU",
+          "adapter": null,
+          "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+          "cores": 4,
+          "longTask": true,
+          "temperature": null,
+          "firstDrawMs": 417.80000000004657,
+          "durationMs": 1200000,
+          "elapsed": 1200001.9,
+          "turns": 123,
+          "distance": 10703.027961730957,
+          "ticks": 72000,
+          "resets": 0,
+          "dropped": 0,
+          "peakBacklog": 2,
+          "timer": {
+            "supported": false,
+            "discarded": 0
+          },
+          "frame": {
+            "count": 72003,
+            "mean": 16.665998638939563,
+            "p50": 16.699999999953434,
+            "p95": 16.700000000186265,
+            "p99": 16.800000000046566,
+            "max": 16.800000000046566
+          },
+          "fps": 60.002404996213826,
+          "physics": {
+            "count": 72000,
+            "mean": 0.27742222221697094,
+            "p50": 0.30000000004656613,
+            "p95": 0.5,
+            "p99": 0.5,
+            "max": 2.199999999953434
+          },
+          "renderCPU": {
+            "count": 72003,
+            "mean": 2.433813868868024,
+            "p50": 2.3999999999068677,
+            "p95": 2.7999999998137355,
+            "p99": 3.1000000000931323,
+            "max": 10.5
+          },
+          "gpu": null,
+          "over33": 0,
+          "over50": 0,
+          "longTasks": null
+        }
+      ],
+      "resources": [
+        [
+          {
+            "elapsed": 16.59999999999991,
+            "tick": 0,
+            "camera": 0,
+            "x": 30,
+            "z": -128.00009155273438,
+            "heap": 35100000,
+            "dropped": 0,
+            "calls": null,
+            "triangles": null,
+            "points": null,
+            "geometries": null,
+            "textures": null
+          },
+          {
+            "elapsed": 1200001.9,
+            "tick": 72000,
+            "camera": 2,
+            "x": 30,
+            "z": -104.17298126220703,
+            "heap": 35100000,
+            "dropped": 0,
+            "calls": null,
+            "triangles": null,
+            "points": null,
+            "geometries": null,
+            "textures": null
+          }
+        ]
+      ],
+      "routes": [],
+      "brake": null,
+      "sha": "73d80836f881128a0e1c96fdcb535fffee0c8b83"
+    }
+  },
+  "open": [
+    "Physical mobile NOT RUN",
+    "No thermal samples",
+    "No network or chunk instrumentation before G2/P2",
+    "No desktop p95 16.67 ms acceptance"
+  ]
+}
