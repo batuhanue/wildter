@@ -1,3 +1,4 @@
+import {sampleTerrain,type Scenario,type TerrainSample} from './terrain.ts'
 import {Euler,Quaternion,Vector3} from 'three'
 import type R from '@dimforge/rapier3d-compat'
 import {config,FIXED_DT,type InputFrame} from './core.ts'
@@ -25,10 +26,11 @@ function torque(rpm:number){
  return 0
 }
 function tire(){
- return {contact:false,length:car.rest as number,angle:0,surface:'—',grip:0,load:0,
+ return {terrain:null as TerrainSample|null,contact:false,length:car.rest as number,angle:0,surface:'—',grip:0,load:0,
   force:0,brake:0,slip:0,lateral:0,omega:0,rotation:0,point:{x:0,y:0,z:0}}
 }
 export class Drive {
+ scenario:Scenario='dry'
  range:Range='4H'
  wheels=car.axles.map(tire)
  ratio=1
@@ -108,12 +110,15 @@ export class Drive {
    const h=v.wheelContactPoint(i)
    if(w.contact&&h){
     w.point={x:h.x,y:h.y,z:h.z}
-    const s=surfaces[surfaceAt(h.x,h.z)]
+    const normal=v.wheelContactNormal(i)
+    w.terrain=normal?sampleTerrain(h.x,h.z,this.scenario,{y:h.y,normal}):null
+    const s=surfaces[w.terrain?.kind??surfaceAt(h.x,h.z)]
     w.surface=s.label
     w.grip=s.grip
     w.load=v.wheelSuspensionForce(i)??0
    }else{
     w.load=w.grip=w.force=w.brake=w.slip=w.lateral=0
+    w.terrain=null
     w.surface='—'
     v.setWheelEngineForce(i,0)
    }

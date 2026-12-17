@@ -1,0 +1,29 @@
+name: T1 moisture
+on:
+  push:
+    branches: ['feature/g4-t1-terrain']
+    paths: ['src/**', 'tests/**', 'index.html', '.github/workflows/t1.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - run: node --test tests/terrain.test.mjs
+      - if: success() || failure()
+        run: |
+          mkdir .t1-base
+          git archive d0876c04e061f963511e34af335139f245ab7b82 src | tar -x -C .t1-base
+          node tests/t1/compare.mjs
+      - if: success() || failure()
+        run: node tests/t1/browser.mjs
