@@ -2,6 +2,14 @@
 
 300 × 300 metrelik çevrimdışı test vadisi. Geçici kutular, silindirler ve düz renkler ölçek ile çarpışmaları değerlendirmek için kullanılır. Oyun tek araçla başlar.
 
+## G1 ölçüm araçları
+
+Oyun kodundan ayrı bir test sayfası, fizik kayıtları ve kaynak varlık envanteri bulunur. [Ortak ölçüm raporu](docs/performance/BASELINE.md) · [Araç ve dünya yetkisi](docs/performance/AUTHORITY.md) · [Meshy kaynakları](docs/performance/ASSETS.md)
+
+Kurulumdan sonra Chrome ile `npm run g1` üç 15 saniyelik WebGL 2 koşusu başlatır. `npm run g1 -- --long` tek 20 dakikalık gerçek zamanlı sürüştür. `npm run g1 -- --cpu` Canvas kontrolünü, `npm run g1 -- --software` yazılımsal WebGL'e izin verilen tanılama yolunu çalıştırır. Gerçek adaptörü raporun adapter alanından kontrol edin. HTML ile JSON çıktıları test-results/g1 altındadır. npm run soak ayrı, hızlandırılmış fizik testidir.
+
+GitHub Actions'taki Wildter-G1 arşivi yalnız test sayfasını içerir. ZIP'i açıp Wildter-G1.html dosyasını Chrome'da başlatın. Test penceresini ön planda sabit tutun. Kayıtları cihazdan dışarı göndermeden JSON olarak indirebilirsiniz.
+
 ## Çalıştırma
 
 Node.js 24 önerilir. Alt sınır 22.18. Masaüstü Chrome ve klavye hedeflenir.
