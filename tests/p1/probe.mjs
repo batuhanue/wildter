@@ -23,8 +23,10 @@ export async function run(){
    g.resets++
    view.draw(1/60,mode)
    const uploads=view.visibility?.uploads
+   // Re-snap to the identical camera. Follow mode otherwise interpolates after collision.
+   g.resets++
    view.draw(1/60,mode)
-   if(uploads!==view.visibility?.uploads)throw Error('redundant upload')
+   if(uploads!==view.visibility?.uploads)throw Error('redundant upload '+profile+' '+i)
    const p=new Uint8Array(innerWidth*innerHeight*4)
    gl.readPixels(0,0,innerWidth,innerHeight,gl.RGBA,gl.UNSIGNED_BYTE,p)
    if(gl.getError()||!p.some((v,k)=>k%4===0&&v!==p[0]))throw Error('bad frame')
