@@ -1,6 +1,6 @@
 import R from '@dimforge/rapier3d-compat'
-import {Vector3,Quaternion} from 'three'
-import {buildWorld,height,roadX,surfaceAt,surfaces,SIZE} from '../world.ts'
+import {Drive,angles} from './drive.ts'
+import {buildWorld,height,roadX,laneX,lanes,SIZE} from '../world.ts'
 import {Action,config,EntityRegistry,FIXED_DT,GRAVITY,sanitize,type InputFrame,type Snapshot} from './core.ts'
 
 const {car,crate}=config
@@ -13,16 +13,22 @@ export class Game {
  chassis:R.RigidBody
  vehicle:R.DynamicRayCastVehicleController
  crates:R.RigidBody[]=[]
- steer=0
+ drive=new Drive()
+ lane=-1
+ roof?:R.Collider
+ wall?:R.Collider
+ get steer(){return this.drive.steer}
+ get gear(){return this.drive.gear}
  tick=0
- gear='N'
  resets=0
  constructor(){
   const w=this.world
   w.timestep=FIXED_DT
   w.createCollider(R.ColliderDesc.trimesh(this.terrain.verts,this.terrain.idx).setFriction(.9))
-  for(const b of this.terrain.blocks)
-   w.createCollider(R.ColliderDesc.cuboid(b.w/2,b.h/2,b.d/2).setTranslation(b.x,b.y,b.z))
+  for(const b of this.terrain.blocks){
+   const collider=w.createCollider(R.ColliderDesc.cuboid(b.w/2,b.h/2,b.d/2).setTranslation(b.x,b.y,b.z))
+   if(b.x===laneX(12)&&b.kind==="fixture")this.wall=collider
+  }
   for(let i=0;i<8;i++){
    const z=-22+i*2.1,x=roadX(z)+5.7
    const b=w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x,height(x,z)+.7,z))
@@ -30,8 +36,10 @@ export class Game {
    this.crates.push(b)
    this.registry.add({id:'crate-'+i,kind:'crate',handle:b.handle})
   }
-  const b=this.chassis=w.createRigidBody(R.RigidBodyDesc.dynamic().setLinearDamping(.16).setAngularDamping(.6).setCcdEnabled(true))
-  w.createCollider(R.ColliderDesc.cuboid(...car.half).setMass(car.mass).setFriction(.5),b)
+  const b=this.chassis=w.createRigidBody(R.RigidBodyDesc.dynamic().setLinearDamping(car.linear).setAngularDamping(car.angular).setCcdEnabled(true))
+  w.createCollider(R.ColliderDesc.cuboid(...car.half).setMass(car.mass-250).setFriction(.5),b)
+  w.createCollider(R.ColliderDesc.cuboid(.83,.45,1).setTranslation(0,.77,-.45).setMass(200),b)
+  for(const z of [-1.91,1.91])w.createCollider(R.ColliderDesc.cuboid(.91,.14,.11).setTranslation(0,0,z).setMass(25),b)
   this.registry.add({id:'trail-01',kind:'vehicle',handle:b.handle})
   const v=this.vehicle=w.createVehicleController(b)
   v.indexUpAxis=1
@@ -46,10 +54,34 @@ export class Game {
   })
   this.reset()
  }
+ setLoad(loaded:boolean){
+  if(loaded&&!this.roof)this.roof=this.world.createCollider(
+   R.ColliderDesc.cuboid(.68,.22,.76).setTranslation(0,1.44,-.45).setMass(car.roof),this.chassis)
+  if(!loaded&&this.roof){this.world.removeCollider(this.roof,true);this.roof=undefined}
+  this.chassis.recomputeMassPropertiesFromColliders()
+  this.chassis.wakeUp()
+ }
+ select(lane:number){
+  if(!Number.isInteger(lane)||lane< -1||lane>=lanes.length)throw Error('Invalid lane')
+  this.lane=lane
+  this.reset()
+ }
+ telemetry(){
+  const b=this.chassis,d=this.drive
+  return {tick:this.tick,lane:this.lane,range:d.range,gear:d.gear,ratio:d.ratio,rpm:d.rpm,
+   throttle:d.throttle,brake:d.brake,signedSpeed:d.speed,position:b.translation(),...angles(b),
+   mass:b.mass(),com:b.localCom(),wheels:d.wheels}
+ }
  reset(request?:R.Vector){
-  const w=this.world,b=this.chassis
+  const b=this.chassis
 
-  const candidates=[request,...[-65,-72,-79,-86,-93,-100,-107,-114,-121,-128].map(z=>{
+  if(this.lane===13){
+   const box=this.crates[7]
+   box.setTranslation({x:laneX(13),y:.6,z:-116},true)
+   box.setLinvel(zero,true);box.setAngvel(zero,true);box.setRotation(identity,true)
+  }
+  const course=this.lane<0?[]:[-128,-134,-140].map(z=>({x:laneX(this.lane),y:1.35,z}))
+  const candidates=[request,...course,...[-65,-72,-79,-86,-93,-100,-107,-114,-121,-128].map(z=>{
    const x=roadX(z)
    return {x,y:height(x,z)+1.35,z}
   })]
@@ -63,35 +95,17 @@ export class Game {
   b.setLinvel(zero,true)
   b.setAngvel(zero,true)
   b.resetForces(true)
-  this.gear='N'
-  this.steer=0
+  this.drive.reset()
   this.resets++
  }
  step(raw:Partial<InputFrame>){
   const input=sanitize(raw,this.tick++)
   const b=this.chassis,v=this.vehicle
   if(input.actions&Action.reset||invalid(b.translation()))this.reset()
-  const p=b.translation(),vel=b.linvel(),q=b.rotation()
-  const rot=new Quaternion(q.x,q.y,q.z,q.w)
-  const forward=new Vector3(0,0,1).applyQuaternion(rot)
-  const speed=Math.hypot(vel.x,vel.z),signed=forward.x*vel.x+forward.z*vel.z
-  const gas=input.throttle,brake=gas*signed<-.8?1:input.brake
-  this.steer+=(input.steer*car.steer/(1+speed*.035)-this.steer)*car.blend
-  const engine=brake?0:gas*Math.max(0,1-speed/car.maxSpeed)*car.force
-  car.axles.forEach(([x,y,z],i)=>{
-   const wp=new Vector3(x,y,z).applyQuaternion(rot)
-   v.setWheelFrictionSlip(i,surfaces[surfaceAt(p.x+wp.x,p.z+wp.z)].grip)
-   v.setWheelEngineForce(i,engine)
-   v.setWheelBrake(i,brake?car.brake*brake:gas===0?car.coast:0)
-   v.setWheelSteering(i,i<2?this.steer:0)
-  })
-  const drag=surfaces[surfaceAt(p.x,p.z)].drag*car.mass
-  b.addForce({x:-vel.x*drag,y:0,z:-vel.z*drag},true)
-  v.updateVehicle(FIXED_DT,undefined,undefined,c=>c.parent()?.handle!==b.handle)
+  this.drive.update(b,v,input)
   this.world.step()
   b.resetForces(false)
-  const dir=Math.abs(signed)>.3?signed:brake?0:gas
-  this.gear=dir<0?'R':dir>0?'D':'N'
+  b.resetTorques(false)
   if(invalid(b.translation()))this.reset()
   this.crates.forEach((body,i)=>{
    if(!invalid(body.translation()))return

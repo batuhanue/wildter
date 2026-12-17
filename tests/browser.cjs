@@ -28,7 +28,7 @@ async function exercise(url,cpu){
   console.log('F06',first.mode,info,browser.version())
   const pic=await p.screenshot({path:out+'/'+(cpu?'cpu':'default')+'.jpg',quality:55})
   assert(pic.length>4000)
-  if(!cpu)console.log('VIEW='+pic.toString('base64'))
+
   assert.equal(await p.isVisible('#telemetry'),false)
   await p.keyboard.press('t')
   await p.waitForSelector('#telemetry',{state:'visible'})

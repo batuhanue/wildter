@@ -1,0 +1,126 @@
+import {Euler,Quaternion,Vector3} from 'three'
+import type R from '@dimforge/rapier3d-compat'
+import {config,FIXED_DT,type InputFrame} from './core.ts'
+import {surfaceAt,surfaces} from '../world.ts'
+
+export const ranges=['2H','4H','4L'] as const
+export type Range=typeof ranges[number]
+export const profile={
+ version:1, ratios:[3.9,2.28,1.51,1.05,.81],reverse:3.65,final:4.1,low:2.35,
+ curve:[[850,175],[2000,235],[3500,265],[4700,235],[5700,170],[6100,0]],
+ up:4800,down:1750,efficiency:.86,brake:5900,coast:120,reverseLimit:.45,
+ steeringFalloff:.055,base:2.5,track:1.62,tractionScale:.45,lateralScale:.62,
+ wheelInertia:2.8,spinDrag:1.2,slipFloor:1.5
+}
+const {car}=config
+const deg=180/Math.PI
+const vec=(v:R.Vector)=>new Vector3(v.x,v.y,v.z)
+const clamp=(v:number,a:number,b:number)=>Math.min(b,Math.max(a,v))
+function torque(rpm:number){
+ const pts=profile.curve
+ for(let i=1;i<pts.length;i++){
+  const [x,y]=pts[i-1],[xx,yy]=pts[i]
+  if(rpm<=xx)return y+(yy-y)*clamp((rpm-x)/(xx-x),0,1)
+ }
+ return 0
+}
+function tire(){
+ return {contact:false,length:car.rest as number,angle:0,surface:'—',grip:0,load:0,
+  force:0,brake:0,slip:0,lateral:0,omega:0,rotation:0,point:{x:0,y:0,z:0}}
+}
+export class Drive {
+ range:Range='4H'
+ wheels=car.axles.map(tire)
+ ratio=1
+ rpm=850
+ gear='N'
+ steer=0
+ speed=0
+ brake=0
+ throttle=0
+ reset(){
+  this.ratio=1
+  this.rpm=850
+  this.gear='N'
+  this.steer=this.speed=this.brake=this.throttle=0
+  this.wheels=car.axles.map(tire)
+ }
+ update(b:R.RigidBody,v:R.DynamicRayCastVehicleController,input:InputFrame){
+  const q=b.rotation(),rot=new Quaternion(q.x,q.y,q.z,q.w)
+  const vel=vec(b.linvel()),angular=vec(b.angvel()),com=vec(b.worldCom())
+  const speed=this.speed=vel.dot(new Vector3(0,0,1).applyQuaternion(rot))
+  const gas=this.throttle=input.throttle
+  const braking=this.brake=gas*Math.sign(speed)<0&&Math.abs(speed)>profile.reverseLimit?1:input.brake
+  const dir=Math.abs(speed)>profile.reverseLimit?Math.sign(speed):braking?0:Math.sign(gas)
+  const reduction=profile.final*(this.range==='4L'?profile.low:1)
+  const shaft=Math.abs(speed)*30/(Math.PI*car.radius)*reduction
+  const rpm=shaft*profile.ratios[this.ratio-1]
+  if(dir<=0)this.ratio=1
+  else if(rpm>profile.up&&this.ratio<profile.ratios.length)this.ratio++
+  else if(rpm<profile.down&&this.ratio>1)this.ratio--
+  this.gear=dir<0?'R':dir>0?'D':'N'
+  const gear=dir<0?profile.reverse:profile.ratios[this.ratio-1]
+  this.rpm=Math.max(profile.curve[0][0],shaft*gear)
+  const drive=braking?0:gas*torque(this.rpm)*gear*reduction*profile.efficiency/car.radius
+  this.steer+=(input.steer*car.steer/(1+Math.abs(speed)*profile.steeringFalloff)-this.steer)*car.blend
+  const tangent=Math.tan(this.steer)
+  this.wheels.forEach((w,i)=>{
+   const side=Math.sign(car.axles[i][0])
+   w.angle=i<2?Math.atan(tangent/(1-side*tangent*profile.track/(2*profile.base))):0
+   v.setWheelSteering(i,w.angle)
+   // Rapier solves contact and suspension below. The previous hit sets this tick's limits.
+   const hit=v.wheelContactPoint(i)
+   const grounded=w.contact&&hit!==null
+   const point=grounded?vec(hit):com.clone()
+   const ground=grounded?v.wheelGroundObject(i)?.parent():null
+   const relative=angular.clone().cross(point.clone().sub(com)).add(vel)
+   if(ground)relative.sub(vec(ground.linvel()).add(vec(ground.angvel()).cross(point.clone().sub(vec(ground.worldCom())))))
+   const axis=new Vector3(Math.sin(w.angle),0,Math.cos(w.angle)).applyQuaternion(rot)
+   const longitudinal=relative.dot(axis)
+   const lateral=relative.dot(new Vector3(Math.cos(w.angle),0,-Math.sin(w.angle)).applyQuaternion(rot))
+   const surface=surfaces[surfaceAt(point.x,point.z)]
+   const load=grounded?clamp(v.wheelSuspensionForce(i)??0,0,car.limit):0
+   const limit=load*surface.grip*profile.tractionScale
+   const requested=this.range==='2H'?(i<2?0:drive/2):drive/4
+   const resistance=longitudinal*surface.drag*b.mass()/4
+   const service=braking*profile.brake+(gas===0?profile.coast:0)
+   w.force=clamp(requested,-limit,limit)
+   w.brake=Math.min(limit,service)
+   v.setWheelFrictionSlip(i,surface.grip)
+   v.setWheelSideFrictionStiffness(i,Math.min(1,surface.grip*profile.lateralScale))
+   v.setWheelEngineForce(i,w.force)
+   v.setWheelBrake(i,w.brake*FIXED_DT)
+   if(grounded)b.addForceAtPoint(axis.multiplyScalar(-clamp(resistance,-limit,limit)),point,true)
+   // Estimated free spin from untransmitted torque. It does not drive the chassis.
+   const excess=(requested-w.force)*car.radius/profile.wheelInertia
+   w.omega=(grounded?longitudinal/car.radius+(w.omega-longitudinal/car.radius)*.8:w.omega)+excess*FIXED_DT
+   w.omega=clamp(w.omega/(1+profile.spinDrag*FIXED_DT),-165,165)
+   if(braking)w.omega*=1-braking*.6
+   w.rotation+=w.omega*FIXED_DT
+   const scale=Math.max(profile.slipFloor,Math.abs(longitudinal),Math.abs(w.omega*car.radius))
+   w.slip=grounded?(w.omega*car.radius-longitudinal)/scale:0
+   w.lateral=grounded?Math.atan2(lateral,Math.max(profile.slipFloor,Math.abs(longitudinal)))*deg:0
+  })
+  v.updateVehicle(FIXED_DT,undefined,undefined,c=>c.parent()?.handle!==b.handle)
+  this.wheels.forEach((w,i)=>{
+   w.contact=v.wheelIsInContact(i)
+   w.length=v.wheelSuspensionLength(i)??car.rest
+   const h=v.wheelContactPoint(i)
+   if(w.contact&&h){
+    w.point={x:h.x,y:h.y,z:h.z}
+    const s=surfaces[surfaceAt(h.x,h.z)]
+    w.surface=s.label
+    w.grip=s.grip
+    w.load=v.wheelSuspensionForce(i)??0
+   }else{
+    w.load=w.grip=w.force=w.brake=w.slip=w.lateral=0
+    w.surface='—'
+    v.setWheelEngineForce(i,0)
+   }
+  })
+ }
+}
+export function angles(body:R.RigidBody){
+ const q=body.rotation(),e=new Euler().setFromQuaternion(new Quaternion(q.x,q.y,q.z,q.w),'YXZ')
+ return {pitch:-e.x*deg,yaw:e.y*deg,roll:e.z*deg}
+}

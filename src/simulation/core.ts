@@ -1,10 +1,10 @@
 export const WORLD_SCALE=1, GRAVITY=9.81, FIXED_DT=1/60
 export const config={
- version:1, seed:84, grid:180, maxFrame:.15, budget:6,
- car:{mass:1550, half:[.89,.34,1.83], radius:.43, rest:.30,
- axles:[[-.94,-.13,1.25],[.94,-.13,1.25],[-.94,-.13,-1.25],[.94,-.13,-1.25]],
+ version:2, seed:84, grid:180, maxFrame:.15, budget:6,
+ car:{mass:1550, half:[.90,.32,1.83], radius:.43, rest:.30,
+ axles:[[-.81,-.13,1.25],[.81,-.13,1.25],[-.81,-.13,-1.25],[.81,-.13,-1.25]],
  stiffness:24,compression:4.4,relaxation:5,travel:.26,limit:11500,
- force:2350,brake:140,coast:2.6,maxSpeed:24,steer:.52,blend:.15},
+ width:.30,linear:.04,angular:.45,roof:120,steer:.54,blend:.15},
  crate:{mass:35,half:[.52,.5,.52]}
 } as const
 export class FixedClock {
