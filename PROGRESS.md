@@ -1,3 +1,14 @@
+# G4 / Vehicle B · 17 Aralık 2026 · Araç telemetrisi
+
+Teknik Belge Koordinasyonu v1 G4, Vehicle Physics Code Review v1 §§3–4, 6 ve 8 B ile ADR 0002. T panelindeki Araç dinamikleri ve JSON şeması 2, kontrolcü darbeleri, yanal ivme, yön değişim hızı, yük dağılımı, süspansiyon hızı ve tork komutlarını kaydeder. Kayma ve kilit işaretleri tahmindir.
+
+- [Vehicle B kabulü a829b3a](https://github.com/batuhanue/wildter/actions/runs/50142346918) 19 senaryo, iki zemin nemi ve üç zamanlama ile 114 tekrar. Karşılaştırılan alanların tümü T2 2268af7 ile eşleşti. 22 T2 senaryosu ve T1 karşılaştırması geçti. Chrome JSON indirmesinde 252 adım doğrulandı. İlk testte dönüşten sonra bütün tekerler için asfalt varsayılmıştı. Hareket sırasında yüzey profili kontrol edilerek düzeltildi. Son tarayıcı koşusu yalnız asfalt gördü.
+- [Genel kabul 7e38dc6](https://github.com/batuhanue/wildter/actions/runs/50141596037) 24/24, derleme, hızlandırılmış fizik, CPU ve WebGL, bağlam kurtarma, G1 tarayıcı ve çevrimdışı kayıt geçti. Bu sürümden a829b3a'ya yalnız Vehicle B test ve iş akışı dosyaları değişti.
+- Arc 130V 1080p, iki 30 saniye. Kopyalama kapalı/açık 56,33/56,39 FPS. Fizik p95 0,60 ms. Kare p95 18,20 ms ile 16,67 ms hedefi karşılanmadı. Mobil, B için 20 dakika, gerçek teker kilidi ve sabit yarıçap doğrulaması açık. Önceki adım teması ve tek ışın sınırlamaları sürüyor.
+- [Teknik rapor](docs/vehicle/B.md) · [Sonuçlar](reports/vehicle-b.json) · [38 ayrıntılı sürüş](https://github.com/batuhanue/wildter/actions/runs/50142346918/artifacts/17157373245). Vehicle C, main ve deployment başlatılmadı.
+
+---
+
 # G4 / T2 · 17 Aralık 2026 · Aktif çekiş
 
 Koordinasyon v1 G4, Terrain Roadmap v1 §§4–5, 7–9, 11 (TI-01–05, TI-09), Vehicle Review v1 T02/T05/T06 ve ADR 0002. Rapier tek lastik kuvveti otoritesi. T panelinden T1 karşılaştırması seçilebilir. Yaylar, sönümleme ve kütle merkezi korundu.
