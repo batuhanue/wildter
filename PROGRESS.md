@@ -1,3 +1,28 @@
+# G4 / T2 · 17 Aralık 2026 · Aktif çekiş
+
+Koordinasyon v1 G4, Terrain Roadmap v1 §§4–5, 7–9, 11 (TI-01–05, TI-09), Vehicle Review v1 T02/T05/T06 ve ADR 0002. Rapier tek lastik kuvveti otoritesi. T panelinden T1 karşılaştırması seçilebilir. Yaylar, sönümleme ve kütle merkezi korundu.
+
+- [T2 kabulü 20edfc0](https://github.com/batuhanue/wildter/actions/runs/50119343448) 22 senaryo × 3 nem × 3 zamanlama geçti. Kuru fizik T1 ile aynı. 25 km/sa asfalt fren mesafesi 2,333 → 2,523 m, toprak 3,188 → 5,121 m, çamur 6,416 → 8,479 m. Karma fren yön sapması 3,45° → 5,14°.
+- [Son genel kabul 20edfc0](https://github.com/batuhanue/wildter/actions/runs/50119343498) 24/24 Node, derleme, hızlandırılmış fizik, tarayıcı, G1 CPU ve WebGL geçti. Ayrı endurance işi atlandı.
+- [Aynı oyun kodu c9fca69](https://github.com/batuhanue/wildter/actions/runs/50118625619) genel kabul ve 24/24 Node geçti. Sonrasında yalnız T2 testine kısmi gaz deneyleri eklendi. %18 gazda 2H ve 4H sıralaması beklentisi hatalıydı. İkisi de kaydı. %32 gaz ve 5° eşdeğer yükte ıslak çamurda üç saniyelik ilerleme 0,106 / 1,046 / 2,516 m.
+- Açık riskler: basamakta en çok 100 ms temas kaybı, bir adımlık yük gecikmesi, tahmini kayma ve oyuncu hissi. 1080p Arc 130V'de üç kısa sürüşte kare p95 16,80 ms. 16,67 ms hedefi karşılanmadı. T2 uzun cihaz ve mobil testleri NOT RUN.
+- [Rapor](docs/terrain/T2.md) · [Ölçümler](reports/t2-traction.json). Vehicle B, T3, main aktarımı ve dağıtım başlamadı.
+
+---
+
+# G4 / T1 · 17 Aralık 2026 · Yüzey ve nem ölçümü
+
+Teknik Belge Koordinasyonu v1 G4 ve Terrain Interaction Roadmap v1 §§4–5, 7–9, 11 temel alındı. T1 işlevsel kabulü geçti. Test edilen sürüm dfe92a6, karşılaştırma d0876c0. T panelinde kuru, nemli ve ıslak senaryolar ile dört bağımsız temas örneği var. Tahmini tutuş raporlanıyor. T2 çekiş kuvvetleri uygulanmadı.
+
+- [T1 kabulü](https://github.com/batuhanue/wildter/actions/runs/50094809885) 3.721 nokta, yedi yüzey, 1.880 ışında en çok 0,016 mm yükseklik farkı. 36 fren/viraj, dört yüzey geçişi ve dokuz karma fren tekrarı P2 ile eşleşti. 155 satırlık tarayıcı kaydı üç senaryoyu korudu.
+- [Genel kabul](https://github.com/batuhanue/wildter/actions/runs/50094809881) 24/24 Node, derleme, hızlandırılmış fizik, tarayıcı, CPU, WebGL ve çevrimdışı ölçüm kontrolleri geçti. Ayrı CI endurance işi atlandı.
+- Yerel 20 dakika, 1080p Arc 130V, ıslak asfalt, 72.000 adım, 10.703 m, 123 yön değişimi, sıfır kayıp süre. Fizik p95 0,80 ms. Kare p95 16,80 ms ile 16,67 ms hedefi karşılanmadı.
+- Açık riskler arasında kalibre edilmemiş ıslak profil, eski temasın kuvvetlerde bir adım kullanılması ve göl görseli ile kategorik su sınırının ayrışması var. Mobil ve ayrı örnekleme maliyeti ölçülmedi. T2, main aktarımı ve dağıtım başlatılmadı.
+
+[T1 raporu](docs/terrain/T1.md) · [Ölçümler](reports/t1-terrain.json)
+
+---
+
 # G3 / P2 · 17 Aralık 2026 · Arazi parçalarının yüklenmesi
 
 **İşlevsel kabul geçti. Performans hedefi açık.** Referanslar Teknik Belge Koordinasyonu v1 G3/P2 ve World Streaming, Visibility & Performance v1.1 §§5, 9, 15, 21–22. Test edilen kod eb783a6. Dal feature/g3-p2-streaming.

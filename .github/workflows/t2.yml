@@ -1,0 +1,32 @@
+name: T2 traction
+on:
+  push:
+    branches: ['feature/g4-t2-traction']
+    paths: ['src/**', 'tests/**', 'index.html', '.github/workflows/t2.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - run: |
+          mkdir .t2-base .t1-base
+          git archive 2ef3145278a499fb23e983250930268cae314ae9 src | tar -x -C .t2-base
+          git archive d0876c04e061f963511e34af335139f245ab7b82 src | tar -x -C .t1-base
+          node tests/t2/traction.mjs
+      - if: success() || failure()
+        run: node tests/t1/compare.mjs
+      - if: success() || failure()
+        run: node tests/t1/browser.mjs
+      - if: success() || failure()
+        run: node tests/t2/browser.mjs

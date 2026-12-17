@@ -13,6 +13,7 @@ export const profile={
  steeringFalloff:.055,base:2.5,track:1.62,tractionScale:.45,lateralScale:.62,
  wheelInertia:2.8,spinDrag:1.2,slipFloor:1.5
 }
+export const tractionProfile={version:2,responseSeconds:.05}
 const {car}=config
 const deg=180/Math.PI
 const vec=(v:R.Vector)=>new Vector3(v.x,v.y,v.z)
@@ -26,10 +27,22 @@ function torque(rpm:number){
  return 0
 }
 function tire(){
+ const none=null as number|null
  return {terrain:null as TerrainSample|null,contact:false,length:car.rest as number,angle:0,surface:'—',grip:0,load:0,
-  force:0,brake:0,slip:0,lateral:0,omega:0,rotation:0,point:{x:0,y:0,z:0}}
+  requestedN:0,brakeImpulseNs:0,forwardImpulseNs:none,sideImpulseNs:none,
+  controllerAngleRad:none,controllerOmegaRadS:none,compressionSpeedMps:none,
+  longitudinalMps:none,lateralMps:none,normalLoadN:none,slipRatioEstimate:none,
+  slipAngleDeg:none,lockCandidate:null as boolean|null,
+  appliedGrip:0,sideStiffness:0,limitN:0,force:0,brake:0,slip:0,lateral:0,omega:0,rotation:0,point:{x:0,y:0,z:0}}
 }
 export class Drive {
+ before=new Vector3()
+ valid=false
+ steeringInput=0
+ brakeInput=0
+ engineTorqueNm=0
+ interlock=false
+ tractionEnabled=true
  scenario:Scenario='dry'
  range:Range='4H'
  wheels=car.axles.map(tire)
@@ -41,6 +54,8 @@ export class Drive {
  brake=0
  throttle=0
  reset(){
+  this.valid=this.interlock=false
+  this.steeringInput=this.brakeInput=this.engineTorqueNm=0
   this.ratio=1
   this.rpm=850
   this.gear='N'
@@ -50,9 +65,14 @@ export class Drive {
  update(b:R.RigidBody,v:R.DynamicRayCastVehicleController,input:InputFrame){
   const q=b.rotation(),rot=new Quaternion(q.x,q.y,q.z,q.w)
   const vel=vec(b.linvel()),angular=vec(b.angvel()),com=vec(b.worldCom())
+  this.before.copy(vel)
+  this.valid=true
+  this.steeringInput=input.steer
+  this.brakeInput=input.brake
   const speed=this.speed=vel.dot(new Vector3(0,0,1).applyQuaternion(rot))
   const gas=this.throttle=input.throttle
-  const braking=this.brake=gas*Math.sign(speed)<0&&Math.abs(speed)>profile.reverseLimit?1:input.brake
+  this.interlock=gas*Math.sign(speed)<0&&Math.abs(speed)>profile.reverseLimit
+  const braking=this.brake=this.interlock?1:input.brake
   const dir=Math.abs(speed)>profile.reverseLimit?Math.sign(speed):braking?0:Math.sign(gas)
   const reduction=profile.final*(this.range==='4L'?profile.low:1)
   const shaft=Math.abs(speed)*30/(Math.PI*car.radius)*reduction
@@ -63,7 +83,8 @@ export class Drive {
   this.gear=dir<0?'R':dir>0?'D':'N'
   const gear=dir<0?profile.reverse:profile.ratios[this.ratio-1]
   this.rpm=Math.max(profile.curve[0][0],shaft*gear)
-  const drive=braking?0:gas*torque(this.rpm)*gear*reduction*profile.efficiency/car.radius
+  this.engineTorqueNm=braking?0:gas*torque(this.rpm)
+  const drive=braking?0:this.engineTorqueNm*gear*reduction*profile.efficiency/car.radius
   this.steer+=(input.steer*car.steer/(1+Math.abs(speed)*profile.steeringFalloff)-this.steer)*car.blend
   const tangent=Math.tan(this.steer)
   this.wheels.forEach((w,i)=>{
@@ -82,16 +103,32 @@ export class Drive {
    const lateral=relative.dot(new Vector3(Math.cos(w.angle),0,-Math.sin(w.angle)).applyQuaternion(rot))
    const surface=surfaces[surfaceAt(point.x,point.z)]
    const load=grounded?clamp(v.wheelSuspensionForce(i)??0,0,car.limit):0
-   const limit=load*surface.grip*profile.tractionScale
+   // The previous contact is the only surface associated with this load.
+   // Blend wet transitions per wheel. Dry and T1 use the original profile exactly.
+   const sample=this.tractionEnabled&&grounded?w.terrain:null
+   const target=sample?.predictedGrip??surface.grip
+   const blend=FIXED_DT/(FIXED_DT+tractionProfile.responseSeconds)
+   const smooth=sample&&this.scenario!=='dry'&&w.appliedGrip>0
+   const grip=smooth?Math.min(surface.grip,w.appliedGrip+blend*(target-w.appliedGrip)):target
+   const ratio=Math.min(1,grip/surface.grip)
+   const sideGrip=Math.min(1,surface.grip*profile.lateralScale)*ratio
+   const limit=load*grip*profile.tractionScale
+   w.limitN=limit
+   w.appliedGrip=grounded?grip:0
+   w.sideStiffness=grounded?sideGrip:0
    const requested=this.range==='2H'?(i<2?0:drive/2):drive/4
+   w.requestedN=requested
+   w.longitudinalMps=grounded?longitudinal:null
+   w.lateralMps=grounded?lateral:null
    const resistance=longitudinal*surface.drag*b.mass()/4
    const service=braking*profile.brake+(gas===0?profile.coast:0)
    w.force=clamp(requested,-limit,limit)
    w.brake=Math.min(limit,service)
-   v.setWheelFrictionSlip(i,surface.grip)
-   v.setWheelSideFrictionStiffness(i,Math.min(1,surface.grip*profile.lateralScale))
+   v.setWheelFrictionSlip(i,grip)
+   v.setWheelSideFrictionStiffness(i,sideGrip)
    v.setWheelEngineForce(i,w.force)
-   v.setWheelBrake(i,w.brake*FIXED_DT)
+   w.brakeImpulseNs=w.brake*FIXED_DT
+   v.setWheelBrake(i,w.brakeImpulseNs)
    if(grounded)b.addForceAtPoint(axis.multiplyScalar(-clamp(resistance,-limit,limit)),point,true)
    // Estimated free spin from untransmitted torque. It does not drive the chassis.
    const excess=(requested-w.force)*car.radius/profile.wheelInertia
@@ -105,19 +142,37 @@ export class Drive {
   })
   v.updateVehicle(FIXED_DT,undefined,undefined,c=>c.parent()?.handle!==b.handle)
   this.wheels.forEach((w,i)=>{
+   const previousLength=w.length,previousAngle=w.controllerAngleRad
+   const continuous=w.contact&&w.longitudinalMps!==null
    w.contact=v.wheelIsInContact(i)
    w.length=v.wheelSuspensionLength(i)??car.rest
    const h=v.wheelContactPoint(i)
    if(w.contact&&h){
+    const angle=v.wheelRotation(i)
+    w.controllerOmegaRadS=continuous&&previousAngle!==null&&angle!==null?(angle-previousAngle)/FIXED_DT:null
+    w.controllerAngleRad=angle
+    w.compressionSpeedMps=continuous?(previousLength-w.length)/FIXED_DT:null
+    w.forwardImpulseNs=v.wheelForwardImpulse(i)
+    w.sideImpulseNs=v.wheelSideImpulse(i)
+    w.slipRatioEstimate=continuous?w.slip:null
+    w.slipAngleDeg=continuous?w.lateral:null
+    w.lockCandidate=continuous&&w.longitudinalMps!==null?
+     w.brake>0&&Math.abs(w.longitudinalMps)>profile.slipFloor&&Math.abs(w.omega*car.radius)<.1*Math.abs(w.longitudinalMps):null
     w.point={x:h.x,y:h.y,z:h.z}
     const normal=v.wheelContactNormal(i)
     w.terrain=normal?sampleTerrain(h.x,h.z,this.scenario,{y:h.y,normal}):null
     const s=surfaces[w.terrain?.kind??surfaceAt(h.x,h.z)]
     w.surface=s.label
     w.grip=s.grip
-    w.load=v.wheelSuspensionForce(i)??0
+    w.normalLoadN=v.wheelSuspensionForce(i)
+    w.load=w.normalLoadN??0
    }else{
+    w.controllerAngleRad=w.controllerOmegaRadS=w.compressionSpeedMps=null
+    w.normalLoadN=w.forwardImpulseNs=w.sideImpulseNs=null
+    w.slipAngleDeg=w.slipRatioEstimate=w.longitudinalMps=w.lateralMps=null
+    w.lockCandidate=null
     w.load=w.grip=w.force=w.brake=w.slip=w.lateral=0
+    w.appliedGrip=w.sideStiffness=w.limitN=0
     w.terrain=null
     w.surface='—'
     v.setWheelEngineForce(i,0)

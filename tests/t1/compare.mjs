@@ -8,6 +8,7 @@ await R.init()
 function trace(C,lane,scenario,fps,turn){
  const g=new C(),clock=new FixedClock(),hash=createHash('sha256')
  try{
+  if(C===Game)g.drive.tractionEnabled=false
   g.select(lane)
   if(C===Game)g.drive.scenario=scenario
   for(let i=0;i<90;i++)g.step({})
@@ -47,6 +48,7 @@ import {height,roadX} from '../../src/world.ts'
 function crossing(C,boundary,scenario){
  const g=new C()
  try{
+  if(C===Game)g.drive.tractionEnabled=false
   const x=roadX(boundary),z=boundary-4
   g.reset({x,y:height(x,z)+1.35,z})
   assert(Math.abs(g.chassis.translation().x-x)<.01)
@@ -90,6 +92,7 @@ for(const boundary of [-23,16]){
 function splitStop(C,scenario){
  const g=new C()
  try{
+  if(C===Game)g.drive.tractionEnabled=false
   g.reset({x:56.25,y:1.35,z:-128})
   g.drive.scenario=scenario
   for(let i=0;i<90;i++)g.step({})
