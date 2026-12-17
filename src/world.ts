@@ -70,11 +70,9 @@ export function buildWorld(){
   const k=.7+rng()*1.25
   if(place('tree',x,z,.42*k,6*k,.42*k))count++
  }
- // A straight approach lets the left wheels climb a narrow launch ramp.
- for(let j=0;j<42;j++){
-  const h=.05*(j+1)
-  blocks.push({kind:'fixture',x:laneX(14)+1,y:h/2,z:-98+j*.135,w:1.4,h,d:.135})
- }
+ // Approach deck ends under the right wheels. A 6 m drop allows a natural overturn.
+ blocks.push({kind:'fixture',x:135,y:3,z:-121,w:6,h:6,d:42})
+ blocks.push({kind:'fixture',x:136.65,y:3,z:-80,w:2.7,h:6,d:40})
  for(const i of [7,8]){
   const x=laneX(i)+(i===7?.81:-.81)
   for(let j=0;j<6;j++){

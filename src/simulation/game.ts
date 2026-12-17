@@ -80,14 +80,14 @@ export class Game {
    box.setTranslation({x:laneX(13),y:.6,z:-116},true)
    box.setLinvel(zero,true);box.setAngvel(zero,true);box.setRotation(identity,true)
   }
-  const course=this.lane<0?[]:[-128,-134,-140].map(z=>({x:laneX(this.lane),y:1.35,z}))
+  const course=this.lane<0?[]:[-128,-134,-140].map(z=>({x:laneX(this.lane),y:this.lane===14?7.35:1.35,z}))
   const candidates=[request,...course,...[-65,-72,-79,-86,-93,-100,-107,-114,-121,-128].map(z=>{
    const x=roadX(z)
    return {x,y:height(x,z)+1.35,z}
   })]
   const p=candidates.find(p=>p&&!invalid(p)&&Math.max(Math.abs(p.x),Math.abs(p.z))<147&&
-   Math.abs(p.y-height(p.x,p.z)-1.35)<.1&&
-   !this.terrain.blocks.some(o=>Math.abs(o.x-p.x)<o.w/2+1.2&&Math.abs(o.z-p.z)<o.d/2+2.2)&&
+   Math.abs(p.y-height(p.x,p.z)-(this.lane===14&&p.x===laneX(14)?7.35:1.35))<.1&&
+   !this.terrain.blocks.some(o=>o.y+o.h/2>p.y-1.3&&Math.abs(o.x-p.x)<o.w/2+1.2&&Math.abs(o.z-p.z)<o.d/2+2.2)&&
    !this.crates.some(c=>{const a=c.translation();return Math.abs(a.x-p.x)<2.2&&Math.abs(a.z-p.z)<3.2&&Math.abs(a.y-p.y)<2.3}))
   if(!p)throw Error('Güvenli başlangıç alanı bulunamadı')
   b.setTranslation(p,true)
