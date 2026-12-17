@@ -1,0 +1,2932 @@
+{
+  "sha": "20edfc06422319b95a07f1bb5507be23a0a91ae5",
+  "baseline": "2ef3145278a499fb23e983250930268cae314ae9",
+  "runs": [
+    50119343448,
+    50118625619,
+    50119343498
+  ],
+  "fpsInputs": [
+    30,
+    60,
+    120
+  ],
+  "fixedHz": 60,
+  "arc130v": [
+    {
+      "mode": "dry",
+      "fps": 60.00253203355576,
+      "frame95": 16.800000000000182,
+      "frame99": 16.899999999999636,
+      "physics95": 0.8999999761581421,
+      "gpu95": 3.980729,
+      "distance": 247.95618057250977,
+      "turns": 3,
+      "frames": 1801
+    },
+    {
+      "mode": "damp",
+      "fps": 60.00253203355571,
+      "frame95": 16.800000000000182,
+      "frame99": 16.900000000001455,
+      "physics95": 0.9000000953674316,
+      "gpu95": 3.553489,
+      "distance": 247.5311164855957,
+      "turns": 3,
+      "frames": 1801
+    },
+    {
+      "mode": "wet",
+      "fps": 60.002532033555745,
+      "frame95": 16.800000000000182,
+      "frame99": 16.900000000001455,
+      "physics95": 0.9000000953674316,
+      "gpu95": 3.843489,
+      "distance": 249.90522003173828,
+      "turns": 3,
+      "frames": 1801
+    }
+  ],
+  "results": [
+    {
+      "kind": "brake",
+      "lane": 0,
+      "range": "4H",
+      "scenario": "dry",
+      "hash": "a30c9b3d4f4acfa772d80d1990b798342be849c6bd72d5f91820c92d0784661d",
+      "stop": 2.332573,
+      "dz": 2.289604,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 0,
+      "meanSlip": 0.093636,
+      "peakSlip": 0.921578,
+      "peakRoll": 0,
+      "minLength": 0.141216,
+      "maxLength": 0.277116,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ]
+      ]
+    },
+    {
+      "kind": "brake",
+      "lane": 0,
+      "range": "4H",
+      "scenario": "damp",
+      "hash": "3533afba19b839e8e54f5b10aba12d54a447a05280d32a135547b4e20edfb7ff",
+      "stop": 2.407028,
+      "dz": 2.364975,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 0,
+      "meanSlip": 0.095956,
+      "peakSlip": 0.921578,
+      "peakRoll": 0,
+      "minLength": 0.142373,
+      "maxLength": 0.27597,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ]
+      ]
+    },
+    {
+      "kind": "brake",
+      "lane": 0,
+      "range": "4H",
+      "scenario": "wet",
+      "hash": "652b965f738ad3227d5acc1e86a4552a2e901d64e083eebadaab0e21a4442674",
+      "stop": 2.523209,
+      "dz": 2.482109,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 0,
+      "meanSlip": 0.099514,
+      "peakSlip": 0.921578,
+      "peakRoll": 0,
+      "minLength": 0.144143,
+      "maxLength": 0.2742,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ]
+      ]
+    },
+    {
+      "kind": "brake",
+      "lane": 2,
+      "range": "4H",
+      "scenario": "dry",
+      "hash": "3d0282204e04db583a44eb9e3af5eb5cefeced906feefa5bf6688d50de6ce1d0",
+      "stop": 3.188423,
+      "dz": 3.155807,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 0.000002,
+      "meanSlip": 0.125425,
+      "peakSlip": 0.921578,
+      "peakRoll": 0,
+      "minLength": 0.159543,
+      "maxLength": 0.25887,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Toprak yol"
+        ],
+        [
+          "Toprak yol"
+        ],
+        [
+          "Toprak yol"
+        ],
+        [
+          "Toprak yol"
+        ]
+      ]
+    },
+    {
+      "kind": "brake",
+      "lane": 2,
+      "range": "4H",
+      "scenario": "damp",
+      "hash": "27bc6513c2cf93401192c2a6b1fa311959ff9c315daf23b8a6929a16f5941275",
+      "stop": 3.930771,
+      "dz": 3.904861,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 0.000002,
+      "meanSlip": 0.154109,
+      "peakSlip": 0.921578,
+      "peakRoll": 0,
+      "minLength": 0.169925,
+      "maxLength": 0.248459,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Toprak yol"
+        ],
+        [
+          "Toprak yol"
+        ],
+        [
+          "Toprak yol"
+        ],
+        [
+          "Toprak yol"
+        ]
+      ]
+    },
+    {
+      "kind": "brake",
+      "lane": 2,
+      "range": "4H",
+      "scenario": "wet",
+      "hash": "296856a04c4cd2f515cff9e8398657aafec40bb11328dcf32d3f71acb94226c8",
+      "stop": 5.121208,
+      "dz": 5.101364,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 0.000002,
+      "meanSlip": 0.200479,
+      "peakSlip": 0.921578,
+      "peakRoll": 0,
+      "minLength": 0.18032,
+      "maxLength": 0.238027,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Toprak yol"
+        ],
+        [
+          "Toprak yol"
+        ],
+        [
+          "Toprak yol"
+        ],
+        [
+          "Toprak yol"
+        ]
+      ]
+    },
+    {
+      "kind": "brake",
+      "lane": 3,
+      "range": "4H",
+      "scenario": "dry",
+      "hash": "cedede70e1bd5640309122ca70e1e4947d387731a88f10bde006ac6582a7a83a",
+      "stop": 6.415672,
+      "dz": 6.404663,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 0.000007,
+      "meanSlip": 0.263676,
+      "peakSlip": 0.921578,
+      "peakRoll": 0,
+      "minLength": 0.187653,
+      "maxLength": 0.231142,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "brake",
+      "lane": 3,
+      "range": "4H",
+      "scenario": "damp",
+      "hash": "1356a3aefb4cde3cdf981ec351ae7ec58b4163e8702fb564fb89941e4f2f494e",
+      "stop": 7.265938,
+      "dz": 7.257401,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 0.000007,
+      "meanSlip": 0.300869,
+      "peakSlip": 0.921578,
+      "peakRoll": 0,
+      "minLength": 0.190502,
+      "maxLength": 0.228262,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "brake",
+      "lane": 3,
+      "range": "4H",
+      "scenario": "wet",
+      "hash": "2a599794bf0492f6081f0ae830a3df0fcae597b80a78d4a2477ce2e83b799148",
+      "stop": 8.479195,
+      "dz": 8.472809,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 0.000007,
+      "meanSlip": 0.35318,
+      "peakSlip": 0.921578,
+      "peakRoll": 0,
+      "minLength": 0.193627,
+      "maxLength": 0.225019,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "turn",
+      "lane": 0,
+      "range": "4H",
+      "scenario": "dry",
+      "hash": "88767a9273bb7aa2c31f2a9f573d05caf8e4d0182436f48d65f1e294cf8d445c",
+      "stop": null,
+      "dz": 15.504601,
+      "dx": 4.610229,
+      "yaw": 29.671059,
+      "kmh": 28.707505,
+      "meanSlip": 0.125979,
+      "peakSlip": 0.803945,
+      "peakRoll": 0.289997,
+      "minLength": 0.18802,
+      "maxLength": 0.230128,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Asfalt",
+          "Çakıl"
+        ],
+        [
+          "Asfalt",
+          "Çakıl"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt",
+          "Çakıl"
+        ]
+      ]
+    },
+    {
+      "kind": "turn",
+      "lane": 0,
+      "range": "4H",
+      "scenario": "damp",
+      "hash": "9405c2ee487132d9e1e0cf09bd0dcb148cd2eba90e79e86fff040fb9362324cd",
+      "stop": null,
+      "dz": 15.507919,
+      "dx": 4.587734,
+      "yaw": 29.643105,
+      "kmh": 28.721944,
+      "meanSlip": 0.125972,
+      "peakSlip": 0.803945,
+      "peakRoll": 0.290152,
+      "minLength": 0.188022,
+      "maxLength": 0.230125,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Asfalt",
+          "Çakıl"
+        ],
+        [
+          "Asfalt",
+          "Çakıl"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt",
+          "Çakıl"
+        ]
+      ]
+    },
+    {
+      "kind": "turn",
+      "lane": 0,
+      "range": "4H",
+      "scenario": "wet",
+      "hash": "a583728a12b3d0ff27165c7edbf0367678426babc87d2d5c404a56b210dd36b1",
+      "stop": null,
+      "dz": 15.512566,
+      "dx": 4.558163,
+      "yaw": 29.606847,
+      "kmh": 28.738686,
+      "meanSlip": 0.125962,
+      "peakSlip": 0.803945,
+      "peakRoll": 0.290179,
+      "minLength": 0.188007,
+      "maxLength": 0.23014,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Asfalt",
+          "Çakıl"
+        ],
+        [
+          "Asfalt",
+          "Çakıl"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt",
+          "Çakıl"
+        ]
+      ]
+    },
+    {
+      "kind": "turn",
+      "lane": 2,
+      "range": "4H",
+      "scenario": "dry",
+      "hash": "da7b9bf6c87a352508e046fcd6c925a494d315d462a7f13a27444d2777386825",
+      "stop": null,
+      "dz": 14.850685,
+      "dx": 4.248539,
+      "yaw": 28.524554,
+      "kmh": 26.190812,
+      "meanSlip": 0.123444,
+      "peakSlip": 0.803945,
+      "peakRoll": 0.241271,
+      "minLength": 0.1911,
+      "maxLength": 0.227004,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Toprak yol",
+          "Çamur"
+        ],
+        [
+          "Toprak yol",
+          "Çamur"
+        ],
+        [
+          "Toprak yol"
+        ],
+        [
+          "Toprak yol",
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "turn",
+      "lane": 2,
+      "range": "4H",
+      "scenario": "damp",
+      "hash": "49d8554d3977a837c167ceca58155589f0704f38153fd6d70a00711a51d22436",
+      "stop": null,
+      "dz": 14.862808,
+      "dx": 4.211334,
+      "yaw": 28.458231,
+      "kmh": 26.338711,
+      "meanSlip": 0.123527,
+      "peakSlip": 0.803945,
+      "peakRoll": 0.240854,
+      "minLength": 0.191106,
+      "maxLength": 0.226998,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Toprak yol",
+          "Çamur"
+        ],
+        [
+          "Toprak yol",
+          "Çamur"
+        ],
+        [
+          "Toprak yol"
+        ],
+        [
+          "Toprak yol",
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "turn",
+      "lane": 2,
+      "range": "4H",
+      "scenario": "wet",
+      "hash": "f8907e5398d2cf4f528a7a7eb8f2e1f42c03c301398b809999e79462dac37101",
+      "stop": null,
+      "dz": 14.877541,
+      "dx": 4.149063,
+      "yaw": 28.337014,
+      "kmh": 26.473415,
+      "meanSlip": 0.121451,
+      "peakSlip": 0.803945,
+      "peakRoll": 0.240733,
+      "minLength": 0.191108,
+      "maxLength": 0.226997,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Toprak yol",
+          "Çamur"
+        ],
+        [
+          "Toprak yol",
+          "Çamur"
+        ],
+        [
+          "Toprak yol"
+        ],
+        [
+          "Toprak yol",
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "split",
+      "lane": 0,
+      "range": "4H",
+      "scenario": "dry",
+      "hash": "cc350af39b512121fc299b8c39b91df198f898260155f9b188d4833019496b34",
+      "stop": 3.1931,
+      "dz": 3.164131,
+      "dx": 0.052303,
+      "yaw": 3.454685,
+      "kmh": 0.000004,
+      "meanSlip": 0.127139,
+      "peakSlip": 0.921578,
+      "peakRoll": 0.114932,
+      "minLength": 0.159494,
+      "maxLength": 0.259058,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Asfalt"
+        ]
+      ]
+    },
+    {
+      "kind": "split",
+      "lane": 0,
+      "range": "4H",
+      "scenario": "damp",
+      "hash": "610799b1f6870f8ab9b92f6c9efe7916ef922ecb5c7ba3323af7e8062f1d193d",
+      "stop": 3.388512,
+      "dz": 3.362373,
+      "dx": 0.06657,
+      "yaw": 4.258407,
+      "kmh": 0.000004,
+      "meanSlip": 0.134242,
+      "peakSlip": 0.921578,
+      "peakRoll": 0.109495,
+      "minLength": 0.162072,
+      "maxLength": 0.256477,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Asfalt"
+        ]
+      ]
+    },
+    {
+      "kind": "split",
+      "lane": 0,
+      "range": "4H",
+      "scenario": "wet",
+      "hash": "beddcd0db1d0c0a3354f734912a00be52809e5a17a4034065cab4dd9de67e160",
+      "stop": 3.889099,
+      "dz": 3.867386,
+      "dx": 0.091869,
+      "yaw": 5.139671,
+      "kmh": 0.000004,
+      "meanSlip": 0.153737,
+      "peakSlip": 0.921578,
+      "peakRoll": 0.082219,
+      "minLength": 0.168945,
+      "maxLength": 0.249602,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Asfalt"
+        ]
+      ]
+    },
+    {
+      "kind": "step",
+      "lane": 7,
+      "range": "4H",
+      "scenario": "dry",
+      "hash": "226a8a16fb769e6511ac242ae52b90c5cb1994003e5bfc1945aae542350897c1",
+      "stop": null,
+      "dz": 9.854347,
+      "dx": -0.101418,
+      "yaw": -0.210198,
+      "kmh": 16.827079,
+      "meanSlip": 0.103649,
+      "peakSlip": 0.18036,
+      "peakRoll": 8.879057,
+      "minLength": 0.04,
+      "maxLength": 0.291139,
+      "lost": [
+        0,
+        6,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        6,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ]
+      ]
+    },
+    {
+      "kind": "step",
+      "lane": 7,
+      "range": "4H",
+      "scenario": "damp",
+      "hash": "70e75f70cacfcdffbdd63ef3b8b71a5a241004d296459bcbe2d2651096165a22",
+      "stop": null,
+      "dz": 9.852829,
+      "dx": -0.101967,
+      "yaw": -0.226785,
+      "kmh": 16.81679,
+      "meanSlip": 0.10379,
+      "peakSlip": 0.198309,
+      "peakRoll": 8.887214,
+      "minLength": 0.04,
+      "maxLength": 0.291007,
+      "lost": [
+        0,
+        6,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        6,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ]
+      ]
+    },
+    {
+      "kind": "step",
+      "lane": 7,
+      "range": "4H",
+      "scenario": "wet",
+      "hash": "fbbdf6a6c5f12977b1c4c67b7247ef46707c122b55d3e7e026f3190c9ae2eaf7",
+      "stop": null,
+      "dz": 9.852203,
+      "dx": -0.105385,
+      "yaw": -0.247093,
+      "kmh": 16.826406,
+      "meanSlip": 0.103995,
+      "peakSlip": 0.217037,
+      "peakRoll": 9.122757,
+      "minLength": 0.04,
+      "maxLength": 0.290868,
+      "lost": [
+        0,
+        5,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        5,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ]
+      ]
+    },
+    {
+      "kind": "step",
+      "lane": 8,
+      "range": "4H",
+      "scenario": "dry",
+      "hash": "40e7e20c8ed38d9264865d7068535ed4a1fffe77e1f7fc994cfb509d27ed1684",
+      "stop": null,
+      "dz": 9.854347,
+      "dx": 0.101418,
+      "yaw": 0.210198,
+      "kmh": 16.827079,
+      "meanSlip": 0.103649,
+      "peakSlip": 0.180359,
+      "peakRoll": 8.879057,
+      "minLength": 0.04,
+      "maxLength": 0.291139,
+      "lost": [
+        6,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        6,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ]
+      ]
+    },
+    {
+      "kind": "step",
+      "lane": 8,
+      "range": "4H",
+      "scenario": "damp",
+      "hash": "c55341135b642be90e12e3b09feb4bea6384375c00e66b1555446a87348a130f",
+      "stop": null,
+      "dz": 9.852829,
+      "dx": 0.101967,
+      "yaw": 0.226785,
+      "kmh": 16.816791,
+      "meanSlip": 0.10379,
+      "peakSlip": 0.19831,
+      "peakRoll": 8.887215,
+      "minLength": 0.04,
+      "maxLength": 0.291007,
+      "lost": [
+        6,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        6,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ]
+      ]
+    },
+    {
+      "kind": "step",
+      "lane": 8,
+      "range": "4H",
+      "scenario": "wet",
+      "hash": "68d046bf2a84143e0f46418441ab8c3eea34327422927f1baac110a359f2072a",
+      "stop": null,
+      "dz": 9.852203,
+      "dx": 0.105385,
+      "yaw": 0.247093,
+      "kmh": 16.826406,
+      "meanSlip": 0.103995,
+      "peakSlip": 0.217037,
+      "peakRoll": 9.122756,
+      "minLength": 0.04,
+      "maxLength": 0.290868,
+      "lost": [
+        5,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        5,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ],
+        [
+          "Asfalt"
+        ]
+      ]
+    },
+    {
+      "kind": "cross",
+      "lane": 0,
+      "range": "4H",
+      "scenario": "dry",
+      "hash": "fe736311bac572942c55f5a40f9a8d99df28dac899e6ef7f355a353c049286ec",
+      "stop": null,
+      "dz": 9.302378,
+      "dx": -0.002445,
+      "yaw": -0.015706,
+      "kmh": 27.480935,
+      "meanSlip": 0.138109,
+      "peakSlip": 0.805424,
+      "peakRoll": 0.56444,
+      "minLength": 0.19405,
+      "maxLength": 0.223679,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Asfalt",
+          "Çakıl"
+        ],
+        [
+          "Asfalt",
+          "Çakıl"
+        ],
+        [
+          "Asfalt",
+          "Çakıl"
+        ],
+        [
+          "Asfalt",
+          "Çakıl"
+        ]
+      ]
+    },
+    {
+      "kind": "cross",
+      "lane": 0,
+      "range": "4H",
+      "scenario": "damp",
+      "hash": "1f9d2ce81310118504fd29a40c0db14f1f98aee86a60b15a30492c7953264e50",
+      "stop": null,
+      "dz": 9.302378,
+      "dx": -0.002756,
+      "yaw": -0.0153,
+      "kmh": 27.480933,
+      "meanSlip": 0.138109,
+      "peakSlip": 0.805425,
+      "peakRoll": 0.56437,
+      "minLength": 0.194051,
+      "maxLength": 0.223682,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Asfalt",
+          "Çakıl"
+        ],
+        [
+          "Asfalt",
+          "Çakıl"
+        ],
+        [
+          "Asfalt",
+          "Çakıl"
+        ],
+        [
+          "Asfalt",
+          "Çakıl"
+        ]
+      ]
+    },
+    {
+      "kind": "cross",
+      "lane": 0,
+      "range": "4H",
+      "scenario": "wet",
+      "hash": "ed1b99470bf5d6c46251a176c8cde98a3c39b041900e54130a1329181788a54f",
+      "stop": null,
+      "dz": 9.302382,
+      "dx": -0.003151,
+      "yaw": -0.014789,
+      "kmh": 27.480935,
+      "meanSlip": 0.13811,
+      "peakSlip": 0.805427,
+      "peakRoll": 0.564277,
+      "minLength": 0.194053,
+      "maxLength": 0.223685,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Asfalt",
+          "Çakıl"
+        ],
+        [
+          "Asfalt",
+          "Çakıl"
+        ],
+        [
+          "Asfalt",
+          "Çakıl"
+        ],
+        [
+          "Asfalt",
+          "Çakıl"
+        ]
+      ]
+    },
+    {
+      "kind": "cross",
+      "lane": 1,
+      "range": "4H",
+      "scenario": "dry",
+      "hash": "f96353640dcae5710adebe2274adb5d822dc6d39900d2a72ab691d64024443d7",
+      "stop": null,
+      "dz": 9.129499,
+      "dx": 0.054055,
+      "yaw": 0.054525,
+      "kmh": 26.588045,
+      "meanSlip": 0.13652,
+      "peakSlip": 0.804519,
+      "peakRoll": 2.605816,
+      "minLength": 0.179918,
+      "maxLength": 0.235549,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çakıl",
+          "Toprak yol"
+        ],
+        [
+          "Çakıl",
+          "Toprak yol"
+        ],
+        [
+          "Çakıl",
+          "Toprak yol"
+        ],
+        [
+          "Çakıl",
+          "Toprak yol"
+        ]
+      ]
+    },
+    {
+      "kind": "cross",
+      "lane": 1,
+      "range": "4H",
+      "scenario": "damp",
+      "hash": "c2e0238282d32840d6cd90fb567eb486124d83452c9109dbac94ae44e46f6bde",
+      "stop": null,
+      "dz": 9.128931,
+      "dx": 0.062777,
+      "yaw": 0.117803,
+      "kmh": 26.586583,
+      "meanSlip": 0.136458,
+      "peakSlip": 0.804618,
+      "peakRoll": 2.592104,
+      "minLength": 0.180071,
+      "maxLength": 0.235462,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çakıl",
+          "Toprak yol"
+        ],
+        [
+          "Çakıl",
+          "Toprak yol"
+        ],
+        [
+          "Çakıl",
+          "Toprak yol"
+        ],
+        [
+          "Çakıl",
+          "Toprak yol"
+        ]
+      ]
+    },
+    {
+      "kind": "cross",
+      "lane": 1,
+      "range": "4H",
+      "scenario": "wet",
+      "hash": "130391b145db3f25b4f8c0c7a7881512b647f578eb6697de764eb32487f984e4",
+      "stop": null,
+      "dz": 9.127977,
+      "dx": 0.074053,
+      "yaw": 0.200838,
+      "kmh": 26.583889,
+      "meanSlip": 0.136331,
+      "peakSlip": 0.804744,
+      "peakRoll": 2.57449,
+      "minLength": 0.180253,
+      "maxLength": 0.235352,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çakıl",
+          "Toprak yol"
+        ],
+        [
+          "Çakıl",
+          "Toprak yol"
+        ],
+        [
+          "Çakıl",
+          "Toprak yol"
+        ],
+        [
+          "Çakıl",
+          "Toprak yol"
+        ]
+      ]
+    },
+    {
+      "kind": "launch",
+      "lane": 3,
+      "range": "2H",
+      "scenario": "dry",
+      "hash": "a3ac088d95ae9ec4d311d99c0e4e8fa5ff0b10f33957e36329993cd0448f5ed5",
+      "stop": null,
+      "dz": 4.703758,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 9.675944,
+      "meanSlip": 0.851749,
+      "peakSlip": 1.000125,
+      "peakRoll": 0,
+      "minLength": 0.194502,
+      "maxLength": 0.223584,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "launch",
+      "lane": 3,
+      "range": "2H",
+      "scenario": "damp",
+      "hash": "56b3043aa9f54191e3ebd8d796b207d71b5c45260ab16600740d9d383d0c1593",
+      "stop": null,
+      "dz": 3.841141,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 7.915207,
+      "meanSlip": 0.885652,
+      "peakSlip": 1.000114,
+      "peakRoll": 0,
+      "minLength": 0.196277,
+      "maxLength": 0.221822,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "launch",
+      "lane": 3,
+      "range": "2H",
+      "scenario": "wet",
+      "hash": "244c813e446109d797433106c05b4da88c66f13f8c26b8733648ae8eedc6d49d",
+      "stop": null,
+      "dz": 3.000664,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 6.19341,
+      "meanSlip": 0.915548,
+      "peakSlip": 1.000105,
+      "peakRoll": 0,
+      "minLength": 0.197996,
+      "maxLength": 0.220116,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "launch",
+      "lane": 3,
+      "range": "4H",
+      "scenario": "dry",
+      "hash": "abbbd3c55f9372c5158db4baf5694536ac0e9cede8977be53f1e8abbfdb37d51",
+      "stop": null,
+      "dz": 8.344246,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 17.331566,
+      "meanSlip": 0.487517,
+      "peakSlip": 0.907897,
+      "peakRoll": 0,
+      "minLength": 0.187411,
+      "maxLength": 0.230618,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "launch",
+      "lane": 3,
+      "range": "4H",
+      "scenario": "damp",
+      "hash": "9368b359e76fa03cf18a86a63de6193268ff6bbec1be8af50328f030771417bb",
+      "stop": null,
+      "dz": 6.901314,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 14.333177,
+      "meanSlip": 0.598678,
+      "peakSlip": 0.944647,
+      "peakRoll": 0,
+      "minLength": 0.190286,
+      "maxLength": 0.227773,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "launch",
+      "lane": 3,
+      "range": "4H",
+      "scenario": "wet",
+      "hash": "7245efbfda2aaf5d668bd7ad0ff4434e5b57ccd980e3659d1435132707076d0d",
+      "stop": null,
+      "dz": 5.459305,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 11.337338,
+      "meanSlip": 0.692567,
+      "peakSlip": 0.973042,
+      "peakRoll": 0,
+      "minLength": 0.19316,
+      "maxLength": 0.224922,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "launch",
+      "lane": 3,
+      "range": "4L",
+      "scenario": "dry",
+      "hash": "675cc670541c431c0554cffc3ace68ad560991c42fc170002e1f4ad9977832a2",
+      "stop": null,
+      "dz": 8.344246,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 17.331566,
+      "meanSlip": 0.866524,
+      "peakSlip": 1.000098,
+      "peakRoll": 0,
+      "minLength": 0.187411,
+      "maxLength": 0.230618,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "launch",
+      "lane": 3,
+      "range": "4L",
+      "scenario": "damp",
+      "hash": "209b4a6f80746bb3063300c6d88892f2479d00f8fe7f64a748c9eae3cd5d3c5d",
+      "stop": null,
+      "dz": 6.901314,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 14.333177,
+      "meanSlip": 0.887209,
+      "peakSlip": 1.000092,
+      "peakRoll": 0,
+      "minLength": 0.190286,
+      "maxLength": 0.227773,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "launch",
+      "lane": 3,
+      "range": "4L",
+      "scenario": "wet",
+      "hash": "ae03b50f5cf230ff9c934d0d50e44dbfcc644e43b38bb7261ecafb33c57d1fad",
+      "stop": null,
+      "dz": 5.459305,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 11.337338,
+      "meanSlip": 0.906903,
+      "peakSlip": 1.000086,
+      "peakRoll": 0,
+      "minLength": 0.19316,
+      "maxLength": 0.224922,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "grade",
+      "lane": 3,
+      "range": "2H",
+      "scenario": "dry",
+      "hash": "19abb75ff033e91e077582fb5b560c43716ddd8d3f9441d80ee576d4ac71cdee",
+      "stop": null,
+      "dz": 1.82489,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 3.730198,
+      "meanSlip": 0.935813,
+      "peakSlip": 1.000125,
+      "peakRoll": 0,
+      "minLength": 0.194283,
+      "maxLength": 0.224527,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "grade",
+      "lane": 3,
+      "range": "2H",
+      "scenario": "damp",
+      "hash": "e1d47a5c257bb831d38ac1b4cc9f376f5337fbb809a500483d5c712de94dcb28",
+      "stop": null,
+      "dz": 0.954224,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 1.941558,
+      "meanSlip": 0.968855,
+      "peakSlip": 1.000114,
+      "peakRoll": 0,
+      "minLength": 0.196029,
+      "maxLength": 0.222797,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "grade",
+      "lane": 3,
+      "range": "2H",
+      "scenario": "wet",
+      "hash": "e7ef929ed46154cab523944280d31f22016ccaa8da482486b94282e583d44fed",
+      "stop": null,
+      "dz": 0.105942,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 0.19251,
+      "meanSlip": 0.997109,
+      "peakSlip": 1.000105,
+      "peakRoll": 0,
+      "minLength": 0.19768,
+      "maxLength": 0.221161,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "grade",
+      "lane": 3,
+      "range": "4H",
+      "scenario": "dry",
+      "hash": "330980c20320798d139d08e4eeb34194f727fc235d3056c0c84c1e816fb99f13",
+      "stop": null,
+      "dz": 5.388695,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 11.161548,
+      "meanSlip": 0.546736,
+      "peakSlip": 0.930939,
+      "peakRoll": 0,
+      "minLength": 0.187293,
+      "maxLength": 0.23146,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "grade",
+      "lane": 3,
+      "range": "4H",
+      "scenario": "damp",
+      "hash": "45b3d72488a238c5217474f6a6438b9c76c94d63f975adea3fe732d6d0fa1271",
+      "stop": null,
+      "dz": 3.95182,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 8.175916,
+      "meanSlip": 0.700115,
+      "peakSlip": 0.960384,
+      "peakRoll": 0,
+      "minLength": 0.190146,
+      "maxLength": 0.228636,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "grade",
+      "lane": 3,
+      "range": "4H",
+      "scenario": "wet",
+      "hash": "2ed5cc750ff59c4ebcecdd190fb070af248b38e28d4b7c8dc499caac9c7b7977",
+      "stop": null,
+      "dz": 2.515617,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 5.192711,
+      "meanSlip": 0.824627,
+      "peakSlip": 0.982048,
+      "peakRoll": 0,
+      "minLength": 0.192991,
+      "maxLength": 0.225813,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "grade",
+      "lane": 3,
+      "range": "4L",
+      "scenario": "dry",
+      "hash": "c2e8e44ba23acc6b449041cb079bfb45ee40444cb1799f97015bedaa8ac348f0",
+      "stop": null,
+      "dz": 5.388695,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 11.161548,
+      "meanSlip": 0.898764,
+      "peakSlip": 1.000098,
+      "peakRoll": 0,
+      "minLength": 0.187293,
+      "maxLength": 0.23146,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "grade",
+      "lane": 3,
+      "range": "4L",
+      "scenario": "damp",
+      "hash": "c3562b32e77568f23b084653988369818997a9b973dcc55b945ec1b164f0ad46",
+      "stop": null,
+      "dz": 3.95182,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 8.175916,
+      "meanSlip": 0.919852,
+      "peakSlip": 1.000092,
+      "peakRoll": 0,
+      "minLength": 0.190146,
+      "maxLength": 0.228636,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "grade",
+      "lane": 3,
+      "range": "4L",
+      "scenario": "wet",
+      "hash": "80e44b200f617ac5b6312973774aa532fa4642309dbe8dea5ad90b9f40153836",
+      "stop": null,
+      "dz": 2.515617,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 5.192711,
+      "meanSlip": 0.944014,
+      "peakSlip": 1.000086,
+      "peakRoll": 0,
+      "minLength": 0.192991,
+      "maxLength": 0.225813,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "crawl",
+      "lane": 3,
+      "range": "2H",
+      "scenario": "dry",
+      "hash": "667b50c0a1c90511316a78bd35582087d4504947c68af5c1bc34a002a804c200",
+      "stop": null,
+      "dz": -0.689941,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": -1.463556,
+      "meanSlip": 0.018975,
+      "peakSlip": 0.027693,
+      "peakRoll": 0,
+      "minLength": 0.198766,
+      "maxLength": 0.220081,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "crawl",
+      "lane": 3,
+      "range": "2H",
+      "scenario": "damp",
+      "hash": "667b50c0a1c90511316a78bd35582087d4504947c68af5c1bc34a002a804c200",
+      "stop": null,
+      "dz": -0.689941,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": -1.463556,
+      "meanSlip": 0.018975,
+      "peakSlip": 0.027693,
+      "peakRoll": 0,
+      "minLength": 0.198766,
+      "maxLength": 0.220081,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "crawl",
+      "lane": 3,
+      "range": "2H",
+      "scenario": "wet",
+      "hash": "667b50c0a1c90511316a78bd35582087d4504947c68af5c1bc34a002a804c200",
+      "stop": null,
+      "dz": -0.689941,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": -1.463556,
+      "meanSlip": 0.018975,
+      "peakSlip": 0.027693,
+      "peakRoll": 0,
+      "minLength": 0.198766,
+      "maxLength": 0.220081,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "crawl",
+      "lane": 3,
+      "range": "4H",
+      "scenario": "dry",
+      "hash": "46bba8a15bfcef1021da12e1cd598a200ba56e8530bb0f0f09b5d4af31beefe3",
+      "stop": null,
+      "dz": -0.689941,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": -1.463554,
+      "meanSlip": 0.018975,
+      "peakSlip": 0.027692,
+      "peakRoll": 0,
+      "minLength": 0.198766,
+      "maxLength": 0.220081,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "crawl",
+      "lane": 3,
+      "range": "4H",
+      "scenario": "damp",
+      "hash": "46bba8a15bfcef1021da12e1cd598a200ba56e8530bb0f0f09b5d4af31beefe3",
+      "stop": null,
+      "dz": -0.689941,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": -1.463554,
+      "meanSlip": 0.018975,
+      "peakSlip": 0.027692,
+      "peakRoll": 0,
+      "minLength": 0.198766,
+      "maxLength": 0.220081,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "crawl",
+      "lane": 3,
+      "range": "4H",
+      "scenario": "wet",
+      "hash": "46bba8a15bfcef1021da12e1cd598a200ba56e8530bb0f0f09b5d4af31beefe3",
+      "stop": null,
+      "dz": -0.689941,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": -1.463554,
+      "meanSlip": 0.018975,
+      "peakSlip": 0.027692,
+      "peakRoll": 0,
+      "minLength": 0.198766,
+      "maxLength": 0.220081,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "crawl",
+      "lane": 3,
+      "range": "4L",
+      "scenario": "dry",
+      "hash": "d048f065a07b9e78920d84ee266edb46a351377176fc9d9274e01ce87e416e49",
+      "stop": null,
+      "dz": 2.344566,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 5.014453,
+      "meanSlip": 0.06316,
+      "peakSlip": 0.098348,
+      "peakRoll": 0,
+      "minLength": 0.193371,
+      "maxLength": 0.225437,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "crawl",
+      "lane": 3,
+      "range": "4L",
+      "scenario": "damp",
+      "hash": "d048f065a07b9e78920d84ee266edb46a351377176fc9d9274e01ce87e416e49",
+      "stop": null,
+      "dz": 2.344566,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 5.014453,
+      "meanSlip": 0.06316,
+      "peakSlip": 0.098348,
+      "peakRoll": 0,
+      "minLength": 0.193371,
+      "maxLength": 0.225437,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "crawl",
+      "lane": 3,
+      "range": "4L",
+      "scenario": "wet",
+      "hash": "42405c83b487e2d9be04c9122792b3f91da7074ecb3f5c42749c1c7f6d791462",
+      "stop": null,
+      "dz": 2.023216,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 4.210015,
+      "meanSlip": 0.112009,
+      "peakSlip": 0.225428,
+      "peakRoll": 0,
+      "minLength": 0.194008,
+      "maxLength": 0.224807,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "climb",
+      "lane": 3,
+      "range": "2H",
+      "scenario": "dry",
+      "hash": "7fa9f3297fd70b1d438707d4c311d637c9b0ed201e06d28200d104f2268aa4bf",
+      "stop": null,
+      "dz": 1.046326,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 2.141339,
+      "meanSlip": 0.027754,
+      "peakSlip": 0.040459,
+      "peakRoll": 0,
+      "minLength": 0.195884,
+      "maxLength": 0.222943,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "climb",
+      "lane": 3,
+      "range": "2H",
+      "scenario": "damp",
+      "hash": "a4bd0dfd404634026c83dec34b884d5c8fa0c4ef16474f5c9bd7278f3ccc23fb",
+      "stop": null,
+      "dz": 0.954224,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 1.941558,
+      "meanSlip": 0.044455,
+      "peakSlip": 0.113275,
+      "peakRoll": 0,
+      "minLength": 0.196029,
+      "maxLength": 0.222797,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "climb",
+      "lane": 3,
+      "range": "2H",
+      "scenario": "wet",
+      "hash": "3ec0da6d29bdcaffc4eda27c6734686bdfa307ec440af28821f9ade3252ee090",
+      "stop": null,
+      "dz": 0.105942,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 0.19251,
+      "meanSlip": 0.690043,
+      "peakSlip": 0.702745,
+      "peakRoll": 0,
+      "minLength": 0.19768,
+      "maxLength": 0.221161,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "climb",
+      "lane": 3,
+      "range": "4H",
+      "scenario": "dry",
+      "hash": "21454538b086d41f919b3e1beda0323a5a4a5f88920d9412ee42a398c6bd3ce0",
+      "stop": null,
+      "dz": 1.046333,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 2.14135,
+      "meanSlip": 0.027755,
+      "peakSlip": 0.040459,
+      "peakRoll": 0,
+      "minLength": 0.195884,
+      "maxLength": 0.222943,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "climb",
+      "lane": 3,
+      "range": "4H",
+      "scenario": "damp",
+      "hash": "21454538b086d41f919b3e1beda0323a5a4a5f88920d9412ee42a398c6bd3ce0",
+      "stop": null,
+      "dz": 1.046333,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 2.14135,
+      "meanSlip": 0.027755,
+      "peakSlip": 0.040459,
+      "peakRoll": 0,
+      "minLength": 0.195884,
+      "maxLength": 0.222943,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "climb",
+      "lane": 3,
+      "range": "4H",
+      "scenario": "wet",
+      "hash": "21454538b086d41f919b3e1beda0323a5a4a5f88920d9412ee42a398c6bd3ce0",
+      "stop": null,
+      "dz": 1.046333,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 2.14135,
+      "meanSlip": 0.027755,
+      "peakSlip": 0.040459,
+      "peakRoll": 0,
+      "minLength": 0.195884,
+      "maxLength": 0.222943,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "climb",
+      "lane": 3,
+      "range": "4L",
+      "scenario": "dry",
+      "hash": "53d1d0d89bb7dfbfcfd8ec50667f12d0df46343fc23dfc01c09e65b83030e621",
+      "stop": null,
+      "dz": 5.216537,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 10.997277,
+      "meanSlip": 0.385576,
+      "peakSlip": 0.840235,
+      "peakRoll": 0,
+      "minLength": 0.188058,
+      "maxLength": 0.230711,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "climb",
+      "lane": 3,
+      "range": "4L",
+      "scenario": "damp",
+      "hash": "c413629254c0792877c6930ff25927340f4e0f9a00c4cd7c72956fa39d409ed9",
+      "stop": null,
+      "dz": 3.95182,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 8.175916,
+      "meanSlip": 0.537101,
+      "peakSlip": 0.912771,
+      "peakRoll": 0,
+      "minLength": 0.190146,
+      "maxLength": 0.228636,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    },
+    {
+      "kind": "climb",
+      "lane": 3,
+      "range": "4L",
+      "scenario": "wet",
+      "hash": "61742182e5244561fdf30cd2c3239fbbe027aab7a37c7334a3bf4f2093cea0d7",
+      "stop": null,
+      "dz": 2.515617,
+      "dx": 0,
+      "yaw": 0,
+      "kmh": 5.192711,
+      "meanSlip": 0.727879,
+      "peakSlip": 0.95719,
+      "peakRoll": 0,
+      "minLength": 0.192991,
+      "maxLength": 0.225813,
+      "lost": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "longest": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "changes": [
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ],
+        [
+          "Çamur"
+        ]
+      ]
+    }
+  ]
+}
