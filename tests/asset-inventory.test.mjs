@@ -33,6 +33,15 @@ test('Asset A: inventory structure and original counts, no raw models required',
    }
    if(archive===car){
     const keys=asset.textures.map(t=>t.id)
+    assert.equal(keys.length,4)
+    const linked=new Set()
+    for(const texture of asset.textures){
+     assert.equal(texture.identicalSidecars.length,1)
+     const name=texture.identicalSidecars[0]
+     assert.equal(asset.images[name].sha256,texture.embedded.sha256)
+     linked.add(name)
+    }
+    assert.equal(linked.size,4)
     assert.equal(asset.connections.length,4)
     assert(asset.connections.every(c=>keys.includes(c.texture)&&asset.materials.includes(c.material)))
    }else{

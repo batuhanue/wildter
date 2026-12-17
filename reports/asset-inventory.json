@@ -40,22 +40,62 @@
             {
               "id": "232184917",
               "file": "texture_0.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "b3efb5fd15927dacc0bc42b08282a5e1682251020d52a7adf92f09231e94b43f",
+                "bytes": 3948451
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Offroad_Vehicle_Body_20261217_texture.png"
+              ]
             },
             {
               "id": "91544505",
               "file": "texture_0_normal.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "fd159e7e08af2ef3cfb7bb356201f30fc74076d04f10be7604acf7a4991f105f",
+                "bytes": 3641027
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Offroad_Vehicle_Body_20261217_texture_normal.png"
+              ]
             },
             {
               "id": "404511064",
               "file": "texture_0_roughness.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "825e2ce1bcfc2ebc977e321a8dba97087accb555ba73f19251d6613b2fec9e19",
+                "bytes": 1001146
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Offroad_Vehicle_Body_20261217_texture_roughness.png"
+              ]
             },
             {
               "id": "68894263",
               "file": "texture_0_metallic.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "54d7bd37d9512c257b2596e4cb17cb170e2b61c23fd018b50ad6c94c13ff3699",
+                "bytes": 14360
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Offroad_Vehicle_Body_20261217_texture_metallic.png"
+              ]
             }
           ],
           "connections": [
@@ -178,22 +218,62 @@
             {
               "id": "549982850",
               "file": "texture_0.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "ceb1b4d6cf35f4d05f25416196e62bf775aacd2ea874eb3ef2dc49aac4fedea2",
+                "bytes": 4651341
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Offroad_Vehicle_Tire_20261217_texture.png"
+              ]
             },
             {
               "id": "682664545",
               "file": "texture_0_normal.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "cd39bcfe1715498a74f281c37f57f64971e499e16ff0d538be7d0f247cdf48a3",
+                "bytes": 4223713
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Offroad_Vehicle_Tire_20261217_texture_normal.png"
+              ]
             },
             {
               "id": "108323544",
               "file": "texture_0_roughness.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "c15def47fe2f916c43e14185ca355892954fc42fcb8b5db01cb8a33f5d1b635b",
+                "bytes": 1279432
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Offroad_Vehicle_Tire_20261217_texture_roughness.png"
+              ]
             },
             {
               "id": "645945148",
               "file": "texture_0_metallic.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "ad670f418ad279b1274c289ab382b04487b6b3ac056b41ae1f2b2e721b7b2f70",
+                "bytes": 370036
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Offroad_Vehicle_Tire_20261217_texture_metallic.png"
+              ]
             }
           ],
           "connections": [
@@ -316,22 +396,62 @@
             {
               "id": "232184917",
               "file": "texture_0.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "00f83fbbcfd99f2b4b09bbe671c44c3a9a9d651c662e3363ce56d1f9b034c780",
+                "bytes": 4513325
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Chassis_Frame_20261217_texture.png"
+              ]
             },
             {
               "id": "91544505",
               "file": "texture_0_normal.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "4ff020d3a8b1420fc296f7451000bbf3bf43505b049349d29f74267397f030fa",
+                "bytes": 4582621
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Chassis_Frame_20261217_texture_normal.png"
+              ]
             },
             {
               "id": "404511064",
               "file": "texture_0_roughness.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "c67da0546c5c6b7cc6b61804b1ced42b9172129fa1049e642958526c114996f5",
+                "bytes": 1370341
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Chassis_Frame_20261217_texture_roughness.png"
+              ]
             },
             {
               "id": "68894263",
               "file": "texture_0_metallic.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "d1f9d737b406d89ca6ecf14d0e17f8c17246ad0b27bcf27e42e35bc3e56ba112",
+                "bytes": 418557
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Chassis_Frame_20261217_texture_metallic.png"
+              ]
             }
           ],
           "connections": [
@@ -454,22 +574,62 @@
             {
               "id": "401022873",
               "file": "texture_0.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "665001ef7671e04cb09fd0ddb30d426845cb2f3e35c7cb5006741f810b60a642",
+                "bytes": 3418907
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Front_Door_20261217_texture.png"
+              ]
             },
             {
               "id": "456051345",
               "file": "texture_0_normal.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "44f63b72f961fde884769e0bded24a5fd99a60181361374cb1f790c8878ac4d8",
+                "bytes": 3035362
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Front_Door_20261217_texture_normal.png"
+              ]
             },
             {
               "id": "986105043",
               "file": "texture_0_roughness.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "ba70fbe536b6efea677b180f88c87b6c88cb98c824be334d55814338bfd129ee",
+                "bytes": 980774
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Front_Door_20261217_texture_roughness.png"
+              ]
             },
             {
               "id": "911983981",
               "file": "texture_0_metallic.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "d3a5c1b2d0f36f817e0759abf6771003ad98d1483f2779b456bf1b53fdbd6ced",
+                "bytes": 323980
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Front_Door_20261217_texture_metallic.png"
+              ]
             }
           ],
           "connections": [
@@ -592,22 +752,62 @@
             {
               "id": "277306047",
               "file": "texture_0.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "73b331657ea4e8a0fd2c25d7fae564297a4083102458ea9c1349fb11a3775c61",
+                "bytes": 2646022
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Rear_Door_20261217_texture.png"
+              ]
             },
             {
               "id": "310112805",
               "file": "texture_0_normal.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "e66e8118aa8742acc0db13d1b50ddcda413819f490c70a15b786348cabb0d694",
+                "bytes": 2256127
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Rear_Door_20261217_texture_normal.png"
+              ]
             },
             {
               "id": "243230942",
               "file": "texture_0_roughness.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "2bcdacd37d5d90c0b9e7dfebebc76c4c5b1337381037c3800c49d7780598bd49",
+                "bytes": 580706
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Rear_Door_20261217_texture_roughness.png"
+              ]
             },
             {
               "id": "722744696",
               "file": "texture_0_metallic.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "6524e9a2f0dc733652abb87785d052c2f00da85ef8923c27845743f7108fe31b",
+                "bytes": 77366
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Rear_Door_20261217_texture_metallic.png"
+              ]
             }
           ],
           "connections": [
@@ -730,22 +930,62 @@
             {
               "id": "401022873",
               "file": "texture_0.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "9b607d1dfb28b6156f40674490c0c5222f783e424373ba703b5691f8d6b61244",
+                "bytes": 3209833
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Roof_Rack_20261217_texture.png"
+              ]
             },
             {
               "id": "456051345",
               "file": "texture_0_normal.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "5ac1e13f5d576dc629f209a61702f3aea25884e7153e66e53e4b881f1bd50104",
+                "bytes": 3146203
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Roof_Rack_20261217_texture_normal.png"
+              ]
             },
             {
               "id": "986105043",
               "file": "texture_0_roughness.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "85f8fb2fc3d8c5661498332b1bd959a3e088beeafd1416bfaeae4e7110cba26c",
+                "bytes": 857603
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Roof_Rack_20261217_texture_roughness.png"
+              ]
             },
             {
               "id": "911983981",
               "file": "texture_0_metallic.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "75432fe89d2db49df82908c961b1f0c9e36e7b107d501c5bf990aab1ce9f6f36",
+                "bytes": 839410
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Roof_Rack_20261217_texture_metallic.png"
+              ]
             }
           ],
           "connections": [
@@ -868,22 +1108,62 @@
             {
               "id": "454350515",
               "file": "texture_0.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "cd05671471e01adea1e6fd58a47f01bff0c385a15fa6a1900cbbd520cb6fc9ff",
+                "bytes": 4679667
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Seat_20261217_texture.png"
+              ]
             },
             {
               "id": "969651928",
               "file": "texture_0_normal.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "17883d4bf14a09fbf1efdada8b8fe2274548ef259cc27ba8f2e9e89821b631c0",
+                "bytes": 3853644
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Seat_20261217_texture_normal.png"
+              ]
             },
             {
               "id": "396323708",
               "file": "texture_0_roughness.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "9f2253d196e83b475b6c481d9b85cc99dcfecbcc05a1908914425eb16400b527",
+                "bytes": 949610
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Seat_20261217_texture_roughness.png"
+              ]
             },
             {
               "id": "173610063",
               "file": "texture_0_metallic.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "cdb79d9a9aa8cb85496f97da3d005a4ebff9f1b1fd1ce554819791b1c65fe0aa",
+                "bytes": 20973
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Seat_20261217_texture_metallic.png"
+              ]
             }
           ],
           "connections": [
@@ -1006,22 +1286,62 @@
             {
               "id": "277306047",
               "file": "texture_0.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "7e60fa4f93e8977094133da1970caa4848192b36095d58f2bf6a8721c222384d",
+                "bytes": 4797299
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Steering_Wheel_20261217_texture.png"
+              ]
             },
             {
               "id": "310112805",
               "file": "texture_0_normal.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "f61700774e0d2eca52f3b1fda7f0dc5ae6e091312d1af2e47aa9f2edfa7e6392",
+                "bytes": 4124127
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Steering_Wheel_20261217_texture_normal.png"
+              ]
             },
             {
               "id": "243230942",
               "file": "texture_0_roughness.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "f1196713f11a1a4f7846ccc2f29e0c9977f0059b04d28ee2c2853c60c37e104c",
+                "bytes": 1029573
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Steering_Wheel_20261217_texture_roughness.png"
+              ]
             },
             {
               "id": "722744696",
               "file": "texture_0_metallic.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "13dfde496c53a6df9fb21dd2cdae82856d3d8bfd264870e5e8bba72958a43aa2",
+                "bytes": 301402
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Steering_Wheel_20261217_texture_metallic.png"
+              ]
             }
           ],
           "connections": [
@@ -1144,22 +1464,62 @@
             {
               "id": "401446661",
               "file": "texture_0.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "13ef93f4281557e66c9e6e2cc16e350984eb0c1548e208888285e588bfc339ea",
+                "bytes": 3207291
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Tailgate_20261217_texture.png"
+              ]
             },
             {
               "id": "507488796",
               "file": "texture_0_normal.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "c5fa147d7d98fd28394079609afc8ebda178b4ed06b263fde575a2522a2f7213",
+                "bytes": 2483124
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Tailgate_20261217_texture_normal.png"
+              ]
             },
             {
               "id": "84350505",
               "file": "texture_0_roughness.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "c1751735d68143aa02d080c660a6803715beee876ca01677ca9aeff50383f9c9",
+                "bytes": 891083
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Tailgate_20261217_texture_roughness.png"
+              ]
             },
             {
               "id": "79131010",
               "file": "texture_0_metallic.png",
-              "externalFilenameMatch": false
+              "embedded": {
+                "format": "png",
+                "width": 2048,
+                "height": 2048,
+                "sha256": "29a5ca9016d5fcef0bf8b77717d66a07227d69ac65d1b66c61489137e4833fc4",
+                "bytes": 94282
+              },
+              "externalFilenameMatch": false,
+              "identicalSidecars": [
+                "Meshy_AI_Vehicle_Tailgate_20261217_texture_metallic.png"
+              ]
             }
           ],
           "connections": [
@@ -2125,5 +2485,5 @@
       }
     }
   ],
-  "scope": "Meshy original exports. Local bounds before node transforms. FBX polygon triangle equivalents. License, fit, pivots, pixel content, GPU and runtime validation pending. Video content hashes not captured in this first report. An external filename mismatch does not imply missing embedded data."
+  "scope": "Meshy original exports. Local bounds before node transforms. FBX polygon triangle equivalents. License, fit, pivots, pixel content, GPU and runtime validation pending."
 }
