@@ -39,11 +39,11 @@ if(mode==='ws'){
   return next(name,ctx)
  }})
  process.on('uncaughtExceptionMonitor',err=>console.error('Server exception',err))
- console.log('M0 start core')
+
  const {Room,Server}=await import('@colyseus/core')
  const {WebSocketTransport}=await import('@colyseus/ws-transport')
  adapter.deregister()
- console.log('M0 transport ready')
+
  class Track extends Room {
   onCreate(){
    this.maxClients=2
@@ -58,9 +58,9 @@ if(mode==='ws'){
  const app=new Server({transport:new WebSocketTransport({server,maxPayload:2048,perMessageDeflate:false}),
   greet:false,gracefullyShutdown:false})
  app.define('track',Track)
- console.log('M0 room defined')
+
  await app.listen(0,host)
- console.log('M0 listening',server.address())
+
  stop=()=>app.gracefullyShutdown(false)
 }
 game=new Authority(keys)

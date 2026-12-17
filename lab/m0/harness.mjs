@@ -9,10 +9,14 @@ export const input=(seq,throttle=.6)=>({type:'input',seq,throttle,steer:0,brake:
 export async function experiment(mode,test){
  const keys={driver:randomUUID(),observer:randomUUID()}
  const child=fork(new URL('./server.mjs',import.meta.url),[mode],{
-  execArgv:["--trace-exit"],env:{...process.env,DEBUG:"colyseus:errors",M0_KEYS:JSON.stringify(keys)},stdio:['ignore','inherit','inherit','ipc']})
+  env:{...process.env,M0_KEYS:JSON.stringify(keys)},stdio:['ignore','inherit','inherit','ipc']})
  child.on('exit',(code,signal)=>console.log('M0 child exit',mode,code,signal))
  const messages=[]
- child.on('message',m=>messages.push(m))
+ // Ignore framework lifecycle notifications on the shared IPC channel.
+ child.on('message',m=>{
+  if(['ready','sample','report'].includes(m?.kind))messages.push(m)
+  else console.log('M0 framework IPC',typeof m)
+ })
  async function request(kind){
   if(kind!=='ready')child.send(kind)
   await until(()=>messages.length||child.exitCode!==null,kind,10000)
