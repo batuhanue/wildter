@@ -1,3 +1,15 @@
+# G3 / P2 · 17 Aralık 2026 · Arazi parçalarının yüklenmesi
+
+**İşlevsel kabul geçti. Performans hedefi açık.** Referanslar Teknik Belge Koordinasyonu v1 G3/P2 ve World Streaming, Visibility & Performance v1.1 §§5, 9, 15, 21–22. Test edilen kod eb783a6. Dal feature/g3-p2-streaming.
+
+- [S01 ve genel kabul](https://github.com/batuhanue/wildter/actions/runs/50090297558) derleme, 21/21 Node, hızlandırılmış sürüş, CPU ve WebGL tarayıcı, G1 ölçüm paketi geçti. Ayrı endurance işi atlandı.
+- [S02, S04 ve S05](https://github.com/batuhanue/wildter/actions/runs/50090297592) 12.240 zemin ışını, en çok 0,021 mm üçgen farkı, beş pozda piksel eşitliği, ters kamera ve eski iş reddi, 100 geçiş, 854/854 geometri temizliği. P1 testi de geçti.
+- [S03 son kod](https://github.com/batuhanue/wildter/actions/runs/50090297557) 60 km/sa hedefli 10 dakika, 36.000 fizik adımı, 9.992,81 m, kayıp temas sıfır. SwiftShader kare p95/p99 133,4/150,1 ms. Tam zemin yedeği 2.730/9.072 kare.
+- 1080p Intel Arc 130V, 3+3 kısa koşu. Örneklenen üçgenler %19,7 azaldı, çağrılar %21,1 arttı. P2 kare p95 16,9–17,0 ms. 16,67 ms hedefi karşılanmadı. İki koşuda GPU p95 yükseldi. Yedek tam arazi bellekte. Analitik yükseklik ve fizik üçgeni yer yer ayrışıyor. Mobil ve fiziksel 20 dakika P2 NOT RUN.
+- [Rapor](docs/performance/P2.md) · [Ölçümler](reports/p2-streaming.json). G4/T1, M1, collider bölme, main aktarımı ve deployment başlatılmadı.
+
+---
+
 # G3 / P1 · 17 Aralık 2026 · Graybox görünürlük
 
 **Karar** — G2/M0 karşılaştırması sonrasında kullanıcı Colyseus seçimini onayladı. Bu karar ilerideki M1 çalışması için kaydedildi. Ağ kodu değişmedi. Sürüm ve nanoid uyumluluğu üretim öncesinde yeniden incelenmeli.
