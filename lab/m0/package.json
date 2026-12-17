@@ -1,0 +1,16 @@
+{
+  "name": "wildter-m0",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "dependencies": {
+    "@colyseus/core": "0.16.x",
+    "@colyseus/ws-transport": "0.16.x",
+    "colyseus.js": "0.16.x",
+    "@colyseus/schema": "3.x",
+    "ws": "8.x"
+  }
+}

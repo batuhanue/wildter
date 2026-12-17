@@ -1,0 +1,25 @@
+name: M0 transport comparison
+on:
+  push:
+    branches: ['feature/g2-m0-network']
+    paths: ['lab/m0/**', '.github/workflows/m0.yml', 'src/simulation/**', 'src/world.ts']
+permissions:
+  contents: read
+jobs:
+  loopback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - working-directory: lab/m0
+        run: |
+          npm install --ignore-scripts --no-fund --no-audit
+          npm list --depth=0
+          node -e "const s=JSON.stringify(require('./package-lock.json')); for(let i=0;i<s.length;i+=3000) console.log('M0LOCK '+s.slice(i,i+3000))"
+          npm audit --omit=dev --audit-level=high
