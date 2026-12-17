@@ -47,21 +47,26 @@ export function createView(game:Game,host:HTMLElement){
   box(scene,b.x,b.y,b.z,b.w,b.h,b.d,b.kind==='rock'?0x808486:0xa7a7a3)
   if(b.kind==='sign')box(scene,b.x,b.y+.7,b.z,2.4,.55,.12,0xd1d0bc)
  }
+ // Flush survey marks, ten metres apart, across the four level lanes.
+ for(let i=0;i<4;i++)for(let j=0;j<=5;j++)for(const edge of [-1,1])
+  box(scene,30+i*7.5+edge*2.9,.012,-128+j*10,.82,.018,.17,j===5?0xd2aa64:0xd8d9cb)
  const nodes=new Map<string,THREE.Object3D>()
  const car=new THREE.Group(),wheels:THREE.Group[]=[]
  scene.add(car)
  for(const e of game.registry.entries.values())
   nodes.set(e.id,e.kind==='vehicle'?car:box(scene,0,0,0,1.04,1,1.04,0xbb976a))
- box(car,0,0,0,1.78,.68,3.66,0x506574)
- box(car,0,.79,-.62,1.7,.9,2.05,0x91a3aa)
+ box(car,0,0,0,1.80,.64,3.66,0x506574)
+ box(car,0,.77,-.45,1.66,.9,2,0x91a3aa)
  box(car,0,.43,1.07,1.75,.2,1.45,0x687e88)
+ for(const z of [-1.91,1.91])box(car,0,0,z,1.82,.28,.22,0x37454a)
+ const roof=box(car,0,1.44,-.45,1.36,.44,1.52,0xc28d49)
  const radius=config.car.radius
  for(const _ of config.car.axles){
   const pivot=new THREE.Group(),rolling=new THREE.Group()
   pivot.add(rolling);car.add(pivot);wheels.push(pivot)
-  const tire=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,.32,16),material(0x262b30))
+  const tire=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,config.car.width,16),material(0x262b30))
   tire.rotation.z=Math.PI/2;tire.castShadow=true;rolling.add(tire)
-  box(rolling,0,0,0,.335,.08,.64,0x919589)
+  box(rolling,0,0,0,.304,.08,.64,0x919589)
  }
  const resize=()=>{
   const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight)
@@ -78,10 +83,11 @@ export function createView(game:Game,host:HTMLElement){
    node.position.set(p.x,p.y,p.z)
    node.quaternion.set(q.x,q.y,q.z,q.w)
   }
+  roof.visible=!!game.roof
   config.car.axles.forEach(([x,y,z],i)=>{
    wheels[i].position.set(x,y-(game.vehicle.wheelSuspensionLength(i)??config.car.rest),z)
-   wheels[i].rotation.y=i<2?game.steer:0
-   wheels[i].children[0].rotation.x=game.vehicle.wheelRotation(i)??0
+   wheels[i].rotation.y=game.drive.wheels[i].angle
+   wheels[i].children[0].rotation.x=game.drive.wheels[i].rotation
   })
   const f=V(0,0,1).applyQuaternion(car.quaternion),yaw=Math.atan2(f.x,f.z)
   const target=car.position.clone(),origin=target.clone().add(V(0,.85,0))

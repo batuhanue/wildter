@@ -56,7 +56,7 @@ simulation('F04 contact manifold and dynamic crate displacement',g=>{
  let contacts=0
  for(let i=0;i<145;i++){
   g.step({throttle:1})
-  g.world.contactPair(g.chassis.collider(0),box.collider(0),m=>{contacts+=m.numSolverContacts()})
+  for(let j=0;j<g.chassis.numColliders();j++)g.world.contactPair(g.chassis.collider(j),box.collider(0),m=>{contacts+=m.numSolverContacts()})
  }
  console.log({contacts,pushed:box.translation().z-before})
  assert(contacts>0&&box.translation().z>before+.5)

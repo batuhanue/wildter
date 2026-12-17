@@ -28,7 +28,7 @@ async function exercise(url,cpu){
   console.log('F06',first.mode,info,browser.version())
   const pic=await p.screenshot({path:out+'/'+(cpu?'cpu':'default')+'.jpg',quality:55})
   assert(pic.length>4000)
-  if(!cpu)console.log('VIEW='+pic.toString('base64'))
+
   assert.equal(await p.isVisible('#telemetry'),false)
   await p.keyboard.press('t')
   await p.waitForSelector('#telemetry',{state:'visible'})
@@ -75,6 +75,44 @@ async function exercise(url,cpu){
   await until(()=>document.querySelector('#cameraName').textContent==='Kabin')
   assert.equal(errors.length,0)
   console.log('F07 PASS',first.mode)
+  if(cpu){
+   await p.setViewportSize({width:1220,height:800})
+   await p.keyboard.press('t')
+   await p.waitForSelector('#lane')
+   await p.selectOption('#range','4L')
+   await p.check('#load')
+   await p.selectOption('#lane','7')
+   await until(()=>document.querySelector('#drive').textContent==='4L'&&JSON.parse(document.querySelector('#stats').dataset.sample).mass>1669)
+   await p.uncheck('#load')
+   await p.selectOption('#range','4H')
+   await p.keyboard.press('c')
+   await until(()=>document.querySelector('#cameraName').textContent==='Uzak')
+   await p.keyboard.press('c')
+   await until(()=>document.querySelector('#cameraName').textContent==='Takip')
+   await p.waitForTimeout(1400)
+   await p.keyboard.down('w')
+   await until(()=>{
+    const data=JSON.parse(document.querySelector('#stats').dataset.sample)
+    if(data.lane===7&&Math.abs(data.roll)>2){
+     window.dispatchEvent(new Event('blur'))
+     return true
+    }
+    return false
+   })
+   await p.keyboard.up('w')
+   const img=await p.screenshot({path:out+'/V04.jpg',quality:57})
+   console.log('CURB='+img.toString('base64'))
+   const [download]=await Promise.all([p.waitForEvent('download'),p.click('#save')])
+   await download.saveAs(out+'/drive.json')
+   const exported=JSON.parse(fs.readFileSync(out+'/drive.json','utf8'))
+   assert(exported.rows.some(r=>Math.abs(r.vehicle.roll)>2&&r.vehicle.wheels.length===4))
+   console.log('V04 browser PASS',exported.rows.length)
+   await p.setViewportSize({width:800,height:600})
+   await p.reload()
+   await ready()
+   await p.keyboard.press('c')
+   await until(()=>document.querySelector('#cameraName').textContent==='Kabin')
+  }
   if(cpu&&process.argv.includes('--benchmark')){
    await p.keyboard.press('c')
    await until(()=>document.querySelector('#cameraName').textContent==='Uzak')
