@@ -21,4 +21,9 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm audit --omit=dev --audit-level=high
-          node smoke.mjs
+          node benchmark.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m0-results
+          path: lab/m0/results/

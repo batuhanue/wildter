@@ -1,3 +1,4 @@
+import {registerHooks} from 'node:module'
 import http from 'node:http'
 import R from '@dimforge/rapier3d-compat'
 import {Authority} from './authority.mjs'
@@ -31,8 +32,15 @@ if(mode==='ws'){
  await new Promise(resolve=>server.listen(0,host,resolve))
  stop=()=>{wss.close();server.close()}
 }else{
+ // Core 0.16 imports nanoid v2's default. Keep the patched v3 dependency.
+ const adapter=registerHooks({resolve(name,ctx,next){
+  if(name==='nanoid'&&ctx.parentURL?.includes('/node_modules/@colyseus/core/'))
+   return {shortCircuit:true,url:new URL('./nanoid-compat.mjs',import.meta.url).href}
+  return next(name,ctx)
+ }})
  const {Room,Server}=await import('@colyseus/core')
  const {WebSocketTransport}=await import('@colyseus/ws-transport')
+ adapter.deregister()
  class Track extends Room {
   onCreate(){
    this.maxClients=2
