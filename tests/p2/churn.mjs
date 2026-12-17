@@ -60,7 +60,13 @@ export async function churn(){
    }
    diff.push({i,max,changed})
    console.log('P2diff',JSON.stringify(diff.at(-1)))
-   check(!changed,'pixel mismatch')
+   if(changed){
+    const positions=[]
+    for(let k=0;k<actual.length&&positions.length<10;k+=4)
+     if([0,1,2].some(j=>Math.abs(actual[k+j]-pixels[i][k+j])>3))
+      positions.push([k/4%320,Math.floor(k/1280),...pixels[i].slice(k,k+3),...actual.slice(k,k+3)])
+    console.log('P2pixel',JSON.stringify(positions))
+   }
   }
   v.renderer.setSize(96,54)
   for(let i=0;i<100;i++){
@@ -84,6 +90,7 @@ export async function churn(){
   const {created,stale,peakCpu,peak,frames,fallback}=s
   v.dispose()
   check(s.disposed===created&&s.bytes===0&&s.resident===0,'leak on shutdown')
+  check(diff.every(x=>x.changed===0),'pixel mismatch')
   return {diff,created,stale,peakCpu,peak,frames,fallback,disposed:s.disposed,heapSpread:spread('heap'),geometrySpread:spread('geometries'),samples}
  }finally{g.dispose()}
 }
