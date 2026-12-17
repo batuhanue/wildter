@@ -1,3 +1,4 @@
+import {tireConfig} from '../simulation/tire.ts'
 import {telemetrySchema} from '../simulation/telemetry.ts'
 import {materials,scenarios,terrainVersion,type Scenario} from '../simulation/terrain.ts'
 import {lanes} from '../world.ts'
@@ -14,6 +15,8 @@ export function panel(game:Game,options:AddEventListenerOptions,clear:()=>void){
  moisture.value=game.drive.scenario
  const traction=document.querySelector<HTMLSelectElement>('#traction')!
  traction.value=game.drive.tractionEnabled?'t2':'t1'
+ const tires=document.querySelector<HTMLSelectElement>('#tires')!
+ tires.value=game.drive.tireModel
  const details=document.querySelector<HTMLInputElement>('#diagnostics')!
  details.checked=false
  const save=document.querySelector<HTMLButtonElement>('#save')!
@@ -32,6 +35,10 @@ export function panel(game:Game,options:AddEventListenerOptions,clear:()=>void){
   if(document.activeElement instanceof HTMLElement)document.activeElement.blur()
  }
  for(const control of [lane,load,range])control.addEventListener('change',change,options)
+ tires.addEventListener('change',()=>{
+  game.drive.tireModel=tires.value==='experimental-tire'?'experimental-tire':'legacy-raycast'
+  change()
+ },options)
  traction.addEventListener('change',()=>{
   game.drive.tractionEnabled=traction.value==='t2'
   change()
@@ -44,7 +51,11 @@ export function panel(game:Game,options:AddEventListenerOptions,clear:()=>void){
  },options)
  save.addEventListener('click',()=>{
   const rows=history.slice(cursor).concat(history.slice(0,cursor))
-  const data={telemetrySchema,terrain:{version:terrainVersion,materials,scenarios,tractionProfile,predictionOnly:!game.drive.tractionEnabled},profile,config,step:1/60,lane:game.lane,range:game.drive.range,loaded:!!game.roof,
+  const experiment=game.drive.tireModel==='experimental-tire'
+  const schema=experiment?{...telemetrySchema,version:3,source:game.drive.tireModel,
+   interval:'Current contact and load. patch.ix/iy in N s; patch.fx/fy in N. Rapier tire impulses are disabled.',
+   estimates:['rpm','engineTorqueNm'],tireConfig}:telemetrySchema
+  const data={telemetrySchema:schema,terrain:{version:terrainVersion,materials,scenarios,tractionProfile,predictionOnly:!game.drive.tractionEnabled},profile,config,step:1/60,lane:game.lane,range:game.drive.range,loaded:!!game.roof,
    units:'m kg s N, steering rad, body and slip angles deg, rpm and slip estimated',rows}
   const link=document.createElement('a')
   link.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}))
@@ -72,12 +83,12 @@ export function panel(game:Game,options:AddEventListenerOptions,clear:()=>void){
    'Motor ≈ '+Math.round(engineTorqueNm)+' Nm   Yön kilidi '+(assist.reverseInterlock?'açık':'kapalı'),
    'Yük ön / arka N    '+Math.round(loads.frontN)+' / '+Math.round(loads.rearN),
    'Öne / sola aktarım ≈ N  '+value(loads.frontShiftN)+' / '+value(loads.leftShiftN),
-   '     Yay m/s   ω≈ rad/s   Motor N   Fren N',
+   d.tireModel==='experimental-tire'?'     Yay m/s   ω rad/s      Fx N   Fren N':'     Yay m/s   ω≈ rad/s   Motor N   Fren N',
    ...s.wheels.map((w,i)=>wheelNames[i]+' '+value(w.compressionSpeedMps).padStart(7)+'   '+
     f(w.omega).padStart(8)+' '+Math.round(w.force).toString().padStart(9)+' '+Math.round(w.brake).toString().padStart(8)),
    '     Boyuna / yanal darbe Ns   Kayma açısı≈ °',
-   ...s.wheels.map((w,i)=>wheelNames[i]+' '+value(w.forwardImpulseNs).padStart(8)+' / '+
-    value(w.sideImpulseNs).padStart(7)+'        '+value(w.slipAngleDeg)+(w.lockCandidate?'  Kilit?':''))
+   ...s.wheels.map((w,i)=>wheelNames[i]+' '+value(w.patch?.ix??w.forwardImpulseNs).padStart(8)+' / '+
+    value(w.patch?.iy??w.sideImpulseNs).padStart(7)+'        '+value(w.slipAngleDeg)+(w.lockCandidate?'  Kilit?':''))
   ]:[]
   return [
    '60 Hz · '+s.tick+' adım · '+m.active+' aktif · '+Math.round(m.frames*1000/m.elapsed)+' FPS',
@@ -92,6 +103,7 @@ export function panel(game:Game,options:AddEventListenerOptions,clear:()=>void){
    ...s.wheels.map((w,i)=>['ÖSğ','ÖSl','ASğ','ASl'][i]+(w.contact?'● ':'○ ')+f(w.length)+' '+f(w.angle*180/Math.PI).padStart(6)+' '+f(w.grip)+' '+f(w.slip).padStart(6)+' '+Math.round(w.load)+' '+w.surface),
    'Yanal≈ ° '+s.wheels.map(w=>f(w.lateral)).join(' / '),
    ...extra,
+   ...(d.tireModel==='experimental-tire'?['Lastik sınırı · '+s.wheels.map(w=>w.contact&&w.patch?Math.round(w.patch.peak*100)+'%':'—').join(' / ')]:[]),
    'Teker    Nem   Su (m)  Uygulanan / Tahmini tutuş',
    ...s.wheels.map((w,i)=>{
     const t=w.terrain
