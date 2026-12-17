@@ -6,7 +6,7 @@
 
 - [P1 kabulü 6013376](https://github.com/batuhanue/wildter/actions/runs/50084864187) geçti. 540 ağaç, 75 dolu bölge, 628 collider. Normal sisle 5/5 karede RGB farkı sıfır. Ağaç gönderimi 2.700 → 1.678, üçgen 393.996 → 369.468, çizim çağrısı 406 → 406. Her açıda 19–84 ağaç yalnız gölge için korundu.
 - İlk karede gölge projeksiyonu ve deneysel yoğun sis ufku düzeltildi. Yoğun sis A/B farkı en çok 1/255. Varsayılan yoğunlukta sis kesimi beş pozda hiç tetiklenmedi. İki yönlü sınır testi ayrıca geçti.
-- [Genel test #49](https://github.com/batuhanue/wildter/actions/runs/50084863683) bu kayıtta sürüyor. Derleme, Node, hızlandırılmış fizik ve tarayıcı arayüzü geçti. G1 CPU aşaması ve sonraki adımlar için sonuç bekleniyor.
+- [Aynı oyun koduyla genel kabul](https://github.com/batuhanue/wildter/actions/runs/50086077433) e9403ee üzerinde geçti. Node 21/21, derleme, hızlandırılmış fizik, WebGL ve CPU F05/F07, V04 tarayıcı, G1 CPU, çevrimdışı üç kayıt ve yazılımsal WebGL doğrulandı. Ayrı endurance işi atlandı. [İlk koşu #49](https://github.com/batuhanue/wildter/actions/runs/50084863683) CPU adımında uzadı. Nedeni doğrulanmadı, başarı sayılmadı.
 - [P1 ölçüm raporu](docs/performance/P1.md) · [Veri](reports/p1-visibility.json)
 - Açık riskler arasında hareketli kamerada matris yükleme maliyeti, fiziksel GPU ve mobil kare süreleri var. SwiftShader sayımlarıyla FPS hedefi doğrulanmadı. P2, M1, main ve deployment başlatılmadı.
 
