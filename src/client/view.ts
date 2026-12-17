@@ -123,5 +123,5 @@ export function createView(game:Game,host:HTMLElement){
   if(renderer instanceof THREE.WebGLRenderer)renderer.dispose()
   renderer.domElement.remove()
  }
- return {draw,resize,dispose,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
+ return {draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
 }

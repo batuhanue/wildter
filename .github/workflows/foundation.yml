@@ -1,4 +1,4 @@
-name: Physics Lab acceptance
+name: Physics Lab and G1 acceptance
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
@@ -18,6 +18,7 @@ jobs:
       - run: npm test
       - run: node --expose-gc tests/soak.mjs
       - run: npm run ui -- --benchmark
+      - run: node tests/g1/run.mjs --cpu
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -25,3 +26,22 @@ jobs:
           path: |
             dist/
             test-results/
+
+  endurance:
+    if: contains(github.event.head_commit.message, '[g1-endurance]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: node tests/g1/run.mjs --cpu --long
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: g1-endurance
+          path: test-results/g1
