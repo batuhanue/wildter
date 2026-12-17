@@ -185,3 +185,42 @@ test('drive split, ratios, steering and lane alignment',()=>{
  assert(speeds[2]>speeds[1])
  results.ranges=speeds
 })
+test('parallel lanes, shift point and climb profiles',()=>{
+ const courses=Array.from({length:7},(_,i)=>run(i,g=>{
+  let peak=0,high=0,gears=1,slip=0
+  for(let tick=0;tick<450;tick++){
+   g.step({throttle:1})
+   const t=g.telemetry()
+   if(t.position.z> -57)break
+   high=Math.max(high,t.position.y)
+   peak=Math.max(peak,t.signedSpeed)
+   gears=Math.max(gears,t.ratio)
+   slip=Math.max(slip,Math.abs(t.wheels[0].slip))
+  }
+  return {peak,high,gears,slip}
+ }))
+ results.courses=courses
+ console.log('courses',JSON.stringify(courses))
+ assert(courses[0].gears>=2&&courses[0].peak>courses[3].peak&&courses[3].slip>courses[0].slip)
+ assert(courses[4].high>3&&courses[5].high>5&&courses[6].high>6)
+})
+test('split grip and low range on a standing climb',()=>{
+ run(0,g=>{
+  g.reset({x:48.75,y:1.35,z:-122})
+  for(let i=0;i<100;i++)g.step({})
+  const [a,b]=g.drive.wheels
+  assert(a.contact&&b.contact&&a.grip!==b.grip)
+ })
+ const hill=['4H','4L'].map(range=>run(6,g=>{
+  g.drive.range=range
+  const x=75,z=-103
+  g.reset({x,y:1.35+7*Math.tan(Math.PI/6),z})
+  for(let t=0;t<100;t++)g.step({brake:1})
+  const start=g.chassis.translation().y
+  for(let t=0;t<120;t++)g.step({throttle:1})
+  return g.chassis.translation().y-start
+ }))
+ results.hill=hill
+ console.log('hill',hill)
+ assert(hill[1]>hill[0])
+})

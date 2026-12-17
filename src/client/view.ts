@@ -47,6 +47,9 @@ export function createView(game:Game,host:HTMLElement){
   box(scene,b.x,b.y,b.z,b.w,b.h,b.d,b.kind==='rock'?0x808486:0xa7a7a3)
   if(b.kind==='sign')box(scene,b.x,b.y+.7,b.z,2.4,.55,.12,0xd1d0bc)
  }
+ // Flush survey marks, ten metres apart, across the four level lanes.
+ for(let i=0;i<4;i++)for(let j=0;j<=5;j++)for(const edge of [-1,1])
+  box(scene,30+i*7.5+edge*2.9,.012,-128+j*10,.82,.018,.17,j===5?0xd2aa64:0xd8d9cb)
  const nodes=new Map<string,THREE.Object3D>()
  const car=new THREE.Group(),wheels:THREE.Group[]=[]
  scene.add(car)
