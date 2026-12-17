@@ -8,6 +8,7 @@ await R.init()
 function trace(C,lane,scenario,fps,turn){
  const g=new C(),clock=new FixedClock(),hash=createHash('sha256')
  try{
+  if(C===Game)g.drive.tractionEnabled=false
   g.select(lane)
   if(C===Game)g.drive.scenario=scenario
   for(let i=0;i<90;i++)g.step({})
@@ -90,6 +91,7 @@ for(const boundary of [-23,16]){
 function splitStop(C,scenario){
  const g=new C()
  try{
+  if(C===Game)g.drive.tractionEnabled=false
   g.reset({x:56.25,y:1.35,z:-128})
   g.drive.scenario=scenario
   for(let i=0;i<90;i++)g.step({})

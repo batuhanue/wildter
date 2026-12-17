@@ -11,10 +11,11 @@ try{
  await p.goto('http://127.0.0.1:4173/')
  await p.waitForFunction(()=>document.body.dataset.phase==='running')
  await p.keyboard.press('t')
+ await p.selectOption('#traction','t1')
  await p.selectOption('#lane','0')
  for(const [option,label] of [['dry','2.80'],['damp','2.45'],['wet','2.10']]){
   await p.selectOption('#moisture',option)
-  await p.waitForFunction(label=>document.querySelector('#stats').innerText.split('Tahmini tutuş')[1]?.split(label).length===5,label)
+  await p.waitForFunction(label=>document.querySelector('#stats').innerText.split('Tahmini tutuş')[1]?.split('/ '+label).length===5,label)
  }
  const download=p.waitForEvent('download')
  await p.click('#save')

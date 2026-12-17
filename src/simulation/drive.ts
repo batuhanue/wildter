@@ -13,6 +13,7 @@ export const profile={
  steeringFalloff:.055,base:2.5,track:1.62,tractionScale:.45,lateralScale:.62,
  wheelInertia:2.8,spinDrag:1.2,slipFloor:1.5
 }
+export const tractionProfile={version:2,responseSeconds:.05}
 const {car}=config
 const deg=180/Math.PI
 const vec=(v:R.Vector)=>new Vector3(v.x,v.y,v.z)
@@ -27,9 +28,10 @@ function torque(rpm:number){
 }
 function tire(){
  return {terrain:null as TerrainSample|null,contact:false,length:car.rest as number,angle:0,surface:'—',grip:0,load:0,
-  force:0,brake:0,slip:0,lateral:0,omega:0,rotation:0,point:{x:0,y:0,z:0}}
+  appliedGrip:0,sideStiffness:0,limitN:0,force:0,brake:0,slip:0,lateral:0,omega:0,rotation:0,point:{x:0,y:0,z:0}}
 }
 export class Drive {
+ tractionEnabled=true
  scenario:Scenario='dry'
  range:Range='4H'
  wheels=car.axles.map(tire)
@@ -82,14 +84,26 @@ export class Drive {
    const lateral=relative.dot(new Vector3(Math.cos(w.angle),0,-Math.sin(w.angle)).applyQuaternion(rot))
    const surface=surfaces[surfaceAt(point.x,point.z)]
    const load=grounded?clamp(v.wheelSuspensionForce(i)??0,0,car.limit):0
-   const limit=load*surface.grip*profile.tractionScale
+   // The previous contact is the only surface associated with this load.
+   // Blend wet transitions per wheel. Dry and T1 use the original profile exactly.
+   const sample=this.tractionEnabled&&grounded?w.terrain:null
+   const target=sample?.predictedGrip??surface.grip
+   const blend=FIXED_DT/(FIXED_DT+tractionProfile.responseSeconds)
+   const smooth=sample&&this.scenario!=='dry'&&w.appliedGrip>0
+   const grip=smooth?w.appliedGrip+blend*(target-w.appliedGrip):target
+   const ratio=Math.min(1,grip/surface.grip)
+   const sideGrip=Math.min(1,surface.grip*profile.lateralScale)*ratio
+   const limit=load*grip*profile.tractionScale
+   w.limitN=limit
+   w.appliedGrip=grounded?grip:0
+   w.sideStiffness=grounded?sideGrip:0
    const requested=this.range==='2H'?(i<2?0:drive/2):drive/4
    const resistance=longitudinal*surface.drag*b.mass()/4
    const service=braking*profile.brake+(gas===0?profile.coast:0)
    w.force=clamp(requested,-limit,limit)
    w.brake=Math.min(limit,service)
-   v.setWheelFrictionSlip(i,surface.grip)
-   v.setWheelSideFrictionStiffness(i,Math.min(1,surface.grip*profile.lateralScale))
+   v.setWheelFrictionSlip(i,grip)
+   v.setWheelSideFrictionStiffness(i,sideGrip)
    v.setWheelEngineForce(i,w.force)
    v.setWheelBrake(i,w.brake*FIXED_DT)
    if(grounded)b.addForceAtPoint(axis.multiplyScalar(-clamp(resistance,-limit,limit)),point,true)
@@ -118,6 +132,7 @@ export class Drive {
     w.load=v.wheelSuspensionForce(i)??0
    }else{
     w.load=w.grip=w.force=w.brake=w.slip=w.lateral=0
+    w.appliedGrip=w.sideStiffness=w.limitN=0
     w.terrain=null
     w.surface='—'
     v.setWheelEngineForce(i,0)
