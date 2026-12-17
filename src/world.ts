@@ -10,8 +10,8 @@ function course(x:number,z:number){
   return rise*Math.tan((i-3)*Math.PI/18)*Math.min(1,3.75-Math.abs(dx))
  }
  if(i===9||i===14){
-  const k=Math.max(0,Math.min(1,(z+118)/12,(-55-z)/12))
-  return (3.75-Math.abs(dx-1.9))*Math.min(1,3.75-Math.abs(dx))*k*Math.tan((i===9?17:54)*Math.PI/180)
+  const k=Math.max(0,Math.min(1,i===14?(z+100)/5:(z+118)/12,(-55-z)/12))
+  return (3.75-Math.abs(dx-1.9))*Math.min(1,3.75-Math.abs(dx))*k*Math.tan((i===9?17:57)*Math.PI/180)
  }
  if(i===10&&Math.abs(z+100)<5)return -Math.min(1,(5-Math.abs(z+100))*.4)
  return 0
