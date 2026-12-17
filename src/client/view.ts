@@ -1,3 +1,4 @@
+import {foliage,type Profile} from './visibility.ts'
 import * as THREE from 'three'
 import R from '@dimforge/rapier3d-compat'
 import {height,surfaceAt,surfaces,seedRandom} from '../world.ts'
@@ -6,10 +7,12 @@ import type {Game} from '../simulation/game.ts'
 import {SoftwareRenderer} from '../software.ts'
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z)
 const material=(color:number)=>new THREE.MeshStandardMaterial({color,flatShading:true})
-export function createView(game:Game,host:HTMLElement){
+export function createView(game:Game,host:HTMLElement,profile:Profile='spatial'){
  const rng=seedRandom(config.seed)
   let renderer:THREE.WebGLRenderer|SoftwareRenderer;try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;}catch{renderer=new SoftwareRenderer()}renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));host.appendChild(renderer.domElement);
  const scene=new THREE.Scene();scene.background=new THREE.Color(0xb4cfd3);scene.fog=new THREE.FogExp2(0xb9cfd1,.0045);
+ const density=profile.startsWith('fog-') ? .025 : .0045
+ scene.fog.density=density
  const cam=new THREE.PerspectiveCamera(63,innerWidth/innerHeight,.15,850);
  const skyLight=new THREE.HemisphereLight(0xf4f5df,0x7c8467,2.1);scene.add(skyLight);
  const sun=new THREE.DirectionalLight(0xffe4b5,3.0);sun.position.set(-45,70,-30);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;sun.shadow.camera.near=1;sun.shadow.camera.far=155;sun.shadow.bias=-.0002;sun.shadow.normalBias=.035;scene.add(sun,sun.target);
@@ -42,6 +45,7 @@ export function createView(game:Game,host:HTMLElement){
   crown.setMatrixAt(i,dummy.matrix)
  })
  for(const m of [trunk,crown]){m.castShadow=true;scene.add(m)}
+ const visibility=profile.endsWith('baseline')||renderer instanceof SoftwareRenderer?null:foliage(trees,[trunk,crown])
  for(const b of blocks){
   if(b.kind==='tree')continue
   box(scene,b.x,b.y,b.z,b.w,b.h,b.d,b.kind==='rock'?0x808486:0xa7a7a3)
@@ -106,6 +110,7 @@ export function createView(game:Game,host:HTMLElement){
   car.visible=mode!==1&&cam.position.distanceTo(origin)>2
   sun.target.position.copy(target)
   sun.position.copy(target).add(V(-45,70,-30))
+  visibility?.update(cam,sun,density)
   renderer.render(scene,cam)
  }
  function dispose(){
@@ -123,5 +128,5 @@ export function createView(game:Game,host:HTMLElement){
   if(renderer instanceof THREE.WebGLRenderer)renderer.dispose()
   renderer.domElement.remove()
  }
- return {draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
+ return {visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
 }
