@@ -23,8 +23,8 @@ function run(C,scenario,kind,lane,range='4H',fps=60){
   const b=g.chassis,start=b.translation(),clock=new FixedClock()
   const braking=kind==='brake'||kind==='split'
   const step=kind==='step'
-  const launch=['grade','launch','crawl'].includes(kind)
-  if(kind==='grade'||kind==='crawl'){
+  const launch=['grade','launch','crawl','climb'].includes(kind)
+  if(kind==='grade'||kind==='crawl'||kind==='climb'){
    // Equivalent gravity components on the same flat mud strip.
    const a=5*Math.PI/180
    g.world.gravity={x:0,y:-9.81*Math.cos(a),z:-9.81*Math.sin(a)}
@@ -35,7 +35,7 @@ function run(C,scenario,kind,lane,range='4H',fps=60){
   let peakRoll=0,minLength=Infinity,maxLength=0,slip=0,peakSlip=0,contacts=0,stop=null
   const lost=[0,0,0,0],consecutive=[0,0,0,0],longest=[0,0,0,0]
   const ticks=step?250:launch?180:kind==='cross'?76:braking?360:120
-  const input=braking?{brake:1}:launch?{throttle:kind==='crawl'?.18:1}:step?{throttle:.33}:kind==='cross'?{throttle:.25}:{throttle:.32,steer:.22}
+  const input=braking?{brake:1}:launch?{throttle:kind==='crawl' ? .18 : kind==='climb' ? .32 : 1}:step?{throttle:.33}:kind==='cross'?{throttle:.25}:{throttle:.32,steer:.22}
   const changes=[[],[],[],[]]
   while(clock.tick<ticks)clock.advance(1/fps,()=>{
    g.step(input)
@@ -73,8 +73,8 @@ function run(C,scenario,kind,lane,range='4H',fps=60){
 }
 const cases=[['brake',0],['brake',2],['brake',3],['turn',0],['turn',2],['split',0],
  ['step',7],['step',8],['cross',0],['cross',1],
- ...['launch','grade','crawl'].flatMap(k=>['2H','4H','4L'].map(range=>[k,3,range]))]
-const crawl=[]
+ ...['launch','grade','crawl','climb'].flatMap(k=>['2H','4H','4L'].map(range=>[k,3,range]))]
+const crawl=[],climb=[]
 for(const [kind,lane,range] of cases){
  const base=run(Prior,'dry',kind,lane,range)
  const rows=[]
@@ -95,7 +95,11 @@ for(const [kind,lane,range] of cases){
   }
  }
  if(kind==='crawl')crawl.push(wet.dz)
+ if(kind==='climb')climb.push(wet.dz)
  if(kind==='launch')assert(wet.dz<dry.dz)
 }
-assert(crawl[2]>crawl[1]&&crawl[1]>crawl[0])
+// At 18% the engine cannot hold this slope in high range. Driven axle
+// count cannot multiply engine torque. At 32% the rear tires saturate first.
+assert(crawl[0]<0&&crawl[1]<0&&crawl[2]>0)
+assert(climb[2]>climb[1]&&climb[1]>climb[0])
 console.log('T2DONE',cases.length)
