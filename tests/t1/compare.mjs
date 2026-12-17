@@ -42,3 +42,67 @@ for(const lane of [0,2])for(const turn of [false,true]){
  assert(row.grips[0]>row.grips[1]&&row.grips[1]>row.grips[2])
  console.log('T1replay',JSON.stringify(row))
 }
+import {height,roadX} from '../../src/world.ts'
+
+function crossing(C,boundary,scenario){
+ const g=new C()
+ try{
+  const x=roadX(boundary),z=boundary-4
+  g.reset({x,y:height(x,z)+1.35,z})
+  assert(Math.abs(g.chassis.translation().x-x)<.01)
+  g.drive.scenario=scenario
+  for(let i=0;i<90;i++)g.step({})
+  const start=g.resets
+  g.chassis.setLinvel({x:0,y:0,z:25/3.6},true)
+  const hash=createHash('sha256')
+  const times=[-1,-1,-1,-1]
+  const [from,to]=boundary===-23?['asphalt','gravel']:['gravel','dirt']
+  let peakStep=0,prior=g.drive.wheels.map(w=>w.force)
+  for(let tick=0;tick<75;tick++){
+   g.step({throttle:.25})
+   const w=g.drive.wheels
+   for(const [i,wheel] of w.entries()){
+    assert(wheel.contact&&Number.isFinite(wheel.force))
+    if(tick>0)peakStep=Math.max(peakStep,Math.abs(wheel.force-prior[i]))
+    prior[i]=wheel.force
+    if(C===Game){
+     const kind=wheel.terrain.kind
+     if(!tick)assert.equal(kind,from)
+     if(kind===to&&times[i]===-1)times[i]=tick
+     assert.equal(kind,times[i]===-1?from:to)
+    }
+   }
+   hash.update(JSON.stringify([g.chassis.translation(),g.chassis.rotation(),w.map(w=>w.force)]))
+  }
+  assert.equal(g.resets,start)
+  if(C===Game)assert(times.every(i=>i>0)&&Math.max(...times.slice(0,2))<Math.min(...times.slice(2)))
+  return {hash:hash.digest('hex'),times,peakStep}
+ }finally{g.dispose()}
+}
+for(const boundary of [-23,16]){
+ const base=crossing(Base,boundary,'dry')
+ for(const scenario of ['dry','wet']){
+  const result=crossing(Game,boundary,scenario)
+  assert.equal(result.hash,base.hash)
+  console.log('T1cross',JSON.stringify({boundary,scenario,...result}))
+ }
+}
+function splitStop(C,scenario){
+ const g=new C()
+ try{
+  g.reset({x:56.25,y:1.35,z:-128})
+  g.drive.scenario=scenario
+  for(let i=0;i<90;i++)g.step({})
+  const start=g.chassis.translation()
+  g.chassis.setLinvel({x:0,y:0,z:25/3.6},true)
+  const hash=createHash('sha256')
+  for(let i=0;i<120;i++){
+   g.step({brake:1})
+   hash.update(JSON.stringify([g.chassis.translation(),g.chassis.rotation(),g.drive.wheels.map(w=>w.brake)]))
+  }
+  return {dz:g.chassis.translation().z-start.z,dx:g.chassis.translation().x-start.x,yaw:g.telemetry().yaw,hash:hash.digest('hex')}
+ }finally{g.dispose()}
+}
+const reference=splitStop(Base,'dry')
+for(const scenario of ['dry','damp','wet'])for(let i=0;i<3;i++)assert.deepEqual(splitStop(Game,scenario),reference)
+console.log('T1brake',JSON.stringify(reference))
