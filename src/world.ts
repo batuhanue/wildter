@@ -15,7 +15,7 @@ export function surfaceAt(x:number,z:number):Surface {
  if(x<-35&&z>30&&z<108) return 'rock';
  return 'grass';
 }
-export const surfaces={asphalt:{label:'Asfalt',grip:2.8,drag:0.012,color:0x777b73},gravel:{label:'Çakıl',grip:1.8,drag:0.04,color:0xc4b490},dirt:{label:'Toprak yol',grip:1.6,drag:.06,color:0xb6a17a},mud:{label:'Çamur',grip:.55,drag:.26,color:0x735943},rock:{label:'Kayalık',grip:1.5,drag:.05,color:0x8d9081},grass:{label:'Çayır',grip:1.2,drag:.075,color:0x859b65},water:{label:'Sığ su',grip:.6,drag:.32,color:0x628d87}};
+export const surfaces={asphalt:{label:'Asfalt',grip:2.8,drag:0.012,color:0x646a70},gravel:{label:'Çakıl',grip:1.8,drag:0.04,color:0xbbbab2},dirt:{label:'Toprak yol',grip:1.6,drag:.06,color:0xa39c90},mud:{label:'Çamur',grip:.55,drag:.26,color:0x806d61},rock:{label:'Kayalık',grip:1.5,drag:.05,color:0x8d908c},grass:{label:'Çayır',grip:1.2,drag:.075,color:0x9ba69e},water:{label:'Sığ su',grip:.6,drag:.32,color:0x7994a1}};
 export const seedRandom=(seed:number)=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
 
 import {config} from './simulation/core.ts'
