@@ -1,0 +1,1 @@
+{"name":"wild-terrain","version":"0.0.1","private":true,"type":"module","scripts":{"build":"vite build","test":"node --test"},"dependencies":{"three":"^0.180.0","@dimforge/rapier3d-compat":"^0.19.0"},"devDependencies":{"vite":"^7.0.0","typescript":"^5.9.0"}}
