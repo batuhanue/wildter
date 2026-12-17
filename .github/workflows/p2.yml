@@ -1,0 +1,26 @@
+name: P2 streaming
+on:
+  push:
+    branches: ['feature/g3-p2-streaming']
+    paths: ['src/**','tests/p2/ride.mjs','tests/p2/run.mjs','.github/workflows/p2.yml']
+permissions:
+  contents: read
+jobs:
+  drive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - run: node tests/p2/run.mjs ride
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: S03
+          path: ride.json

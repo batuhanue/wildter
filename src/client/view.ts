@@ -1,3 +1,4 @@
+import {streamTerrain} from './stream.ts'
 import {foliage,type Profile} from './visibility.ts'
 import * as THREE from 'three'
 import R from '@dimforge/rapier3d-compat'
@@ -7,7 +8,7 @@ import type {Game} from '../simulation/game.ts'
 import {SoftwareRenderer} from '../software.ts'
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z)
 const material=(color:number)=>new THREE.MeshStandardMaterial({color,flatShading:true})
-export function createView(game:Game,host:HTMLElement,profile:Profile='spatial'){
+export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',streaming=true){
  const rng=seedRandom(config.seed)
   let renderer:THREE.WebGLRenderer|SoftwareRenderer;try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;}catch{renderer=new SoftwareRenderer()}renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));host.appendChild(renderer.domElement);
  const scene=new THREE.Scene();scene.background=new THREE.Color(0xb4cfd3);scene.fog=new THREE.FogExp2(0xb9cfd1,.0045);
@@ -25,6 +26,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial')
  const groundGeo=geo.toNonIndexed();const pos=groundGeo.getAttribute('position');for(let i=0;i<pos.count;i+=3){const x=(pos.getX(i)+pos.getX(i+1)+pos.getX(i+2))/3,z=(pos.getZ(i)+pos.getZ(i+1)+pos.getZ(i+2))/3;let c=new THREE.Color(surfaces[surfaceAt(x,z)].color);for(let q=0;q<3;q++)colors.push(c.r,c.g,c.b)}groundGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));groundGeo.computeVertexNormals();
  const terrain=new THREE.Mesh(groundGeo,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}));terrain.receiveShadow=true;scene.add(terrain);
 
+ const stream=streaming&&renderer instanceof THREE.WebGLRenderer?streamTerrain(scene,terrain,verts):null
  geo.dispose()
   const mountainMat=material(0x919a9e);
  for(let i=0;i<23;i++){const a=i/23*Math.PI*2;const m=new THREE.Mesh(new THREE.ConeGeometry(32+rng()*45,50+rng()*85,5),mountainMat);m.position.set(Math.sin(a)*220,-1,Math.cos(a)*220);m.rotation.y=rng()*6;scene.add(m)}
@@ -113,9 +115,11 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial')
   sun.target.position.copy(target)
   sun.position.copy(target).add(V(-45,70,-30))
   visibility?.update(cam,sun,density)
+  stream?.update(cam,target,game.chassis.linvel())
   renderer.render(scene,cam)
  }
  function dispose(){
+  stream?.dispose()
   scene.traverse(o=>{
    if(o instanceof THREE.InstancedMesh)o.dispose()
    if(o instanceof THREE.Mesh){
@@ -130,5 +134,5 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial')
   if(renderer instanceof THREE.WebGLRenderer)renderer.dispose()
   renderer.domElement.remove()
  }
- return {visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
+ return {stream:stream?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
 }

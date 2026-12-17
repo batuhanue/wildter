@@ -1,0 +1,659 @@
+{
+  "sha": "eb783a6755ec1a9aea5e5c22e350c45e6453f90c",
+  "boundaries": {
+    "run": 50090297592,
+    "sizes": [
+      {
+        "size": 32,
+        "count": 100,
+        "rays": 6480,
+        "edges": [
+          1620,
+          1620,
+          1620,
+          1620
+        ],
+        "worst": 0.000020503997802734375,
+        "analytic": 2.245252467293229,
+        "totalBytes": 4665600,
+        "largest": 57600,
+        "generateMs": {
+          "count": 100,
+          "mean": 0.6903673200000031,
+          "p50": 0.6559240000000273,
+          "p95": 0.9929690000000164,
+          "p99": 1.2225139999999897,
+          "max": 1.2651470000000131
+        }
+      },
+      {
+        "size": 64,
+        "count": 36,
+        "rays": 3600,
+        "edges": [
+          900,
+          900,
+          900,
+          900
+        ],
+        "worst": 0.000020503997802734375,
+        "analytic": 1.403281199850543,
+        "totalBytes": 4665600,
+        "largest": 219024,
+        "generateMs": {
+          "count": 36,
+          "mean": 1.9256824166666666,
+          "p50": 1.1653370000000223,
+          "p95": 3.7912050000000477,
+          "p99": 3.958886000000007,
+          "max": 3.958886000000007
+        }
+      },
+      {
+        "size": 128,
+        "count": 16,
+        "rays": 2160,
+        "edges": [
+          540,
+          540,
+          540,
+          540
+        ],
+        "worst": 0.000020503997802734375,
+        "analytic": 0.06680071790392916,
+        "totalBytes": 4665600,
+        "largest": 853776,
+        "generateMs": {
+          "count": 16,
+          "mean": 4.071411312500018,
+          "p50": 1.9245760000000018,
+          "p95": 14.316167000000064,
+          "p99": 14.316167000000064,
+          "max": 14.316167000000064
+        }
+      }
+    ],
+    "churn": {
+      "diff": [
+        {
+          "i": 0,
+          "max": 0,
+          "changed": 0
+        },
+        {
+          "i": 1,
+          "max": 0,
+          "changed": 0
+        },
+        {
+          "i": 2,
+          "max": 0,
+          "changed": 0
+        },
+        {
+          "i": 3,
+          "max": 0,
+          "changed": 0
+        },
+        {
+          "i": 4,
+          "max": 0,
+          "changed": 0
+        }
+      ],
+      "created": 854,
+      "stale": 1,
+      "peakCpu": 1,
+      "peak": 30,
+      "frames": 1036,
+      "fallback": 560,
+      "disposed": 854,
+      "heapSpread": 118820,
+      "geometrySpread": 0,
+      "sha": "eb783a6755ec1a9aea5e5c22e350c45e6453f90c"
+    },
+    "samples": [
+      {
+        "crossings": 10,
+        "heap": 45163828,
+        "geometries": 165,
+        "textures": 1,
+        "resident": 8,
+        "bytes": 1642896,
+        "disposed": 126,
+        "peak": 30
+      },
+      {
+        "crossings": 20,
+        "heap": 37031844,
+        "geometries": 165,
+        "textures": 1,
+        "resident": 8,
+        "bytes": 1642896,
+        "disposed": 206,
+        "peak": 30
+      },
+      {
+        "crossings": 30,
+        "heap": 44331312,
+        "geometries": 165,
+        "textures": 1,
+        "resident": 8,
+        "bytes": 1642896,
+        "disposed": 286,
+        "peak": 30
+      },
+      {
+        "crossings": 40,
+        "heap": 42783284,
+        "geometries": 165,
+        "textures": 1,
+        "resident": 8,
+        "bytes": 1642896,
+        "disposed": 366,
+        "peak": 30
+      },
+      {
+        "crossings": 50,
+        "heap": 42513296,
+        "geometries": 165,
+        "textures": 1,
+        "resident": 8,
+        "bytes": 1642896,
+        "disposed": 446,
+        "peak": 30
+      },
+      {
+        "crossings": 60,
+        "heap": 42555464,
+        "geometries": 165,
+        "textures": 1,
+        "resident": 8,
+        "bytes": 1642896,
+        "disposed": 526,
+        "peak": 30
+      },
+      {
+        "crossings": 70,
+        "heap": 42573336,
+        "geometries": 165,
+        "textures": 1,
+        "resident": 8,
+        "bytes": 1642896,
+        "disposed": 606,
+        "peak": 30
+      },
+      {
+        "crossings": 80,
+        "heap": 42575636,
+        "geometries": 165,
+        "textures": 1,
+        "resident": 8,
+        "bytes": 1642896,
+        "disposed": 686,
+        "peak": 30
+      },
+      {
+        "crossings": 90,
+        "heap": 42471996,
+        "geometries": 165,
+        "textures": 1,
+        "resident": 8,
+        "bytes": 1642896,
+        "disposed": 766,
+        "peak": 30
+      },
+      {
+        "crossings": 100,
+        "heap": 42590816,
+        "geometries": 165,
+        "textures": 1,
+        "resident": 8,
+        "bytes": 1642896,
+        "disposed": 846,
+        "peak": 30
+      }
+    ]
+  },
+  "ride": {
+    "run": 50090297557,
+    "elapsed": 600009.258,
+    "ticks": 36000,
+    "missing": 0,
+    "laps": 114,
+    "minimum": 0.7690334320068359,
+    "distance": 9992.808601379395,
+    "colliders": 628,
+    "stats": {
+      "resident": 26,
+      "peak": 29,
+      "bytes": 5838696,
+      "queued": 0,
+      "ready": 0,
+      "created": 2648,
+      "disposed": 2622,
+      "stale": 0,
+      "fallback": 2730,
+      "failures": 0,
+      "frames": 9072,
+      "peakCpu": 1,
+      "visible": 21,
+      "lookahead": 59.66155034049375
+    },
+    "frames": {
+      "count": 9072,
+      "mean": 66.13858664021265,
+      "p50": 66.69999999998254,
+      "p95": 133.39999999999782,
+      "p99": 150.09999999999854,
+      "max": 383.29999999999995
+    },
+    "renderCPU": {
+      "count": 9072,
+      "mean": 1.7127976190478957,
+      "p50": 1.400000000023283,
+      "p95": 3.900000000023283,
+      "p99": 5.2000000000116415,
+      "max": 366.70000000000437
+    },
+    "build": {
+      "count": 256,
+      "mean": 3.5730468750025466,
+      "p50": 2.099999999976717,
+      "p95": 8.300000000046566,
+      "p99": 10.400000000023283,
+      "max": 11.800000000046566
+    },
+    "prepare": {
+      "count": 256,
+      "mean": 0.2617187500027285,
+      "p50": 0.2000000000698492,
+      "p95": 0.5,
+      "p99": 0.6999999999534339,
+      "max": 0.6999999999534339
+    },
+    "ready": {
+      "count": 256,
+      "mean": 637.4835937500025,
+      "p50": 583.8000000000466,
+      "p95": 1419.1999999999534,
+      "p99": 1518,
+      "max": 1545.7000000000698
+    },
+    "sha": "eb783a6755ec1a9aea5e5c22e350c45e6453f90c",
+    "samples": [
+      {
+        "elapsed": 133.25799999999992,
+        "ticks": 7,
+        "missing": 0,
+        "laps": 0,
+        "minimum": 0.7690334320068359,
+        "distance": 1.82415771484375,
+        "geometries": 156,
+        "heap": 31225657,
+        "resident": 0,
+        "fallback": 1,
+        "frames": 1
+      },
+      {
+        "elapsed": 30015.458,
+        "ticks": 1800,
+        "missing": 0,
+        "laps": 5,
+        "minimum": 0.7690334320068359,
+        "distance": 498.7955856323242,
+        "geometries": 186,
+        "heap": 47528483,
+        "resident": 23,
+        "fallback": 146,
+        "frames": 378
+      },
+      {
+        "elapsed": 60014.258,
+        "ticks": 3600,
+        "missing": 0,
+        "laps": 11,
+        "minimum": 0.7690334320068359,
+        "distance": 998.4760360717773,
+        "geometries": 192,
+        "heap": 34183055,
+        "resident": 29,
+        "fallback": 287,
+        "frames": 841
+      },
+      {
+        "elapsed": 90046.358,
+        "ticks": 5402,
+        "missing": 0,
+        "laps": 17,
+        "minimum": 0.7690334320068359,
+        "distance": 1498.711799621582,
+        "geometries": 186,
+        "heap": 32733519,
+        "resident": 24,
+        "fallback": 424,
+        "frames": 1298
+      },
+      {
+        "elapsed": 120028.558,
+        "ticks": 7201,
+        "missing": 0,
+        "laps": 23,
+        "minimum": 0.7690334320068359,
+        "distance": 1998.1314697265625,
+        "geometries": 186,
+        "heap": 33012139,
+        "resident": 23,
+        "fallback": 546,
+        "frames": 1752
+      },
+      {
+        "elapsed": 150027.358,
+        "ticks": 9001,
+        "missing": 0,
+        "laps": 28,
+        "minimum": 0.7690334320068359,
+        "distance": 2497.8119354248047,
+        "geometries": 189,
+        "heap": 35135671,
+        "resident": 26,
+        "fallback": 688,
+        "frames": 2204
+      },
+      {
+        "elapsed": 180009.358,
+        "ticks": 10800,
+        "missing": 0,
+        "laps": 34,
+        "minimum": 0.7690334320068359,
+        "distance": 2997.214729309082,
+        "geometries": 192,
+        "heap": 37575483,
+        "resident": 29,
+        "fallback": 832,
+        "frames": 2670
+      },
+      {
+        "elapsed": 210008.258,
+        "ticks": 12600,
+        "missing": 0,
+        "laps": 40,
+        "minimum": 0.7690334320068359,
+        "distance": 3496.895179748535,
+        "geometries": 180,
+        "heap": 32834871,
+        "resident": 17,
+        "fallback": 963,
+        "frames": 3130
+      },
+      {
+        "elapsed": 240006.958,
+        "ticks": 14400,
+        "missing": 0,
+        "laps": 45,
+        "minimum": 0.7690334320068359,
+        "distance": 3996.592514038086,
+        "geometries": 186,
+        "heap": 32177995,
+        "resident": 23,
+        "fallback": 1094,
+        "frames": 3588
+      },
+      {
+        "elapsed": 270055.858,
+        "ticks": 16203,
+        "missing": 0,
+        "laps": 51,
+        "minimum": 0.7690334320068359,
+        "distance": 4497.105941772461,
+        "geometries": 190,
+        "heap": 31762615,
+        "resident": 27,
+        "fallback": 1240,
+        "frames": 4042
+      },
+      {
+        "elapsed": 300021.258,
+        "ticks": 18001,
+        "missing": 0,
+        "laps": 57,
+        "minimum": 0.7690334320068359,
+        "distance": 4996.2310791015625,
+        "geometries": 192,
+        "heap": 31700003,
+        "resident": 29,
+        "fallback": 1381,
+        "frames": 4498
+      },
+      {
+        "elapsed": 330070.05799999996,
+        "ticks": 19804,
+        "missing": 0,
+        "laps": 63,
+        "minimum": 0.7690334320068359,
+        "distance": 5496.744499206543,
+        "geometries": 177,
+        "heap": 27614799,
+        "resident": 14,
+        "fallback": 1510,
+        "frames": 4957
+      },
+      {
+        "elapsed": 360102.158,
+        "ticks": 21606,
+        "missing": 0,
+        "laps": 68,
+        "minimum": 0.7690334320068359,
+        "distance": 5996.997146606445,
+        "geometries": 186,
+        "heap": 30981095,
+        "resident": 23,
+        "fallback": 1643,
+        "frames": 5408
+      },
+      {
+        "elapsed": 390034.358,
+        "ticks": 23402,
+        "missing": 0,
+        "laps": 74,
+        "minimum": 0.7690334320068359,
+        "distance": 6495.56697845459,
+        "geometries": 192,
+        "heap": 29649515,
+        "resident": 29,
+        "fallback": 1786,
+        "frames": 5866
+      },
+      {
+        "elapsed": 420016.458,
+        "ticks": 25200,
+        "missing": 0,
+        "laps": 80,
+        "minimum": 0.7690334320068359,
+        "distance": 6994.692115783691,
+        "geometries": 190,
+        "heap": 31641383,
+        "resident": 28,
+        "fallback": 1925,
+        "frames": 6330
+      },
+      {
+        "elapsed": 450015.258,
+        "ticks": 27000,
+        "missing": 0,
+        "laps": 86,
+        "minimum": 0.7690334320068359,
+        "distance": 7494.372619628906,
+        "geometries": 189,
+        "heap": 25960519,
+        "resident": 26,
+        "fallback": 2051,
+        "frames": 6785
+      },
+      {
+        "elapsed": 480097.458,
+        "ticks": 28805,
+        "missing": 0,
+        "laps": 91,
+        "minimum": 0.7690334320068359,
+        "distance": 7995.458190917969,
+        "geometries": 186,
+        "heap": 30922019,
+        "resident": 23,
+        "fallback": 2189,
+        "frames": 7242
+      },
+      {
+        "elapsed": 510096.158,
+        "ticks": 30605,
+        "missing": 0,
+        "laps": 97,
+        "minimum": 0.7690334320068359,
+        "distance": 8495.138641357422,
+        "geometries": 192,
+        "heap": 33066023,
+        "resident": 29,
+        "fallback": 2331,
+        "frames": 7695
+      },
+      {
+        "elapsed": 540061.6579999999,
+        "ticks": 32403,
+        "missing": 0,
+        "laps": 103,
+        "minimum": 0.7690334320068359,
+        "distance": 8994.263778686523,
+        "geometries": 187,
+        "heap": 31390375,
+        "resident": 24,
+        "fallback": 2469,
+        "frames": 8157
+      },
+      {
+        "elapsed": 570060.458,
+        "ticks": 34203,
+        "missing": 0,
+        "laps": 108,
+        "minimum": 0.7690334320068359,
+        "distance": 9493.961112976074,
+        "geometries": 186,
+        "heap": 25882959,
+        "resident": 23,
+        "fallback": 2590,
+        "frames": 8610
+      },
+      {
+        "elapsed": 600009.258,
+        "ticks": 36000,
+        "missing": 0,
+        "laps": 114,
+        "minimum": 0.7690334320068359,
+        "distance": 9992.808601379395,
+        "geometries": 189,
+        "heap": 34738127,
+        "resident": 26,
+        "fallback": 2730,
+        "frames": 9072
+      }
+    ]
+  },
+  "hardware": [
+    {
+      "id": "p21",
+      "frames": 1801,
+      "elapsed": 30015.5,
+      "ticks": 1800,
+      "distance": 247.95618057250977,
+      "frameP95": 17,
+      "frameP99": 17.099999999998545,
+      "fps": 60.00233212840001,
+      "gpuP95": 12.612343,
+      "cpuP95": 4.800000071525574,
+      "meanCalls": 128.09677419354838,
+      "meanTriangles": 60849.032258064515,
+      "fallback": 49,
+      "draws": 1810,
+      "created": 36,
+      "peak": 30
+    },
+    {
+      "id": "base1",
+      "frames": 1801,
+      "elapsed": 30015.3,
+      "ticks": 1800,
+      "distance": 247.95618057250977,
+      "frameP95": 16.900000000001455,
+      "frameP99": 17.099999999998545,
+      "fps": 60.0027319400436,
+      "gpuP95": 4.552812,
+      "cpuP95": 4.200000047683716,
+      "meanCalls": 105.74193548387096,
+      "meanTriangles": 75764.25806451614
+    },
+    {
+      "id": "base2",
+      "frames": 1801,
+      "elapsed": 30015.5,
+      "ticks": 1800,
+      "distance": 247.95618057250977,
+      "frameP95": 17,
+      "frameP99": 17.100000000000364,
+      "fps": 60.002332128399985,
+      "gpuP95": 4.43552,
+      "cpuP95": 4.200000047683716,
+      "meanCalls": 105.83870967741936,
+      "meanTriangles": 75769.29032258065
+    },
+    {
+      "id": "p22",
+      "frames": 1801,
+      "elapsed": 30015.5,
+      "ticks": 1800,
+      "distance": 247.95618057250977,
+      "frameP95": 17,
+      "frameP99": 17.099999999998545,
+      "fps": 60.002332128400084,
+      "gpuP95": 12.845208,
+      "cpuP95": 5.5,
+      "meanCalls": 128.1290322580645,
+      "meanTriangles": 60848.645161290326,
+      "fallback": 46,
+      "draws": 1810,
+      "created": 36,
+      "peak": 30
+    },
+    {
+      "id": "p23",
+      "frames": 1801,
+      "elapsed": 30015.9,
+      "ticks": 1800,
+      "distance": 247.95618057250977,
+      "frameP95": 16.900000000001455,
+      "frameP99": 17.099999999998545,
+      "fps": 60.00153252109684,
+      "gpuP95": 4.640312,
+      "cpuP95": 4.5,
+      "meanCalls": 128.09677419354838,
+      "meanTriangles": 60749.93548387097,
+      "fallback": 47,
+      "draws": 1810,
+      "created": 36,
+      "peak": 30
+    },
+    {
+      "id": "base3",
+      "frames": 1801,
+      "elapsed": 30015.300000000003,
+      "ticks": 1800,
+      "distance": 247.95618057250977,
+      "frameP95": 16.900000000001455,
+      "frameP99": 17.099999999999454,
+      "fps": 60.00273194004363,
+      "gpuP95": 4.576406,
+      "cpuP95": 3.700000047683716,
+      "meanCalls": 105.87096774193549,
+      "meanTriangles": 75765.03225806452
+    }
+  ],
+  "regressionRun": 50090297558
+}
