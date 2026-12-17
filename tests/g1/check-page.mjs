@@ -21,6 +21,8 @@ try {
   if(process.env.GITHUB_SHA)assert.equal(sha,process.env.GITHUB_SHA)
   assert.equal(route,'asphalt-shuttle-v1')
   assert.equal(changed,false)
+  assert.equal(summary.continuous,true)
+  assert.deepEqual(summary.issues,[])
   assert.equal(summary.backend,'CPU')
   assert(summary.elapsed>=15000&&summary.distance>5)
   const derived=summarize(raw)

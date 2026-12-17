@@ -4,7 +4,7 @@ import {REVISION} from 'three'
 import {Game} from '../../src/simulation/game.ts'
 import {FixedClock,config} from '../../src/simulation/core.ts'
 import {createView} from '../../src/client/view.ts'
-import {summarize} from './stats.mjs'
+import {summarize,continuity} from './stats.mjs'
 
 let ready
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
@@ -114,7 +114,7 @@ export async function measure(durationMs,progress=()=>{}){
   for(const e of observer?.takeRecords()??[])raw.longTasks.push(e.duration)
   const summary={...initial,firstDrawMs,durationMs,elapsed,turns,distance,ticks:clock.tick,
    resets:g.resets-resets,dropped:clock.dropped,peakBacklog:clock.peakBacklog,
-   timer:timer.finish(),...summarize(raw)}
+   timer:timer.finish(),...summarize(raw),...continuity(raw,durationMs)}
   if(!Number.isFinite(distance)||!clock.tick||summary.resets||gl?.isContextLost()||raw.events.some(e=>e[0]==='lost'))throw Error('Invalid drive')
   return {summary,raw}
  }finally{

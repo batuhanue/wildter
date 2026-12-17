@@ -48,7 +48,7 @@ async function run(long){
   for(let i=0;i<(long?1:3);i++){
    const trace=await WildterProbe.measure(duration)
    const s=trace.summary
-   const changed=trace.raw.events.some(e=>['hidden','resize','lost'].includes(e[0]))
+   const changed=!s.continuous
    rows.push({sha:'__SHA__',date:new Date().toISOString(),run:i+1,route:'asphalt-shuttle-v1',
     cache:i?'warm process':'first in process',changed,...trace})
    byId('summary').textContent+=[
@@ -58,7 +58,7 @@ async function run(long){
     'Fizik p95         '+s.physics.p95.toFixed(2)+' ms',
     'GPU p95           '+(s.gpu?s.gpu.p95.toFixed(2)+' ms':'Ölçülemedi'),
     'Atılan süre       '+s.dropped.toFixed(3)+' s',
-    changed?'Koşullar değişti. Karşılaştırma için tekrarlayın.':'',
+    changed?'Kesintili ölçüm ('+s.issues.join(', ')+'). Ham kayıt korunuyor. Testi tekrarlayın.':'',
     ''
    ].join('\n')
   }

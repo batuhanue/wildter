@@ -41,6 +41,7 @@ try{
   fs.writeFileSync(folder+'/'+id+'.json',JSON.stringify(run))
   console.log('G1 '+id,JSON.stringify(s))
   console.log('RESOURCES '+id,JSON.stringify([trace.raw.samples[0],trace.raw.samples.at(-1)]))
+  assert.equal(s.continuous,true,'Interrupted trace: '+s.issues.join(','))
   assert.equal(s.backend,cpu?'CPU':'WebGL 2')
   assert(s.elapsed>=duration&&s.frame.count>0&&s.ticks===s.physics.count&&s.distance>5)
   assert.deepEqual(s.frame,summarize(trace.raw).frame)
