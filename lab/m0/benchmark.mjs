@@ -57,13 +57,19 @@ const measure=async(mode,rtt,impaired)=>{
    if(copy){matched++;assert.deepEqual(state,copy)}
   }
   assert(matched>40&&finish.state.p[2]-start.state.p[2]>5)
-  if(impaired)assert(both.every(p=>p.discarded>0&&p.stale>0))
+  if(impaired==='loss')assert(both.every(p=>p.discarded>0&&p.stale===0))
+  if(impaired==='jitter')assert(both.every(p=>p.discarded===0&&p.stale>0))
   // Extrapolate the previous sample to the next accepted server tick.
   const errors=states[1].slice(1).map(({state},i)=>{
    const prior=states[1][i].state
    return delta(state.p,prior.p.map((x,k)=>x+prior.velocity[k]*(state.tick-prior.tick)/60))
   })
-  return {forecastErrorM:distribution(errors),seconds,from:start.state.tick,to:finish.state.tick,matched,
+  const traffic=both.map((p,i)=>({
+   role:p.welcome.role,
+   upstreamBps:(finish.clients[i].rx-start.clients[i].rx)/seconds,
+   downstreamBps:(finish.clients[i].tx-start.clients[i].tx)/seconds
+  }))
+  return {traffic,forecastErrorM:distribution(errors),seconds,from:start.state.tick,to:finish.state.tick,matched,
    rttMs:distribution(rtts),ackMs:distribution(times),counts:states.map(s=>s.length),
    perClientRxServerBytesPerSec:(finish.totals.rx-start.totals.rx)/(2*seconds),
    perClientTxServerBytesPerSec:(finish.totals.tx-start.totals.tx)/(2*seconds),
@@ -93,7 +99,7 @@ const measure=async(mode,rtt,impaired)=>{
   const current=pos[state.tick-1+Math.round(rtt*.03)]
   if(current)drift.push(delta(current,state.p))
  }
- const id=mode+'-'+rtt+(impaired?'-jitter':'')
+ const id=mode+'-'+rtt+(impaired?'-'+impaired:'')
  writeFileSync('results/'+id+'.json',JSON.stringify({commands,frames,metrics,perf,drift,differences}))
  const {states,firstEpoch,...network}=metrics
  const summary={id,mode,rtt,impaired,...network,...perf,replayErrorM:distribution(differences),
@@ -103,7 +109,7 @@ const measure=async(mode,rtt,impaired)=>{
 }
 for(const mode of ['ws','colyseus'])results.checks[mode]=await smoke(mode)
 const epochs=new Set()
-for(const [rtt,impaired] of [[20,false],[80,false],[150,false],[80,true]]){
+for(const [rtt,impaired] of [[20,false],[80,false],[150,false],[80,'jitter'],[80,'loss']]){
  for(const mode of ['ws','colyseus']){
   const {summary,firstEpoch}=await measure(mode,rtt,impaired)
   assert(!epochs.has(firstEpoch))
@@ -112,4 +118,4 @@ for(const [rtt,impaired] of [[20,false],[80,false],[150,false],[80,true]]){
  }
 }
 writeFileSync('results/summary.json',JSON.stringify(results,null,2))
-console.log('M0TEST eight independent servers and fresh epochs',epochs.size)
+console.log('M0TEST ten independent servers and fresh epochs',epochs.size)

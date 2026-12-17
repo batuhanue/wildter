@@ -28,6 +28,8 @@ export class Authority {
   this.lateness=[]
   this.overruns=0
   this.queuePeak=0
+  this.queueMs=[]
+  this.pendingAt=null
   this.rejects={}
   this.disconnects=0
   this.deadline=performance.now()+interval
@@ -57,6 +59,10 @@ export class Authority {
  }
  step(){
   this.tick++
+  if(this.pendingAt!==null){
+   this.queueMs.push(performance.now()-this.pendingAt)
+   this.pendingAt=null
+  }
   if(this.tick-this.received>12)this.input=neutral()
   const start=performance.now()
   this.game.step(this.input)
@@ -85,7 +91,7 @@ export class Authority {
   if(!peer||this.peers.get(peer.role)!==peer)return
   this.peers.delete(peer.role)
   this.disconnects++
-  if(peer.role==='driver'){this.input=neutral();this.received=-1}
+  if(peer.role==='driver'){this.input=neutral();this.received=-1;this.pendingAt=null}
  }
  message(peer,m){
   if(!peer||this.peers.get(peer.role)!==peer)return
@@ -105,13 +111,14 @@ export class Authority {
   if(![m.throttle,m.steer,m.brake].every(Number.isFinite)||Math.abs(m.throttle)>1||
     Math.abs(m.steer)>1||m.brake<0||m.brake>1)return reject('range')
   this.input={throttle:m.throttle,steer:m.steer,brake:m.brake}
+  this.pendingAt=now
   this.seq=m.seq
   this.received=this.tick
  }
  finish(){
   clearTimeout(this.timer)
   const result={ticks:this.tick,costMs:distribution(this.cost),simulationMs:distribution(this.simCost),
-   latenessMs:distribution(this.lateness),overruns:this.overruns,backlogBytes:this.queuePeak,
+   latenessMs:distribution(this.lateness),overruns:this.overruns,inputWaitMs:distribution(this.queueMs),backlogBytes:this.queuePeak,
    rejects:this.rejects,disconnects:this.disconnects,frames:this.frames}
   this.game.dispose()
   return result

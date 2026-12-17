@@ -8,6 +8,14 @@ const host='127.0.0.1'
 const server=http.createServer()
 const sockets=new Set()
 server.on('connection',socket=>sockets.add(socket))
+// The harness joins sequentially, driver first. Count only upgraded connections.
+const upgraded=new Set()
+server.on('upgrade',(_,socket)=>{
+ upgraded.add(socket)
+ socket.once('close',()=>upgraded.delete(socket))
+})
+const clients=()=>[...upgraded]
+  .map(s=>({rx:s.bytesRead,tx:s.bytesWritten}))
 const totals=()=>[...sockets].reduce((v,s)=>({rx:v.rx+s.bytesRead,tx:v.tx+s.bytesWritten}),{rx:0,tx:0})
 await R.init()
 const keys=JSON.parse(process.env.M0_KEYS)
@@ -65,7 +73,7 @@ if(mode==='ws'){
 }
 game=new Authority(keys)
 process.on('message',async msg=>{
- if(msg==='sample')process.send({kind:'sample',at:performance.now(),totals:totals(),state:game.snapshot()})
+ if(msg==='sample')process.send({kind:'sample',at:performance.now(),totals:totals(),clients:clients(),state:game.snapshot()})
  if(msg==='stop'){
   const report=game.finish()
   for(const peer of game.peers.values())peer.close()

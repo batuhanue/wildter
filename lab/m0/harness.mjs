@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto'
 import {once} from 'node:events'
 import assert from 'node:assert/strict'
 import {setTimeout as sleep} from 'node:timers/promises'
-import {connect,until} from './client.mjs'
+import {connect,until,isCurrent} from './client.mjs'
 
 export const input=(seq,throttle=.6)=>({type:'input',seq,throttle,steer:0,brake:0})
 export async function experiment(mode,test){
@@ -15,7 +15,6 @@ export async function experiment(mode,test){
  // Ignore framework lifecycle notifications on the shared IPC channel.
  child.on('message',m=>{
   if(['ready','sample','report'].includes(m?.kind))messages.push(m)
-  else console.log('M0 framework IPC',typeof m)
  })
  async function request(kind){
   if(kind!=='ready')child.send(kind)
@@ -46,6 +45,11 @@ export async function experiment(mode,test){
 
 export async function smoke(mode){
  const {metrics,report}=await experiment(mode,async({driver:d,observer:b,open,sample})=>{
+  const next={...d.welcome.baseline,tick:d.last+3}
+  assert(isCurrent(d.welcome,d.last,next))
+  assert(!isCurrent(d.welcome,d.last,{...next,epoch:randomUUID()}))
+  assert(!isCurrent(d.welcome,d.last,{...next,generation:0}))
+  assert(!isCurrent(d.welcome,d.last,{...next,tick:d.last}))
   d.send({type:'move',x:200,y:10,z:0})
   d.send({...input(1),x:120})
   d.send(input(1,2))
