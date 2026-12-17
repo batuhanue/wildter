@@ -1,0 +1,64 @@
+import http from 'node:http'
+import R from '@dimforge/rapier3d-compat'
+import {Authority} from './authority.mjs'
+
+const mode=process.argv[2]
+const host='127.0.0.1'
+const server=http.createServer()
+const sockets=new Set()
+server.on('connection',socket=>sockets.add(socket))
+const totals=()=>[...sockets].reduce((v,s)=>({rx:v.rx+s.bytesRead,tx:v.tx+s.bytesWritten}),{rx:0,tx:0})
+await R.init()
+const keys=JSON.parse(process.env.M0_KEYS)
+let game,stop
+if(mode==='ws'){
+ const {WebSocketServer}=await import('ws')
+ const wss=new WebSocketServer({server,maxPayload:2048,perMessageDeflate:false})
+ wss.on('connection',socket=>{
+  let peer
+  const transport={send:m=>socket.send(JSON.stringify(m)),close:()=>socket.close(1008),buffered:()=>socket.bufferedAmount}
+  socket.on('error',()=>socket.terminate())
+  socket.on('close',()=>game.leave(peer))
+  socket.on('message',data=>{
+   let m
+   try{m=JSON.parse(data.toString())}catch{socket.close(1007);return}
+   if(!peer){
+    if(m?.type!=='hello')return transport.close()
+    peer=game.join(transport,m)
+   }else game.message(peer,m)
+  })
+ })
+ await new Promise(resolve=>server.listen(0,host,resolve))
+ stop=()=>{wss.close();server.close()}
+}else{
+ const {Room,Server}=await import('@colyseus/core')
+ const {WebSocketTransport}=await import('@colyseus/ws-transport')
+ class Track extends Room {
+  onCreate(){
+   this.maxClients=2
+   this.onMessage('m',(client,m)=>game.message(client.userData,m))
+  }
+  onJoin(client,options){
+   client.userData=game.join({send:m=>client.send('m',m),close:()=>client.leave(4001),
+    buffered:()=>client.ref?.bufferedAmount??0},options)
+  }
+  onLeave(client){game.leave(client.userData)}
+ }
+ const app=new Server({transport:new WebSocketTransport({server,maxPayload:2048,perMessageDeflate:false}),
+  greet:false,gracefullyShutdown:false})
+ app.define('track',Track)
+ await app.listen(0,host)
+ stop=()=>app.gracefullyShutdown(false)
+}
+game=new Authority(keys)
+process.on('message',async msg=>{
+ if(msg==='sample')process.send({kind:'sample',at:performance.now(),totals:totals(),state:game.snapshot()})
+ if(msg==='stop'){
+  const report=game.finish()
+  for(const peer of game.peers.values())peer.close()
+  await stop()
+  process.send({kind:'report',report},()=>process.exit(0))
+ }
+})
+process.on('disconnect',()=>process.exit(0))
+process.send({kind:'ready',port:server.address().port})
