@@ -1,6 +1,21 @@
+# G2 / M0 · 17 Aralık 2026 · Ağ deneyi
+
+Koordinasyon v1 G2 ve Multiplayer Network Architecture v1.0 §12 M0 uygulandı. G1 yetki incelemesi ile mevcut Game ve 0.1A sürüşü temel alındı. Deney dalı feature/g2-m0-network. Oyun kaynak kodu ve kök bağımlılıkları değişmedi.
+
+- [M0 kabul koşusu f06c6b5](https://github.com/batuhanue/wildter/actions/runs/50082397624) geçti. Sunucu tek aracı 60 Hz simüle etti. İki istemcinin 822 ortak durumu eşleşti. 10 koşu, 2.719 fizik adımı, sıfır işlem süresi aşımı. Tekrar konum farkı en fazla 0 m.
+- Her yöntemde yedi geçersiz komut reddedildi. Sürücü kopması, fren komutu, eski oturum, yeni bağlantı ve giriş zaman aşımı denendi. Her istemci dalgalanmada 9 gecikmiş durumu eledi, ayrı kayıp koşusunda 4 mesaj atıldı.
+- 80 ms hedefinde sürücüye WS/JSON 9.618 B/s, Colyseus 5.767 B/s gönderdi. Kodlamalar farklı. Seçim açık. Colyseus 0.16 için nanoid uyarlaması gerekli oldu. İlk sürüm uyumsuzluğu ve test aracındaki süreç mesajı karışıklığı giderildi.
+- Açık riskler arasında kısa yerel koşular, geçici kimlikler, tek araç, eski URL API uyarısı ve tek ortamda tekrar var. İnternet, gerçek iki cihaz, üretim yükü, canlı düzeltme ve çökme sonrası kurtarma NOT RUN. G1 kare p95 hedefi ve mobil ölçüm açık.
+- [Aynı kodda Foundation, 0.1A ve G1](https://github.com/batuhanue/wildter/actions/runs/50082397546) geçti. Node 21/21, derleme, hızlandırılmış fizik, tarayıcı, CPU, çevrimdışı üç kayıt ve yazılım çizimi doğrulandı. Ayrı endurance işi atlandı. G1 fiziksel cihaz testi tekrarlanmadı.
+- [Ayrıntılı rapor](docs/network/M0.md) · [Ölçüm verileri](reports/m0-comparison.json) · [Ham deney çıktısı](https://github.com/batuhanue/wildter/actions/runs/50082397624/artifacts/17130391435)
+
+Sırada ayrı onayla G3/P1 graybox görünürlük var. P2 parça yükleme, M1, main ve dağıtım için onay verilmedi.
+
+---
+
 # G1 · 17 Aralık 2026 · Ortak ölçümler
 
-**Kesintisiz uzun GPU doğrulaması açık.** Graybox ve 0.1A sürüş davranışı korundu. Oyun referansı 9630edd, dal feature/g1-baseline. [Kontrol #21](https://github.com/batuhanue/wildter/actions/runs/50061716170) üzerinde 20 Node testi ve Chrome paketi geçti.
+**Masaüstü ölçümleri tamamlandı.** Graybox ve 0.1A sürüş davranışı korundu. Oyun referansı 9630edd, dal feature/g1-baseline. [Son kontrol #24](https://github.com/batuhanue/wildter/actions/runs/50076065714) ile kesinti denetimi dahil 21 Node testi ve tarayıcı paketi geçti.
 
 | Koordinasyon v1 / G1 kaynağı | Kullanılan bölüm ve kanıt |
 |---|---|
@@ -10,11 +25,11 @@
 | Meshy Pipeline v1 §§1–6, 9 • A | 9 FBX ve 10 GLB, sırasıyla 99.790 ve 28.113 üçgen eşdeğeri. 36/36 gömülü PNG yan dosyalarla eşleşti. Ölçek, pivot ve PBR görsel kontrolü açık. |
 | Multiplayer v1.0 §§1–8, 13 • inceleme | Yerel saat, yetki, kimlik ve snapshot eksikleri kaydedildi. Ağ ve kalıcı kayıt NOT RUN. |
 
-20 dakikalık gerçek zamanlı Canvas deneyi 72.000 adım ve 123 yön değişimiyle tamamlandı. Kayıp süre sıfır. İkinci donanım koşusu henüz değerlendirilmedi.
+20 dakikalık gerçek zamanlı Canvas deneyi 72.000 adım ve 123 yön değişimiyle tamamlandı. Kayıp süre sıfır. Intel Arc 130V uzun sürüşünde 72000 adım ve 10,703 km. Kare p95 16,90 ms, p99 17,10 ms. GPU p95 11,39 ms. Toplam atılan süre 0,000 s.
 
 [Ölçümler ve tekrar komutları](docs/performance/BASELINE.md) · [JSON](reports/performance-baseline.json) · [Varlıklar](docs/performance/ASSETS.md) · [Yetki incelemesi](docs/performance/AUTHORITY.md)
 
-**Sonraki kapı G2 / M0.** Ayrı onay bekliyor. 03, main, Vercel, Neon ve model dönüşümü başlatılmadı. Aşağıdaki bölümler tarihsel kayıtlardır.
+**G2 / M0** için yalnız ayrı deney dalı onaylandı. 03, main, Vercel, Neon ve model dönüşümü başlatılmadı. Aşağıdaki bölümler tarihsel kayıtlardır.
 
 ---
 

@@ -2,7 +2,7 @@
 
 17 Aralık 2026 · [Oyun referansı 9630edd](https://github.com/batuhanue/wildter/tree/9630eddc86e1b9c4a0e8d8c01d4f197e36ea959e) · [Sayısal sonuçlar](../../reports/performance-baseline.json)
 
-**Kesintisiz uzun GPU doğrulaması açık.** Fiziksel masaüstü için önerilen p95 ≤ 16,67 ms hedefi karşılanmadı. Gerçek mobil cihaz NOT RUN. Ölçüm altyapısının kabulü ile oyun performansı hedefi ayrı değerlendirilir.
+**Masaüstü ölçümleri tamamlandı.** Fiziksel masaüstü için önerilen p95 ≤ 16,67 ms hedefi karşılanmadı. Gerçek mobil cihaz NOT RUN. Ölçüm altyapısının kabulü ile oyun performansı hedefi ayrı değerlendirilir.
 
 ## 1. Fiziksel GPU
 
@@ -10,11 +10,12 @@ Intel Core Ultra 5 226V, Intel Arc 130V, sürücü 32.0.101.8860, Windows 26340,
 
 | Süre (s) | FPS | Kare p50 / p95 / p99 (ms) | Fizik p95 (ms) | Çizim CPU p95 (ms) | GPU p95 (ms) | 33,3 ms üstü kare | Atılan süre (s) |
 |---:|---:|---:|---:|---:|---:|---:|---:|
+| 1200,0 | 59,98 | 16,70 / 16,90 / 17,10 | 2,40 | 4,20 | 11,39 | 10 | 0,000 |
 | 15,0 | 60,00 | 16,70 / 17,00 / 17,10 | 1,70 | 3,00 | 8,23 | 0 | 0,000 |
 | 15,0 | 60,00 | 16,70 / 16,90 / 17,10 | 1,10 | 2,80 | 9,80 | 0 | 0,000 |
 | 15,0 | 59,94 | 16,70 / 17,00 / 17,20 | 1,40 | 3,10 | 9,63 | 1 | 0,000 |
 
-İkinci donanım koşusu henüz değerlendirilmedi.
+Intel Arc 130V uzun sürüşünde 72000 adım ve 10,703 km. Kare p95 16,90 ms, p99 17,10 ms. GPU p95 11,39 ms. Toplam atılan süre 0,000 s.
 
 Üç kısa sürüşte 900'er adımda aynı 122,21 m boyuna yol alındı. Yaklaşık birer saniyelik örneklerde 75–137 çizim çağrısı ve 78.652–79.598 üçgen görüldü. İlk koşu yeni Chrome sürecinde, diğerleri aynı süreçte yeniden oluşturulan sahnelerde çalıştı. Bu sayılar görünürlük optimizasyonu kazancı veya açık dünya garantisi sağlamaz.
 
@@ -22,7 +23,7 @@ Intel Core Ultra 5 226V, Intel Arc 130V, sürücü 32.0.101.8860, Windows 26340,
 
 ## 2. Ortak koşullar ve regresyonlar
 
-[Kontrol #21](https://github.com/batuhanue/wildter/actions/runs/50061716170) üzerinde 20 Node testi ve Chrome paketi geçti.
+[Son kontrol #24](https://github.com/batuhanue/wildter/actions/runs/50076065714) ile kesinti denetimi dahil 21 Node testi ve tarayıcı paketi geçti.
 
 - Aynı simülasyon kaynakları, dünya profili 2, seed 84, aktarma profili 1, boş araç, 4H, 60 Hz. 300 × 300 m pistte 90 hazırlık adımı ve 8 ısınma karesinden sonra 0,7 gaz ile z = −70 ve −127 m eşiklerinde yön değişir. Kamera 240 adımda bir takip, kabin ve uzak modları arasında geçer.
 - Ölçüm sayfası doğrudan Game, FixedClock ve createView kullanır. HUD ve kullanıcı etkileşimleri ayrı Foundation tarayıcı testinde kalır. Oyun renderer referansını döndürür. Fizik, kontroller, gölgeler ve model değişmedi.
@@ -81,3 +82,12 @@ npm run g1 -- --long
 Son iki komut donanım denemesidir. Gerçek adaptör adı rapordan kontrol edilir. Son komuta --cpu eklenirse uzun Canvas sürüşü çalışır. Ham kayıtlar test-results/g1 dizinindedir. Çevrimdışı HTML, ZIP açıldıktan sonra Chrome ile çalışır ve JSON verisini yerel olarak kaydeder. CI ham arşivleri sürelidir.
 
 [Yetki ve ağ sınırları](AUTHORITY.md) · [Meshy envanteri](ASSETS.md) · [Önceki kabul raporu](../VEHICLE-ACCEPTANCE.md)
+
+## 6. Donanım koşusu için ek denetim
+
+Kayıt kimliği 9bff33b407d5158e7c9b957028eead723203b479d8bdb5b4e0cf5f41a3f4efdf. Geometri sayısı 156–160, doku sayısı 1–1. Bellek değerleri tarayıcının yaklaşık JS heap ölçümleridir. Tek sürüş bellek sızıntısı olmadığını kanıtlamaz.
+
+- minutes 0 5 MB min, median, max 19.14 23.07 45.43 geometries [156, 157, 159, 160] textures [1] dropped 0
+- minutes 5 10 MB min, median, max 19.48 23.04 27.66 geometries [160] textures [1] dropped 0
+- minutes 10 15 MB min, median, max 20.43 25.7 30.46 geometries [160] textures [1] dropped 0
+- minutes 15 20 MB min, median, max 21.12 27.09 35.77 geometries [160] textures [1] dropped 0

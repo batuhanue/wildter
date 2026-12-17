@@ -170,6 +170,128 @@
         "continuous": false
       },
       {
+        "file": "1200-1.json",
+        "sha256": "9bff33b407d5158e7c9b957028eead723203b479d8bdb5b4e0cf5f41a3f4efdf",
+        "summary": {
+          "three": "180",
+          "rapier": "0.19.3",
+          "seed": 84,
+          "profile": 2,
+          "viewport": [
+            1920,
+            1080
+          ],
+          "dpr": 1,
+          "buffer": [
+            1920,
+            1080
+          ],
+          "backend": "WebGL 2",
+          "adapter": "ANGLE (Intel, Intel(R) Arc(TM) 130V GPU (8GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+          "cores": 8,
+          "longTask": true,
+          "temperature": null,
+          "firstDrawMs": 1053.1000000238419,
+          "durationMs": 1200000,
+          "elapsed": 1200012.7,
+          "turns": 123,
+          "distance": 10703.027961730957,
+          "ticks": 72000,
+          "resets": 0,
+          "dropped": 0,
+          "peakBacklog": 4,
+          "timer": {
+            "supported": true,
+            "discarded": 2
+          },
+          "frame": {
+            "count": 71980,
+            "mean": 16.671474020552065,
+            "p50": 16.699999999953434,
+            "p95": 16.900000000023283,
+            "p99": 17.099999999976717,
+            "max": 67.60000000000218
+          },
+          "fps": 59.98269851647381,
+          "physics": {
+            "count": 72000,
+            "mean": 1.4476041667709747,
+            "p50": 1.399999976158142,
+            "p95": 2.399999976158142,
+            "p99": 3.100000023841858,
+            "max": 19.799999952316284
+          },
+          "renderCPU": {
+            "count": 71980,
+            "mean": 2.5413045292067573,
+            "p50": 2.3000000715255737,
+            "p95": 4.200000047683716,
+            "p99": 5.799999952316284,
+            "max": 54.10000002384186
+          },
+          "gpu": {
+            "count": 71978,
+            "mean": 4.9529446513935955,
+            "p50": 3.888281,
+            "p95": 11.387968,
+            "p99": 13.351666,
+            "max": 20
+          },
+          "over33": 10,
+          "over50": 1,
+          "longTasks": {
+            "count": 1,
+            "mean": 67,
+            "p50": 67,
+            "p95": 67,
+            "p99": 67,
+            "max": 67
+          }
+        },
+        "resources": {
+          "calls": {
+            "first": 137,
+            "last": 120,
+            "min": 71,
+            "max": 146
+          },
+          "triangles": {
+            "first": 79598,
+            "last": 79396,
+            "min": 78604,
+            "max": 79700
+          },
+          "points": {
+            "first": 0,
+            "last": 0,
+            "min": 0,
+            "max": 0
+          },
+          "geometries": {
+            "first": 156,
+            "last": 160,
+            "min": 156,
+            "max": 160
+          },
+          "textures": {
+            "first": 1,
+            "last": 1,
+            "min": 1,
+            "max": 1
+          },
+          "heap": {
+            "first": 33278035,
+            "last": 34424049,
+            "min": 19138609,
+            "max": 45433319
+          }
+        },
+        "sampled": 1191,
+        "events": 123,
+        "continuous": true
+      },
+      {
         "file": "15-0.json",
         "sha256": "9e1ebe0368a042bf33e6972ca3178f0e4ba29e7e74e76ad8bb41aa7646c7abb9",
         "summary": {
