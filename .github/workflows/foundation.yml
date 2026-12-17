@@ -19,6 +19,7 @@ jobs:
       - run: node --expose-gc tests/soak.mjs
       - run: npm run ui -- --benchmark
       - run: npm run g1 -- --cpu
+      - run: node tests/g1/check-page.mjs
       - run: npm run g1 -- --software
       - uses: actions/upload-artifact@v4
         with:
