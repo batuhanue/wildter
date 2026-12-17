@@ -25,7 +25,7 @@ export function streamTerrain(scene:T.Scene,backup:T.Mesh,grid:Float32Array){
  const release=(s:typeof slots[number])=>{
   if(!s.mesh)return
   const g=s.mesh.geometry
-  stats.bytes-=g.attributes.position.array.byteLength+g.attributes.color.array.byteLength
+  stats.bytes-=g.attributes.position.array.byteLength+g.attributes.color.array.byteLength+g.attributes.normal.array.byteLength
   scene.remove(s.mesh);g.dispose();s.mesh=null
   stats.disposed++;stats.resident--
  }
@@ -81,11 +81,13 @@ export function streamTerrain(scene:T.Scene,backup:T.Mesh,grid:Float32Array){
    const g=new T.BufferGeometry()
    g.setAttribute('position',new T.BufferAttribute(r.position,3))
    g.setAttribute('color',new T.BufferAttribute(r.color,3))
+   // Shadow normalBias reads vertex normals even with flat shaded lighting.
+   g.computeVertexNormals()
    g.boundingBox=s.bounds
    g.boundingSphere=s.bounds.getBoundingSphere(new T.Sphere())
    s.mesh=new T.Mesh(g,material);s.mesh.receiveShadow=true
    s.mesh.name=s.tile.key;scene.add(s.mesh)
-   stats.bytes+=r.position.byteLength+r.color.byteLength
+   stats.bytes+=r.position.byteLength+r.color.byteLength+g.attributes.normal.array.byteLength
    stats.created++;stats.resident++;made++
    record(stats.readyMs,performance.now()-s.requested)
    if(stats.created%8===0){
