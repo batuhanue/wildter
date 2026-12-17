@@ -25,6 +25,7 @@ export function foliage(trees:Block[],meshes:T.InstancedMesh[]){
  const source=meshes.map(m=>m.instanceMatrix.array.slice())
  const projection=new T.Matrix4(),eye=new T.Frustum()
  const near=new T.Plane(),corner=new T.Vector3()
+ const active=new Uint8Array(trees.length)
  const bits=new Uint8Array(regions.length)
  const stats={regions:regions.length,front:0,shadowOnly:0,fogged:0,submitted:trees.length,uploads:0}
  for(const m of meshes){
@@ -57,9 +58,11 @@ export function foliage(trees:Block[],meshes:T.InstancedMesh[]){
    if(bits[i]!==bit){bits[i]=bit;dirty=true}
   }
   if(!dirty)return
+  // Preserve original instance order at touching or overlapping silhouettes.
+  for(let i=0;i<regions.length;i++)for(const j of regions[i].indices)active[j]=bits[i]
   let count=0
-  for(let i=0;i<regions.length;i++)if(bits[i]){
-   for(const index of regions[i].indices){
+  for(let index=0;index<active.length;index++){
+   if(active[index]){
     for(let j=0;j<meshes.length;j++){
      const dest=meshes[j].instanceMatrix.array,src=source[j]
      for(let k=0;k<16;k++)dest[count*16+k]=src[index*16+k]

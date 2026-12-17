@@ -13,6 +13,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial')
  const scene=new THREE.Scene();scene.background=new THREE.Color(0xb4cfd3);scene.fog=new THREE.FogExp2(0xb9cfd1,.0045);
  const density=profile.startsWith('fog-') ? .025 : .0045
  scene.fog.density=density
+ // Only the dense fog A/B profiles have a horizon matched to the fog colour.
+ if(profile.startsWith('fog-'))scene.background.copy(scene.fog.color)
  const cam=new THREE.PerspectiveCamera(63,innerWidth/innerHeight,.15,850);
  const skyLight=new THREE.HemisphereLight(0xf4f5df,0x7c8467,2.1);scene.add(skyLight);
  const sun=new THREE.DirectionalLight(0xffe4b5,3.0);sun.position.set(-45,70,-30);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;sun.shadow.camera.near=1;sun.shadow.camera.far=155;sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0002;sun.shadow.normalBias=.035;scene.add(sun,sun.target);
