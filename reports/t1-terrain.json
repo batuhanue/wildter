@@ -1,0 +1,263 @@
+{
+  "sha": "dfe92a6a84300e0ae2db4b20f1c03c5f181905a4",
+  "baseline": "d0876c04e061f963511e34af335139f245ab7b82",
+  "ci": [
+    50094809881,
+    50094809885
+  ],
+  "grid": [
+    {
+      "points": 3721,
+      "kinds": 7,
+      "path": [
+        "asphalt",
+        "gravel",
+        "dirt"
+      ],
+      "lake": 1.682032060623169
+    }
+  ],
+  "rays": [
+    {
+      "n": 1880,
+      "max": 0.000015285209117976706
+    }
+  ],
+  "split": [
+    {
+      "samples": [
+        [
+          0.55,
+          2.8,
+          0.55,
+          2.8
+        ],
+        [
+          0.455,
+          2.45,
+          0.455,
+          2.45
+        ],
+        [
+          0.36,
+          2.1,
+          0.36,
+          2.1
+        ]
+      ]
+    }
+  ],
+  "replay": [
+    {
+      "lane": 0,
+      "turn": false,
+      "hash": "fecc422181e8c5d8050652968962ee10304916868767eef6c6d210fae4c6dff6",
+      "dz": 2.2896041870117188,
+      "yaw": 0,
+      "grips": [
+        2.8,
+        2.45,
+        2.1
+      ]
+    },
+    {
+      "lane": 0,
+      "turn": true,
+      "hash": "719692dd224b75b69d1c11e8785512cb393601230d7b379c386afd92b1538f3b",
+      "dz": 15.504600524902344,
+      "yaw": 29.67105885838522,
+      "grips": [
+        2.8,
+        2.45,
+        2.1
+      ]
+    },
+    {
+      "lane": 2,
+      "turn": false,
+      "hash": "3893a279687a2ec5231d5f4a1504a2e4319581e25dcd8cffa1a009a7799668ee",
+      "dz": 3.1558074951171875,
+      "yaw": 0,
+      "grips": [
+        1.6,
+        1.28,
+        0.96
+      ]
+    },
+    {
+      "lane": 2,
+      "turn": true,
+      "hash": "517b5e4dcd732477a94f17a6012e0a3e62fd1a7c12e044420358ce7fe75324ce",
+      "dz": 14.850685119628906,
+      "yaw": 28.52455361683145,
+      "grips": [
+        1.6,
+        1.28,
+        0.96
+      ]
+    }
+  ],
+  "cross": [
+    {
+      "boundary": -23,
+      "scenario": "dry",
+      "hash": "a589f6b3f192348152dc5f2c6fc5eec9e554b2b3ec2bccf324321f46b6b5b4fb",
+      "times": [
+        24,
+        24,
+        45,
+        45
+      ],
+      "peakStep": 0.17054949793390506
+    },
+    {
+      "boundary": -23,
+      "scenario": "wet",
+      "hash": "a589f6b3f192348152dc5f2c6fc5eec9e554b2b3ec2bccf324321f46b6b5b4fb",
+      "times": [
+        24,
+        24,
+        45,
+        45
+      ],
+      "peakStep": 0.17054949793390506
+    },
+    {
+      "boundary": 16,
+      "scenario": "dry",
+      "hash": "f9145092ffc2630ea6260837bb3585680ccf77663c71e5b0cb9f0220d33baa4f",
+      "times": [
+        24,
+        24,
+        45,
+        45
+      ],
+      "peakStep": 0.14202169968876888
+    },
+    {
+      "boundary": 16,
+      "scenario": "wet",
+      "hash": "f9145092ffc2630ea6260837bb3585680ccf77663c71e5b0cb9f0220d33baa4f",
+      "times": [
+        24,
+        24,
+        45,
+        45
+      ],
+      "peakStep": 0.14202169968876888
+    }
+  ],
+  "brake": [
+    {
+      "dz": 3.1641311645507812,
+      "dx": 0.05229949951171875,
+      "yaw": 3.454683795817214,
+      "hash": "4fb51a44cadf33c3130a8aee11410e652c03cf1a20059a5b3a53d226a4925875"
+    }
+  ],
+  "browser": [
+    {
+      "rows": 155,
+      "readings": {
+        "dry": 2.8,
+        "damp": 2.45,
+        "wet": 2.1
+      },
+      "chrome": "158.0.8127.88"
+    }
+  ],
+  "wetLong": {
+    "stream": {
+      "resident": 0,
+      "peak": 31,
+      "bytes": 0,
+      "queued": 0,
+      "ready": 0,
+      "created": 509,
+      "disposed": 509,
+      "stale": 0,
+      "fallback": 335,
+      "failures": 0,
+      "frames": 72013,
+      "peakCpu": 1,
+      "visible": 26,
+      "lookahead": 35.447574426471675
+    },
+    "three": "180",
+    "rapier": "0.19.3",
+    "seed": 84,
+    "profile": 2,
+    "viewport": [
+      1920,
+      1080
+    ],
+    "dpr": 1,
+    "buffer": [
+      1920,
+      1080
+    ],
+    "backend": "WebGL 2",
+    "adapter": "ANGLE (Intel, Intel(R) Arc(TM) 130V GPU (8GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "cores": 8,
+    "longTask": true,
+    "temperature": null,
+    "firstDrawMs": 601.1000000238419,
+    "durationMs": 1200000,
+    "elapsed": 1200012.2,
+    "turns": 123,
+    "distance": 10703.027961730957,
+    "ticks": 72000,
+    "resets": 0,
+    "dropped": 0,
+    "peakBacklog": 2,
+    "timer": {
+      "supported": true,
+      "discarded": 1
+    },
+    "frame": {
+      "count": 72004,
+      "mean": 16.665910227197358,
+      "p50": 16.699999999953434,
+      "p95": 16.800000000046566,
+      "p99": 16.899999999965075,
+      "max": 18.200000000000728
+    },
+    "fps": 60.002723305690466,
+    "physics": {
+      "count": 72000,
+      "mean": 0.4413930555118455,
+      "p50": 0.40000009536743164,
+      "p95": 0.7999999523162842,
+      "p99": 0.8999999761581421,
+      "max": 4.100000023841858
+    },
+    "renderCPU": {
+      "count": 72004,
+      "mean": 0.9288747850113276,
+      "p50": 0.8000000715255737,
+      "p95": 1.600000023841858,
+      "p99": 2.200000047683716,
+      "max": 4.700000047683716
+    },
+    "gpu": {
+      "count": 72003,
+      "mean": 5.104970732219596,
+      "p50": 5.171302,
+      "p95": 5.908125,
+      "p99": 6.564687,
+      "max": 8.476927
+    },
+    "over33": 0,
+    "over50": 0,
+    "longTasks": null,
+    "continuous": true,
+    "issues": [],
+    "heap": [
+      35449841,
+      40852649,
+      47300590
+    ],
+    "events": []
+  }
+}
