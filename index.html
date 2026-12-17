@@ -16,6 +16,7 @@
 <select id="moisture"><option value="dry">Kuru</option><option value="damp">Nemli</option><option value="wet">Islak</option></select>
 <select id="traction" aria-label="Zemin fiziği"><option value="t2">T2 · Aktif çekiş</option><option value="t1">T1 · Yalnızca ölçüm</option></select>
 </div><div class="lab"><label for="tires">Lastik</label><select id="tires" title="Değişim aracı ve ölçüm kaydını sıfırlar"><option value="legacy-raycast">Standart · Rapier</option><option value="experimental-tire">Deneysel · Vehicle C</option></select></div>
+<div class="lab terrain"><label for="support">Temas</label><select id="support" title="Deneyler Vehicle C lastiğini açar ve aracı sıfırlar"><option value="controller">Rapier · Standart</option><option value="single">D · Tek ışın</option><option value="multi">D · Beş ışın</option><option value="sphere">D · Küre</option></select><label><input type="checkbox" id="bar">Denge çubuğu</label></div>
 <div class="lab"><label><input type="checkbox" id="diagnostics">Araç dinamikleri</label><span>≈ Tahmin · — Veri yok</span></div><pre id="stats"></pre></div>
 <div id="loading"><div><div class="loader"></div><h1>Wild Terrain</h1><p>Fizik motoru ve vadi hazırlanıyor.</p><button id="retry" hidden>Tekrar yükle</button></div></div>
 <script type="module" src="/src/main.ts"></script></body></html>

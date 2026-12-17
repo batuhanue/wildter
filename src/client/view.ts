@@ -93,7 +93,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   }
   roof.visible=!!game.roof
   config.car.axles.forEach(([x,y,z],i)=>{
-   wheels[i].position.set(x,y-(game.vehicle.wheelSuspensionLength(i)??config.car.rest),z)
+   wheels[i].position.set(x,y-(game.drive.suspensionMode==='controller'?(game.vehicle.wheelSuspensionLength(i)??config.car.rest):game.drive.wheels[i].length),z)
    wheels[i].rotation.y=game.drive.wheels[i].angle
    wheels[i].children[0].rotation.x=game.drive.wheels[i].rotation
   })

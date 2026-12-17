@@ -1,3 +1,4 @@
+import {suspensionProfile} from '../simulation/suspension.ts'
 import {tireConfig} from '../simulation/tire.ts'
 import {telemetrySchema} from '../simulation/telemetry.ts'
 import {materials,scenarios,terrainVersion,type Scenario} from '../simulation/terrain.ts'
@@ -17,6 +18,17 @@ export function panel(game:Game,options:AddEventListenerOptions,clear:()=>void){
  traction.value=game.drive.tractionEnabled?'t2':'t1'
  const tires=document.querySelector<HTMLSelectElement>('#tires')!
  tires.value=game.drive.tireModel
+ const support=document.querySelector<HTMLSelectElement>('#support')!
+ const bar=document.querySelector<HTMLInputElement>('#bar')!
+ support.value=game.drive.suspensionMode
+ bar.checked=true
+ function syncSupport(){
+  const mode=support.value
+  game.drive.suspensionMode=mode==='single'||mode==='multi'||mode==='sphere'?mode:'controller'
+  bar.disabled=game.drive.suspensionMode==='controller'
+  game.drive.suspensionTune=bar.checked?suspensionProfile:{...suspensionProfile,frontBar:0,rearBar:0}
+ }
+ syncSupport()
  const details=document.querySelector<HTMLInputElement>('#diagnostics')!
  details.checked=false
  const save=document.querySelector<HTMLButtonElement>('#save')!
@@ -35,7 +47,17 @@ export function panel(game:Game,options:AddEventListenerOptions,clear:()=>void){
   if(document.activeElement instanceof HTMLElement)document.activeElement.blur()
  }
  for(const control of [lane,load,range])control.addEventListener('change',change,options)
+ support.addEventListener('change',()=>{
+  syncSupport()
+  if(!bar.disabled){
+   tires.value='experimental-tire'
+   game.drive.tireModel='experimental-tire'
+  }
+  change()
+ },options)
+ bar.addEventListener('change',()=>{syncSupport();change()},options)
  tires.addEventListener('change',()=>{
+  if(tires.value==='legacy-raycast'){support.value='controller';syncSupport()}
   game.drive.tireModel=tires.value==='experimental-tire'?'experimental-tire':'legacy-raycast'
   change()
  },options)
@@ -55,7 +77,8 @@ export function panel(game:Game,options:AddEventListenerOptions,clear:()=>void){
   const schema=experiment?{...telemetrySchema,version:3,source:game.drive.tireModel,
    interval:'Current contact and load. patch.ix/iy in N s; patch.fx/fy in N. Rapier tire impulses are disabled.',
    estimates:['rpm','engineTorqueNm'],tireConfig}:telemetrySchema
-  const data={telemetrySchema:schema,terrain:{version:terrainVersion,materials,scenarios,tractionProfile,predictionOnly:!game.drive.tractionEnabled},profile,config,step:1/60,lane:game.lane,range:game.drive.range,loaded:!!game.roof,
+  const data={suspension:{mode:game.drive.suspensionMode,tune:bar.disabled?null:game.drive.suspensionTune},
+   telemetrySchema:schema,terrain:{version:terrainVersion,materials,scenarios,tractionProfile,predictionOnly:!game.drive.tractionEnabled},profile,config,step:1/60,lane:game.lane,range:game.drive.range,loaded:!!game.roof,
    units:'m kg s N, steering rad, body and slip angles deg, rpm and slip estimated',rows}
   const link=document.createElement('a')
   link.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}))
@@ -103,6 +126,10 @@ export function panel(game:Game,options:AddEventListenerOptions,clear:()=>void){
    ...s.wheels.map((w,i)=>['ÖSğ','ÖSl','ASğ','ASl'][i]+(w.contact?'● ':'○ ')+f(w.length)+' '+f(w.angle*180/Math.PI).padStart(6)+' '+f(w.grip)+' '+f(w.slip).padStart(6)+' '+Math.round(w.load)+' '+w.surface),
    'Yanal≈ ° '+s.wheels.map(w=>f(w.lateral)).join(' / '),
    ...extra,
+   ...(details.checked&&d.suspensionMode!=='controller'?[
+    'Teker     Yay N   Amortisör N   Denge N',
+    ...s.wheels.map((w,i)=>wheelNames[i]+' '+value(w.springN).padStart(10)+' '+value(w.damperN).padStart(11)+' '+value(w.barN).padStart(9))
+   ]:[]),
    ...(d.tireModel==='experimental-tire'?['Lastik sınırı · '+s.wheels.map(w=>w.contact&&w.patch?Math.round(w.patch.peak*100)+'%':'—').join(' / ')]:[]),
    'Teker    Nem   Su (m)  Uygulanan / Tahmini tutuş',
    ...s.wheels.map((w,i)=>{

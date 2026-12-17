@@ -1,3 +1,4 @@
+import {suspend,suspensionProfile,type SuspensionMode,type Tune} from './suspension.ts'
 import {solveTire,type TireModel} from './tire.ts'
 import {sampleTerrain,type Scenario,type TerrainSample} from './terrain.ts'
 import {Euler,Quaternion,Vector3} from 'three'
@@ -29,7 +30,7 @@ function torque(rpm:number){
 }
 function tire(){
  const none=null as number|null
- return {patch:null as ReturnType<typeof solveTire>|null,terrain:null as TerrainSample|null,contact:false,length:car.rest as number,angle:0,surface:'—',grip:0,load:0,
+ return {springN:none,damperN:none,barN:0,patch:null as ReturnType<typeof solveTire>|null,terrain:null as TerrainSample|null,contact:false,length:car.rest as number,angle:0,surface:'—',grip:0,load:0,
   requestedN:0,brakeImpulseNs:0,forwardImpulseNs:none,sideImpulseNs:none,
   controllerAngleRad:none,controllerOmegaRadS:none,compressionSpeedMps:none,
   longitudinalMps:none,lateralMps:none,normalLoadN:none,slipRatioEstimate:none,
@@ -43,6 +44,8 @@ export class Drive {
  brakeInput=0
  engineTorqueNm=0
  interlock=false
+ suspensionMode:SuspensionMode='controller'
+ suspensionTune:Tune=suspensionProfile
  tireModel:TireModel='legacy-raycast'
  tractionEnabled=true
  scenario:Scenario='dry'
@@ -64,7 +67,7 @@ export class Drive {
   this.steer=this.speed=this.brake=this.throttle=0
   this.wheels=car.axles.map(tire)
  }
- update(b:R.RigidBody,v:R.DynamicRayCastVehicleController,input:InputFrame){
+ update(b:R.RigidBody,v:R.DynamicRayCastVehicleController,input:InputFrame,world:R.World){
   const q=b.rotation(),rot=new Quaternion(q.x,q.y,q.z,q.w)
   const vel=vec(b.linvel()),angular=vec(b.angvel()),com=vec(b.worldCom())
   this.before.copy(vel)
@@ -153,32 +156,39 @@ export class Drive {
    w.slip=grounded?(w.omega*car.radius-longitudinal)/scale:0
    w.lateral=grounded?Math.atan2(lateral,Math.max(profile.slipFloor,Math.abs(longitudinal)))*deg:0
   })
-  v.updateVehicle(FIXED_DT,undefined,undefined,c=>c.parent()?.handle!==b.handle)
+  // Never stack a custom suspension on Rapier's vehicle impulses.
+  const custom=experimental&&this.suspensionMode!=='controller'
+   ?suspend(world,b,this.suspensionMode,this.wheels.map(w=>w.angle),this.suspensionTune):null
+  if(!custom)v.updateVehicle(FIXED_DT,undefined,undefined,c=>c.parent()?.handle!==b.handle)
   const impulses=experimental?[] as Array<()=>void>:null
   this.wheels.forEach((w,i)=>{
    const previousLength=w.length,previousAngle=w.controllerAngleRad
    const continuous=w.contact&&w.longitudinalMps!==null
-   w.contact=v.wheelIsInContact(i)
-   w.length=v.wheelSuspensionLength(i)??car.rest
-   const h=v.wheelContactPoint(i)
+   const support=custom?.[i]
+   w.springN=support?.springN??null
+   w.damperN=support?.damperN??null
+   w.barN=support?.barN??0
+   w.contact=custom?!!support&&support.load>0:v.wheelIsInContact(i)
+   w.length=custom?support?.length??car.rest+car.travel:v.wheelSuspensionLength(i)??car.rest
+   const h=custom?support?.point:v.wheelContactPoint(i)
    if(w.contact&&h){
-    const angle=v.wheelRotation(i)
+    const angle=custom?null:v.wheelRotation(i)
     w.controllerOmegaRadS=continuous&&previousAngle!==null&&angle!==null?(angle-previousAngle)/FIXED_DT:null
     w.controllerAngleRad=angle
     w.compressionSpeedMps=continuous?(previousLength-w.length)/FIXED_DT:null
-    w.forwardImpulseNs=v.wheelForwardImpulse(i)
-    w.sideImpulseNs=v.wheelSideImpulse(i)
+    w.forwardImpulseNs=custom?null:v.wheelForwardImpulse(i)
+    w.sideImpulseNs=custom?null:v.wheelSideImpulse(i)
     w.slipRatioEstimate=continuous?w.slip:null
     w.slipAngleDeg=continuous?w.lateral:null
     w.lockCandidate=continuous&&w.longitudinalMps!==null?
      w.brake>0&&Math.abs(w.longitudinalMps)>profile.slipFloor&&Math.abs(w.omega*car.radius)<.1*Math.abs(w.longitudinalMps):null
     w.point={x:h.x,y:h.y,z:h.z}
-    const normal=v.wheelContactNormal(i)
+    const normal=custom?support?.normal:v.wheelContactNormal(i)
     w.terrain=normal?sampleTerrain(h.x,h.z,this.scenario,{y:h.y,normal}):null
     const s=surfaces[w.terrain?.kind??surfaceAt(h.x,h.z)]
     w.surface=s.label
     w.grip=s.grip
-    w.normalLoadN=v.wheelSuspensionForce(i)
+    w.normalLoadN=support?.load??v.wheelSuspensionForce(i)
     w.load=w.normalLoadN??0
    }else{
     w.controllerAngleRad=w.controllerOmegaRadS=w.compressionSpeedMps=null
@@ -194,7 +204,7 @@ export class Drive {
    if(!impulses)return
    const sample=w.contact?w.terrain:null
    const point=sample&&h?vec(h):null
-   const ground=point?v.wheelGroundObject(i)?.parent():null
+   const ground=custom?support?.ground:point?v.wheelGroundObject(i)?.parent():null
    const normal=sample?vec(sample.normal):new Vector3(0,1,0)
    const forward=new Vector3(Math.sin(w.angle),0,Math.cos(w.angle)).applyQuaternion(rot).projectOnPlane(normal)
    const valid=!!point&&!!sample&&forward.lengthSq()>1e-8

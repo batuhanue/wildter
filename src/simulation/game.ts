@@ -69,7 +69,7 @@ export class Game {
  }
  telemetry(){
   const b=this.chassis,d=this.drive
-  return {tick:this.tick,resets:this.resets,dynamics:dynamics(b,d),lane:this.lane,range:d.range,gear:d.gear,ratio:d.ratio,rpm:d.rpm,
+  return {tick:this.tick,suspensionMode:this.drive.suspensionMode,resets:this.resets,dynamics:dynamics(b,d),lane:this.lane,range:d.range,gear:d.gear,ratio:d.ratio,rpm:d.rpm,
    throttle:d.throttle,brake:d.brake,signedSpeed:d.speed,position:b.translation(),...angles(b),
    mass:b.mass(),com:b.localCom(),terrainScenario:d.scenario,wheels:d.wheels}
  }
@@ -103,7 +103,7 @@ export class Game {
   const input=sanitize(raw,this.tick++)
   const b=this.chassis,v=this.vehicle
   if(input.actions&Action.reset||invalid(b.translation()))this.reset()
-  this.drive.update(b,v,input)
+  this.drive.update(b,v,input,this.world)
   this.world.step()
   b.resetForces(false)
   b.resetTorques(false)
@@ -115,7 +115,8 @@ export class Game {
    body.setLinvel(zero,true);body.setAngvel(zero,true)
   })
  }
- contacts(){return car.axles.map((_,i)=>this.vehicle.wheelIsInContact(i))}
+ contacts(){if(this.drive.tireModel==='experimental-tire'&&this.drive.suspensionMode!=='controller')return this.drive.wheels.map(w=>w.contact)
+  return car.axles.map((_,i)=>this.vehicle.wheelIsInContact(i))}
  snapshot():Snapshot{
   return {tick:this.tick,seed:config.seed,version:config.version,bodies:[...this.registry.entries.values()].map(({id,handle})=>{
    const b=this.world.getRigidBody(handle),p=b.translation(),q=b.rotation(),v=b.linvel()
