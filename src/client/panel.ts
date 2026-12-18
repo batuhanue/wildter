@@ -1,5 +1,5 @@
 import {suspensionProfile} from '../simulation/suspension.ts'
-import {tireConfig} from '../simulation/tire.ts'
+import {brakeProfile,tireConfig} from '../simulation/tire.ts'
 import {telemetrySchema} from '../simulation/telemetry.ts'
 import {materials,scenarios,terrainVersion,type Scenario} from '../simulation/terrain.ts'
 import {lanes} from '../world.ts'
@@ -76,6 +76,7 @@ export function panel(game:Game,options:AddEventListenerOptions,clear:()=>void){
   const experiment=game.drive.tireModel==='experimental-tire'
   const schema=experiment?{...telemetrySchema,version:3,source:game.drive.tireModel,
    interval:'Current contact and load. patch.ix/iy in N s; patch.fx/fy in N. Rapier tire impulses are disabled.',
+   brakeProfile,
    estimates:['rpm','engineTorqueNm'],tireConfig}:telemetrySchema
   const data={suspension:{mode:game.drive.suspensionMode,tune:bar.disabled?null:game.drive.suspensionTune},
    telemetrySchema:schema,terrain:{version:terrainVersion,materials,scenarios,tractionProfile,predictionOnly:!game.drive.tractionEnabled},profile,config,step:1/60,lane:game.lane,range:game.drive.range,loaded:!!game.roof,
@@ -131,6 +132,10 @@ export function panel(game:Game,options:AddEventListenerOptions,clear:()=>void){
     ...s.wheels.map((w,i)=>wheelNames[i]+' '+value(w.springN).padStart(10)+' '+value(w.damperN).padStart(11)+' '+value(w.barN).padStart(9))
    ]:[]),
    ...(d.tireModel==='experimental-tire'?['Lastik sınırı · '+s.wheels.map(w=>w.contact&&w.patch?Math.round(w.patch.peak*100)+'%':'—').join(' / ')]:[]),
+   ...(details.checked&&d.tireModel==='experimental-tire'?[
+    'Fren azaltma N  '+s.wheels.map(w=>Math.round(w.pressureReductionN)).join(' / '),
+    'Kilit önleme · alt adım  '+s.wheels.map(w=>w.patch?.releases??0).join(' / ')
+   ]:[]),
    'Teker    Nem   Su (m)  Uygulanan / Tahmini tutuş',
    ...s.wheels.map((w,i)=>{
     const t=w.terrain
