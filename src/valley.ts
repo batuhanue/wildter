@@ -49,6 +49,19 @@ export const riverLevel=(x:number)=>5.2-x*.0032
 export const RIVER={half:9,depth:1.1}
 export const waterDist=(x:number,z:number)=>Math.hypot((x-55)/33,(z-46)/38)
 
+// Single dedicated alpine snow region on the high north-west mountain massif (~10% of the 2 km map).
+// Everywhere outside this ellipse (r >= 1.05) snow is strictly 0.
+export const SNOW={x:-360,z:680,rx:380,rz:265}
+export function snowAt(x:number,z:number){
+ if(!valley)return 0
+ const r=Math.hypot((x-SNOW.x)/SNOW.rx,(z-SNOW.z)/SNOW.rz)
+ if(r>=1.05)return 0
+ const n=fbm(x/55+7.3,z/55-4.1,3)-.5
+ const h=valleyHeight(x,z)
+ const elev=smooth((h-16)/22)
+ return clamp((1-smooth((r-.58+.18*n)/.44))*(.35+.65*elev))
+}
+
 // --- Village lots --------------------------------------------------------------------------
 // [model, x, z, width, height, depth, quarter turns]
 type Lot=[string,number,number,number,number,number,number]

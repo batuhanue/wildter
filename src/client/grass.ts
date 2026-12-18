@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {distances,valleyHeight,valleySurface,waterDist,type Site} from '../valley.ts'
+import {distances,snowAt,valleyHeight,valleySurface,waterDist,type Site} from '../valley.ts'
 import {seedRandom,SIZE} from '../world.ts'
 
 // Meadow grass: tufts of tapered blades baked per 16 m chunk around the camera.
@@ -16,8 +16,8 @@ export function grassAt(x:number,z:number){
  if(edge>rim)return 0
  // Patchy cover: thick swathes, thinner clearings, feathered along road shoulders, wetland & rocky rim.
  const n=Math.sin(x*.093+Math.cos(z*.061)*2.1)+Math.sin(z*.117-x*.043)+.5*Math.sin((x+z)*.29)
- const shoreFade=Math.min(1,(w-1.03)/.14),rimFade=Math.min(1,(rim-edge)/16)
- return Math.min(1,Math.max(0,.62+.28*n))*Math.min(1,(road-5.4)/2.8)*shoreFade*rimFade
+ const shoreFade=Math.min(1,(w-1.03)/.14),rimFade=Math.min(1,(rim-edge)/16),snowFade=Math.max(0,1-snowAt(x,z)*1.6)
+ return Math.min(1,Math.max(0,.62+.28*n))*Math.min(1,(road-5.4)/2.8)*shoreFade*rimFade*snowFade
 }
 
 function chunkGeometry(cx:number,cz:number,blocked:(x:number,z:number)=>boolean){

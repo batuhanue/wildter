@@ -81,6 +81,32 @@ WtSample sampleRibbon(int layer,float u,float s,vec2 dUdx,vec2 dUdy,vec2 right,v
  return o;
 }
 
+// Single dedicated alpine snow region in the NW mountain peaks (-360, 680). Strictly 0 everywhere else.
+float alpineSnowMask(vec2 xz,float y,float slope,float nMacro,float nEdge){
+ float r=length((xz-vec2(-360.0,680.0))/vec2(380.0,265.0));
+ if(r>=1.06)return 0.0;
+ float elev=smoothstep(16.0,38.0,y+nEdge*6.0);
+ float region=1.0-smoothstep(.56,.99,r+(nMacro-.5)*.22+nEdge*.08);
+ // Steep rock cliffs shed snow naturally so dark mountain stone peeks through.
+ float cliffShed=1.0-smoothstep(.44,.74,slope);
+ return clamp(region*(.35+.65*elev)*cliffShed,0.0,1.0);
+}
+
+WtSample sampleSnow(vec2 xz,float nMacro){
+ float d1=wtFbm(xz*.42),d2=wtFbm(xz*1.35+vec2(11.4,5.7));
+ float h=clamp(.42+d1*.38+d2*.2,0.0,1.0);
+ const float eps=.28;
+ float hx=wtFbm((xz+vec2(eps,0.0))*.42)-d1;
+ float hz=wtFbm((xz+vec2(0.0,eps))*.42)-d1;
+ WtSample s;
+ // Natural cool-white alpine snow (never blown-out #fff) so golden sunlight & blue sky shadows read clearly.
+ s.col=mix(vec3(.78,.84,.91),vec3(.93,.95,.98),clamp(.35+h*.65+(nMacro-.5)*.12,0.0,1.0));
+ s.nxz=vec2(-hx,-hz)*1.35;
+ s.h=h;
+ s.rough=mix(.64,.48,d2);
+ return s;
+}
+
 // Height-modulated blend between two surface samples: stones, pavers, roots & ruts interlock instead of ghosting.
 WtSample heightMix(WtSample a,WtSample b,float t,float sharpness){
  float bias=(b.h-a.h)*sharpness*t*(1.0-t);
@@ -212,7 +238,7 @@ function buildWorldMaps(sites:Site[],verts:Float32Array){
   else if(s.id==='birch_tree'||s.id==='oak_tree')splat(s.x,s.z,2,12,.6)
   else if(s.solid?.kind==='station'){
    const village=Math.hypot(s.x,s.z+30)<130||Math.hypot(s.x-610,s.z+305)<140
-   splat(s.x,s.z,village?0:3,Math.max(s.w,s.d)*.95+3,2.2)
+   splat(s.x,s.z,village?0:3,Math.max(s.w,s.d)*.58+2.2,1.45)
   }
  }
  const cData=new Uint8Array(c*c*4)
@@ -390,6 +416,13 @@ WtSample evaluateWildterTerrain(vec2 xz,out vec3 worldN){
   ground=heightMix(ground,rock,rockMask,1.45);
  }
 
+ // Snow ONLY inside the single NW alpine mountain region; 0 everywhere else on the map.
+ float snowMask=alpineSnowMask(xz,vTerrainWorld.y,slope,nMacro,nEdge)*(1.0-smoothstep(.55,.92,wet));
+ if(snowMask>.01){
+  WtSample snow=sampleSnow(xz,nMacro);
+  ground=heightMix(ground,snow,snowMask,1.25);
+ }
+
  return ground;
 }
 `)
@@ -415,7 +448,8 @@ normal=normalize(mix(normal,normalize(vNormal),vRoadWeight));
 vec3 nonPerturbedNormal=normal;
 `)
  }
- material.customProgramCacheKey=()=>'wildter-meshy-terrain-v3'+(patch?'-patch':'')
+ material.onBeforeCompile=shader=>compile(shader)
+ material.customProgramCacheKey=()=>'wildter-meshy-terrain-v4'+(patch?'-patch':'')
  return material
  }
  const material=terrainMat(false),patchMaterial=terrainMat(true)
@@ -462,6 +496,13 @@ WtSample wtSurf=sampleRibbon(int(vMix.x+.5),u,s,gx,gy,right,tang);
 if(vMix.z>.01){
  WtSample b=sampleRibbon(int(vMix.y+.5),u,s,gx,gy,right,tang);
  wtSurf=heightMix(wtSurf,b,vMix.z,1.3);
+}
+// Light snow dusting along mountain road shoulders ONLY inside the single NW alpine snow zone.
+float rdSnow=alpineSnowMask(xz,vTerrainWorld.y,nTex.z,wtFbm(xz*.055),wtFbm(xz*.23)-.5);
+if(rdSnow>.02){
+ float shoulder=smoothstep(.12,.44,abs(vRoadUV.x-.5));
+ WtSample snow=sampleSnow(xz,.5);
+ wtSurf=heightMix(wtSurf,snow,rdSnow*(.28+.62*shoulder),1.15);
 }
 ${rutFragment('vec2(0.0)')}
 float ragged=(wtFbm(xz*.45)-.5)*.16;

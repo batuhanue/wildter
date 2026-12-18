@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {createHash} from 'node:crypto'
-import {useValley,distances,riverZ} from '../src/valley.ts'
+import {useValley,distances,riverZ,snowAt} from '../src/valley.ts'
 import {height,buildWorld,surfaceAt,roadX} from '../src/world.ts'
 import {layout,generate} from '../src/client/tiles.ts'
 import {Game} from '../src/simulation/game.ts'
@@ -32,6 +32,9 @@ test('village asset integrity, deterministic clearances',()=>{
  for(let x=-850;x<=-450;x+=20)for(let z=-950;z<=-600;z+=20)if(surfaceAt(x,z)==='mud')mud++
  assert(mud>60,'swamp mud '+mud)
  for(const x of [-900,-300,300,900])assert.equal(surfaceAt(x,riverZ(x)),'water')
+ // Snow exists strictly inside the single NW alpine mountain zone; 0 everywhere else.
+ for(const [x,z] of [[0,-40],[610,-305],[-650,-760],[600,600],[420,120],[-560,45]])assert.equal(snowAt(x,z),0)
+ assert(snowAt(-360,680)>.55)
  assert.equal(surfaceAt(0,-64),'asphalt')
  for(let z=-108;z<=108;z++)assert(Math.abs(height(roadX(z+1),z+1)-height(roadX(z),z))<.35)
 })
