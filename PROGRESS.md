@@ -1,3 +1,14 @@
+# G4 / Vehicle C–D · 18 Aralık 2026 · Karma fren düzeltmesi
+
+Koordinasyon v1 G4, Vehicle Physics Code Review v1 §§4, 6 T02/T03/T06/T08 ve 8 C–D, Terrain Roadmap v1 §§5, 8–9 TI-02/03 ve ADR 0002. Referans 8b68e4a, test edilen sürüm a1e0019. Standart Rapier sürüşü varsayılan kaldı.
+
+- [Fren kabulü](https://github.com/batuhanue/wildter/actions/runs/50216513699) 62 önce/sonra çifti ve 124 iz, sıfır karşılaştırma hatası. 76 Vehicle C, 112 Vehicle D izi ve iki modun tarayıcı kontrolleri geçti.
+- [Genel kabul](https://github.com/batuhanue/wildter/actions/runs/50216513655) 24/24 Node, derleme, hızlandırılmış fizik, CPU, WebGL, kurtarma ve çevrimdışı kayıtlar geçti. Ayrı endurance işi atlandı.
+- Islak asfalt–çamur, 25 km/sa, deneysel C. Tepe yön sapması 59,34° → 5,08°, kilitli adım 67 → 0. Duruş yolu 4,81 → 9,95 m, en yüksek yanal yer değiştirme 19,5 → 33,1 cm. Denge kazancı duruş mesafesini uzattı. Varsayılan kullanıma geçiş önerilmedi. Yeni fiziksel cihaz, mobil ve uzun sürüş ölçümü yok.
+- [Teknik rapor](docs/vehicle/BrakeBalance.md) · [Ölçümler](reports/brake-balance.json) · [Ham izler](https://github.com/batuhanue/wildter/actions/runs/50216513699/artifacts/17191460904). Vehicle E, main aktarımı ve dağıtım yapılmadı.
+
+---
+
 # G4 / Vehicle D · 18 Aralık 2026 · Teker teması ve süspansiyon
 
 Koordinasyon v1 G4, Vehicle Physics Code Review v1 §§4, 6 ve 8 D, Terrain Interaction Roadmap v1 §5.3, ADR 0002. Deneysel D modları Vehicle C lastiğini kullanır. Standart Rapier davranışı varsayılan kalır.
