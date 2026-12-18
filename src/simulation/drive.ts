@@ -1,5 +1,5 @@
 import {suspend,suspensionProfile,type SuspensionMode,type Tune} from './suspension.ts'
-import {brakeProfile,brakeAllowance,tireConfig,solveTire,type TireModel} from './tire.ts'
+import {slipCurve,brakeProfile,brakeAllowance,tireConfig,solveTire,type TireModel} from './tire.ts'
 import {sampleTerrain,type Scenario,type TerrainSample} from './terrain.ts'
 import {Euler,Quaternion,Vector3} from 'three'
 import type R from '@dimforge/rapier3d-compat'
@@ -53,6 +53,14 @@ export class Drive {
  tireModel:TireModel='experimental-tire'
  brakeTune:{frontShare:number,rearShare:number,slipTarget?:number}=brakeProfile
  tractionEnabled=true
+ // Brake-based traction control (ATC): brakes a wheel that spins past the surface's peak
+ // slip so an open diff sends torque to its partner, and trims engine torque when every
+ // driven wheel spins. Off: the driver manages slip with throttle and diff locks.
+ tc=true
+ tcBrake=[0,0,0,0]
+ tcCut=1
+ tcActive=false
+ slipPeak=[.12,.12,.12,.12]
  scenario:Scenario='dry'
  /** Engine, converter/clutch, gearbox, transfer case and differentials. */
  train=new Drivetrain()
@@ -81,6 +89,28 @@ export class Drive {
   this.steer=this.speed=this.brake=this.throttle=0
   this.wheels=car.axles.map(tire)
  }
+ private traction(driven:Drive["wheels"]){
+  const t=this.train,slips=this.wheels.map(w=>w.contact?w.slip:0)
+  let active=false
+  this.wheels.forEach((w,i)=>{
+   // Excess slip over the surface's peak, in the direction the wheel is driven.
+   const dir=Math.sign(w.requestedN)||1
+   const excess=driven.includes(w)?Math.max(0,slips[i]*dir-this.slipPeak[i]*1.3):0
+   const partner=this.wheels[i^1]
+   // Only meaningful across an open axle: a locked axle already shares speed.
+   const open=i<2?!t.lockFront:!t.lockRear
+   const want=this.tc&&open&&w.contact&&excess>0&&Math.abs(partner.slip)<Math.abs(slips[i])?
+    Math.min(3800,excess*9000)/car.radius:0
+   this.tcBrake[i]+=(want-this.tcBrake[i])*(want>this.tcBrake[i]?.35:.2)
+   if(this.tcBrake[i]<5)this.tcBrake[i]=0
+   active||=this.tcBrake[i]>0
+  })
+  // Every driven wheel spinning: trim engine torque toward the slip target.
+  const worst=Math.min(...driven.map((w,_)=>w.contact?Math.abs(w.slip)-this.slipPeak[this.wheels.indexOf(w)]*1.3:0))
+  const cut=this.tc&&worst>0?Math.max(.35,1-worst*1.6):1
+  this.tcCut+=(cut-this.tcCut)*(cut<this.tcCut?.3:.08)
+  this.tcActive=active||this.tcCut<.97
+ }
  update(b:R.RigidBody,v:R.DynamicRayCastVehicleController,input:InputFrame,world:R.World,running=true){
   const q=b.rotation(),rot=new Quaternion(q.x,q.y,q.z,q.w)
   const vel=vec(b.linvel()),angular=vec(b.angvel()),com=vec(b.worldCom())
@@ -99,7 +129,8 @@ export class Drive {
   const pedal=auto?(this.interlock?1:input.brake):Math.max(input.brake,-gas)
   const driven=this.wheels.filter((_,i)=>t.range!=='2H'||i>=2)
   const road=-car.radius*driven.reduce((a,w)=>a+(w.contact?w.force:0),0)
-  const torques=t.step(FIXED_DT,auto?(this.interlock?0:gas):Math.max(0,gas),pedal,this.wheels.map(w=>w.omega),speed,running,road)
+  this.traction(driven)
+  const torques=t.step(FIXED_DT,(auto?(this.interlock?0:gas):Math.max(0,gas))*this.tcCut,pedal,this.wheels.map(w=>w.omega),speed,running,road)
   const braking=this.brake=pedal
   this.rpm=t.rpm
   this.ratio=Math.max(1,t.gear)
@@ -244,6 +275,7 @@ export class Drive {
    if(ground&&point)relative.sub(vec(ground.velocityAtPoint(point)))
    const vx=relative.dot(forward),vy=relative.dot(side)
    const surface=sample?surfaces[sample.kind]:null
+   this.slipPeak[i]=slipCurve.hardPeak+(slipCurve.softPeak-slipCurve.hardPeak)*(surface?.soil??0)
    const target=sample&&this.tractionEnabled?sample.predictedGrip:w.grip
    const blend=FIXED_DT/(FIXED_DT+tractionProfile.responseSeconds)
    w.appliedGrip=!valid?0:!this.tractionEnabled||this.scenario==='dry'||!w.appliedGrip?
@@ -259,7 +291,7 @@ export class Drive {
      brakeAllowance(service,capacity,partner,share):service
     w.pressureReductionN=service-allowance
     const patch=w.patch=solveTire({omega:w.omega,vx,vy,load:valid?clamp(w.load,0,car.limit):0,
-     grip:w.appliedGrip,radius:car.radius,driveNm:w.requestedN*car.radius,brakeNm:allowance*car.radius,modulate:braking>0,slipTarget:this.brakeTune.slipTarget,
+     grip:w.appliedGrip,radius:car.radius,driveNm:w.requestedN*car.radius,brakeNm:(allowance+this.tcBrake[i])*car.radius,soil:surface?.soil??0,modulate:braking>0,slipTarget:this.brakeTune.slipTarget,
      drag:surface?.drag??0,mass,dt:FIXED_DT})
     w.omega=patch.omega
     w.rotation+=patch.angle
