@@ -2,6 +2,7 @@ import R from '@dimforge/rapier3d-compat'
 import {useValley,valley} from './valley.ts'
 import {Game} from './simulation/game.ts'
 import {CAMP_COST} from './simulation/camp.ts'
+import {ITEMS} from './simulation/inventory.ts'
 import {FixedClock,InputState,Action} from './simulation/core.ts'
 import {surfaceAt,surfaces,height} from './world.ts'
 import {createView} from './client/view.ts'
@@ -18,9 +19,9 @@ if(valley){
 const el=(id:string)=>document.getElementById(id)!
 const labels=['Takip','Kabin','Uzak','Yakın']
 const look={mouse:.0022,drag:.0045,keys:2.2,cabinYaw:2.1,cabinUp:.7,cabinDown:-.9,walkPitch:1.45,recenter:1.6}
-const driveHelp='<b>W A S D</b> Sürüş <span>·</span> <b>SPACE</b> Fren <span>·</span> <b>C</b> Kamera / FPS <span>·</span> <b>V</b> Yakın <span>·</span> <b>F</b> İn / Bin <span>·</span> <b>R</b> Kurtar <span>·</span> <b>G</b> Oto/Manuel <span>·</span> <b>Q E</b> Vites <span>·</span> <b>H</b> 2H/4H/4L <span>·</span> <b>L</b> Kilit <span>·</span> <b>X</b> ATC <span>·</span> <b>B</b> Vinç <span>·</span> <b>Z</b> Sar'
+const driveHelp='<b>W A S D</b> Sürüş <span>·</span> <b>SPACE</b> Fren <span>·</span> <b>C</b> Kamera / FPS <span>·</span> <b>V</b> Yakın <span>·</span> <b>F</b> İn / Bin <span>·</span> <b>TAB</b> Çanta <span>·</span> <b>R</b> Kurtar <span>·</span> <b>G</b> Oto/Manuel <span>·</span> <b>Q E</b> Vites <span>·</span> <b>H</b> 2H/4H/4L <span>·</span> <b>L</b> Kilit <span>·</span> <b>X</b> ATC <span>·</span> <b>B</b> Vinç <span>·</span> <b>Z</b> Sar'
 const padHelp='<b>RT</b> Gaz <span>·</span> <b>LT</b> Fren/Geri <span>·</span> <b>B</b> Fren <span>·</span> <b>LB RB</b> Vites <span>·</span> <b>Y</b> İn/Bin <span>·</span> <b>A X</b> Vinç sar/sal <span>·</span> <b>D-pad</b> ↑Kontak ↓Vinç ←Çekiş →Kilit <span>·</span> <b>L3</b> ATC <span>·</span> <b>R3</b> Yakın <span>·</span> <b>View</b> Kamera (basılı: kurtar) <span>·</span> <b>Menu</b> Oto/Man'
-const walkHelp='<b>FARE</b> Bakış <span>·</span> <b>W A S D</b> Yürü <span>·</span> <b>SHIFT</b> Koş <span>·</span> <b>E</b> Bagaj / Topla / Yak <span>·</span> <b>1</b> Ateş Kur <span>·</span> <b>2</b> Çadır Kur <span>·</span> <b>F</b> Araca bin'
+const walkHelp='<b>FARE</b> Bakış <span>·</span> <b>W A S D</b> Yürü <span>·</span> <b>SHIFT</b> Koş <span>·</span> <b>E</b> Etkileşim / Uyu <span>·</span> <b>X</b> Çadır Topla <span>·</span> <b>G</b> Bagaj Deposu <span>·</span> <b>TAB</b> Çanta <span>·</span> <b>1</b> Ateş <span>·</span> <b>2</b> Çadır <span>·</span> <b>F</b> Araca bin'
 const keys:Record<string,number>={KeyC:Action.camera,KeyM:Action.map,KeyR:Action.reset,KeyT:Action.debug}
 // Optional manual box: G toggles auto/manual, Q/E shift down/up, H cycles 2H/4H/4L,
 // L cycles diff locks (open → rear → both), X toggles traction control.
@@ -55,6 +56,9 @@ async function start(){
  el('crosshair').hidden=true
  el('crosshair').classList.remove('active')
  el('campHud').hidden=true
+ el('invModal').hidden=true
+ el('sleepFade').hidden=true
+ el('sleepFade').classList.remove('active')
  el('prompt').hidden=true
  el('help').innerHTML=driveHelp
  document.body.dataset.pov='drive'
@@ -88,13 +92,22 @@ async function start(){
   const v=view=createView(g,el('game'))
   // Head direction for first-person views: world yaw on foot, relative to the cab when seated.
   const pov={yaw:0,pitch:0}
-  let idle=0,walking=false,notice=0,lastHint=''
+  let idle=0,walking=false,notice=0,lastHint='',invOpen=false,sleeping=false
+  const sleepTimers:number[]=[]
   const prompt=(text:string,seconds=0)=>{
    lastHint=text
    el('prompt').textContent=text
    el('prompt').hidden=!text
    notice=seconds
   }
+  const syncClock=()=>{
+   const st=g.time.state()
+   el('clockIcon').textContent=st.isNight?'☽':st.twilight>.35?'◐':'☀'
+   el('clockTime').textContent=st.timeText
+   el('clockMeta').textContent=`Gün ${st.day} · ${st.phase}`
+   el('clock').classList.toggle('night',st.isNight)
+  }
+  const canAccessTrunk=()=>!!g.walker&&g.camp.isNearTrunk(g.walker.feet(),g.chassis)
   const syncCampHud=()=>{
    const inv=g.camp.inventory
    const mEl=el('invMatches'),wEl=el('invWood'),tEl=el('invMetal')
@@ -106,13 +119,134 @@ async function start(){
    tEl.classList.toggle('ready',inv.metal>=CAMP_COST.metal)
    el('buildFire').classList.toggle('ready',inv.wood>=CAMP_COST.wood)
    el('buildTent').classList.toggle('ready',inv.metal>=CAMP_COST.metal)
+   if(invOpen)renderInventory()
+  }
+  const renderInventory=()=>{
+   const bag=g.camp.backpack,trunk=g.camp.trunk
+   const trunkReady=canAccessTrunk()
+   el('bagStats').textContent=`${bag.usedSlots()} / ${bag.capacity} yuva · ${bag.totalWeight()} kg`
+   el('trunkStats').textContent=`${trunk.usedSlots()} / ${trunk.capacity} yuva · ${trunk.totalWeight()} kg`
+   el('trunkBox').classList.toggle('locked',!trunkReady)
+   el('trunkState').hidden=trunkReady
+   el('invHint').textContent=trunkReady
+    ?'Bagaj açık · Aktarmak için yuvaya tıkla (Shift+Tık: tüm yığın)'
+    :'Bagaja eşya koymak veya almak için aracın arkasına geçip bagajı [E] ile aç'
+
+   const bagGrid=el('bagGrid')
+   bagGrid.replaceChildren(...bag.slots.map((slot,idx)=>{
+    const btn=document.createElement('button')
+    btn.type='button'
+    btn.className='invSlot'+(slot?' filled':' empty')+(slot&&trunkReady?' interactive':'')
+    if(slot){
+     const def=ITEMS[slot.id]
+     btn.title=trunkReady?`${def.name} (${slot.qty}/${def.maxStack}) · Tıkla: 1 bagaja koy · Shift+Tık: tümünü koy`:`${def.name} · ${def.desc}`
+     btn.innerHTML=`<span class="slotIcon">${def.icon}</span><span class="slotName">${def.short}</span><span class="slotQty">×${slot.qty}</span>`
+     if(trunkReady){
+      btn.addEventListener('click',e=>{
+       const res=g.camp.storeSlotInTrunk(idx,e.shiftKey?undefined:1)
+       prompt(res.message,2);syncCampHud()
+      })
+     }
+    }
+    return btn
+   }))
+
+   const trunkGrid=el('trunkGrid')
+   trunkGrid.replaceChildren(...trunk.slots.map((slot,idx)=>{
+    const btn=document.createElement('button')
+    btn.type='button'
+    btn.className='invSlot'+(slot?' filled':' empty')+(slot&&trunkReady?' interactive':'')
+    if(slot){
+     const def=ITEMS[slot.id]
+     btn.title=trunkReady?`${def.name} (${slot.qty}/${def.maxStack}) · Tıkla: 1 çantaya al · Shift+Tık: tümünü al`:`${def.name} (Bagajda)`
+     btn.innerHTML=`<span class="slotIcon">${def.icon}</span><span class="slotName">${def.short}</span><span class="slotQty">×${slot.qty}</span>`
+     if(trunkReady){
+      btn.addEventListener('click',e=>{
+       const res=g.camp.takeSlotFromTrunk(idx,e.shiftKey?undefined:1)
+       prompt(res.message,2);syncCampHud()
+      })
+     }
+    }
+    return btn
+   }))
+
+   const craftFire=el('invCraftFire') as HTMLButtonElement
+   const craftTent=el('invCraftTent') as HTMLButtonElement
+   const storeAll=el('invStoreAll') as HTMLButtonElement
+   const takeAll=el('invTakeAll') as HTMLButtonElement
+   craftFire.disabled=!g.walker||bag.count('wood')<CAMP_COST.wood
+   craftTent.disabled=!g.walker||bag.count('metal')<CAMP_COST.metal
+   storeAll.disabled=!trunkReady||bag.usedSlots()===0
+   takeAll.disabled=!trunkReady||trunk.usedSlots()===0
+  }
+  const setInventoryOpen=(open:boolean)=>{
+   if(sleeping)return
+   invOpen=open
+   el('invModal').hidden=!open
+   if(open){
+    input.clear()
+    if(document.pointerLockElement)document.exitPointerLock()
+    renderInventory()
+   }
+  }
+  const beginSleep=(tentId:string)=>{
+   if(sleeping)return
+   sleeping=true
+   setInventoryOpen(false)
+   input.clear()
+   const fade=el('sleepFade')
+   el('sleepText').textContent='Çadırda uyunuyor…'
+   el('sleepSub').textContent='Sabaha kadar dinleniliyor'
+   fade.hidden=false
+   requestAnimationFrame(()=>fade.classList.add('active'))
+   sleepTimers.push(window.setTimeout(()=>{
+    if(disposed)return
+    const res=g.camp.sleepInTent(tentId,g.time)
+    syncClock()
+    if(res.ok&&res.result){
+     el('sleepText').textContent=`Gün ${res.result.day} · ${res.result.timeText}`
+     el('sleepSub').textContent=`${res.result.hoursSlept} saat uyudun`
+    }
+    sleepTimers.push(window.setTimeout(()=>{
+     if(disposed)return
+     fade.classList.remove('active')
+     sleepTimers.push(window.setTimeout(()=>{
+      if(disposed)return
+      fade.hidden=true
+      sleeping=false
+      prompt(res.message,3.2)
+     },460))
+    },650))
+   },520))
   }
   const onFootAct=(code:string)=>{
-   if(paused||!g.walker)return
+   if(paused||sleeping||!g.walker)return
+   if(code==='KeyG'){
+    if(canAccessTrunk()){
+     setInventoryOpen(!invOpen)
+    }else if(!g.camp.trunkOpen&&Math.hypot(g.walker.feet().x-g.camp.trunkPoint(g.chassis).x,g.walker.feet().z-g.camp.trunkPoint(g.chassis).z)<3.2){
+     g.camp.trunkOpen=true;g.camp.trunkTarget=1
+     setInventoryOpen(true)
+    }else{
+     prompt('Bagaj deposu için aracın arkasına yaklaş ve bagajı aç',2.2)
+    }
+    return
+   }
+   if(invOpen)return
    if(code==='KeyE'){
     const target=g.camp.findTarget(g.walker.eye(),pov.yaw,pov.pitch,g.chassis)
+    if(target?.kind==='tent'){
+     beginSleep(target.tent.id)
+     return
+    }
     const msg=g.camp.interact(target,performance.now()/1000)
-    if(msg){prompt(msg,2);syncCampHud()}
+    if(msg){prompt(msg,2.2);syncCampHud()}
+   }else if(code==='KeyX'){
+    const target=g.camp.findTarget(g.walker.eye(),pov.yaw,pov.pitch,g.chassis)
+    if(target?.kind==='tent'){
+     const res=g.camp.packTent(target.tent.id)
+     prompt(res.message,2.5);syncCampHud()
+    }
    }else if(code==='Digit1'||code==='Numpad1'){
     const res=g.camp.buildFire(g.walker.feet(),pov.yaw,g.chassis)
     prompt(res.message,2.3);syncCampHud()
@@ -128,9 +262,10 @@ async function start(){
    mode=mode===3?0:3
    label()
   }
-  const toggle=()=>{if(!paused&&!g.walker)g.ignition.pending=true}
+  const toggle=()=>{if(!paused&&!g.walker&&!invOpen)g.ignition.pending=true}
   const seat=()=>{
-   if(paused)return
+   if(paused||sleeping)return
+   if(invOpen)setInventoryOpen(false)
    if(!g.walker){
     const s=g.chassis.linvel()
     if(Math.hypot(s.x,s.y,s.z)>Game.seat.exitSpeed){prompt('İnmek için aracı durdur',1.6);return}
@@ -139,6 +274,7 @@ async function start(){
   }
   // One path for keyboard and gamepad commands.
   const press=(code:string)=>{
+   if(invOpen||sleeping)return
    input.actions|=keys[code]??0
    if(code==='KeyI')toggle()
    if(code==='KeyV')close()
@@ -155,14 +291,16 @@ async function start(){
   let viewHeld=-1,lastVy=0
   const gamepad=(tick:number)=>{
    const pad=input.pad
-   if(!pad.connected)return
+   if(!pad.connected||invOpen||sleeping)return
    for(const i of pad.pressed){
     if(i===8){viewHeld=0;continue}
     if(g.walker){
      if(i===2){onFootAct('KeyE');continue}
      if(i===4){onFootAct('Digit1');continue}
      if(i===5){onFootAct('Digit2');continue}
-     if([0,9,10,13,14,15].includes(i))continue
+     if(i===10){onFootAct('KeyX');continue}
+     if(i===9){setInventoryOpen(!invOpen);continue}
+     if([0,13,14,15].includes(i))continue
     }
     if(padMap[i])press(padMap[i])
    }
@@ -190,8 +328,33 @@ async function start(){
   el('seat').addEventListener('click',seat,options)
   el('buildFire').addEventListener('click',()=>onFootAct('Digit1'),options)
   el('buildTent').addEventListener('click',()=>onFootAct('Digit2'),options)
+  el('openInv').addEventListener('click',()=>setInventoryOpen(!invOpen),options)
+  el('closeInv').addEventListener('click',()=>setInventoryOpen(false),options)
+  el('invModal').addEventListener('click',e=>{if(e.target===el('invModal'))setInventoryOpen(false)},options)
+  el('invCraftFire').addEventListener('click',()=>{
+   if(!g.walker)return
+   setInventoryOpen(false)
+   const res=g.camp.buildFire(g.walker.feet(),pov.yaw,g.chassis)
+   prompt(res.message,2.3);syncCampHud()
+  },options)
+  el('invCraftTent').addEventListener('click',()=>{
+   if(!g.walker)return
+   setInventoryOpen(false)
+   const res=g.camp.buildTent(g.walker.feet(),pov.yaw,g.chassis)
+   prompt(res.message,2.3);syncCampHud()
+  },options)
+  el('invStoreAll').addEventListener('click',()=>{
+   if(!canAccessTrunk())return
+   const res=g.camp.storeAllInTrunk()
+   prompt(res.message,2);syncCampHud()
+  },options)
+  el('invTakeAll').addEventListener('click',()=>{
+   if(!canAccessTrunk())return
+   const res=g.camp.takeAllFromTrunk()
+   prompt(res.message,2);syncCampHud()
+  },options)
   const turn=(dx:number,dy:number,k:number)=>{
-   if(!firstPerson())return
+   if(!firstPerson()||invOpen||sleeping)return
    pov.yaw-=dx*k;pov.pitch-=dy*k;idle=0
    if(g.walker)pov.pitch=Math.max(-look.walkPitch,Math.min(look.walkPitch,pov.pitch))
    else{
@@ -200,14 +363,14 @@ async function start(){
    }
   }
   v.canvas.addEventListener('click',()=>{
-   if(firstPerson()&&document.pointerLockElement!==v.canvas)v.canvas.requestPointerLock?.()?.catch?.(()=>{})
+   if(firstPerson()&&!invOpen&&!sleeping&&document.pointerLockElement!==v.canvas)v.canvas.requestPointerLock?.()?.catch?.(()=>{})
   },options)
   document.addEventListener('mousemove',e=>{
    if(document.pointerLockElement===v.canvas)turn(e.movementX,e.movementY,look.mouse)
   },options)
   // Drag to look works without pointer lock and on touch screens.
   let drag:{id:number,x:number,y:number}|undefined
-  v.canvas.addEventListener('pointerdown',e=>{if(document.pointerLockElement!==v.canvas)drag={id:e.pointerId,x:e.clientX,y:e.clientY}},options)
+  v.canvas.addEventListener('pointerdown',e=>{if(!invOpen&&!sleeping&&document.pointerLockElement!==v.canvas)drag={id:e.pointerId,x:e.clientX,y:e.clientY}},options)
   v.canvas.addEventListener('pointermove',e=>{
    if(!drag||drag.id!==e.pointerId)return
    turn(e.clientX-drag.x,e.clientY-drag.y,look.drag)
@@ -238,6 +401,7 @@ async function start(){
    el('status').textContent=status
    frameId=requestAnimationFrame(frame)
   }
+  events.signal.addEventListener('abort',()=>{for(const id of sleepTimers)clearTimeout(id)})
   window.addEventListener('blur',pause,options)
   window.addEventListener('focus',resume,options)
   document.addEventListener('visibilitychange',()=>document.hidden?pause():resume(),options)
@@ -247,6 +411,21 @@ async function start(){
   v.canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail(Error('WebGL context lost'))},options)
   window.addEventListener('keydown',e=>{
    if(paused||e.ctrlKey||e.metaKey||e.altKey)return
+   if(e.code==='Tab'){
+    e.preventDefault()
+    if(!e.repeat)setInventoryOpen(!invOpen)
+    return
+   }
+   if(e.code==='Escape'&&invOpen){
+    e.preventDefault()
+    setInventoryOpen(false)
+    return
+   }
+   if(sleeping)return
+   if(invOpen){
+    if(!e.repeat&&e.code==='KeyG'&&g.walker)setInventoryOpen(false)
+    return
+   }
    if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()
    if(!e.repeat&&e.code==='KeyI')toggle()
    if(!e.repeat&&e.code==='KeyV')close()
@@ -271,6 +450,7 @@ async function start(){
     b.addEventListener(name,e=>input.pointers.delete(e.pointerId),options)
   }
   const lab=panel(g,options,()=>input.clear())
+  syncClock()
   let squared=0,frames=0,last=performance.now(),physics=0,steps=0,render=0,throttle=0
   function frame(now:number){
    if(paused||disposed)return
@@ -281,9 +461,9 @@ async function start(){
     clock.advance(dt,tick=>{
      input.poll()
      gamepad(tick)
-     const command=input.read(tick),a=command.actions
+     const command=invOpen||sleeping?{tick,throttle:0,steer:0,brake:1,actions:0}:input.read(tick),a=command.actions
      {const k=input.keys,shift=k.has('ShiftLeft')||k.has('ShiftRight'),b=input.pad.buttons
-      g.winchWind=k.has('KeyZ')?(shift?-1:1):(b[0]??0)>.5?1:(b[2]??0)>.5?-1:0}
+      g.winchWind=invOpen||sleeping?0:k.has('KeyZ')?(shift?-1:1):(b[0]??0)>.5?1:(b[2]??0)>.5?-1:0}
      if(a&Action.camera&&!g.walker){
       mode=mode===3?1:(mode+1)%3
       if(mode===1)pov.yaw=pov.pitch=0
@@ -298,14 +478,18 @@ async function start(){
      if(a&Action.reset){input.clear();command.throttle=command.steer=command.brake=0}
      throttle=command.throttle
      if(g.walker){
-      const k=input.keys,on=(...c:string[])=>c.some(x=>k.has(x)||[...input.pointers.values()].includes(x))
-      pov.yaw+=(Number(on('ArrowLeft'))-Number(on('ArrowRight')))*look.keys/60
-      g.walk={forward:Number(on('KeyW','ArrowUp'))-Number(on('KeyS','ArrowDown')),
-       strafe:Number(on('KeyD'))-Number(on('KeyA')),run:on('ShiftLeft','ShiftRight'),jump:on('Space'),yaw:pov.yaw}
-      const [lx,ly]=input.pad.axes,b=input.pad.buttons
-      if(lx||ly){g.walk.forward=-ly;g.walk.strafe=lx}
-      if((b[10]??0)>.5||(b[7]??0)>.5)g.walk.run=true
-      if((b[0]??0)>.5)g.walk.jump=true
+      if(invOpen||sleeping){
+       g.walk={forward:0,strafe:0,run:false,jump:false,yaw:pov.yaw}
+      }else{
+       const k=input.keys,on=(...c:string[])=>c.some(x=>k.has(x)||[...input.pointers.values()].includes(x))
+       pov.yaw+=(Number(on('ArrowLeft'))-Number(on('ArrowRight')))*look.keys/60
+       g.walk={forward:Number(on('KeyW','ArrowUp'))-Number(on('KeyS','ArrowDown')),
+        strafe:Number(on('KeyD'))-Number(on('KeyA')),run:on('ShiftLeft','ShiftRight'),jump:on('Space'),yaw:pov.yaw}
+       const [lx,ly]=input.pad.axes,b=input.pad.buttons
+       if(lx||ly){g.walk.forward=-ly;g.walk.strafe=lx}
+       if((b[10]??0)>.5||(b[7]??0)>.5)g.walk.run=true
+       if((b[0]??0)>.5)g.walk.jump=true
+      }
      }
      const t=performance.now()
      g.step(command)
@@ -334,7 +518,7 @@ async function start(){
      const k=Math.exp(-dt*2.5);pov.yaw*=k;pov.pitch*=k
     }
     if(notice>0&&(notice-=dt)<=0)prompt('')
-    if(g.walker){
+    if(g.walker&&!invOpen&&!sleeping){
      const focusTarget=g.camp.findTarget(g.walker.eye(),pov.yaw,pov.pitch,g.chassis)
      el('crosshair').classList.toggle('active',!!focusTarget)
      if(notice<=0){
@@ -382,6 +566,7 @@ async function start(){
      el('box').textContent=tr.mode==='auto'?'OTO':'MAN'
      el('surface').textContent=surface.label
      el('seat').firstElementChild!.textContent=g.walker?'Araca bin':'Araçtan in'
+     syncClock()
      if(!g.walker&&notice<=0)prompt('')
      if(!el('minimap').hidden)drawMap(actor,heading)
      const m={rms:Math.sqrt(squared/frames),roll:g.telemetry().roll,lane:g.lane,mass:g.chassis.mass(),mode:v.mode,tick:clock.tick,active,frames,steps,render,physics,elapsed:now-last,

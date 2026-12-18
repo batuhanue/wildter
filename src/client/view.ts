@@ -34,6 +34,21 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const shadowMap=detailed?2048:1024,shadowSpan=detailed?64:42;
  sun.shadow.mapSize.set(shadowMap,shadowMap);sun.shadow.camera.left=-shadowSpan;sun.shadow.camera.right=shadowSpan;sun.shadow.camera.top=shadowSpan;sun.shadow.camera.bottom=-shadowSpan;sun.shadow.camera.near=1;sun.shadow.camera.far=detailed?220:155;sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00025;sun.shadow.normalBias=.04;scene.add(sun,sun.target);
 
+ // Day-night colour palettes (smoothly interpolated from game.time.state())
+ const dayFog=new THREE.Color(valley?0xc9d8d6:0xb9cfd1)
+ const duskFog=new THREE.Color(0xc98b66)
+ const nightFog=new THREE.Color(0x0b1322)
+ const daySky=new THREE.Color(valley?0xbcd8ff:0xf4f5df)
+ const duskSky=new THREE.Color(0xdc9a76)
+ const nightSky=new THREE.Color(0x283a5e)
+ const dayGround=new THREE.Color(valley?0x70664c:0x7c8467)
+ const nightGround=new THREE.Color(0x101621)
+ const daySunCol=new THREE.Color(valley?0xffdf9e:0xffe4b5)
+ const duskSunCol=new THREE.Color(0xff924c)
+ const moonCol=new THREE.Color(0x88a8dc)
+ const lightDir=new THREE.Vector3()
+ const fogCol=new THREE.Color()
+
  const {verts,idx,blocks}=game.terrain
  const colors:number[]=[]
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(new THREE.BufferAttribute(idx,1));
@@ -124,6 +139,17 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   tire.rotation.z=Math.PI/2;tire.castShadow=true;rolling.add(tire)
   box(rolling,0,0,0,.304,.08,.64,0x919589)
  }
+ // Automatic dusk/night vehicle headlights (dual forward SpotLights attached to front bumper).
+ const headlights:THREE.SpotLight[]=[]
+ for(const side of [-.62,.62]){
+  const beam=new THREE.SpotLight(0xfff1d0,0,46,.56,.5,1.4)
+  beam.position.set(side,.32,1.92)
+  const aim=new THREE.Object3D()
+  aim.position.set(side*.7,-.45,14)
+  car.add(beam,aim)
+  beam.target=aim
+  headlights.push(beam)
+ }
  const campView=createCampView(scene,car,game.camp)
  let disposed=false
  let skin:Awaited<ReturnType<typeof import('./vehicleSkin.ts').loadSkin>>|undefined
@@ -210,7 +236,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   // Without the textured skin the graybox cab would block the driver's view.
   car.visible=walker?true:cabin?!!skin:cam.position.distanceTo(origin)>2
   const nowSec=performance.now()/1000
-  const trunkAngle=campView.update(cam,dt,nowSec,!!skin)
+  const cycle=game.time.state()
+  const trunkAngle=campView.update(cam,dt,nowSec,!!skin,cycle.night)
   skin?.sync(cam.position.distanceTo(target),wheels,cabin,doorAngle,trunkAngle)
   if(walker){const p=walker.feet();focus.set(p.x,p.y,p.z)}else focus.copy(target)
   // Winch cable: a thin dark line from the bumper hook to the anchor, sagging when slack.
@@ -223,10 +250,34 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    pos.needsUpdate=true;cable.geometry.computeBoundingSphere()
   }
   cable.visible=game.winch.attached
+
+  // Dynamic day-night atmosphere, directional sun/moon light, fog, and auto headlights
+  fogCol.copy(nightFog).lerp(dayFog,cycle.daylight).lerp(duskFog,cycle.twilight*.72)
+  ;(scene.fog as THREE.FogExp2).color.copy(fogCol)
+  ;(scene.background as THREE.Color).copy(fogCol)
+  skyLight.color.copy(nightSky).lerp(daySky,cycle.daylight).lerp(duskSky,cycle.twilight*.55)
+  skyLight.groundColor.copy(nightGround).lerp(dayGround,cycle.daylight)
+  const dayHemi=valley?1.15:2.1
+  skyLight.intensity=THREE.MathUtils.lerp(.28,dayHemi,cycle.daylight)+cycle.twilight*.2
+  if(cycle.sunElevation>=-.02){
+   lightDir.set(cycle.sunDir.x,Math.max(.08,cycle.sunDir.y),cycle.sunDir.z).normalize()
+   sun.color.copy(daySunCol).lerp(duskSunCol,cycle.twilight*.85)
+   sun.intensity=THREE.MathUtils.lerp(.45,valley?3.65:3.0,cycle.daylight)
+  }else{
+   lightDir.set(cycle.moonDir.x,Math.max(.14,cycle.moonDir.y),cycle.moonDir.z).normalize()
+   sun.color.copy(moonCol)
+   sun.intensity=.52*THREE.MathUtils.clamp((cycle.moonDir.y+.1)/.4,0,1)+.14
+  }
   sun.target.position.copy(focus)
-  sun.position.copy(focus).add(sunOffset)
+  sun.position.copy(focus).addScaledVector(lightDir,105)
+  if(renderer instanceof THREE.WebGLRenderer){
+   renderer.toneMappingExposure=THREE.MathUtils.lerp(valley?.92:1.0,valley?1.08:1.22,cycle.daylight)
+  }
+  const lampPower=cycle.night>.28?(cycle.night-.28)/.72*(game.ignition.phase==='RUNNING'?26:9):0
+  for(const beam of headlights)beam.intensity=lampPower
+
   lakeTime.value=nowSec
-  sky?.update(cam,nowSec)
+  sky?.update(cam,nowSec,cycle,fogCol)
   landscape?.update(cam)
   meadow?.update(cam,car.position,nowSec)
   visibility?.update(cam,sun,density)

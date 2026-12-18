@@ -6,6 +6,7 @@ import {Drive,angles} from './drive.ts'
 import {Winch} from './winch.ts'
 import {Walker,type WalkInput} from './walker.ts'
 import {CampSystem} from './camp.ts'
+import {DayCycle} from './time.ts'
 import {buildWorld,height,roadX,laneX,lanes,SIZE} from '../world.ts'
 import {Action,config,EntityRegistry,FIXED_DT,GRAVITY,sanitize,type InputFrame,type Snapshot} from './core.ts'
 
@@ -24,6 +25,7 @@ export class Game {
  // +1 reel in, −1 pay out, 0 hold (set by the client each frame).
  winchWind=0
  ignition=new Ignition()
+ time=new DayCycle()
  camp!:CampSystem
  lane=-1
  roof?:R.Collider
@@ -83,13 +85,14 @@ export class Game {
   if(!Number.isInteger(lane)||lane< -1||lane>=lanes.length)throw Error('Invalid lane')
   this.lane=lane
   this.camp.reset()
+  this.time.reset()
   this.reset()
  }
  telemetry(){
   const b=this.chassis,d=this.drive
   return {tick:this.tick,suspensionMode:this.drive.suspensionMode,resets:this.resets,dynamics:dynamics(b,d),lane:this.lane,range:d.range,gear:d.gear,ratio:d.ratio,rpm:d.rpm,
    throttle:d.throttle,brake:d.brake,signedSpeed:d.speed,position:b.translation(),...angles(b),
-   mass:b.mass(),com:b.localCom(),terrainScenario:d.scenario,wheels:d.wheels}
+   mass:b.mass(),com:b.localCom(),terrainScenario:d.scenario,wheels:d.wheels,day:this.time.day,time:this.time.format()}
  }
  reset(request?:R.Vector){
   const b=this.chassis
@@ -149,6 +152,7 @@ export class Game {
  step(raw:Partial<InputFrame>){
   const input=sanitize(raw,this.tick++)
   const b=this.chassis,v=this.vehicle
+  this.time.step(FIXED_DT)
   if(this.seatPending){
    this.seatPending=false
    if(this.walker){if(this.near())this.board()}
@@ -193,4 +197,3 @@ export class Game {
  }
  dispose(){this.world.free()}
 }
-

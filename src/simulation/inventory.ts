@@ -1,0 +1,165 @@
+// Slot- and stack-based inventory container shared by the player's backpack and the vehicle's trunk.
+
+export type InventoryItemId='matches'|'wood'|'metal'
+
+export type ItemDef={
+ id:InventoryItemId
+ name:string
+ short:string
+ icon:string
+ maxStack:number
+ weight:number
+ desc:string
+}
+
+export const ITEMS:Record<InventoryItemId,ItemDef>={
+ matches:{
+  id:'matches',
+  name:'Kibrit Kutusu',
+  short:'Kibrit',
+  icon:'🔥',
+  maxStack:1,
+  weight:.1,
+  desc:'Kamp ateşini yakmak için kullanılır.'
+ },
+ wood:{
+  id:'wood',
+  name:'Odun',
+  short:'Odun',
+  icon:'🪵',
+  maxStack:6,
+  weight:2,
+  desc:'3 odun ile kamp ateşi kurulabilir.'
+ },
+ metal:{
+  id:'metal',
+  name:'Metal Parça',
+  short:'Metal',
+  icon:'🔩',
+  maxStack:6,
+  weight:2.5,
+  desc:'3 metal parça ile çadır kurulabilir.'
+ }
+}
+
+export type InventorySlot={
+ id:InventoryItemId
+ qty:number
+}
+
+export class Inventory {
+ readonly capacity:number
+ readonly slots:Array<InventorySlot|null>
+
+ constructor(capacity:number){
+  this.capacity=Math.max(1,Math.floor(capacity))
+  this.slots=Array.from({length:this.capacity},()=>null)
+ }
+
+ clear(){
+  for(let i=0;i<this.slots.length;i++)this.slots[i]=null
+ }
+
+ count(id:InventoryItemId):number{
+  let total=0
+  for(const s of this.slots)if(s&&s.id===id)total+=s.qty
+  return total
+ }
+
+ usedSlots():number{
+  let n=0
+  for(const s of this.slots)if(s&&s.qty>0)n++
+  return n
+ }
+
+ totalWeight():number{
+  let w=0
+  for(const s of this.slots)if(s)w+=ITEMS[s.id].weight*s.qty
+  return Math.round(w*10)/10
+ }
+
+ freeSpaceFor(id:InventoryItemId):number{
+  const max=ITEMS[id].maxStack
+  let space=0
+  for(const s of this.slots){
+   if(!s)space+=max
+   else if(s.id===id)space+=Math.max(0,max-s.qty)
+  }
+  return space
+ }
+
+ canAdd(id:InventoryItemId,qty=1):boolean{
+  return qty<=0||this.freeSpaceFor(id)>=qty
+ }
+
+ // Adds up to qty items (filling existing partial stacks first, then empty slots). Returns added count.
+ add(id:InventoryItemId,qty=1):number{
+  if(qty<=0)return 0
+  const max=ITEMS[id].maxStack
+  let left=Math.floor(qty)
+  for(const s of this.slots){
+   if(!s||s.id!==id||s.qty>=max)continue
+   const take=Math.min(left,max-s.qty)
+   s.qty+=take
+   left-=take
+   if(left<=0)return Math.floor(qty)
+  }
+  for(let i=0;i<this.slots.length&&left>0;i++){
+   if(this.slots[i])continue
+   const put=Math.min(left,max)
+   this.slots[i]={id,qty:put}
+   left-=put
+  }
+  return Math.floor(qty)-left
+ }
+
+ // Removes up to qty items across slots (from last stack first to keep early slots tidy). Returns removed count.
+ remove(id:InventoryItemId,qty=1):number{
+  if(qty<=0)return 0
+  let left=Math.floor(qty)
+  for(let i=this.slots.length-1;i>=0&&left>0;i--){
+   const s=this.slots[i]
+   if(!s||s.id!==id)continue
+   const take=Math.min(left,s.qty)
+   s.qty-=take
+   left-=take
+   if(s.qty<=0)this.slots[i]=null
+  }
+  return Math.floor(qty)-left
+ }
+
+ // Moves up to qty of a given item ID to another inventory container.
+ transferTo(target:Inventory,id:InventoryItemId,qty=1):number{
+  const avail=Math.min(Math.floor(qty),this.count(id),target.freeSpaceFor(id))
+  if(avail<=0)return 0
+  const removed=this.remove(id,avail)
+  const added=target.add(id,removed)
+  if(added<removed)this.add(id,removed-added)
+  return added
+ }
+
+ // Moves up to qty items from a specific slot index to another inventory container.
+ transferSlotTo(slotIndex:number,target:Inventory,qty?:number):{moved:number,id?:InventoryItemId}{
+  const s=this.slots[slotIndex]
+  if(!s||s.qty<=0)return {moved:0}
+  const want=qty===undefined?s.qty:Math.min(s.qty,Math.max(1,Math.floor(qty)))
+  const canFit=Math.min(want,target.freeSpaceFor(s.id))
+  if(canFit<=0)return {moved:0,id:s.id}
+  const id=s.id
+  s.qty-=canFit
+  if(s.qty<=0)this.slots[slotIndex]=null
+  target.add(id,canFit)
+  return {moved:canFit,id}
+ }
+
+ // Moves as many items as possible from this container into target.
+ transferAllTo(target:Inventory):number{
+  let total=0
+  for(let i=0;i<this.slots.length;i++){
+   if(!this.slots[i])continue
+   const res=this.transferSlotTo(i,target)
+   total+=res.moved
+  }
+  return total
+ }
+}
