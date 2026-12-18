@@ -7,7 +7,7 @@ import {roads,lakes,riverZ,riverLevel,RIVER,valleyHeight,forestAt,fbm,waterLevel
 // Terrain for the 2 km valley: 32 x 32 quad chunks cut straight from the physics grid,
 // each with four index buffers (every 1st, 2nd, 4th, 8th vertex) and skirts that hide
 // the cracks between neighbours at different detail.
-const CH=32,STEPS=[1,2,4,8],RANGES=[120,220,380],CULL_DIST=285
+const CH=32,STEPS=[1,2,4,8],RANGES=[140,260,400],CULL_DIST=440
 
 function borderOrder(){
   const side=CH+1,out:number[]=[],v=(i:number,j:number)=>j*side+i

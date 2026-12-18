@@ -6,8 +6,8 @@ import {type Site} from '../valley.ts'
 import {dissolve,dissolveDepth,eye,type Band} from './fade.ts'
 
 // Draw distances tuned to the valley's GTA-style atmospheric fog wall:
-// dense scenery dissolves smoothly into mist before the horizon, cutting GPU load ~65% with zero density loss.
-export const reach={building:200,tall:145,medium:95,small:62,fade:.26,blend:10}
+// nearby & mid-ground scenery stays 100% solid, dissolving only deep inside the mist.
+export const reach={building:260,tall:215,medium:135,small:85,fade:.18,blend:8}
 const CELL=64
 const cellKey=(cx:number,cz:number)=>(cx+512)*1024+(cz+512)
 
@@ -59,7 +59,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
     const building=items[0].solid?.kind==='station'
     const end=building?reach.building:items[0].h>5?reach.tall:items[0].h>1?reach.medium:reach.small
     const lods=meshes.length>1
-    const split=lods?(items[0].h>5?58:items[0].h>1?42:30):end
+    const split=lods?(items[0].h>5?72:items[0].h>1?52:38):end
     const fadeFrom=end*(1-reach.fade),b=reach.blend
     const hasTint=items.some(s=>s.tint!==undefined)
     for(const [i,m] of meshes.entries()){
@@ -78,7 +78,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
      g.translate(-center.x,-g.boundingBox!.min.y,-center.z)
      g.scale(1/size.x,1/size.y,1/size.z)
      // Cap GPU instance buffer to local draw-radius budget instead of full 2km map count.
-     const maxCap=Math.min(items.length,far?2600:building?120:1400)
+     const maxCap=Math.min(items.length,far?3200:building?140:1600)
      const inst=new T.InstancedMesh(g,material,maxCap)
      inst.name=id+'-'+i;inst.count=0;inst.frustumCulled=false
      inst.castShadow=i===0&&(building||items[0].h>5)
