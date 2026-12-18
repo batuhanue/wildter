@@ -1,3 +1,25 @@
+# G4 / Vehicle D · 18 Aralık 2026 · Teker teması ve süspansiyon
+
+Koordinasyon v1 G4, Vehicle Physics Code Review v1 §§4, 6 ve 8 D, Terrain Interaction Roadmap v1 §5.3, ADR 0002. Deneysel D modları Vehicle C lastiğini kullanır. Standart Rapier davranışı varsayılan kalır.
+
+- [Genel kabul 1890955](https://github.com/batuhanue/wildter/actions/runs/50146946995) 24/24 Node, derleme, hızlandırılmış fizik, CPU/WebGL ve G1 geçti. Ayrı endurance işi atlandı. Sonrasında yalnız testler, iş akışı ve kayıtlar değişti.
+- [D kabulü b5de604](https://github.com/batuhanue/wildter/actions/runs/50215501660) 132 kalibrasyon koşusu, 112 iz × 3 zamanlama, 28 önceki sürüm eşleşmesi. Üç tarayıcı modu, JSON ve standart moda dönüş geçti.
+- 30 cm boşluk düzeneğinde tek ışın 39/401, beş ışın ve küre 0/401 geometrik kaçırma. Hareketli ıslak sağ basamakta çubuk açık beş ışın 32 adım, küre 8 adım yük kaybetti. Islak karma fren sapması C 59,34°, D küre 58,57°, standart 5,14°. Kontrol kaybı açık. Deneysel ayarlar varsayılana alınmadı.
+- D için fiziksel GPU kayıt dizisi ortam değişiminde doğrulanamadı. Mobil ve 20 dakikalık D sürüşü ölçülmedi. [Rapor](docs/vehicle/D.md) · [JSON](reports/vehicle-d.json) · [Ham izler](https://github.com/batuhanue/wildter/actions/runs/50215501660/artifacts/17191226013). Vehicle E, main ve deployment başlatılmadı.
+
+---
+
+# G4 / Vehicle C · 17 Aralık 2026 · Deneysel lastik
+
+Koordinasyon v1 G4, Vehicle Physics Code Review v1 §§4, 6, 8 C, Terrain Roadmap v1 §§5, 8–9 ve ADR 0002. Karşılaştırma referansı 992b0eb. Deneysel mod yalnız T panelindeki Lastik seçimiyle açılır. Standart model varsayılandır.
+
+- [Araç C kabulü cde9a0a](https://github.com/batuhanue/wildter/actions/runs/50144874303) 378 tek teker kombinasyonu, 76 iz, 228 zamanlama koşusu, standart modelde 38/38 B eşleşmesi. Her deneysel tekerde Rapier motor, fren ve lastik darbeleri sıfır doğrulandı. Tarayıcıda deneysel → standart geçişi ve iki JSON kaydı geçti. B, T2 ve T1 tekrarları geçti.
+- [Genel kabul 7d51097](https://github.com/batuhanue/wildter/actions/runs/50144395889) 24/24 Node, derleme, hızlandırılmış fizik, WebGL ve CPU kurtarma ve G1 geçti. [Son genel tekrar cde9a0a](https://github.com/batuhanue/wildter/actions/runs/50144874214) da geçti. Ek yay ve ani manevra testi yerel Rapier 0.19.3 yükleyicisiyle iki tekrarda doğrulandı.
+- İlk 80 km/sa çamur denemesi yüzey dışına çıktığı için dışlandı. Düz pist devamıyla ıslak çamurda 66,77 → 114,34 m. Islak karma zeminde tepe fren sapması 5,14° → 59,34°. **Varsayılan geçişi önerilmedi.** Tek ışın, kilitlenme, güç aktarımı ve birleşik kayma kalibrasyonu açık. Arc 130V kısa sürüşte kare p95 16,80 ms. Mobil ve C için gerçek 20 dakika NOT RUN.
+- [Rapor](docs/vehicle/C.md) · [JSON](reports/vehicle-c.json) · [Ham izler](https://github.com/batuhanue/wildter/actions/runs/50144874303/artifacts/17156193901). Vehicle D, main aktarımı ve dağıtım başlatılmadı.
+
+---
+
 # G4 / Vehicle B · 17 Aralık 2026 · Araç telemetrisi
 
 Teknik Belge Koordinasyonu v1 G4, Vehicle Physics Code Review v1 §§3–4, 6 ve 8 B ile ADR 0002. T panelindeki Araç dinamikleri ve JSON şeması 2, kontrolcü darbeleri, yanal ivme, yön değişim hızı, yük dağılımı, süspansiyon hızı ve tork komutlarını kaydeder. Kayma ve kilit işaretleri tahmindir.

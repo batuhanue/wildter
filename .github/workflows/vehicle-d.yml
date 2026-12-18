@@ -1,0 +1,34 @@
+name: Vehicle D suspension
+on:
+  push:
+    branches: ['feature/g4-vehicle-d-suspension']
+    paths: ['src/**', 'tests/**', 'index.html', '.github/workflows/vehicle-d.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - run: |
+          mkdir .vehicle-d-base
+          git archive a1d9f8d67d5bd7ea426af6dea95fb72bfcb7e9a3 src | tar -x -C .vehicle-d-base
+          node tests/vehicle-d/probe.mjs
+          node tests/vehicle-d/sweep.mjs
+          node tests/vehicle-d/compare.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vehicle-d-traces
+          path: test-results/vehicle-d
+      - if: success() || failure()
+        run: node tests/vehicle-d/browser.mjs

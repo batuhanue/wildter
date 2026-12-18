@@ -1,3 +1,5 @@
+import {suspend,suspensionProfile,type SuspensionMode,type Tune} from './suspension.ts'
+import {solveTire,type TireModel} from './tire.ts'
 import {sampleTerrain,type Scenario,type TerrainSample} from './terrain.ts'
 import {Euler,Quaternion,Vector3} from 'three'
 import type R from '@dimforge/rapier3d-compat'
@@ -28,7 +30,7 @@ function torque(rpm:number){
 }
 function tire(){
  const none=null as number|null
- return {terrain:null as TerrainSample|null,contact:false,length:car.rest as number,angle:0,surface:'—',grip:0,load:0,
+ return {springN:none,damperN:none,barN:0,patch:null as ReturnType<typeof solveTire>|null,terrain:null as TerrainSample|null,contact:false,length:car.rest as number,angle:0,surface:'—',grip:0,load:0,
   requestedN:0,brakeImpulseNs:0,forwardImpulseNs:none,sideImpulseNs:none,
   controllerAngleRad:none,controllerOmegaRadS:none,compressionSpeedMps:none,
   longitudinalMps:none,lateralMps:none,normalLoadN:none,slipRatioEstimate:none,
@@ -42,6 +44,9 @@ export class Drive {
  brakeInput=0
  engineTorqueNm=0
  interlock=false
+ suspensionMode:SuspensionMode='controller'
+ suspensionTune:Tune=suspensionProfile
+ tireModel:TireModel='legacy-raycast'
  tractionEnabled=true
  scenario:Scenario='dry'
  range:Range='4H'
@@ -62,7 +67,7 @@ export class Drive {
   this.steer=this.speed=this.brake=this.throttle=0
   this.wheels=car.axles.map(tire)
  }
- update(b:R.RigidBody,v:R.DynamicRayCastVehicleController,input:InputFrame){
+ update(b:R.RigidBody,v:R.DynamicRayCastVehicleController,input:InputFrame,world:R.World){
   const q=b.rotation(),rot=new Quaternion(q.x,q.y,q.z,q.w)
   const vel=vec(b.linvel()),angular=vec(b.angvel()),com=vec(b.worldCom())
   this.before.copy(vel)
@@ -86,11 +91,23 @@ export class Drive {
   this.engineTorqueNm=braking?0:gas*torque(this.rpm)
   const drive=braking?0:this.engineTorqueNm*gear*reduction*profile.efficiency/car.radius
   this.steer+=(input.steer*car.steer/(1+Math.abs(speed)*profile.steeringFalloff)-this.steer)*car.blend
+  const experimental=this.tireModel==='experimental-tire'
+  const service=braking*profile.brake+(gas===0?profile.coast:0)
   const tangent=Math.tan(this.steer)
   this.wheels.forEach((w,i)=>{
    const side=Math.sign(car.axles[i][0])
    w.angle=i<2?Math.atan(tangent/(1-side*tangent*profile.track/(2*profile.base))):0
    v.setWheelSteering(i,w.angle)
+   w.patch=null
+   if(experimental){
+    // Suspension and contact queries remain with Rapier. Neutralize both tire axes.
+    v.setWheelFrictionSlip(i,0)
+    v.setWheelSideFrictionStiffness(i,0)
+    v.setWheelEngineForce(i,0)
+    v.setWheelBrake(i,0)
+    w.requestedN=this.range==='2H'?(i<2?0:drive/2):drive/4
+    return
+   }
    // Rapier solves contact and suspension below. The previous hit sets this tick's limits.
    const hit=v.wheelContactPoint(i)
    const grounded=w.contact&&hit!==null
@@ -121,7 +138,6 @@ export class Drive {
    w.longitudinalMps=grounded?longitudinal:null
    w.lateralMps=grounded?lateral:null
    const resistance=longitudinal*surface.drag*b.mass()/4
-   const service=braking*profile.brake+(gas===0?profile.coast:0)
    w.force=clamp(requested,-limit,limit)
    w.brake=Math.min(limit,service)
    v.setWheelFrictionSlip(i,grip)
@@ -140,31 +156,39 @@ export class Drive {
    w.slip=grounded?(w.omega*car.radius-longitudinal)/scale:0
    w.lateral=grounded?Math.atan2(lateral,Math.max(profile.slipFloor,Math.abs(longitudinal)))*deg:0
   })
-  v.updateVehicle(FIXED_DT,undefined,undefined,c=>c.parent()?.handle!==b.handle)
+  // Never stack a custom suspension on Rapier's vehicle impulses.
+  const custom=experimental&&this.suspensionMode!=='controller'
+   ?suspend(world,b,this.suspensionMode,this.wheels.map(w=>w.angle),this.suspensionTune):null
+  if(!custom)v.updateVehicle(FIXED_DT,undefined,undefined,c=>c.parent()?.handle!==b.handle)
+  const impulses=experimental?[] as Array<()=>void>:null
   this.wheels.forEach((w,i)=>{
    const previousLength=w.length,previousAngle=w.controllerAngleRad
    const continuous=w.contact&&w.longitudinalMps!==null
-   w.contact=v.wheelIsInContact(i)
-   w.length=v.wheelSuspensionLength(i)??car.rest
-   const h=v.wheelContactPoint(i)
+   const support=custom?.[i]
+   w.springN=support?.springN??null
+   w.damperN=support?.damperN??null
+   w.barN=support?.barN??0
+   w.contact=custom?!!support&&support.load>0:v.wheelIsInContact(i)
+   w.length=custom?support?.length??car.rest+car.travel:v.wheelSuspensionLength(i)??car.rest
+   const h=custom?support?.point:v.wheelContactPoint(i)
    if(w.contact&&h){
-    const angle=v.wheelRotation(i)
+    const angle=custom?null:v.wheelRotation(i)
     w.controllerOmegaRadS=continuous&&previousAngle!==null&&angle!==null?(angle-previousAngle)/FIXED_DT:null
     w.controllerAngleRad=angle
     w.compressionSpeedMps=continuous?(previousLength-w.length)/FIXED_DT:null
-    w.forwardImpulseNs=v.wheelForwardImpulse(i)
-    w.sideImpulseNs=v.wheelSideImpulse(i)
+    w.forwardImpulseNs=custom?null:v.wheelForwardImpulse(i)
+    w.sideImpulseNs=custom?null:v.wheelSideImpulse(i)
     w.slipRatioEstimate=continuous?w.slip:null
     w.slipAngleDeg=continuous?w.lateral:null
     w.lockCandidate=continuous&&w.longitudinalMps!==null?
      w.brake>0&&Math.abs(w.longitudinalMps)>profile.slipFloor&&Math.abs(w.omega*car.radius)<.1*Math.abs(w.longitudinalMps):null
     w.point={x:h.x,y:h.y,z:h.z}
-    const normal=v.wheelContactNormal(i)
+    const normal=custom?support?.normal:v.wheelContactNormal(i)
     w.terrain=normal?sampleTerrain(h.x,h.z,this.scenario,{y:h.y,normal}):null
     const s=surfaces[w.terrain?.kind??surfaceAt(h.x,h.z)]
     w.surface=s.label
     w.grip=s.grip
-    w.normalLoadN=v.wheelSuspensionForce(i)
+    w.normalLoadN=support?.load??v.wheelSuspensionForce(i)
     w.load=w.normalLoadN??0
    }else{
     w.controllerAngleRad=w.controllerOmegaRadS=w.compressionSpeedMps=null
@@ -177,7 +201,51 @@ export class Drive {
     w.surface='—'
     v.setWheelEngineForce(i,0)
    }
+   if(!impulses)return
+   const sample=w.contact?w.terrain:null
+   const point=sample&&h?vec(h):null
+   const ground=custom?support?.ground:point?v.wheelGroundObject(i)?.parent():null
+   const normal=sample?vec(sample.normal):new Vector3(0,1,0)
+   const forward=new Vector3(Math.sin(w.angle),0,Math.cos(w.angle)).applyQuaternion(rot).projectOnPlane(normal)
+   const valid=!!point&&!!sample&&forward.lengthSq()>1e-8
+   forward.normalize()
+   const side=new Vector3().crossVectors(normal,forward)
+   const relative=point?vec(b.velocityAtPoint(point)):new Vector3()
+   if(ground&&point)relative.sub(vec(ground.velocityAtPoint(point)))
+   const vx=relative.dot(forward),vy=relative.dot(side)
+   const surface=sample?surfaces[sample.kind]:null
+   const target=sample&&this.tractionEnabled?sample.predictedGrip:w.grip
+   const blend=FIXED_DT/(FIXED_DT+tractionProfile.responseSeconds)
+   w.appliedGrip=!valid?0:!this.tractionEnabled||this.scenario==='dry'||!w.appliedGrip?
+    target:Math.min(w.grip,w.appliedGrip+blend*(target-w.appliedGrip))
+   const mass=1/(4/b.mass()+(ground?.isDynamic()?ground.invMass():0))
+   const patch=w.patch=solveTire({omega:w.omega,vx,vy,load:valid?clamp(w.load,0,car.limit):0,
+    grip:w.appliedGrip,radius:car.radius,driveNm:w.requestedN*car.radius,brakeNm:service*car.radius,
+    drag:surface?.drag??0,mass,dt:FIXED_DT})
+   w.omega=patch.omega
+   w.rotation+=patch.angle
+   w.force=patch.fx
+   w.limitN=patch.capX
+   w.brake=valid?patch.brakeNm/car.radius:0
+   w.brakeImpulseNs=0
+   w.sideStiffness=0
+   w.longitudinalMps=valid?vx:null
+   w.lateralMps=valid?vy:null
+   w.slip=patch.slip??0
+   w.lateral=(patch.slipAngle??0)*deg
+   w.slipRatioEstimate=patch.slip
+   w.slipAngleDeg=valid?w.lateral:null
+   w.lockCandidate=valid?patch.locked:null
+   if(valid&&point){
+    const j=forward.multiplyScalar(patch.ix).addScaledVector(side,patch.iy)
+    impulses.push(()=>{
+     b.applyImpulseAtPoint(j,point,true)
+     if(ground?.isDynamic())ground.applyImpulseAtPoint(j.negate(),point,true)
+    })
+   }
   })
+  // All four wheels read the same pre-traction body velocities.
+  impulses?.forEach(apply=>apply())
  }
 }
 export function angles(body:R.RigidBody){

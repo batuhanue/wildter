@@ -1,0 +1,49 @@
+name: Vehicle C tires
+on:
+  push:
+    branches: ['feature/g4-vehicle-c-tires']
+    paths: ['src/**', 'tests/**', 'index.html', '.github/workflows/vehicle-c.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - run: |
+          mkdir .vehicle-base .t2-base .t1-base
+          git archive 2268af7b88770bba45e23e3861b22f886b7b65fa src | tar -x -C .vehicle-base
+          git archive 2ef3145278a499fb23e983250930268cae314ae9 src | tar -x -C .t2-base
+          git archive d0876c04e061f963511e34af335139f245ab7b82 src | tar -x -C .t1-base
+          mkdir .vehicle-c-base
+          git archive 992b0eb3f479d75cd1f1b34a1cac06454024392e src | tar -x -C .vehicle-c-base
+          node tests/vehicle-c/rig.mjs
+          node tests/vehicle-c/compare.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vehicle-c-traces
+          path: test-results/vehicle-c
+      - if: success() || failure()
+        run: node tests/vehicle-c/browser.mjs
+      - if: success() || failure()
+        run: node tests/vehicle-b/compare.mjs
+      - if: success() || failure()
+        run: node tests/t2/traction.mjs
+      - if: success() || failure()
+        run: node tests/t1/compare.mjs
+      - if: success() || failure()
+        run: node tests/t1/browser.mjs
+      - if: success() || failure()
+        run: node tests/t2/browser.mjs
+      - if: success() || failure()
+        run: node tests/vehicle-b/browser.mjs
