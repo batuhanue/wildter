@@ -1,4 +1,4 @@
-import {height,SIZE,surfaceAt,surfaces,type Surface} from '../world.ts'
+import {height,SIZE,GRID,surfaceAt,surfaces,type Surface} from '../world.ts'
 import {config} from './core.ts'
 
 export const terrainVersion=1
@@ -32,7 +32,7 @@ function unit(x:number,y:number,z:number){
 // Match buildWorld's diagonal (a,c,b) / (b,c,d) between grid vertices.
 // When Rapier reports a hit its own normal and height take precedence.
 function triangle(x:number,z:number){
- const n=config.grid
+ const n=GRID
  const cell=(v:number)=>Math.max(0,Math.min(n-1,Math.floor((v/SIZE+.5)*n)))
  const axis=(i:number)=>Math.fround((i/n-.5)*SIZE)
  const i=cell(x),j=cell(z)

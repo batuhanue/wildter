@@ -1,9 +1,10 @@
 import {valley} from '../valley.ts'
-import {terrainUV,scenery} from './landscape.ts'
+import {scenery} from './landscape.ts'
 import {createTerrainMaterial} from './terrainMaterial.ts'
 import {roadTiles} from './roadTiles.ts'
 import {grass} from './grass.ts'
 import {streamTerrain} from './stream.ts'
+import {terrainChunks,roadRibbons,water,groundPatch} from './bigTerrain.ts'
 import {foliage,type Profile} from './visibility.ts'
 import * as THREE from 'three'
 import R from '@dimforge/rapier3d-compat'
@@ -17,29 +18,35 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const rng=seedRandom(config.seed)
   let renderer:THREE.WebGLRenderer|SoftwareRenderer;try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;}catch{renderer=new SoftwareRenderer()}renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));host.appendChild(renderer.domElement);
  const scene=new THREE.Scene();scene.background=new THREE.Color(0xb4cfd3);scene.fog=new THREE.FogExp2(0xb9cfd1,.0045);
- const density=valley?.009:profile.startsWith('fog-') ? .025 : .0045
+ const density=valley?.0036:profile.startsWith('fog-') ? .025 : .0045
  scene.fog.density=density
  // Match the horizon to the fog colour so distant dissolved scenery blends seamlessly.
  if(valley||profile.startsWith('fog-'))scene.background.copy(scene.fog.color)
- const cam=new THREE.PerspectiveCamera(63,innerWidth/innerHeight,.15,850);
+ const cam=new THREE.PerspectiveCamera(63,innerWidth/innerHeight,.15,valley?2400:850);
  const skyLight=new THREE.HemisphereLight(0xf4f5df,0x7c8467,2.1);scene.add(skyLight);
  const sun=new THREE.DirectionalLight(0xffe4b5,3.0);sun.position.set(-45,70,-30);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;sun.shadow.camera.near=1;sun.shadow.camera.far=155;sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0002;sun.shadow.normalBias=.035;scene.add(sun,sun.target);
 
  const {verts,idx,blocks}=game.terrain
  const colors:number[]=[]
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(new THREE.BufferAttribute(idx,1));
- const groundGeo=geo.toNonIndexed();const pos=groundGeo.getAttribute('position');for(let i=0;i<pos.count;i+=3){const x=(pos.getX(i)+pos.getX(i+1)+pos.getX(i+2))/3,z=(pos.getZ(i)+pos.getZ(i+1)+pos.getZ(i+2))/3;let c=new THREE.Color(surfaces[surfaceAt(x,z)].color);for(let q=0;q<3;q++)colors.push(c.r,c.g,c.b)}groundGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));groundGeo.computeVertexNormals();
  const detailed=valley&&renderer instanceof THREE.WebGLRenderer
- if(detailed)terrainUV(groundGeo)
  const maxAniso=renderer instanceof THREE.WebGLRenderer?renderer.capabilities.getMaxAnisotropy():4
- const terrainSurface=detailed?createTerrainMaterial(game.terrain.sites,maxAniso):null
- const terrain=new THREE.Mesh(groundGeo,terrainSurface?terrainSurface.material:new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}));terrain.receiveShadow=true;scene.add(terrain);
- const roadSurface=detailed?roadTiles(scene,verts,renderer.domElement):null
+ const terrainSurface=detailed?createTerrainMaterial(game.terrain.sites,verts,maxAniso):null
+ // The 2 km valley draws LOD chunks; the small map keeps its flat-shaded mesh and tile stream.
+ const chunks=terrainSurface?terrainChunks(scene,verts,terrainSurface.material):null
+ if(terrainSurface)roadRibbons(scene,terrainSurface.roadMaterial)
+ const patch=terrainSurface?groundPatch(scene,verts,terrainSurface.patchMaterial,terrainSurface.uniforms,game.drive.ruts):null
+ let terrain:THREE.Mesh
+ if(chunks)terrain=new THREE.Mesh()
+ else{
+  const groundGeo=geo.toNonIndexed();const pos=groundGeo.getAttribute('position');for(let i=0;i<pos.count;i+=3){const x=(pos.getX(i)+pos.getX(i+1)+pos.getX(i+2))/3,z=(pos.getZ(i)+pos.getZ(i+1)+pos.getZ(i+2))/3;let c=new THREE.Color(surfaces[surfaceAt(x,z)].color);for(let q=0;q<3;q++)colors.push(c.r,c.g,c.b)}groundGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));groundGeo.computeVertexNormals();
+  terrain=new THREE.Mesh(groundGeo,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}));terrain.receiveShadow=true;scene.add(terrain);
+ }
 
- const stream=streaming&&renderer instanceof THREE.WebGLRenderer?streamTerrain(scene,terrain,verts):null
+ const stream=!chunks&&streaming&&renderer instanceof THREE.WebGLRenderer?streamTerrain(scene,terrain,verts):null
  geo.dispose()
   const mountainMat=material(valley?0x627265:0x919a9e);
- for(let i=0;i<23;i++){const a=i/23*Math.PI*2;const m=new THREE.Mesh(new THREE.ConeGeometry(32+rng()*45,50+rng()*85,5),mountainMat);m.position.set(Math.sin(a)*220,-1,Math.cos(a)*220);m.rotation.y=rng()*6;scene.add(m)}
+ if(!valley)for(let i=0;i<23;i++){const a=i/23*Math.PI*2;const m=new THREE.Mesh(new THREE.ConeGeometry(32+rng()*45,50+rng()*85,5),mountainMat);m.position.set(Math.sin(a)*220,-1,Math.cos(a)*220);m.rotation.y=rng()*6;scene.add(m)}
  const lakeTime={value:0}
  const lakeMat=new THREE.MeshStandardMaterial({color:0x71aeb3,roughness:1})
  const lake=new THREE.Mesh(new THREE.CircleGeometry(34,72),lakeMat);lake.rotation.x=-Math.PI/2;lake.scale.set(1,1.22,1);lake.position.set(65,-1.8,55)
@@ -60,7 +67,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    }
   }
  }
- scene.add(lake)
+ if(detailed)water(scene,lakeTime)
+ else scene.add(lake)
 
   const box=(parent:THREE.Object3D,x:number,y:number,z:number,w:number,h:number,d:number,c:number)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(c));mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh}
 
@@ -156,7 +164,9 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   }
   roof.visible=!!game.roof
   config.car.axles.forEach(([x,y,z],i)=>{
-   wheels[i].position.set(x,y-(game.drive.suspensionMode==='controller'?(game.vehicle.wheelSuspensionLength(i)??config.car.rest):game.drive.wheels[i].length),z)
+   // Physics lowers a wheel part of the way into its rut; the drawn tyre settles the rest.
+   const w=game.drive.wheels[i],extra=valley&&w.contact?Math.max(0,game.drive.ruts.depth(w.point.x,w.point.z)-game.drive.sink[i])*.85:0
+   wheels[i].position.set(x,y-extra-(game.drive.suspensionMode==='controller'?(game.vehicle.wheelSuspensionLength(i)??config.car.rest):game.drive.wheels[i].length),z)
    wheels[i].rotation.y=game.drive.wheels[i].angle
    wheels[i].children[0].rotation.x=game.drive.wheels[i].rotation
   })
@@ -200,6 +210,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   landscape?.update(cam)
   meadow?.update(cam,car.position,nowSec)
   visibility?.update(cam,sun,density)
+  chunks?.update(cam)
+  patch?.update(focus)
   stream?.update(cam,focus,walker?{x:0,z:0}:game.chassis.linvel())
   renderer.render(scene,cam)
  }
@@ -209,7 +221,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   meadow?.dispose()
   skin?.dispose()
   stream?.dispose()
-  roadSurface?.dispose()
+  chunks?.dispose()
+  patch?.dispose()
   terrainSurface?.dispose()
   scene.traverse(o=>{
    if(o instanceof THREE.InstancedMesh)o.dispose()
@@ -225,5 +238,5 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   if(renderer instanceof THREE.WebGLRenderer)renderer.dispose()
   renderer.domElement.remove()
  }
- return {cam,ready,stream:stream?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
+ return {cam,ready,stream:stream?.stats,chunks:chunks?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
 }

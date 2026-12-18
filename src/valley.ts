@@ -1,54 +1,58 @@
 import type {Block,Surface} from './world.ts'
 
-// Metres, north along +Z. Browser and tile worker explicitly opt into the same map.
+// Çamlıgöl region: a 2 × 2 km open map. Metres, north along +Z, origin at the old village.
+// Browser, tile worker and tests opt into it with useValley(true); the physics lab keeps 300 m.
 export let valley=false
-export function useValley(value:boolean){valley=value}
-const clamp=(t:number)=>Math.min(1,Math.max(0,t))
+export let SIZE=300,GRID=180
+export function useValley(value:boolean){valley=value;SIZE=value?2000:300;GRID=value?800:180}
+
+const clamp=(t:number,a=0,b=1)=>t<a?a:t>b?b:t
 function smooth(t:number){t=clamp(t);return t*t*(3-2*t)}
-export const villageX=(z:number)=>z<0?0:7*Math.sin(z/23)**2
-export function distances(x:number,z:number){
- const a=Math.abs(x)-76,b=Math.abs(z)-78
- const ring=Math.abs(Math.hypot(Math.max(a,0),Math.max(b,0))+Math.min(0,Math.max(a,b))-30)
- const spine=Math.hypot(x-villageX(z),Math.max(0,Math.abs(z)-108))
- const shore=Math.hypot(Math.max(0,-x,x-106),z+3+5*Math.sin(x/21))
- const farm=Math.hypot(Math.max(0,-106-x,x),z+44+3*Math.sin(x/16))
- return {ring,spine,shore,farm,min:Math.min(ring,spine,shore,farm)}
+const mix=(a:number,b:number,t:number)=>a+(b-a)*t
+
+// --- Deterministic value noise -------------------------------------------------------------
+function hash(i:number,j:number){
+ let h=Math.imul(i,374761393)+Math.imul(j,668265263)|0
+ h=Math.imul(h^h>>>13,1274126177)
+ return ((h^h>>>16)>>>0)/4294967296
 }
-export const waterDist=(x:number,z:number)=>Math.hypot((x-55)/33,(z-46)/38)
-function natural(x:number,z:number){
- const r=waterDist(x,z)
- const edge=28*smooth((Math.max(Math.abs(x),Math.abs(z))-117)/31)
- const west=smooth((-x-19)/57)
- const north=smooth((z-52)/65)
- const land=1.25+west*(6+3*Math.sin(z/26)+1.6*Math.cos(x/12))+
-  north*(7+3*Math.sin(x/28))+edge+
-  13*Math.exp(-(((x+62)/24)**2+((z-34)/27)**2))+
-  5*smooth((x-85)/32)*Math.sin(z/38)**2
- return land-5.8*(1-smooth((r-.64)/.52))
+function noise(x:number,z:number){
+ const i=Math.floor(x),j=Math.floor(z),fx=x-i,fz=z-j,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz)
+ const a=hash(i,j),b=hash(i+1,j),c=hash(i,j+1),d=hash(i+1,j+1)
+ return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v
 }
-// Level building lots, feather the perimeter back into the sampled terrain.
-export function valleyHeight(x:number,z:number){
- const terrain=natural(x,z)
- for(const [id,cx,cz,w,,d,q] of lots){
-  const outer=Math.max(Math.abs(x-cx)-(Math.abs(q)===1?d:w)/2,Math.abs(z-cz)-(Math.abs(q)===1?w:d)/2)
-  if(outer>=4)continue
-  const flat=natural(cx,cz)
-  return flat+(terrain-flat)*smooth((outer-.8)/3.2)
+export function fbm(x:number,z:number,octaves=4){
+ let s=0,a=.5,t=0
+ for(let o=0;o<octaves;o++){s+=a*noise(x,z);t+=a;x=x*2.03+17.1;z=z*2.03-9.7;a*=.5}
+ return s/t
+}
+function ridged(x:number,z:number,octaves=4){
+ let s=0,a=.5,t=0,w=1
+ for(let o=0;o<octaves;o++){
+  const r=1-Math.abs(2*noise(x,z)-1),k=r*r*w
+  s+=a*k;t+=a;w=clamp(k*1.6);x=x*2.07+5.3;z=z*2.07+31.9;a*=.5
  }
- return terrain
+ return s/t
 }
-export function valleySurface(x:number,z:number):Surface{
- const d=distances(x,z)
- if(waterDist(x,z)<.915)return 'water'
- if(d.spine<4.4)return z<0?'asphalt':z<63?'gravel':'dirt'
- if(d.farm<3.2||d.shore<3.4)return 'gravel'
- if(d.ring<3.7)return z< -85?'asphalt':x< -70&&z>0&&z<38?'mud':z>80?'rock':'dirt'
- if(waterDist(x,z)<.95)return 'mud'
- if(Math.max(Math.abs(x),Math.abs(z))>128)return 'rock'
- return 'grass'
-}
-export type Site={id:string,x:number,y:number,z:number,yaw:number,w:number,h:number,d:number,solid?:Block}
-const lots:[string,number,number,number,number,number,number][]=[
+
+// --- Water ----------------------------------------------------------------------------------
+// Still water: ellipses with a fixed level. The river follows riverZ(x) and falls to the east.
+export const lakes=[
+ {name:'Çamlıgöl',x:55,z:46,rx:33,rz:38,level:-1.35,depth:3.2},
+ {name:'Dağ gölü',x:-70,z:655,rx:72,rz:48,level:0,depth:3.5},
+ {name:'Bataklık',x:-650,z:-760,rx:95,rz:62,level:0,depth:.9},
+ {name:'Bataklık',x:-545,z:-835,rx:42,rz:30,level:0,depth:.7},
+ {name:'Bataklık',x:-760,z:-690,rx:38,rz:26,level:0,depth:.7}
+]
+export const riverZ=(x:number)=>-545+70*Math.sin(x/190)+24*Math.sin(x/67+1.3)
+export const riverLevel=(x:number)=>5.2-x*.0032
+export const RIVER={half:9,depth:1.1}
+export const waterDist=(x:number,z:number)=>Math.hypot((x-55)/33,(z-46)/38)
+
+// --- Village lots --------------------------------------------------------------------------
+// [model, x, z, width, height, depth, quarter turns]
+type Lot=[string,number,number,number,number,number,number]
+export const lots:Lot[]=[
  ['gas_station',-15,-79,15,6,11,1],['garage',14,-72,11,6,10,-1],
  ['stone_house',-13,-60,9,7,9,1],['balcony_townhouse',13,-54,8,9,8,-1],
  ['bakery_shop',-12,-31,9,7,9,1],['two_story_house',13,-33,9,8,10,-1],
@@ -58,8 +62,276 @@ const lots:[string,number,number,number,number,number,number][]=[
  ['wooden_cabin',50,5,8,6,8,2],['wooden_cabin',88,14,8,6,8,1],
  ['barn',-12,87,11,8,15,1],['wooden_cabin',-88,69,8,6,9,-1]
 ]
+export const villageX=(z:number)=>z<0?0:7*Math.sin(z/23)**2
+
+// --- Roads ---------------------------------------------------------------------------------
+export type RoadKind='asphalt'|'cobble'|'gravel'|'dirt'|'mud'|'rock'
+export type Road={id:string,kind:RoadKind,width:number,x:Float32Array,z:Float32Array,s:Float32Array,h:Float32Array,length:number}
+type RoadDef=[string,RoadKind,number,[number,number][]]
+const spine:[number,number][]=[]
+for(let z=-108;z<=108;z+=12)spine.push([villageX(z),z])
+const defs:RoadDef[]=[
+ // Main asphalt road: south edge → village street → north end of the village.
+ ['ana-yol','asphalt',8.4,[[-60,-985],[-35,-800],[-10,-640],[18,-470],[8,-300],[0,-190],...spine.filter(p=>p[1]<0)]],
+ ['koy-ici','cobble',8.8,spine.filter(p=>p[1]>=-12)],
+ // East highway to Kayalı.
+ ['dogu-yolu','asphalt',8,[[0,-104],[55,-110],[150,-100],[270,-120],[400,-170],[520,-250],[610,-305],[700,-360],[820,-420],[985,-470]]],
+ ['ciftlik','gravel',6.6,[[0,-44],[-60,-48],[-150,-52],[-260,-35],[-360,-15],[-460,15],[-560,45],[-640,110],[-720,190]]],
+ ['gol-kiyisi','gravel',6.6,[[0,-3],[60,-8],[110,-20],[170,10],[215,80],[230,190],[190,290],[110,350],[40,380]]],
+ ['kuzey-patika','dirt',6,[[7,108],[0,170],[-25,250],[-55,340],[-60,420],[-45,510],[-20,580],[-5,615]]],
+ ['dag-gecidi','rock',5.4,[[-5,615],[60,690],[150,745],[280,790],[400,790],[500,740],[570,670],[600,600]]],
+ ['tas-ocagi','gravel',6.4,[[610,-305],[660,-180],[670,-40],[650,110],[630,260],[615,420],[600,600]]],
+ ['kizak-yolu','mud',5.6,[[-360,-15],[-420,-110],[-470,-210],[-560,-320],[-640,-450],[-690,-580],[-700,-650]]],
+ ['orman-kestirme','mud',5.4,[[-470,-210],[-380,-330],[-300,-440],[-220,-560],[-140,-640],[-60,-700],[-20,-720]]],
+ ['bataklik','mud',5.6,[[-700,-650],[-770,-740],[-740,-850],[-640,-905],[-500,-905],[-370,-860],[-240,-800],[-120,-760],[-20,-720]]],
+ ['ova-yolu','dirt',6,[[400,-170],[430,-40],[440,90],[400,220],[320,300],[230,190]]],
+ ['nehir-yolu','dirt',6,[[18,-470],[120,-470],[250,-520],[380,-600],[520,-630],[650,-620],[760,-560],[860,-520]]],
+ ['bati-sirt','rock',5.4,[[-720,190],[-760,320],[-700,450],[-560,560],[-400,600],[-240,560],[-120,470],[-60,420]]],
+ ['nehir-gecidi','gravel',6.4,[[250,-520],[270,-600],[300,-700],[340,-820],[360,-985]]]
+]
+
+function catmull(points:[number,number][],step=2){
+ const out:[number,number][]=[]
+ const P=(i:number)=>points[clamp(i,0,points.length-1)]
+ for(let i=0;i<points.length-1;i++){
+  const [a,b,c,d]=[P(i-1),P(i),P(i+1),P(i+2)]
+  const n=Math.max(1,Math.ceil(Math.hypot(c[0]-b[0],c[1]-b[1])/step))
+  for(let k=0;k<n;k++){
+   const t=k/n,t2=t*t,t3=t2*t
+   const f=(p:number,q:number,r:number,s:number)=>.5*(2*q+(-p+r)*t+(2*p-5*q+4*r-s)*t2+(-p+3*q-3*r+s)*t3)
+   out.push([f(a[0],b[0],c[0],d[0]),f(a[1],b[1],c[1],d[1])])
+  }
+ }
+ out.push(points[points.length-1])
+ return out
+}
+
+// --- Natural terrain ------------------------------------------------------------------------
+// The old valley floor around the village and lake, as it was on the 300 m map.
+function center(x:number,z:number){
+ const r=waterDist(x,z)
+ const west=smooth((-x-19)/57),north=smooth((z-52)/65)
+ const land=1.25+west*(6+3*Math.sin(z/26)+1.6*Math.cos(x/12))+north*(7+3*Math.sin(x/28))+
+  13*Math.exp(-(((x+62)/24)**2+((z-34)/27)**2))+5*smooth((x-85)/32)*Math.sin(z/38)**2
+ return land-5.8*(1-smooth((r-.64)/.52))
+}
+function wild(x:number,z:number){
+ // Domain warp keeps the hills from lining up with the noise grid.
+ const wx=x+(fbm(x/700+9,z/700,2)-.5)*260,wz=z+(fbm(x/700,z/700+4,2)-.5)*260
+ const hills=(fbm(wx/420+3.1,wz/420-7.7,4)-.45)*72
+ const knolls=(ridged(wx/170-2,wz/170+6,3)-.35)*26
+ const detail=(fbm(x/45,z/45,3)-.5)*6
+ const ridge=ridged(x/250+11,z/250+4,5)
+ const north=smooth((z-260)/420),west=smooth((-x-260)/380)*(1-.5*north)
+ const plain=smooth((x-240)/200)*(1-smooth((z-230)/220))*(1-smooth((-z-420)/120))
+ const rim=smooth((Math.max(Math.abs(x),Math.abs(z))-840)/130)
+ let h=10+hills*(1-.6*plain)+knolls*(1-.7*plain)+detail*(1-.5*plain)
+ h+=north*(12+Math.pow(ridge,1.5)*78)+west*(6+ridge*30)+rim*(26+ridge*34)
+ // Quarry bowl and the stepped rocky ground around it.
+ const q=Math.hypot(x-600,z-600)*(1+.25*Math.sin(Math.atan2(z-600,x-600)*3))
+ h-=9*Math.exp(-((q/70)**2))
+ // Swamp basin in the south-west.
+ const swamp=Math.exp(-(((x+640)/270)**2+((z+780)/190)**2))
+ h=mix(h,1.2+detail*.12,clamp(swamp*1.3))
+ // River valley: a broad trough and a shallow fordable channel.
+ const dz=Math.abs(z-riverZ(x)),lv=riverLevel(x)
+ h=mix(h,lv+2.5+detail*.2,Math.exp(-((dz/150)**2))*.85)
+ if(dz<34){
+  const bed=lv-RIVER.depth*(1-clamp(dz/RIVER.half)**2)
+  h=dz<RIVER.half?Math.min(h,bed):mix(lv+.35,h,smooth((dz-RIVER.half)/(34-RIVER.half)))
+ }
+ return h
+}
+export function natural(x:number,z:number){
+ const c=1-smooth((Math.hypot(x,z-10)-150)/130)
+ let h=c>=1?center(x,z):c<=0?wild(x,z):mix(wild(x,z),center(x,z),c)
+ for(const l of lakes){
+  if(l.name==='Çamlıgöl')continue
+  const r=Math.hypot((x-l.x)/l.rx,(z-l.z)/l.rz)
+  if(r>1.6)continue
+  h=r<1?Math.min(h,l.level-l.depth*(1-r*r)):mix(l.level+.4,h,smooth((r-1)/.6))
+ }
+ return Math.min(h,92)
+}
+
+// Road centre lines with a smoothed height profile (cut and fill), indexed in a coarse grid.
+export const roads:Road[]=[]
+for(const [id,kind,width,pts] of defs)roads.push((()=>{
+ const p=catmull(pts),n=p.length
+ const x=new Float32Array(n),z=new Float32Array(n),s=new Float32Array(n),raw=new Float32Array(n)
+ for(let i=0;i<n;i++){x[i]=p[i][0];z[i]=p[i][1];s[i]=i?s[i-1]+Math.hypot(x[i]-x[i-1],z[i]-z[i-1]):0;raw[i]=natural(x[i],z[i])}
+ // Moving average over ±24 m, twice: gentle grades, crests and dips stay.
+ let h=raw
+ for(let pass=0;pass<2;pass++){
+  const out=new Float32Array(n)
+  for(let i=0;i<n;i++){let t=0,c=0;for(let k=Math.max(0,i-12);k<=Math.min(n-1,i+12);k++){t+=h[k];c++}out[i]=t/c}
+  h=out
+ }
+ // Junctions: an end that meets an earlier road takes that road's height, so the two
+ // profiles agree where their carriageways overlap.
+ const pin=new Map<number,number>()
+ for(const i of [0,n-1])for(const o of roads){
+  let best=1e9,bh=0
+  for(let k=0;k<o.x.length;k++){const d=Math.hypot(o.x[k]-x[i],o.z[k]-z[i]);if(d<best){best=d;bh=o.h[k]}}
+  if(best<o.width){pin.set(i,bh);break}
+ }
+ for(const [i,v] of pin){
+  // Ease the pinned height in over the first/last 60 m.
+  const delta=v-h[i]
+  for(let k=0;k<n;k++){const d=Math.abs(s[k]-s[i]);if(d<60)h[k]+=delta*(1-smooth(d/60))}
+ }
+ // Grade limit, both directions: paved roads 14 %, tracks 24 %. Deeper cuts become banks.
+ const g=kind==='asphalt'||kind==='cobble'?.14:kind==='gravel'?.18:.24
+ for(let i=1;i<n;i++)h[i]=clamp(h[i],h[i-1]-g*(s[i]-s[i-1]),h[i-1]+g*(s[i]-s[i-1]))
+ for(let i=n-2;i>=0;i--)h[i]=clamp(h[i],h[i+1]-g*(s[i+1]-s[i]),h[i+1]+g*(s[i+1]-s[i]))
+ // Never sit under still water: fords stay shallow.
+ for(let i=0;i<n;i++)if(!pin.has(i))h[i]=Math.max(h[i],raw[i]-1.2)
+ return {id,kind,width,x,z,s,h,length:s[n-1]}
+})())
+const CELL=40,REACH=16,cells=new Map<number,[number,number][]>()
+const key=(i:number,j:number)=>(i+100)*1000+(j+100)
+roads.forEach((r,ri)=>{
+ for(let i=0;i<r.x.length-1;i++){
+  const pad=r.width/2+REACH
+  const i0=Math.floor((Math.min(r.x[i],r.x[i+1])-pad)/CELL),i1=Math.floor((Math.max(r.x[i],r.x[i+1])+pad)/CELL)
+  const j0=Math.floor((Math.min(r.z[i],r.z[i+1])-pad)/CELL),j1=Math.floor((Math.max(r.z[i],r.z[i+1])+pad)/CELL)
+  for(let a=i0;a<=i1;a++)for(let b=j0;b<=j1;b++){const k=key(a,b);if(!cells.has(k))cells.set(k,[]);cells.get(k)!.push([ri,i])}
+ }
+})
+export type Near={road:Road,d:number,u:number,s:number,h:number,tx:number,tz:number}
+// Nearest point of every road within reach: lateral offset u (+ to the right), arc length s, profile height h.
+export function nearRoads(x:number,z:number){
+ const list=cells.get(key(Math.floor(x/CELL),Math.floor(z/CELL)))
+ const best=new Map<number,Near>()
+ if(!list)return best
+ for(const [ri,i] of list){
+  const r=roads[ri],ax=r.x[i],az=r.z[i],bx=r.x[i+1],bz=r.z[i+1]
+  const dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz||1,t=clamp(((x-ax)*dx+(z-az)*dz)/l2)
+  const px=ax+dx*t,pz=az+dz*t,d=Math.hypot(x-px,z-pz)
+  const prev=best.get(ri)
+  if(prev&&prev.d<=d)continue
+  const l=Math.sqrt(l2),tx=dx/l,tz=dz/l
+  best.set(ri,{road:r,d,u:(x-px)*tz-(z-pz)*tx,s:r.s[i]+t*l,h:r.h[i]+(r.h[i+1]-r.h[i])*t,tx,tz})
+ }
+ return best
+}
+export function distances(x:number,z:number){
+ let min=1e9,road:Near|undefined
+ for(const n of nearRoads(x,z).values()){const e=n.d-n.road.width/2;if(e<min){min=e;road=n}}
+ // Edge distance plus 4 m keeps the old meaning: centre-line distance of a 8 m road.
+ return {min:min+4,edge:min,road}
+}
+
+// --- Final height --------------------------------------------------------------------------
+type Flat={cx:number,cz:number,hw:number,hd:number,h:number}
+let flats:Flat[]=[]
+// Worn track surface: long bumps, washouts and mud holes along unpaved roads, fading out
+// at the carriageway edge. Wavelengths stay above the 2.5 m grid so physics feels them.
+const wearAmp:Record<RoadKind,[number,number]>={asphalt:[0,0],cobble:[0,0],gravel:[.12,0],dirt:[.22,.12],mud:[.2,.42],rock:[.38,0]}
+function wear(n:Near,x:number,z:number){
+ const [bump,hole]=wearAmp[n.road.kind]
+ if(!bump&&!hole)return 0
+ const inside=1-smooth((Math.abs(n.u)-n.road.width/2+1.2)/1.6)
+ if(inside<=0)return 0
+ const b=(fbm(x*.11+3.1,z*.11-7.7,3)-.5)*2*bump
+ const pit=Math.max(0,fbm(x*.07-11,z*.07+5,2)-.48)*4*hole
+ return (b-pit)*inside
+}
+export function valleyHeight(x:number,z:number){
+ let h=natural(x,z)
+ // Roads: cut and fill to the smoothed profile, banks ease back over 9 m.
+ let wsum=0,hsum=0,wmax=0
+ for(const n of nearRoads(x,z).values()){
+  const w=1-smooth((n.d-n.road.width/2-.6)/9)
+  if(w<=0)continue
+  wsum+=w;hsum+=w*(n.h+wear(n,x,z));wmax=Math.max(wmax,w)
+ }
+ if(wmax>0)h=mix(h,hsum/wsum,wmax)
+ for(const f of flats){
+  const outer=Math.max(Math.abs(x-f.cx)-f.hw,Math.abs(z-f.cz)-f.hd)
+  if(outer>=4)continue
+  return f.h+(h-f.h)*smooth((outer-.8)/3.2)
+ }
+ return h
+}
+
+export function waterLevel(x:number,z:number){
+ let level=-1e9
+ if(waterDist(x,z)<1.05)level=-1.35
+ for(const l of lakes)if(Math.hypot((x-l.x)/l.rx,(z-l.z)/l.rz)<1.05)level=Math.max(level,l.level)
+ if(Math.abs(z-riverZ(x))<RIVER.half+1)level=Math.max(level,riverLevel(x))
+ return level
+}
+const roadSurface:Record<RoadKind,Surface>={asphalt:'asphalt',cobble:'asphalt',gravel:'gravel',dirt:'dirt',mud:'mud',rock:'rock'}
+export function valleySurface(x:number,z:number):Surface{
+ const level=waterLevel(x,z)
+ if(level>-1e8&&level-valleyHeight(x,z)>.22)return 'water'
+ const d=distances(x,z)
+ if(d.road&&d.edge<.3)return roadSurface[d.road.road.kind]
+ if(level>-1e8)return 'mud'
+ if(Math.hypot((x+650)/300,(z+780)/210)<1&&fbm(x/40,z/40,2)>.42)return 'mud'
+ const h=valleyHeight(x,z),e=1.2
+ const slope=Math.hypot(valleyHeight(x+e,z)-valleyHeight(x-e,z),valleyHeight(x,z+e)-valleyHeight(x,z-e))/(2*e)
+ if(slope>.62||h>64||Math.hypot(x-600,z-600)<95)return 'rock'
+ if(Math.max(Math.abs(x),Math.abs(z))>960)return 'rock'
+ return 'grass'
+}
+
+// --- Population ---------------------------------------------------------------------------
+export type Site={id:string,x:number,y:number,z:number,yaw:number,w:number,h:number,d:number,solid?:Block}
+// Second village and farmsteads, laid out along their roads.
+function along(id:string,at:[number,number],count:number,gap:number,side:number,models:[string,number,number,number][]){
+ const r=roads.find(r=>r.id===id)!
+ let i0=0,best=1e9
+ for(let i=0;i<r.x.length;i++){const d=Math.hypot(r.x[i]-at[0],r.z[i]-at[1]);if(d<best){best=d;i0=i}}
+ const out:Lot[]=[]
+ for(let k=0;k<count;k++){
+  const s=r.s[i0]+(k-(count-1)/2)*gap
+  let i=i0;while(i<r.x.length-2&&r.s[i+1]<s)i++;while(i>0&&r.s[i]>s)i--
+  const tx=r.x[i+1]-r.x[i],tz=r.z[i+1]-r.z[i],l=Math.hypot(tx,tz)
+  const sd=(k%2?-1:1)*side,ox=tz/l*sd,oz=-tx/l*sd,[m,w,h,d]=models[k%models.length]
+  const off=r.width/2+3.5+d/2
+  const x=r.x[i]+ox*off,z=r.z[i]+oz*off
+  const q=Math.round(Math.atan2(-ox,-oz)/(Math.PI/2))
+  out.push([m,x,z,w,h,d,q])
+ }
+ return out
+}
+const houses:[string,number,number,number][]=[['stone_house',9,7,9],['cottage',9,7,9],['two_story_house',9,8,10],['bakery_shop',9,7,9],['balcony_townhouse',8,9,8],['garage',11,6,10]]
+export const outerLots:Lot[]=[
+ ...along('dogu-yolu',[610,-305],8,24,1,houses),
+ ...along('tas-ocagi',[640,560],2,30,1,[['garage',11,6,10],['barn',11,8,15]]),
+ ...along('ciftlik',[-560,45],2,34,1,[['barn',11,8,15],['wooden_cabin',8,6,9]]),
+ ...along('ova-yolu',[440,90],2,30,1,[['barn',11,8,15],['cottage',9,7,9]]),
+ ...along('kuzey-patika',[-45,520],1,0,1,[['wooden_cabin',8,6,9]]),
+ ...along('nehir-yolu',[380,-600],2,30,1,[['wooden_cabin',8,6,9],['barn',11,8,15]]),
+ ...along('bataklik',[-500,-905],1,0,1,[['wooden_cabin',8,6,9]])
+]
+flats=[...lots,...outerLots].map(([,cx,cz,w,,d,q])=>{
+ const side=Math.abs(q)%2===1
+ return {cx,cz,hw:(side?d:w)/2,hd:(side?w:d)/2,h:0}
+})
+for(const f of flats)f.h=(()=>{const save=flats;flats=[];const h=valleyHeight(f.cx,f.cz);flats=save;return h})()
+
+// Spatial index for placement checks.
+class Spots{
+ cells=new Map<number,Block[]>()
+ add(b:Block){const k=key(Math.floor(b.x/CELL),Math.floor(b.z/CELL));if(!this.cells.has(k))this.cells.set(k,[]);this.cells.get(k)!.push(b)}
+ near(x:number,z:number,pad:number,fn:(b:Block)=>boolean){
+  const i=Math.floor(x/CELL),j=Math.floor(z/CELL)
+  for(let a=i-1;a<=i+1;a++)for(let c=j-1;c<=j+1;c++)for(const b of this.cells.get(key(a,c))??[])if(Math.abs(x-b.x)<b.w/2+pad&&Math.abs(z-b.z)<b.d/2+pad&&fn(b))return true
+  return false
+ }
+}
+export function forestAt(x:number,z:number){
+ const h=valleyHeight(x,z)
+ const n=fbm(x/260+40,z/260-12,4)
+ const west=smooth((-x-150)/250),north=smooth((z-200)/200)*(1-smooth((h-58)/12))
+ const plain=smooth((x-240)/200)*(1-smooth((z-230)/220))*(1-smooth((-z-420)/120))
+ return clamp((n-.42)*2.6+west*.55+north*.45-plain*.8)
+}
 export function populate(rng:()=>number){
- const sites:Site[]=[],blocks:Block[]=[]
+ const sites:Site[]=[],blocks:Block[]=[],spots=new Spots()
  function add(id:string,x:number,z:number,w:number,h:number,d:number,yaw:number,kind?:Block['kind'],sink=.06){
   const y=valleyHeight(x,z)-sink
   const s:Site={id,x,y,z,w,h,d,yaw}
@@ -69,49 +341,68 @@ export function populate(rng:()=>number){
    const depth=tree?width:(side?w:d)*.88
    const bh=tree?h*.65:h*.91
    const b={x,z,y:y+bh/2,w:width,h:bh,d:depth,kind}
-   blocks.push(b);s.solid=b
+   blocks.push(b);spots.add(b);s.solid=b
   }
   sites.push(s)
  }
- for(const [id,x,z,w,h,d,q] of lots)add(id,x,z,w,h,d,q*Math.PI/2,'station',.12)
+ for(const [id,x,z,w,h,d,q] of [...lots,...outerLots])add(id,x,z,w,h,d,q*Math.PI/2,'station',.12)
  for(const [x,z] of [[8,-84],[-9,-69],[10,-43],[-9,-22],[-10,-4],[13,-9],[17,6],[-22,-47]]){
   if(distances(x,z).min>6)add('birch_tree',x,z,4.1,8.6,4.1,rng()*6.28,'tree',.25)
  }
- const species=['pine_tree','tall_pine','birch_tree','oak_tree']
- for(let i=0;i<1750&&blocks.length<400;i++){
-  const x=rng()*254-127,z=rng()*254-127
-  const road=distances(x,z).min,r=waterDist(x,z)
-  if(r<1||road<6||Math.abs(x)<28&&z<10&&rng()<.84)continue
-  const rock=rng()<.19
-  const id=rock?(rng()<.45?'flat_rock':'mossy_rock'):species[(x<-38||z>68)?Math.floor(rng()*2):Math.floor(rng()*4)]
+ const wet=(x:number,z:number)=>waterLevel(x,z)>-1e8||Math.abs(z-riverZ(x))<RIVER.half+4
+ const clear=(x:number,z:number,w:number)=>!spots.near(x,z,w*.52+1,()=>true)
+ const half=SIZE/2-30
+ // Forests: pine on the heights and in the west, mixed broadleaf lower down, a few strays on open ground.
+ for(let i=0;i<60000&&blocks.length<9000;i++){
+  const x=(rng()*2-1)*half,z=(rng()*2-1)*half
+  const f=forestAt(x,z)
+  if(rng()>f*.9+.03)continue
+  if(distances(x,z).edge<5||wet(x,z)||Math.hypot(x,z+20)<120&&rng()<.85)continue
+  const h0=valleyHeight(x,z)
+  if(h0>78)continue
+  const rock=rng()<.08
+  const conifer=h0>30||x< -300||rng()<.35
+  const id=rock?(rng()<.45?'flat_rock':'mossy_rock'):conifer?(rng()<.5?'pine_tree':'tall_pine'):(rng()<.5?'birch_tree':'oak_tree')
   const h=rock?.65+rng()*1.55:(id==='tall_pine'?13:7)+rng()*4
   const w=rock?h*1.7:id==='oak_tree'?h*.88:h*.45
-  if(blocks.some(b=>Math.abs(x-b.x)<b.w/2+w*.52+1&&Math.abs(z-b.z)<b.d/2+w*.52+1))continue
+  if(!clear(x,z,w))continue
   add(id,x,z,w,h,w,rng()*6.28,rock?'rock':'tree',rock?.28:.32)
  }
- for(let i=0;i<1150;i++){
-  const x=rng()*235-117,z=rng()*235-117,r=waterDist(x,z)
-  const road=distances(x,z).min
-  if(r<.90||road<4.9||road>23&&r>1.1)continue
-  if(blocks.some(b=>Math.abs(x-b.x)<b.w/2+1.8&&Math.abs(z-b.z)<b.d/2+1.8))continue
-  const id=r<.94?'cattail_reeds':['fern_plant','flower_grass','berry_bush','tree_stump','fallen_log'][Math.floor(rng()*5)]
+ // Boulder fields on the ridges and in the quarry.
+ for(let i=0;i<9000;i++){
+  const x=(rng()*2-1)*half,z=(rng()*2-1)*half
+  if(valleySurface(x,z)!=='rock'||distances(x,z).edge<3||rng()<.55)continue
+  const big=rng()<.25,h=big?1.6+rng()*2:.5+rng()*1.1,w=h*1.7
+  if(!clear(x,z,w))continue
+  add(rng()<.5?'flat_rock':'mossy_rock',x,z,w,h,w*.9,rng()*6.28,'rock',.3)
+ }
+ // Reeds round every still water and along the river.
+ for(const l of [{x:55,z:46,rx:33,rz:38},...lakes.filter(l=>l.name!=='Çamlıgöl')]){
+  const n=Math.round((l.rx+l.rz)*.9)
+  for(let i=0;i<n;i++){
+   const a=6.283*i/n+rng()*.05,r=.93+rng()*.12
+   add('cattail_reeds',l.x+l.rx*r*Math.sin(a),l.z+l.rz*r*Math.cos(a),1,1.1+rng()*.65,1,a)
+  }
+ }
+ for(let x=-980;x<980;x+=7+rng()*9){
+  const side=rng()<.5?-1:1,z=riverZ(x)+side*(RIVER.half+.5+rng()*2)
+  if(distances(x,z).edge<3)continue
+  add('cattail_reeds',x,z,1,1.1+rng()*.6,1,rng()*6.28)
+ }
+ // Undergrowth, logs and stumps near the roads, where the player sees them up close.
+ for(let i=0;i<26000;i++){
+  const x=(rng()*2-1)*half,z=(rng()*2-1)*half
+  const d=distances(x,z).edge
+  if(d<2.5||d>40&&rng()<.9||wet(x,z))continue
+  const surface=valleySurface(x,z)
+  if(surface!=='grass'&&surface!=='mud')continue
+  const f=forestAt(x,z)
+  const id=f>.5?['fern_plant','fern_plant','tree_stump','fallen_log','berry_bush'][Math.floor(rng()*5)]:['flower_grass','fern_plant','berry_bush','flower_grass'][Math.floor(rng()*4)]
   const log=id==='fallen_log',stump=id==='tree_stump'
-  const h=(id==='cattail_reeds'?1.55:id==='berry_bush'?1:.56)*(.7+.6*rng())
-  if((log||stump)&&road<7)continue
+  const h=(id==='berry_bush'?1:id==='fern_plant'?.7:.56)*(.7+.6*rng())
+  if((log||stump)&&d<5)continue
+  if(spots.near(x,z,1.3,()=>true))continue
   add(id,x,z,log?3:h*1.35,h,log?.55:h*1.35,log?0:rng()*6.28,log||stump?'rock':undefined)
- }
- for(let i=0;i<55;i++){
-  const angle=6.283*i/55
-  add('cattail_reeds',55+30.2*Math.sin(angle),46+34.8*Math.cos(angle),1,1.1+rng()*.65,1,angle)
- }
- // Meadow and forest-floor undergrowth away from the roads. Drawn only, no colliders.
- for(let i=0;i<900;i++){
-  const x=rng()*250-125,z=rng()*250-125
-  if(waterDist(x,z)<1.05||distances(x,z).min<6||valleySurface(x,z)!=='grass')continue
-  if(blocks.some(b=>Math.abs(x-b.x)<b.w/2+1.2&&Math.abs(z-b.z)<b.d/2+1.2))continue
-  const id=['fern_plant','fern_plant','flower_grass','berry_bush'][Math.floor(rng()*4)]
-  const h=(id==='berry_bush'?.95:id==='fern_plant'?.7:.55)*(.7+.6*rng())
-  add(id,x,z,h*1.35,h,h*1.35,rng()*6.28)
  }
  return {blocks,sites}
 }

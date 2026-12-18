@@ -1,6 +1,7 @@
 import * as T from 'three'
-import {SIZE} from '../world.ts'
-import {valleyHeight,type Site} from '../valley.ts'
+import {SIZE,GRID} from '../world.ts'
+import {waterLevel,fbm,roads,type Site} from '../valley.ts'
+const smooth=(t:number)=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
 
 // Seamless WebGL2 PBR terrain material built from the 15 baked Meshy 3D tile layers:
 //   0 asphalt, 1 cobblestone, 2 gravel, 3 dirt, 4 forest_trail, 5 autumn_path,
@@ -10,169 +11,18 @@ import {valleyHeight,type Site} from '../valley.ts'
 
 export const TILE=512,COLS=5,ROWS=3,LAYERS=15
 
-// Precompute smooth world-space terrain normals (RG) + building/canopy masks (BA -> split across two small maps).
-function buildWorldMaps(sites:Site[]){
- // 1) 512x512 smooth analytical terrain normal map (RG = nx, nz in 0..255) so chunk borders have zero normal seam.
- const nSize=512,nData=new Uint8Array(nSize*nSize*4)
- const eps=.45
- for(let j=0;j<nSize;j++)for(let i=0;i<nSize;i++){
-  const x=(i/(nSize-1)-.5)*SIZE,z=(j/(nSize-1)-.5)*SIZE
-  const dhx=(valleyHeight(x+eps,z)-valleyHeight(x-eps,z))/(2*eps)
-  const dhz=(valleyHeight(x,z+eps)-valleyHeight(x,z-eps))/(2*eps)
-  // Upward normal: (-dhx, 1, -dhz) normalized
-  const inv=1/Math.hypot(dhx,1,dhz)
-  const nx=-dhx*inv,ny=inv,nz=-dhz*inv
-  const slope=Math.min(1,Math.max(0,(1-ny)/.38))
-  const o=(j*nSize+i)*4
-  nData[o]=Math.round((nx*.5+.5)*255)
-  nData[o+1]=Math.round((nz*.5+.5)*255)
-  nData[o+2]=Math.round(slope*255)
-  nData[o+3]=255
- }
- const normalTex=new T.DataTexture(nData,nSize,nSize,T.RGBAFormat)
- normalTex.minFilter=T.LinearFilter;normalTex.magFilter=T.LinearFilter
- normalTex.wrapS=normalTex.wrapT=T.ClampToEdgeWrapping
- normalTex.needsUpdate=true
-
- // 2) 256x256 biome context map:
- //    R = village stone courtyard apron, G = pine forest canopy, B = birch/oak autumn grove, A = rural cabin/barn yard
- const cSize=256,cData=new Uint8Array(cSize*cSize*4)
- const buildings=sites.filter(s=>s.solid?.kind==='station')
- const pines=sites.filter(s=>s.id==='pine_tree'||s.id==='tall_pine')
- const deciduous=sites.filter(s=>s.id==='birch_tree'||s.id==='oak_tree')
- for(let j=0;j<cSize;j++)for(let i=0;i<cSize;i++){
-  const x=(i/(cSize-1)-.5)*SIZE,z=(j/(cSize-1)-.5)*SIZE
-  let villageLot=0,ruralLot=0
-  for(const s of buildings){
-   const c=Math.cos(s.yaw),sn=Math.sin(s.yaw)
-   const lx=(x-s.x)*c-(z-s.z)*sn,lz=(x-s.x)*sn+(z-s.z)*c
-   // Courtyard extends slightly further in front (+Z in local building space)
-   const box=Math.max(Math.abs(lx)-s.w*.58,Math.abs(lz-.9)-s.d*.64)
-   const m=1-Math.min(1,Math.max(0,(box+.4)/3.4))
-   if(m<=0)continue
-   if(Math.abs(s.x)<26&&s.z<16)villageLot=Math.max(villageLot,m)
-   else ruralLot=Math.max(ruralLot,m)
-  }
-  let pine=0,autumn=0
-  for(const t of pines){
-   const d2=(x-t.x)**2+(z-t.z)**2
-   if(d2<144)pine+=Math.exp(-d2/38)
-  }
-  for(const t of deciduous){
-   const d2=(x-t.x)**2+(z-t.z)**2
-   if(d2<169)autumn+=Math.exp(-d2/44)
-  }
-  const o=(j*cSize+i)*4
-  cData[o]=Math.round(Math.min(1,villageLot)*255)
-  cData[o+1]=Math.round(Math.min(1,pine*.52)*255)
-  cData[o+2]=Math.round(Math.min(1,autumn*.62)*255)
-  cData[o+3]=Math.round(Math.min(1,ruralLot)*255)
- }
- const contextTex=new T.DataTexture(cData,cSize,cSize,T.RGBAFormat)
- contextTex.minFilter=T.LinearFilter;contextTex.magFilter=T.LinearFilter
- contextTex.wrapS=contextTex.wrapT=T.ClampToEdgeWrapping
- contextTex.needsUpdate=true
- return {normalTex,contextTex}
-}
-
-async function decodeAtlas(url:string){
- const res=await fetch(url)
- if(!res.ok)throw Error('Terrain atlas '+res.status)
- const bmp=await createImageBitmap(await res.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'})
- const canvas=document.createElement('canvas')
- canvas.width=COLS*TILE;canvas.height=ROWS*TILE
- const ctx=canvas.getContext('2d',{willReadFrequently:true})!
- ctx.drawImage(bmp,0,0)
- bmp.close()
- const full=ctx.getImageData(0,0,COLS*TILE,ROWS*TILE).data
- const layers=new Uint8Array(TILE*TILE*4*LAYERS)
- for(let idx=0;idx<LAYERS;idx++){
-  const col=idx%COLS,row=Math.floor(idx/COLS),dstBase=idx*TILE*TILE*4
-  for(let y=0;y<TILE;y++){
-   const srcOff=((row*TILE+y)*(COLS*TILE)+col*TILE)*4
-   const dstOff=dstBase+y*TILE*4
-   layers.set(full.subarray(srcOff,srcOff+TILE*4),dstOff)
-  }
- }
- return layers
-}
-
-function placeholderArray(srgb:boolean){
- const data=new Uint8Array(TILE*TILE*4*LAYERS)
- const defaults=[
-  [92,91,88],[121,119,100],[135,127,110],[126,108,68],[107,101,59],
-  [146,84,41],[89,74,47],[126,122,110],[90,87,59],[113,157,64],
-  [127,124,114],[86,87,57],[99,102,51],[149,88,39],[125,121,109]
- ]
- for(let l=0;l<LAYERS;l++){
-  const [r,g,b]=srgb?defaults[l]:[128,128,128]
-  const a=srgb?255:215,base=l*TILE*TILE*4
-  for(let i=0;i<TILE*TILE*4;i+=4){data[base+i]=r;data[base+i+1]=g;data[base+i+2]=b;data[base+i+3]=a}
- }
- const tex=new T.DataArrayTexture(data,TILE,TILE,LAYERS)
- tex.format=T.RGBAFormat
- tex.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace
- tex.wrapS=tex.wrapT=T.RepeatWrapping
- tex.minFilter=T.LinearMipmapLinearFilter
- tex.magFilter=T.LinearFilter
- tex.generateMipmaps=true
- tex.needsUpdate=true
- return {tex,data}
-}
-
-export function createTerrainMaterial(sites:Site[],maxAnisotropy=16){
- const {tex:albedoArray,data:albedoBuf}=placeholderArray(true)
- const {tex:pbrArray,data:pbrBuf}=placeholderArray(false)
- albedoArray.anisotropy=Math.min(16,Math.max(4,maxAnisotropy))
- pbrArray.anisotropy=Math.min(16,Math.max(4,maxAnisotropy))
- const {normalTex,contextTex}=buildWorldMaps(sites)
-
- let disposed=false
- const ready=Promise.all([decodeAtlas('/terrain/albedo.webp'),decodeAtlas('/terrain/pbr.webp')]).then(([alb,pbr])=>{
-  if(disposed)return
-  albedoBuf.set(alb);albedoArray.needsUpdate=true
-  pbrBuf.set(pbr);pbrArray.needsUpdate=true
-  return pbr
- }).catch(e=>{console.warn('Terrain PBR tiles unavailable, using fallback palette',e);return undefined})
-
- const uniforms={
-  uTerrainAlbedo:{value:albedoArray},
-  uTerrainPbr:{value:pbrArray},
-  uWorldNormal:{value:normalTex},
-  uWorldContext:{value:contextTex},
-  uWorldSize:{value:SIZE}
- }
-
- const material=new T.MeshStandardMaterial({roughness:.9,metalness:0,flatShading:false})
- const compile=(shader:T.WebGLProgramParametersWithUniforms,road=false)=>{
-  Object.assign(shader.uniforms,uniforms)
-  if(road)shader.defines={...shader.defines,WT_ROAD:''}
-  shader.vertexShader=shader.vertexShader
-   .replace('#include <common>',`#include <common>
-varying vec3 vTerrainWorld;
-#ifdef WT_ROAD
-attribute float roadWeight;
-varying float vRoadWeight;
-#endif`)
-   .replace('#include <begin_vertex>',`#include <begin_vertex>
-#ifdef WT_ROAD
-vRoadWeight=roadWeight;
-#endif`)
-   .replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
-vTerrainWorld=(modelMatrix*vec4(transformed,1.0)).xyz;`)
-
-  shader.fragmentShader=shader.fragmentShader
-   .replace('#include <common>',`#include <common>
-precision highp sampler2DArray;
+const COMMON0=`precision highp sampler2DArray;
 uniform sampler2DArray uTerrainAlbedo;
 uniform sampler2DArray uTerrainPbr;
 uniform sampler2D uWorldNormal;
 uniform sampler2D uWorldContext;
 uniform float uWorldSize;
+uniform vec2 uNormalFit;
+uniform sampler2D uRoadMask;
+uniform sampler2D uRut;
+uniform vec4 uRutWin;
+uniform vec4 uPatch;
 varying vec3 vTerrainWorld;
-#ifdef WT_ROAD
-varying float vRoadWeight;
-#endif
 
 float wtHash(vec2 p){
  return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);
@@ -245,9 +95,235 @@ WtSample heightMix(WtSample a,WtSample b,float t,float sharpness){
  return o;
 }
 
+`
+
+export const RUT_PX=384
+const RUT_FN=`
+float rutDepth(vec2 p){
+ vec2 uv=(p-uRutWin.xy)/uRutWin.z;
+ if(any(lessThan(uv,vec2(0.0)))||any(greaterThan(uv,vec2(1.0))))return 0.0;
+ float e=min(min(p.x-uPatch.x,uPatch.z-p.x),min(p.y-uPatch.y,uPatch.w-p.y));
+ return (textureLod(uRut,uv,0.0).r*.5-.16)*smoothstep(0.0,3.0,e);
+}`
+const COMMON=COMMON0+RUT_FN
+const RUT_GLSL=`uniform sampler2D uRut;
+uniform vec4 uRutWin;
+uniform vec4 uPatch;
+${RUT_FN}`
+const DEFORM_VERTEX=`precision highp sampler2DArray;
+uniform sampler2DArray uTerrainPbr;
+uniform sampler2D uWorldNormal;
+uniform sampler2D uRoadMask;
+uniform float uWorldSize;
+uniform vec2 uNormalFit;
+${RUT_GLSL}
+varying vec2 vPatchGrad;
+// Real relief from the baked tile heights: grass tufts, mud clods, rock shelves.
+float reliefAt(vec2 p){
+ vec2 w=clamp(p/uWorldSize+.5,.001,.999);
+ vec4 n=textureLod(uWorldNormal,w*uNormalFit.x+uNormalFit.y,0.0);
+ float rock=smoothstep(.3,.62,n.b),wet=smoothstep(.1,.7,n.a);
+ float d=(textureLod(uTerrainPbr,vec3(p/5.6,9.0),0.0).z-.5)*.07;
+ d=mix(d,(textureLod(uTerrainPbr,vec3(p/5.0,11.0),0.0).z-.5)*.18,wet);
+ d=mix(d,(textureLod(uTerrainPbr,vec3(p/6.2,10.0),0.0).z-.5)*.36,rock);
+ d*=1.0-textureLod(uRoadMask,w,0.0).r;
+ float e=min(min(p.x-uPatch.x,uPatch.z-p.x),min(p.y-uPatch.y,uPatch.w-p.y));
+ return d*smoothstep(0.0,4.0,e);
+}`
+const DEFORM_BEGIN=`{
+ vec2 pw=(modelMatrix*vec4(position,1.0)).xz;
+ transformed.y+=reliefAt(pw)-rutDepth(pw);
+ const float e=.375;
+ vPatchGrad=vec2(reliefAt(pw+vec2(e,0.0))-reliefAt(pw-vec2(e,0.0)),reliefAt(pw+vec2(0.0,e))-reliefAt(pw-vec2(0.0,e)))/(2.0*e);
+}`
+const rutFragment=(grad:string)=>`{
+ vec2 xz=vTerrainWorld.xz;
+ float r=rutDepth(xz);
+ const float e=.2;
+ vec2 g=vec2(rutDepth(xz+vec2(e,0.0))-rutDepth(xz-vec2(e,0.0)),rutDepth(xz+vec2(0.0,e))-rutDepth(xz-vec2(0.0,e)))/(2.0*e);
+ vec2 slope=${grad}-g;
+ wtWorldN=normalize(vec3(wtWorldN.x-slope.x,wtWorldN.y,wtWorldN.z-slope.y));
+ // Pressed soil is darker and wetter; the pushed-up lips are drier.
+ float pressed=smoothstep(.008,.09,r),lip=smoothstep(0.0,-.03,r);
+ diffuseColor.rgb*=mix(1.0,.5,pressed)*mix(1.0,1.1,lip);
+ wtSurf.rough=mix(wtSurf.rough,.38,pressed*.8);
+}`
+const DEFORM_FRAGMENT=rutFragment('vPatchGrad')
+
+// Road footprint (1024^2): the patch keeps its relief off the ribbons.
+function buildRoadMask(){
+ const c=1024,data=new Uint8Array(c*c),cell=SIZE/c
+ for(const r of roads){
+  const half=r.width*.71
+  for(let i=0;i<r.x.length;i++){
+   const R=half+1.5
+   const i0=Math.max(0,Math.floor((r.x[i]-R)/cell+c/2)),i1=Math.min(c-1,Math.ceil((r.x[i]+R)/cell+c/2))
+   const j0=Math.max(0,Math.floor((r.z[i]-R)/cell+c/2)),j1=Math.min(c-1,Math.ceil((r.z[i]+R)/cell+c/2))
+   for(let j=j0;j<=j1;j++)for(let k=i0;k<=i1;k++){
+    const d=Math.hypot((k+.5-c/2)*cell-r.x[i],(j+.5-c/2)*cell-r.z[i])
+    const v=Math.round(255*(1-smooth((d-half+.5)/2)))
+    if(v>data[j*c+k])data[j*c+k]=v
+   }
+  }
+ }
+ const tex=new T.DataTexture(data,c,c,T.RedFormat)
+ tex.minFilter=tex.magFilter=T.LinearFilter;tex.needsUpdate=true
+ return tex
+}
+
+// World maps for the 2 km valley, both sampled once per fragment:
+//  uWorldNormal (grid resolution, from the physics grid itself): RG normal xz, B slope, A wetness
+//  uWorldContext (512^2): R village courtyards, G pine canopy, B broadleaf canopy, A farm yards
+function buildWorldMaps(sites:Site[],verts:Float32Array){
+ const n=GRID+1,nData=new Uint8Array(n*n*4)
+ const H=(i:number,j:number)=>verts[3*(Math.min(n-1,Math.max(0,j))*n+Math.min(n-1,Math.max(0,i)))+1]
+ const step=SIZE/GRID
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+  const dhx=(H(i+1,j)-H(i-1,j))/(2*step),dhz=(H(i,j+1)-H(i,j-1))/(2*step)
+  const inv=1/Math.hypot(dhx,1,dhz)
+  const x=(i/GRID-.5)*SIZE,z=(j/GRID-.5)*SIZE
+  const level=waterLevel(x,z)
+  let wet=level>-1e8?1-smooth((H(i,j)-level-.2)/1.6):0
+  const swamp=Math.hypot((x+650)/300,(z+780)/210)
+  if(swamp<1)wet=Math.max(wet,smooth((fbm(x/40,z/40,2)-.36)/.14)*(1-smooth((swamp-.75)/.25)))
+  const o=(j*n+i)*4
+  nData[o]=Math.round((-dhx*inv*.5+.5)*255)
+  nData[o+1]=Math.round((-dhz*inv*.5+.5)*255)
+  nData[o+2]=Math.round(Math.min(1,Math.max(0,(1-inv)/.38))*255)
+  nData[o+3]=Math.round(wet*255)
+ }
+ const normalTex=new T.DataTexture(nData,n,n,T.RGBAFormat)
+ normalTex.minFilter=T.LinearFilter;normalTex.magFilter=T.LinearFilter
+ normalTex.wrapS=normalTex.wrapT=T.ClampToEdgeWrapping
+ normalTex.needsUpdate=true
+
+ const c=512,acc=new Float32Array(c*c*4),cell=SIZE/c
+ // Gaussian splats: each site only touches the pixels within its radius.
+ function splat(x:number,z:number,ch:number,r:number,k:number){
+  const i0=Math.max(0,Math.floor((x-r)/cell+c/2)),i1=Math.min(c-1,Math.ceil((x+r)/cell+c/2))
+  const j0=Math.max(0,Math.floor((z-r)/cell+c/2)),j1=Math.min(c-1,Math.ceil((z+r)/cell+c/2))
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
+   const px=(i+.5-c/2)*cell,pz=(j+.5-c/2)*cell,d2=(px-x)**2+(pz-z)**2
+   if(d2<r*r)acc[(j*c+i)*4+ch]+=k*Math.exp(-d2/(r*r*.3))
+  }
+ }
+ for(const s of sites){
+  if(s.id==='pine_tree'||s.id==='tall_pine')splat(s.x,s.z,1,11,.55)
+  else if(s.id==='birch_tree'||s.id==='oak_tree')splat(s.x,s.z,2,12,.6)
+  else if(s.solid?.kind==='station'){
+   const village=Math.hypot(s.x,s.z+30)<130||Math.hypot(s.x-610,s.z+305)<140
+   splat(s.x,s.z,village?0:3,Math.max(s.w,s.d)*.95+3,2.2)
+  }
+ }
+ const cData=new Uint8Array(c*c*4)
+ for(let i=0;i<acc.length;i++)cData[i]=Math.round(Math.min(1,acc[i])*255)
+ const contextTex=new T.DataTexture(cData,c,c,T.RGBAFormat)
+ contextTex.minFilter=T.LinearFilter;contextTex.magFilter=T.LinearFilter
+ contextTex.wrapS=contextTex.wrapT=T.ClampToEdgeWrapping
+ contextTex.needsUpdate=true
+ return {normalTex,contextTex}
+}
+
+async function decodeAtlas(url:string){
+ const res=await fetch(url)
+ if(!res.ok)throw Error('Terrain atlas '+res.status)
+ const bmp=await createImageBitmap(await res.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'})
+ const canvas=document.createElement('canvas')
+ canvas.width=COLS*TILE;canvas.height=ROWS*TILE
+ const ctx=canvas.getContext('2d',{willReadFrequently:true})!
+ ctx.drawImage(bmp,0,0)
+ bmp.close()
+ const full=ctx.getImageData(0,0,COLS*TILE,ROWS*TILE).data
+ const layers=new Uint8Array(TILE*TILE*4*LAYERS)
+ for(let idx=0;idx<LAYERS;idx++){
+  const col=idx%COLS,row=Math.floor(idx/COLS),dstBase=idx*TILE*TILE*4
+  for(let y=0;y<TILE;y++){
+   const srcOff=((row*TILE+y)*(COLS*TILE)+col*TILE)*4
+   const dstOff=dstBase+y*TILE*4
+   layers.set(full.subarray(srcOff,srcOff+TILE*4),dstOff)
+  }
+ }
+ return layers
+}
+
+function placeholderArray(srgb:boolean){
+ const data=new Uint8Array(TILE*TILE*4*LAYERS)
+ const defaults=[
+  [92,91,88],[121,119,100],[135,127,110],[126,108,68],[107,101,59],
+  [146,84,41],[89,74,47],[126,122,110],[90,87,59],[113,157,64],
+  [127,124,114],[86,87,57],[99,102,51],[149,88,39],[125,121,109]
+ ]
+ for(let l=0;l<LAYERS;l++){
+  const [r,g,b]=srgb?defaults[l]:[128,128,128]
+  const a=srgb?255:215,base=l*TILE*TILE*4
+  for(let i=0;i<TILE*TILE*4;i+=4){data[base+i]=r;data[base+i+1]=g;data[base+i+2]=b;data[base+i+3]=a}
+ }
+ const tex=new T.DataArrayTexture(data,TILE,TILE,LAYERS)
+ tex.format=T.RGBAFormat
+ tex.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace
+ tex.wrapS=tex.wrapT=T.RepeatWrapping
+ tex.minFilter=T.LinearMipmapLinearFilter
+ tex.magFilter=T.LinearFilter
+ tex.generateMipmaps=true
+ tex.needsUpdate=true
+ return {tex,data}
+}
+
+export function createTerrainMaterial(sites:Site[],verts:Float32Array,maxAnisotropy=16){
+ const {tex:albedoArray,data:albedoBuf}=placeholderArray(true)
+ const {tex:pbrArray,data:pbrBuf}=placeholderArray(false)
+ albedoArray.anisotropy=Math.min(16,Math.max(4,maxAnisotropy))
+ pbrArray.anisotropy=Math.min(16,Math.max(4,maxAnisotropy))
+ const {normalTex,contextTex}=buildWorldMaps(sites,verts)
+ const roadMask=buildRoadMask()
+ // Rut depths in the window around the camera, R8: value*.5-.16 metres below the ground.
+ const rutTex=new T.DataTexture(new Uint8Array(RUT_PX*RUT_PX).fill(82),RUT_PX,RUT_PX,T.RedFormat)
+ rutTex.minFilter=rutTex.magFilter=T.LinearFilter;rutTex.needsUpdate=true
+
+ let disposed=false
+ const ready=Promise.all([decodeAtlas('/terrain/albedo.webp'),decodeAtlas('/terrain/pbr.webp')]).then(([alb,pbr])=>{
+  if(disposed)return
+  albedoBuf.set(alb);albedoArray.needsUpdate=true
+  pbrBuf.set(pbr);pbrArray.needsUpdate=true
+  return pbr
+ }).catch(e=>{console.warn('Terrain PBR tiles unavailable, using fallback palette',e);return undefined})
+
+ const uniforms={
+  uTerrainAlbedo:{value:albedoArray},
+  uTerrainPbr:{value:pbrArray},
+  uWorldNormal:{value:normalTex},
+  uWorldContext:{value:contextTex},
+  uWorldSize:{value:SIZE},
+  uNormalFit:{value:new T.Vector2(GRID/(GRID+1),.5/(GRID+1))},
+  uRoadMask:{value:roadMask},
+  uRut:{value:rutTex},
+  uRutWin:{value:new T.Vector4(0,0,96,0)},
+  uPatch:{value:new T.Vector4(1e6,1e6,1e6,1e6)}
+ }
+
+ // patch=false: the LOD chunks, which leave a hole where the patch lies.
+ // patch=true: the dense ground near the camera, displaced by ruts and surface relief.
+ function terrainMat(patch:boolean){
+ const material=new T.MeshStandardMaterial({roughness:.9,metalness:0,flatShading:false})
+ const compile=(shader:T.WebGLProgramParametersWithUniforms,road=false)=>{
+  Object.assign(shader.uniforms,uniforms)
+  if(road)shader.defines={...shader.defines,WT_ROAD:''}
+  shader.vertexShader=shader.vertexShader
+   .replace('#include <common>',`#include <common>
+varying vec3 vTerrainWorld;
+${patch?DEFORM_VERTEX:''}`)
+   .replace('#include <begin_vertex>',`#include <begin_vertex>
+${patch?DEFORM_BEGIN:''}`)
+   .replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
+vTerrainWorld=(modelMatrix*vec4(transformed,1.0)).xyz;`)
+
+  shader.fragmentShader=shader.fragmentShader
+   .replace('#include <common>',`#include <common>
+${COMMON}
+${patch?'varying vec2 vPatchGrad;':''}
 WtSample evaluateWildterTerrain(vec2 xz,out vec3 worldN){
  vec2 worldUV=clamp(xz/uWorldSize+.5,.001,.999);
- vec4 nTex=texture(uWorldNormal,worldUV);
+ vec4 nTex=texture(uWorldNormal,worldUV*uNormalFit.x+uNormalFit.y);
  vec2 tnxz=nTex.xy*2.0-1.0;
  float slope=nTex.z;
  worldN=normalize(vec3(tnxz.x,sqrt(max(.05,1.0-dot(tnxz,tnxz))),tnxz.y));
@@ -280,199 +356,49 @@ WtSample evaluateWildterTerrain(vec2 xz,out vec3 worldN){
   ground=heightMix(ground,plaza,smoothstep(.06,.75,ctx.r+nEdge*.14),1.35);
  }
 
- // Lakeshore wetland marsh around Camligol (55, 46)
- float wDist=length(vec2((xz.x-55.0)/33.0,(xz.y-46.0)/38.0));
- if(wDist<1.18){
+ // Wet ground: lake shores, the river banks and the swamp basin.
+ float wet=nTex.a;
+ if(wet>.02){
   WtSample marsh=sampleArea(11,xz,5.0,nMacro);
-  float wMask=1.0-smoothstep(.93,1.15,wDist+nEdge*.035);
-  ground=heightMix(ground,marsh,wMask,1.2);
-  // Shallow submerged lakebed darkening & wet polish below water line
-  float sub=1.0-smoothstep(.85,.935,wDist);
-  ground.col=mix(ground.col,ground.col*vec3(.58,.68,.66),sub);
-  ground.rough=mix(ground.rough,.16,sub);
+  ground=heightMix(ground,marsh,smoothstep(.1,.7,wet+nEdge*.25),1.2);
+  float sub=smoothstep(.75,.98,wet);
+  ground.col=mix(ground.col,ground.col*vec3(.55,.62,.6),sub);
+  ground.rough=mix(ground.rough,.2,sub);
  }
 
- // Mountain slopes, northern rocky ridge & outer valley cliffs
- float edgeRim=smoothstep(110.0,132.0,max(abs(xz.x),abs(xz.y))+nEdge*7.0);
- float northRock=smoothstep(74.0,96.0,xz.y+nEdge*6.0)*smoothstep(.12,.38,slope+.18);
- float steepRock=smoothstep(.24,.58,slope+nEdge*.12);
- float rockMask=clamp(max(edgeRim,max(northRock,steepRock)),0.0,1.0);
+ // Rock: steep faces, the high ridges, the quarry bowl and the outer rim.
+ float edgeRim=smoothstep(930.0,975.0,max(abs(xz.x),abs(xz.y))+nEdge*30.0);
+ float high=smoothstep(58.0,72.0,vTerrainWorld.y+nEdge*10.0);
+ float quarry=1.0-smoothstep(80.0,100.0,length(xz-vec2(600.0,600.0))+nEdge*14.0);
+ float steepRock=smoothstep(.3,.62,slope+nEdge*.14);
+ float rockMask=clamp(max(max(edgeRim,high),max(quarry,steepRock)),0.0,1.0);
  if(rockMask>.01){
+  // Triplanar on cliffs (as in EthanHermsey/Nature): faces steeper than ~35 degrees also
+  // take the rock tile projected on the vertical planes, so it never smears downhill.
   WtSample rock=sampleArea(10,xz,6.2,nMacro);
+  vec3 tw=pow(abs(worldN),vec3(4.0));tw/=tw.x+tw.y+tw.z;
+  if(tw.y<.97){
+   vec3 p=vTerrainWorld/6.2;
+   vec3 cx=texture(uTerrainAlbedo,vec3(p.zy,10.0)).rgb,cz=texture(uTerrainAlbedo,vec3(p.xy+.37,10.0)).rgb;
+   vec4 px=texture(uTerrainPbr,vec3(p.zy,10.0)),pz=texture(uTerrainPbr,vec3(p.xy+.37,10.0));
+   rock.col=rock.col*tw.y+cx*tw.x+cz*tw.z;
+   rock.h=rock.h*tw.y+px.z*tw.x+pz.z*tw.z;
+   rock.rough=rock.rough*tw.y+px.w*tw.x+pz.w*tw.z;
+   // Side projections bend the normal across the face rather than along it.
+   rock.nxz=rock.nxz*tw.y+vec2(0.0,(pz.y*2.0-1.0))*tw.z*.8+vec2((px.x*2.0-1.0),0.0)*tw.x*.8;
+  }
   ground=heightMix(ground,rock,rockMask,1.45);
- }
-
- // --- 2) Analytical Curvilinear Road Network + Seamless Junctions ---
- float x=xz.x,z=xz.y;
-
- // A. Spine road: x_c(z) = z < 0 ? 0 : 7 * sin(z/23)^2, z in [-108, 108]
- float vx=z<0.0?0.0:7.0*sin(z/23.0)*sin(z/23.0);
- float dvx=z<0.0?0.0:(7.0/23.0)*sin(2.0*z/23.0);
- float invSp=inversesqrt(1.0+dvx*dvx);
- vec2 tSp=vec2(dvx,1.0)*invSp;
- vec2 rSp=vec2(tSp.y,-tSp.x);
- float uSp=(x-vx)*invSp;
- float ozSp=max(0.0,abs(z)-108.0);
- float dSp=length(vec2(uSp,ozSp));
-
- // B. Shore road (east connector, x in [0, 106]): z_c = -3 - 5*sin(x/21)
- float zs=-3.0-5.0*sin(x/21.0);
- float dzs=-(5.0/21.0)*cos(x/21.0);
- float invSh=inversesqrt(1.0+dzs*dzs);
- vec2 tSh=vec2(1.0,dzs)*invSh;
- vec2 rSh=vec2(-dzs,1.0)*invSh;
- float uSh=(z-zs)*invSh;
- float oxSh=max(0.0,max(-x,x-106.0));
- float dSh=length(vec2(uSh,oxSh));
-
- // C. Farm road (west connector, x in [-106, 0]): z_c = -44 - 3*sin(x/16)
- float zf=-44.0-3.0*sin(x/16.0);
- float dzf=-(3.0/16.0)*cos(x/16.0);
- float invFa=inversesqrt(1.0+dzf*dzf);
- vec2 tFa=vec2(1.0,dzf)*invFa;
- vec2 rFa=vec2(-dzf,1.0)*invFa;
- float uFa=(z-zf)*invFa;
- float oxFa=max(0.0,max(-106.0-x,x));
- float dFa=length(vec2(uFa,oxFa));
-
- // D. Ring loop: rounded rectangle around [-76..76] x [-78..78] with R = 30 m
- vec2 qBox=vec2(clamp(x,-76.0,76.0),clamp(z,-78.0,78.0));
- vec2 dBox=xz-qBox;
- float outLen=length(dBox);
- float inBox=min(0.0,max(abs(x)-76.0,abs(z)-78.0));
- float uRg=(outLen+inBox)-30.0;
- float dRg=abs(uRg);
- vec2 nOut=outLen>1e-3?dBox/outLen:(abs(x)-76.0>abs(z)-78.0?vec2(sign(x),0.0):vec2(0.0,sign(z)));
- vec2 rRg=nOut;
- vec2 tRg=vec2(nOut.y,-nOut.x);
-
- // Continuous 804.49556 m perimeter coordinate around Ring (101 exact tile repeats -> zero closure seam)
- float sRgM=0.0;
- if(x<=-76.0&&abs(z)<=78.0)sRgM=47.12389+(z+78.0);
- else if(x<-76.0&&z>78.0)sRgM=203.12389+30.0*atan(z-78.0,-76.0-x);
- else if(abs(x)<=76.0&&z>=78.0)sRgM=250.24778+(x+76.0);
- else if(x>76.0&&z>78.0)sRgM=402.24778+30.0*atan(x-76.0,z-78.0);
- else if(x>=76.0&&abs(z)<=78.0)sRgM=449.37167+(78.0-z);
- else if(x>76.0&&z<-78.0)sRgM=605.37167+30.0*atan(-78.0-z,x-76.0);
- else if(abs(x)<=76.0&&z<=-78.0)sRgM=652.49556+(76.0-x);
- else sRgM=30.0*atan(-76.0-x,-78.0-z);
- float sRg=sRgM*(101.0/804.49556);
-
- // Fast early-out when well away from every road corridor
- float minRoad=min(min(dSp,dRg),min(dSh,dFa));
- if(minRoad>6.6)return ground;
-
- // --- Evaluate Farm & Shore Secondary Connector Roads ---
- float wFa=1.0-smoothstep(2.5,4.5,dFa+nEdge*.55);
- // Fade branch mask only once inside the through-road carriageway (dSp < 3.6 or dRg < 3.2)
- wFa*=(1.0-smoothstep(3.1,4.0,7.0-dSp))*(1.0-smoothstep(2.9,3.8,6.4-dRg));
- if(wFa>.005){
-  float u=clamp(.5+uFa/8.6,.03,.97);
-  float s=x/7.4;
-  vec2 gux=dFdx(vec2(u,s)),guy=dFdy(vec2(u,s));
-  WtSample sFa=sampleRibbon(2,u,s,gux,guy,rFa,tFa);
-  ground=heightMix(ground,sFa,wFa,1.25);
- }
-
- float wSh=1.0-smoothstep(2.7,4.8,dSh+nEdge*.55);
- wSh*=(1.0-smoothstep(3.1,4.0,7.0-dSp))*(1.0-smoothstep(2.9,3.8,6.4-dRg));
- if(wSh>.005){
-  float u=clamp(.5+uSh/9.0,.03,.97);
-  float s=x/7.4;
-  vec2 gux=dFdx(vec2(u,s)),guy=dFdy(vec2(u,s));
-  WtSample sSh=sampleRibbon(2,u,s,gux,guy,rSh,tSh);
-  // Subtle autumn leaf scatter along the eastern lakeside cabin stretch of Shore road
-  float eastAut=smoothstep(68.0,96.0,x+nEdge*6.0)*.55;
-  if(eastAut>.01){
-   WtSample sShAut=sampleRibbon(5,u,s,gux,guy,rSh,tSh);
-   sSh=heightMix(sSh,sShAut,eastAut,1.2);
-  }
-  ground=heightMix(ground,sSh,wSh,1.25);
- }
-
- // --- Evaluate Spine Road (Asphalt -> Village Cobblestone -> Gravel -> Dirt/Forest) ---
- float wSp=1.0-smoothstep(3.6,5.7,dSp+nEdge*.55);
- // Where a village stone courtyard (ctx.r) meets the street curb (|uSp| > 3.55), let cobble_plaza join the curb stone-to-stone without a grass strip between them.
- wSp*=1.0-smoothstep(.22,.68,ctx.r)*smoothstep(3.45,4.05,abs(uSp));
- // Yield smoothly to Ring carriageway at the North & South T-junctions (z = +-108)
- wSp*=1.0-smoothstep(2.6,3.8,6.4-dRg);
- if(wSp>.005){
-  float u=clamp(.5+uSp/11.2,.03,.97);
-  // Open Spine's curb/sideline on the side facing incoming Farm (west, uSp<0) or Shore (east, uSp>0) or Ring junctions
-  float sideBranch=max(uSp<0.0?1.0-smoothstep(2.8,5.2,dFa):0.0, uSp>0.0?1.0-smoothstep(3.0,5.4,dSh):0.0);
-  float ringMouth=1.0-smoothstep(3.0,6.5,dRg);
-  // Pull u smoothly into curb-free lane interior (.24..0.76, avoiding asphalt yellow center .50 at ring mouth)
-  u=mix(u,clamp(u,.24,.76),sideBranch);
-  u=mix(u,.30,ringMouth*.85);
-  float s=z/7.8;
-  vec2 gux=dFdx(vec2(u,s)),guy=dFdy(vec2(u,s));
-
-  float nz=z+nEdge*2.4;
-  WtSample sp;
-  if(nz<-70.0){
-   sp=sampleRibbon(0,u,s,gux,guy,rSp,tSp);
-  }else if(nz<-56.0){
-   sp=heightMix(sampleRibbon(0,u,s,gux,guy,rSp,tSp),sampleRibbon(1,u,s,gux,guy,rSp,tSp),(nz+70.0)/14.0,1.4);
-  }else if(nz<-4.0){
-   sp=sampleRibbon(1,u,s,gux,guy,rSp,tSp);
-   // Replace side curb with pure cobble_plaza right inside Farm/Shore village T-junction mouths
-   if(sideBranch>.02){
-    WtSample plaza=sampleArea(14,xz,4.6,nMacro);
-    sp=heightMix(sp,plaza,sideBranch*smoothstep(2.0,3.8,abs(uSp)),1.2);
-   }
-  }else if(nz<10.0){
-   sp=heightMix(sampleRibbon(1,u,s,gux,guy,rSp,tSp),sampleRibbon(2,u,s,gux,guy,rSp,tSp),(nz+4.0)/14.0,1.35);
-  }else if(nz<56.0){
-   sp=sampleRibbon(2,u,s,gux,guy,rSp,tSp);
-  }else if(nz<70.0){
-   sp=heightMix(sampleRibbon(2,u,s,gux,guy,rSp,tSp),sampleRibbon(3,u,s,gux,guy,rSp,tSp),(nz-56.0)/14.0,1.25);
-  }else if(nz<84.0){
-   sp=sampleRibbon(3,u,s,gux,guy,rSp,tSp);
-  }else{
-   sp=heightMix(sampleRibbon(3,u,s,gux,guy,rSp,tSp),sampleRibbon(4,u,s,gux,guy,rSp,tSp),clamp((nz-84.0)/16.0,0.0,1.0),1.2);
-  }
-  ground=heightMix(ground,sp,wSp,1.3);
- }
-
- // --- Evaluate Outer Ring Loop (Asphalt South -> Dirt -> Mud Bog -> Forest Trail -> Rocky Ridge -> Autumn Woods) ---
- float wRg=1.0-smoothstep(3.1,5.2,dRg+nEdge*.55);
- if(wRg>.005){
-  float u=clamp(.5+uRg/9.6,.03,.97);
-  // Open inner shoulder (uRg < 0) where Spine, Farm, or Shore join the Ring loop!
-  float innerJoin=(uRg<.3)?max(1.0-smoothstep(3.2,5.8,dSp),max(1.0-smoothstep(2.8,5.0,dFa),1.0-smoothstep(2.8,5.0,dSh))):0.0;
-  // On southern asphalt T-junction (z < -85), pull into unmarked asphalt lane (.30) so neither white edge line nor yellow center dash crosses the T-mouth!
-  float targetU=z<-85.0?.30:clamp(u,.28,.72);
-  u=mix(u,targetU,innerJoin);
-
-  // Wrapped analytical screen-space derivatives for sRg (eliminates atan2 wrap mipmap seam at sRg = 0 / 101)
-  vec2 rawDx=dFdx(vec2(u,sRg)),rawDy=dFdy(vec2(u,sRg));
-  rawDx.y-=round(rawDx.y/101.0)*101.0;
-  rawDy.y-=round(rawDy.y/101.0)*101.0;
-
-  float nz=z+nEdge*2.8,nx=x+nEdge*2.8;
-  float mAsphalt=1.0-smoothstep(-92.0,-78.0,nz);
-  float mMud=smoothstep(-9.0,3.0,nz)*(1.0-smoothstep(34.0,46.0,nz))*(1.0-smoothstep(-78.0,-64.0,nx));
-  float mRock=smoothstep(74.0,86.0,nz);
-  float mForest=smoothstep(40.0,52.0,nz)*(1.0-smoothstep(74.0,86.0,nz))*(1.0-smoothstep(-35.0,-15.0,nx));
-  float mAutumn=smoothstep(-16.0,-2.0,nz)*(1.0-smoothstep(54.0,68.0,nz))*smoothstep(64.0,82.0,nx);
-
-  WtSample rg=sampleRibbon(3,u,sRg,rawDx,rawDy,rRg,tRg); // base: Dirt_Track
-  if(mForest>.01)rg=heightMix(rg,sampleRibbon(4,u,sRg,rawDx,rawDy,rRg,tRg),mForest,1.2);
-  if(mAutumn>.01)rg=heightMix(rg,sampleRibbon(5,u,sRg,rawDx,rawDy,rRg,tRg),mAutumn,1.25);
-  if(mMud>.01)rg=heightMix(rg,sampleRibbon(6,u,sRg,rawDx,rawDy,rRg,tRg),mMud,1.35);
-  if(mRock>.01)rg=heightMix(rg,sampleRibbon(7,u,sRg,rawDx,rawDy,rRg,tRg),mRock,1.45);
-  if(mAsphalt>.01)rg=heightMix(rg,sampleRibbon(0,u,sRg,rawDx,rawDy,rRg,tRg),mAsphalt,1.35);
-
-  ground=heightMix(ground,rg,wRg,1.3);
  }
 
  return ground;
 }
 `)
    .replace('#include <map_fragment>',`
+${patch?'':'if(all(greaterThan(vTerrainWorld.xz,uPatch.xy+.05))&&all(lessThan(vTerrainWorld.xz,uPatch.zw-.05)))discard;'}
 vec3 wtWorldN;
 WtSample wtSurf=evaluateWildterTerrain(vTerrainWorld.xz,wtWorldN);
 diffuseColor.rgb*=wtSurf.col;
+${patch?DEFORM_FRAGMENT:''}
 `)
    .replace('#include <roughnessmap_fragment>',`
 float roughnessFactor=wtSurf.rough;
@@ -489,20 +415,75 @@ normal=normalize(mix(normal,normalize(vNormal),vRoadWeight));
 vec3 nonPerturbedNormal=normal;
 `)
  }
- material.onBeforeCompile=shader=>compile(shader)
- material.customProgramCacheKey=()=>'wildter-meshy-terrain-v1'
- // Same surface shader for the sculpted road mesh. It is drawn over the ground it replaces,
- // so the colours match exactly where its relief fades back to the terrain height.
- const roads=new T.MeshStandardMaterial({roughness:.9,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6})
- roads.onBeforeCompile=shader=>compile(shader,true)
- roads.customProgramCacheKey=()=>'wildter-meshy-road-v1'
+ material.customProgramCacheKey=()=>'wildter-meshy-terrain-v3'+(patch?'-patch':'')
+ return material
+ }
+ const material=terrainMat(false),patchMaterial=terrainMat(true)
+
+ // Road ribbons: strips laid over the terrain along every road centre line. u runs across
+ // the tile (shoulder to shoulder), s along it; two layers cross-fade with aMix.
+ const roadMaterial=new T.MeshStandardMaterial({roughness:.9,metalness:0,transparent:true,depthWrite:false,
+  polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})
+ roadMaterial.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,uniforms)
+  shader.vertexShader=shader.vertexShader
+   .replace('#include <common>',`#include <common>
+attribute vec2 aRight;
+attribute vec3 aMix;
+varying vec3 vTerrainWorld;
+${RUT_GLSL}
+varying vec2 vRoadUV;
+varying vec2 vRight;
+varying vec3 vMix;`)
+   .replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
+vTerrainWorld=(modelMatrix*vec4(transformed,1.0)).xyz;
+vRoadUV=uv;vRight=aRight;vMix=aMix;`)
+   .replace('#include <begin_vertex>',`#include <begin_vertex>
+{
+ vec2 pw=(modelMatrix*vec4(position,1.0)).xz;
+ transformed.y-=rutDepth(pw);
+}`)
+  shader.fragmentShader=shader.fragmentShader
+   .replace('#include <common>',`#include <common>
+${COMMON}
+varying vec2 vRoadUV;
+varying vec2 vRight;
+varying vec3 vMix;`)
+   .replace('#include <map_fragment>',`
+vec2 xz=vTerrainWorld.xz;
+vec2 nuv=clamp(xz/uWorldSize+.5,.001,.999)*uNormalFit.x+uNormalFit.y;
+vec4 nTex=texture(uWorldNormal,nuv);
+vec2 tnxz=nTex.xy*2.0-1.0;
+vec3 wtWorldN=normalize(vec3(tnxz.x,sqrt(max(.05,1.0-dot(tnxz,tnxz))),tnxz.y));
+vec2 right=normalize(vRight),tang=vec2(-right.y,right.x);
+float u=clamp(vRoadUV.x,.03,.97),s=vRoadUV.y;
+vec2 gx=dFdx(vec2(u,s)),gy=dFdy(vec2(u,s));
+WtSample wtSurf=sampleRibbon(int(vMix.x+.5),u,s,gx,gy,right,tang);
+if(vMix.z>.01){
+ WtSample b=sampleRibbon(int(vMix.y+.5),u,s,gx,gy,right,tang);
+ wtSurf=heightMix(wtSurf,b,vMix.z,1.3);
+}
+${rutFragment('vec2(0.0)')}
+float ragged=(wtFbm(xz*.45)-.5)*.16;
+float edge=min(vRoadUV.x,1.0-vRoadUV.x)+ragged+(wtSurf.h-.5)*.08;
+diffuseColor.rgb*=wtSurf.col;
+diffuseColor.a*=smoothstep(.015,.11,edge);
+`)
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=wtSurf.rough;')
+   .replace('#include <normal_fragment_begin>',`
+vec3 wtPerturbedWorldN=normalize(vec3(wtWorldN.x+wtSurf.nxz.x*.72,wtWorldN.y,wtWorldN.z+wtSurf.nxz.y*.72));
+vec3 normal=normalize((viewMatrix*vec4(wtPerturbedWorldN,0.0)).xyz);
+vec3 nonPerturbedNormal=normal;
+`)
+ }
+ roadMaterial.customProgramCacheKey=()=>'wildter-road-ribbon-v1'
 
  return {
   material,
-  roads,
-  ready:ready.then(()=>{}),
-  // Decoded PBR layers (RGBA per texel, B = sculpted height), for the road relief mesh.
-  heights:ready,
+  patchMaterial,
+  roadMaterial,
+  uniforms,
+  ready,
   dispose(){
    disposed=true
    albedoArray.dispose()
@@ -510,7 +491,10 @@ vec3 nonPerturbedNormal=normal;
    normalTex.dispose()
    contextTex.dispose()
    material.dispose()
-   roads.dispose()
+   patchMaterial.dispose()
+   roadMask.dispose()
+   rutTex.dispose()
+   roadMaterial.dispose()
   }
  }
 }

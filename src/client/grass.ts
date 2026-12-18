@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {distances,valleyHeight,valleySurface,waterDist,type Site} from '../valley.ts'
-import {seedRandom} from '../world.ts'
+import {seedRandom,SIZE} from '../world.ts'
 
 // Meadow grass: tufts of tapered blades baked per 16 m chunk around the camera.
 // Purely visual: no colliders, no effect on the simulation or the sampled terrain.
@@ -12,11 +12,11 @@ export function grassAt(x:number,z:number){
  if(valleySurface(x,z)!=='grass'||w<1.03)return 0
  const road=distances(x,z).min
  if(road<5.4)return 0
- const edge=Math.max(Math.abs(x),Math.abs(z))
- if(edge>126)return 0
+ const edge=Math.max(Math.abs(x),Math.abs(z)),rim=SIZE/2-24
+ if(edge>rim)return 0
  // Patchy cover: thick swathes, thinner clearings, feathered along road shoulders, wetland & rocky rim.
  const n=Math.sin(x*.093+Math.cos(z*.061)*2.1)+Math.sin(z*.117-x*.043)+.5*Math.sin((x+z)*.29)
- const shoreFade=Math.min(1,(w-1.03)/.14),rimFade=Math.min(1,(126-edge)/16)
+ const shoreFade=Math.min(1,(w-1.03)/.14),rimFade=Math.min(1,(rim-edge)/16)
  return Math.min(1,Math.max(0,.62+.28*n))*Math.min(1,(road-5.4)/2.8)*shoreFade*rimFade
 }
 
@@ -59,7 +59,15 @@ function chunkGeometry(cx:number,cz:number,blocked:(x:number,z:number)=>boolean)
 
 export function grass(scene:T.Scene,sites:Site[],canvas?:HTMLCanvasElement){
  const solid=sites.flatMap(s=>s.solid&&s.solid.kind!=='tree'?[s.solid]:[])
- const blocked=(x:number,z:number)=>solid.some(b=>{
+ // Coarse 32 m buckets keep the per-tuft overlap test local on the 2 km map.
+ const buckets=new Map<string,typeof solid>(),B=32
+ for(const b of solid){
+  const r=Math.max(b.w,b.d)/2+3
+  for(let i=Math.floor((b.x-r)/B);i<=Math.floor((b.x+r)/B);i++)for(let j=Math.floor((b.z-r)/B);j<=Math.floor((b.z+r)/B);j++){
+   const k=i+','+j;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k)!.push(b)
+  }
+ }
+ const blocked=(x:number,z:number)=>(buckets.get(Math.floor(x/B)+','+Math.floor(z/B))??[]).some(b=>{
   const pad=b.kind==='station'?2.8:.45
   return Math.abs(x-b.x)<b.w/2+pad&&Math.abs(z-b.z)<b.d/2+pad
  })
@@ -98,7 +106,7 @@ uniform vec2 uFade;`).replace('#include <begin_vertex>',`#include <begin_vertex>
    const wanted:[number,number,number][]=[]
    for(let i=cx-span;i<=cx+span;i++)for(let j=cz-span;j<=cz+span;j++){
     const d=Math.hypot((i+.5)*c-cam.position.x,(j+.5)*c-cam.position.z)
-    if(d<r&&!chunks.has(key(i,j))&&Math.abs((i+.5)*c)<150&&Math.abs((j+.5)*c)<150)wanted.push([d,i,j])
+    if(d<r&&!chunks.has(key(i,j))&&Math.abs((i+.5)*c)<SIZE/2&&Math.abs((j+.5)*c)<SIZE/2)wanted.push([d,i,j])
    }
    wanted.sort((a,b)=>a[0]-b[0])
    const budget=chunks.size===0?wanted.length:meadow.perFrame

@@ -1,5 +1,5 @@
-import {valley,valleyHeight,valleySurface,villageX,populate,type Site} from './valley.ts'
-export const SIZE=300;
+import {valley,valleyHeight,valleySurface,villageX,populate,SIZE,GRID,type Site} from './valley.ts'
+export {SIZE,GRID}
 export const roadX=(z:number)=> valley?villageX(z):8*Math.sin(z/29)+4*Math.sin(z/12);
 export const lanes=['Asfalt','Çakıl','Toprak','Çamur','10°','20°','30°','Sol teker','Sağ teker','Yanal','Hendek','Kaya','Duvar','Kutu','Devrilme']
 export const laneX=(i:number)=>30+i*7.5
@@ -46,7 +46,7 @@ export const seedRandom=(seed:number)=>()=>{seed=(Math.imul(seed,1664525)+101390
 import {config} from './simulation/core.ts'
 export type Block={kind:'tree'|'rock'|'fixture'|'station'|'sign',x:number,y:number,z:number,w:number,h:number,d:number}
 export function buildWorld(){
- const n=config.grid,verts:number[]=[],idx:number[]=[],blocks:Block[]=[]
+ const n=GRID,verts:number[]=[],idx:number[]=[],blocks:Block[]=[]
  for(let iz=0;iz<=n;iz++)for(let ix=0;ix<=n;ix++){
   const x=(ix/n-.5)*SIZE,z=(iz/n-.5)*SIZE
   verts.push(x,height(x,z),z)

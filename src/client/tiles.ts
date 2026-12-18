@@ -1,8 +1,8 @@
-import {SIZE,height,surfaceAt,surfaces} from '../world.ts'
+import {SIZE,GRID,height,surfaceAt,surfaces} from '../world.ts'
 import {config} from '../simulation/core.ts'
 import {Color} from 'three'
 
-export const axis=(i:number)=>(i/config.grid-.5)*SIZE
+export const axis=(i:number)=>(i/GRID-.5)*SIZE
 export function identity(cx:number,cz:number){
  return {worldVersion:config.version,seed:config.seed,level:0,cx,cz}
 }
@@ -10,7 +10,7 @@ export function layout(size=64){
  if(![32,64,128].includes(size))throw Error('Unsupported tile size')
  const spans=new Map<number,number[]>()
  // Snap ownership to whole source quads. Never interpolate a new boundary vertex.
- for(let i=0;i<config.grid;i++){
+ for(let i=0;i<GRID;i++){
   const n=Math.floor((axis(i)+axis(i+1))/(2*size))
   if(!spans.has(n))spans.set(n,[i])
   spans.get(n)![1]=i+1

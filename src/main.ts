@@ -2,7 +2,7 @@ import R from '@dimforge/rapier3d-compat'
 import {useValley,valley} from './valley.ts'
 import {Game} from './simulation/game.ts'
 import {FixedClock,InputState,Action} from './simulation/core.ts'
-import {surfaceAt,surfaces} from './world.ts'
+import {surfaceAt,surfaces,height} from './world.ts'
 import {createView} from './client/view.ts'
 import {createMap} from './client/map.ts'
 import {panel} from './client/panel.ts'
@@ -65,6 +65,9 @@ async function start(){
   await ready
   if(disposed)return
   const g=game=new Game()
+  // ?at=x,z starts the truck anywhere on the map (spot checks and screenshots).
+  const at=new URLSearchParams(location.search).get('at')?.split(',').map(Number)
+  if(at?.length===2&&at.every(Number.isFinite))g.reset({x:at[0],y:height(at[0],at[1])+1.35,z:at[1]})
   const v=view=createView(g,el('game'))
   // Head direction for first-person views: world yaw on foot, relative to the cab when seated.
   const pov={yaw:0,pitch:0}

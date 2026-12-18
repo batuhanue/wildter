@@ -1,8 +1,8 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
-import {SIZE,seedRandom} from '../world.ts'
-import {distances,valleySurface,type Site} from '../valley.ts'
+import {SIZE} from '../world.ts'
+import {type Site} from '../valley.ts'
 import {dissolve,dissolveDepth,eye,type Band} from './fade.ts'
 
 // Draw distances for scenery. Objects dissolve over the last `fade` share of their
@@ -14,37 +14,6 @@ export function terrainUV(g:T.BufferGeometry){
  for(let i=0;i<p.count;i++){uv[i*2]=p.getX(i)/SIZE+.5;uv[i*2+1]=p.getZ(i)/SIZE+.5}
  g.setAttribute('uv',new T.BufferAttribute(uv,2))
 }
-export function paint(sites:Site[],anisotropy=16){
- const n=2048,c=document.createElement('canvas')
- c.width=c.height=n
- const ctx=c.getContext('2d')!,pixels=ctx.createImageData(n,n),data=pixels.data,rng=seedRandom(219)
- const colors={asphalt:0x62615b,gravel:0xbda582,dirt:0xb38a5e,mud:0x76553c,water:0x72897b,grass:0x839753,rock:0x8a8775}
- for(let j=0;j<n;j++)for(let i=0;i<n;i++){
-  const x=(i/n-.5)*SIZE,z=(.5-j/n)*SIZE,d=distances(x,z)
-  const type=valleySurface(x,z)
-  const k=(j*n+i)*4
-  let rgb=colors[type],v=(rng()-.5)*14
-  if(type==='grass'){
-   v+=10*Math.cos(z*.31+x*.15)+6*Math.sin(x*.73-z*.29)+5*Math.sin(z*.83)
-   if(d.min<4.95+rng()*.35)rgb=0xae995f
-  }else if(type==='asphalt'){
-   if(d.spine<.10&&Math.abs(z%6)<3&&d.ring>6&&d.farm>5&&d.shore>5)rgb=0xe3c985
-   if(Math.abs(d.spine-4)<.14&&d.farm>5&&d.ring>6&&d.shore>5)rgb=0xe5dfbe
-  }else if(Math.abs(d.min-1)<.4)v-=12
-  data[k]=(rgb>>16)+v;data[k+1]=((rgb>>8)&255)+v;data[k+2]=(rgb&255)+v;data[k+3]=255
- }
- ctx.putImageData(pixels,0,0)
- ctx.translate(n/2,n/2);ctx.scale(n/SIZE,-n/SIZE)
- for(const s of sites)if(s.solid?.kind==='station'){
-  ctx.save();ctx.translate(s.x,s.z);ctx.rotate(-s.yaw)
-  ctx.fillStyle='#a8936d';ctx.beginPath();ctx.roundRect(-s.w/2-1,-s.d/2-1,s.w+2,s.d+3,1);ctx.fill()
-  ctx.fillRect(-1.6,0,3.2,s.d/2+4.4);ctx.restore()
- }
- const tex=new T.CanvasTexture(c)
- tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=Math.max(4,anisotropy)
- return tex
-}
-
 export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
  const batches:{model:T.InstancedMesh,items:Site[],from:number,to:number}[]=[]
