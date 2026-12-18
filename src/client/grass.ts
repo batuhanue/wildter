@@ -8,12 +8,16 @@ export const meadow={chunk:20,spacing:.78,radius:108,fadeFrom:70,blades:6,perFra
 const flowers=[0xe3c84f,0xe8e4d6,0x9277c2,0xd98a4c].map(c=>new T.Color(c))
 
 export function grassAt(x:number,z:number){
- if(valleySurface(x,z)!=='grass'||waterDist(x,z)<1.02)return 0
+ const w=waterDist(x,z)
+ if(valleySurface(x,z)!=='grass'||w<1.03)return 0
  const road=distances(x,z).min
  if(road<5.4)return 0
- // Patchy cover: thick swathes, thinner clearings, short verge near the shoulder.
+ const edge=Math.max(Math.abs(x),Math.abs(z))
+ if(edge>126)return 0
+ // Patchy cover: thick swathes, thinner clearings, feathered along road shoulders, wetland & rocky rim.
  const n=Math.sin(x*.093+Math.cos(z*.061)*2.1)+Math.sin(z*.117-x*.043)+.5*Math.sin((x+z)*.29)
- return Math.min(1,Math.max(0,.62+.28*n))*Math.min(1,(road-5.4)/2.5)
+ const shoreFade=Math.min(1,(w-1.03)/.14),rimFade=Math.min(1,(126-edge)/16)
+ return Math.min(1,Math.max(0,.62+.28*n))*Math.min(1,(road-5.4)/2.8)*shoreFade*rimFade
 }
 
 function chunkGeometry(cx:number,cz:number,blocked:(x:number,z:number)=>boolean){
@@ -26,10 +30,10 @@ function chunkGeometry(cx:number,cz:number,blocked:(x:number,z:number)=>boolean)
   const cover=grassAt(x,z)
   if(rng()>cover||blocked(x,z))continue
   const y=valleyHeight(x,z)-.03,h=(.22+.42*rng())*(.75+.45*cover)
-  // sRGB values around the painted ground (#839753); drier tufts lean towards straw.
-  const dry=rng()**2,shade=.85+.3*rng()
-  base.setRGB((.29+.1*dry)*shade,(.37+.04*dry)*shade,(.15+.04*dry)*shade,T.SRGBColorSpace)
-  tip.setRGB((.5+.2*dry)*shade,(.6+.04*dry)*shade,(.27+.08*dry)*shade,T.SRGBColorSpace)
+  // sRGB values matched to Meshy Grass_Meadow_Tile (#719d40); drier tufts lean towards warm straw.
+  const dry=rng()**2,shade=.86+.28*rng()
+  base.setRGB((.32+.11*dry)*shade,(.47+.04*dry)*shade,(.17+.04*dry)*shade,T.SRGBColorSpace)
+  tip.setRGB((.49+.19*dry)*shade,(.66+.04*dry)*shade,(.26+.07*dry)*shade,T.SRGBColorSpace)
   const flower=rng()<.06?flowers[Math.floor(rng()*flowers.length)]:null
   for(let b=0;b<meadow.blades;b++){
    const a=rng()*Math.PI*2,r=.14*Math.sqrt(rng()),w=.016+.018*rng()
@@ -55,7 +59,10 @@ function chunkGeometry(cx:number,cz:number,blocked:(x:number,z:number)=>boolean)
 
 export function grass(scene:T.Scene,sites:Site[],canvas?:HTMLCanvasElement){
  const solid=sites.flatMap(s=>s.solid&&s.solid.kind!=='tree'?[s.solid]:[])
- const blocked=(x:number,z:number)=>solid.some(b=>Math.abs(x-b.x)<b.w/2+.45&&Math.abs(z-b.z)<b.d/2+.45)
+ const blocked=(x:number,z:number)=>solid.some(b=>{
+  const pad=b.kind==='station'?2.8:.45
+  return Math.abs(x-b.x)<b.w/2+pad&&Math.abs(z-b.z)<b.d/2+pad
+ })
  const uniforms={uTime:{value:0},uCar:{value:new T.Vector3(1e4,0,1e4)},uFade:{value:new T.Vector2(meadow.fadeFrom,meadow.radius-4)}}
  const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  material.onBeforeCompile=shader=>{

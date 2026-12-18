@@ -1,0 +1,167 @@
+{
+  "tileSize": 512,
+  "cols": 5,
+  "rows": 3,
+  "layers": [
+    {
+      "index": 0,
+      "id": "asphalt",
+      "source": "Asphalt_Road_Tile",
+      "kind": "ribbon",
+      "sourceSha256": "3cf520287007217902743602f50c757ff5d01b5b6851612cf0df1e44362237e3",
+      "sourceTriangles": 2834,
+      "seamRms": 0.1018,
+      "meanColor": "#5c5b58"
+    },
+    {
+      "index": 1,
+      "id": "cobblestone",
+      "source": "Cobblestone_Road_Tile",
+      "kind": "ribbon",
+      "sourceSha256": "01bd9a3575dbdd9143deba3c2f8c9deed9f910478b4f5766c16ba202999d4772",
+      "sourceTriangles": 3075,
+      "seamRms": 0.1489,
+      "meanColor": "#797764"
+    },
+    {
+      "index": 2,
+      "id": "gravel",
+      "source": "Gravel_Road_Tile",
+      "kind": "ribbon",
+      "sourceSha256": "e660c567aa70e879e2d25e1450664e8e7a7b70ccc61ef3c39bbe605b88905040",
+      "sourceTriangles": 2852,
+      "seamRms": 0.1427,
+      "meanColor": "#877f6e"
+    },
+    {
+      "index": 3,
+      "id": "dirt",
+      "source": "Dirt_Track_Tile",
+      "kind": "ribbon",
+      "sourceSha256": "68c7b1e7ed40b46837c2441a5170e1407c98945813d10baa19e58dc8f51030c3",
+      "sourceTriangles": 3390,
+      "seamRms": 0.1079,
+      "meanColor": "#7e6c44"
+    },
+    {
+      "index": 4,
+      "id": "forest_trail",
+      "source": "Forest_Trail_Tile",
+      "kind": "ribbon",
+      "sourceSha256": "bd7009a41c6d5cbb4678e657c01acfd9c16731abd8d732a98768eaa1a326739c",
+      "sourceTriangles": 2987,
+      "seamRms": 0.1297,
+      "meanColor": "#6b653b"
+    },
+    {
+      "index": 5,
+      "id": "autumn_path",
+      "source": "Autumn_Path_Tile",
+      "kind": "ribbon",
+      "sourceSha256": "02f3fc58cab25cb9d6c976944aa3880ccc11fdc6541bb9eb68516e962429e47f",
+      "sourceTriangles": 2847,
+      "seamRms": 0.2142,
+      "meanColor": "#925429"
+    },
+    {
+      "index": 6,
+      "id": "mud_track",
+      "source": "Muddy_Track_Tile",
+      "kind": "ribbon",
+      "sourceSha256": "e4864abf7c1ffd0aa802db1d2b45e223e65e7965a48ea7ca5c22ec1cfa818d83",
+      "sourceTriangles": 3705,
+      "seamRms": 0.0562,
+      "meanColor": "#594a2f"
+    },
+    {
+      "index": 7,
+      "id": "rock_trail",
+      "source": "Rocky_Mountain_Tile",
+      "kind": "ribbon",
+      "sourceSha256": "da85962cdac292e2ac6d43b49dd451d6b4b058c2da0b1c3fb689d43a00ad1ef1",
+      "sourceTriangles": 3675,
+      "seamRms": 0.1622,
+      "meanColor": "#7e7a6e"
+    },
+    {
+      "index": 8,
+      "id": "swamp_trail",
+      "source": "Swamp_Wetland_Tile",
+      "kind": "ribbon",
+      "sourceSha256": "686ed808c833d901af9488f2dd004b3aa1911538d31069abac1627e0174b8101",
+      "sourceTriangles": 3094,
+      "seamRms": 0.1396,
+      "meanColor": "#5a573b"
+    },
+    {
+      "index": 9,
+      "id": "grass_meadow",
+      "source": "Grass_Meadow_Tile",
+      "kind": "area",
+      "sourceSha256": "a75765c564c1933d0f29e6f94ba1e7f6a8a4ed7b24a6ef4224429a3fed30c293",
+      "sourceTriangles": 2107,
+      "seamRms": 0.1239,
+      "meanColor": "#719d40"
+    },
+    {
+      "index": 10,
+      "id": "rock_slope",
+      "source": "Rocky_Mountain_Tile",
+      "kind": "banks",
+      "sourceSha256": "da85962cdac292e2ac6d43b49dd451d6b4b058c2da0b1c3fb689d43a00ad1ef1",
+      "sourceTriangles": 3675,
+      "seamRms": 0.184,
+      "meanColor": "#7f7c72"
+    },
+    {
+      "index": 11,
+      "id": "swamp_shore",
+      "source": "Swamp_Wetland_Tile",
+      "kind": "banks",
+      "sourceSha256": "686ed808c833d901af9488f2dd004b3aa1911538d31069abac1627e0174b8101",
+      "sourceTriangles": 3094,
+      "seamRms": 0.1636,
+      "meanColor": "#565739"
+    },
+    {
+      "index": 12,
+      "id": "forest_floor",
+      "source": "Forest_Trail_Tile",
+      "kind": "banks",
+      "sourceSha256": "bd7009a41c6d5cbb4678e657c01acfd9c16731abd8d732a98768eaa1a326739c",
+      "sourceTriangles": 2987,
+      "seamRms": 0.1589,
+      "meanColor": "#636633"
+    },
+    {
+      "index": 13,
+      "id": "autumn_floor",
+      "source": "Autumn_Path_Tile",
+      "kind": "banks",
+      "sourceSha256": "02f3fc58cab25cb9d6c976944aa3880ccc11fdc6541bb9eb68516e962429e47f",
+      "sourceTriangles": 2847,
+      "seamRms": 0.2358,
+      "meanColor": "#955827"
+    },
+    {
+      "index": 14,
+      "id": "cobble_plaza",
+      "source": "Cobblestone_Road_Tile",
+      "kind": "core",
+      "sourceSha256": "01bd9a3575dbdd9143deba3c2f8c9deed9f910478b4f5766c16ba202999d4772",
+      "sourceTriangles": 3075,
+      "seamRms": 0.1067,
+      "meanColor": "#7d796d"
+    }
+  ],
+  "albedo": {
+    "file": "public/terrain/albedo.webp",
+    "bytes": 566402,
+    "sha256": "1c517b0754c246141aed26cba4ec888a3b80f8f1659f8a11c40ebb2f299b3db2"
+  },
+  "pbr": {
+    "file": "public/terrain/pbr.webp",
+    "bytes": 4585498,
+    "sha256": "b16233a0c9d393337ac608f3d5a77c5b4706a83ac295f07fbaa9f489df5ba2c4"
+  }
+}

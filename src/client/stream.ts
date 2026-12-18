@@ -8,7 +8,7 @@ import {layout,type Job,type Reply} from './tiles.ts'
 const cap=36
 const record=(a:number[],n:number)=>{if(a.length>=256)a.shift();a.push(n)}
 export function streamTerrain(scene:T.Scene,backup:T.Mesh,grid:Float32Array){
- const material=valley?(backup.material as T.MeshStandardMaterial).clone():new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1})
+ const material=valley?(backup.material as T.MeshStandardMaterial):new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1})
  const slots=layout().map(tile=>{
   const bounds=new T.Box3()
   const p=new T.Vector3()
@@ -109,14 +109,14 @@ export function streamTerrain(scene:T.Scene,backup:T.Mesh,grid:Float32Array){
   stats.queued=queue.length;stats.ready=ready.length
   stats.peak=Math.max(stats.peak,stats.resident)
   backup.visible=slots.some(s=>s.visible&&!s.mesh)
-  material.visible=!backup.visible
+  if(!valley)material.visible=!backup.visible
   if(backup.visible)stats.fallback++
   stats.visible=0
   for(const s of slots)if(s.mesh){
-   s.mesh.visible=s.visible
+   s.mesh.visible=!backup.visible&&s.visible
    if(s.visible)stats.visible++
   }
  }
- function dispose(){closed=true;stop();material.dispose()}
+ function dispose(){closed=true;stop();if(!valley)material.dispose()}
  return {stats,update,dispose}
 }
