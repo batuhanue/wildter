@@ -2,6 +2,7 @@ import {suspensionProfile} from '../simulation/suspension.ts'
 import {brakeProfile,tireConfig} from '../simulation/tire.ts'
 import {telemetrySchema} from '../simulation/telemetry.ts'
 import {materials,scenarios,terrainVersion,type Scenario} from '../simulation/terrain.ts'
+import {valley} from '../valley.ts'
 import {lanes} from '../world.ts'
 import {ranges,profile,tractionProfile} from '../simulation/drive.ts'
 import {config,type InputFrame} from '../simulation/core.ts'
@@ -32,7 +33,11 @@ export function panel(game:Game,options:AddEventListenerOptions,clear:()=>void){
  const details=document.querySelector<HTMLInputElement>('#diagnostics')!
  details.checked=false
  const save=document.querySelector<HTMLButtonElement>('#save')!
- lane.replaceChildren(...['Vadi',...lanes].map((name,i)=>new Option(name,String(i-1))))
+ lane.replaceChildren(...[valley?'Çamlıgöl':'Vadi',...lanes].map((name,i)=>new Option(name,String(i-1))))
+ if(!valley){
+  const start=new URLSearchParams(location.search).get('lane')
+  if(start&&lane.querySelector('option[value="'+Number(start)+'"]')){lane.value=start;game.select(Number(start))}
+ }
  range.value=game.drive.range
  load.checked=false
  const history:Array<{input:InputFrame,vehicle:ReturnType<Game['telemetry']>,metrics?:Metrics}>=[]
@@ -41,6 +46,10 @@ export function panel(game:Game,options:AddEventListenerOptions,clear:()=>void){
   clear()
   game.drive.range=ranges[range.selectedIndex]
   game.setLoad(load.checked)
+  if(valley&&Number(lane.value)>=0){
+   location.assign('?world=lab&lane='+lane.value)
+   return
+  }
   game.select(Number(lane.value))
   history.length=cursor=0
   latest=undefined

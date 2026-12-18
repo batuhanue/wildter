@@ -1,3 +1,4 @@
+import {valley} from '../valley.ts'
 import {Ignition} from './ignition.ts'
 import {dynamics} from './telemetry.ts'
 import R from '@dimforge/rapier3d-compat'
@@ -33,7 +34,7 @@ export class Game {
    if(b.x===laneX(12)&&b.kind==="fixture")this.wall=collider
   }
   for(let i=0;i<8;i++){
-   const z=-22+i*2.1,x=roadX(z)+5.7
+   const z=valley?-65+Math.floor(i/4)*1.3:-22+i*2.1,x=valley?12+i%4*1.4:roadX(z)+5.7
    const b=w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x,height(x,z)+.7,z))
    w.createCollider(R.ColliderDesc.cuboid(...crate.half).setMass(crate.mass).setFriction(.75),b)
    this.crates.push(b)
@@ -84,7 +85,7 @@ export class Game {
    box.setLinvel(zero,true);box.setAngvel(zero,true);box.setRotation(identity,true)
   }
   const course=this.lane<0?[]:[-128,-134,-140].map(z=>({x:laneX(this.lane),y:this.lane===14?7.35:1.35,z}))
-  const candidates=[request,...course,...[-65,-72,-79,-86,-93,-100,-107,-114,-121,-128].map(z=>{
+  const candidates=[request,...course,...[...(valley?[-93]:[]),-65,-72,-79,-86,-93,-100,-107,-114,-121,-128].map(z=>{
    const x=roadX(z)
    return {x,y:height(x,z)+1.35,z}
   })]
@@ -115,7 +116,7 @@ export class Game {
   if(invalid(b.translation()))this.reset()
   this.crates.forEach((body,i)=>{
    if(!invalid(body.translation()))return
-   const z=-22+i*2.1,x=roadX(z)+5.7
+   const z=valley?-65+Math.floor(i/4)*1.3:-22+i*2.1,x=valley?12+i%4*1.4:roadX(z)+5.7
    body.setTranslation({x,y:height(x,z)+2,z},true)
    body.setLinvel(zero,true);body.setAngvel(zero,true)
   })

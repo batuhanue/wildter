@@ -1,5 +1,6 @@
+import {valley,valleyHeight,valleySurface,villageX,populate,type Site} from './valley.ts'
 export const SIZE=300;
-export const roadX=(z:number)=> 8*Math.sin(z/29)+4*Math.sin(z/12);
+export const roadX=(z:number)=> valley?villageX(z):8*Math.sin(z/29)+4*Math.sin(z/12);
 export const lanes=['Asfalt','Çakıl','Toprak','Çamur','10°','20°','30°','Sol teker','Sağ teker','Yanal','Hendek','Kaya','Duvar','Kutu','Devrilme']
 export const laneX=(i:number)=>30+i*7.5
 const lane=(x:number)=>Math.round((x-30)/7.5)
@@ -17,6 +18,7 @@ function course(x:number,z:number){
  return 0
 }
 export function height(x:number,z:number) {
+ if(valley)return valleyHeight(x,z)
  const hill= 0.8*Math.sin(x/17)*Math.cos(z/21)+ 2*Math.sin(z/47)+ 1.2*Math.cos(x/26);
  const mountain= 17*Math.exp(-((x+99)**2/1900+(z-83)**2/3200)) + 25*Math.exp(-((x-117)**2/1550+(z+104)**2/2900)) + 11*Math.exp(-((x+115)**2/2000+(z+105)**2/1200));
  const lake= -4.8*Math.exp(-((x-65)**2/920+(z-55)**2/1530));
@@ -27,6 +29,7 @@ export function height(x:number,z:number) {
 }
 export type Surface='asphalt'|'gravel'|'dirt'|'mud'|'rock'|'grass'|'water';
 export function surfaceAt(x:number,z:number):Surface {
+ if(valley)return valleySurface(x,z)
  if(x>=25&&x<=140&&z<=-45){
   const i=lane(x)
   return i===1?'gravel':i===2?'dirt':i===3?'mud':i===11?'rock':'asphalt'
@@ -53,6 +56,7 @@ export function buildWorld(){
   idx.push(a,c,b,b,c,d)
  }
  const rng=seedRandom(config.seed)
+ if(valley)return {verts:new Float32Array(verts),idx:new Uint32Array(idx),...populate(rng)}
  function place(kind:Block['kind'],x:number,z:number,w:number,h:number,d:number){
   if(blocks.some(b=>Math.abs(b.x-x)<(b.w+w)/2+.5&&Math.abs(b.z-z)<(b.d+d)/2+.5))return false
   blocks.push({kind,x,z,w,h,d,y:height(x,z)+h/2-.15})
@@ -86,6 +90,6 @@ export function buildWorld(){
   blocks.push({kind:'fixture',x:laneX(11)+Math.sin(j),y:h/2,z:-117+3*j,w:1.5,h,d:1.4})
  }
  blocks.push({kind:'fixture',x:laneX(12),y:1,z:-116,w:5,h:2,d:.5})
- return {verts:new Float32Array(verts),idx:new Uint32Array(idx),blocks}
+ return {verts:new Float32Array(verts),idx:new Uint32Array(idx),blocks,sites:[] as Site[]}
 }
 

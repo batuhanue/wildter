@@ -1,3 +1,5 @@
+import {valley} from '../valley.ts'
+import {paint,terrainUV,scenery} from './landscape.ts'
 import {streamTerrain} from './stream.ts'
 import {foliage,type Profile} from './visibility.ts'
 import * as THREE from 'three'
@@ -12,7 +14,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const rng=seedRandom(config.seed)
   let renderer:THREE.WebGLRenderer|SoftwareRenderer;try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;}catch{renderer=new SoftwareRenderer()}renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));host.appendChild(renderer.domElement);
  const scene=new THREE.Scene();scene.background=new THREE.Color(0xb4cfd3);scene.fog=new THREE.FogExp2(0xb9cfd1,.0045);
- const density=profile.startsWith('fog-') ? .025 : .0045
+ const density=valley?.009:profile.startsWith('fog-') ? .025 : .0045
  scene.fog.density=density
  // Only the dense fog A/B profiles have a horizon matched to the fog colour.
  if(profile.startsWith('fog-'))scene.background.copy(scene.fog.color)
@@ -24,17 +26,25 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const colors:number[]=[]
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(new THREE.BufferAttribute(idx,1));
  const groundGeo=geo.toNonIndexed();const pos=groundGeo.getAttribute('position');for(let i=0;i<pos.count;i+=3){const x=(pos.getX(i)+pos.getX(i+1)+pos.getX(i+2))/3,z=(pos.getZ(i)+pos.getZ(i+1)+pos.getZ(i+2))/3;let c=new THREE.Color(surfaces[surfaceAt(x,z)].color);for(let q=0;q<3;q++)colors.push(c.r,c.g,c.b)}groundGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));groundGeo.computeVertexNormals();
- const terrain=new THREE.Mesh(groundGeo,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}));terrain.receiveShadow=true;scene.add(terrain);
+ const detailed=valley&&renderer instanceof THREE.WebGLRenderer
+ if(detailed)terrainUV(groundGeo)
+ const terrain=new THREE.Mesh(groundGeo,new THREE.MeshStandardMaterial({map:detailed?paint(game.terrain.sites):null,vertexColors:!detailed,flatShading:true,roughness:1}));terrain.receiveShadow=true;scene.add(terrain);
 
  const stream=streaming&&renderer instanceof THREE.WebGLRenderer?streamTerrain(scene,terrain,verts):null
  geo.dispose()
-  const mountainMat=material(0x919a9e);
+  const mountainMat=material(valley?0x627265:0x919a9e);
  for(let i=0;i<23;i++){const a=i/23*Math.PI*2;const m=new THREE.Mesh(new THREE.ConeGeometry(32+rng()*45,50+rng()*85,5),mountainMat);m.position.set(Math.sin(a)*220,-1,Math.cos(a)*220);m.rotation.y=rng()*6;scene.add(m)}
- const lake=new THREE.Mesh(new THREE.CircleGeometry(34,60),new THREE.MeshStandardMaterial({color:0x71aeb3,roughness:1}));lake.rotation.x=-Math.PI/2;lake.scale.set(1,1.22,1);lake.position.set(65,-1.8,55);scene.add(lake);
+ const lake=new THREE.Mesh(new THREE.CircleGeometry(34,60),new THREE.MeshStandardMaterial({color:0x71aeb3,roughness:1}));lake.rotation.x=-Math.PI/2;lake.scale.set(1,1.22,1);lake.position.set(65,-1.8,55)
+ if(valley){
+  lake.scale.set(1.03,1.18,1);lake.position.set(55,-1.35,46)
+  lake.material.color.setHex(0x408793)
+ }
+ scene.add(lake)
 
   const box=(parent:THREE.Object3D,x:number,y:number,z:number,w:number,h:number,d:number,c:number)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(c));mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh}
 
- const trees=blocks.filter(b=>b.kind==='tree')
+ const landscape=detailed?scenery(scene,game.terrain.sites,renderer.domElement):null
+ const trees=blocks.filter(b=>!detailed&&b.kind==='tree')
  const trunk=new THREE.InstancedMesh(new THREE.BoxGeometry(),material(0x515958),trees.length)
  const crown=new THREE.InstancedMesh(new THREE.BoxGeometry(),material(0x788783),trees.length)
  const dummy=new THREE.Object3D()
@@ -49,14 +59,14 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   crown.setMatrixAt(i,dummy.matrix)
  })
  for(const m of [trunk,crown]){m.castShadow=true;scene.add(m)}
- const visibility=profile.endsWith('baseline')||renderer instanceof SoftwareRenderer?null:foliage(trees,[trunk,crown])
+ const visibility=detailed||profile.endsWith('baseline')||renderer instanceof SoftwareRenderer?null:foliage(trees,[trunk,crown])
  for(const b of blocks){
-  if(b.kind==='tree')continue
+  if(detailed||b.kind==='tree')continue
   box(scene,b.x,b.y,b.z,b.w,b.h,b.d,b.kind==='rock'?0x808486:0xa7a7a3)
   if(b.kind==='sign')box(scene,b.x,b.y+.7,b.z,2.4,.55,.12,0xd1d0bc)
  }
  // Flush survey marks, ten metres apart, across the four level lanes.
- for(let i=0;i<4;i++)for(let j=0;j<=5;j++)for(const edge of [-1,1])
+ if(!valley)for(let i=0;i<4;i++)for(let j=0;j<=5;j++)for(const edge of [-1,1])
   box(scene,30+i*7.5+edge*2.9,.012,-128+j*10,.82,.018,.17,j===5?0xd2aa64:0xd8d9cb)
  const nodes=new Map<string,THREE.Object3D>()
  const car=new THREE.Group(),wheels:THREE.Group[]=[]
@@ -132,12 +142,14 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   skin?.sync(cam.position.distanceTo(target),wheels)
   sun.target.position.copy(target)
   sun.position.copy(target).add(V(-45,70,-30))
+  landscape?.update(cam)
   visibility?.update(cam,sun,density)
   stream?.update(cam,target,game.chassis.linvel())
   renderer.render(scene,cam)
  }
  function dispose(){
   disposed=true
+  landscape?.dispose()
   skin?.dispose()
   stream?.dispose()
   scene.traverse(o=>{

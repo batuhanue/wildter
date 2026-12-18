@@ -190,3 +190,11 @@ Integration C5. Yerel prototip, yayın kabulü yok. tests/audio-drive.mjs Chrome
 Kullanıcı, üretici lisansının herkese açık GitHub ve oyun dağıtımını kapsadığını ve kayıtları dinleyip onayladığını bildirdi. Wildter için testleri geçen değişikliklerin main ve canlıya geçişini onayladı. Integration v1.1 B/C, AUDIO-0–5. Yalnızca onaylı 12 runtime dosyası (6.837.931 bayt). Kaynaklar, ZIP ve sweep hariç. Derlemede tools/audio-release.mjs boyut ve SHA-256 denetler.
 Ses aç ile başlar. I kontak, V yakın, C kamera. 28/28 Node, tsc, Vite ve tests/audio-release.mjs Chrome geçti. Normal giriş 0 ses isteği, sonra idle, starter, catch, exterior ve heavy load doğrulandı. Motor kapalı gaz, açık hareket ve susturma kontrol edildi. Rev ve deceleration otomatik oynatılmaz. Gerçek shutdown, kalibre devir/yük, mobil, farklı tarayıcılar ve iki araçlı ağ kabulü açık. Vehicle E beklemede. Geri dönüş fafda90.
 
+
+### Çamlıgöl 01 · 18 Aralık 2026
+İlk oynanabilir 300 × 300 m köy ve göl haritası. WebGL girişinde aktif, ?world=lab ile deney alanına geri dönülür. Kullanıcı iki paketin optimize sürümlerini açık depoda ve oyunda paylaşmayı onayladı. Master Prompt, Constitution, 11 Visual Art Direction, Meshy B–E, World P1–3, Terrain T1/T2 ve Vehicle F dikkate alındı. Vehicle E henüz açık.
+
+- src/valley.ts, world.ts, game.ts ve client altında landscape, tiles worker, stream ve map. 16 bina, 845 toplam yerleşim, 540 sabit blok, 8 hareketli kasa. 22 ayrı GLB 6.427.480 bayt. Meshopt, WebP, paylaşılan geometri, instancing ve doğa için iki ayrıntı seviyesi. Ham ZIP eklenmedi. Yeniden üretim için iki paketi aynı girdi dizinine açıp node tools/valley-assets.mjs <dizin> çalıştırın. reports/valley.json SHA ve üçgenleri içerir.
+- 31/31 Node testi, TypeScript ve Vite derlemesi. tests/valley.test.mjs simülasyonda 370 adımda z -93 → -41,80 m, çarpışma ışını, zemin ve tile eşleşmesi, yol açıklığı. İlk tarayıcı denemesi zaman aşımına uğradı. Tam derleme sonrasında tests/valley-browser.mjs Chrome 1280 × 720 iki kez 22/22 model, dört temas, sürüş, reset ve ayrı lab girişini doğruladı.
+- Açık konular gerçek cihazlarda uzun sürüş ve mobil kare süreleri, tüm ring turu, bina içleri ve ayrıntılı çarpışma sınırları. Yapılar yaklaşık kutu collider kullanır, servis ve yakıt mekaniği eklenmedi. CPU görünümü sade. M0 ayrı laboratuvarda kalır. Geri dönüş 1fa6b1f.
+

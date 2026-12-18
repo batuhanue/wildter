@@ -1,4 +1,5 @@
 import R from '@dimforge/rapier3d-compat'
+import {useValley,valley} from './valley.ts'
 import {Game} from './simulation/game.ts'
 import {FixedClock,InputState,Action} from './simulation/core.ts'
 import {surfaceAt,surfaces} from './world.ts'
@@ -7,6 +8,12 @@ import {createMap} from './client/map.ts'
 import {panel} from './client/panel.ts'
 import './style.css'
 
+useValley(new URLSearchParams(location.search).get('world')!=='lab')
+if(valley){
+ document.title='Wildter · Çamlıgöl'
+ document.querySelector('.brand small')!.textContent='ÇAMLIGÖL  /  01'
+ document.querySelector('#minimap span')!.textContent='ÇAMLIGÖL'
+}
 const el=(id:string)=>document.getElementById(id)!
 const labels=['Takip','Kabin','Uzak','Yakın']
 const keys:Record<string,number>={KeyC:Action.camera,KeyM:Action.map,KeyR:Action.reset,KeyT:Action.debug}
@@ -66,7 +73,7 @@ async function start(){
     if(!disposed)sound=localAudio(g,v.cam,events.signal,audition)
    }).catch(console.warn)
   }
-  const drawMap=createMap(el)
+  const drawMap=createMap(el,g.terrain.sites)
   const status='Yerel · '+v.mode
   function pause(){
    paused=true

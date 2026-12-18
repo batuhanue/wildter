@@ -1,12 +1,14 @@
 /// <reference types="vite/client" />
 import * as T from 'three'
 import TerrainWorker from './generate.worker.ts?worker&inline'
+import {terrainUV} from './landscape.ts'
+import {valley} from '../valley.ts'
 import {layout,type Job,type Reply} from './tiles.ts'
 
 const cap=36
 const record=(a:number[],n:number)=>{if(a.length>=256)a.shift();a.push(n)}
 export function streamTerrain(scene:T.Scene,backup:T.Mesh,grid:Float32Array){
- const material=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1})
+ const material=valley?(backup.material as T.MeshStandardMaterial).clone():new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1})
  const slots=layout().map(tile=>{
   const bounds=new T.Box3()
   const p=new T.Vector3()
@@ -80,6 +82,7 @@ export function streamTerrain(scene:T.Scene,backup:T.Mesh,grid:Float32Array){
    if(!s.want||s.epoch!==r.epoch||s.mesh){stats.stale++;continue}
    const g=new T.BufferGeometry()
    g.setAttribute('position',new T.BufferAttribute(r.position,3))
+   if(valley)terrainUV(g)
    g.setAttribute('color',new T.BufferAttribute(r.color,3))
    // Shadow normalBias reads vertex normals even with flat shaded lighting.
    g.computeVertexNormals()
@@ -101,7 +104,7 @@ export function streamTerrain(scene:T.Scene,backup:T.Mesh,grid:Float32Array){
   if(!busy&&queue.length&&ready.length<3&&stats.resident+ready.length<cap){
    const s=queue[0]
    busy={tile:s.tile,epoch:s.epoch}
-   worker.postMessage(busy)
+   worker.postMessage({...busy,valley})
   }
   stats.queued=queue.length;stats.ready=ready.length
   stats.peak=Math.max(stats.peak,stats.resident)

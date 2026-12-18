@@ -1,0 +1,54 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import {createHash} from 'node:crypto'
+import {useValley,distances} from '../src/valley.ts'
+import {height,buildWorld,surfaceAt,roadX} from '../src/world.ts'
+import {layout,generate} from '../src/client/tiles.ts'
+import {Game} from '../src/simulation/game.ts'
+import R from '@dimforge/rapier3d-compat'
+await R.init()
+useValley(true)
+test('village asset integrity, deterministic clearances',()=>{
+ const a=buildWorld()
+ assert.deepEqual(a.sites,buildWorld().sites)
+ const report=JSON.parse(fs.readFileSync('reports/valley.json'))
+ const ids=new Set(a.sites.map(s=>s.id))
+ console.log('sites',a.sites.length,'blocks',a.blocks.length,ids.size)
+ assert.equal(ids.size,22)
+ for(const id of ids){
+  const b=fs.readFileSync('public/valley/'+id+'.glb')
+  assert.equal(createHash('sha256').update(b).digest('hex'),report[id].sha256)
+ }
+ for(const b of a.blocks){
+  const clearance=distances(b.x,b.z).min-Math.hypot(b.w,b.d)/2
+  assert(clearance>2,'road '+JSON.stringify(b))
+ }
+ assert.equal(a.blocks.filter(b=>b.kind==='station').length,16)
+ assert.equal(surfaceAt(55,46),'water')
+ assert.equal(surfaceAt(-106,22),'mud')
+ assert.equal(surfaceAt(0,-64),'asphalt')
+ for(let z=-108;z<=108;z++)assert(Math.abs(height(roadX(z+1),z+1)-height(roadX(z),z))<.35)
+})
+test('stream terrain equals physics, no lab ramps',()=>{
+ for(const t of layout()){
+  const p=generate(t).position
+  for(let i=0;i<p.length;i+=33)assert(Math.abs(height(p[i],p[i+2])-p[i+1])<.0001)
+ }
+ assert(!buildWorld().blocks.some(b=>b.kind==='fixture'))
+})
+test('real chassis through village, reset and building collision',()=>{
+ const g=new Game()
+ try{
+  for(let i=0;i<90;i++)g.step({})
+  assert(g.contacts().every(Boolean))
+  for(let i=0;i<370;i++)g.step({throttle:.72})
+  const pos=g.chassis.translation()
+  console.log('road',pos)
+  assert(pos.z> -60)
+  g.reset()
+  assert.equal(g.chassis.translation().z,-93)
+  const hit=g.world.castRay(new R.Ray({x:0,y:3,z:-60},{x:-1,y:0,z:0}),20,true)
+  assert(hit&&hit.timeOfImpact<12)
+ }finally{g.dispose()}
+})

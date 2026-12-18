@@ -147,6 +147,6 @@ async function exercise(url,cpu){
  const {preview}=await import('vite')
  const server=await preview({preview:{host:'127.0.0.1',port:4173,strictPort:true}})
  try{
-  for(const cpu of [false,true])await exercise('http://127.0.0.1:4173/',cpu)
+  for(const cpu of [false,true])await exercise('http://127.0.0.1:4173/?world=lab',cpu)
  }finally{server.httpServer.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
