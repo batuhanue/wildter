@@ -180,3 +180,91 @@ test('backpack and trunk inventory storage, stacking, capacity and tent pack gua
   assert.equal(g.camp.inventory.metal,3)
  }finally{g.dispose()}
 })
+
+test('campfire burn duration, automatic extinguish, and stoking with wood',()=>{
+ const g=new Game()
+ try{
+  g.camp.backpack.add('wood',6)
+  g.camp.backpack.add('matches',1)
+  const fireRes=g.camp.buildFire({x:22,y:height(22,-84),z:-84},0,g.chassis)
+  assert.equal(fireRes.ok,true)
+  const fire=g.camp.fires[0]
+  assert.equal(fire.lit,false)
+  assert.equal(fire.fuel,180)
+
+  // Light the fire
+  const target=g.camp.findTarget({x:fire.x,y:fire.y+1.6,z:fire.z-1.3},0,-.55,g.chassis)
+  assert(target&&target.kind==='fire'&&target.canLight)
+  g.camp.interact(target,1)
+  assert.equal(fire.lit,true)
+
+  // Advance 100s -> fuel decreases to 80s
+  g.camp.step(100)
+  assert.equal(fire.lit,true)
+  assert(Math.abs(fire.fuel-80)<1e-6)
+
+  // Stoke with 1 wood -> +90s = 170s, wood drops from 3 to 2
+  const stoke1=g.camp.stokeFire(fire.id)
+  assert.equal(stoke1.ok,true,stoke1.message)
+  assert(Math.abs(fire.fuel-170)<1e-6)
+  assert.equal(g.camp.inventory.wood,2)
+
+  // Burn all the way to 0 -> fire extinguishes automatically
+  g.camp.step(200)
+  assert.equal(fire.fuel,0)
+  assert.equal(fire.lit,false)
+
+  // Cannot relight with 0 fuel until wood is added
+  const dryTarget=g.camp.findTarget({x:fire.x,y:fire.y+1.6,z:fire.z-1.3},0,-.55,g.chassis)
+  assert(dryTarget&&dryTarget.kind==='fire'&&!dryTarget.canLight)
+
+  // Add wood to extinguished fire, then relight
+  const stoke2=g.camp.stokeFire(fire.id)
+  assert.equal(stoke2.ok,true)
+  assert.equal(fire.fuel,90)
+  const relightTarget=g.camp.findTarget({x:fire.x,y:fire.y+1.6,z:fire.z-1.3},0,-.55,g.chassis)
+  assert(relightTarget&&relightTarget.kind==='fire'&&relightTarget.canLight)
+  g.camp.interact(relightTarget,2)
+  assert.equal(fire.lit,true)
+ }finally{g.dispose()}
+})
+
+test('getting cold at night and warming up closer to a lit campfire',()=>{
+ const g=new Game()
+ try{
+  g.time.setTime(23) // Nighttime cold
+  const dayState=g.time.state()
+  assert.equal(dayState.isNight,true)
+
+  // Start at 60% warmth far from any fire on foot -> warmth drops
+  g.thermal.warmth=60
+  for(let i=0;i<60;i++)g.thermal.step(1,{x:22,y:height(22,-84),z:-84},false,false,g.camp.fires,dayState)
+  assert(g.thermal.warmth<50,'player cools down outdoors at night: '+g.thermal.warmth)
+  assert.equal(g.thermal.chilling,true)
+
+  // Build and light a campfire
+  g.camp.backpack.add('wood',3)
+  g.camp.backpack.add('matches',1)
+  g.camp.buildFire({x:22,y:height(22,-84),z:-84},0,g.chassis)
+  const fire=g.camp.fires[0]
+  fire.lit=true
+
+  // Closer to the fire delivers stronger heat than further away
+  const heatNear=g.thermal.fireHeatAt(fire.x+1.5,fire.z,g.camp.fires)
+  const heatMid=g.thermal.fireHeatAt(fire.x+5.5,fire.z,g.camp.fires)
+  const heatFar=g.thermal.fireHeatAt(fire.x+10,fire.z,g.camp.fires)
+  assert(heatNear>heatMid&&heatMid>0&&heatFar===0)
+
+  // Standing next to the lit fire warms the player back up
+  const before=g.thermal.warmth
+  for(let i=0;i<20;i++)g.thermal.step(1,{x:fire.x+1.5,y:fire.y,z:fire.z},false,false,g.camp.fires,dayState)
+  assert(g.thermal.warmth>before+30,'standing near lit campfire warms player up')
+  assert.equal(g.thermal.warming,true)
+
+  // Sitting inside the running vehicle shelters and warms up
+  g.thermal.warmth=40
+  for(let i=0;i<30;i++)g.thermal.step(1,{x:fire.x+20,y:fire.y,z:fire.z},true,true,g.camp.fires,dayState)
+  assert(g.thermal.warmth>60,'running vehicle warms player')
+  assert.equal(g.thermal.sheltered,true)
+ }finally{g.dispose()}
+})

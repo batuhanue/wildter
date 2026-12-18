@@ -4,13 +4,13 @@ import {height,surfaceAt,seedRandom,SIZE,type Block} from '../world.ts'
 import {Inventory,ITEMS,type InventoryItemId} from './inventory.ts'
 import type {DayCycle,SleepResult} from './time.ts'
 
-// Authoritative on-foot trunk, inventory storage, foraging, campfire and tent state.
+// Authoritative on-foot trunk, inventory storage, foraging, campfire (with burn timer & stoking) and tent state.
 // Every mutable world item carries a stable ID so future multiplayer replication
 // can sync interactions as discrete validated commands (see Network Architecture §8).
 
 export type ItemKind='wood'|'metal'
 export type Pickup={id:string,kind:ItemKind,x:number,y:number,z:number,yaw:number,collected:boolean}
-export type Campfire={id:string,x:number,y:number,z:number,yaw:number,lit:boolean,litAt:number,collider:R.Collider}
+export type Campfire={id:string,x:number,y:number,z:number,yaw:number,lit:boolean,litAt:number,fuel:number,maxFuel:number,collider:R.Collider}
 export type Tent={id:string,x:number,y:number,z:number,yaw:number,collider:R.Collider}
 
 export type FocusTarget=
@@ -21,8 +21,16 @@ export type FocusTarget=
 
 export const CAMP_COST={wood:3,metal:3} as const
 export const CAMP_REACH={trunk:2.55,pickup:2.65,fire:2.75,tent:3.1} as const
+export const FIRE_BURN={initial:180,perWood:90,max:420,warmRadius:7.5} as const
 export const BACKPACK_SLOTS=6
 export const TRUNK_SLOTS=12
+
+export function formatDuration(seconds:number){
+ const s=Math.max(0,Math.ceil(seconds))
+ const m=Math.floor(s/60)
+ const rem=s%60
+ return `${m}:${String(rem).padStart(2,'0')}`
+}
 
 export class CampSystem {
  trunkOpen=false
@@ -66,6 +74,16 @@ export class CampSystem {
   this.fires=[]
   this.tents=[]
   this.nextId=1
+ }
+
+ // Advance active campfire burn timers; fires extinguish when fuel reaches zero.
+ step(dt:number){
+  if(!Number.isFinite(dt)||dt<=0)return
+  for(const fire of this.fires){
+   if(!fire.lit)continue
+   fire.fuel=Math.max(0,fire.fuel-dt)
+   if(fire.fuel<=0)fire.lit=false
+  }
  }
 
  private spawnPickups(){
@@ -162,12 +180,22 @@ export class CampSystem {
    return {kind:'trunk',action:'close',label:'[E] Bagajı kapat · [G] Bagaj deposu'}
   })
 
-  // 2) Placed campfires
+  // 2) Placed campfires (burn timer, stoking with wood, lighting/extinguishing)
   for(const fire of this.fires){
    consider(fire.x,fire.y+.35,fire.z,CAMP_REACH.fire,.25,()=>{
-    if(fire.lit)return {kind:'fire',fire,canLight:true,label:'Kamp ateşi yanıyor · [E] Söndür'}
-    if(this.inventory.matches)return {kind:'fire',fire,canLight:true,label:'[E] Kibrit ile ateşi yak'}
-    return {kind:'fire',fire,canLight:false,label:'Ateşi yakmak için bagajdan kibrit al'}
+    const rem=formatDuration(fire.fuel)
+    const canStoke=fire.fuel<fire.maxFuel-1
+    const stokeHint=canStoke?' · [X] Odun at (+1:30)':''
+    if(fire.lit){
+     return {kind:'fire',fire,canLight:true,label:`Kamp ateşi (${rem})${stokeHint} · [E] Söndür`}
+    }
+    if(fire.fuel<=0){
+     return {kind:'fire',fire,canLight:false,label:'Ateşin yakıtı bitti · [X] Odun at'}
+    }
+    if(this.inventory.matches){
+     return {kind:'fire',fire,canLight:true,label:`[E] Kibrit ile yak (${rem})${stokeHint}`}
+    }
+    return {kind:'fire',fire,canLight:false,label:`Ateşi yakmak için bagajdan kibrit al (${rem})`}
    })
   }
 
@@ -232,17 +260,37 @@ export class CampSystem {
   if(target.kind==='fire'){
    if(target.fire.lit){
     target.fire.lit=false
-    return 'Kamp ateşi söndürüldü'
+    return `Kamp ateşi söndürüldü (kalan yakıt: ${formatDuration(target.fire.fuel)})`
    }
+   if(target.fire.fuel<=0)return 'Ateşin yakıtı bitti · Önce [X] ile odun at'
    if(!this.inventory.matches)return 'Ateşi yakmak için önce bagajdan kibrit al!'
    target.fire.lit=true
    target.fire.litAt=timeSec
-   return 'Kamp ateşi yakıldı!'
+   return `Kamp ateşi yakıldı! (${formatDuration(target.fire.fuel)})`
   }
   if(target.kind==='tent'){
    return 'Çadırda uyunuyor…'
   }
   return ''
+ }
+
+ // Throw 1 wood log onto a campfire to extend its burn duration by FIRE_BURN.perWood seconds.
+ stokeFire(fireId:string):{ok:boolean,message:string,fuel:number}{
+  const fire=this.fires.find(f=>f.id===fireId)
+  if(!fire)return {ok:false,message:'Kamp ateşi bulunamadı',fuel:0}
+  if(fire.fuel>=fire.maxFuel-1){
+   return {ok:false,message:`Ateş zaten tam yakıtta (${formatDuration(fire.fuel)})`,fuel:fire.fuel}
+  }
+  if(this.backpack.count('wood')<1){
+   return {ok:false,message:'Ateşe atmak için çantada odun yok',fuel:fire.fuel}
+  }
+  this.backpack.remove('wood',1)
+  fire.fuel=Math.min(fire.maxFuel,fire.fuel+FIRE_BURN.perWood)
+  return {
+   ok:true,
+   fuel:fire.fuel,
+   message:`Ateşe odun atıldı · Kalan süre: ${formatDuration(fire.fuel)}`
+  }
  }
 
  // Sleep in a placed tent, advancing the day-night cycle to 07:00 morning.
@@ -359,11 +407,11 @@ export class CampSystem {
   const y=height(x,z)
   const collider=this.world.createCollider(R.ColliderDesc.cuboid(.48,.22,.48).setTranslation(x,y+.22,z))
   this.backpack.remove('wood',CAMP_COST.wood)
-  const fire:Campfire={id:`campfire-${this.nextId++}`,x,y,z,yaw,lit:false,litAt:0,collider}
+  const fire:Campfire={id:`campfire-${this.nextId++}`,x,y,z,yaw,lit:false,litAt:0,fuel:FIRE_BURN.initial,maxFuel:FIRE_BURN.max,collider}
   this.fires.push(fire)
   return {
    ok:true,
-   message:this.inventory.matches?'Kamp ateşi hazırlandı · [E] ile yak':'Kamp ateşi hazırlandı · Yakmak için bagajdan kibrit al'
+   message:this.inventory.matches?'Kamp ateşi hazırlandı · [E] ile yak · [X] Odun at':'Kamp ateşi hazırlandı · Yakmak için bagajdan kibrit al'
   }
  }
 
