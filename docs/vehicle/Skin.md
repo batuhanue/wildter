@@ -4,7 +4,7 @@
 
 ## Çalıştırma
 
-Node 24 ve Chrome ile npm ci, ardından npm run dev. Vite adresine /?vehicle=offroad ekleyin. Varsayılan oyun ve yazılım çizicisi graybox olarak kalır. Model veya doku çözücü yüklenemezse fizik durmadan graybox korunur. Takip kamerası ve uzak kamera için C kullanın. Mevcut birinci şahıs modu aracı gizler.
+Node 24 ve Chrome ile npm ci, ardından npm run dev. WebGL 2 ile normal girişte araç kendiliğinden yüklenir. Graybox karşılaştırması için /?vehicle=graybox kullanın. Yazılım çizicisi graybox olarak kalır. Model veya doku çözücü yüklenemezse fizik durmadan graybox korunur. Takip kamerası ve uzak kamera için C kullanın. Mevcut birinci şahıs modu aracı gizler.
 
 ## Montaj
 

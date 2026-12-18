@@ -162,3 +162,8 @@ Kullanılan belgeler 00 Master Prompt, Constitution 1.0, Foundation 0.0, 0.1A, 1
 - Intel Arc 130V, 1080p sabit sahne, iki tamamlanmış 360 karelik koşu. Graybox ve araç ortalama 60 FPS, p99 sırasıyla 17,1 ve 16,8 ms. [Ham ölçüm](reports/skin-perf.json). Ek tekrarlar otomatik denetimin olası Visual Studio telemetrisi uyarısıyla kesildi. Performans artışı veya genel 60 FPS kabulü çıkarılamaz.
 - Açık kapılar görsel onay, menteşe hareketleri, stepne ve tavan çıkıntıları, mobil, uzun sürüş ve bellek tekrarları. Üretim kabulü bekliyor. Main ve dağıtım kapsam dışında.
 
+
+
+## 18 Aralık 2026 · Varsayılan araç düzeltmesi
+
+Kullanıcı onayıyla WebGL 2 normal girişinde offroad açılır. ?vehicle=graybox, CPU ve yükleme hatası yolları korunur. Meshy §6 ve Vehicle F kapsamında npm run build ile npm run skin başarılı. Chrome testi parametresiz girişte araç ve dört teması, engellenmiş model isteğinde graybox dönüşünü doğruladı. Mobil, uzun sürüş ve Vehicle E açık.

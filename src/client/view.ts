@@ -79,7 +79,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  }
  let disposed=false
  let skin:Awaited<ReturnType<typeof import('./vehicleSkin.ts').loadSkin>>|undefined
- if(renderer instanceof THREE.WebGLRenderer&&new URLSearchParams(location.search).get('vehicle')==='offroad'){
+ if(renderer instanceof THREE.WebGLRenderer&&new URLSearchParams(location.search).get('vehicle')!=='graybox'){
   const webgl=renderer
   webgl.domElement.dataset.skin='loading'
   import('./vehicleSkin.ts').then(({loadSkin})=>loadSkin(webgl)).then(model=>{

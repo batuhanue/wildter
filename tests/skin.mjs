@@ -59,7 +59,7 @@ try{
  assert.equal(output.rows[5][1],output.rows[0][1])
  assert.equal(output.memory.textures,0)
  assert.equal(output.memory.geometries,0)
- await p.goto(url+'?vehicle=offroad')
+ await p.goto(url)
  await p.waitForSelector('canvas[data-skin="offroad"]',{timeout:60000})
  await p.waitForFunction(()=>document.body.dataset.phase==='running'&&document.querySelectorAll('#wheels .contact').length===4)
  await p.keyboard.down('w')
