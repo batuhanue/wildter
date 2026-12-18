@@ -33,6 +33,6 @@ test('road chunks fade their relief into the ground at the shoulders',()=>{
   }
  }
  console.log('road chunks',chunks,'triangles',tris,'ms',Math.round(performance.now()-t))
- assert.ok(chunks>60&&edge>0&&tris<2.5e6)
- assert.equal(roadMesh.step,.3)
+ assert.ok(chunks>60&&edge>0&&tris<3e6)
+ assert.equal(roadMesh.step,.2)
 })

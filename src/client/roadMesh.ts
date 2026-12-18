@@ -8,9 +8,9 @@ import {TILE} from './terrainMaterial.ts'
 // surface meets the ground with the same colour at the same height: no visible seam.
 // Purely visual: physics keeps driving on the source terrain grid.
 
-export const roadMesh={chunk:16,step:.3,lift:.022,reach:6.4,budget:1e9}
+export const roadMesh={chunk:16,step:.2,lift:.022,reach:6.4,budget:1e9}
 // Relief amplitude in metres per tile layer (0 asphalt … 8 swamp), applied around the layer mean.
-const relief=[.016,.07,.05,.075,.075,.055,.1,.13,.08]
+const relief=[.035,.16,.11,.18,.17,.13,.22,.34,.18]
 
 const clamp=(v:number,a=0,b=1)=>v<a?a:v>b?b:v
 const ss=(a:number,b:number,v:number)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)}
