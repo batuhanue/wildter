@@ -87,4 +87,32 @@
 #frostOverlay{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .35s ease;background:radial-gradient(ellipse at center,rgba(155,215,255,0) 48%,rgba(135,205,255,.32) 82%,rgba(195,235,255,.68) 100%)}
 @media(pointer:coarse),(max-width:650px){.warmth{padding:4px 8px;min-width:86px;gap:5px}.warmth strong{font-size:11px}.warmth small{display:none}}
 
+/* Sleep Time Picker Modal */
+#sleepModal{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:#0a12109c;backdrop-filter:blur(6px);padding:16px}
+.sleepPanel{width:min(440px,100%);background:#14211df2;border:1px solid #d9e7c442;border-radius:16px;padding:18px 20px;box-shadow:0 18px 50px #060d0b88}
+#closeSleep{border:1px solid #ccd5c13b;background:#22342ee0;color:#f8f5e8;border-radius:8px;padding:6px 10px;font:12px system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px}
+#closeSleep:hover{background:#435a43}
+.sleepPreview{display:flex;align-items:center;gap:14px;background:#0f1916d0;border:1px solid #ffffff1c;border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.sleepPreview #sleepWakeIcon{font-size:28px;line-height:1}
+.sleepPreview strong{display:block;font-size:26px;font-variant-numeric:tabular-nums;color:#f8f5e8;line-height:1.1}
+.sleepPreview small{display:block;font-size:12px;color:#b8c7b8;margin-top:3px}
+.sleepPresets{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}
+.sleepPresets button{border:1px solid #ccd5c138;background:#1d2e28e0;color:#f8f5e8;border-radius:9px;padding:8px 10px;font:12px system-ui,sans-serif;font-weight:600;cursor:pointer;text-align:left;transition:background .12s,border-color .12s}
+.sleepPresets button:hover{background:#2d4537}
+.sleepPresets button.selected{border-color:#b4dc8899;background:#2b4633;color:#e8f6d9}
+.sleepSliderRow{display:flex;align-items:center;gap:10px;background:#0f1916b8;border:1px solid #ffffff14;border-radius:10px;padding:10px 12px;margin-bottom:14px}
+.sleepSliderRow label{font-size:12px;color:#c7d3c0;white-space:nowrap}
+.sleepSliderRow input[type="range"]{flex:1;accent-color:#b4dc88;cursor:pointer}
+.sleepSliderRow strong{min-width:52px;text-align:right;font-size:13px;font-variant-numeric:tabular-nums;color:#f8f5e8}
+.sleepActions{display:flex;gap:8px;justify-content:flex-end}
+.sleepActions button{border:1px solid #ccd5c138;background:#22342ee0;color:#f8f5e8;border-radius:9px;padding:9px 16px;font:12px system-ui,sans-serif;font-weight:600;cursor:pointer}
+.sleepActions button:hover{background:#3a5240}
+.sleepActions button.accent{border-color:#b4dc8888;background:#2f4e36;color:#effae3}
+.sleepActions button.accent:hover{background:#3d6645}
+
+/* Handbrake active state */
+#pbrake{color:#ff8672;font-weight:700}
+#handbrake.active{background:#5c221ee6;border-color:#ff867299;color:#ffe6e0}
+#handbrake.active:hover{background:#732b26}
+
 .pedals{text-align:center}.pedals div{display:flex;gap:5px;justify-content:center;height:38px}.pedals i{position:relative;width:11px;border-radius:3px;background:#ffffff1c;overflow:hidden}.pedals b{position:absolute;left:0;right:0;bottom:0;height:0;background:#b4d48b;transition:height 60ms linear}#pedalGas.reverse b{background:#e2c36b}#pedalBrake b{background:#e0785f}.pedals em{display:block;font-style:normal;font-size:11px;margin-top:4px;font-variant-numeric:tabular-nums;color:#dfe6d5}

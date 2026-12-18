@@ -63,9 +63,9 @@ export class DayCycle {
   }
  }
 
- // Advance clock to the next morning (default 07:00). If it's after midnight and before 06:45,
- // wakes up on the same calendar day; otherwise advances into the next day.
- sleepUntilMorning(targetHour=7):SleepResult{
+ // Advance clock to the next occurrence of targetHour (0..23.99).
+ // If targetHour is within the next 15 minutes, advances to the same hour on the next day.
+ sleepUntil(targetHour:number):SleepResult{
   const targetMin=((targetHour%24)+24)%24*60
   let delta=targetMin-this.minutes
   if(delta<=15){
@@ -75,6 +75,24 @@ export class DayCycle {
   this.minutes=targetMin
   const hoursSlept=Math.round((delta/60)*10)/10
   return {hoursSlept,day:this.day,timeText:this.format()}
+ }
+
+ // Advance clock by a chosen number of hours (1..24), rolling over days as needed.
+ sleepHours(hours:number):SleepResult{
+  const clamped=clamp(Number.isFinite(hours)?hours:8,1,24)
+  const delta=clamped*60
+  this.minutes+=delta
+  while(this.minutes>=DAY_MINUTES){
+   this.minutes-=DAY_MINUTES
+   this.day++
+  }
+  const hoursSlept=Math.round(clamped*10)/10
+  return {hoursSlept,day:this.day,timeText:this.format()}
+ }
+
+ // Advance clock to the next morning (default 07:00).
+ sleepUntilMorning(targetHour=7):SleepResult{
+  return this.sleepUntil(targetHour)
  }
 
  format(){

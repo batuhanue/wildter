@@ -268,3 +268,42 @@ test('getting cold at night and warming up closer to a lit campfire',()=>{
   assert.equal(g.thermal.sheltered,true)
  }finally{g.dispose()}
 })
+
+test('custom sleep duration, waking up at night or morning, and vehicle handbrake',()=>{
+ const g=new Game()
+ try{
+  // Build a tent and test waking up at night (23:00) from 09:00 morning
+  g.camp.backpack.add('metal',3)
+  const tentRes=g.camp.buildTent({x:26,y:height(26,-86),z:-86},0,g.chassis)
+  assert.equal(tentRes.ok,true)
+  const tentId=g.camp.tents[0].id
+
+  g.time.setTime(9)
+  const nightWake=g.camp.sleepInTent(tentId,g.time,{mode:'until',targetHour:23})
+  assert.equal(nightWake.ok,true)
+  assert.equal(g.time.format(),'23:00')
+  assert.equal(g.time.state().isNight,true)
+
+  // Sleep 4 custom hours from 23:00 -> Day 2, 03:00 (still night)
+  const fourHours=g.camp.sleepInTent(tentId,g.time,{mode:'hours',hours:4})
+  assert.equal(fourHours.ok,true)
+  assert.equal(g.time.day,2)
+  assert.equal(g.time.format(),'03:00')
+  assert.equal(g.time.state().isNight,true)
+
+  // Handbrake holds rear wheels strongly and prevents acceleration
+  for(let i=0;i<40;i++)g.step({})
+  g.drive.handbrake=true
+  const startZ=g.chassis.translation().z
+  for(let i=0;i<90;i++)g.step({throttle:.6})
+  const movedLocked=Math.abs(g.chassis.translation().z-startZ)
+  assert(movedLocked<2,'handbrake holds vehicle in place: '+movedLocked)
+  assert(g.drive.wheels[2].brake>0&&g.drive.wheels[3].brake>0,'rear wheels braked by handbrake')
+
+  // Release handbrake -> vehicle accelerates normally
+  g.drive.handbrake=false
+  const zFree=g.chassis.translation().z
+  for(let i=0;i<90;i++)g.step({throttle:.7})
+  assert(Math.abs(g.chassis.translation().z-zFree)>3,'vehicle drives normally after releasing handbrake')
+ }finally{g.dispose()}
+})

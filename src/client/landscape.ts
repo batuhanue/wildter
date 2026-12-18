@@ -7,7 +7,7 @@ import {dissolve,dissolveDepth,eye,type Band} from './fade.ts'
 
 // Draw distances for scenery. Objects dissolve over the last `fade` share of their
 // reach and near/distant LODs crossfade over `blend` metres either side of the split.
-export const reach={building:280,tall:235,medium:165,small:115,fade:.24,blend:12}
+export const reach={building:300,tall:265,medium:195,small:145,fade:.24,blend:12}
 
 export function terrainUV(g:T.BufferGeometry){
  const p=g.getAttribute('position'),uv=new Float32Array(p.count*2)

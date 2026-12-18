@@ -33,10 +33,40 @@
  </div>
 </section>
 <div id="frostOverlay" aria-hidden="true"></div>
-<div id="sleepFade" hidden><div><span class="sleepIcon">⛺</span><strong id="sleepText">Çadırda uyunuyor…</strong><small id="sleepSub">Sabaha kadar dinleniliyor</small></div></div>
-<section class="dashboard"><div class="speed"><span id="speed">0</span><small>KM/SA</small></div><div class="separator"></div><div class="pedals"><small>PEDAL</small><div><i id="pedalGas" title="Gaz"><b></b></i><i id="pedalBrake" title="Fren"><b></b></i></div><em id="pedalPct">0%</em></div><div><small>ÇEKİŞ</small><strong id="drive">4H</strong></div><div><small>VİTES · <span id="box">OTO</span></small><strong id="gear">N</strong></div><div><small>DEVİR</small><strong id="rpm">850</strong></div><div><small>PATİNAJ % · <span id="atc">ATC</span></small><strong id="slip">0</strong></div><div><small>VİNÇ <span id="hold" hidden>· HSA</span></small><strong id="winch">—</strong></div><div class="wheelstatus"><small>TEKER TEMASI</small><div id="wheels"><i></i><i></i><i></i><i></i></div></div></section>
-<div class="tools"><button id="ignition"><span>Motoru durdur</span><kbd>I</kbd></button><button id="seat"><span>Araçtan in</span><kbd>F</kbd></button><button id="closeCam">Yakın <kbd>V</kbd></button><button id="toggleMap" aria-pressed="true">Harita <kbd>M</kbd></button><button id="camera" title="Kamera değiştir"><span id="cameraName">Yakın</span> <kbd>C</kbd></button><button id="reset" title="Aracı başlangıca getir">Kurtar <kbd>R</kbd></button><button id="debug" title="Fizik verileri">Fizik <kbd>T</kbd></button></div>
-<div class="help" id="help"><b>W A S D</b> Sürüş <span>·</span> <b>SPACE</b> Fren <span>·</span> <b>C</b> Kamera / FPS <span>·</span> <b>V</b> Yakın <span>·</span> <b>F</b> İn / Bin <span>·</span> <b>TAB</b> Çanta <span>·</span> <b>R</b> Kurtar</div>
+<section id="sleepModal" hidden role="dialog" aria-modal="true" aria-label="Uyuma saati seç">
+ <div class="sleepPanel">
+  <div class="invHeader">
+   <div><strong>ÇADIRDA UYU</strong><small id="sleepNow">Şu an: Gün 1 · 09:00 · Sabah</small></div>
+   <button type="button" id="closeSleep" aria-label="Kapat">✕ <kbd>Esc</kbd></button>
+  </div>
+  <div class="sleepPreview">
+   <span id="sleepWakeIcon">☀</span>
+   <div>
+    <strong id="sleepWakeTime">07:00</strong>
+    <small id="sleepWakeMeta">Gün 2 · Sabah · 8 saat uyku</small>
+   </div>
+  </div>
+  <div class="sleepPresets">
+   <button type="button" data-wake="7">☀ Sabah 07:00</button>
+   <button type="button" data-wake="12">☀ Öğle 12:00</button>
+   <button type="button" data-wake="19">◐ Akşam 19:00</button>
+   <button type="button" data-wake="23">☽ Gece 23:00</button>
+  </div>
+  <div class="sleepSliderRow">
+   <label for="sleepHours">Uyku süresi</label>
+   <input type="range" id="sleepHours" min="1" max="23" step="1" value="8"/>
+   <strong id="sleepHoursLabel">8 saat</strong>
+  </div>
+  <div class="sleepActions">
+   <button type="button" id="cancelSleep">Vazgeç</button>
+   <button type="button" id="confirmSleep" class="accent">⛺ Uyu</button>
+  </div>
+ </div>
+</section>
+<div id="sleepFade" hidden><div><span class="sleepIcon">⛺</span><strong id="sleepText">Çadırda uyunuyor…</strong><small id="sleepSub">Dinleniliyor</small></div></div>
+<section class="dashboard"><div class="speed"><span id="speed">0</span><small>KM/SA</small></div><div class="separator"></div><div class="pedals"><small>PEDAL</small><div><i id="pedalGas" title="Gaz"><b></b></i><i id="pedalBrake" title="Fren"><b></b></i></div><em id="pedalPct">0%</em></div><div><small>ÇEKİŞ</small><strong id="drive">4H</strong></div><div><small>VİTES · <span id="box">OTO</span></small><strong id="gear">N</strong></div><div><small>DEVİR</small><strong id="rpm">850</strong></div><div><small>PATİNAJ % · <span id="atc">ATC</span></small><strong id="slip">0</strong></div><div><small>VİNÇ <span id="hold" hidden>· HSA</span><span id="pbrake" hidden>· EL FRENİ</span></small><strong id="winch">—</strong></div><div class="wheelstatus"><small>TEKER TEMASI</small><div id="wheels"><i></i><i></i><i></i><i></i></div></div></section>
+<div class="tools"><button id="ignition"><span>Motoru durdur</span><kbd>I</kbd></button><button id="handbrake" title="El freni çek / indir"><span>El freni</span><kbd>P</kbd></button><button id="seat"><span>Araçtan in</span><kbd>F</kbd></button><button id="closeCam">Yakın <kbd>V</kbd></button><button id="toggleMap" aria-pressed="true">Harita <kbd>M</kbd></button><button id="camera" title="Kamera değiştir"><span id="cameraName">Yakın</span> <kbd>C</kbd></button><button id="reset" title="Aracı başlangıca getir">Kurtar <kbd>R</kbd></button><button id="debug" title="Fizik verileri">Fizik <kbd>T</kbd></button></div>
+<div class="help" id="help"><b>W A S D</b> Sürüş <span>·</span> <b>SPACE</b> Fren <span>·</span> <b>P</b> El freni <span>·</span> <b>C</b> Kamera / FPS <span>·</span> <b>V</b> Yakın <span>·</span> <b>F</b> İn / Bin <span>·</span> <b>TAB</b> Çanta <span>·</span> <b>R</b> Kurtar</div>
 <div hidden class="touch" id="touch"><div><button data-key="KeyA" aria-label="Sol">◀</button><button data-key="KeyD" aria-label="Sağ">▶</button></div><div><button data-key="Space" aria-label="Fren">■</button><button data-key="KeyS" aria-label="Geri">▼</button><button data-key="KeyW" aria-label="Gaz">▲</button></div></div>
 <div id="telemetry" hidden><strong>FİZİK TELEMETRİSİ</strong><div class="lab">
 <select aria-label="Test pisti" id="lane"></select>

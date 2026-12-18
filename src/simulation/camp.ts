@@ -293,15 +293,24 @@ export class CampSystem {
   }
  }
 
- // Sleep in a placed tent, advancing the day-night cycle to 07:00 morning.
- sleepInTent(tentId:string,dayCycle:DayCycle):{ok:boolean,message:string,result?:SleepResult}{
+ // Sleep in a placed tent for a chosen duration or until a chosen wake-up hour (default: 07:00 morning).
+ sleepInTent(
+  tentId:string,
+  dayCycle:DayCycle,
+  option?:{mode:'hours',hours:number}|{mode:'until',targetHour:number}
+ ):{ok:boolean,message:string,result?:SleepResult}{
   const tent=this.tents.find(t=>t.id===tentId)
   if(!tent)return {ok:false,message:'Çadır bulunamadı'}
-  const result=dayCycle.sleepUntilMorning(7)
+  const result=!option
+   ?dayCycle.sleepUntilMorning(7)
+   :option.mode==='hours'
+    ?dayCycle.sleepHours(option.hours)
+    :dayCycle.sleepUntil(option.targetHour)
+  const phase=dayCycle.phase()
   return {
    ok:true,
    result,
-   message:`Sabaha kadar uyudun (${result.hoursSlept} sa) · Gün ${result.day}, ${result.timeText}`
+   message:`${result.hoursSlept} saat uyudun · Gün ${result.day}, ${result.timeText} (${phase})`
   }
  }
 
