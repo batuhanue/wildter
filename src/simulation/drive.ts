@@ -5,6 +5,8 @@ import {Euler,Quaternion,Vector3} from 'three'
 import type R from '@dimforge/rapier3d-compat'
 import {config,FIXED_DT,type InputFrame} from './core.ts'
 import {surfaceAt,surfaces} from '../world.ts'
+import {valley} from '../valley.ts'
+import {Ruts} from './ruts.ts'
 
 export const ranges=['2H','4H','4L'] as const
 export type Range=typeof ranges[number]
@@ -52,6 +54,10 @@ export class Drive {
  scenario:Scenario='dry'
  range:Range='4H'
  wheels=car.axles.map(tire)
+ /** Soft ground the tyres have pressed down (valley only). */
+ ruts=new Ruts()
+ /** Current sink of each wheel into its rut, metres. */
+ sink=car.axles.map(()=>0)
  ratio=1
  rpm=850
  gear='N'
@@ -61,6 +67,7 @@ export class Drive {
  throttle=0
  reset(){
   this.valid=this.interlock=false
+  this.sink.fill(0)
   this.steeringInput=this.brakeInput=this.engineTorqueNm=0
   this.ratio=1
   this.rpm=850
@@ -96,6 +103,12 @@ export class Drive {
   const service=braking*profile.brake+(gas===0?profile.coast:0)
   const tangent=Math.tan(this.steer)
   this.wheels.forEach((w,i)=>{
+   // A wheel in a rut rides lower: the suspension ray ends at the rut floor.
+   if(valley&&!experimental){
+    const d=w.contact?Math.max(0,this.ruts.depth(w.point.x,w.point.z)):0
+    this.sink[i]+=(Math.min(.07,d*.7)-this.sink[i])*.25
+    v.setWheelSuspensionRestLength(i,car.rest-this.sink[i])
+   }
    const side=Math.sign(car.axles[i][0])
    w.angle=i<2?Math.atan(tangent/(1-side*tangent*profile.track/(2*profile.base))):0
    v.setWheelSteering(i,w.angle)
@@ -139,7 +152,8 @@ export class Drive {
    w.requestedN=requested
    w.longitudinalMps=grounded?longitudinal:null
    w.lateralMps=grounded?lateral:null
-   const resistance=longitudinal*surface.drag*b.mass()/4
+   // Ploughing through a rut adds rolling drag in proportion to its depth.
+   const resistance=longitudinal*(surface.drag+this.sink[i]*.35)*b.mass()/4
    w.force=clamp(requested,-limit,limit)
    w.brake=Math.min(limit,service)
    v.setWheelFrictionSlip(i,grip)
@@ -186,6 +200,11 @@ export class Drive {
     w.lockCandidate=continuous&&w.longitudinalMps!==null?
      w.brake>0&&Math.abs(w.longitudinalMps)>profile.slipFloor&&Math.abs(w.omega*car.radius)<.1*Math.abs(w.longitudinalMps):null
     w.point={x:h.x,y:h.y,z:h.z}
+    if(valley){
+     const f=new Vector3(Math.sin(w.angle),0,Math.cos(w.angle)).applyQuaternion(rot)
+     const press=Math.min(1.3,(v.wheelSuspensionForce(i)??0)/(b.mass()*9.81/4))
+     this.ruts.stamp(h.x,h.z,f.x,f.z,car.width+.02,press,Math.min(1,Math.max(0,Math.abs(w.slip)-.15)*1.5))
+    }
     const normal=custom?support?.normal:v.wheelContactNormal(i)
     w.terrain=normal?sampleTerrain(h.x,h.z,this.scenario,{y:h.y,normal}):null
     const s=surfaces[w.terrain?.kind??surfaceAt(h.x,h.z)]

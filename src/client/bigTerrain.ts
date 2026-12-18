@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {SIZE,GRID} from '../world.ts'
+import {Ruts,RUT} from '../simulation/ruts.ts'
+import {RUT_PX} from './terrainMaterial.ts'
 import {roads,lakes,riverZ,riverLevel,RIVER,valleyHeight,forestAt,fbm,waterLevel,type Road} from '../valley.ts'
 
 // Terrain for the 2 km valley: 32 x 32 quad chunks cut straight from the physics grid,
@@ -111,22 +113,29 @@ export function roadRibbons(scene:T.Scene,material:T.Material){
  const meshes:T.Mesh[]=[]
  const sorted=[...roads].sort((a,b)=>order[a.kind]-order[b.kind])
  sorted.forEach((r,ri)=>{
-  const across=6,width=r.width*1.42,n=r.x.length
+  // Soft tracks get a dense strip (50 cm x 16 across) so tyre ruts can bend it.
+  const soft=r.kind!=='asphalt'&&r.kind!=='cobble'
+  const across=soft?24:6,sub=soft?4:1,width=r.width*1.42
   // One tile repeat every ~7.6 m keeps the baked ruts at their modelled scale.
   const period=r.kind==='asphalt'?7.8:7.4
   const pos:number[]=[],uv:number[]=[],right:number[]=[],mix:number[]=[],idx:number[]=[]
-  for(let i=0;i<n;i++){
-   const a=Math.max(0,i-1),b=Math.min(n-1,i+1)
+  const last=r.x.length-1
+  let n=0
+  for(let i=0;i<=last;i++)for(let q=0;q<(i<last?sub:1);q++){
+   const f=q/sub,j=Math.min(last,i+1)
+   const cx=r.x[i]+(r.x[j]-r.x[i])*f,cz=r.z[i]+(r.z[j]-r.z[i])*f,cs=r.s[i]+(r.s[j]-r.s[i])*f
+   const a=Math.max(0,i-1),b=Math.min(last,i+1)
    let tx=r.x[b]-r.x[a],tz=r.z[b]-r.z[a];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l
    const rx=tz,rz=-tx
-   const L=layersAt(r,r.x[i],r.z[i])
+   const L=layersAt(r,cx,cz)
    for(let k=0;k<=across;k++){
-    const t=k/across,o=(t-.5)*width,x=r.x[i]+rx*o,z=r.z[i]+rz*o
+    const t=k/across,o=(t-.5)*width,x=cx+rx*o,z=cz+rz*o
     pos.push(x,valleyHeight(x,z)+.05,z)
-    uv.push(t,r.s[i]/period)
+    uv.push(t,cs/period)
     right.push(rx,rz)
     mix.push(...L)
    }
+   n++
   }
   for(let i=0;i<n-1;i++)for(let k=0;k<across;k++){
    const a=i*(across+1)+k,b=a+1,c=a+across+1,d=c+1
@@ -180,4 +189,77 @@ normal=normalize(normal+(viewMatrix*vec4((w1+w2*.5)*.04,0.0,(w1-w2*.5)*.04,0.0))
  rg.setIndex(idx);rg.computeVertexNormals()
  const river=new T.Mesh(rg,mat);river.name='water';scene.add(river);out.push(river)
  return out
+}
+
+// Deformable ground near the camera: a 96 m, 37.5 cm grid laid exactly on the chunk
+// triangles, then displaced on the GPU by surface relief and by the rut field.
+// The window snaps to 32 m rut tiles, so it moves only every few seconds of driving.
+export function groundPatch(scene:T.Scene,verts:Float32Array,material:T.Material,
+ uniforms:{uRut:{value:T.DataTexture},uRutWin:{value:T.Vector4},uPatch:{value:T.Vector4}},ruts:Ruts){
+ const span=RUT.tile*3,seg=256,side=seg+1,step=span/seg
+ const n=GRID+1,cell=SIZE/GRID
+ const H=(i:number,j:number)=>verts[3*(Math.min(n-1,Math.max(0,j))*n+Math.min(n-1,Math.max(0,i)))+1]
+ // Same split as the physics grid: (i,j),(i,j+1),(i+1,j) and (i+1,j),(i,j+1),(i+1,j+1).
+ function base(x:number,z:number){
+  const fx=(x+SIZE/2)/cell,fz=(z+SIZE/2)/cell,i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j
+  if(u+v<=1)return H(i,j)+(H(i+1,j)-H(i,j))*u+(H(i,j+1)-H(i,j))*v
+  return H(i+1,j+1)+(H(i,j+1)-H(i+1,j+1))*(1-u)+(H(i+1,j)-H(i+1,j+1))*(1-v)
+ }
+ const pos=new Float32Array(side*side*3),idx=new Uint32Array(seg*seg*6)
+ let q=0
+ for(let j=0;j<seg;j++)for(let i=0;i<seg;i++){
+  const a=j*side+i,b=a+1,c=a+side,d=c+1
+  idx.set([a,c,b,b,c,d],q);q+=6
+ }
+ const g=new T.BufferGeometry()
+ const attr=new T.BufferAttribute(pos,3)
+ g.setAttribute('position',attr)
+ g.setAttribute('normal',new T.BufferAttribute(new Float32Array(side*side*3).map((_,k)=>k%3===1?1:0),3))
+ g.setIndex(new T.BufferAttribute(idx,1))
+ const mesh=new T.Mesh(g,material)
+ mesh.name='ground-patch';mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.visible=false
+ scene.add(mesh)
+ const px=RUT_PX,tile=RUT.tile/RUT.res,data=uniforms.uRut.value.image.data as Uint8Array
+ let ox=1e9,oz=1e9,seen=-1
+ function fill(ti:number,tj:number){
+  const t=ruts.tile(ti,tj,false)
+  const bx=(ti*RUT.tile-ox)/RUT.res,bz=(tj*RUT.tile-oz)/RUT.res
+  for(let z=0;z<tile;z++)for(let x=0;x<tile;x++){
+   const d=t?t[z*tile+x]:0
+   data[(bz+z)*px+bx+x]=Math.max(0,Math.min(255,Math.round((d+.16)/.5*255)))
+  }
+ }
+ const stats={moves:0,uploads:0}
+ return {
+  stats,
+  update(focus:T.Vector3){
+   const tx=Math.floor(focus.x/RUT.tile),tz=Math.floor(focus.z/RUT.tile)
+   const nx=(tx-1)*RUT.tile,nz=(tz-1)*RUT.tile
+   let upload=false
+   if(nx!==ox||nz!==oz){
+    ox=nx;oz=nz;stats.moves++
+    for(let j=0;j<side;j++)for(let i=0;i<side;i++){
+     const x=ox+i*step,z=oz+j*step,k=3*(j*side+i)
+     pos[k]=x;pos[k+1]=base(x,z);pos[k+2]=z
+    }
+    attr.needsUpdate=true
+    g.boundingSphere=new T.Sphere(new T.Vector3(ox+span/2,focus.y,oz+span/2),span)
+    for(let a=0;a<3;a++)for(let b=0;b<3;b++)fill(tx-1+a,tz-1+b)
+    uniforms.uPatch.value.set(ox,oz,ox+span,oz+span)
+    // Texel centres sit on the 25 cm rut grid.
+    uniforms.uRutWin.value.set(ox-RUT.res/2,oz-RUT.res/2,span,0)
+    mesh.visible=true;upload=true
+   }
+   if(ruts.version!==seen){
+    seen=ruts.version
+    for(const key of ruts.dirty){
+     const [a,b]=key.split(',').map(Number)
+     if(a>=tx-1&&a<=tx+1&&b>=tz-1&&b<=tz+1){fill(a,b);upload=true}
+    }
+    ruts.dirty.clear()
+   }
+   if(upload){uniforms.uRut.value.needsUpdate=true;stats.uploads++}
+  },
+  dispose(){mesh.removeFromParent();g.dispose()}
+ }
 }

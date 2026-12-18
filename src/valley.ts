@@ -225,6 +225,18 @@ export function distances(x:number,z:number){
 // --- Final height --------------------------------------------------------------------------
 type Flat={cx:number,cz:number,hw:number,hd:number,h:number}
 let flats:Flat[]=[]
+// Worn track surface: long bumps, washouts and mud holes along unpaved roads, fading out
+// at the carriageway edge. Wavelengths stay above the 2.5 m grid so physics feels them.
+const wearAmp:Record<RoadKind,[number,number]>={asphalt:[0,0],cobble:[0,0],gravel:[.12,0],dirt:[.22,.12],mud:[.2,.42],rock:[.38,0]}
+function wear(n:Near,x:number,z:number){
+ const [bump,hole]=wearAmp[n.road.kind]
+ if(!bump&&!hole)return 0
+ const inside=1-smooth((Math.abs(n.u)-n.road.width/2+1.2)/1.6)
+ if(inside<=0)return 0
+ const b=(fbm(x*.11+3.1,z*.11-7.7,3)-.5)*2*bump
+ const pit=Math.max(0,fbm(x*.07-11,z*.07+5,2)-.48)*4*hole
+ return (b-pit)*inside
+}
 export function valleyHeight(x:number,z:number){
  let h=natural(x,z)
  // Roads: cut and fill to the smoothed profile, banks ease back over 9 m.
@@ -232,7 +244,7 @@ export function valleyHeight(x:number,z:number){
  for(const n of nearRoads(x,z).values()){
   const w=1-smooth((n.d-n.road.width/2-.6)/9)
   if(w<=0)continue
-  wsum+=w;hsum+=w*n.h;wmax=Math.max(wmax,w)
+  wsum+=w;hsum+=w*(n.h+wear(n,x,z));wmax=Math.max(wmax,w)
  }
  if(wmax>0)h=mix(h,hsum/wsum,wmax)
  for(const f of flats){

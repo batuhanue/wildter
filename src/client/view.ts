@@ -3,7 +3,7 @@ import {scenery} from './landscape.ts'
 import {createTerrainMaterial} from './terrainMaterial.ts'
 import {grass} from './grass.ts'
 import {streamTerrain} from './stream.ts'
-import {terrainChunks,roadRibbons,water} from './bigTerrain.ts'
+import {terrainChunks,roadRibbons,water,groundPatch} from './bigTerrain.ts'
 import {foliage,type Profile} from './visibility.ts'
 import * as THREE from 'three'
 import R from '@dimforge/rapier3d-compat'
@@ -34,6 +34,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  // The 2 km valley draws LOD chunks; the small map keeps its flat-shaded mesh and tile stream.
  const chunks=terrainSurface?terrainChunks(scene,verts,terrainSurface.material):null
  if(terrainSurface)roadRibbons(scene,terrainSurface.roadMaterial)
+ const patch=terrainSurface?groundPatch(scene,verts,terrainSurface.patchMaterial,terrainSurface.uniforms,game.drive.ruts):null
  let terrain:THREE.Mesh
  if(chunks)terrain=new THREE.Mesh()
  else{
@@ -162,7 +163,9 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   }
   roof.visible=!!game.roof
   config.car.axles.forEach(([x,y,z],i)=>{
-   wheels[i].position.set(x,y-(game.drive.suspensionMode==='controller'?(game.vehicle.wheelSuspensionLength(i)??config.car.rest):game.drive.wheels[i].length),z)
+   // Physics lowers a wheel part of the way into its rut; the drawn tyre settles the rest.
+   const w=game.drive.wheels[i],extra=valley&&w.contact?Math.max(0,game.drive.ruts.depth(w.point.x,w.point.z)-game.drive.sink[i])*.85:0
+   wheels[i].position.set(x,y-extra-(game.drive.suspensionMode==='controller'?(game.vehicle.wheelSuspensionLength(i)??config.car.rest):game.drive.wheels[i].length),z)
    wheels[i].rotation.y=game.drive.wheels[i].angle
    wheels[i].children[0].rotation.x=game.drive.wheels[i].rotation
   })
@@ -207,6 +210,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   meadow?.update(cam,car.position,nowSec)
   visibility?.update(cam,sun,density)
   chunks?.update(cam)
+  patch?.update(focus)
   stream?.update(cam,focus,walker?{x:0,z:0}:game.chassis.linvel())
   renderer.render(scene,cam)
  }
@@ -217,6 +221,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   skin?.dispose()
   stream?.dispose()
   chunks?.dispose()
+  patch?.dispose()
   terrainSurface?.dispose()
   scene.traverse(o=>{
    if(o instanceof THREE.InstancedMesh)o.dispose()
