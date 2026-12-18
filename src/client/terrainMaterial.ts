@@ -8,7 +8,7 @@ import {valleyHeight,type Site} from '../valley.ts'
 //   9 grass_meadow, 10 rock_slope, 11 swamp_shore, 12 forest_floor,
 //   13 autumn_floor, 14 cobble_plaza (UV-toroidal 2D surfaces)
 
-const TILE=512,COLS=5,ROWS=3,LAYERS=15
+export const TILE=512,COLS=5,ROWS=3,LAYERS=15
 
 // Precompute smooth world-space terrain normals (RG) + building/canopy masks (BA -> split across two small maps).
 function buildWorldMaps(sites:Site[]){
@@ -132,7 +132,8 @@ export function createTerrainMaterial(sites:Site[],maxAnisotropy=16){
   if(disposed)return
   albedoBuf.set(alb);albedoArray.needsUpdate=true
   pbrBuf.set(pbr);pbrArray.needsUpdate=true
- }).catch(e=>console.warn('Terrain PBR tiles unavailable, using fallback palette',e))
+  return pbr
+ }).catch(e=>{console.warn('Terrain PBR tiles unavailable, using fallback palette',e);return undefined})
 
  const uniforms={
   uTerrainAlbedo:{value:albedoArray},
@@ -143,11 +144,20 @@ export function createTerrainMaterial(sites:Site[],maxAnisotropy=16){
  }
 
  const material=new T.MeshStandardMaterial({roughness:.9,metalness:0,flatShading:false})
- material.onBeforeCompile=shader=>{
+ const compile=(shader:T.WebGLProgramParametersWithUniforms,road=false)=>{
   Object.assign(shader.uniforms,uniforms)
+  if(road)shader.defines={...shader.defines,WT_ROAD:''}
   shader.vertexShader=shader.vertexShader
    .replace('#include <common>',`#include <common>
-varying vec3 vTerrainWorld;`)
+varying vec3 vTerrainWorld;
+#ifdef WT_ROAD
+attribute float roadWeight;
+varying float vRoadWeight;
+#endif`)
+   .replace('#include <begin_vertex>',`#include <begin_vertex>
+#ifdef WT_ROAD
+vRoadWeight=roadWeight;
+#endif`)
    .replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
 vTerrainWorld=(modelMatrix*vec4(transformed,1.0)).xyz;`)
 
@@ -160,6 +170,9 @@ uniform sampler2D uWorldNormal;
 uniform sampler2D uWorldContext;
 uniform float uWorldSize;
 varying vec3 vTerrainWorld;
+#ifdef WT_ROAD
+varying float vRoadWeight;
+#endif
 
 float wtHash(vec2 p){
  return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);
@@ -468,14 +481,28 @@ float roughnessFactor=wtSurf.rough;
 // Combine smooth analytical terrain slope normal with Meshy 3D sculpted + PBR surface normal in view space!
 vec3 wtPerturbedWorldN=normalize(vec3(wtWorldN.x+wtSurf.nxz.x*.72,wtWorldN.y,wtWorldN.z+wtSurf.nxz.y*.72));
 vec3 normal=normalize((viewMatrix*vec4(wtPerturbedWorldN,0.0)).xyz);
+#ifdef WT_ROAD
+// Sculpted road mesh: light the real relief with its smooth geometry normal (the baked low-poly tile
+// normals show as facets), easing back to the ground normal where the relief fades out.
+normal=normalize(mix(normal,normalize(vNormal),vRoadWeight));
+#endif
 vec3 nonPerturbedNormal=normal;
 `)
  }
+ material.onBeforeCompile=shader=>compile(shader)
  material.customProgramCacheKey=()=>'wildter-meshy-terrain-v1'
+ // Same surface shader for the sculpted road mesh. It is drawn over the ground it replaces,
+ // so the colours match exactly where its relief fades back to the terrain height.
+ const roads=new T.MeshStandardMaterial({roughness:.9,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6})
+ roads.onBeforeCompile=shader=>compile(shader,true)
+ roads.customProgramCacheKey=()=>'wildter-meshy-road-v1'
 
  return {
   material,
-  ready,
+  roads,
+  ready:ready.then(()=>{}),
+  // Decoded PBR layers (RGBA per texel, B = sculpted height), for the road relief mesh.
+  heights:ready,
   dispose(){
    disposed=true
    albedoArray.dispose()
@@ -483,6 +510,7 @@ vec3 nonPerturbedNormal=normal;
    normalTex.dispose()
    contextTex.dispose()
    material.dispose()
+   roads.dispose()
   }
  }
 }

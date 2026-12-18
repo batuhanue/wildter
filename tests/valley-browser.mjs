@@ -19,6 +19,8 @@ try{
  assert.equal(await p.locator('#game canvas').getAttribute('data-models'),'22')
  await p.waitForFunction(()=>Number(document.querySelector('#game canvas').dataset.grass)>5000)
  console.log('grass tufts',await p.locator('#game canvas').getAttribute('data-grass'))
+ await p.waitForFunction(()=>Number(document.querySelector('#game canvas').dataset.roads)>100000,undefined,{timeout:120000})
+ console.log('road triangles',await p.locator('#game canvas').getAttribute('data-roads'))
  console.log('start',a.x,a.z)
  fs.mkdirSync('test-results',{recursive:true})
  await p.screenshot({path:'test-results/village.png'})
