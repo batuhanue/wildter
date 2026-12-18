@@ -7,7 +7,7 @@ import {dissolve,dissolveDepth,eye,type Band} from './fade.ts'
 
 // Draw distances tuned to the valley's GTA-style atmospheric fog wall:
 // dense scenery dissolves smoothly into mist before the horizon, cutting GPU load ~65% with zero density loss.
-export const reach={building:215,tall:158,medium:108,small:74,fade:.26,blend:10}
+export const reach={building:200,tall:145,medium:95,small:62,fade:.26,blend:10}
 const CELL=64
 const cellKey=(cx:number,cz:number)=>(cx+512)*1024+(cz+512)
 
@@ -38,6 +38,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
  }
  const dispose=new Set<{dispose():void}>()
  let closed=false,loaded=0,errors=0,last=-1,dirty=true
+ const lastCamPos=new T.Vector3(1e9,0,1e9),lastCamDir=new T.Vector3(0,0,1),camDir=new T.Vector3()
  canvas.dataset.scenery='loading'
  async function worker(){
   while(!closed&&ids.length){
@@ -80,7 +81,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
      const maxCap=Math.min(items.length,far?2600:building?120:1400)
      const inst=new T.InstancedMesh(g,material,maxCap)
      inst.name=id+'-'+i;inst.count=0;inst.frustumCulled=false
-     inst.castShadow=i===0&&(building||items[0].h>3.5)
+     inst.castShadow=i===0&&(building||items[0].h>5)
      inst.customDepthMaterial=depth
      inst.receiveShadow=true;inst.instanceMatrix.setUsage(T.DynamicDrawUsage)
      if(hasTint){inst.setColorAt(0,tint.setHex(0xffffff));inst.instanceColor!.setUsage(T.DynamicDrawUsage)}
@@ -96,11 +97,17 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
  return {
   ready,
   update(cam:T.PerspectiveCamera){
-   // The dissolve shader reads the eye every frame; instance lists refresh via spatial grid every 65 ms.
+   // The dissolve shader reads the eye every frame; instance lists refresh only when camera moves/turns.
    eye.value.copy(cam.position)
    const now=performance.now()
-   if(!dirty&&now-last<65)return
-   last=now;dirty=false
+   if(!dirty){
+    if(now-last<90)return
+    cam.getWorldDirection(camDir)
+    if(cam.position.distanceToSquared(lastCamPos)<1&&camDir.dot(lastCamDir)>.996)return
+   }else{
+    cam.getWorldDirection(camDir)
+   }
+   last=now;dirty=false;lastCamPos.copy(cam.position);lastCamDir.copy(camDir)
    cam.updateMatrixWorld()
    frustum.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
    const camX=cam.position.x,camZ=cam.position.z

@@ -42,13 +42,50 @@ export class Game {
  get gear(){return this.drive.gear}
  tick=0
  resets=0
+ private blockGrid=new Map<number,typeof this.terrain.blocks>()
+ private activeCells=new Map<number,R.Collider[]>()
+ private lastCellKey=Number.NaN
+ private static readonly COLLIDER_CELL=64
+ private cellKey(cx:number,cz:number){return (cx+512)*1024+(cz+512)}
+ private syncColliders(x:number,z:number){
+  if(!valley)return
+  const C=Game.COLLIDER_CELL
+  const cx=Math.floor(x/C),cz=Math.floor(z/C),centerKey=this.cellKey(cx,cz)
+  if(centerKey===this.lastCellKey)return
+  this.lastCellKey=centerKey
+  const wanted=new Set<number>()
+  for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)wanted.add(this.cellKey(cx+dx,cz+dz))
+  for(const [k,cols] of this.activeCells){
+   if(wanted.has(k))continue
+   for(const c of cols)this.world.removeCollider(c,false)
+   this.activeCells.delete(k)
+  }
+  for(const k of wanted){
+   if(this.activeCells.has(k))continue
+   const list=this.blockGrid.get(k)
+   if(!list){this.activeCells.set(k,[]);continue}
+   const cols:R.Collider[]=[]
+   for(const b of list)cols.push(this.world.createCollider(R.ColliderDesc.cuboid(b.w/2,b.h/2,b.d/2).setTranslation(b.x,b.y,b.z)))
+   this.activeCells.set(k,cols)
+  }
+ }
  constructor(){
   const w=this.world
   w.timestep=FIXED_DT
   w.createCollider(R.ColliderDesc.trimesh(this.terrain.verts,this.terrain.idx).setFriction(.9))
-  for(const b of this.terrain.blocks){
-   const collider=w.createCollider(R.ColliderDesc.cuboid(b.w/2,b.h/2,b.d/2).setTranslation(b.x,b.y,b.z))
-   if(b.x===laneX(12)&&b.kind==="fixture")this.wall=collider
+  if(valley){
+   const C=Game.COLLIDER_CELL
+   for(const b of this.terrain.blocks){
+    const k=this.cellKey(Math.floor(b.x/C),Math.floor(b.z/C))
+    let list=this.blockGrid.get(k)
+    if(!list){list=[];this.blockGrid.set(k,list)}
+    list.push(b)
+   }
+  }else{
+   for(const b of this.terrain.blocks){
+    const collider=w.createCollider(R.ColliderDesc.cuboid(b.w/2,b.h/2,b.d/2).setTranslation(b.x,b.y,b.z))
+    if(b.x===laneX(12)&&b.kind==="fixture")this.wall=collider
+   }
   }
   for(let i=0;i<8;i++){
    const z=valley?-65+Math.floor(i/4)*1.3:-22+i*2.1,x=valley?12+i%4*1.4:roadX(z)+5.7
@@ -121,6 +158,7 @@ export class Game {
   b.setLinvel(zero,true)
   b.setAngvel(zero,true)
   b.resetForces(true)
+  this.syncColliders(p.x,p.z)
   this.drive.reset();this.winch.release()
   this.camp.trunkOpen=false;this.camp.trunkTarget=0
   this.resets++
@@ -156,6 +194,8 @@ export class Game {
  step(raw:Partial<InputFrame>){
   const input=sanitize(raw,this.tick++)
   const b=this.chassis,v=this.vehicle
+  const focusPos=this.walker?this.walker.feet():b.translation()
+  this.syncColliders(focusPos.x,focusPos.z)
   this.time.step(FIXED_DT)
   this.camp.step(FIXED_DT)
   if(this.seatPending){
