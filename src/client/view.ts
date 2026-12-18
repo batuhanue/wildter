@@ -1,6 +1,7 @@
 import {valley} from '../valley.ts'
 import {terrainUV,scenery} from './landscape.ts'
 import {createTerrainMaterial} from './terrainMaterial.ts'
+import {roadTiles} from './roadTiles.ts'
 import {grass} from './grass.ts'
 import {streamTerrain} from './stream.ts'
 import {foliage,type Profile} from './visibility.ts'
@@ -33,6 +34,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const maxAniso=renderer instanceof THREE.WebGLRenderer?renderer.capabilities.getMaxAnisotropy():4
  const terrainSurface=detailed?createTerrainMaterial(game.terrain.sites,maxAniso):null
  const terrain=new THREE.Mesh(groundGeo,terrainSurface?terrainSurface.material:new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}));terrain.receiveShadow=true;scene.add(terrain);
+ const roadSurface=detailed?roadTiles(scene,verts,renderer.domElement):null
 
  const stream=streaming&&renderer instanceof THREE.WebGLRenderer?streamTerrain(scene,terrain,verts):null
  geo.dispose()
@@ -207,6 +209,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   meadow?.dispose()
   skin?.dispose()
   stream?.dispose()
+  roadSurface?.dispose()
   terrainSurface?.dispose()
   scene.traverse(o=>{
    if(o instanceof THREE.InstancedMesh)o.dispose()
