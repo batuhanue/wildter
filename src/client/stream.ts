@@ -64,7 +64,7 @@ export function streamTerrain(scene:T.Scene,backup:T.Mesh,grid:Float32Array){
   for(const s of slots){
    const d=s.bounds.distanceToPoint(center),forward=s.bounds.distanceToPoint(ahead)
    s.visible=frustum.intersectsBox(s.bounds)
-   const wanted=s.visible||d<45||forward<40
+   const wanted=s.visible||d<110||forward<95
    if(s.want!==wanted){
     s.epoch++
     if(wanted)s.requested=now
@@ -72,12 +72,12 @@ export function streamTerrain(scene:T.Scene,backup:T.Mesh,grid:Float32Array){
    }
    s.rank=(s.visible?0:500)+Math.min(d,forward)
    if(wanted)s.last=now
-   else if(d>60&&now-s.last>350)release(s)
+   else if(d>150&&now-s.last>2000)release(s)
   }
   // A reply can become obsolete between the worker event and this frame.
   const start=performance.now()
   let made=0
-  while(ready.length&&made<2&&performance.now()-start<2){
+  while(ready.length&&made<4&&performance.now()-start<3.5){
    const r=ready.shift()!,s=slots.find(x=>x.tile.key===r.tile.key)!
    if(!s.want||s.epoch!==r.epoch||s.mesh){stats.stale++;continue}
    const g=new T.BufferGeometry()

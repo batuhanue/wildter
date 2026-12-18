@@ -15,3 +15,6 @@
 @media(max-width:800px){#telemetry{max-width:calc(100vw - 38px)}}
 
 .lab.terrain{flex-wrap:wrap}.lab.terrain span{color:#d6e6c6;margin-left:auto}
+#crosshair{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff8e6d9;box-shadow:0 0 0 1.5px #13221cb8;pointer-events:none}
+#prompt{position:absolute;left:50%;bottom:138px;z-index:5;transform:translateX(-50%);background:#16231fe6;border:1px solid #e1ebdd45;color:#f8f5e8;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:.03em;pointer-events:none;box-shadow:0 6px 20px #0d1b2a44;white-space:nowrap}
+@media(pointer:coarse),(max-width:650px){#prompt{bottom:188px;font-size:11px}}

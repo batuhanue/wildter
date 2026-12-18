@@ -4,7 +4,7 @@ import {seedRandom} from '../world.ts'
 
 // Meadow grass: tufts of tapered blades baked per 16 m chunk around the camera.
 // Purely visual: no colliders, no effect on the simulation or the sampled terrain.
-export const meadow={chunk:16,spacing:.72,radius:62,fadeFrom:44,blades:7,perFrame:3}
+export const meadow={chunk:20,spacing:.78,radius:108,fadeFrom:70,blades:6,perFrame:6}
 const flowers=[0xe3c84f,0xe8e4d6,0x9277c2,0xd98a4c].map(c=>new T.Color(c))
 
 export function grassAt(x:number,z:number){
@@ -94,7 +94,8 @@ uniform vec2 uFade;`).replace('#include <begin_vertex>',`#include <begin_vertex>
     if(d<r&&!chunks.has(key(i,j))&&Math.abs((i+.5)*c)<150&&Math.abs((j+.5)*c)<150)wanted.push([d,i,j])
    }
    wanted.sort((a,b)=>a[0]-b[0])
-   for(const [,i,j] of wanted.slice(0,meadow.perFrame)){
+   const budget=chunks.size===0?wanted.length:meadow.perFrame
+   for(const [,i,j] of wanted.slice(0,budget)){
     const g=chunkGeometry(i,j,blocked),m=new T.Mesh(g,material)
     m.name='grass';m.receiveShadow=true;m.matrixAutoUpdate=false
     tufts+=g.getAttribute('position').count/(3*meadow.blades)

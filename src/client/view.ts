@@ -17,8 +17,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const scene=new THREE.Scene();scene.background=new THREE.Color(0xb4cfd3);scene.fog=new THREE.FogExp2(0xb9cfd1,.0045);
  const density=valley?.009:profile.startsWith('fog-') ? .025 : .0045
  scene.fog.density=density
- // Only the dense fog A/B profiles have a horizon matched to the fog colour.
- if(profile.startsWith('fog-'))scene.background.copy(scene.fog.color)
+ // Match the horizon to the fog colour so distant dissolved scenery blends seamlessly.
+ if(valley||profile.startsWith('fog-'))scene.background.copy(scene.fog.color)
  const cam=new THREE.PerspectiveCamera(63,innerWidth/innerHeight,.15,850);
  const skyLight=new THREE.HemisphereLight(0xf4f5df,0x7c8467,2.1);scene.add(skyLight);
  const sun=new THREE.DirectionalLight(0xffe4b5,3.0);sun.position.set(-45,70,-30);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-42;sun.shadow.camera.right=42;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;sun.shadow.camera.near=1;sun.shadow.camera.far=155;sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0002;sun.shadow.normalBias=.035;scene.add(sun,sun.target);
@@ -29,7 +29,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const groundGeo=geo.toNonIndexed();const pos=groundGeo.getAttribute('position');for(let i=0;i<pos.count;i+=3){const x=(pos.getX(i)+pos.getX(i+1)+pos.getX(i+2))/3,z=(pos.getZ(i)+pos.getZ(i+1)+pos.getZ(i+2))/3;let c=new THREE.Color(surfaces[surfaceAt(x,z)].color);for(let q=0;q<3;q++)colors.push(c.r,c.g,c.b)}groundGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));groundGeo.computeVertexNormals();
  const detailed=valley&&renderer instanceof THREE.WebGLRenderer
  if(detailed)terrainUV(groundGeo)
- const terrain=new THREE.Mesh(groundGeo,new THREE.MeshStandardMaterial({map:detailed?paint(game.terrain.sites):null,vertexColors:!detailed,flatShading:true,roughness:1}));terrain.receiveShadow=true;scene.add(terrain);
+ const maxAniso=renderer instanceof THREE.WebGLRenderer?renderer.capabilities.getMaxAnisotropy():4
+ const terrain=new THREE.Mesh(groundGeo,new THREE.MeshStandardMaterial({map:detailed?paint(game.terrain.sites,maxAniso):null,vertexColors:!detailed,flatShading:true,roughness:1}));terrain.receiveShadow=true;scene.add(terrain);
 
  const stream=streaming&&renderer instanceof THREE.WebGLRenderer?streamTerrain(scene,terrain,verts):null
  geo.dispose()
@@ -91,10 +92,11 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  }
  let disposed=false
  let skin:Awaited<ReturnType<typeof import('./vehicleSkin.ts').loadSkin>>|undefined
+ let skinReady=Promise.resolve()
  if(renderer instanceof THREE.WebGLRenderer&&new URLSearchParams(location.search).get('vehicle')!=='graybox'){
   const webgl=renderer
   webgl.domElement.dataset.skin='loading'
-  import('./vehicleSkin.ts').then(({loadSkin})=>loadSkin(webgl)).then(model=>{
+  skinReady=import('./vehicleSkin.ts').then(({loadSkin})=>loadSkin(webgl)).then(model=>{
    if(disposed){model.dispose();return}
    skin=model
    car.add(model.scene)
@@ -105,6 +107,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    console.warn('Vehicle skin unavailable',error)
   })
  }
+ const ready=Promise.all([landscape?.ready,skinReady]).then(()=>{})
  const resize=()=>{
   const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight)
   cam.aspect=w/h
@@ -112,8 +115,20 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))
   renderer.setSize(w,h)
  }
- let lastReset=-1,lastMode=-1
- function draw(dt:number,mode:number){
+ let lastReset=-1,lastMode=-1,lastWalk=false,lensFps=false,stride=0,doorClock=0
+ const turn=new THREE.Quaternion(),tilt=new THREE.Quaternion(),Y=V(0,1,0),X=V(1,0,0)
+ // Driver's eye in the truck frame: above the seat headrest (.685), below the roof (1.09), behind the wheel.
+ const driverEye=V(.34,.85,.05)
+ const focus=V()
+ // First-person views sit centimetres from the dashboard, so they need a closer near plane.
+ function lens(firstPerson:boolean){
+  if(firstPerson===lensFps)return
+  lensFps=firstPerson
+  cam.near=firstPerson?.04:.15
+  cam.fov=firstPerson?70:63
+  cam.updateProjectionMatrix()
+ }
+ function draw(dt:number,mode:number,pov={yaw:0,pitch:0}){
   for(const [id,node] of nodes){
    const b=game.world.getRigidBody(game.registry.entries.get(id)!.handle)
    const p=b.translation(),q=b.rotation()
@@ -128,26 +143,43 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   })
   const f=V(0,0,1).applyQuaternion(car.quaternion),yaw=Math.atan2(f.x,f.z)
   const target=car.position.clone(),origin=target.clone().add(V(0,.85,0))
-  const offset=mode===0?V(0,4.25,-8.6):mode===1?V(0,1.18,.23):mode===3?V(0,2.35,-5.4):V(0,7.1,-13.5)
-  const goal=target.clone().add(offset.applyAxisAngle(V(0,1,0),yaw))
-  const snap=lastReset!==game.resets||lastMode!==mode||mode===1
-  lastReset=game.resets;lastMode=mode
-  cam.position.lerp(goal,snap?1:1-Math.exp(-dt*5.5))
-  if(mode!==1){
+  const walker=game.walker,cabin=!walker&&mode===1
+  if(lastWalk!==!!walker&&lastReset===game.resets)doorClock=.65
+  doorClock=Math.max(0,doorClock-dt)
+  const doorAngle=doorClock>0?Math.sin(Math.PI*doorClock/.65)*.82:0
+  if(walker){
+   const e=walker.eye()
+   if(walker.grounded&&walker.speed>.2)stride+=dt*walker.speed*2.6
+   const bob=walker.grounded?Math.sin(stride)*Math.min(1,walker.speed/3)*.024:0
+   cam.position.set(e.x,e.y+bob,e.z)
+   cam.quaternion.multiplyQuaternions(turn.setFromAxisAngle(Y,pov.yaw+Math.PI),tilt.setFromAxisAngle(X,pov.pitch))
+  }else if(cabin){
+   // Seated in the truck: the head rides with the body, the mouse only turns it.
+   cam.position.copy(driverEye).applyQuaternion(car.quaternion).add(car.position)
+   cam.quaternion.copy(car.quaternion).multiply(turn.setFromAxisAngle(Y,pov.yaw+Math.PI)).multiply(tilt.setFromAxisAngle(X,pov.pitch))
+  }else{
+   const offset=mode===0?V(0,4.25,-8.6):mode===3?V(0,2.35,-5.4):V(0,7.1,-13.5)
+   const goal=target.clone().add(offset.applyAxisAngle(Y,yaw))
+   const snap=lastReset!==game.resets||lastMode!==mode||lastWalk
+   cam.position.lerp(goal,snap?1:1-Math.exp(-dt*5.5))
    cam.position.y=Math.max(cam.position.y,height(cam.position.x,cam.position.z)+.65)
    const dir=cam.position.clone().sub(origin),distance=dir.length()
    const hit=game.world.castRay(new R.Ray(origin,dir.normalize()),distance,true,undefined,undefined,undefined,game.chassis)
    if(hit)cam.position.copy(origin).addScaledVector(dir,Math.max(.1,hit.timeOfImpact-.35))
+   cam.lookAt(target.clone().add(V(0,.85,mode===3?1.2:4).applyAxisAngle(Y,yaw)))
   }
-  cam.lookAt(target.clone().add(V(0,mode===1?1.06:.85,mode===1?18:mode===3?1.2:4).applyAxisAngle(V(0,1,0),yaw)))
-  car.visible=mode!==1&&cam.position.distanceTo(origin)>2
-  skin?.sync(cam.position.distanceTo(target),wheels)
-  sun.target.position.copy(target)
-  sun.position.copy(target).add(V(-45,70,-30))
+  lastReset=game.resets;lastMode=mode;lastWalk=!!walker
+  lens(!!walker||cabin)
+  // Without the textured skin the graybox cab would block the driver's view.
+  car.visible=walker?true:cabin?!!skin:cam.position.distanceTo(origin)>2
+  skin?.sync(cam.position.distanceTo(target),wheels,cabin,doorAngle)
+  if(walker){const p=walker.feet();focus.set(p.x,p.y,p.z)}else focus.copy(target)
+  sun.target.position.copy(focus)
+  sun.position.copy(focus).add(V(-45,70,-30))
   landscape?.update(cam)
   meadow?.update(cam,car.position,performance.now()/1000)
   visibility?.update(cam,sun,density)
-  stream?.update(cam,target,game.chassis.linvel())
+  stream?.update(cam,focus,walker?{x:0,z:0}:game.chassis.linvel())
   renderer.render(scene,cam)
  }
  function dispose(){
@@ -170,5 +202,5 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   if(renderer instanceof THREE.WebGLRenderer)renderer.dispose()
   renderer.domElement.remove()
  }
- return {cam,stream:stream?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
+ return {cam,ready,stream:stream?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
 }
