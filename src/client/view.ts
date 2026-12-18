@@ -1,5 +1,6 @@
 import {valley} from '../valley.ts'
-import {paint,terrainUV,scenery} from './landscape.ts'
+import {terrainUV,scenery} from './landscape.ts'
+import {createTerrainMaterial} from './terrainMaterial.ts'
 import {grass} from './grass.ts'
 import {streamTerrain} from './stream.ts'
 import {foliage,type Profile} from './visibility.ts'
@@ -30,16 +31,32 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const detailed=valley&&renderer instanceof THREE.WebGLRenderer
  if(detailed)terrainUV(groundGeo)
  const maxAniso=renderer instanceof THREE.WebGLRenderer?renderer.capabilities.getMaxAnisotropy():4
- const terrain=new THREE.Mesh(groundGeo,new THREE.MeshStandardMaterial({map:detailed?paint(game.terrain.sites,maxAniso):null,vertexColors:!detailed,flatShading:true,roughness:1}));terrain.receiveShadow=true;scene.add(terrain);
+ const terrainSurface=detailed?createTerrainMaterial(game.terrain.sites,maxAniso):null
+ const terrain=new THREE.Mesh(groundGeo,terrainSurface?terrainSurface.material:new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}));terrain.receiveShadow=true;scene.add(terrain);
 
  const stream=streaming&&renderer instanceof THREE.WebGLRenderer?streamTerrain(scene,terrain,verts):null
  geo.dispose()
   const mountainMat=material(valley?0x627265:0x919a9e);
  for(let i=0;i<23;i++){const a=i/23*Math.PI*2;const m=new THREE.Mesh(new THREE.ConeGeometry(32+rng()*45,50+rng()*85,5),mountainMat);m.position.set(Math.sin(a)*220,-1,Math.cos(a)*220);m.rotation.y=rng()*6;scene.add(m)}
- const lake=new THREE.Mesh(new THREE.CircleGeometry(34,60),new THREE.MeshStandardMaterial({color:0x71aeb3,roughness:1}));lake.rotation.x=-Math.PI/2;lake.scale.set(1,1.22,1);lake.position.set(65,-1.8,55)
+ const lakeTime={value:0}
+ const lakeMat=new THREE.MeshStandardMaterial({color:0x71aeb3,roughness:1})
+ const lake=new THREE.Mesh(new THREE.CircleGeometry(34,72),lakeMat);lake.rotation.x=-Math.PI/2;lake.scale.set(1,1.22,1);lake.position.set(65,-1.8,55)
  if(valley){
   lake.scale.set(1.03,1.18,1);lake.position.set(55,-1.35,46)
-  lake.material.color.setHex(0x408793)
+  lakeMat.color.setHex(0x3a828f)
+  if(detailed){
+   lakeMat.transparent=true;lakeMat.roughness=.2;lakeMat.metalness=.08
+   lakeMat.onBeforeCompile=shader=>{
+    shader.uniforms.uLakeTime=lakeTime
+    shader.vertexShader=shader.vertexShader
+     .replace('#include <common>','#include <common>\nvarying vec2 vLakeLocal;\nvarying vec3 vLakeWorld;')
+     .replace('#include <begin_vertex>','#include <begin_vertex>\nvLakeLocal=position.xy/34.0;\nvLakeWorld=(modelMatrix*vec4(transformed,1.0)).xyz;')
+    shader.fragmentShader=shader.fragmentShader
+     .replace('#include <common>','#include <common>\nuniform float uLakeTime;\nvarying vec2 vLakeLocal;\nvarying vec3 vLakeWorld;')
+     .replace('#include <color_fragment>','#include <color_fragment>\nfloat lakeEdge=1.0-length(vLakeLocal);\ndiffuseColor.rgb=mix(vec3(.28,.45,.43),diffuseColor.rgb,smoothstep(.0,.22,lakeEdge));\ndiffuseColor.a*=smoothstep(.0,.13,lakeEdge);')
+     .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nfloat w1=sin(vLakeWorld.x*1.7+uLakeTime*1.4)*cos(vLakeWorld.z*1.5-uLakeTime*1.1);\nfloat w2=sin(vLakeWorld.x*3.3-uLakeTime*1.9+vLakeWorld.z*2.6);\nnormal=normalize(normal+vec3((w1+w2*.5)*.035,(w1-w2*.5)*.035,0.0));')
+   }
+  }
  }
  scene.add(lake)
 
@@ -107,7 +124,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    console.warn('Vehicle skin unavailable',error)
   })
  }
- const ready=Promise.all([landscape?.ready,skinReady]).then(()=>{})
+ const ready=Promise.all([landscape?.ready,terrainSurface?.ready,skinReady]).then(()=>{})
  const resize=()=>{
   const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight)
   cam.aspect=w/h
@@ -176,8 +193,10 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   if(walker){const p=walker.feet();focus.set(p.x,p.y,p.z)}else focus.copy(target)
   sun.target.position.copy(focus)
   sun.position.copy(focus).add(V(-45,70,-30))
+  const nowSec=performance.now()/1000
+  lakeTime.value=nowSec
   landscape?.update(cam)
-  meadow?.update(cam,car.position,performance.now()/1000)
+  meadow?.update(cam,car.position,nowSec)
   visibility?.update(cam,sun,density)
   stream?.update(cam,focus,walker?{x:0,z:0}:game.chassis.linvel())
   renderer.render(scene,cam)
@@ -188,6 +207,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   meadow?.dispose()
   skin?.dispose()
   stream?.dispose()
+  terrainSurface?.dispose()
   scene.traverse(o=>{
    if(o instanceof THREE.InstancedMesh)o.dispose()
    if(o instanceof THREE.Mesh){
