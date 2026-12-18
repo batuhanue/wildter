@@ -23,17 +23,18 @@ const vertex=`
 const fragmentHeader=`
 uniform float uInvert;
 varying float vFade;
-float wildterBayer(vec2 p){
- vec2 a=floor(mod(p,2.)),b=floor(mod(p*.5,2.));
- float v=a.x*2.+a.y*3.-a.x*a.y*4.;
- float u=b.x*2.+b.y*3.-b.x*b.y*4.;
- return (v*4.+u+.5)/16.;
+// Interleaved Gradient Noise: avoids the regular 4x4 polka-dot grid of Bayer dithering.
+float wildterDither(vec2 p){
+ return fract(52.9829189*fract(dot(floor(p),vec2(.06711056,.00583715))));
 }`
 const fragment=`
 {
- float threshold=wildterBayer(gl_FragCoord.xy);
- // A far LOD uses the complementary pattern, so a crossfade never leaves holes.
- if(uInvert>.5?vFade<=1.-threshold:vFade<=threshold)discard;
+ if(vFade<=.001)discard;
+ if(vFade<.999){
+  float threshold=wildterDither(gl_FragCoord.xy);
+  // A far LOD uses the complementary pattern, so a crossfade never leaves holes.
+  if(uInvert>.5?vFade<=1.-threshold:vFade<=threshold)discard;
+ }
 }`
 
 export const eye={value:new T.Vector3(1e5,0,1e5)}
