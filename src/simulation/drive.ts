@@ -57,6 +57,9 @@ export class Drive {
  // slip so an open diff sends torque to its partner, and trims engine torque when every
  // driven wheel spins. Off: the driver manages slip with throttle and diff locks.
  tc=true
+ // Hill-start assist: for a moment after a stop, brake only against roll-back.
+ hillHold=0
+ hillActive=false
  tcBrake=[0,0,0,0]
  tcCut=1
  tcActive=false
@@ -87,6 +90,7 @@ export class Drive {
   this.gear='N'
   this.train.reset()
   this.steer=this.speed=this.brake=this.throttle=0
+  this.hillHold=0;this.hillActive=false
   this.wheels=car.axles.map(tire)
  }
  private traction(driven:Drive["wheels"]){
@@ -99,14 +103,16 @@ export class Drive {
    const partner=this.wheels[i^1]
    // Only meaningful across an open axle: a locked axle already shares speed.
    const open=i<2?!t.lockFront:!t.lockRear
-   const want=this.tc&&open&&w.contact&&excess>0&&Math.abs(partner.slip)<Math.abs(slips[i])?
+   const want=this.tc&&open&&w.contact&&excess>0&&w.omega*dir*car.radius>1.2&&partner.slip*dir<slips[i]*dir?
     Math.min(3800,excess*9000)/car.radius:0
    this.tcBrake[i]+=(want-this.tcBrake[i])*(want>this.tcBrake[i]?.35:.2)
    if(this.tcBrake[i]<5)this.tcBrake[i]=0
    active||=this.tcBrake[i]>0
   })
   // Every driven wheel spinning: trim engine torque toward the slip target.
-  const worst=Math.min(...driven.map((w,_)=>w.contact?Math.abs(w.slip)-this.slipPeak[this.wheels.indexOf(w)]*1.3:0))
+  // Only wheel spin in the driven direction counts: a braked tyre sliding back is not spin.
+  const spinning=(w:typeof driven[0])=>w.omega*(Math.sign(w.requestedN)||1)*car.radius>1.2
+  const worst=Math.min(...driven.map(w=>w.contact&&spinning(w)?w.slip*(Math.sign(w.requestedN)||1)-this.slipPeak[this.wheels.indexOf(w)]*1.3:0))
   const cut=this.tc&&worst>0?Math.max(.35,1-worst*1.6):1
   this.tcCut+=(cut-this.tcCut)*(cut<this.tcCut?.3:.08)
   this.tcActive=active||this.tcCut<.97
@@ -139,7 +145,17 @@ export class Drive {
   this.steer+=(input.steer*car.steer/(1+Math.abs(speed)*profile.steeringFalloff)-this.steer)*car.blend
   const experimental=this.tireModel==='experimental-tire'
   // Engine braking now comes through the driveline; only rolling losses remain here.
-  const service=braking*profile.brake
+  // Hill-start assist: armed while stopped; for 2 s after the driver asks to move it brakes
+  // only when the truck rolls against the chosen direction (a ratchet), so it never fights
+  // the launch. It releases on forward speed or when the timer runs out.
+  const dir=Math.sign(t.target)||Math.sign(gas)
+  if(Math.abs(speed)<.25&&Math.abs(gas)<.05)this.hillHold=2
+  else if(speed*dir>1)this.hillHold=0
+  else this.hillHold=Math.max(0,this.hillHold-FIXED_DT)
+  const back=dir!==0&&Math.abs(gas)>.05?-speed*dir:0
+  this.hillActive=this.hillHold>0&&back>.02
+  const assist=this.hillActive?Math.min(1,back*40):0
+  const service=Math.max(braking,assist)*profile.brake
   const tangent=Math.tan(this.steer)
   this.wheels.forEach((w,i)=>{
    // A wheel in a rut rides lower: the suspension ray ends at the rut floor.

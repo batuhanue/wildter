@@ -36,11 +36,38 @@ export class InputState {
  keys=new Set<string>()
  pointers=new Map<number,string>()
  actions=0
- clear(){this.keys.clear();this.pointers.clear();this.actions=0}
- read(tick:number){
+ clear(){this.keys.clear();this.pointers.clear();this.actions=0;this.pedal=0}
+ // Keyboard pedal: W/S ramp the pedal (≈0.8 s to full) so the throttle can be held part-way;
+ // Shift+W/S gives full pedal at once. Releasing drops it quickly.
+ pedal=0
+ // Gamepad (standard mapping): analog RT gas, LT brake/reverse, left stick steer.
+ pad={throttle:0,steer:0,brake:0,active:false,winch:0}
+ padPresses:string[]=[]
+ private padPrev:boolean[]=[]
+ static padMap:Record<number,string>={4:'KeyQ',5:'KeyE',3:'KeyH',2:'KeyL',8:'KeyB',9:'KeyG',12:'KeyX'}
+ poll(){
+  const pads=typeof navigator!=='undefined'&&navigator.getGamepads?navigator.getGamepads():[]
+  const g=[...pads].find(p=>p&&p.connected)
+  if(!g){this.pad.active=false;return}
+  const dead=(v:number,d=.12)=>Math.abs(v)<d?0:(v-Math.sign(v)*d)/(1-d)
+  const rt=g.buttons[7]?.value??0,lt=g.buttons[6]?.value??0
+  this.pad={throttle:dead(rt,.04)-dead(lt,.04),steer:-dead(g.axes[0]??0),brake:g.buttons[1]?.pressed?1:0,
+   active:rt>.04||lt>.04||Math.abs(g.axes[0]??0)>.12||!!g.buttons[1]?.pressed||this.pad.active,
+   winch:g.buttons[0]?.pressed?1:0}
+  g.buttons.forEach((b,i)=>{if(b.pressed&&!this.padPrev[i]&&InputState.padMap[i])this.padPresses.push(InputState.padMap[i]);this.padPrev[i]=b.pressed})
+ }
+ read(tick:number,dt=1/60){
   const down=(...codes:string[])=>Number(codes.some(c=>this.keys.has(c)||[...this.pointers.values()].includes(c)))
-  const result=sanitize({throttle:down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),
-   steer:down('KeyA','ArrowLeft')-down('KeyD','ArrowRight'),brake:down('Space'),actions:this.actions},tick)
+  const target=down('KeyW','ArrowUp')-down('KeyS','ArrowDown')
+  const full=down('ShiftLeft','ShiftRight')
+  if(target===0)this.pedal=Math.abs(this.pedal)<dt*5?0:this.pedal-Math.sign(this.pedal)*dt*5
+  else if(full)this.pedal=target
+  else{if(Math.sign(this.pedal)===-target)this.pedal=0;this.pedal=Math.max(-1,Math.min(1,this.pedal+target*dt*1.25))}
+  const keyboard=target!==0||down('KeyA','ArrowLeft','KeyD','ArrowRight','Space')>0
+  const usePad=this.pad.active&&!keyboard
+  const result=sanitize({throttle:usePad?this.pad.throttle:this.pedal,
+   steer:usePad?this.pad.steer:down('KeyA','ArrowLeft')-down('KeyD','ArrowRight'),
+   brake:Math.max(down('Space'),usePad?this.pad.brake:0),actions:this.actions},tick)
   this.actions=0
   return result
  }

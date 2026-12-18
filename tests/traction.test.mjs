@@ -42,3 +42,41 @@ test('traction control holds wheel slip down without losing the launch',()=>{
  assert(on.slip<off.slip*.9&&on.active>0)
  assert(Math.abs(on.speed)>=Math.abs(off.speed)*.9)
 })
+test('winch reels the truck toward its anchor and stalls at its rated pull',()=>{
+ const g=new Game()
+ try{
+  g.select(0);for(let i=0;i<90;i++)g.step({})
+  const h=g.winch.hook(g.chassis)
+  // Anchor 12 m ahead of the hook along the truck's nose, at hook height.
+  const p0=g.chassis.translation(),dx=h.x-p0.x,dz=h.z-p0.z,n=Math.hypot(dx,dz)
+  g.winch.anchor={x:h.x+dx/n*12,y:h.y,z:h.z+dz/n*12};g.winch.length=12
+  const before=Math.hypot(g.winch.anchor.x-h.x,g.winch.anchor.z-h.z)
+  g.winchWind=1
+  let peak=0
+  for(let i=0;i<600;i++){g.step({brake:0});peak=Math.max(peak,g.winch.tension)}
+  const h2=g.winch.hook(g.chassis)
+  const after=Math.hypot(g.winch.anchor.x-h2.x,g.winch.anchor.z-h2.z)
+  console.log('winch',before,after,peak)
+  assert(after<before-2)
+  assert(peak<=42000*1.6+1)
+  // Released cable carries no load.
+  g.winchWind=0
+  g.winch.release()
+  assert.equal(g.winch.tension,0)
+ }finally{g.dispose()}
+})
+test('keyboard pedal ramps for part throttle; Shift gives full pedal',async()=>{
+ const {InputState}=await import('../src/simulation/core.ts')
+ const s=new InputState()
+ s.keys.add('KeyW')
+ let t=0
+ for(let i=0;i<20;i++)t=s.read(i).throttle
+ assert(t>.3&&t<.5)
+ for(let i=0;i<60;i++)t=s.read(i).throttle
+ assert.equal(t,1)
+ s.keys.delete('KeyW')
+ for(let i=0;i<12;i++)t=s.read(i).throttle
+ assert.equal(t,0)
+ s.keys.add('KeyW');s.keys.add('ShiftLeft')
+ assert.equal(s.read(0).throttle,1)
+})

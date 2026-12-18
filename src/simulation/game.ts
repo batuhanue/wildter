@@ -3,6 +3,7 @@ import {Ignition} from './ignition.ts'
 import {dynamics} from './telemetry.ts'
 import R from '@dimforge/rapier3d-compat'
 import {Drive,angles} from './drive.ts'
+import {Winch} from './winch.ts'
 import {Walker,type WalkInput} from './walker.ts'
 import {buildWorld,height,roadX,laneX,lanes,SIZE} from '../world.ts'
 import {Action,config,EntityRegistry,FIXED_DT,GRAVITY,sanitize,type InputFrame,type Snapshot} from './core.ts'
@@ -18,6 +19,9 @@ export class Game {
  vehicle:R.DynamicRayCastVehicleController
  crates:R.RigidBody[]=[]
  drive=new Drive()
+ winch=new Winch()
+ // +1 reel in, −1 pay out, 0 hold (set by the client each frame).
+ winchWind=0
  ignition=new Ignition()
  lane=-1
  roof?:R.Collider
@@ -106,7 +110,7 @@ export class Game {
   b.setLinvel(zero,true)
   b.setAngvel(zero,true)
   b.resetForces(true)
-  this.drive.reset()
+  this.drive.reset();this.winch.release()
   this.resets++
   this.board()
  }
@@ -158,6 +162,7 @@ export class Game {
    const f=this.walker.feet()
    if(!Number.isFinite(f.x+f.y+f.z)||Math.max(Math.abs(f.x),Math.abs(f.z))>SIZE/2||f.y< -18)this.board()
   }
+  this.winch.step(b,this.walker?0:this.winchWind,running,FIXED_DT)
   this.world.step()
   b.resetForces(false)
   b.resetTorques(false)

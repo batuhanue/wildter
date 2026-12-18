@@ -17,17 +17,19 @@ if(valley){
 const el=(id:string)=>document.getElementById(id)!
 const labels=['Takip','Kabin','Uzak','Yakın']
 const look={mouse:.0022,drag:.0045,keys:2.2,cabinYaw:2.1,cabinUp:.7,cabinDown:-.9,walkPitch:1.45,recenter:1.6}
-const driveHelp='<b>W A S D</b> Sürüş <span>·</span> <b>SPACE</b> Fren <span>·</span> <b>C</b> Kamera / FPS <span>·</span> <b>V</b> Yakın <span>·</span> <b>F</b> İn / Bin <span>·</span> <b>R</b> Kurtar <span>·</span> <b>G</b> Oto/Manuel <span>·</span> <b>Q E</b> Vites <span>·</span> <b>H</b> 2H/4H/4L <span>·</span> <b>L</b> Kilit <span>·</span> <b>X</b> ATC'
+const driveHelp='<b>W A S D</b> Sürüş <span>·</span> <b>SPACE</b> Fren <span>·</span> <b>C</b> Kamera / FPS <span>·</span> <b>V</b> Yakın <span>·</span> <b>F</b> İn / Bin <span>·</span> <b>R</b> Kurtar <span>·</span> <b>G</b> Oto/Manuel <span>·</span> <b>Q E</b> Vites <span>·</span> <b>H</b> 2H/4H/4L <span>·</span> <b>L</b> Kilit <span>·</span> <b>X</b> ATC <span>·</span> <b>B</b> Vinç <span>·</span> <b>Z</b> Sar'
 const walkHelp='<b>FARE</b> Bakış <span>·</span> <b>W A S D</b> Yürü <span>·</span> <b>SHIFT</b> Koş <span>·</span> <b>SPACE</b> Zıpla <span>·</span> <b>F</b> Araca bin <span>·</span> <b>R</b> Kurtar'
 const keys:Record<string,number>={KeyC:Action.camera,KeyM:Action.map,KeyR:Action.reset,KeyT:Action.debug}
 // Optional manual box: G toggles auto/manual, Q/E shift down/up, H cycles 2H/4H/4L,
 // L cycles diff locks (open → rear → both), X toggles traction control.
-function gearbox(g:Game,code:string){
+// B hooks/unhooks the winch to the nearest tree or rock ahead; Z reels in, Shift+Z pays out.
+function gearbox(g:Game,code:string,say:(text:string,seconds?:number)=>void){
  const t=g.drive.train
  if(code==='KeyG'){t.mode=t.mode==='auto'?'manual':'auto';if(t.mode==='auto'&&t.gear>0)t.shift(Math.max(1,t.gear))}
  else if(code==='KeyE'&&t.mode==='manual')t.up()
  else if(code==='KeyQ'&&t.mode==='manual')t.down()
  else if(code==='KeyH'){const r=['2H','4H','4L'];g.drive.range=r[(r.indexOf(g.drive.range)+1)%3] as typeof g.drive.range}
+ else if(code==='KeyB'){if(g.winch.attached)g.winch.release();else if(!g.winch.attach(g.world,g.chassis))say('Vinç: 28 m içinde bağlanacak ağaç ya da kaya yok',2.5)}
  else if(code==='KeyX')g.drive.tc=!g.drive.tc
  else if(code==='KeyL'){const s=(+t.lockRear+ +t.lockFront+1)%3;t.lockRear=s>0;t.lockFront=s>1}
 }
@@ -168,7 +170,7 @@ async function start(){
    if(!e.repeat&&e.code==='KeyI')toggle()
    if(!e.repeat&&e.code==='KeyV')close()
    if(!e.repeat&&e.code==='KeyF')seat()
-   if(!e.repeat&&game&&!game.walker)gearbox(game,e.code)
+   if(!e.repeat&&game&&!game.walker)gearbox(game,e.code,prompt)
    input.keys.add(e.code)
    if(!e.repeat)input.actions|=keys[e.code]??0
   },options)
@@ -193,7 +195,11 @@ async function start(){
     squared+=(dt*1000)**2
     prev=now
     clock.advance(dt,tick=>{
+     input.poll()
+     for(const code of input.padPresses.splice(0))if(!g.walker)gearbox(g,code,prompt)
      const command=input.read(tick),a=command.actions
+     {const k=input.keys,shift=k.has('ShiftLeft')||k.has('ShiftRight')
+      g.winchWind=k.has('KeyZ')||input.pad.winch?(shift?-1:1):0}
      if(a&Action.camera&&!g.walker){
       mode=mode===3?1:(mode+1)%3
       if(mode===1)pov.yaw=pov.pitch=0
@@ -260,6 +266,8 @@ async function start(){
      const spin=Math.max(...g.drive.wheels.map(w=>w.contact?Math.abs(w.slip):0))
      el('slip').textContent=String(Math.round(Math.min(1,spin)*100))
      el('atc').textContent=g.drive.tc?g.drive.tcActive?'ATC ●':'ATC':'ATC KAPALI'
+     el('winch').textContent=g.winch.attached?Math.round(g.winch.tension/1000)+' kN':g.winch.broke?'KOPTU':'—'
+     el('hold').hidden=!g.drive.hillActive
      el('box').textContent=tr.mode==='auto'?'OTO':'MAN'
      el('surface').textContent=surface.label
      el('seat').firstElementChild!.textContent=g.walker?'Araca bin':'Araçtan in'
