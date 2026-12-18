@@ -4,7 +4,7 @@ export type TireModel='legacy-raycast'|'experimental-tire'
 export const tireConfig=Object.freeze({version:2,inertia:2.8,substeps:8,lowSpeed:1.5,
  longitudinal:11,cornering:9,muX:.45,muY:.42,bearingDrag:.12,maxOmega:165})
 export const brakeProfile=Object.freeze({
- slipTarget:.22,releaseSpeed:.75,frontShare:.55,rearShare:.18
+ slipTarget:.23,releaseSpeed:.75,frontShare:.26,rearShare:.06
 })
 // Limit pressure on the grippier wheel only for asymmetric axle grip.
 // A lifted wheel must never disable braking at its grounded partner.
@@ -32,8 +32,7 @@ export function solveTire(input:TireInput){
   // Withhold brake torque at the slip threshold. Never add angular momentum.
   const regulating=input.modulate&&capX>0&&Math.abs(vx)>brakeProfile.releaseSpeed&&brakeNm>0
   const floor=regulating?I*(1-(input.slipTarget??brakeProfile.slipTarget))*Math.abs(vx)/r:0
-  const available=(p:number)=>Math.max(0,Math.abs(p)-floor)
-  const first=clip(momentum,Math.min(budget,available(momentum)))
+  const first=clip(momentum,Math.min(budget,Math.max(0,Math.abs(momentum)-floor)))
   if(regulating&&Math.abs(first)<budget)releases++
   momentum-=first
   if(capX>0&&capY>0){
@@ -55,7 +54,7 @@ export function solveTire(input:TireInput){
    vx+=jx/mass;vy+=jy/mass
    ix+=jx;iy+=jy
   }
-  const hold=clip(momentum,Math.min(available(momentum),Math.max(0,budget-Math.abs(first))))
+  const hold=clip(momentum,Math.min(Math.max(0,Math.abs(momentum)-floor),Math.max(0,budget-Math.abs(first))))
   braking+=Math.abs(first)+Math.abs(hold)
   omega=clip((momentum-hold)/I,c.maxOmega)
   angle+=omega*h

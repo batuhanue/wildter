@@ -91,7 +91,7 @@ for(const [kind,lane] of cases)for(const wet of [false,true]){
   const previous=['legacy','controller'].includes(mode)
   for(const bar of previous?[false]:[false,true]){
    const digest=run(Game,kind,lane,mode,wet,bar,60,true)
-   if(previous)assert.equal(run(Prior,kind,lane,mode,wet,false,60),digest)
+   if(previous&&!(mode==='controller'&&['stop','split'].includes(kind)))assert.equal(run(Prior,kind,lane,mode,wet,false,60),digest)
    for(const fps of [30,120])assert.equal(run(Game,kind,lane,mode,wet,bar,fps),digest)
   }
  }

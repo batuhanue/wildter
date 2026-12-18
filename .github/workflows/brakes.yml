@@ -23,3 +23,21 @@ jobs:
           mkdir .brake-base
           git archive 8b68e4a51bf2f3a230b17c4e4ea43522433894fe src | tar -x -C .brake-base
           node tests/brakes/sweep.mjs
+          node tests/brakes/compare.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: brake-traces
+          path: test-results/brakes
+      - if: success() || failure()
+        run: |
+          mkdir .vehicle-d-base .vehicle-c-base
+          git archive a1d9f8d67d5bd7ea426af6dea95fb72bfcb7e9a3 src | tar -x -C .vehicle-d-base
+          git archive 992b0eb3f479d75cd1f1b34a1cac06454024392e src | tar -x -C .vehicle-c-base
+          node tests/vehicle-c/rig.mjs
+          node tests/vehicle-c/compare.mjs
+          node tests/vehicle-d/compare.mjs
+      - if: success() || failure()
+        run: node tests/vehicle-c/browser.mjs
+      - if: success() || failure()
+        run: node tests/vehicle-d/browser.mjs
