@@ -108,9 +108,10 @@ function layersAt(r:Road,x:number,z:number):[number,number,number]{
   case 'rock':return [7,3,k((.45-n)*2)]
  }
 }
-export function roadRibbons(scene:T.Scene,material:T.Material){
+export function roadRibbons(scene:T.Scene,material:T.Material,canvas?:HTMLCanvasElement){
  const order={dirt:0,mud:1,rock:2,gravel:3,cobble:4,asphalt:5}
  const meshes:T.Mesh[]=[]
+ let tris=0
  const sorted=[...roads].sort((a,b)=>order[a.kind]-order[b.kind])
  sorted.forEach((r,ri)=>{
   // Soft tracks get a dense strip (50 cm x 16 across) so tyre ruts can bend it.
@@ -151,8 +152,10 @@ export function roadRibbons(scene:T.Scene,material:T.Material){
   g.computeBoundingSphere()
   const m=new T.Mesh(g,material)
   m.name='road-'+r.id;m.receiveShadow=true;m.renderOrder=1+ri/100
+  tris+=idx.length/3
   scene.add(m);meshes.push(m)
  })
+ if(canvas)canvas.dataset.roads=String(tris)
  return meshes
 }
 

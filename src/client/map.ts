@@ -1,14 +1,15 @@
 import type RAPIER from '@dimforge/rapier3d-compat'
 import * as THREE from 'three'
-import {valley,roads,type Site} from '../valley.ts'
+import {valley,roads,snowAt,type Site} from '../valley.ts'
 import {roadX,surfaceAt,surfaces,SIZE} from '../world.ts'
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z)
 export function createMap(el:(id:string)=>HTMLElement,sites:Site[]=[]){
  const map=el('map') as HTMLCanvasElement,ctx=map.getContext('2d')!;const base=document.createElement('canvas');base.width=180;base.height=180;const bc=base.getContext('2d')!;for(let y=0;y<180;y+=3)for(let x=0;x<180;x+=3){let wx=(x/180-.5)*SIZE,wz=(.5-y/180)*SIZE;bc.fillStyle='#'+surfaces[surfaceAt(wx,wz)].color.toString(16).padStart(6,'0');bc.fillRect(x,y,3,3)}bc.strokeStyle='#ded4ae';bc.lineWidth=3;bc.beginPath();for(let i=0;i<=180;i++){let z=(.5-i/180)*SIZE,x=(roadX(z)/SIZE+.5)*180;i?bc.lineTo(x,i):bc.moveTo(x,i)}bc.stroke();bc.fillStyle='#f1e8d1';bc.font='10px system-ui';bc.fillText('N',86,13);
  if(valley){
   for(let y=0;y<180;y++)for(let x=0;x<180;x++){
-   const surface=surfaceAt((.5-x/180)*SIZE,(.5-y/180)*SIZE)
-   bc.fillStyle=surface==='water'?'#4e96a0':surface==='grass'?'#657d52':surface==='mud'?'#865e42':'#e0c59a'
+   const wx=(.5-x/180)*SIZE,wz=(.5-y/180)*SIZE
+   const surface=surfaceAt(wx,wz),snow=surface!=='water'&&snowAt(wx,wz)>.35
+   bc.fillStyle=surface==='water'?'#4e96a0':snow?'#e4eef4':surface==='grass'?'#657d52':surface==='mud'?'#865e42':'#c8b594'
    bc.fillRect(x,y,1,1)
   }
   const k=180/SIZE,P=(x:number,z:number):[number,number]=>[90-x*k,90-z*k]
@@ -23,7 +24,7 @@ export function createMap(el:(id:string)=>HTMLElement,sites:Site[]=[]){
   }
   bc.fillStyle='#fff3d5';bc.font='bold 9px system-ui'
   bc.fillText('N',86,10)
-  for(const [t,x,z] of [['Köy',-20,-40],['Kayalı',610,-305],['Dağ gölü',-70,700],['Bataklık',-650,-700],['Taş ocağı',600,640],['Ova',420,120]] as [string,number,number][]){
+  for(const [t,x,z] of [['Köy',-20,-40],['Kayalı',610,-305],['Karlı Dağ',-380,710],['Dağ gölü',-30,635],['Bataklık',-650,-700],['Taş ocağı',600,640],['Ova',420,120]] as [string,number,number][]){
    const [px,py]=P(x,z);bc.fillText(t,px-bc.measureText(t).width/2,py)
   }
  }
