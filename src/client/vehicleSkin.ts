@@ -31,6 +31,7 @@ export async function loadSkin(renderer:T.WebGLRenderer){
    return {
     root, steering:find('steering'+i),
     door:root.getObjectByName('left')?.getObjectByName('door_front'),
+    trunk:root.getObjectByName('trunk_lid'),
     hubs:[0,1,2,3].map(j=>find('hub'+i+'_'+j))
    }
   })
@@ -46,13 +47,14 @@ export async function loadSkin(renderer:T.WebGLRenderer){
   let level=0
   return {
    scene,
-   sync(distance:number,wheels:T.Group[],inside=false,door=0){
+   sync(distance:number,wheels:T.Group[],inside=false,door=0,trunk=0){
     level=inside?0:distance>14?1:distance<12?0:level
     levels[0].root.visible=level===0
     levels[1].root.visible=level===1
     for(const g of glasses)g.opacity=inside?.1:.4
     const active=levels[level]
     if(active.door)active.door.rotation.y=-door
+    if(active.trunk)active.trunk.rotation.y=-trunk
     active.steering.rotation.z=-wheels[0].rotation.y*8
     active.hubs.forEach((hub,i)=>{
      const pivot=wheels[i]

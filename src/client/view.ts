@@ -2,6 +2,7 @@ import {valley} from '../valley.ts'
 import {scenery} from './landscape.ts'
 import {createTerrainMaterial} from './terrainMaterial.ts'
 import {createSky} from './sky.ts'
+import {createCampView} from './campView.ts'
 import {grass} from './grass.ts'
 import {streamTerrain} from './stream.ts'
 import {terrainChunks,roadRibbons,water,groundPatch} from './bigTerrain.ts'
@@ -123,6 +124,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   tire.rotation.z=Math.PI/2;tire.castShadow=true;rolling.add(tire)
   box(rolling,0,0,0,.304,.08,.64,0x919589)
  }
+ const campView=createCampView(scene,car,game.camp)
  let disposed=false
  let skin:Awaited<ReturnType<typeof import('./vehicleSkin.ts').loadSkin>>|undefined
  let skinReady=Promise.resolve()
@@ -207,7 +209,9 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   lens(!!walker||cabin)
   // Without the textured skin the graybox cab would block the driver's view.
   car.visible=walker?true:cabin?!!skin:cam.position.distanceTo(origin)>2
-  skin?.sync(cam.position.distanceTo(target),wheels,cabin,doorAngle)
+  const nowSec=performance.now()/1000
+  const trunkAngle=campView.update(cam,dt,nowSec,!!skin)
+  skin?.sync(cam.position.distanceTo(target),wheels,cabin,doorAngle,trunkAngle)
   if(walker){const p=walker.feet();focus.set(p.x,p.y,p.z)}else focus.copy(target)
   // Winch cable: a thin dark line from the bumper hook to the anchor, sagging when slack.
   if(game.winch.attached){
@@ -221,7 +225,6 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   cable.visible=game.winch.attached
   sun.target.position.copy(focus)
   sun.position.copy(focus).add(sunOffset)
-  const nowSec=performance.now()/1000
   lakeTime.value=nowSec
   sky?.update(cam,nowSec)
   landscape?.update(cam)
@@ -234,6 +237,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  }
  function dispose(){
   disposed=true
+  campView.dispose()
   landscape?.dispose()
   meadow?.dispose()
   skin?.dispose()

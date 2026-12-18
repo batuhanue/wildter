@@ -5,6 +5,7 @@ import R from '@dimforge/rapier3d-compat'
 import {Drive,angles} from './drive.ts'
 import {Winch} from './winch.ts'
 import {Walker,type WalkInput} from './walker.ts'
+import {CampSystem} from './camp.ts'
 import {buildWorld,height,roadX,laneX,lanes,SIZE} from '../world.ts'
 import {Action,config,EntityRegistry,FIXED_DT,GRAVITY,sanitize,type InputFrame,type Snapshot} from './core.ts'
 
@@ -23,6 +24,7 @@ export class Game {
  // +1 reel in, −1 pay out, 0 hold (set by the client each frame).
  winchWind=0
  ignition=new Ignition()
+ camp!:CampSystem
  lane=-1
  roof?:R.Collider
  wall?:R.Collider
@@ -67,6 +69,7 @@ export class Game {
    v.setWheelMaxSuspensionTravel(i,car.travel)
    v.setWheelMaxSuspensionForce(i,car.limit)
   })
+  this.camp=new CampSystem(w,this.terrain.blocks)
   this.reset()
  }
  setLoad(loaded:boolean){
@@ -79,6 +82,7 @@ export class Game {
  select(lane:number){
   if(!Number.isInteger(lane)||lane< -1||lane>=lanes.length)throw Error('Invalid lane')
   this.lane=lane
+  this.camp.reset()
   this.reset()
  }
  telemetry(){
@@ -111,6 +115,7 @@ export class Game {
   b.setAngvel(zero,true)
   b.resetForces(true)
   this.drive.reset();this.winch.release()
+  this.camp.trunkOpen=false;this.camp.trunkTarget=0
   this.resets++
   this.board()
  }
@@ -163,6 +168,10 @@ export class Game {
    if(!Number.isFinite(f.x+f.y+f.z)||Math.max(Math.abs(f.x),Math.abs(f.z))>SIZE/2||f.y< -18)this.board()
   }
   this.winch.step(b,this.walker?0:this.winchWind,running,FIXED_DT)
+  if(this.camp.trunkOpen){
+   const lv=b.linvel()
+   if(Math.hypot(lv.x,lv.z)>3.5){this.camp.trunkOpen=false;this.camp.trunkTarget=0}
+  }
   this.world.step()
   b.resetForces(false)
   b.resetTorques(false)
