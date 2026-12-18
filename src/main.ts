@@ -17,9 +17,19 @@ if(valley){
 const el=(id:string)=>document.getElementById(id)!
 const labels=['Takip','Kabin','Uzak','Yakın']
 const look={mouse:.0022,drag:.0045,keys:2.2,cabinYaw:2.1,cabinUp:.7,cabinDown:-.9,walkPitch:1.45,recenter:1.6}
-const driveHelp='<b>W A S D</b> Sürüş <span>·</span> <b>SPACE</b> Fren <span>·</span> <b>C</b> Kamera / FPS <span>·</span> <b>V</b> Yakın <span>·</span> <b>F</b> İn / Bin <span>·</span> <b>R</b> Kurtar'
+const driveHelp='<b>W A S D</b> Sürüş <span>·</span> <b>SPACE</b> Fren <span>·</span> <b>C</b> Kamera / FPS <span>·</span> <b>V</b> Yakın <span>·</span> <b>F</b> İn / Bin <span>·</span> <b>R</b> Kurtar <span>·</span> <b>G</b> Oto/Manuel <span>·</span> <b>Q E</b> Vites <span>·</span> <b>H</b> 2H/4H/4L <span>·</span> <b>L</b> Kilit'
 const walkHelp='<b>FARE</b> Bakış <span>·</span> <b>W A S D</b> Yürü <span>·</span> <b>SHIFT</b> Koş <span>·</span> <b>SPACE</b> Zıpla <span>·</span> <b>F</b> Araca bin <span>·</span> <b>R</b> Kurtar'
 const keys:Record<string,number>={KeyC:Action.camera,KeyM:Action.map,KeyR:Action.reset,KeyT:Action.debug}
+// Optional manual box: G toggles auto/manual, Q/E shift down/up, H cycles 2H/4H/4L,
+// L cycles diff locks (open → rear → both).
+function gearbox(g:Game,code:string){
+ const t=g.drive.train
+ if(code==='KeyG'){t.mode=t.mode==='auto'?'manual':'auto';if(t.mode==='auto'&&t.gear>0)t.shift(Math.max(1,t.gear))}
+ else if(code==='KeyE'&&t.mode==='manual')t.up()
+ else if(code==='KeyQ'&&t.mode==='manual')t.down()
+ else if(code==='KeyH'){const r=['2H','4H','4L'];g.drive.range=r[(r.indexOf(g.drive.range)+1)%3] as typeof g.drive.range}
+ else if(code==='KeyL'){const s=(+t.lockRear+ +t.lockFront+1)%3;t.lockRear=s>0;t.lockFront=s>1}
+}
 let stop=()=>{}
 const ready=R.init()
 async function start(){
@@ -157,6 +167,7 @@ async function start(){
    if(!e.repeat&&e.code==='KeyI')toggle()
    if(!e.repeat&&e.code==='KeyV')close()
    if(!e.repeat&&e.code==='KeyF')seat()
+   if(!e.repeat&&game&&!game.walker)gearbox(game,e.code)
    input.keys.add(e.code)
    if(!e.repeat)input.actions|=keys[e.code]??0
   },options)
@@ -242,7 +253,10 @@ async function start(){
      el('speed').textContent=String(Math.round(g.walker?g.walker.speed*3.6:speed))
      el('ignition').firstElementChild!.textContent=({RUNNING:'Motoru durdur',OFF:'Çalıştır',FAILED:'Marş başarısız',CRANKING:'Marş…',CATCHING:'Ateşleme…',STOPPING:'Duruyor…'})[g.ignition.phase]
      el('gear').textContent=g.gear+(g.gear==='D'?g.drive.ratio:'')
-     el('drive').textContent=g.drive.range
+     const tr=g.drive.train
+     el('drive').textContent=g.drive.range+(tr.lockRear?tr.lockFront?' ⊕⊕':' ⊕':'')
+     el('rpm').textContent=String(Math.round(g.drive.rpm/50)*50)
+     el('box').textContent=tr.mode==='auto'?'OTO':'MAN'
      el('surface').textContent=surface.label
      el('seat').firstElementChild!.textContent=g.walker?'Araca bin':'Araçtan in'
      if(notice<=0)prompt(g.walker&&g.near()?'F · Araca bin':'')

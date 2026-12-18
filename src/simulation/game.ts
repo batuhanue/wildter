@@ -149,8 +149,10 @@ export class Game {
   if(input.actions&Action.reset||invalid(b.translation()))this.reset()
   const running=this.ignition.step(FIXED_DT)
   if(!running)input.throttle=0
-  this.drive.update(b,v,input,this.world)
-  if(!running)this.drive.rpm=0
+  this.drive.update(b,v,input,this.world,running)
+  // A stalled engine dies; the driver restarts it with the ignition.
+  if(this.drive.train.stalled&&this.ignition.phase==='RUNNING'){this.drive.train.stalled=false;this.drive.train.shift(0);this.ignition.change('OFF')}
+  if(!running)this.drive.rpm=this.drive.train.rpm
   if(this.walker){
    this.walker.step(this.walk,FIXED_DT)
    const f=this.walker.feet()
