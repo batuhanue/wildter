@@ -25,7 +25,7 @@ export function createMap(el:(id:string)=>HTMLElement,sites:Site[]=[],camp?:Camp
   }
   bc.fillStyle='#fff3d5';bc.font='bold 9px system-ui'
   bc.fillText('N',86,10)
-  for(const [t,x,z] of [['Köy',-20,-40],['Kayalı',610,-305],['Karlı Dağ',-380,710],['Dağ gölü',-30,635],['Bataklık',-650,-700],['Taş ocağı',600,640],['Ova',420,120]] as [string,number,number][]){
+  for(const [t,x,z] of [['Çamlıgöl',-20,-40],['Kayalı',610,-305],['Çiftlikköy',-460,15],['Ova',440,90],['Nehirköy',440,-615],['Gölbaşı',220,175],['Yayla',-50,410],['Güney',-20,-680],['Karlı Dağ',-380,710],['Bataklık',-650,-700],['Taş ocağı',620,560]] as [string,number,number][]){
    const [px,py]=P(x,z);bc.fillText(t,px-bc.measureText(t).width/2,py)
   }
  }
