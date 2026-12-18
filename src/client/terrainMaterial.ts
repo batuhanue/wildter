@@ -9,7 +9,7 @@ const smooth=(t:number)=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
 //   9 grass_meadow, 10 rock_slope, 11 swamp_shore, 12 forest_floor,
 //   13 autumn_floor, 14 cobble_plaza (UV-toroidal 2D surfaces)
 
-const TILE=512,COLS=5,ROWS=3,LAYERS=15
+export const TILE=512,COLS=5,ROWS=3,LAYERS=15
 
 const COMMON0=`precision highp sampler2DArray;
 uniform sampler2DArray uTerrainAlbedo;
@@ -285,7 +285,8 @@ export function createTerrainMaterial(sites:Site[],verts:Float32Array,maxAnisotr
   if(disposed)return
   albedoBuf.set(alb);albedoArray.needsUpdate=true
   pbrBuf.set(pbr);pbrArray.needsUpdate=true
- }).catch(e=>console.warn('Terrain PBR tiles unavailable, using fallback palette',e))
+  return pbr
+ }).catch(e=>{console.warn('Terrain PBR tiles unavailable, using fallback palette',e);return undefined})
 
  const uniforms={
   uTerrainAlbedo:{value:albedoArray},
@@ -304,8 +305,9 @@ export function createTerrainMaterial(sites:Site[],verts:Float32Array,maxAnisotr
  // patch=true: the dense ground near the camera, displaced by ruts and surface relief.
  function terrainMat(patch:boolean){
  const material=new T.MeshStandardMaterial({roughness:.9,metalness:0,flatShading:false})
- material.onBeforeCompile=shader=>{
+ const compile=(shader:T.WebGLProgramParametersWithUniforms,road=false)=>{
   Object.assign(shader.uniforms,uniforms)
+  if(road)shader.defines={...shader.defines,WT_ROAD:''}
   shader.vertexShader=shader.vertexShader
    .replace('#include <common>',`#include <common>
 varying vec3 vTerrainWorld;
@@ -405,6 +407,11 @@ float roughnessFactor=wtSurf.rough;
 // Combine smooth analytical terrain slope normal with Meshy 3D sculpted + PBR surface normal in view space!
 vec3 wtPerturbedWorldN=normalize(vec3(wtWorldN.x+wtSurf.nxz.x*.72,wtWorldN.y,wtWorldN.z+wtSurf.nxz.y*.72));
 vec3 normal=normalize((viewMatrix*vec4(wtPerturbedWorldN,0.0)).xyz);
+#ifdef WT_ROAD
+// Sculpted road mesh: light the real relief with its smooth geometry normal (the baked low-poly tile
+// normals show as facets), easing back to the ground normal where the relief fades out.
+normal=normalize(mix(normal,normalize(vNormal),vRoadWeight));
+#endif
 vec3 nonPerturbedNormal=normal;
 `)
  }

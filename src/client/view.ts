@@ -1,6 +1,7 @@
 import {valley} from '../valley.ts'
 import {scenery} from './landscape.ts'
 import {createTerrainMaterial} from './terrainMaterial.ts'
+import {roadTiles} from './roadTiles.ts'
 import {grass} from './grass.ts'
 import {streamTerrain} from './stream.ts'
 import {terrainChunks,roadRibbons,water,groundPatch} from './bigTerrain.ts'
