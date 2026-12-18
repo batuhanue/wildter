@@ -1,3 +1,4 @@
+import {Ignition} from './ignition.ts'
 import {dynamics} from './telemetry.ts'
 import R from '@dimforge/rapier3d-compat'
 import {Drive,angles} from './drive.ts'
@@ -15,6 +16,7 @@ export class Game {
  vehicle:R.DynamicRayCastVehicleController
  crates:R.RigidBody[]=[]
  drive=new Drive()
+ ignition=new Ignition()
  lane=-1
  roof?:R.Collider
  wall?:R.Collider
@@ -103,7 +105,10 @@ export class Game {
   const input=sanitize(raw,this.tick++)
   const b=this.chassis,v=this.vehicle
   if(input.actions&Action.reset||invalid(b.translation()))this.reset()
+  const running=this.ignition.step(FIXED_DT)
+  if(!running)input.throttle=0
   this.drive.update(b,v,input,this.world)
+  if(!running)this.drive.rpm=0
   this.world.step()
   b.resetForces(false)
   b.resetTorques(false)

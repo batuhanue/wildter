@@ -1,3 +1,5 @@
 
 assets/offroad/*.bin binary
+public/audio/**/*.wav binary
+public/audio/**/*.m4a binary
 public/vehicle/*.wasm binary

@@ -167,3 +167,26 @@ Kullanılan belgeler 00 Master Prompt, Constitution 1.0, Foundation 0.0, 0.1A, 1
 ## 18 Aralık 2026 · Varsayılan araç düzeltmesi
 
 Kullanıcı onayıyla WebGL 2 normal girişinde offroad açılır. ?vehicle=graybox, CPU ve yükleme hatası yolları korunur. Meshy §6 ve Vehicle F kapsamında npm run build ile npm run skin başarılı. Chrome testi parametresiz girişte araç ve dört teması, engellenmiş model isteğinde graybox dönüşünü doğruladı. Mobil, uzun sürüş ve Vehicle E açık.
+
+### AUDIO-0 · 18 Aralık 2026 · yerel
+Integration v1.1 A–C ve Architecture v1 §§2,6,10. Başlangıç fafda90. tools/audio-check.mjs 13/13 SHA, süre, yollar, WAV ve AAC kapsayıcı kontrolü. 12 runtime 6.837.931 bayt. Referans sunulmaz. Drive 850/4800/6100, statik gazda şaft devri sabit. M0 ayrı deney. Lisans ve dinleme bekliyor. Geri dönüş fafda90.
+
+### AUDIO-1 · 18 Aralık 2026 · yerel
+Integration C1. tools/audio-local.mjs yalnız 127.0.0.1, src/client/audioBus ve audioPanel. tests/audio-decode.mjs Chrome 12/12, 6 × 8 s, en yüksek örnek 0,590 FS, 12 ortak tampon ve duruş sonrası 0 kaynak. İnsan A/B, Safari ve Firefox bekliyor. Geri dönüş c728bd7.
+
+### AUDIO-2 · 18 Aralık 2026 · yerel
+Integration C2. audioMix, audioVoice, tests/audio.test.mjs 2/2 ve tsc. Gerçek Drive tork talebi / 265 Nm yük tahmini, ölçülmüş krank yükü değil. RPM ve yüzey adaptörü, alternatif önceliği, geçersiz veri ve rate sınırları. Üst devir ve kalibrasyon eksik. Geri dönüş AUDIO-1.
+
+### AUDIO-3 · 18 Aralık 2026 · yerel
+Integration C3. ignition.ts, game.ts, audioLocal.ts, view.ts, main.ts, index.html. I kontak, V yakın. Motor varsayılan açık. Kapalıyken gaz engelli, fren ve süspansiyon korunur. Sentetik arıza sadece test panelinden. 4/4 test ve tsc. Shutdown yerine fade, olay dinlemeleri açık. Geri dönüş 9420520.
+
+### AUDIO-4 · 18 Aralık 2026 · yerel
+Integration C4 ve Architecture §10. audioSpace.ts kamera yönü ve araç konumu, 5 m referans, 68/80 m, 750 ms timeout. Chrome audio-decode testi aynı tampon ile sentetik M0 snapshot kopya, self, epoch ve uzaklık testini geçti. M0 gerçek tek araçlı ayrı deney. Ağda kontak/yük/olay kimliği yok, canlı iki araç kabulü açık. Edge başlatılamadı. Geri dönüş 4ca650b.
+
+### AUDIO-5-local · 18 Aralık 2026 · yerel
+Integration C5. Yerel prototip, yayın kabulü yok. tests/audio-drive.mjs Chrome 1366×768, tek AudioContext, gerçek kapalı gaz, FAILED, tekrar çalışma, hızlanma, V/C ve odak testi geçti. 180'er kare önce 58,70 FPS p99 33,3 ms JS heap 177798378 bayt, idle 60 FPS 17 ms 183352158 bayt. Tek kısa koşu, nedensellik ve sızıntı sonucu çıkarılmaz. Otomatik ses indirme 0, açınca 1 WAV 768044 bayt. 28/28 Node, tsc, Vite build, F05 WebGL geçti. Genel tarayıcı devamı Visual Studio telemetri denetimiyle kesildi. Edge Crashpad açılmadı, Firefox ve Safari ölçülmedi. İki gerçek araç, panner dinleme, 20 dk yük, miks taşması, tını, 30–60 s dikiş ve lisans bekliyor. Git ve dist ses dosyası 0. Yerel deneme node tools/audio-local.mjs ve /?audio=local. Ses kapalı varsayılan. Geri dönüş 0c6a1f7 veya sesin tamamı için fafda90. Main, Vercel, Neon değişmedi.
+
+### Ses yayını · 18 Aralık 2026
+Kullanıcı, üretici lisansının herkese açık GitHub ve oyun dağıtımını kapsadığını ve kayıtları dinleyip onayladığını bildirdi. Wildter için testleri geçen değişikliklerin main ve canlıya geçişini onayladı. Integration v1.1 B/C, AUDIO-0–5. Yalnızca onaylı 12 runtime dosyası (6.837.931 bayt). Kaynaklar, ZIP ve sweep hariç. Derlemede tools/audio-release.mjs boyut ve SHA-256 denetler.
+Ses aç ile başlar. I kontak, V yakın, C kamera. 28/28 Node, tsc, Vite ve tests/audio-release.mjs Chrome geçti. Normal giriş 0 ses isteği, sonra idle, starter, catch, exterior ve heavy load doğrulandı. Motor kapalı gaz, açık hareket ve susturma kontrol edildi. Rev ve deceleration otomatik oynatılmaz. Gerçek shutdown, kalibre devir/yük, mobil, farklı tarayıcılar ve iki araçlı ağ kabulü açık. Vehicle E beklemede. Geri dönüş fafda90.
+

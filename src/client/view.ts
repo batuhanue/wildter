@@ -116,7 +116,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   })
   const f=V(0,0,1).applyQuaternion(car.quaternion),yaw=Math.atan2(f.x,f.z)
   const target=car.position.clone(),origin=target.clone().add(V(0,.85,0))
-  const offset=mode===0?V(0,4.25,-8.6):mode===1?V(0,1.18,.23):V(0,7.1,-13.5)
+  const offset=mode===0?V(0,4.25,-8.6):mode===1?V(0,1.18,.23):mode===3?V(0,2.35,-5.4):V(0,7.1,-13.5)
   const goal=target.clone().add(offset.applyAxisAngle(V(0,1,0),yaw))
   const snap=lastReset!==game.resets||lastMode!==mode||mode===1
   lastReset=game.resets;lastMode=mode
@@ -127,7 +127,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    const hit=game.world.castRay(new R.Ray(origin,dir.normalize()),distance,true,undefined,undefined,undefined,game.chassis)
    if(hit)cam.position.copy(origin).addScaledVector(dir,Math.max(.1,hit.timeOfImpact-.35))
   }
-  cam.lookAt(target.clone().add(V(0,mode===1?1.06:.85,mode===1?18:4).applyAxisAngle(V(0,1,0),yaw)))
+  cam.lookAt(target.clone().add(V(0,mode===1?1.06:.85,mode===1?18:mode===3?1.2:4).applyAxisAngle(V(0,1,0),yaw)))
   car.visible=mode!==1&&cam.position.distanceTo(origin)>2
   skin?.sync(cam.position.distanceTo(target),wheels)
   sun.target.position.copy(target)
@@ -154,5 +154,5 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   if(renderer instanceof THREE.WebGLRenderer)renderer.dispose()
   renderer.domElement.remove()
  }
- return {stream:stream?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
+ return {cam,stream:stream?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
 }

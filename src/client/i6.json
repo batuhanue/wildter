@@ -1,0 +1,158 @@
+[
+  {
+    "id": "engine_idle",
+    "kind": "loop",
+    "path": "runtime/loops/engine_idle.wav",
+    "duration_sec": 8,
+    "channels": 1,
+    "output": {
+      "rms_dbfs": -25,
+      "peak_dbfs": -13.15,
+      "bytes": 768044,
+      "sha256": "08fadf71e63423f577049bf9227372b34bf895eac28e19e531179ae34de34d51"
+    }
+  },
+  {
+    "id": "engine_drive_exterior",
+    "kind": "loop",
+    "path": "runtime/loops/engine_drive_exterior.wav",
+    "duration_sec": 8,
+    "channels": 1,
+    "output": {
+      "rms_dbfs": -23,
+      "peak_dbfs": -9.77,
+      "bytes": 768044,
+      "sha256": "cb3d69f6d84ccc7357b89f06a356ef35193d7f76adb6ed2e73a06b3356830e3b"
+    }
+  },
+  {
+    "id": "engine_drive_interior",
+    "kind": "loop",
+    "path": "runtime/loops/engine_drive_interior.wav",
+    "duration_sec": 8,
+    "channels": 2,
+    "output": {
+      "rms_dbfs": -28,
+      "peak_dbfs": -16.01,
+      "bytes": 1536044,
+      "sha256": "ffa76753fcf8e9cbc65dd63adf4f57cf89fc9158fc4764fcffbe10d931bb84b8"
+    }
+  },
+  {
+    "id": "engine_reverse",
+    "kind": "loop",
+    "path": "runtime/loops/engine_reverse.wav",
+    "duration_sec": 8,
+    "channels": 1,
+    "output": {
+      "rms_dbfs": -27,
+      "peak_dbfs": -13.24,
+      "bytes": 768044,
+      "sha256": "b7a449175174fd44c81cf467ca2d9d89f9bb9095df4b9a1fc194525439edd040"
+    }
+  },
+  {
+    "id": "engine_heavy_load",
+    "kind": "loop",
+    "path": "runtime/loops/engine_heavy_load.wav",
+    "duration_sec": 8,
+    "channels": 1,
+    "output": {
+      "rms_dbfs": -23,
+      "peak_dbfs": -8.83,
+      "bytes": 768044,
+      "sha256": "291171e55ffe70f7bf0b488ae3f5a168c6fa92f3749c5715ff9c9fc1cc98b9b4"
+    }
+  },
+  {
+    "id": "road_gravel",
+    "kind": "loop",
+    "path": "runtime/loops/road_gravel.wav",
+    "duration_sec": 8,
+    "channels": 2,
+    "output": {
+      "rms_dbfs": -30,
+      "peak_dbfs": -16.15,
+      "bytes": 1536044,
+      "sha256": "9327e984524abb591dff874e7b8d4dff65e66d1a54cca668ab89aa4074ff52dd"
+    }
+  },
+  {
+    "id": "engine_start_to_idle",
+    "kind": "event",
+    "path": "runtime/events/engine_start_to_idle.m4a",
+    "duration_sec": 8,
+    "channels": 1,
+    "output": {
+      "rms_dbfs": -25.03,
+      "peak_dbfs": -13.43,
+      "bytes": 114937,
+      "sha256": "8b14b456a85bef4c56075855158b5ec8013f509368175ca78973d022da542a4e"
+    }
+  },
+  {
+    "id": "starter_motor",
+    "kind": "event",
+    "path": "runtime/events/starter_motor.m4a",
+    "duration_sec": 8,
+    "channels": 1,
+    "output": {
+      "rms_dbfs": -23.16,
+      "peak_dbfs": -4.59,
+      "bytes": 116575,
+      "sha256": "b3b009f6ac7c15caa654d9b4a9e0f7f674f7368e684adcb1ef706f2cb64d363f"
+    }
+  },
+  {
+    "id": "engine_failed_start",
+    "kind": "event",
+    "path": "runtime/events/engine_failed_start.m4a",
+    "duration_sec": 6.016,
+    "channels": 1,
+    "output": {
+      "rms_dbfs": -28.09,
+      "peak_dbfs": -4.84,
+      "bytes": 86635,
+      "sha256": "d40619a0e006043633111cc4e481e901d4ce1f9ba1dc21808bac4b3b430d06c3"
+    }
+  },
+  {
+    "id": "engine_rev",
+    "kind": "event",
+    "path": "runtime/events/engine_rev.m4a",
+    "duration_sec": 4.0107,
+    "channels": 1,
+    "output": {
+      "rms_dbfs": -24.02,
+      "peak_dbfs": -12.47,
+      "bytes": 58206,
+      "sha256": "eea4540dad161ca2a0f860106d5a4ba59f780cb28e5b3a51475b695e5f5608ca"
+    }
+  },
+  {
+    "id": "engine_deceleration",
+    "kind": "event",
+    "path": "runtime/events/engine_deceleration.m4a",
+    "duration_sec": 10.0053,
+    "channels": 1,
+    "output": {
+      "rms_dbfs": -30.04,
+      "peak_dbfs": -14.23,
+      "bytes": 143805,
+      "sha256": "16a73b1790f7008c226154aa13b9408b65ac5465a89c710a8c38fbb65bc32b32"
+    }
+  },
+  {
+    "id": "vehicle_brake_stop",
+    "kind": "event",
+    "path": "runtime/events/vehicle_brake_stop.m4a",
+    "duration_sec": 12.0107,
+    "channels": 1,
+    "output": {
+      "rms_dbfs": -32.06,
+      "peak_dbfs": -5.49,
+      "bytes": 173509,
+      "sha256": "99d726c679ec2b976673fd671ccc0c2d78fcf6ddda4ab9c9f2aeb7432e732a29"
+    }
+  }
+]

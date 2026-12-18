@@ -8,7 +8,7 @@ import {panel} from './client/panel.ts'
 import './style.css'
 
 const el=(id:string)=>document.getElementById(id)!
-const labels=['Takip','Kabin','Uzak']
+const labels=['Takip','Kabin','Uzak','Yakın']
 const keys:Record<string,number>={KeyC:Action.camera,KeyM:Action.map,KeyR:Action.reset,KeyT:Action.debug}
 let stop=()=>{}
 const ready=R.init()
@@ -52,6 +52,20 @@ async function start(){
   if(disposed)return
   const g=game=new Game()
   const v=view=createView(g,el('game'))
+  const close=()=>{
+   mode=mode===3?0:3
+   el('cameraName').textContent=labels[mode]
+  }
+  const toggle=()=>{if(!paused)g.ignition.pending=true}
+  el('ignition').addEventListener('click',toggle,options)
+  el('closeCam').addEventListener('click',close,options)
+  let sound:((mode:number,dt:number)=>void)|undefined
+  {
+   const audition=location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).get('audio')==='local'
+   import('./client/audioLocal.ts').then(({localAudio})=>{
+    if(!disposed)sound=localAudio(g,v.cam,events.signal,audition)
+   }).catch(console.warn)
+  }
   const drawMap=createMap(el)
   const status='Yerel · '+v.mode
   function pause(){
@@ -81,6 +95,8 @@ async function start(){
   window.addEventListener('keydown',e=>{
    if(paused||e.ctrlKey||e.metaKey||e.altKey)return
    if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()
+   if(!e.repeat&&e.code==='KeyI')toggle()
+   if(!e.repeat&&e.code==='KeyV')close()
    input.keys.add(e.code)
    if(!e.repeat)input.actions|=keys[e.code]??0
   },options)
@@ -107,7 +123,7 @@ async function start(){
     clock.advance(dt,tick=>{
      const command=input.read(tick),a=command.actions
      if(a&Action.camera){
-      mode=(mode+1)%3
+      mode=mode===3?0:(mode+1)%3
       el('cameraName').textContent=labels[mode]
      }
      if(a&Action.map){
@@ -126,6 +142,7 @@ async function start(){
     })
     const t=performance.now()
     v.draw(dt,mode)
+    try{sound?.(mode,dt)}catch(error){console.warn(error);sound=undefined}
     render+=performance.now()-t
     frames++
     if(now-last>=250){
@@ -136,6 +153,7 @@ async function start(){
      const contacts=g.contacts()
      contacts.forEach((c,i)=>el('wheels').children[i].classList.toggle('contact',c))
      el('speed').textContent=String(Math.round(speed))
+     el('ignition').firstElementChild!.textContent=({RUNNING:'Motoru durdur',OFF:'Çalıştır',FAILED:'Marş başarısız',CRANKING:'Marş…',CATCHING:'Ateşleme…',STOPPING:'Duruyor…'})[g.ignition.phase]
      el('gear').textContent=g.gear+(g.gear==='D'?g.drive.ratio:'')
      el('drive').textContent=g.drive.range
      el('surface').textContent=surface.label

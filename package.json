@@ -15,7 +15,7 @@
     "soak": "node --expose-gc tests/soak.mjs",
     "g1": "node tests/g1/run.mjs",
     "predev": "node tools/vehicle-pack.mjs",
-    "prebuild": "node tools/vehicle-pack.mjs",
+    "prebuild": "node tools/vehicle-pack.mjs && node tools/audio-release.mjs",
     "preskin": "node tools/vehicle-pack.mjs"
   },
   "dependencies": {
