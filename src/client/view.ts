@@ -67,6 +67,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  box(car,0,.77,-.45,1.66,.9,2,0x91a3aa)
  box(car,0,.43,1.07,1.75,.2,1.45,0x687e88)
  for(const z of [-1.91,1.91])box(car,0,0,z,1.82,.28,.22,0x37454a)
+ const shell=car.children.slice()
  const roof=box(car,0,1.44,-.45,1.36,.44,1.52,0xc28d49)
  const radius=config.car.radius
  for(const _ of config.car.axles){
@@ -75,6 +76,22 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   const tire=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,config.car.width,16),material(0x262b30))
   tire.rotation.z=Math.PI/2;tire.castShadow=true;rolling.add(tire)
   box(rolling,0,0,0,.304,.08,.64,0x919589)
+ }
+ let disposed=false
+ let skin:Awaited<ReturnType<typeof import('./vehicleSkin.ts').loadSkin>>|undefined
+ if(renderer instanceof THREE.WebGLRenderer&&new URLSearchParams(location.search).get('vehicle')==='offroad'){
+  const webgl=renderer
+  webgl.domElement.dataset.skin='loading'
+  import('./vehicleSkin.ts').then(({loadSkin})=>loadSkin(webgl)).then(model=>{
+   if(disposed){model.dispose();return}
+   skin=model
+   car.add(model.scene)
+   for(const part of [...shell,...wheels])part.visible=false
+   webgl.domElement.dataset.skin='offroad'
+  }).catch(error=>{
+   webgl.domElement.dataset.skin='graybox'
+   console.warn('Vehicle skin unavailable',error)
+  })
  }
  const resize=()=>{
   const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight)
@@ -112,6 +129,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   }
   cam.lookAt(target.clone().add(V(0,mode===1?1.06:.85,mode===1?18:4).applyAxisAngle(V(0,1,0),yaw)))
   car.visible=mode!==1&&cam.position.distanceTo(origin)>2
+  skin?.sync(cam.position.distanceTo(target),wheels)
   sun.target.position.copy(target)
   sun.position.copy(target).add(V(-45,70,-30))
   visibility?.update(cam,sun,density)
@@ -119,6 +137,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   renderer.render(scene,cam)
  }
  function dispose(){
+  disposed=true
+  skin?.dispose()
   stream?.dispose()
   scene.traverse(o=>{
    if(o instanceof THREE.InstancedMesh)o.dispose()

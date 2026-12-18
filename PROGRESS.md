@@ -150,3 +150,15 @@ Araç kabul kapısı V01–V08 geçti. Paket 0.1.0-a.1. Fizik ölçümleri 08b60
 - Tekrar için Node 24 ve Chrome ile `npm ci && npm run build && npm test && npm run ui -- --benchmark`.
 - Vercel yayını, Neon, sunucu, karakter, kamp ve final sanat çalışması uygulanmadı.
 - **Tarihsel kayıt.** 02_PHYSICS_LAB_0.1_A_VEHICLE.md için ayrı kullanıcı onayı bekleniyor.
+
+## 18 Aralık 2026 · Araç giydirmesi · feature/vehicle-skin
+
+**Dönüş noktası Vehicle E, sürüş ve fren kalibrasyonu.** C/D düzeltmesi c15da6c üzerinde kaldı. Islak karma zeminde C savrulması 5,08°, fren mesafesi 9,95 m. Giydirme için kullanıcı önceliğiyle E ertelendi. Fizik, kayıt, ağ, dünya ve varsayılan araç değişmedi.
+
+Kullanılan belgeler 00 Master Prompt, Constitution 1.0, Foundation 0.0, 0.1A, 11 Visual Art Direction, Koordinasyon v1 G4/G5, Meshy v1 §§5–9 araç B–E, Vehicle Physics §8 F, World Streaming P0/P3, Terrain T0 teker pivotları ve Multiplayer M0 görsel/otorite ayrımı. Kapsam tek araç. [Montaj, görüntüler ve yeniden üretim](docs/vehicle/Skin.md)
+
+- npm test 24/24, TypeScript ve Vite derlemesi başarılı. npm run ui ile F05/F07 WebGL ve CPU, V04 tarayıcı testi geçti. CPU yolu model kalitesini ölçmez.
+- Yerel Chrome testi model yükleme, dört temas, sürüş, LOD geçişi, bir teker dönüşü, tek kaldırma ve yükleme hatasında graybox dönüşünü doğruladı. Yakın 191.132, uzak 53.437 üçgen. GLB 0 hata ve 54 KTX2 uyarısı.
+- Intel Arc 130V, 1080p sabit sahne, iki tamamlanmış 360 karelik koşu. Graybox ve araç ortalama 60 FPS, p99 sırasıyla 17,1 ve 16,8 ms. [Ham ölçüm](reports/skin-perf.json). Ek tekrarlar otomatik denetimin olası Visual Studio telemetrisi uyarısıyla kesildi. Performans artışı veya genel 60 FPS kabulü çıkarılamaz.
+- Açık kapılar görsel onay, menteşe hareketleri, stepne ve tavan çıkıntıları, mobil, uzun sürüş ve bellek tekrarları. Üretim kabulü bekliyor. Main ve dağıtım kapsam dışında.
+
