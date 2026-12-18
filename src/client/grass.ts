@@ -4,20 +4,20 @@ import {seedRandom,SIZE} from '../world.ts'
 
 // Meadow grass: tufts of tapered blades baked per 16 m chunk around the camera.
 // Purely visual: no colliders, no effect on the simulation or the sampled terrain.
-export const meadow={chunk:20,spacing:.78,radius:108,fadeFrom:70,blades:6,perFrame:6}
+export const meadow={chunk:20,spacing:.54,radius:124,fadeFrom:84,blades:8,perFrame:8}
 const flowers=[0xe3c84f,0xe8e4d6,0x9277c2,0xd98a4c].map(c=>new T.Color(c))
 
 export function grassAt(x:number,z:number){
  const w=waterDist(x,z)
  if(valleySurface(x,z)!=='grass'||w<1.03)return 0
  const road=distances(x,z).min
- if(road<5.4)return 0
+ if(road<4.2)return 0
  const edge=Math.max(Math.abs(x),Math.abs(z)),rim=SIZE/2-24
  if(edge>rim)return 0
- // Patchy cover: thick swathes, thinner clearings, feathered along road shoulders, wetland & rocky rim.
+ // Lush meadow cover: thick grass with subtle natural variation, feathered along roads, water & snow.
  const n=Math.sin(x*.093+Math.cos(z*.061)*2.1)+Math.sin(z*.117-x*.043)+.5*Math.sin((x+z)*.29)
  const shoreFade=Math.min(1,(w-1.03)/.14),rimFade=Math.min(1,(rim-edge)/16),snowFade=Math.max(0,1-snowAt(x,z)*1.6)
- return Math.min(1,Math.max(0,.62+.28*n))*Math.min(1,(road-5.4)/2.8)*shoreFade*rimFade*snowFade
+ return Math.min(1,Math.max(0,.84+.22*n))*Math.min(1,(road-4.2)/2.4)*shoreFade*rimFade*snowFade
 }
 
 function chunkGeometry(cx:number,cz:number,blocked:(x:number,z:number)=>boolean){
@@ -29,12 +29,12 @@ function chunkGeometry(cx:number,cz:number,blocked:(x:number,z:number)=>boolean)
   const x=cx*meadow.chunk+(i+rng())*meadow.spacing,z=cz*meadow.chunk+(j+rng())*meadow.spacing
   const cover=grassAt(x,z)
   if(rng()>cover||blocked(x,z))continue
-  const y=valleyHeight(x,z)-.03,h=(.22+.42*rng())*(.75+.45*cover)
+  const y=valleyHeight(x,z)-.03,h=(.28+.48*rng())*(.78+.44*cover)
   // sRGB values matched to Meshy Grass_Meadow_Tile (#719d40); drier tufts lean towards warm straw.
   const dry=rng()**2,shade=.86+.28*rng()
   base.setRGB((.32+.11*dry)*shade,(.47+.04*dry)*shade,(.17+.04*dry)*shade,T.SRGBColorSpace)
   tip.setRGB((.49+.19*dry)*shade,(.66+.04*dry)*shade,(.26+.07*dry)*shade,T.SRGBColorSpace)
-  const flower=rng()<.06?flowers[Math.floor(rng()*flowers.length)]:null
+  const flower=rng()<.11?flowers[Math.floor(rng()*flowers.length)]:null
   for(let b=0;b<meadow.blades;b++){
    const a=rng()*Math.PI*2,r=.14*Math.sqrt(rng()),w=.016+.018*rng()
    const bx=x+Math.cos(a)*r,bz=z+Math.sin(a)*r,face=rng()*Math.PI

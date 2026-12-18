@@ -363,58 +363,58 @@ export function populate(rng:()=>number){
   if(distances(x,z).min>6)add('birch_tree',x,z,4.1,8.6,4.1,rng()*6.28,'tree',.25)
  }
  const wet=(x:number,z:number)=>waterLevel(x,z)>-1e8||Math.abs(z-riverZ(x))<RIVER.half+4
- const clear=(x:number,z:number,w:number)=>!spots.near(x,z,w*.52+1,()=>true)
+ const clear=(x:number,z:number,w:number)=>!spots.near(x,z,w*.42+.85,()=>true)
  const half=SIZE/2-30
- // Forests: pine on the heights and in the west, mixed broadleaf lower down, a few strays on open ground.
- for(let i=0;i<60000&&blocks.length<9000;i++){
+ // Forests: dense pine on the heights and in the west, mixed broadleaf lower down, natural clusters in meadows.
+ for(let i=0;i<115000&&blocks.length<15500;i++){
   const x=(rng()*2-1)*half,z=(rng()*2-1)*half
   const f=forestAt(x,z)
-  if(rng()>f*.9+.03)continue
-  if(distances(x,z).edge<5||wet(x,z)||Math.hypot(x,z+20)<120&&rng()<.85)continue
+  if(rng()>f*.95+.1)continue
+  if(distances(x,z).edge<5||wet(x,z)||Math.hypot(x-24,z+85)<12||Math.hypot(x,z+20)<95&&rng()<.55)continue
   const h0=valleyHeight(x,z)
   if(h0>78)continue
-  const rock=rng()<.08
-  const conifer=h0>30||x< -300||rng()<.35
+  const rock=rng()<.09
+  const conifer=h0>30||x< -300||rng()<.38
   const id=rock?(rng()<.45?'flat_rock':'mossy_rock'):conifer?(rng()<.5?'pine_tree':'tall_pine'):(rng()<.5?'birch_tree':'oak_tree')
-  const h=rock?.65+rng()*1.55:(id==='tall_pine'?13:7)+rng()*4
+  const h=rock?.65+rng()*1.55:(id==='tall_pine'?13:7)+rng()*4.2
   const w=rock?h*1.7:id==='oak_tree'?h*.88:h*.45
   if(!clear(x,z,w))continue
   add(id,x,z,w,h,w,rng()*6.28,rock?'rock':'tree',rock?.28:.32)
  }
  // Boulder fields on the ridges and in the quarry.
- for(let i=0;i<9000;i++){
+ for(let i=0;i<15000;i++){
   const x=(rng()*2-1)*half,z=(rng()*2-1)*half
-  if(valleySurface(x,z)!=='rock'||distances(x,z).edge<3||rng()<.55)continue
+  if(valleySurface(x,z)!=='rock'||distances(x,z).edge<3.5||rng()<.4)continue
   const big=rng()<.25,h=big?1.6+rng()*2:.5+rng()*1.1,w=h*1.7
   if(!clear(x,z,w))continue
   add(rng()<.5?'flat_rock':'mossy_rock',x,z,w,h,w*.9,rng()*6.28,'rock',.3)
  }
  // Reeds round every still water and along the river.
  for(const l of [{x:55,z:46,rx:33,rz:38},...lakes.filter(l=>l.name!=='Çamlıgöl')]){
-  const n=Math.round((l.rx+l.rz)*.9)
+  const n=Math.round((l.rx+l.rz)*1.45)
   for(let i=0;i<n;i++){
-   const a=6.283*i/n+rng()*.05,r=.93+rng()*.12
+   const a=6.283*i/n+rng()*.05,r=.92+rng()*.13
    add('cattail_reeds',l.x+l.rx*r*Math.sin(a),l.z+l.rz*r*Math.cos(a),1,1.1+rng()*.65,1,a)
   }
  }
- for(let x=-980;x<980;x+=7+rng()*9){
-  const side=rng()<.5?-1:1,z=riverZ(x)+side*(RIVER.half+.5+rng()*2)
+ for(let x=-980;x<980;x+=4.5+rng()*5.5){
+  const side=rng()<.5?-1:1,z=riverZ(x)+side*(RIVER.half+.5+rng()*2.2)
   if(distances(x,z).edge<3)continue
   add('cattail_reeds',x,z,1,1.1+rng()*.6,1,rng()*6.28)
  }
- // Undergrowth, logs and stumps near the roads, where the player sees them up close.
- for(let i=0;i<26000;i++){
+ // Lush undergrowth, ferns, berry bushes, wildflowers, logs and stumps along roads and across forest floors.
+ for(let i=0;i<85000;i++){
   const x=(rng()*2-1)*half,z=(rng()*2-1)*half
   const d=distances(x,z).edge
-  if(d<2.5||d>40&&rng()<.9||wet(x,z))continue
+  if(d<1.8||d>65&&rng()<.65||wet(x,z)||Math.hypot(x-24,z+85)<10)continue
   const surface=valleySurface(x,z)
   if(surface!=='grass'&&surface!=='mud')continue
   const f=forestAt(x,z)
-  const id=f>.5?['fern_plant','fern_plant','tree_stump','fallen_log','berry_bush'][Math.floor(rng()*5)]:['flower_grass','fern_plant','berry_bush','flower_grass'][Math.floor(rng()*4)]
+  const id=f>.45?['fern_plant','fern_plant','berry_bush','tree_stump','fallen_log','berry_bush'][Math.floor(rng()*6)]:['flower_grass','fern_plant','berry_bush','flower_grass','fern_plant'][Math.floor(rng()*5)]
   const log=id==='fallen_log',stump=id==='tree_stump'
-  const h=(id==='berry_bush'?1:id==='fern_plant'?.7:.56)*(.7+.6*rng())
+  const h=(id==='berry_bush'?1.15:id==='fern_plant'?.82:.64)*(.72+.62*rng())
   if((log||stump)&&d<5)continue
-  if(spots.near(x,z,1.3,()=>true))continue
+  if(spots.near(x,z,log||stump?1.3:.7,()=>true))continue
   add(id,x,z,log?3:h*1.35,h,log?.55:h*1.35,log?0:rng()*6.28,log||stump?'rock':undefined)
  }
  return {blocks,sites}

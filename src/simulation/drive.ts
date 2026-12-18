@@ -57,6 +57,8 @@ export class Drive {
  // slip so an open diff sends torque to its partner, and trims engine torque when every
  // driven wheel spins. Off: the driver manages slip with throttle and diff locks.
  tc=true
+ // Parking / handbrake: locks the rear wheels strongly for hill parking and handbrake turns.
+ handbrake=false
  // Hill-start assist: for a moment after a stop, brake only against roll-back.
  hillHold=0
  hillActive=false
@@ -90,6 +92,7 @@ export class Drive {
   this.gear='N'
   this.train.reset()
   this.steer=this.speed=this.brake=this.throttle=0
+  this.handbrake=false
   this.hillHold=0;this.hillActive=false
   this.wheels=car.axles.map(tire)
  }
@@ -156,6 +159,7 @@ export class Drive {
   this.hillActive=this.hillHold>0&&back>.02
   const assist=this.hillActive?Math.min(1,back*40):0
   const service=Math.max(braking,assist)*profile.brake
+  const parkBrake=this.handbrake?profile.brake*1.25:0
   const tangent=Math.tan(this.steer)
   this.wheels.forEach((w,i)=>{
    // A wheel in a rut rides lower: the suspension ray ends at the rut floor.
@@ -209,10 +213,11 @@ export class Drive {
    w.lateralMps=grounded?lateral:null
    // Ploughing through a rut adds rolling drag in proportion to its depth.
    const resistance=longitudinal*(surface.drag+this.sink[i]*.35)*b.mass()/4
-   w.force=clamp(requested,-limit,limit)
-   w.brake=Math.min(limit,service)
+   const rearPark=i>=2?parkBrake:0
+   w.force=rearPark>0?0:clamp(requested,-limit,limit)
+   w.brake=Math.min(limit,Math.max(service,rearPark))
    v.setWheelFrictionSlip(i,grip)
-   v.setWheelSideFrictionStiffness(i,sideGrip)
+   v.setWheelSideFrictionStiffness(i,rearPark>0?sideGrip*.55:sideGrip)
    v.setWheelEngineForce(i,w.force)
    w.brakeImpulseNs=w.brake*FIXED_DT
    v.setWheelBrake(i,w.brakeImpulseNs)
@@ -221,7 +226,8 @@ export class Drive {
    const excess=(requested-w.force)*car.radius/profile.wheelInertia
    w.omega=(grounded?longitudinal/car.radius+(w.omega-longitudinal/car.radius)*.8:w.omega)+excess*FIXED_DT
    w.omega=clamp(w.omega/(1+profile.spinDrag*FIXED_DT),-165,165)
-   if(braking)w.omega*=1-braking*.6
+   if(rearPark>0)w.omega*=.2
+   else if(braking)w.omega*=1-braking*.6
    w.rotation+=w.omega*FIXED_DT
    const scale=Math.max(profile.slipFloor,Math.abs(longitudinal),Math.abs(w.omega*car.radius))
    w.slip=grounded?(w.omega*car.radius-longitudinal)/scale:0
@@ -303,11 +309,13 @@ export class Drive {
     const share=i<2?this.brakeTune.frontShare:this.brakeTune.rearShare
     const capacity=w.appliedGrip*clamp(w.load,0,car.limit)*tireConfig.muX
     const partner=other.appliedGrip*clamp(other.load,0,car.limit)*tireConfig.muX
+    const rearPark=i>=2?parkBrake:0
     const allowance=braking>0&&w.appliedGrip>other.appliedGrip?
      brakeAllowance(service,capacity,partner,share):service
+    const totalBrake=Math.max(allowance,rearPark)
     w.pressureReductionN=service-allowance
     const patch=w.patch=solveTire({omega:w.omega,vx,vy,load:valid?clamp(w.load,0,car.limit):0,
-     grip:w.appliedGrip,radius:car.radius,driveNm:w.requestedN*car.radius,brakeNm:(allowance+this.tcBrake[i])*car.radius,soil:surface?.soil??0,modulate:braking>0,slipTarget:this.brakeTune.slipTarget,
+     grip:w.appliedGrip,radius:car.radius,driveNm:rearPark>0?0:w.requestedN*car.radius,brakeNm:(totalBrake+this.tcBrake[i])*car.radius,soil:surface?.soil??0,modulate:braking>0&&rearPark===0,slipTarget:this.brakeTune.slipTarget,
      drag:surface?.drag??0,mass,dt:FIXED_DT})
     w.omega=patch.omega
     w.rotation+=patch.angle

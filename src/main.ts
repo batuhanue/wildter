@@ -19,7 +19,7 @@ if(valley){
 const el=(id:string)=>document.getElementById(id)!
 const labels=['Takip','Kabin','Uzak','Yakın']
 const look={mouse:.0022,drag:.0045,keys:2.2,cabinYaw:2.1,cabinUp:.7,cabinDown:-.9,walkPitch:1.45,recenter:1.6}
-const driveHelp='<b>W A S D</b> Sürüş <span>·</span> <b>SPACE</b> Fren <span>·</span> <b>C</b> Kamera / FPS <span>·</span> <b>V</b> Yakın <span>·</span> <b>F</b> İn / Bin <span>·</span> <b>TAB</b> Çanta <span>·</span> <b>R</b> Kurtar <span>·</span> <b>G</b> Oto/Manuel <span>·</span> <b>Q E</b> Vites <span>·</span> <b>H</b> 2H/4H/4L <span>·</span> <b>L</b> Kilit <span>·</span> <b>X</b> ATC <span>·</span> <b>B</b> Vinç <span>·</span> <b>Z</b> Sar'
+const driveHelp='<b>W A S D</b> Sürüş <span>·</span> <b>SPACE</b> Fren <span>·</span> <b>P</b> El freni <span>·</span> <b>C</b> Kamera / FPS <span>·</span> <b>V</b> Yakın <span>·</span> <b>F</b> İn / Bin <span>·</span> <b>TAB</b> Çanta <span>·</span> <b>R</b> Kurtar <span>·</span> <b>G</b> Oto/Manuel <span>·</span> <b>Q E</b> Vites <span>·</span> <b>H</b> 2H/4H/4L <span>·</span> <b>L</b> Kilit <span>·</span> <b>X</b> ATC <span>·</span> <b>B</b> Vinç <span>·</span> <b>Z</b> Sar'
 const padHelp='<b>RT</b> Gaz <span>·</span> <b>LT</b> Fren/Geri <span>·</span> <b>B</b> Fren <span>·</span> <b>LB RB</b> Vites <span>·</span> <b>Y</b> İn/Bin <span>·</span> <b>A X</b> Vinç sar/sal <span>·</span> <b>D-pad</b> ↑Kontak ↓Vinç ←Çekiş →Kilit <span>·</span> <b>L3</b> ATC <span>·</span> <b>R3</b> Yakın <span>·</span> <b>View</b> Kamera (basılı: kurtar) <span>·</span> <b>Menu</b> Oto/Man'
 const walkHelp='<b>FARE</b> Bakış <span>·</span> <b>W A S D</b> Yürü <span>·</span> <b>SHIFT</b> Koş <span>·</span> <b>E</b> Etkileşim / Uyu <span>·</span> <b>X</b> Odun At / Çadır Topla <span>·</span> <b>G</b> Bagaj Deposu <span>·</span> <b>TAB</b> Çanta <span>·</span> <b>1</b> Ateş <span>·</span> <b>2</b> Çadır <span>·</span> <b>F</b> Araca bin'
 const keys:Record<string,number>={KeyC:Action.camera,KeyM:Action.map,KeyR:Action.reset,KeyT:Action.debug}
@@ -33,6 +33,7 @@ function gearbox(g:Game,code:string,say:(text:string,seconds?:number)=>void){
  else if(code==='KeyQ'&&t.mode==='manual')t.down()
  else if(code==='KeyH'){const r=['2H','4H','4L'];g.drive.range=r[(r.indexOf(g.drive.range)+1)%3] as typeof g.drive.range}
  else if(code==='KeyB'){if(g.winch.attached)g.winch.release();else if(!g.winch.attach(g.world,g.chassis))say('Vinç: 28 m içinde bağlanacak ağaç ya da kaya yok',2.5)}
+ else if(code==='KeyP'){g.drive.handbrake=!g.drive.handbrake;say(g.drive.handbrake?'El freni çekildi (P)':'El freni indirildi',1.8)}
  else if(code==='KeyX')g.drive.tc=!g.drive.tc
  else if(code==='KeyL'){const s=(+t.lockRear+ +t.lockFront+1)%3;t.lockRear=s>0;t.lockFront=s>1}
 }
@@ -57,6 +58,7 @@ async function start(){
  el('crosshair').classList.remove('active')
  el('campHud').hidden=true
  el('invModal').hidden=true
+ el('sleepModal').hidden=true
  el('sleepFade').hidden=true
  el('sleepFade').classList.remove('active')
  el('prompt').hidden=true
@@ -92,7 +94,8 @@ async function start(){
   const v=view=createView(g,el('game'))
   // Head direction for first-person views: world yaw on foot, relative to the cab when seated.
   const pov={yaw:0,pitch:0}
-  let idle=0,walking=false,notice=0,lastHint='',invOpen=false,sleeping=false
+  let idle=0,walking=false,notice=0,lastHint='',invOpen=false,sleepPickerTent:string|null=null,sleeping=false
+  let sleepPlan:{mode:'hours',hours:number}|{mode:'until',targetHour:number}={mode:'until',targetHour:7}
   const sleepTimers:number[]=[]
   const prompt=(text:string,seconds=0)=>{
    lastHint=text
@@ -193,8 +196,10 @@ async function start(){
    storeAll.disabled=!trunkReady||bag.usedSlots()===0
    takeAll.disabled=!trunkReady||trunk.usedSlots()===0
   }
+  const modalOpen=()=>invOpen||sleepPickerTent!==null
   const setInventoryOpen=(open:boolean)=>{
    if(sleeping)return
+   if(open)closeSleepPicker()
    invOpen=open
    el('invModal').hidden=!open
    if(open){
@@ -203,25 +208,78 @@ async function start(){
     renderInventory()
    }
   }
-  const beginSleep=(tentId:string)=>{
+  const phaseForHour=(h:number)=>{
+   if(h<5||h>=21)return {label:'Gece',icon:'☽'}
+   if(h<7)return {label:'Şafak',icon:'◐'}
+   if(h<11.5)return {label:'Sabah',icon:'☀'}
+   if(h<16)return {label:'Öğle',icon:'☀'}
+   if(h<18.5)return {label:'Akşamüstü',icon:'☀'}
+   if(h<20.25)return {label:'Gün batımı',icon:'◐'}
+   return {label:'Alacakaranlık',icon:'◐'}
+  }
+  const renderSleepPicker=()=>{
+   const st=g.time.state()
+   el('sleepNow').textContent=`Şu an: Gün ${st.day} · ${st.timeText} · ${st.phase}`
+   let wakeMin=0,wakeDay=st.day,hoursSlept=8
+   if(sleepPlan.mode==='until'){
+    const targetMin=((sleepPlan.targetHour%24)+24)%24*60
+    let delta=targetMin-g.time.minutes
+    if(delta<=15){delta+=1440;wakeDay++}
+    wakeMin=targetMin
+    hoursSlept=Math.round((delta/60)*10)/10
+   }else{
+    const total=g.time.minutes+sleepPlan.hours*60
+    wakeDay=st.day+Math.floor(total/1440)
+    wakeMin=total%1440
+    hoursSlept=sleepPlan.hours
+   }
+   const wh=Math.floor(wakeMin/60)%24,wm=Math.floor(wakeMin)%60
+   const ph=phaseForHour(wakeMin/60)
+   el('sleepWakeIcon').textContent=ph.icon
+   el('sleepWakeTime').textContent=`${String(wh).padStart(2,'0')}:${String(wm).padStart(2,'0')}`
+   el('sleepWakeMeta').textContent=`Gün ${wakeDay} · ${ph.label} · ${hoursSlept} saat uyku`
+   const slider=el('sleepHours') as HTMLInputElement
+   const sliderVal=Math.max(1,Math.min(23,Math.round(hoursSlept)))
+   slider.value=String(sliderVal)
+   el('sleepHoursLabel').textContent=`${sliderVal} saat`
+   for(const btn of document.querySelectorAll<HTMLButtonElement>('#sleepModal [data-wake]')){
+    btn.classList.toggle('selected',sleepPlan.mode==='until'&&Number(btn.dataset.wake)===sleepPlan.targetHour)
+   }
+  }
+  const openSleepPicker=(tentId:string)=>{
    if(sleeping)return
+   setInventoryOpen(false)
+   sleepPickerTent=tentId
+   sleepPlan={mode:'until',targetHour:g.time.state().isNight||g.time.minutes>=18*60?7:23}
+   input.clear()
+   if(document.pointerLockElement)document.exitPointerLock()
+   el('sleepModal').hidden=false
+   renderSleepPicker()
+  }
+  const closeSleepPicker=()=>{
+   sleepPickerTent=null
+   el('sleepModal').hidden=true
+  }
+  const beginSleep=(tentId:string,plan:{mode:'hours',hours:number}|{mode:'until',targetHour:number})=>{
+   if(sleeping)return
+   closeSleepPicker()
    sleeping=true
    setInventoryOpen(false)
    input.clear()
    const fade=el('sleepFade')
    el('sleepText').textContent='Çadırda uyunuyor…'
-   el('sleepSub').textContent='Sabaha kadar dinleniliyor'
+   el('sleepSub').textContent=plan.mode==='hours'?`${plan.hours} saat dinleniliyor`:`${String(plan.targetHour).padStart(2,'0')}:00'a kadar dinleniliyor`
    fade.hidden=false
    requestAnimationFrame(()=>fade.classList.add('active'))
    sleepTimers.push(window.setTimeout(()=>{
     if(disposed)return
     const tent=g.camp.tents.find(t=>t.id===tentId)
-    const res=g.camp.sleepInTent(tentId,g.time)
+    const res=g.camp.sleepInTent(tentId,g.time,plan)
     if(res.ok&&tent)g.thermal.restInTent(tent,g.camp.fires)
     syncClock();syncThermal()
     if(res.ok&&res.result){
      el('sleepText').textContent=`Gün ${res.result.day} · ${res.result.timeText}`
-     el('sleepSub').textContent=`${res.result.hoursSlept} saat uyudun`
+     el('sleepSub').textContent=`${res.result.hoursSlept} saat uyudun · ${g.time.phase()}`
     }
     sleepTimers.push(window.setTimeout(()=>{
      if(disposed)return
@@ -248,11 +306,11 @@ async function start(){
     }
     return
    }
-   if(invOpen)return
+   if(modalOpen())return
    if(code==='KeyE'){
     const target=g.camp.findTarget(g.walker.eye(),pov.yaw,pov.pitch,g.chassis)
     if(target?.kind==='tent'){
-     beginSleep(target.tent.id)
+     openSleepPicker(target.tent.id)
      return
     }
     const msg=g.camp.interact(target,performance.now()/1000)
@@ -281,10 +339,12 @@ async function start(){
    mode=mode===3?0:3
    label()
   }
-  const toggle=()=>{if(!paused&&!g.walker&&!invOpen)g.ignition.pending=true}
+  const toggle=()=>{if(!paused&&!g.walker&&!modalOpen())g.ignition.pending=true}
+  const toggleHandbrake=()=>{if(!paused&&!g.walker&&!modalOpen())gearbox(g,'KeyP',prompt)}
   const seat=()=>{
    if(paused||sleeping)return
    if(invOpen)setInventoryOpen(false)
+   if(sleepPickerTent)closeSleepPicker()
    if(!g.walker){
     const s=g.chassis.linvel()
     if(Math.hypot(s.x,s.y,s.z)>Game.seat.exitSpeed){prompt('İnmek için aracı durdur',1.6);return}
@@ -293,7 +353,7 @@ async function start(){
   }
   // One path for keyboard and gamepad commands.
   const press=(code:string)=>{
-   if(invOpen||sleeping)return
+   if(modalOpen()||sleeping)return
    input.actions|=keys[code]??0
    if(code==='KeyI')toggle()
    if(code==='KeyV')close()
@@ -310,7 +370,7 @@ async function start(){
   let viewHeld=-1,lastVy=0
   const gamepad=(tick:number)=>{
    const pad=input.pad
-   if(!pad.connected||invOpen||sleeping)return
+   if(!pad.connected||modalOpen()||sleeping)return
    for(const i of pad.pressed){
     if(i===8){viewHeld=0;continue}
     if(g.walker){
@@ -343,6 +403,7 @@ async function start(){
   },options)
   window.addEventListener('gamepaddisconnected',()=>{prompt('Kumanda ayrıldı',2);el('help').innerHTML=g.walker?walkHelp:driveHelp},options)
   el('ignition').addEventListener('click',toggle,options)
+  el('handbrake').addEventListener('click',toggleHandbrake,options)
   el('closeCam').addEventListener('click',close,options)
   el('seat').addEventListener('click',seat,options)
   el('buildFire').addEventListener('click',()=>onFootAct('Digit1'),options)
@@ -350,6 +411,22 @@ async function start(){
   el('openInv').addEventListener('click',()=>setInventoryOpen(!invOpen),options)
   el('closeInv').addEventListener('click',()=>setInventoryOpen(false),options)
   el('invModal').addEventListener('click',e=>{if(e.target===el('invModal'))setInventoryOpen(false)},options)
+  el('closeSleep').addEventListener('click',closeSleepPicker,options)
+  el('cancelSleep').addEventListener('click',closeSleepPicker,options)
+  el('sleepModal').addEventListener('click',e=>{if(e.target===el('sleepModal'))closeSleepPicker()},options)
+  for(const btn of document.querySelectorAll<HTMLButtonElement>('#sleepModal [data-wake]')){
+   btn.addEventListener('click',()=>{
+    sleepPlan={mode:'until',targetHour:Number(btn.dataset.wake)}
+    renderSleepPicker()
+   },options)
+  }
+  el('sleepHours').addEventListener('input',e=>{
+   sleepPlan={mode:'hours',hours:Number((e.target as HTMLInputElement).value)}
+   renderSleepPicker()
+  },options)
+  el('confirmSleep').addEventListener('click',()=>{
+   if(sleepPickerTent)beginSleep(sleepPickerTent,sleepPlan)
+  },options)
   el('invCraftFire').addEventListener('click',()=>{
    if(!g.walker)return
    setInventoryOpen(false)
@@ -373,7 +450,7 @@ async function start(){
    prompt(res.message,2);syncCampHud()
   },options)
   const turn=(dx:number,dy:number,k:number)=>{
-   if(!firstPerson()||invOpen||sleeping)return
+   if(!firstPerson()||modalOpen()||sleeping)return
    pov.yaw-=dx*k;pov.pitch-=dy*k;idle=0
    if(g.walker)pov.pitch=Math.max(-look.walkPitch,Math.min(look.walkPitch,pov.pitch))
    else{
@@ -382,14 +459,14 @@ async function start(){
    }
   }
   v.canvas.addEventListener('click',()=>{
-   if(firstPerson()&&!invOpen&&!sleeping&&document.pointerLockElement!==v.canvas)v.canvas.requestPointerLock?.()?.catch?.(()=>{})
+   if(firstPerson()&&!modalOpen()&&!sleeping&&document.pointerLockElement!==v.canvas)v.canvas.requestPointerLock?.()?.catch?.(()=>{})
   },options)
   document.addEventListener('mousemove',e=>{
    if(document.pointerLockElement===v.canvas)turn(e.movementX,e.movementY,look.mouse)
   },options)
   // Drag to look works without pointer lock and on touch screens.
   let drag:{id:number,x:number,y:number}|undefined
-  v.canvas.addEventListener('pointerdown',e=>{if(!invOpen&&!sleeping&&document.pointerLockElement!==v.canvas)drag={id:e.pointerId,x:e.clientX,y:e.clientY}},options)
+  v.canvas.addEventListener('pointerdown',e=>{if(!modalOpen()&&!sleeping&&document.pointerLockElement!==v.canvas)drag={id:e.pointerId,x:e.clientX,y:e.clientY}},options)
   v.canvas.addEventListener('pointermove',e=>{
    if(!drag||drag.id!==e.pointerId)return
    turn(e.clientX-drag.x,e.clientY-drag.y,look.drag)
@@ -435,12 +512,17 @@ async function start(){
     if(!e.repeat)setInventoryOpen(!invOpen)
     return
    }
-   if(e.code==='Escape'&&invOpen){
+   if(e.code==='Escape'&&modalOpen()){
     e.preventDefault()
-    setInventoryOpen(false)
+    if(invOpen)setInventoryOpen(false)
+    if(sleepPickerTent)closeSleepPicker()
     return
    }
    if(sleeping)return
+   if(sleepPickerTent){
+    if(!e.repeat&&e.code==='Enter'){e.preventDefault();beginSleep(sleepPickerTent,sleepPlan)}
+    return
+   }
    if(invOpen){
     if(!e.repeat&&e.code==='KeyG'&&g.walker)setInventoryOpen(false)
     return
@@ -480,9 +562,9 @@ async function start(){
     clock.advance(dt,tick=>{
      input.poll()
      gamepad(tick)
-     const command=invOpen||sleeping?{tick,throttle:0,steer:0,brake:1,actions:0}:input.read(tick),a=command.actions
+     const command=modalOpen()||sleeping?{tick,throttle:0,steer:0,brake:1,actions:0}:input.read(tick),a=command.actions
      {const k=input.keys,shift=k.has('ShiftLeft')||k.has('ShiftRight'),b=input.pad.buttons
-      g.winchWind=invOpen||sleeping?0:k.has('KeyZ')?(shift?-1:1):(b[0]??0)>.5?1:(b[2]??0)>.5?-1:0}
+      g.winchWind=modalOpen()||sleeping?0:k.has('KeyZ')?(shift?-1:1):(b[0]??0)>.5?1:(b[2]??0)>.5?-1:0}
      if(a&Action.camera&&!g.walker){
       mode=mode===3?1:(mode+1)%3
       if(mode===1)pov.yaw=pov.pitch=0
@@ -497,7 +579,7 @@ async function start(){
      if(a&Action.reset){input.clear();command.throttle=command.steer=command.brake=0}
      throttle=command.throttle
      if(g.walker){
-      if(invOpen||sleeping){
+      if(modalOpen()||sleeping){
        g.walk={forward:0,strafe:0,run:false,jump:false,yaw:pov.yaw}
       }else{
        const k=input.keys,on=(...c:string[])=>c.some(x=>k.has(x)||[...input.pointers.values()].includes(x))
@@ -538,7 +620,7 @@ async function start(){
      const k=Math.exp(-dt*2.5);pov.yaw*=k;pov.pitch*=k
     }
     if(notice>0&&(notice-=dt)<=0)prompt('')
-    if(g.walker&&!invOpen&&!sleeping){
+    if(g.walker&&!modalOpen()&&!sleeping){
      const focusTarget=g.camp.findTarget(g.walker.eye(),pov.yaw,pov.pitch,g.chassis)
      el('crosshair').classList.toggle('active',!!focusTarget)
      if(notice<=0){
@@ -583,6 +665,9 @@ async function start(){
      el('atc').textContent=g.drive.tc?g.drive.tcActive?'ATC ●':'ATC':'ATC KAPALI'
      el('winch').textContent=g.winch.attached?Math.round(g.winch.tension/1000)+' kN':g.winch.broke?'KOPTU':'—'
      el('hold').hidden=!g.drive.hillActive
+     el('pbrake').hidden=!g.drive.handbrake
+     el('handbrake').classList.toggle('active',g.drive.handbrake)
+     el('handbrake').firstElementChild!.textContent=g.drive.handbrake?'El freni: Çekili':'El freni'
      el('box').textContent=tr.mode==='auto'?'OTO':'MAN'
      el('surface').textContent=surface.label
      el('seat').firstElementChild!.textContent=g.walker?'Araca bin':'Araçtan in'
