@@ -1,0 +1,25 @@
+name: Brake comparison
+on:
+  push:
+    branches: ['feature/g4-cd-brake-balance']
+    paths: ['src/**','tests/brakes/**','.github/workflows/brakes.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - run: |
+          mkdir .brake-base
+          git archive 8b68e4a51bf2f3a230b17c4e4ea43522433894fe src | tar -x -C .brake-base
+          node tests/brakes/sweep.mjs

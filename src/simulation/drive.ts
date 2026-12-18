@@ -1,5 +1,5 @@
 import {suspend,suspensionProfile,type SuspensionMode,type Tune} from './suspension.ts'
-import {solveTire,type TireModel} from './tire.ts'
+import {brakeProfile,brakeAllowance,tireConfig,solveTire,type TireModel} from './tire.ts'
 import {sampleTerrain,type Scenario,type TerrainSample} from './terrain.ts'
 import {Euler,Quaternion,Vector3} from 'three'
 import type R from '@dimforge/rapier3d-compat'
@@ -30,7 +30,7 @@ function torque(rpm:number){
 }
 function tire(){
  const none=null as number|null
- return {springN:none,damperN:none,barN:0,patch:null as ReturnType<typeof solveTire>|null,terrain:null as TerrainSample|null,contact:false,length:car.rest as number,angle:0,surface:'—',grip:0,load:0,
+ return {pressureReductionN:0,springN:none,damperN:none,barN:0,patch:null as ReturnType<typeof solveTire>|null,terrain:null as TerrainSample|null,contact:false,length:car.rest as number,angle:0,surface:'—',grip:0,load:0,
   requestedN:0,brakeImpulseNs:0,forwardImpulseNs:none,sideImpulseNs:none,
   controllerAngleRad:none,controllerOmegaRadS:none,compressionSpeedMps:none,
   longitudinalMps:none,lateralMps:none,normalLoadN:none,slipRatioEstimate:none,
@@ -47,6 +47,7 @@ export class Drive {
  suspensionMode:SuspensionMode='controller'
  suspensionTune:Tune=suspensionProfile
  tireModel:TireModel='legacy-raycast'
+ brakeTune:{frontShare:number,rearShare:number}=brakeProfile
  tractionEnabled=true
  scenario:Scenario='dry'
  range:Range='4H'
@@ -98,6 +99,7 @@ export class Drive {
    const side=Math.sign(car.axles[i][0])
    w.angle=i<2?Math.atan(tangent/(1-side*tangent*profile.track/(2*profile.base))):0
    v.setWheelSteering(i,w.angle)
+   w.pressureReductionN=0
    w.patch=null
    if(experimental){
     // Suspension and contact queries remain with Rapier. Neutralize both tire axes.
@@ -160,6 +162,7 @@ export class Drive {
   const custom=experimental&&this.suspensionMode!=='controller'
    ?suspend(world,b,this.suspensionMode,this.wheels.map(w=>w.angle),this.suspensionTune):null
   if(!custom)v.updateVehicle(FIXED_DT,undefined,undefined,c=>c.parent()?.handle!==b.handle)
+  const solves=experimental?[] as Array<()=>void>:null
   const impulses=experimental?[] as Array<()=>void>:null
   this.wheels.forEach((w,i)=>{
    const previousLength=w.length,previousAngle=w.controllerAngleRad
@@ -201,7 +204,7 @@ export class Drive {
     w.surface='—'
     v.setWheelEngineForce(i,0)
    }
-   if(!impulses)return
+   if(!impulses||!solves)return
    const sample=w.contact?w.terrain:null
    const point=sample&&h?vec(h):null
    const ground=custom?support?.ground:point?v.wheelGroundObject(i)?.parent():null
@@ -219,32 +222,43 @@ export class Drive {
    w.appliedGrip=!valid?0:!this.tractionEnabled||this.scenario==='dry'||!w.appliedGrip?
     target:Math.min(w.grip,w.appliedGrip+blend*(target-w.appliedGrip))
    const mass=1/(4/b.mass()+(ground?.isDynamic()?ground.invMass():0))
-   const patch=w.patch=solveTire({omega:w.omega,vx,vy,load:valid?clamp(w.load,0,car.limit):0,
-    grip:w.appliedGrip,radius:car.radius,driveNm:w.requestedN*car.radius,brakeNm:service*car.radius,
-    drag:surface?.drag??0,mass,dt:FIXED_DT})
-   w.omega=patch.omega
-   w.rotation+=patch.angle
-   w.force=patch.fx
-   w.limitN=patch.capX
-   w.brake=valid?patch.brakeNm/car.radius:0
-   w.brakeImpulseNs=0
-   w.sideStiffness=0
-   w.longitudinalMps=valid?vx:null
-   w.lateralMps=valid?vy:null
-   w.slip=patch.slip??0
-   w.lateral=(patch.slipAngle??0)*deg
-   w.slipRatioEstimate=patch.slip
-   w.slipAngleDeg=valid?w.lateral:null
-   w.lockCandidate=valid?patch.locked:null
-   if(valid&&point){
-    const j=forward.multiplyScalar(patch.ix).addScaledVector(side,patch.iy)
-    impulses.push(()=>{
-     b.applyImpulseAtPoint(j,point,true)
-     if(ground?.isDynamic())ground.applyImpulseAtPoint(j.negate(),point,true)
-    })
-   }
+   // Prepare both sides before applying a brake budget to either tire.
+   solves.push(()=>{
+    const other=this.wheels[i^1]
+    const share=i<2?this.brakeTune.frontShare:this.brakeTune.rearShare
+    const capacity=w.appliedGrip*clamp(w.load,0,car.limit)*tireConfig.muX
+    const partner=other.appliedGrip*clamp(other.load,0,car.limit)*tireConfig.muX
+    const allowance=braking>0&&w.appliedGrip>other.appliedGrip?
+     brakeAllowance(service,capacity,partner,share):service
+    w.pressureReductionN=service-allowance
+    const patch=w.patch=solveTire({omega:w.omega,vx,vy,load:valid?clamp(w.load,0,car.limit):0,
+     grip:w.appliedGrip,radius:car.radius,driveNm:w.requestedN*car.radius,brakeNm:allowance*car.radius,modulate:braking>0,
+     drag:surface?.drag??0,mass,dt:FIXED_DT})
+    w.omega=patch.omega
+    w.rotation+=patch.angle
+    w.force=patch.fx
+    w.limitN=patch.capX
+    w.brake=valid?patch.brakeNm/car.radius:0
+    w.brakeImpulseNs=0
+    w.sideStiffness=0
+    w.longitudinalMps=valid?vx:null
+    w.lateralMps=valid?vy:null
+    w.slip=patch.slip??0
+    w.lateral=(patch.slipAngle??0)*deg
+    w.slipRatioEstimate=patch.slip
+    w.slipAngleDeg=valid?w.lateral:null
+    w.lockCandidate=valid?patch.locked:null
+    if(valid&&point){
+     const j=forward.multiplyScalar(patch.ix).addScaledVector(side,patch.iy)
+     impulses.push(()=>{
+      b.applyImpulseAtPoint(j,point,true)
+      if(ground?.isDynamic())ground.applyImpulseAtPoint(j.negate(),point,true)
+     })
+    }
+   })
   })
   // All four wheels read the same pre-traction body velocities.
+  solves?.forEach(solve=>solve())
   impulses?.forEach(apply=>apply())
  }
 }
