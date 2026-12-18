@@ -9,7 +9,7 @@ import {Action,config,EntityRegistry,FIXED_DT,GRAVITY,sanitize,type InputFrame,t
 
 const {car,crate}=config
 const zero={x:0,y:0,z:0},identity={...zero,w:1}
-const invalid=(p:R.Vector)=>![p.x,p.y,p.z].every(Number.isFinite)||Math.max(Math.abs(p.x),Math.abs(p.z))>SIZE/2||p.y< -18||p.y>100
+const invalid=(p:R.Vector)=>![p.x,p.y,p.z].every(Number.isFinite)||Math.max(Math.abs(p.x),Math.abs(p.z))>SIZE/2||p.y< -18||p.y>160
 export class Game {
  world=new R.World({x:0,y:-GRAVITY,z:0})
  terrain=buildWorld()
@@ -96,7 +96,7 @@ export class Game {
    const x=roadX(z)
    return {x,y:height(x,z)+1.35,z}
   })]
-  const p=candidates.find(p=>p&&!invalid(p)&&Math.max(Math.abs(p.x),Math.abs(p.z))<147&&
+  const p=candidates.find(p=>p&&!invalid(p)&&Math.max(Math.abs(p.x),Math.abs(p.z))<SIZE/2-3&&
    Math.abs(p.y-height(p.x,p.z)-(this.lane===14&&p.x===laneX(14)?7.35:1.35))<.1&&
    !this.terrain.blocks.some(o=>o.y+o.h/2>p.y-1.3&&Math.abs(o.x-p.x)<o.w/2+1.2&&Math.abs(o.z-p.z)<o.d/2+2.2)&&
    !this.crates.some(c=>{const a=c.translation();return Math.abs(a.x-p.x)<2.2&&Math.abs(a.z-p.z)<3.2&&Math.abs(a.y-p.y)<2.3}))

@@ -1,6 +1,6 @@
 import type RAPIER from '@dimforge/rapier3d-compat'
 import * as THREE from 'three'
-import {valley,type Site} from '../valley.ts'
+import {valley,roads,type Site} from '../valley.ts'
 import {roadX,surfaceAt,surfaces,SIZE} from '../world.ts'
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z)
 export function createMap(el:(id:string)=>HTMLElement,sites:Site[]=[]){
@@ -11,11 +11,21 @@ export function createMap(el:(id:string)=>HTMLElement,sites:Site[]=[]){
    bc.fillStyle=surface==='water'?'#4e96a0':surface==='grass'?'#657d52':surface==='mud'?'#865e42':'#e0c59a'
    bc.fillRect(x,y,1,1)
   }
-  for(const s of sites)if(s.solid?.kind==='station'){
-   bc.fillStyle='#542f1c';bc.fillRect(88-s.x*.6,88-s.z*.6,4,4)
+  const k=180/SIZE,P=(x:number,z:number):[number,number]=>[90-x*k,90-z*k]
+  const ink:Record<string,string>={asphalt:'#2e2b28',cobble:'#5a4f45',gravel:'#cdbb92',dirt:'#a98a60',mud:'#6e4a30',rock:'#b9b2a6'}
+  for(const r of roads){
+   bc.strokeStyle=ink[r.kind];bc.lineWidth=r.kind==='asphalt'?2:1.2;bc.beginPath()
+   for(let i=0;i<r.x.length;i+=3){const [x,y]=P(r.x[i],r.z[i]);i?bc.lineTo(x,y):bc.moveTo(x,y)}
+   bc.stroke()
   }
-  bc.fillStyle='#fff3d5';bc.font='bold 10px system-ui'
-  bc.fillText('N',86,12);bc.fillText('Göl',48,66);bc.fillText('Köy',104,124)
+  for(const s of sites)if(s.solid?.kind==='station'){
+   const [x,y]=P(s.x,s.z);bc.fillStyle='#542f1c';bc.fillRect(x-1,y-1,2.5,2.5)
+  }
+  bc.fillStyle='#fff3d5';bc.font='bold 9px system-ui'
+  bc.fillText('N',86,10)
+  for(const [t,x,z] of [['Köy',-20,-40],['Kayalı',610,-305],['Dağ gölü',-70,700],['Bataklık',-650,-700],['Taş ocağı',600,640],['Ova',420,120]] as [string,number,number][]){
+   const [px,py]=P(x,z);bc.fillText(t,px-bc.measureText(t).width/2,py)
+  }
  }
  function drawMap(p:RAPIER.Vector,q:RAPIER.Rotation){ctx.drawImage(base,0,0);ctx.save();ctx.translate(((valley?-1:1)*p.x/SIZE+.5)*180,(.5-p.z/SIZE)*180);const v=V(0,0,1).applyQuaternion(new THREE.Quaternion(q.x,q.y,q.z,q.w));ctx.rotate(Math.atan2(valley?-v.x:v.x,v.z));ctx.fillStyle='#fff2c4';ctx.strokeStyle='#243027';ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(5,5);ctx.lineTo(0,3);ctx.lineTo(-5,5);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}
 

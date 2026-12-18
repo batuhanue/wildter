@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {createHash} from 'node:crypto'
-import {useValley,distances} from '../src/valley.ts'
+import {useValley,distances,riverZ} from '../src/valley.ts'
 import {height,buildWorld,surfaceAt,roadX} from '../src/world.ts'
 import {layout,generate} from '../src/client/tiles.ts'
 import {Game} from '../src/simulation/game.ts'
@@ -24,9 +24,14 @@ test('village asset integrity, deterministic clearances',()=>{
   const clearance=distances(b.x,b.z).min-Math.hypot(b.w,b.d)/2
   assert(clearance>2,'road '+JSON.stringify(b))
  }
- assert.equal(a.blocks.filter(b=>b.kind==='station').length,16)
+ assert.equal(a.blocks.filter(b=>b.kind==='station').length,34)
  assert.equal(surfaceAt(55,46),'water')
- assert.equal(surfaceAt(-106,22),'mud')
+ assert.equal(surfaceAt(-650,-760),'water')
+ // The swamp basin is mostly mud and the river runs the full width of the map.
+ let mud=0
+ for(let x=-850;x<=-450;x+=20)for(let z=-950;z<=-600;z+=20)if(surfaceAt(x,z)==='mud')mud++
+ assert(mud>60,'swamp mud '+mud)
+ for(const x of [-900,-300,300,900])assert.equal(surfaceAt(x,riverZ(x)),'water')
  assert.equal(surfaceAt(0,-64),'asphalt')
  for(let z=-108;z<=108;z++)assert(Math.abs(height(roadX(z+1),z+1)-height(roadX(z),z))<.35)
 })
