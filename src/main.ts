@@ -1,6 +1,7 @@
 import R from '@dimforge/rapier3d-compat'
 import {useValley,valley} from './valley.ts'
 import {Game} from './simulation/game.ts'
+import {CAMP_COST} from './simulation/camp.ts'
 import {FixedClock,InputState,Action} from './simulation/core.ts'
 import {surfaceAt,surfaces,height} from './world.ts'
 import {createView} from './client/view.ts'
@@ -19,7 +20,7 @@ const labels=['Takip','Kabin','Uzak','Yakın']
 const look={mouse:.0022,drag:.0045,keys:2.2,cabinYaw:2.1,cabinUp:.7,cabinDown:-.9,walkPitch:1.45,recenter:1.6}
 const driveHelp='<b>W A S D</b> Sürüş <span>·</span> <b>SPACE</b> Fren <span>·</span> <b>C</b> Kamera / FPS <span>·</span> <b>V</b> Yakın <span>·</span> <b>F</b> İn / Bin <span>·</span> <b>R</b> Kurtar <span>·</span> <b>G</b> Oto/Manuel <span>·</span> <b>Q E</b> Vites <span>·</span> <b>H</b> 2H/4H/4L <span>·</span> <b>L</b> Kilit <span>·</span> <b>X</b> ATC <span>·</span> <b>B</b> Vinç <span>·</span> <b>Z</b> Sar'
 const padHelp='<b>RT</b> Gaz <span>·</span> <b>LT</b> Fren/Geri <span>·</span> <b>B</b> Fren <span>·</span> <b>LB RB</b> Vites <span>·</span> <b>Y</b> İn/Bin <span>·</span> <b>A X</b> Vinç sar/sal <span>·</span> <b>D-pad</b> ↑Kontak ↓Vinç ←Çekiş →Kilit <span>·</span> <b>L3</b> ATC <span>·</span> <b>R3</b> Yakın <span>·</span> <b>View</b> Kamera (basılı: kurtar) <span>·</span> <b>Menu</b> Oto/Man'
-const walkHelp='<b>FARE</b> Bakış <span>·</span> <b>W A S D</b> Yürü <span>·</span> <b>SHIFT</b> Koş <span>·</span> <b>SPACE</b> Zıpla <span>·</span> <b>F</b> Araca bin <span>·</span> <b>R</b> Kurtar'
+const walkHelp='<b>FARE</b> Bakış <span>·</span> <b>W A S D</b> Yürü <span>·</span> <b>SHIFT</b> Koş <span>·</span> <b>E</b> Bagaj / Topla / Yak <span>·</span> <b>1</b> Ateş Kur <span>·</span> <b>2</b> Çadır Kur <span>·</span> <b>F</b> Araca bin'
 const keys:Record<string,number>={KeyC:Action.camera,KeyM:Action.map,KeyR:Action.reset,KeyT:Action.debug}
 // Optional manual box: G toggles auto/manual, Q/E shift down/up, H cycles 2H/4H/4L,
 // L cycles diff locks (open → rear → both), X toggles traction control.
@@ -52,6 +53,8 @@ async function start(){
  el('toggleMap').setAttribute('aria-pressed','true')
  el('cameraName').textContent=labels[mode]
  el('crosshair').hidden=true
+ el('crosshair').classList.remove('active')
+ el('campHud').hidden=true
  el('prompt').hidden=true
  el('help').innerHTML=driveHelp
  document.body.dataset.pov='drive'
@@ -85,11 +88,38 @@ async function start(){
   const v=view=createView(g,el('game'))
   // Head direction for first-person views: world yaw on foot, relative to the cab when seated.
   const pov={yaw:0,pitch:0}
-  let idle=0,walking=false,notice=0
+  let idle=0,walking=false,notice=0,lastHint=''
   const prompt=(text:string,seconds=0)=>{
+   lastHint=text
    el('prompt').textContent=text
    el('prompt').hidden=!text
    notice=seconds
+  }
+  const syncCampHud=()=>{
+   const inv=g.camp.inventory
+   const mEl=el('invMatches'),wEl=el('invWood'),tEl=el('invMetal')
+   mEl.querySelector('strong')!.textContent=inv.matches?'Hazır ✓':g.camp.matchesInTrunk?'Bagajda':'Yok'
+   mEl.classList.toggle('ready',inv.matches)
+   wEl.querySelector('strong')!.textContent=`${inv.wood} / ${CAMP_COST.wood}`
+   wEl.classList.toggle('ready',inv.wood>=CAMP_COST.wood)
+   tEl.querySelector('strong')!.textContent=`${inv.metal} / ${CAMP_COST.metal}`
+   tEl.classList.toggle('ready',inv.metal>=CAMP_COST.metal)
+   el('buildFire').classList.toggle('ready',inv.wood>=CAMP_COST.wood)
+   el('buildTent').classList.toggle('ready',inv.metal>=CAMP_COST.metal)
+  }
+  const onFootAct=(code:string)=>{
+   if(paused||!g.walker)return
+   if(code==='KeyE'){
+    const target=g.camp.findTarget(g.walker.eye(),pov.yaw,pov.pitch,g.chassis)
+    const msg=g.camp.interact(target,performance.now()/1000)
+    if(msg){prompt(msg,2);syncCampHud()}
+   }else if(code==='Digit1'||code==='Numpad1'){
+    const res=g.camp.buildFire(g.walker.feet(),pov.yaw,g.chassis)
+    prompt(res.message,2.3);syncCampHud()
+   }else if(code==='Digit2'||code==='Numpad2'){
+    const res=g.camp.buildTent(g.walker.feet(),pov.yaw,g.chassis)
+    prompt(res.message,2.3);syncCampHud()
+   }
   }
   const firstPerson=()=>!!g.walker||mode===1
   const label=()=>{el('cameraName').textContent=g.walker?'Yaya':labels[mode]}
@@ -113,7 +143,8 @@ async function start(){
    if(code==='KeyI')toggle()
    if(code==='KeyV')close()
    if(code==='KeyF')seat()
-   if(!g.walker)gearbox(g,code,prompt)
+   if(g.walker)onFootAct(code)
+   else gearbox(g,code,prompt)
   }
   // Gamepad layout (standard mapping):
   //  RT gas · LT brake/reverse · left stick steer / walk · right stick look · B brake
@@ -127,7 +158,12 @@ async function start(){
    if(!pad.connected)return
    for(const i of pad.pressed){
     if(i===8){viewHeld=0;continue}
-    if(g.walker&&[0,2,4,5,9,10,13,14,15].includes(i))continue
+    if(g.walker){
+     if(i===2){onFootAct('KeyE');continue}
+     if(i===4){onFootAct('Digit1');continue}
+     if(i===5){onFootAct('Digit2');continue}
+     if([0,9,10,13,14,15].includes(i))continue
+    }
     if(padMap[i])press(padMap[i])
    }
    if(viewHeld>=0){
@@ -152,6 +188,8 @@ async function start(){
   el('ignition').addEventListener('click',toggle,options)
   el('closeCam').addEventListener('click',close,options)
   el('seat').addEventListener('click',seat,options)
+  el('buildFire').addEventListener('click',()=>onFootAct('Digit1'),options)
+  el('buildTent').addEventListener('click',()=>onFootAct('Digit2'),options)
   const turn=(dx:number,dy:number,k:number)=>{
    if(!firstPerson())return
    pov.yaw-=dx*k;pov.pitch-=dy*k;idle=0
@@ -180,7 +218,7 @@ async function start(){
   import('./client/audioLocal.ts').then(({localAudio})=>{
    if(!disposed)sound=localAudio(g,v.cam,events.signal)
   }).catch(console.warn)
-  const drawMap=createMap(el,g.terrain.sites)
+  const drawMap=createMap(el,g.terrain.sites,g.camp)
   const status='Yerel · '+v.mode
   function pause(){
    paused=true
@@ -213,7 +251,10 @@ async function start(){
    if(!e.repeat&&e.code==='KeyI')toggle()
    if(!e.repeat&&e.code==='KeyV')close()
    if(!e.repeat&&e.code==='KeyF')seat()
-   if(!e.repeat&&game&&!game.walker)gearbox(game,e.code,prompt)
+   if(!e.repeat&&game){
+    if(game.walker)onFootAct(e.code)
+    else gearbox(game,e.code,prompt)
+   }
    input.keys.add(e.code)
    if(!e.repeat)input.actions|=keys[e.code]??0
   },options)
@@ -276,6 +317,9 @@ async function start(){
       if(!walking&&mode!==1&&document.pointerLockElement)document.exitPointerLock()
       document.body.dataset.pov=walking?'walk':'drive'
       el('crosshair').hidden=!walking
+      el('crosshair').classList.remove('active')
+      el('campHud').hidden=!walking
+      if(walking)syncCampHud()
       el('help').innerHTML=input.pad.connected?padHelp:walking?walkHelp:driveHelp
       label()
      }
@@ -290,6 +334,18 @@ async function start(){
      const k=Math.exp(-dt*2.5);pov.yaw*=k;pov.pitch*=k
     }
     if(notice>0&&(notice-=dt)<=0)prompt('')
+    if(g.walker){
+     const focusTarget=g.camp.findTarget(g.walker.eye(),pov.yaw,pov.pitch,g.chassis)
+     el('crosshair').classList.toggle('active',!!focusTarget)
+     if(notice<=0){
+      const hint=focusTarget?focusTarget.label:g.near()?'F · Araca bin':''
+      if(hint!==lastHint){
+       lastHint=hint
+       el('prompt').textContent=hint
+       el('prompt').hidden=!hint
+      }
+     }
+    }
     v.draw(dt,mode,pov)
     try{sound?.(mode,dt)}catch(error){console.warn(error);sound=undefined}
     render+=performance.now()-t
@@ -326,7 +382,7 @@ async function start(){
      el('box').textContent=tr.mode==='auto'?'OTO':'MAN'
      el('surface').textContent=surface.label
      el('seat').firstElementChild!.textContent=g.walker?'Araca bin':'Araçtan in'
-     if(notice<=0)prompt(g.walker&&g.near()?'F · Araca bin':'')
+     if(!g.walker&&notice<=0)prompt('')
      if(!el('minimap').hidden)drawMap(actor,heading)
      const m={rms:Math.sqrt(squared/frames),roll:g.telemetry().roll,lane:g.lane,mass:g.chassis.mass(),mode:v.mode,tick:clock.tick,active,frames,steps,render,physics,elapsed:now-last,
        x:p.x,z:p.z,speed,throttle,dropped:clock.dropped,backlog:clock.peakBacklog,resets:g.resets,foot:!!g.walker}

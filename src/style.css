@@ -15,8 +15,18 @@
 @media(max-width:800px){#telemetry{max-width:calc(100vw - 38px)}}
 
 .lab.terrain{flex-wrap:wrap}.lab.terrain span{color:#d6e6c6;margin-left:auto}
-#crosshair{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff8e6d9;box-shadow:0 0 0 1.5px #13221cb8;pointer-events:none}
+#crosshair{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff8e6d9;box-shadow:0 0 0 1.5px #13221cb8;pointer-events:none;transition:transform .12s,background .12s}
+#crosshair.active{transform:scale(1.65);background:#ffbe5c;box-shadow:0 0 0 2px #16231fe6}
+#campHud{position:absolute;top:24px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#16231fe3;border:1px solid #e1ebdd38;border-radius:13px;padding:7px 12px;box-shadow:0 6px 24px #0d1b2a40;backdrop-filter:blur(8px);z-index:4}
+.campItem{padding:2px 8px;border-right:1px solid #ffffff1f;text-align:center;min-width:64px}
+.campItem small{display:block;font-size:9px;letter-spacing:.11em;color:#b8c4b2;margin-bottom:2px}
+.campItem strong{font-size:13px;font-weight:600;color:#e7e4d5;font-variant-numeric:tabular-nums}
+.campItem.ready strong{color:#b4dc88}
+#invMatches.ready strong{color:#ffca70}
+#campHud button{border:1px solid #ccd5c13b;background:#22342ed9;color:#f8f5e8;border-radius:8px;padding:6px 10px;font:12px system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px}
+#campHud button:hover{background:#435a43}
+#campHud button.ready{border-color:#b4dc8880;background:#2d4633e6}
 #prompt{position:absolute;left:50%;bottom:138px;z-index:5;transform:translateX(-50%);background:#16231fe6;border:1px solid #e1ebdd45;color:#f8f5e8;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:.03em;pointer-events:none;box-shadow:0 6px 20px #0d1b2a44;white-space:nowrap}
-@media(pointer:coarse),(max-width:650px){#prompt{bottom:188px;font-size:11px}}
+@media(pointer:coarse),(max-width:650px){#prompt{bottom:188px;font-size:11px}#campHud{top:54px;gap:5px;padding:5px 8px;max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center}.campItem{min-width:50px;padding:1px 5px}.campItem strong{font-size:11px}#campHud button{padding:5px 7px;font-size:11px}}
 
 .pedals{text-align:center}.pedals div{display:flex;gap:5px;justify-content:center;height:38px}.pedals i{position:relative;width:11px;border-radius:3px;background:#ffffff1c;overflow:hidden}.pedals b{position:absolute;left:0;right:0;bottom:0;height:0;background:#b4d48b;transition:height 60ms linear}#pedalGas.reverse b{background:#e2c36b}#pedalBrake b{background:#e0785f}.pedals em{display:block;font-style:normal;font-size:11px;margin-top:4px;font-variant-numeric:tabular-nums;color:#dfe6d5}
