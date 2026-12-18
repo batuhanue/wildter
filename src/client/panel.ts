@@ -23,6 +23,17 @@ export function panel(game:Game,options:AddEventListenerOptions,clear:()=>void){
  const bar=document.querySelector<HTMLInputElement>('#bar')!
  support.value=game.drive.suspensionMode
  bar.checked=true
+ const timePreset=document.querySelector<HTMLSelectElement>('#timePreset')
+ if(timePreset){
+  timePreset.addEventListener('change',()=>{
+   const v=Number(timePreset.value)
+   if(Number.isFinite(v)&&v>=0){
+    game.time.setTime(v)
+    timePreset.value='-1'
+   }
+   timePreset.blur()
+  },options)
+ }
  function syncSupport(){
   const mode=support.value
   game.drive.suspensionMode=mode==='single'||mode==='multi'||mode==='sphere'?mode:'controller'
@@ -124,7 +135,7 @@ export function panel(game:Game,options:AddEventListenerOptions,clear:()=>void){
     value(w.patch?.iy??w.sideImpulseNs).padStart(7)+'        '+value(w.slipAngleDeg)+(w.lockCandidate?'  Kilit?':''))
   ]:[]
   return [
-   '60 Hz · '+s.tick+' adım · '+m.active+' aktif · '+Math.round(m.frames*1000/m.elapsed)+' FPS',
+   '60 Hz · '+s.tick+' adım · '+m.active+' aktif · '+Math.round(m.frames*1000/m.elapsed)+' FPS · Gün '+s.day+' '+s.time,
    'ms  RMS '+f(m.rms)+'  çizim '+f(m.render/m.frames)+'  fizik '+f(m.physics/Math.max(1,m.steps)),
    'Kayıp '+f(m.dropped)+' s · en uzun kuyruk '+m.backlog,
    'XYZ m   '+triplet(p.x,p.y,p.z),

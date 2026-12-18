@@ -1,8 +1,10 @@
 import R from '@dimforge/rapier3d-compat'
 import {valley,distances} from '../valley.ts'
 import {height,surfaceAt,seedRandom,SIZE,type Block} from '../world.ts'
+import {Inventory,ITEMS,type InventoryItemId} from './inventory.ts'
+import type {DayCycle,SleepResult} from './time.ts'
 
-// Authoritative on-foot trunk, foraging, campfire and tent state.
+// Authoritative on-foot trunk, inventory storage, foraging, campfire and tent state.
 // Every mutable world item carries a stable ID so future multiplayer replication
 // can sync interactions as discrete validated commands (see Network Architecture §8).
 
@@ -15,16 +17,19 @@ export type FocusTarget=
  |{kind:'trunk',action:'open'|'matches'|'close',label:string}
  |{kind:'pickup',item:Pickup,label:string}
  |{kind:'fire',fire:Campfire,canLight:boolean,label:string}
+ |{kind:'tent',tent:Tent,label:string}
 
 export const CAMP_COST={wood:3,metal:3} as const
-export const CAMP_REACH={trunk:2.55,pickup:2.65,fire:2.75} as const
+export const CAMP_REACH={trunk:2.55,pickup:2.65,fire:2.75,tent:3.1} as const
+export const BACKPACK_SLOTS=6
+export const TRUNK_SLOTS=12
 
 export class CampSystem {
  trunkOpen=false
  // Smooth visual angle 0..1 stepped in fixed simulation or view interpolation
  trunkTarget=0
- matchesInTrunk=true
- inventory={matches:false,wood:0,metal:0}
+ backpack=new Inventory(BACKPACK_SLOTS)
+ trunk=new Inventory(TRUNK_SLOTS)
  pickups:Pickup[]=[]
  fires:Campfire[]=[]
  tents:Tent[]=[]
@@ -35,14 +40,26 @@ export class CampSystem {
  constructor(world:R.World,blocks:Block[]){
   this.world=world
   this.blocks=blocks
+  this.trunk.add('matches',1)
   this.spawnPickups()
+ }
+
+ // Backward-compatible summary accessors backed by the slot-based Inventory containers.
+ get matchesInTrunk(){return this.trunk.count('matches')>0}
+ get inventory(){
+  return {
+   matches:this.backpack.count('matches')>0,
+   wood:this.backpack.count('wood'),
+   metal:this.backpack.count('metal')
+  }
  }
 
  reset(){
   this.trunkOpen=false
   this.trunkTarget=0
-  this.matchesInTrunk=true
-  this.inventory={matches:false,wood:0,metal:0}
+  this.backpack.clear()
+  this.trunk.clear()
+  this.trunk.add('matches',1)
   for(const p of this.pickups)p.collected=false
   for(const f of this.fires)this.world.removeCollider(f.collider,true)
   for(const t of this.tents)this.world.removeCollider(t.collider,true)
@@ -102,7 +119,7 @@ export class CampSystem {
   this.pickups=list
  }
 
- // World position of the rear trunk interaction point (just behind the tailgate at local z = -2.05).
+ // World position of the rear trunk interaction point (just behind the tailgate at local z = -2.08).
  trunkPoint(chassis:R.RigidBody){
   const p=chassis.translation(),q=chassis.rotation()
   const yaw=Math.atan2(2*(q.w*q.y+q.x*q.z),1-2*(q.y*q.y+q.x*q.x))
@@ -112,6 +129,12 @@ export class CampSystem {
    y:p.y+.42,
    z:p.z-lx*Math.sin(yaw)+lz*Math.cos(yaw)
   }
+ }
+
+ isNearTrunk(feet:{x:number,y:number,z:number},chassis:R.RigidBody){
+  if(!this.trunkOpen)return false
+  const tp=this.trunkPoint(chassis)
+  return Math.hypot(feet.x-tp.x,feet.z-tp.z)<3.2&&Math.abs(feet.y-tp.y)<2.4
  }
 
  // Best interactive object in front of the on-foot player within reach.
@@ -135,8 +158,8 @@ export class CampSystem {
   const tp=this.trunkPoint(chassis)
   consider(tp.x,tp.y,tp.z,CAMP_REACH.trunk,.28,()=>{
    if(!this.trunkOpen)return {kind:'trunk',action:'open',label:'[E] Bagajı aç'}
-   if(this.matchesInTrunk)return {kind:'trunk',action:'matches',label:'[E] Bagajdan kibriti al'}
-   return {kind:'trunk',action:'close',label:'[E] Bagajı kapat'}
+   if(this.matchesInTrunk)return {kind:'trunk',action:'matches',label:'[E] Kibriti al · [G] Bagaj deposu'}
+   return {kind:'trunk',action:'close',label:'[E] Bagajı kapat · [G] Bagaj deposu'}
   })
 
   // 2) Placed campfires
@@ -148,17 +171,31 @@ export class CampSystem {
    })
   }
 
-  // 3) Uncollected wood & metal pickups
+  // 3) Placed tents (sleep until morning or pack up to reclaim 3 metal parts)
+  for(const tent of this.tents){
+   consider(tent.x,tent.y+.65,tent.z,CAMP_REACH.tent,.24,()=>({
+    kind:'tent',
+    tent,
+    label:`[E] Çadırda uyu · [X] Çadırı topla (+${CAMP_COST.metal} Metal)`
+   }))
+  }
+
+  // 4) Uncollected wood & metal pickups
   for(const item of this.pickups){
    if(item.collected)continue
    if(Math.abs(item.x-eye.x)>CAMP_REACH.pickup||Math.abs(item.z-eye.z)>CAMP_REACH.pickup)continue
-   consider(item.x,item.y+.18,item.z,CAMP_REACH.pickup,.22,()=>({
-    kind:'pickup',
-    item,
-    label:item.kind==='wood'
-     ?`[E] Odun topla (${this.inventory.wood}/${CAMP_COST.wood})`
-     :`[E] Metal parça topla (${this.inventory.metal}/${CAMP_COST.metal})`
-   }))
+   consider(item.x,item.y+.18,item.z,CAMP_REACH.pickup,.22,()=>{
+    if(!this.backpack.canAdd(item.kind,1)){
+     return {kind:'pickup',item,label:'Çanta dolu · Eşyaları bagaja bırak [Tab]'}
+    }
+    return {
+     kind:'pickup',
+     item,
+     label:item.kind==='wood'
+      ?`[E] Odun topla (${this.inventory.wood}/${CAMP_COST.wood})`
+      :`[E] Metal parça topla (${this.inventory.metal}/${CAMP_COST.metal})`
+    }
+   })
   }
 
   return best
@@ -170,10 +207,11 @@ export class CampSystem {
   if(target.kind==='trunk'){
    if(target.action==='open'){
     this.trunkOpen=true;this.trunkTarget=1
-    return this.matchesInTrunk?'Bagaj açıldı · İçeride kibrit kutusu var':'Bagaj açıldı'
+    return this.matchesInTrunk?'Bagaj açıldı · İçeride kibrit kutusu var · [G] Bagaj deposu':'Bagaj açıldı · [G] Bagaj deposu'
    }
    if(target.action==='matches'){
-    this.matchesInTrunk=false;this.inventory.matches=true
+    if(!this.backpack.canAdd('matches',1))return 'Çanta dolu · Kibriti almak için yer aç'
+    this.trunk.transferTo(this.backpack,'matches',1)
     return 'Kibrit kutusu alındı!'
    }
    this.trunkOpen=false;this.trunkTarget=0
@@ -181,12 +219,14 @@ export class CampSystem {
   }
   if(target.kind==='pickup'){
    if(target.item.collected)return ''
+   if(!this.backpack.canAdd(target.item.kind,1)){
+    return 'Çanta dolu! Eşyaları bagaja bırak [Tab]'
+   }
    target.item.collected=true
+   this.backpack.add(target.item.kind,1)
    if(target.item.kind==='wood'){
-    this.inventory.wood++
     return `Odun toplandı (${this.inventory.wood}/${CAMP_COST.wood})`
    }
-   this.inventory.metal++
    return `Metal parça toplandı (${this.inventory.metal}/${CAMP_COST.metal})`
   }
   if(target.kind==='fire'){
@@ -199,7 +239,98 @@ export class CampSystem {
    target.fire.litAt=timeSec
    return 'Kamp ateşi yakıldı!'
   }
+  if(target.kind==='tent'){
+   return 'Çadırda uyunuyor…'
+  }
   return ''
+ }
+
+ // Sleep in a placed tent, advancing the day-night cycle to 07:00 morning.
+ sleepInTent(tentId:string,dayCycle:DayCycle):{ok:boolean,message:string,result?:SleepResult}{
+  const tent=this.tents.find(t=>t.id===tentId)
+  if(!tent)return {ok:false,message:'Çadır bulunamadı'}
+  const result=dayCycle.sleepUntilMorning(7)
+  return {
+   ok:true,
+   result,
+   message:`Sabaha kadar uyudun (${result.hoursSlept} sa) · Gün ${result.day}, ${result.timeText}`
+  }
+ }
+
+ // Pack up a placed tent, removing its physics collider and returning 3 metal parts to the backpack.
+ packTent(tentId:string):{ok:boolean,message:string,returned:number}{
+  const idx=this.tents.findIndex(t=>t.id===tentId)
+  if(idx<0)return {ok:false,message:'Çadır bulunamadı',returned:0}
+  if(!this.backpack.canAdd('metal',CAMP_COST.metal)){
+   return {
+    ok:false,
+    message:`Çantada ${CAMP_COST.metal} metal için yer yok · Önce bagaja eşya bırak`,
+    returned:0
+   }
+  }
+  const [tent]=this.tents.splice(idx,1)
+  this.world.removeCollider(tent.collider,true)
+  const returned=this.backpack.add('metal',CAMP_COST.metal)
+  return {
+   ok:true,
+   returned,
+   message:`Çadır toplandı · +${returned} metal parça çantaya eklendi`
+  }
+ }
+
+ // Transfer helpers between backpack and vehicle trunk.
+ storeInTrunk(id:InventoryItemId,qty=1):{ok:boolean,moved:number,message:string}{
+  if(!this.trunkOpen)return {ok:false,moved:0,message:'Önce bagajı aç'}
+  const moved=this.backpack.transferTo(this.trunk,id,qty)
+  if(moved<=0){
+   return {
+    ok:false,
+    moved:0,
+    message:this.backpack.count(id)<=0?`Çantada ${ITEMS[id].short} yok`:'Bagaj dolu!'
+   }
+  }
+  return {ok:true,moved,message:`${moved}× ${ITEMS[id].short} bagaja konuldu`}
+ }
+
+ takeFromTrunk(id:InventoryItemId,qty=1):{ok:boolean,moved:number,message:string}{
+  if(!this.trunkOpen)return {ok:false,moved:0,message:'Önce bagajı aç'}
+  const moved=this.trunk.transferTo(this.backpack,id,qty)
+  if(moved<=0){
+   return {
+    ok:false,
+    moved:0,
+    message:this.trunk.count(id)<=0?`Bagajda ${ITEMS[id].short} yok`:'Çanta dolu!'
+   }
+  }
+  return {ok:true,moved,message:`${moved}× ${ITEMS[id].short} çantaya alındı`}
+ }
+
+ storeSlotInTrunk(slotIndex:number,qty?:number):{ok:boolean,moved:number,message:string}{
+  if(!this.trunkOpen)return {ok:false,moved:0,message:'Önce bagajı aç'}
+  const res=this.backpack.transferSlotTo(slotIndex,this.trunk,qty)
+  if(res.moved<=0)return {ok:false,moved:0,message:res.id?'Bagaj dolu!':'Boş yuva'}
+  return {ok:true,moved:res.moved,message:`${res.moved}× ${ITEMS[res.id!].short} bagaja konuldu`}
+ }
+
+ takeSlotFromTrunk(slotIndex:number,qty?:number):{ok:boolean,moved:number,message:string}{
+  if(!this.trunkOpen)return {ok:false,moved:0,message:'Önce bagajı aç'}
+  const res=this.trunk.transferSlotTo(slotIndex,this.backpack,qty)
+  if(res.moved<=0)return {ok:false,moved:0,message:res.id?'Çanta dolu!':'Boş yuva'}
+  return {ok:true,moved:res.moved,message:`${res.moved}× ${ITEMS[res.id!].short} çantaya alındı`}
+ }
+
+ storeAllInTrunk():{ok:boolean,moved:number,message:string}{
+  if(!this.trunkOpen)return {ok:false,moved:0,message:'Önce bagajı aç'}
+  const moved=this.backpack.transferAllTo(this.trunk)
+  if(moved<=0)return {ok:false,moved:0,message:'Aktarılacak eşya yok veya bagaj dolu'}
+  return {ok:true,moved,message:`${moved} eşya bagaja aktarıldı`}
+ }
+
+ takeAllFromTrunk():{ok:boolean,moved:number,message:string}{
+  if(!this.trunkOpen)return {ok:false,moved:0,message:'Önce bagajı aç'}
+  const moved=this.trunk.transferAllTo(this.backpack)
+  if(moved<=0)return {ok:false,moved:0,message:'Bagaj boş veya çanta dolu'}
+  return {ok:true,moved,message:`${moved} eşya çantaya alındı`}
  }
 
  private validSite(x:number,z:number,radius:number,chassis:R.RigidBody){
@@ -219,14 +350,15 @@ export class CampSystem {
 
  // Place an unlit graybox campfire 2.2 m ahead of the player (costs 3 wood; lit afterwards with matches).
  buildFire(feet:{x:number,y:number,z:number},yaw:number,chassis:R.RigidBody):{ok:boolean,message:string}{
-  if(this.inventory.wood<CAMP_COST.wood)
-   return {ok:false,message:`Ateş kurmak için ${CAMP_COST.wood} odun gerekli (${this.inventory.wood}/${CAMP_COST.wood})`}
+  const wood=this.backpack.count('wood')
+  if(wood<CAMP_COST.wood)
+   return {ok:false,message:`Ateş kurmak için ${CAMP_COST.wood} odun gerekli (${wood}/${CAMP_COST.wood})`}
   const x=feet.x+Math.sin(yaw)*2.2,z=feet.z+Math.cos(yaw)*2.2
   const err=this.validSite(x,z,.65,chassis)
   if(err)return {ok:false,message:err}
   const y=height(x,z)
   const collider=this.world.createCollider(R.ColliderDesc.cuboid(.48,.22,.48).setTranslation(x,y+.22,z))
-  this.inventory.wood-=CAMP_COST.wood
+  this.backpack.remove('wood',CAMP_COST.wood)
   const fire:Campfire={id:`campfire-${this.nextId++}`,x,y,z,yaw,lit:false,litAt:0,collider}
   this.fires.push(fire)
   return {
@@ -237,8 +369,9 @@ export class CampSystem {
 
  // Pitch a graybox tent 3.1 m ahead of the player facing back toward them (costs 3 metal parts).
  buildTent(feet:{x:number,y:number,z:number},yaw:number,chassis:R.RigidBody):{ok:boolean,message:string}{
-  if(this.inventory.metal<CAMP_COST.metal)
-   return {ok:false,message:`Çadır kurmak için ${CAMP_COST.metal} metal parça gerekli (${this.inventory.metal}/${CAMP_COST.metal})`}
+  const metal=this.backpack.count('metal')
+  if(metal<CAMP_COST.metal)
+   return {ok:false,message:`Çadır kurmak için ${CAMP_COST.metal} metal parça gerekli (${metal}/${CAMP_COST.metal})`}
   const x=feet.x+Math.sin(yaw)*3.1,z=feet.z+Math.cos(yaw)*3.1
   const err=this.validSite(x,z,1.45,chassis)
   if(err)return {ok:false,message:err}
@@ -248,9 +381,9 @@ export class CampSystem {
     .setTranslation(x,y+.75,z)
     .setRotation({x:0,y:Math.sin(facing/2),z:0,w:Math.cos(facing/2)})
   )
-  this.inventory.metal-=CAMP_COST.metal
+  this.backpack.remove('metal',CAMP_COST.metal)
   const tent:Tent={id:`tent-${this.nextId++}`,x,y,z,yaw:facing,collider}
   this.tents.push(tent)
-  return {ok:true,message:'Çadır kuruldu!'}
+  return {ok:true,message:'Çadır kuruldu! [E] Uyu · [X] Topla'}
  }
 }

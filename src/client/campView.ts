@@ -1,8 +1,8 @@
 import * as T from 'three'
 import type {CampSystem,Campfire,Tent} from '../simulation/camp.ts'
 
-// Pure graybox placeholder visuals for on-foot trunk cargo, matchbox, collectible
-// wood & metal parts, campfires (unlit + lit with flickering graybox flames & smoke), and tents.
+// Pure graybox placeholder visuals for on-foot trunk cargo (matchbox + stored wood & metal),
+// collectible wood & metal parts, campfires (unlit + lit with flickering graybox flames & smoke), and tents.
 
 export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
  const disposables:Array<{dispose():void}>=[]
@@ -11,15 +11,23 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
   track(new T.MeshStandardMaterial({color,flatShading:true,roughness:.85,...extra}))
  const boxGeo=(w:number,h:number,d:number)=>track(new T.BoxGeometry(w,h,d))
 
- // --- 1) Trunk cargo crate + Graybox Matchbox (Kibrit) inside rear cargo bay ---
+ // Shared wood & metal materials so trunk cargo matches world pickups
+ const woodMatA=mat(0x8c623c),woodMatB=mat(0x6f4c2d),woodBark=mat(0xa47b51)
+ const woodLogGeo=boxGeo(.14,.13,.62),woodTopGeo=boxGeo(.13,.12,.56)
+ const metalPlateMat=mat(0x6c7780,{metalness:.5,roughness:.45})
+ const metalBarMat=mat(0xa3b0b8,{metalness:.62,roughness:.35})
+ const metalJointMat=mat(0xc78f42,{metalness:.35,roughness:.5})
+ const plateGeo=boxGeo(.46,.05,.32),barGeo=boxGeo(.07,.07,.64),jointGeo=boxGeo(.13,.11,.13)
+
+ // --- 1) Trunk cargo crate + Matchbox + Stored Wood & Metal Stacks inside rear cargo bay ---
  const cargoGroup=new T.Group()
  cargoGroup.position.set(-.08,.12,-1.55)
- const tray=new T.Mesh(boxGeo(.88,.26,.52),mat(0x4a5250))
- tray.position.set(0,.13,0);tray.castShadow=true;tray.receiveShadow=true
+ const tray=new T.Mesh(boxGeo(.96,.24,.56),mat(0x4a5250))
+ tray.position.set(0,.12,0);tray.castShadow=true;tray.receiveShadow=true
  cargoGroup.add(tray)
 
  const matchbox=new T.Group()
- matchbox.position.set(-.04,.31,-.06)
+ matchbox.position.set(-.04,.29,-.1)
  matchbox.rotation.y=.22
  const mbSleeve=new T.Mesh(boxGeo(.24,.08,.16),mat(0xd8ad6b))
  const mbStriker=new T.Mesh(boxGeo(.245,.045,.164),mat(0x5c3224))
@@ -29,6 +37,35 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
  mbHead.position.set(0,.042,-.085)
  for(const m of [mbSleeve,mbStriker,mbDrawer,mbHead]){m.castShadow=true;matchbox.add(m)}
  cargoGroup.add(matchbox)
+
+ // Visual wood logs stacked on left side of trunk tray (up to 6 visible logs)
+ const trunkWoodGeo=boxGeo(.1,.09,.44)
+ const trunkWoodMeshes:T.Mesh[]=[]
+ for(let i=0;i<6;i++){
+  const col=i%3,row=Math.floor(i/3)
+  const log=new T.Mesh(trunkWoodGeo,i%2?woodMatA:woodMatB)
+  log.position.set(-.34+col*.11,.29+row*.09,.04)
+  log.rotation.y=(i%2?.05:-.04)
+  log.castShadow=true;log.receiveShadow=true
+  log.visible=false
+  cargoGroup.add(log)
+  trunkWoodMeshes.push(log)
+ }
+
+ // Visual metal bars stacked on right side of trunk tray (up to 6 visible bars)
+ const trunkMetalGeo=boxGeo(.07,.06,.44)
+ const trunkMetalMeshes:T.Mesh[]=[]
+ for(let i=0;i<6;i++){
+  const col=i%3,row=Math.floor(i/3)
+  const bar=new T.Mesh(trunkMetalGeo,i%2?metalBarMat:metalPlateMat)
+  bar.position.set(.18+col*.09,.28+row*.07,.04)
+  bar.rotation.y=(i%2?-.06:.05)
+  bar.castShadow=true;bar.receiveShadow=true
+  bar.visible=false
+  cargoGroup.add(bar)
+  trunkMetalMeshes.push(bar)
+ }
+
  car.add(cargoGroup)
 
  // Graybox fallback tailgate pivot (only shown when offroad.glb skin is not active)
@@ -43,13 +80,6 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
  const pickupGroup=new T.Group()
  pickupGroup.name='camp-pickups'
  scene.add(pickupGroup)
-
- const woodMatA=mat(0x8c623c),woodMatB=mat(0x6f4c2d),woodBark=mat(0xa47b51)
- const woodLogGeo=boxGeo(.14,.13,.62),woodTopGeo=boxGeo(.13,.12,.56)
- const metalPlateMat=mat(0x6c7780,{metalness:.5,roughness:.45})
- const metalBarMat=mat(0xa3b0b8,{metalness:.62,roughness:.35})
- const metalJointMat=mat(0xc78f42,{metalness:.35,roughness:.5})
- const plateGeo=boxGeo(.46,.05,.32),barGeo=boxGeo(.07,.07,.64),jointGeo=boxGeo(.13,.11,.13)
 
  const pickupNodes=new Map<string,T.Group>()
  for(const item of camp.pickups){
@@ -118,8 +148,8 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
    const sm=new T.Mesh(smokeGeo,smokeMat)
    flames.add(sm);smokes.push(sm)
   }
-  const light=new T.PointLight(0xff8c34,0,14,1.6)
-  light.position.set(0,.75,0)
+  const light=new T.PointLight(0xff8c34,0,20,1.5)
+  light.position.set(0,.78,0)
   flames.add(light)
   flames.visible=false
   root.add(flames)
@@ -166,14 +196,19 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
  let trunkAngle=0
 
  return {
-  update(cam:T.Camera,dt:number,timeSec:number,hasSkin:boolean){
+  update(cam:T.Camera,dt:number,timeSec:number,hasSkin:boolean,night=0){
    // Smoothly ease tailgate hinge toward open (1.34 rad ~ 77 deg) or closed (0)
    const goal=camp.trunkTarget*1.34
    trunkAngle+=(goal-trunkAngle)*(1-Math.exp(-dt*9))
    if(Math.abs(goal-trunkAngle)<.002)trunkAngle=goal
 
-   matchbox.visible=camp.matchesInTrunk&&(trunkAngle>.04||!hasSkin)
-   cargoGroup.visible=trunkAngle>.03||!hasSkin
+   const showCargo=trunkAngle>.03||!hasSkin
+   cargoGroup.visible=showCargo
+   matchbox.visible=camp.matchesInTrunk&&showCargo
+   const trunkWood=camp.trunk.count('wood')
+   const trunkMetal=camp.trunk.count('metal')
+   for(let i=0;i<trunkWoodMeshes.length;i++)trunkWoodMeshes[i].visible=showCargo&&i<trunkWood
+   for(let i=0;i<trunkMetalMeshes.length;i++)trunkMetalMeshes[i].visible=showCargo&&i<trunkMetal
    grayTailPivot.visible=!hasSkin
    grayTailPivot.rotation.y=-trunkAngle
 
@@ -187,10 +222,11 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
     node.visible=d2<140*140
    }
 
-   // Sync campfires (handle newly placed or reset fires)
+   // Sync campfires (handle newly placed or reset fires; boost warm light at night)
    for(const [id,node] of fireNodes){
     if(!camp.fires.some(f=>f.id===id)){node.root.removeFromParent();fireNodes.delete(id)}
    }
+   const nightBoost=1+night*1.25
    for(const fire of camp.fires){
     let node=fireNodes.get(fire.id)
     if(!node){node=buildFireNode(fire);fireNodes.set(fire.id,node)}
@@ -200,7 +236,8 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
      node.outer.scale.set(1+pulse*.08,1+pulse*.14,1-pulse*.06)
      node.mid.scale.set(1-pulse*.07,1.05+pulse*.18,1+pulse*.07)
      node.core.scale.setScalar(1+pulse*.1)
-     node.light.intensity=5.2+pulse*1.1
+     node.light.intensity=(5.4+pulse*1.1)*nightBoost
+     node.light.distance=14+night*10
      node.smokes.forEach((sm,i)=>{
       const phase=(timeSec*.55+i/3)%1
       sm.position.set(Math.sin(timeSec*1.6+i*2)*.14*phase,.72+phase*1.45,Math.cos(timeSec*1.3+i)*.14*phase)
@@ -210,7 +247,7 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
     }else node.light.intensity=0
    }
 
-   // Sync tents
+   // Sync tents (automatically removes packed tents)
    for(const [id,node] of tentNodes){
     if(!camp.tents.some(t=>t.id===id)){node.removeFromParent();tentNodes.delete(id)}
    }
