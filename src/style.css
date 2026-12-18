@@ -68,4 +68,23 @@
 #sleepFade strong{display:block;font-size:19px;letter-spacing:.08em;font-weight:600}
 #sleepFade small{display:block;margin-top:6px;font-size:12px;color:#b8c7d4}
 
+/* Warmth & Cold Indicators */
+.warmth{display:flex;gap:8px;align-items:center;background:#1a291dcf;border:1px solid #d9e7c42b;padding:6px 11px;border-radius:9px;font-size:12px;text-shadow:none;backdrop-filter:blur(8px);min-width:112px;transition:background .25s,border-color .25s}
+.warmth #warmthIcon{font-size:14px;line-height:1}
+.warmthBody{flex:1;min-width:74px}
+.warmthRow{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.warmth strong{font-size:12px;font-variant-numeric:tabular-nums;color:#f8f5e8}
+.warmth small{font-size:10px;color:#c7d3c0;font-variant-numeric:tabular-nums}
+.warmthBar{height:4px;margin-top:4px;border-radius:99px;background:#ffffff24;overflow:hidden}
+.warmthBar i{display:block;height:100%;width:85%;border-radius:99px;background:#b4dc88;transition:width .25s linear,background .25s}
+.warmth.warming{background:#332215db;border-color:#ff9d4266}
+.warmth.warming .warmthBar i{background:#ff9f43}
+.warmth.cold{background:#122434db;border-color:#78c2ff55}
+.warmth.cold .warmthBar i{background:#6ec1ff}
+.warmth.freezing{background:#101c33eb;border-color:#9cd6ff99;animation:shiver 1.3s ease-in-out infinite}
+.warmth.freezing .warmthBar i{background:#a6dcff}
+@keyframes shiver{0%,100%{box-shadow:0 0 0 0 #8ccfff00}50%{box-shadow:0 0 14px 1px #8ccfff55}}
+#frostOverlay{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .35s ease;background:radial-gradient(ellipse at center,rgba(155,215,255,0) 48%,rgba(135,205,255,.32) 82%,rgba(195,235,255,.68) 100%)}
+@media(pointer:coarse),(max-width:650px){.warmth{padding:4px 8px;min-width:86px;gap:5px}.warmth strong{font-size:11px}.warmth small{display:none}}
+
 .pedals{text-align:center}.pedals div{display:flex;gap:5px;justify-content:center;height:38px}.pedals i{position:relative;width:11px;border-radius:3px;background:#ffffff1c;overflow:hidden}.pedals b{position:absolute;left:0;right:0;bottom:0;height:0;background:#b4d48b;transition:height 60ms linear}#pedalGas.reverse b{background:#e2c36b}#pedalBrake b{background:#e0785f}.pedals em{display:block;font-style:normal;font-size:11px;margin-top:4px;font-variant-numeric:tabular-nums;color:#dfe6d5}

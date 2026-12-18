@@ -7,6 +7,7 @@ import {Winch} from './winch.ts'
 import {Walker,type WalkInput} from './walker.ts'
 import {CampSystem} from './camp.ts'
 import {DayCycle} from './time.ts'
+import {ThermalSystem} from './thermal.ts'
 import {buildWorld,height,roadX,laneX,lanes,SIZE} from '../world.ts'
 import {Action,config,EntityRegistry,FIXED_DT,GRAVITY,sanitize,type InputFrame,type Snapshot} from './core.ts'
 
@@ -26,6 +27,7 @@ export class Game {
  winchWind=0
  ignition=new Ignition()
  time=new DayCycle()
+ thermal=new ThermalSystem()
  camp!:CampSystem
  lane=-1
  roof?:R.Collider
@@ -86,13 +88,15 @@ export class Game {
   this.lane=lane
   this.camp.reset()
   this.time.reset()
+  this.thermal.reset()
   this.reset()
  }
  telemetry(){
   const b=this.chassis,d=this.drive
   return {tick:this.tick,suspensionMode:this.drive.suspensionMode,resets:this.resets,dynamics:dynamics(b,d),lane:this.lane,range:d.range,gear:d.gear,ratio:d.ratio,rpm:d.rpm,
    throttle:d.throttle,brake:d.brake,signedSpeed:d.speed,position:b.translation(),...angles(b),
-   mass:b.mass(),com:b.localCom(),terrainScenario:d.scenario,wheels:d.wheels,day:this.time.day,time:this.time.format()}
+   mass:b.mass(),com:b.localCom(),terrainScenario:d.scenario,wheels:d.wheels,day:this.time.day,time:this.time.format(),
+   warmth:Math.round(this.thermal.warmth),ambientC:this.thermal.ambientC}
  }
  reset(request?:R.Vector){
   const b=this.chassis
@@ -153,6 +157,7 @@ export class Game {
   const input=sanitize(raw,this.tick++)
   const b=this.chassis,v=this.vehicle
   this.time.step(FIXED_DT)
+  this.camp.step(FIXED_DT)
   if(this.seatPending){
    this.seatPending=false
    if(this.walker){if(this.near())this.board()}
@@ -171,6 +176,8 @@ export class Game {
    const f=this.walker.feet()
    if(!Number.isFinite(f.x+f.y+f.z)||Math.max(Math.abs(f.x),Math.abs(f.z))>SIZE/2||f.y< -18)this.board()
   }
+  const actorPos=this.walker?this.walker.feet():b.translation()
+  this.thermal.step(FIXED_DT,actorPos,!this.walker,running,this.camp.fires,this.time.state())
   this.winch.step(b,this.walker?0:this.winchWind,running,FIXED_DT)
   if(this.camp.trunkOpen){
    const lv=b.linvel()

@@ -232,16 +232,17 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
     if(!node){node=buildFireNode(fire);fireNodes.set(fire.id,node)}
     node.flames.visible=fire.lit
     if(fire.lit){
+     const burn=Math.max(.22,Math.min(1.15,fire.fuel/180))
      const pulse=Math.sin(timeSec*9.5+fire.x)+.5*Math.sin(timeSec*17.3)
-     node.outer.scale.set(1+pulse*.08,1+pulse*.14,1-pulse*.06)
-     node.mid.scale.set(1-pulse*.07,1.05+pulse*.18,1+pulse*.07)
-     node.core.scale.setScalar(1+pulse*.1)
-     node.light.intensity=(5.4+pulse*1.1)*nightBoost
-     node.light.distance=14+night*10
+     node.outer.scale.set((1+pulse*.08)*burn,(1+pulse*.14)*burn,(1-pulse*.06)*burn)
+     node.mid.scale.set((1-pulse*.07)*burn,(1.05+pulse*.18)*burn,(1+pulse*.07)*burn)
+     node.core.scale.setScalar((1+pulse*.1)*burn)
+     node.light.intensity=(5.4+pulse*1.1)*nightBoost*(.45+.55*burn)
+     node.light.distance=(14+night*10)*(.6+.4*burn)
      node.smokes.forEach((sm,i)=>{
       const phase=(timeSec*.55+i/3)%1
-      sm.position.set(Math.sin(timeSec*1.6+i*2)*.14*phase,.72+phase*1.45,Math.cos(timeSec*1.3+i)*.14*phase)
-      const s=.55+phase*.95
+      sm.position.set(Math.sin(timeSec*1.6+i*2)*.14*phase,.72+phase*1.45,Math.cos(timeSec*1.3+i*2)*.14*phase)
+      const s=(.55+phase*.95)*Math.min(1,burn+.2)
       sm.scale.setScalar(s)
      })
     }else node.light.intensity=0

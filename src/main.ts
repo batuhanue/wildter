@@ -21,7 +21,7 @@ const labels=['Takip','Kabin','Uzak','Yakın']
 const look={mouse:.0022,drag:.0045,keys:2.2,cabinYaw:2.1,cabinUp:.7,cabinDown:-.9,walkPitch:1.45,recenter:1.6}
 const driveHelp='<b>W A S D</b> Sürüş <span>·</span> <b>SPACE</b> Fren <span>·</span> <b>C</b> Kamera / FPS <span>·</span> <b>V</b> Yakın <span>·</span> <b>F</b> İn / Bin <span>·</span> <b>TAB</b> Çanta <span>·</span> <b>R</b> Kurtar <span>·</span> <b>G</b> Oto/Manuel <span>·</span> <b>Q E</b> Vites <span>·</span> <b>H</b> 2H/4H/4L <span>·</span> <b>L</b> Kilit <span>·</span> <b>X</b> ATC <span>·</span> <b>B</b> Vinç <span>·</span> <b>Z</b> Sar'
 const padHelp='<b>RT</b> Gaz <span>·</span> <b>LT</b> Fren/Geri <span>·</span> <b>B</b> Fren <span>·</span> <b>LB RB</b> Vites <span>·</span> <b>Y</b> İn/Bin <span>·</span> <b>A X</b> Vinç sar/sal <span>·</span> <b>D-pad</b> ↑Kontak ↓Vinç ←Çekiş →Kilit <span>·</span> <b>L3</b> ATC <span>·</span> <b>R3</b> Yakın <span>·</span> <b>View</b> Kamera (basılı: kurtar) <span>·</span> <b>Menu</b> Oto/Man'
-const walkHelp='<b>FARE</b> Bakış <span>·</span> <b>W A S D</b> Yürü <span>·</span> <b>SHIFT</b> Koş <span>·</span> <b>E</b> Etkileşim / Uyu <span>·</span> <b>X</b> Çadır Topla <span>·</span> <b>G</b> Bagaj Deposu <span>·</span> <b>TAB</b> Çanta <span>·</span> <b>1</b> Ateş <span>·</span> <b>2</b> Çadır <span>·</span> <b>F</b> Araca bin'
+const walkHelp='<b>FARE</b> Bakış <span>·</span> <b>W A S D</b> Yürü <span>·</span> <b>SHIFT</b> Koş <span>·</span> <b>E</b> Etkileşim / Uyu <span>·</span> <b>X</b> Odun At / Çadır Topla <span>·</span> <b>G</b> Bagaj Deposu <span>·</span> <b>TAB</b> Çanta <span>·</span> <b>1</b> Ateş <span>·</span> <b>2</b> Çadır <span>·</span> <b>F</b> Araca bin'
 const keys:Record<string,number>={KeyC:Action.camera,KeyM:Action.map,KeyR:Action.reset,KeyT:Action.debug}
 // Optional manual box: G toggles auto/manual, Q/E shift down/up, H cycles 2H/4H/4L,
 // L cycles diff locks (open → rear → both), X toggles traction control.
@@ -106,6 +106,20 @@ async function start(){
    el('clockTime').textContent=st.timeText
    el('clockMeta').textContent=`Gün ${st.day} · ${st.phase}`
    el('clock').classList.toggle('night',st.isNight)
+  }
+  const syncThermal=()=>{
+   const th=g.thermal.state()
+   const wEl=el('warmth')
+   const pct=Math.round(th.warmth)
+   el('warmthIcon').textContent=th.warming?'🔥':th.warmth<20?'❄':'🌡'
+   el('warmthVal').textContent=th.warming?`${pct}% ↑`:`${pct}%`
+   el('warmthTemp').textContent=`${th.ambientC}°C · ${th.status}`
+   ;(el('warmthFill') as HTMLElement).style.width=`${pct}%`
+   wEl.classList.toggle('warming',th.warming)
+   wEl.classList.toggle('cold',!th.warming&&th.warmth<45&&th.warmth>=20)
+   wEl.classList.toggle('freezing',!th.warming&&th.warmth<20)
+   const frost=th.warmth<35?Math.min(1,(35-th.warmth)/35):0
+   el('frostOverlay').style.opacity=frost.toFixed(3)
   }
   const canAccessTrunk=()=>!!g.walker&&g.camp.isNearTrunk(g.walker.feet(),g.chassis)
   const syncCampHud=()=>{
@@ -201,8 +215,10 @@ async function start(){
    requestAnimationFrame(()=>fade.classList.add('active'))
    sleepTimers.push(window.setTimeout(()=>{
     if(disposed)return
+    const tent=g.camp.tents.find(t=>t.id===tentId)
     const res=g.camp.sleepInTent(tentId,g.time)
-    syncClock()
+    if(res.ok&&tent)g.thermal.restInTent(tent,g.camp.fires)
+    syncClock();syncThermal()
     if(res.ok&&res.result){
      el('sleepText').textContent=`Gün ${res.result.day} · ${res.result.timeText}`
      el('sleepSub').textContent=`${res.result.hoursSlept} saat uyudun`
@@ -246,6 +262,9 @@ async function start(){
     if(target?.kind==='tent'){
      const res=g.camp.packTent(target.tent.id)
      prompt(res.message,2.5);syncCampHud()
+    }else if(target?.kind==='fire'){
+     const res=g.camp.stokeFire(target.fire.id)
+     prompt(res.message,2.3);syncCampHud()
     }
    }else if(code==='Digit1'||code==='Numpad1'){
     const res=g.camp.buildFire(g.walker.feet(),pov.yaw,g.chassis)
@@ -450,7 +469,7 @@ async function start(){
     b.addEventListener(name,e=>input.pointers.delete(e.pointerId),options)
   }
   const lab=panel(g,options,()=>input.clear())
-  syncClock()
+  syncClock();syncThermal()
   let squared=0,frames=0,last=performance.now(),physics=0,steps=0,render=0,throttle=0
   function frame(now:number){
    if(paused||disposed)return
@@ -489,6 +508,7 @@ async function start(){
        if(lx||ly){g.walk.forward=-ly;g.walk.strafe=lx}
        if((b[10]??0)>.5||(b[7]??0)>.5)g.walk.run=true
        if((b[0]??0)>.5)g.walk.jump=true
+       if(g.thermal.warmth<15)g.walk.run=false
       }
      }
      const t=performance.now()
@@ -566,7 +586,7 @@ async function start(){
      el('box').textContent=tr.mode==='auto'?'OTO':'MAN'
      el('surface').textContent=surface.label
      el('seat').firstElementChild!.textContent=g.walker?'Araca bin':'Araçtan in'
-     syncClock()
+     syncClock();syncThermal()
      if(!g.walker&&notice<=0)prompt('')
      if(!el('minimap').hidden)drawMap(actor,heading)
      const m={rms:Math.sqrt(squared/frames),roll:g.telemetry().roll,lane:g.lane,mass:g.chassis.mass(),mode:v.mode,tick:clock.tick,active,frames,steps,render,physics,elapsed:now-last,
