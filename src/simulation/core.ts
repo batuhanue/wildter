@@ -40,21 +40,40 @@ export class InputState {
  // Keyboard pedal: W/S ramp the pedal (≈0.8 s to full) so the throttle can be held part-way;
  // Shift+W/S gives full pedal at once. Releasing drops it quickly.
  pedal=0
- // Gamepad (standard mapping): analog RT gas, LT brake/reverse, left stick steer.
- pad={throttle:0,steer:0,brake:0,active:false,winch:0}
- padPresses:string[]=[]
+ // Gamepad (W3C standard mapping). The client maps buttons to actions; driving axes are
+ // read here so a replay sees the same analog values the truck did.
+ pad={throttle:0,steer:0,brake:0,active:false,connected:false,id:'',
+  axes:[0,0,0,0],buttons:[] as number[],pressed:[] as number[],released:[] as number[]}
  private padPrev:boolean[]=[]
- static padMap:Record<number,string>={4:'KeyQ',5:'KeyE',3:'KeyH',2:'KeyL',8:'KeyB',9:'KeyG',12:'KeyX'}
- poll(){
+ static dead(v:number,d=.14){return Math.abs(v)<d?0:(v-Math.sign(v)*d)/(1-d)}
+ gamepad(){
   const pads=typeof navigator!=='undefined'&&navigator.getGamepads?navigator.getGamepads():[]
-  const g=[...pads].find(p=>p&&p.connected)
-  if(!g){this.pad.active=false;return}
-  const dead=(v:number,d=.12)=>Math.abs(v)<d?0:(v-Math.sign(v)*d)/(1-d)
-  const rt=g.buttons[7]?.value??0,lt=g.buttons[6]?.value??0
-  this.pad={throttle:dead(rt,.04)-dead(lt,.04),steer:-dead(g.axes[0]??0),brake:g.buttons[1]?.pressed?1:0,
-   active:rt>.04||lt>.04||Math.abs(g.axes[0]??0)>.12||!!g.buttons[1]?.pressed||this.pad.active,
-   winch:g.buttons[0]?.pressed?1:0}
-  g.buttons.forEach((b,i)=>{if(b.pressed&&!this.padPrev[i]&&InputState.padMap[i])this.padPresses.push(InputState.padMap[i]);this.padPrev[i]=b.pressed})
+  return [...pads].find(p=>p&&p.connected&&p.mapping==='standard')??[...pads].find(p=>p&&p.connected)??null
+ }
+ poll(){
+  const g=this.gamepad(),pad=this.pad
+  pad.pressed=[];pad.released=[]
+  if(!g){pad.connected=pad.active=false;pad.throttle=pad.steer=pad.brake=0;this.padPrev=[];return}
+  const dead=InputState.dead,v=(i:number)=>g.buttons[i]?.value??0
+  pad.connected=true;pad.id=g.id
+  pad.axes=[0,1,2,3].map(i=>dead(g.axes[i]??0))
+  pad.buttons=g.buttons.map(b=>b.value)
+  const rt=v(7),lt=v(6)
+  pad.throttle=dead(rt,.04)-dead(lt,.04)
+  pad.steer=-pad.axes[0]
+  pad.brake=v(1)>.5?1:0
+  g.buttons.forEach((b,i)=>{
+   if(b.pressed&&!this.padPrev[i])pad.pressed.push(i)
+   if(!b.pressed&&this.padPrev[i])pad.released.push(i)
+   this.padPrev[i]=b.pressed
+  })
+  if(rt>.04||lt>.04||pad.axes.some(a=>a!==0)||pad.pressed.length)pad.active=true
+ }
+ // Light rumble: strong motor for impacts, weak motor for wheel spin.
+ rumble(strong:number,weak:number,ms=120){
+  const g=this.gamepad() as (Gamepad&{vibrationActuator?:{playEffect?:(t:string,o:object)=>Promise<unknown>}})|null
+  if(!g||strong+weak<.03)return
+  g.vibrationActuator?.playEffect?.('dual-rumble',{duration:ms,strongMagnitude:Math.min(1,strong),weakMagnitude:Math.min(1,weak)})?.catch?.(()=>{})
  }
  read(tick:number,dt=1/60){
   const down=(...codes:string[])=>Number(codes.some(c=>this.keys.has(c)||[...this.pointers.values()].includes(c)))
