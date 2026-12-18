@@ -4,7 +4,7 @@ import {seedRandom,SIZE} from '../world.ts'
 
 // Meadow grass: tufts of tapered blades baked per 16 m chunk around the camera.
 // Purely visual: no colliders, no effect on the simulation or the sampled terrain.
-export const meadow={chunk:20,spacing:.54,radius:86,fadeFrom:56,blades:8,perFrame:2,budgetMs:3.5}
+export const meadow={chunk:20,spacing:.62,radius:66,fadeFrom:42,blades:5,perFrame:1,budgetMs:1.5}
 const flowers=[0xe3c84f,0xe8e4d6,0x9277c2,0xd98a4c].map(c=>new T.Color(c))
 
 export function grassAt(x:number,z:number){
@@ -36,7 +36,7 @@ function chunkGeometry(cx:number,cz:number,blocked:(x:number,z:number)=>boolean)
   tip.setRGB((.49+.19*dry)*shade,(.66+.04*dry)*shade,(.26+.07*dry)*shade,T.SRGBColorSpace)
   const flower=rng()<.11?flowers[Math.floor(rng()*flowers.length)]:null
   for(let b=0;b<meadow.blades;b++){
-   const a=rng()*Math.PI*2,r=.14*Math.sqrt(rng()),w=.016+.018*rng()
+   const a=rng()*Math.PI*2,r=.14*Math.sqrt(rng()),w=.022+.022*rng()
    const bx=x+Math.cos(a)*r,bz=z+Math.sin(a)*r,face=rng()*Math.PI
    const lean=(.12+.28*rng())*h,la=a+(rng()-.5)
    const height=h*(.65+.45*rng()),dx=Math.cos(face)*w,dz=Math.sin(face)*w
@@ -116,7 +116,7 @@ uniform vec2 uFade;`).replace('#include <begin_vertex>',`#include <begin_vertex>
     if(!initial&&idx>0&&performance.now()-t0>meadow.budgetMs)break
     const [,i,j]=wanted[idx]
     const g=chunkGeometry(i,j,blocked),m=new T.Mesh(g,material)
-    m.name='grass';m.receiveShadow=true;m.matrixAutoUpdate=false
+    m.name='grass';m.receiveShadow=false;m.matrixAutoUpdate=false
     tufts+=g.getAttribute('position').count/(3*meadow.blades)
     chunks.set(key(i,j),m);scene.add(m)
    }

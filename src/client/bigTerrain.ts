@@ -7,7 +7,7 @@ import {roads,lakes,riverZ,riverLevel,RIVER,valleyHeight,forestAt,fbm,waterLevel
 // Terrain for the 2 km valley: 32 x 32 quad chunks cut straight from the physics grid,
 // each with four index buffers (every 1st, 2nd, 4th, 8th vertex) and skirts that hide
 // the cracks between neighbours at different detail.
-const CH=32,STEPS=[1,2,4,8],RANGES=[150,340,700]
+const CH=32,STEPS=[1,2,4,8],RANGES=[120,220,380],CULL_DIST=285
 
 function borderOrder(){
   const side=CH+1,out:number[]=[],v=(i:number,j:number)=>j*side+i
@@ -82,6 +82,9 @@ export function terrainChunks(scene:T.Scene,verts:Float32Array,material:T.Materi
    let tris=0
    for(const c of chunks){
     const d=Math.hypot(c.center.x-cam.position.x,c.center.z-cam.position.z)
+    const vis=d<=CULL_DIST
+    c.mesh.visible=vis
+    if(!vis)continue
     let lod=0
     while(lod<RANGES.length&&d>RANGES[lod])lod++
     if(lod!==c.lod){c.lod=lod;c.mesh.geometry.setIndex(c.lods[lod])}
@@ -199,7 +202,7 @@ normal=normalize(normal+(viewMatrix*vec4((w1+w2*.5)*.04,0.0,(w1-w2*.5)*.04,0.0))
 // The window snaps to 32 m rut tiles, so it moves only every few seconds of driving.
 export function groundPatch(scene:T.Scene,verts:Float32Array,material:T.Material,
  uniforms:{uRut:{value:T.DataTexture},uRutWin:{value:T.Vector4},uPatch:{value:T.Vector4}},ruts:Ruts){
- const span=RUT.tile*3,seg=256,side=seg+1,step=span/seg
+ const span=RUT.tile*3,seg=128,side=seg+1,step=span/seg
  const n=GRID+1,cell=SIZE/GRID
  const H=(i:number,j:number)=>verts[3*(Math.min(n-1,Math.max(0,j))*n+Math.min(n-1,Math.max(0,i)))+1]
  // Same split as the physics grid: (i,j),(i,j+1),(i+1,j) and (i+1,j),(i,j+1),(i+1,j+1).
