@@ -4,7 +4,7 @@ export type TireModel='legacy-raycast'|'experimental-tire'
 export const tireConfig=Object.freeze({version:2,inertia:2.8,substeps:8,lowSpeed:1.5,
  longitudinal:11,cornering:9,muX:.45,muY:.42,bearingDrag:.12,maxOmega:165})
 export const brakeProfile=Object.freeze({
- slipTarget:.105,releaseSpeed:1.5,frontShare:.55,rearShare:.18
+ slipTarget:.22,releaseSpeed:.75,frontShare:.55,rearShare:.18
 })
 // Limit pressure on the grippier wheel only for asymmetric axle grip.
 // A lifted wheel must never disable braking at its grounded partner.
@@ -15,7 +15,7 @@ export function brakeAllowance(requestN:number,capacity:number,other:number,shar
 }
 
 export type TireInput={omega:number,vx:number,vy:number,load:number,grip:number,
- radius:number,driveNm:number,brakeNm:number,drag:number,mass:number,dt:number,modulate?:boolean}
+ radius:number,driveNm:number,brakeNm:number,drag:number,mass:number,dt:number,modulate?:boolean,slipTarget?:number}
 const clip=(x:number,n:number)=>Math.max(-n,Math.min(n,x))
 
 export function solveTire(input:TireInput){
@@ -30,8 +30,8 @@ export function solveTire(input:TireInput){
   const budget=brakeNm*h
   let momentum=I*omega+(driveNm-omega*c.bearingDrag)*h
   // Withhold brake torque at the slip threshold. Never add angular momentum.
-  const regulating=input.modulate&&capX>0&&Math.abs(vx)>brakeProfile.releaseSpeed*.5&&brakeNm>0
-  const floor=regulating?I*(1-brakeProfile.slipTarget)*Math.abs(vx)/r:0
+  const regulating=input.modulate&&capX>0&&Math.abs(vx)>brakeProfile.releaseSpeed&&brakeNm>0
+  const floor=regulating?I*(1-(input.slipTarget??brakeProfile.slipTarget))*Math.abs(vx)/r:0
   const available=(p:number)=>Math.max(0,Math.abs(p)-floor)
   const first=clip(momentum,Math.min(budget,available(momentum)))
   if(regulating&&Math.abs(first)<budget)releases++

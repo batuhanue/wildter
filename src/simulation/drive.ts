@@ -47,7 +47,7 @@ export class Drive {
  suspensionMode:SuspensionMode='controller'
  suspensionTune:Tune=suspensionProfile
  tireModel:TireModel='legacy-raycast'
- brakeTune:{frontShare:number,rearShare:number}=brakeProfile
+ brakeTune:{frontShare:number,rearShare:number,slipTarget?:number}=brakeProfile
  tractionEnabled=true
  scenario:Scenario='dry'
  range:Range='4H'
@@ -232,7 +232,7 @@ export class Drive {
      brakeAllowance(service,capacity,partner,share):service
     w.pressureReductionN=service-allowance
     const patch=w.patch=solveTire({omega:w.omega,vx,vy,load:valid?clamp(w.load,0,car.limit):0,
-     grip:w.appliedGrip,radius:car.radius,driveNm:w.requestedN*car.radius,brakeNm:allowance*car.radius,modulate:braking>0,
+     grip:w.appliedGrip,radius:car.radius,driveNm:w.requestedN*car.radius,brakeNm:allowance*car.radius,modulate:braking>0,slipTarget:this.brakeTune.slipTarget,
      drag:surface?.drag??0,mass,dt:FIXED_DT})
     w.omega=patch.omega
     w.rotation+=patch.angle

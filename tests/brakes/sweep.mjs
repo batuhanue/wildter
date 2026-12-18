@@ -9,7 +9,7 @@ function run(C,mode,scenario,tune){
  try{
   const d=g.drive
   d.tireModel='experimental-tire';d.suspensionMode=mode;d.scenario=scenario
-  if(tune)d.brakeTune={frontShare:tune[0],rearShare:tune[1]}
+  if(tune)d.brakeTune={frontShare:tune[0],rearShare:tune[1],slipTarget:tune[2]}
   g.reset({x:56.25,y:1.35,z:-128})
   for(let i=0;i<90;i++)g.step({})
   const b=g.chassis,p=b.translation(),resets=g.resets
@@ -37,7 +37,7 @@ function run(C,mode,scenario,tune){
  }finally{g.dispose()}
 }
 for(const mode of ['controller','single','multi','sphere'])for(const wet of ['dry','wet']){
- const settings=mode==='controller'?[[1,1],[.8,.4],[.55,.18],[.4,.12],[.25,.08],[.1,.04],[0,0]]:[]
+ const settings=mode==='controller'?[.105,.18,.23,.3].flatMap(s=>[[1,1],[.7,.18],[.32,.18],[.18,.32],[.26,.06],[.12,.08],[0,0]].map(p=>[...p,s])):[]
  for(const tune of [null,...settings,'selected']){
   console.log('BALANCE',JSON.stringify({...run(tune?Game:Prior,mode,wet,Array.isArray(tune)?tune:null),tune}))
  }
