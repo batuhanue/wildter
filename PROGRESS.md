@@ -1,3 +1,14 @@
+# G4 / Vehicle D · 18 Aralık 2026 · Teker teması ve süspansiyon
+
+Koordinasyon v1 G4, Vehicle Physics Code Review v1 §§4, 6 ve 8 D, Terrain Interaction Roadmap v1 §5.3, ADR 0002. Deneysel D modları Vehicle C lastiğini kullanır. Standart Rapier davranışı varsayılan kalır.
+
+- [Genel kabul 1890955](https://github.com/batuhanue/wildter/actions/runs/50146946995) 24/24 Node, derleme, hızlandırılmış fizik, CPU/WebGL ve G1 geçti. Ayrı endurance işi atlandı. Sonrasında yalnız testler, iş akışı ve kayıtlar değişti.
+- [D kabulü b5de604](https://github.com/batuhanue/wildter/actions/runs/50215501660) 132 kalibrasyon koşusu, 112 iz × 3 zamanlama, 28 önceki sürüm eşleşmesi. Üç tarayıcı modu, JSON ve standart moda dönüş geçti.
+- 30 cm boşluk düzeneğinde tek ışın 39/401, beş ışın ve küre 0/401 geometrik kaçırma. Hareketli ıslak sağ basamakta çubuk açık beş ışın 32 adım, küre 8 adım yük kaybetti. Islak karma fren sapması C 59,34°, D küre 58,57°, standart 5,14°. Kontrol kaybı açık. Deneysel ayarlar varsayılana alınmadı.
+- D için fiziksel GPU kayıt dizisi ortam değişiminde doğrulanamadı. Mobil ve 20 dakikalık D sürüşü ölçülmedi. [Rapor](docs/vehicle/D.md) · [JSON](reports/vehicle-d.json) · [Ham izler](https://github.com/batuhanue/wildter/actions/runs/50215501660/artifacts/17191226013). Vehicle E, main ve deployment başlatılmadı.
+
+---
+
 # G4 / Vehicle C · 17 Aralık 2026 · Deneysel lastik
 
 Koordinasyon v1 G4, Vehicle Physics Code Review v1 §§4, 6, 8 C, Terrain Roadmap v1 §§5, 8–9 ve ADR 0002. Karşılaştırma referansı 992b0eb. Deneysel mod yalnız T panelindeki Lastik seçimiyle açılır. Standart model varsayılandır.
