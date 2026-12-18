@@ -67,12 +67,9 @@ async function start(){
   el('ignition').addEventListener('click',toggle,options)
   el('closeCam').addEventListener('click',close,options)
   let sound:((mode:number,dt:number)=>void)|undefined
-  {
-   const audition=location.hostname==='127.0.0.1'&&new URLSearchParams(location.search).get('audio')==='local'
-   import('./client/audioLocal.ts').then(({localAudio})=>{
-    if(!disposed)sound=localAudio(g,v.cam,events.signal,audition)
-   }).catch(console.warn)
-  }
+  import('./client/audioLocal.ts').then(({localAudio})=>{
+   if(!disposed)sound=localAudio(g,v.cam,events.signal)
+  }).catch(console.warn)
   const drawMap=createMap(el,g.terrain.sites)
   const status='Yerel · '+v.mode
   function pause(){

@@ -1,5 +1,6 @@
 import {valley} from '../valley.ts'
 import {paint,terrainUV,scenery} from './landscape.ts'
+import {grass} from './grass.ts'
 import {streamTerrain} from './stream.ts'
 import {foliage,type Profile} from './visibility.ts'
 import * as THREE from 'three'
@@ -44,6 +45,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   const box=(parent:THREE.Object3D,x:number,y:number,z:number,w:number,h:number,d:number,c:number)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(c));mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh}
 
  const landscape=detailed?scenery(scene,game.terrain.sites,renderer.domElement):null
+ const meadow=detailed?grass(scene,game.terrain.sites,renderer.domElement):null
  const trees=blocks.filter(b=>!detailed&&b.kind==='tree')
  const trunk=new THREE.InstancedMesh(new THREE.BoxGeometry(),material(0x515958),trees.length)
  const crown=new THREE.InstancedMesh(new THREE.BoxGeometry(),material(0x788783),trees.length)
@@ -143,6 +145,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   sun.target.position.copy(target)
   sun.position.copy(target).add(V(-45,70,-30))
   landscape?.update(cam)
+  meadow?.update(cam,car.position,performance.now()/1000)
   visibility?.update(cam,sun,density)
   stream?.update(cam,target,game.chassis.linvel())
   renderer.render(scene,cam)
@@ -150,6 +153,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  function dispose(){
   disposed=true
   landscape?.dispose()
+  meadow?.dispose()
   skin?.dispose()
   stream?.dispose()
   scene.traverse(o=>{
