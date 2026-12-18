@@ -3,6 +3,7 @@ import {scenery} from './landscape.ts'
 import {createTerrainMaterial} from './terrainMaterial.ts'
 import {createSky} from './sky.ts'
 import {createCampView} from './campView.ts'
+import {createGroundContact} from './groundContact.ts'
 import {grass} from './grass.ts'
 import {streamTerrain} from './stream.ts'
 import {terrainChunks,roadRibbons,water,groundPatch} from './bigTerrain.ts'
@@ -32,8 +33,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const sky=detailed?createSky(scene,sunOffset,scene.fog.color,420):null
  const skyLight=new THREE.HemisphereLight(valley?0xbcd8ff:0xf4f5df,valley?0x70664c:0x7c8467,valley?1.15:2.1);scene.add(skyLight);
  const sun=new THREE.DirectionalLight(valley?0xffdf9e:0xffe4b5,valley?3.65:3.0);sun.position.copy(sunOffset);sun.castShadow=true;
- const shadowMap=1024,shadowSpan=detailed?36:42;
- sun.shadow.mapSize.set(shadowMap,shadowMap);sun.shadow.camera.left=-shadowSpan;sun.shadow.camera.right=shadowSpan;sun.shadow.camera.top=shadowSpan;sun.shadow.camera.bottom=-shadowSpan;sun.shadow.camera.near=1;sun.shadow.camera.far=detailed?150:155;sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00025;sun.shadow.normalBias=.04;scene.add(sun,sun.target);
+ const shadowMap=1024,shadowSpan=detailed?26:36;
+ sun.shadow.mapSize.set(shadowMap,shadowMap);sun.shadow.camera.left=-shadowSpan;sun.shadow.camera.right=shadowSpan;sun.shadow.camera.top=shadowSpan;sun.shadow.camera.bottom=-shadowSpan;sun.shadow.camera.near=1;sun.shadow.camera.far=detailed?150:155;sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0002;sun.shadow.normalBias=.018;scene.add(sun,sun.target);
 
  // Day-night colour palettes (smoothly interpolated from game.time.state())
  const dayFog=new THREE.Color(valley?0xc9d8d6:0xb9cfd1)
@@ -152,6 +153,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   headlights.push(beam)
  }
  const campView=createCampView(scene,car,game.camp)
+ const groundContact=createGroundContact(scene)
  let disposed=false
  let skin:Awaited<ReturnType<typeof import('./vehicleSkin.ts').loadSkin>>|undefined
  let skinReady=Promise.resolve()
@@ -199,9 +201,10 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   }
   roof.visible=!!game.roof
   config.car.axles.forEach(([x,y,z],i)=>{
-   // Physics lowers a wheel part of the way into its rut; the drawn tyre settles the rest.
+   // Physics lowers a wheel part of the way into its rut; the drawn tyre settles the rest + load compression.
    const w=game.drive.wheels[i],extra=valley&&w.contact?Math.max(0,game.drive.ruts.depth(w.point.x,w.point.z)-game.drive.sink[i])*.85:0
-   wheels[i].position.set(x,y-extra-(game.drive.suspensionMode==='controller'?(game.vehicle.wheelSuspensionLength(i)??config.car.rest):game.drive.wheels[i].length),z)
+   const squish=w.contact?Math.min(.028,(w.load/4500)*.02):0
+   wheels[i].position.set(x,y-extra-squish-(game.drive.suspensionMode==='controller'?(game.vehicle.wheelSuspensionLength(i)??config.car.rest):game.drive.wheels[i].length),z)
    wheels[i].rotation.y=game.drive.wheels[i].angle
    wheels[i].children[0].rotation.x=game.drive.wheels[i].rotation
   })
@@ -287,10 +290,12 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   chunks?.update(cam)
   patch?.update(focus)
   stream?.update(cam,focus,walker?{x:0,z:0}:game.chassis.linvel())
+  groundContact.update(game,car,dt,cycle.daylight)
   renderer.render(scene,cam)
  }
  function dispose(){
   disposed=true
+  groundContact.dispose()
   campView.dispose()
   landscape?.dispose()
   meadow?.dispose()

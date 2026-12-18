@@ -1,0 +1,392 @@
+import * as THREE from 'three'
+import type {Game} from '../simulation/game.ts'
+import {config} from '../simulation/core.ts'
+
+const TRACK_MAX=180
+const PUFF_MAX=110
+
+function makeShadowTexture():THREE.CanvasTexture|null{
+ if(typeof document==='undefined')return null
+ const canvas=document.createElement('canvas')
+ canvas.width=64;canvas.height=64
+ const ctx=canvas.getContext('2d')
+ if(!ctx)return null
+ const g=ctx.createRadialGradient(32,32,3,32,32,31)
+ g.addColorStop(0,'rgba(0,0,0,0.88)')
+ g.addColorStop(0.45,'rgba(0,0,0,0.52)')
+ g.addColorStop(0.78,'rgba(0,0,0,0.16)')
+ g.addColorStop(1,'rgba(0,0,0,0)')
+ ctx.fillStyle=g
+ ctx.fillRect(0,0,64,64)
+ const tex=new THREE.CanvasTexture(canvas)
+ tex.needsUpdate=true
+ return tex
+}
+
+function makeTrackTexture():THREE.CanvasTexture|null{
+ if(typeof document==='undefined')return null
+ const canvas=document.createElement('canvas')
+ canvas.width=32;canvas.height=32
+ const ctx=canvas.getContext('2d')
+ if(!ctx)return null
+ ctx.clearRect(0,0,32,32)
+ // Subtle tread-rib pattern with soft outer edges.
+ const g=ctx.createLinearGradient(0,0,32,0)
+ g.addColorStop(0,'rgba(255,255,255,0)')
+ g.addColorStop(0.18,'rgba(255,255,255,0.72)')
+ g.addColorStop(0.5,'rgba(255,255,255,0.55)')
+ g.addColorStop(0.82,'rgba(255,255,255,0.72)')
+ g.addColorStop(1,'rgba(255,255,255,0)')
+ ctx.fillStyle=g
+ ctx.fillRect(0,0,32,32)
+ ctx.fillStyle='rgba(0,0,0,0.22)'
+ for(let y=2;y<32;y+=6){
+  ctx.fillRect(4,y,10,2)
+  ctx.fillRect(18,y+3,10,2)
+ }
+ const tex=new THREE.CanvasTexture(canvas)
+ tex.needsUpdate=true
+ return tex
+}
+
+type Puff={
+ active:boolean
+ life:number
+ maxLife:number
+ px:number;py:number;pz:number
+ vx:number;vy:number;vz:number
+ baseScale:number
+}
+
+function surfaceColors(kind:string){
+ switch(kind){
+  case 'mud':return {track:0x2b2016,puff:0x5b4631,dustChance:1.25}
+  case 'dirt':return {track:0x4a3a28,puff:0x9b8466,dustChance:1.35}
+  case 'gravel':return {track:0x57524a,puff:0xaba498,dustChance:1.15}
+  case 'grass':return {track:0x363d24,puff:0x7d7458,dustChance:0.75}
+  case 'water':return {track:0x243d44,puff:0xd4ecf2,dustChance:1.6}
+  case 'asphalt':
+  case 'rock':
+  default:return {track:0x141517,puff:0xc8cacd,dustChance:0.15}
+ }
+}
+
+export function createGroundContact(scene:THREE.Scene){
+ const shadowTex=makeShadowTexture()
+ const trackTex=makeTrackTexture()
+
+ // 1. Under-chassis AO shadow + 4 per-wheel contact shadow discs.
+ const shadowGeo=new THREE.PlaneGeometry(1,1)
+ shadowGeo.rotateX(-Math.PI/2)
+
+ const chassisMat=new THREE.MeshBasicMaterial({
+  map:shadowTex??undefined,
+  color:0x000000,
+  transparent:true,
+  opacity:0.46,
+  depthWrite:false,
+  polygonOffset:true,
+  polygonOffsetFactor:-1,
+  polygonOffsetUnits:-1
+ })
+ const chassisShadow=new THREE.Mesh(shadowGeo,chassisMat)
+ chassisShadow.scale.set(2.35,1,4.35)
+ chassisShadow.renderOrder=1
+ chassisShadow.frustumCulled=false
+ scene.add(chassisShadow)
+
+ const wheelMats:THREE.MeshBasicMaterial[]=[]
+ const wheelShadows:THREE.Mesh[]=[]
+ for(let i=0;i<4;i++){
+  const m=new THREE.MeshBasicMaterial({
+   map:shadowTex??undefined,
+   color:0x000000,
+   transparent:true,
+   opacity:0.62,
+   depthWrite:false,
+   polygonOffset:true,
+   polygonOffsetFactor:-2,
+   polygonOffsetUnits:-2
+  })
+  const mesh=new THREE.Mesh(shadowGeo,m)
+  mesh.scale.set(config.car.width*1.75,1,config.car.radius*1.85)
+  mesh.renderOrder=2
+  mesh.frustumCulled=false
+  scene.add(mesh)
+  wheelMats.push(m)
+  wheelShadows.push(mesh)
+ }
+
+ // 2. Pooled tire track / skid mark decals (single InstancedMesh draw call).
+ const trackGeo=new THREE.PlaneGeometry(config.car.width*1.12,0.62)
+ trackGeo.rotateX(-Math.PI/2)
+ const trackMat=new THREE.MeshBasicMaterial({
+  map:trackTex??undefined,
+  color:0xffffff,
+  transparent:true,
+  opacity:0.42,
+  depthWrite:false,
+  polygonOffset:true,
+  polygonOffsetFactor:-2,
+  polygonOffsetUnits:-2
+ })
+ const tracks=new THREE.InstancedMesh(trackGeo,trackMat,TRACK_MAX)
+ tracks.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+ tracks.frustumCulled=false
+ tracks.renderOrder=1
+ const zeroMat=new THREE.Matrix4().makeScale(0,0,0)
+ const colTmp=new THREE.Color(0x222222)
+ for(let i=0;i<TRACK_MAX;i++){
+  tracks.setMatrixAt(i,zeroMat)
+  tracks.setColorAt(i,colTmp)
+ }
+ tracks.instanceMatrix.needsUpdate=true
+ if(tracks.instanceColor)tracks.instanceColor.needsUpdate=true
+ scene.add(tracks)
+
+ // 3. Pooled wheel dust / mud / water / smoke puffs (single InstancedMesh draw call).
+ const puffGeo=new THREE.IcosahedronGeometry(0.19,1)
+ const puffMat=new THREE.MeshStandardMaterial({
+  color:0xffffff,
+  roughness:1,
+  metalness:0,
+  transparent:true,
+  opacity:0.44,
+  depthWrite:false
+ })
+ const puffsMesh=new THREE.InstancedMesh(puffGeo,puffMat,PUFF_MAX)
+ puffsMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+ puffsMesh.frustumCulled=false
+ puffsMesh.renderOrder=3
+ for(let i=0;i<PUFF_MAX;i++){
+  puffsMesh.setMatrixAt(i,zeroMat)
+  puffsMesh.setColorAt(i,colTmp)
+ }
+ puffsMesh.instanceMatrix.needsUpdate=true
+ if(puffsMesh.instanceColor)puffsMesh.instanceColor.needsUpdate=true
+ scene.add(puffsMesh)
+
+ const puffs:Puff[]=Array.from({length:PUFF_MAX},()=>({
+  active:false,life:0,maxLife:1,px:0,py:0,pz:0,vx:0,vy:0,vz:0,baseScale:1
+ }))
+ let trackCursor=0,puffCursor=0,lastResets=-1
+ const lastStamp=Array.from({length:4},()=>new THREE.Vector3(1e9,1e9,1e9))
+ const emitAccum=[0,0,0,0]
+
+ // Scratch objects (zero per-frame heap allocations).
+ const up=new THREE.Vector3(0,1,0)
+ const nrm=new THREE.Vector3()
+ const avgNrm=new THREE.Vector3()
+ const avgPt=new THREE.Vector3()
+ const fwd=new THREE.Vector3()
+ const right=new THREE.Vector3()
+ const dir=new THREE.Vector3()
+ const rotMat=new THREE.Matrix4()
+ const qAlign=new THREE.Quaternion()
+ const dummy=new THREE.Object3D()
+ const scaleVec=new THREE.Vector3()
+ const posVec=new THREE.Vector3()
+ let rngState=1337
+ const rand=()=>{rngState=(rngState*1664525+1013904223)>>>0;return rngState/4294967296}
+
+ function alignToNormalAndForward(normal:THREE.Vector3,forwardHint:THREE.Vector3,outQuat:THREE.Quaternion){
+  fwd.copy(forwardHint).addScaledVector(normal,-forwardHint.dot(normal))
+  if(fwd.lengthSq()<1e-5)fwd.set(0,0,1).addScaledVector(normal,-normal.z)
+  if(fwd.lengthSq()<1e-5)fwd.set(1,0,0)
+  fwd.normalize()
+  right.crossVectors(normal,fwd).normalize()
+  fwd.crossVectors(right,normal).normalize()
+  rotMat.makeBasis(right,normal,fwd)
+  outQuat.setFromRotationMatrix(rotMat)
+ }
+
+ function clearMarks(){
+  for(let i=0;i<TRACK_MAX;i++)tracks.setMatrixAt(i,zeroMat)
+  tracks.instanceMatrix.needsUpdate=true
+  for(let i=0;i<PUFF_MAX;i++){
+   puffs[i].active=false
+   puffsMesh.setMatrixAt(i,zeroMat)
+  }
+  puffsMesh.instanceMatrix.needsUpdate=true
+  for(const p of lastStamp)p.set(1e9,1e9,1e9)
+ }
+
+ function update(game:Game,car:THREE.Object3D,dt:number,daylight:number){
+  if(game.resets!==lastResets){
+   lastResets=game.resets
+   clearMarks()
+  }
+  const safeDt=Math.min(0.05,Math.max(0,dt))
+  const carFwd=dir.set(0,0,1).applyQuaternion(car.quaternion)
+  const carSpeed=Math.abs(game.drive.speed)
+  let grounded=0
+  avgNrm.set(0,0,0)
+  avgPt.set(0,0,0)
+  let tracksDirty=false
+
+  // Light-level modulation so shadows don't look pitch-black at night.
+  const shadowLight=0.32+0.68*daylight
+
+  for(let i=0;i<4;i++){
+   const w=game.drive.wheels[i]
+   const ws=wheelShadows[i]
+   const wm=wheelMats[i]
+   if(!w.contact){
+    ws.visible=false
+    lastStamp[i].set(1e9,1e9,1e9)
+    continue
+   }
+   grounded++
+   if(w.terrain)nrm.set(w.terrain.normal.x,w.terrain.normal.y,w.terrain.normal.z).normalize()
+   else nrm.copy(up)
+   avgNrm.add(nrm)
+   avgPt.x+=w.point.x;avgPt.y+=w.point.y;avgPt.z+=w.point.z
+
+   // Wheel heading in world space (includes front steering angle).
+   const wheelFwd=posVec.set(Math.sin(w.angle),0,Math.cos(w.angle)).applyQuaternion(car.quaternion)
+   alignToNormalAndForward(nrm,wheelFwd,qAlign)
+
+   ws.visible=true
+   ws.position.set(w.point.x+nrm.x*0.022,w.point.y+nrm.y*0.022,w.point.z+nrm.z*0.022)
+   ws.quaternion.copy(qAlign)
+   const loadFactor=Math.min(1.25,Math.max(0.25,w.load/4200))
+   wm.opacity=Math.min(0.78,(0.36+0.34*loadFactor)*shadowLight)
+   ws.scale.set(config.car.width*(1.55+0.25*loadFactor),1,config.car.radius*(1.65+0.25*loadFactor))
+
+   // Stamp tire track / skid mark when moving along the ground.
+   const kind=w.terrain?.kind??'dirt'
+   const style=surfaceColors(kind)
+   const slipMag=Math.abs(w.slip)
+   const latMag=Math.abs(w.lateral)
+   const hardSurface=kind==='asphalt'||kind==='rock'
+   const skid=w.lockCandidate||slipMag>0.22||latMag>11||(game.drive.handbrake&&carSpeed>1.2)
+   const shouldTrack=hardSurface?skid:(carSpeed>0.6||slipMag>0.12)
+   const distSq=lastStamp[i].distanceToSquared(w.point as THREE.Vector3)
+   if(shouldTrack&&distSq>0.18){
+    if(distSq<16){
+     const segLen=Math.min(1.05,Math.max(0.48,Math.sqrt(distSq)*1.18))
+     const travel=posVec.set(w.point.x-lastStamp[i].x,w.point.y-lastStamp[i].y,w.point.z-lastStamp[i].z)
+     alignToNormalAndForward(nrm,travel,qAlign)
+     dummy.position.set(
+      (w.point.x+lastStamp[i].x)*0.5+nrm.x*0.018,
+      (w.point.y+lastStamp[i].y)*0.5+nrm.y*0.018,
+      (w.point.z+lastStamp[i].z)*0.5+nrm.z*0.018
+     )
+     dummy.quaternion.copy(qAlign)
+     dummy.scale.set(1,1,segLen/0.62)
+     dummy.updateMatrix()
+     tracks.setMatrixAt(trackCursor,dummy.matrix)
+     colTmp.setHex(style.track)
+     if(skid)colTmp.multiplyScalar(0.72)
+     tracks.setColorAt(trackCursor,colTmp)
+     trackCursor=(trackCursor+1)%TRACK_MAX
+     tracksDirty=true
+    }
+    lastStamp[i].set(w.point.x,w.point.y,w.point.z)
+   }
+
+   // Spawn surface-matched dust / mud / water / tire smoke puffs.
+   const intensity=hardSurface
+    ?(skid&&carSpeed>2.2?Math.min(1.5,slipMag*2.2+latMag*0.04):0)
+    :(Math.max(0,carSpeed-2.2)*0.075+Math.max(0,slipMag-0.14)*1.9)*style.dustChance
+   if(intensity>0.06){
+    emitAccum[i]+=safeDt*intensity*16
+    while(emitAccum[i]>=1){
+     emitAccum[i]-=1
+     const p=puffs[puffCursor]
+     puffCursor=(puffCursor+1)%PUFF_MAX
+     p.active=true
+     p.life=0
+     p.maxLife=(kind==='water'?0.45:0.65)+rand()*0.4
+     const spread=0.14
+     p.px=w.point.x+(rand()-0.5)*spread-carFwd.x*0.22
+     p.py=w.point.y+0.09+rand()*0.06
+     p.pz=w.point.z+(rand()-0.5)*spread-carFwd.z*0.22
+     const kick=Math.min(3.2,0.5+carSpeed*0.18+slipMag*1.8)
+     p.vx=-carFwd.x*kick*0.45+(rand()-0.5)*0.9
+     p.vy=0.45+rand()*0.65+(kind==='water'?0.7:0)
+     p.vz=-carFwd.z*kick*0.45+(rand()-0.5)*0.9
+     p.baseScale=(0.65+Math.min(1.2,intensity*0.55))*(0.8+rand()*0.4)
+     colTmp.setHex(style.puff)
+     // Darken dust slightly at night so it doesn't glow.
+     colTmp.multiplyScalar(0.38+0.62*daylight)
+     puffsMesh.setColorAt(puffCursor===0?PUFF_MAX-1:puffCursor-1,colTmp)
+     if(puffsMesh.instanceColor)puffsMesh.instanceColor.needsUpdate=true
+    }
+   }else{
+    emitAccum[i]=Math.max(0,emitAccum[i]-safeDt*2)
+   }
+  }
+
+  // Position under-chassis ambient occlusion shadow.
+  if(grounded>=2){
+   avgNrm.normalize()
+   avgPt.multiplyScalar(1/grounded)
+   alignToNormalAndForward(avgNrm,carFwd,qAlign)
+   chassisShadow.visible=true
+   chassisShadow.position.set(
+    avgPt.x+avgNrm.x*0.015,
+    avgPt.y+avgNrm.y*0.015,
+    avgPt.z+avgNrm.z*0.015
+   )
+   chassisShadow.quaternion.copy(qAlign)
+   chassisMat.opacity=(0.36+0.06*grounded)*shadowLight
+  }else{
+   chassisShadow.visible=false
+  }
+
+  if(tracksDirty){
+   tracks.instanceMatrix.needsUpdate=true
+   if(tracks.instanceColor)tracks.instanceColor.needsUpdate=true
+  }
+
+  // Integrate active dust/spray particles.
+  let puffsDirty=false
+  for(let i=0;i<PUFF_MAX;i++){
+   const p=puffs[i]
+   if(!p.active)continue
+   p.life+=safeDt
+   if(p.life>=p.maxLife){
+    p.active=false
+    puffsMesh.setMatrixAt(i,zeroMat)
+    puffsDirty=true
+    continue
+   }
+   const t=p.life/p.maxLife
+   p.vx*=1-safeDt*2.4
+   p.vz*=1-safeDt*2.4
+   p.vy-=safeDt*0.85
+   p.px+=p.vx*safeDt
+   p.py+=p.vy*safeDt
+   p.pz+=p.vz*safeDt
+   // Expand quickly, then shrink smoothly out at the end of life.
+   const s=p.baseScale*(0.55+t*1.65)*(1-t*t)
+   dummy.position.set(p.px,p.py,p.pz)
+   dummy.rotation.set(p.life*1.2,p.life*0.9,0)
+   scaleVec.set(s,s*0.82,s)
+   dummy.scale.copy(scaleVec)
+   dummy.updateMatrix()
+   puffsMesh.setMatrixAt(i,dummy.matrix)
+   puffsDirty=true
+  }
+  if(puffsDirty)puffsMesh.instanceMatrix.needsUpdate=true
+ }
+
+ function dispose(){
+  chassisShadow.removeFromParent()
+  for(const ws of wheelShadows)ws.removeFromParent()
+  tracks.removeFromParent()
+  puffsMesh.removeFromParent()
+  shadowGeo.dispose()
+  trackGeo.dispose()
+  puffGeo.dispose()
+  chassisMat.dispose()
+  for(const wm of wheelMats)wm.dispose()
+  trackMat.dispose()
+  puffMat.dispose()
+  shadowTex?.dispose()
+  trackTex?.dispose()
+ }
+
+ return {update,dispose}
+}
