@@ -51,6 +51,10 @@ UI testi kurulu Google Chrome kullanır. Test sonuçları test-results dizinine 
 
 Pencere odağını kaybettiğinde oyun durur. WebGL 2 açılamazsa CPU görünümü aynı Rapier simülasyonunu çizer. CPU görünümünde arazi daha seyrek örneklenir.
 
+## Motor sesi
+
+Ses kapalı başlar, Ses aç düğmesiyle yüklenir. Motor sesleri Engine Simulator ile her devir aralığı için ayrı üretilmiştir. Yeniden üretme ve lisans: [tools/engine-sim](tools/engine-sim/README.md).
+
 [İlerleme](PROGRESS.md) · [Kabul kanıtları](docs/VEHICLE-ACCEPTANCE.md) · [Mimari kararlar](docs/ADR/0002-vehicle.md)
 
 Sunucu, kalıcı kayıt, yaya karakteri ve kamp bu aşamanın dışında. Vercel için çıktı dizini dist. Bu aşamada ortam değişkeni veya Neon bağlantısı gerekmez.

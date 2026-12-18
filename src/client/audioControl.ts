@@ -1,5 +1,5 @@
-import {AudioBus} from './audioBus.ts'
-import clips from './i6.json'
+import {AudioBus,type Bank} from './audioBus.ts'
+import bank from './engine.json'
 
 export function audioControl(signal:AbortSignal){
  const button=document.createElement('button')
@@ -9,7 +9,6 @@ export function audioControl(signal:AbortSignal){
  button.setAttribute('aria-pressed','false')
  document.querySelector('.tools')!.prepend(button)
  let bus:AudioBus|undefined
- const approved=new Set(clips.filter(a=>!['engine_rev','engine_deceleration'].includes(a.id)).map(a=>a.id))
  function error(id:string){
   button.title=id+' yüklenemedi'
   button.textContent='Ses hatası'
@@ -18,7 +17,10 @@ export function audioControl(signal:AbortSignal){
  const sleep=()=>{if(bus)void bus.ctx.suspend().catch(()=>{})}
  button.onclick=()=>{
   try{
-   if(!bus)bus=new AudioBus(clips,'/audio/i6/')
+   if(!bus){
+    bus=new AudioBus(bank as Bank)
+    void bus.preload(error)
+   }
    else bus.muted=!bus.muted
    bus.setMaster()
    if(!bus.muted)wake()
@@ -32,5 +34,5 @@ export function audioControl(signal:AbortSignal){
  window.addEventListener('pageshow',wake,{signal})
  document.addEventListener('visibilitychange',()=>document.hidden?sleep():wake(),{signal})
  signal.addEventListener('abort',()=>{bus?.close();button.remove()},{once:true})
- return {get bus(){return bus},listening:false,approved,error,meter:null}
+ return {get bus(){return bus},error}
 }

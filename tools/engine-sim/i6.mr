@@ -1,0 +1,7 @@
+// Wildter I6: Toyota 2JZ inline six from Engine Simulator (atg-video-2/03_2jz.mr).
+// The game's torque curve and 850 rpm idle stay in src/simulation/drive.ts; this
+// script only supplies the sound source.
+import "engine_sim.mr"
+import "engines/atg-video-2/03_2jz.mr"
+
+main()

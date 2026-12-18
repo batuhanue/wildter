@@ -21,16 +21,3 @@ export class Ignition{
   return this.phase==='RUNNING'
  }
 }
-export class BrakeEdge{
- armed=false
- cooldown=0
- step(speed:number,brake:number,gravel:number,dt:number){
-  this.cooldown=Math.max(0,this.cooldown-dt)
-  if(Math.abs(speed)>1.2)this.armed=true
-  if(!this.armed||Math.abs(speed)>.12)return false
-  this.armed=false
-  if(this.cooldown||brake<.25||gravel<=0)return false
-  this.cooldown=3
-  return true
- }
-}

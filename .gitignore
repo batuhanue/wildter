@@ -6,3 +6,4 @@ dist/
 test-results/
 
 /public/vehicle/offroad.glb
+.cache/

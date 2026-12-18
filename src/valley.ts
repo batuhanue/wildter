@@ -104,5 +104,14 @@ export function populate(rng:()=>number){
   const angle=6.283*i/55
   add('cattail_reeds',55+30.2*Math.sin(angle),46+34.8*Math.cos(angle),1,1.1+rng()*.65,1,angle)
  }
+ // Meadow and forest-floor undergrowth away from the roads. Drawn only, no colliders.
+ for(let i=0;i<900;i++){
+  const x=rng()*250-125,z=rng()*250-125
+  if(waterDist(x,z)<1.05||distances(x,z).min<6||valleySurface(x,z)!=='grass')continue
+  if(blocks.some(b=>Math.abs(x-b.x)<b.w/2+1.2&&Math.abs(z-b.z)<b.d/2+1.2))continue
+  const id=['fern_plant','fern_plant','flower_grass','berry_bush'][Math.floor(rng()*4)]
+  const h=(id==='berry_bush'?.95:id==='fern_plant'?.7:.55)*(.7+.6*rng())
+  add(id,x,z,h*1.35,h,h*1.35,rng()*6.28)
+ }
  return {blocks,sites}
 }

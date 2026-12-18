@@ -44,11 +44,13 @@ export class RemoteEngines{
    row={panner,voice:new Voice(this.bus,this.onError,panner),tick:0,generation:f.generation,seen:now}
    this.cars.set(f.id,row)
   }
-  row.seen=now;row.tick=f.tick;row.generation=f.generation
+  row.tick=f.tick;row.generation=f.generation
   position(row.panner,{x,y,z})
-  // No ignition events, torque or contact flags in v1. Do not guess load or replay starts.
+  // No ignition events or torque in v1. Do not guess load or replay starts: off-load layer only.
+  const dt=Math.min(.25,Math.max(0,(now-row.seen)/1000))
+  row.seen=now
   row.voice.update({phase:f.rpm>0?'RUNNING':'OFF',rpm:f.rpm,cabin:false,gear:f.gear==='R'?-1:f.gear==='D'?f.ratio:0,
-   throttle:0,load:0,contact:0,gravel:0,speed:0,brake:0},new Set())
+   throttle:0,load:0,speed:0,brake:0},dt)
  }
  expire(now:number){for(const [id,row] of this.cars)if(now-row.seen>750)this.remove(id)}
  dispose(){for(const id of this.cars.keys())this.remove(id)}

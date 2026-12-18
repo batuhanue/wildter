@@ -1,3 +1,15 @@
+# Ses ve çayır · 18 Aralık 2026 · Engine Simulator motor sesleri
+
+Önceki ses bankasının tamamı kaldırıldı: public/audio/i6 altındaki 12 dosya, i6.json, ses paneli, audio-local ve audio-check araçları, audio-decode ve audio-drive testleri ile /?audio=local denemesi. Referans 35c1ac3.
+
+- Yeni sesler [Engine Simulator](https://github.com/Engine-Simulator/engine-sim-community-edition) (MIT) ile [engine-sim-sound-exporter](https://github.com/Talhasarac/engine-sim-sound-exporter) a548360 kaynağından üretildi. Motor 2JZ [I6]. 850–6000 d/d arasında 13 devir noktası, her noktada yüksüz ve tam gaz döngü, ayrıca marş, çalışma, başarısız marş ve stop. 30 WAV, 44,1 kHz mono, 5.204.124 bayt. Devir dinamometreyle sabitlendi, döngüler tam 720° çevrim. Döngülerde enerjinin %98–100'ü motor çevrim harmoniklerinde.
+- Oyunda iki komşu devir noktası ve iki yük katmanı eşit güçle karışır. Kalkışta tork konvertörü kayması gibi devir rölantinin 650 d/d üstüne kadar çıkar. Marştan sonra rölanti yumuşak girer.
+- Çayır: kameranın 62 m çevresinde 16 m parçalar halinde çim öbekleri, rüzgâr salınımı, uzakta sönümlenme ve aracın altında ezilme. Yalnız görsel, çarpışma yok. Vadiye 509 eğrelti, çiçekli ot ve böğürtlen eklendi (845 → 1354 yerleşim). Engel sayısı değişmedi.
+- 31/31 Node, tsc, Vite derleme ve ses yayın denetimi geçti. Chrome ses testi 30 dosyanın yalnız Ses aç sonrasında indiğini, 850–3700 d/d noktalarının çaldığını, en fazla 4 eşzamanlı kaynağı ve tek AudioContext'i doğruladı. Vadi tarayıcı testi 11.313 çim öbeği ile geçti.
+- Açık: çakıl yolu ve fren sesi kaldırıldı, yerine ses yok. Engine Simulator marş motoru vınlaması üretmez, marş yalnız krank sesidir. Kabin sesi dış sesin süzülmüş halidir. İnsan dinlemesi, Safari, Firefox, mobil ve çimin FPS etkisi ölçülmedi. Yeniden üretim: [tools/engine-sim](tools/engine-sim/README.md).
+
+---
+
 # G4 / Vehicle C–D · 18 Aralık 2026 · Karma fren düzeltmesi
 
 Koordinasyon v1 G4, Vehicle Physics Code Review v1 §§4, 6 T02/T03/T06/T08 ve 8 C–D, Terrain Roadmap v1 §§5, 8–9 TI-02/03 ve ADR 0002. Referans 8b68e4a, test edilen sürüm a1e0019. Standart Rapier sürüşü varsayılan kaldı.

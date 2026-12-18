@@ -1,0 +1,117 @@
+import * as T from 'three'
+import {distances,valleyHeight,valleySurface,waterDist,type Site} from '../valley.ts'
+import {seedRandom} from '../world.ts'
+
+// Meadow grass: tufts of tapered blades baked per 16 m chunk around the camera.
+// Purely visual: no colliders, no effect on the simulation or the sampled terrain.
+export const meadow={chunk:16,spacing:.72,radius:62,fadeFrom:44,blades:7,perFrame:3}
+const flowers=[0xe3c84f,0xe8e4d6,0x9277c2,0xd98a4c].map(c=>new T.Color(c))
+
+export function grassAt(x:number,z:number){
+ if(valleySurface(x,z)!=='grass'||waterDist(x,z)<1.02)return 0
+ const road=distances(x,z).min
+ if(road<5.4)return 0
+ // Patchy cover: thick swathes, thinner clearings, short verge near the shoulder.
+ const n=Math.sin(x*.093+Math.cos(z*.061)*2.1)+Math.sin(z*.117-x*.043)+.5*Math.sin((x+z)*.29)
+ return Math.min(1,Math.max(0,.62+.28*n))*Math.min(1,(road-5.4)/2.5)
+}
+
+function chunkGeometry(cx:number,cz:number,blocked:(x:number,z:number)=>boolean){
+ const rng=seedRandom((cx*73856093^cz*19349663)>>>0)
+ const pos:number[]=[],col:number[]=[],nor:number[]=[],lift:number[]=[]
+ const base=new T.Color(),tip=new T.Color()
+ const n=Math.round(meadow.chunk/meadow.spacing)
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+  const x=cx*meadow.chunk+(i+rng())*meadow.spacing,z=cz*meadow.chunk+(j+rng())*meadow.spacing
+  const cover=grassAt(x,z)
+  if(rng()>cover||blocked(x,z))continue
+  const y=valleyHeight(x,z)-.03,h=(.22+.42*rng())*(.75+.45*cover)
+  // sRGB values around the painted ground (#839753); drier tufts lean towards straw.
+  const dry=rng()**2,shade=.85+.3*rng()
+  base.setRGB((.29+.1*dry)*shade,(.37+.04*dry)*shade,(.15+.04*dry)*shade,T.SRGBColorSpace)
+  tip.setRGB((.5+.2*dry)*shade,(.6+.04*dry)*shade,(.27+.08*dry)*shade,T.SRGBColorSpace)
+  const flower=rng()<.06?flowers[Math.floor(rng()*flowers.length)]:null
+  for(let b=0;b<meadow.blades;b++){
+   const a=rng()*Math.PI*2,r=.14*Math.sqrt(rng()),w=.016+.018*rng()
+   const bx=x+Math.cos(a)*r,bz=z+Math.sin(a)*r,face=rng()*Math.PI
+   const lean=(.12+.28*rng())*h,la=a+(rng()-.5)
+   const height=h*(.65+.45*rng()),dx=Math.cos(face)*w,dz=Math.sin(face)*w
+   pos.push(bx-dx,y,bz-dz, bx+dx,y,bz+dz, bx+Math.cos(la)*lean,y+height,bz+Math.sin(la)*lean)
+   const top=flower&&b<3?flower:tip
+   col.push(base.r,base.g,base.b, base.r,base.g,base.b, top.r,top.g,top.b)
+   // Up-facing normals light the blades like the ground they grow from.
+   for(let k=0;k<3;k++)nor.push(0,1,0)
+   lift.push(0,0,height)
+  }
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ g.setAttribute('normal',new T.Float32BufferAttribute(nor,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(col,3))
+ g.setAttribute('lift',new T.Float32BufferAttribute(lift,1))
+ g.computeBoundingSphere()
+ return g
+}
+
+export function grass(scene:T.Scene,sites:Site[],canvas?:HTMLCanvasElement){
+ const solid=sites.flatMap(s=>s.solid&&s.solid.kind!=='tree'?[s.solid]:[])
+ const blocked=(x:number,z:number)=>solid.some(b=>Math.abs(x-b.x)<b.w/2+.45&&Math.abs(z-b.z)<b.d/2+.45)
+ const uniforms={uTime:{value:0},uCar:{value:new T.Vector3(1e4,0,1e4)},uFade:{value:new T.Vector2(meadow.fadeFrom,meadow.radius-4)}}
+ const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+ material.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,uniforms)
+  shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
+attribute float lift;
+uniform float uTime;
+uniform vec3 uCar;
+uniform vec2 uFade;`).replace('#include <begin_vertex>',`#include <begin_vertex>
+{
+ vec2 p=transformed.xz;
+ // Blades shrink into the ground before the chunk edge, so chunks never pop.
+ float fade=1.0-smoothstep(uFade.x,uFade.y,distance(p,cameraPosition.xz));
+ vec2 fromCar=p-uCar.xz;
+ float press=smoothstep(1.4,2.7,length(fromCar));
+ float k=fade*mix(.2,1.0,press);
+ float gust=sin(uTime*1.7+p.x*.27+p.y*.16)+.45*sin(uTime*3.1+p.x*.71-p.y*.43);
+ transformed.y-=lift*(1.0-k);
+ transformed.xz+=lift*k*vec2(.16,.09)*gust;
+ transformed.xz+=normalize(fromCar+1e-4)*lift*.55*(1.0-press)*fade;
+}`)
+  // Both faces keep the up normal, so a blade seen from behind is lit like its front.
+  shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
+ }
+ const chunks=new Map<string,T.Mesh>()
+ let tufts=0
+ const key=(x:number,z:number)=>x+','+z
+ return {
+  update(cam:T.Camera,car:T.Vector3,time:number){
+   uniforms.uTime.value=time
+   uniforms.uCar.value.copy(car)
+   const c=meadow.chunk,r=meadow.radius+c,cx=Math.floor(cam.position.x/c),cz=Math.floor(cam.position.z/c),span=Math.ceil(r/c)
+   const wanted:[number,number,number][]=[]
+   for(let i=cx-span;i<=cx+span;i++)for(let j=cz-span;j<=cz+span;j++){
+    const d=Math.hypot((i+.5)*c-cam.position.x,(j+.5)*c-cam.position.z)
+    if(d<r&&!chunks.has(key(i,j))&&Math.abs((i+.5)*c)<150&&Math.abs((j+.5)*c)<150)wanted.push([d,i,j])
+   }
+   wanted.sort((a,b)=>a[0]-b[0])
+   for(const [,i,j] of wanted.slice(0,meadow.perFrame)){
+    const g=chunkGeometry(i,j,blocked),m=new T.Mesh(g,material)
+    m.name='grass';m.receiveShadow=true;m.matrixAutoUpdate=false
+    tufts+=g.getAttribute('position').count/(3*meadow.blades)
+    chunks.set(key(i,j),m);scene.add(m)
+   }
+   for(const [k,m] of chunks){
+    const [i,j]=k.split(',').map(Number)
+    if(Math.hypot((i+.5)*c-cam.position.x,(j+.5)*c-cam.position.z)>r+2*c){
+     tufts-=m.geometry.getAttribute('position').count/(3*meadow.blades)
+     m.removeFromParent();m.geometry.dispose();chunks.delete(k)
+    }
+   }
+   if(canvas)canvas.dataset.grass=String(tufts)
+  },
+  dispose(){
+   for(const m of chunks.values()){m.removeFromParent();m.geometry.dispose()}
+   chunks.clear();material.dispose()
+  }
+ }
+}
