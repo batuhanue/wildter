@@ -23,7 +23,7 @@ async function start(){
  stop()
  const events=new AbortController(),options={signal:events.signal}
  const clock=new FixedClock(),input=new InputState()
- let frameId=0,prev=0,mode=0,paused=false,disposed=false
+ let frameId=0,prev=0,mode=3,paused=false,disposed=false
  let game:Game|undefined,view:ReturnType<typeof createView>|undefined
  const loading=el('loading'),retry=el('retry')
  const phase=(s:string)=>document.body.dataset.phase=s
@@ -33,7 +33,7 @@ async function start(){
  el('telemetry').hidden=true
  el('minimap').hidden=false
  el('toggleMap').setAttribute('aria-pressed','true')
- el('cameraName').textContent=labels[0]
+ el('cameraName').textContent=labels[mode]
  stop=()=>{
   if(disposed)return
   disposed=true
