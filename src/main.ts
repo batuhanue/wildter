@@ -17,9 +17,23 @@ if(valley){
 const el=(id:string)=>document.getElementById(id)!
 const labels=['Takip','Kabin','Uzak','Yakın']
 const look={mouse:.0022,drag:.0045,keys:2.2,cabinYaw:2.1,cabinUp:.7,cabinDown:-.9,walkPitch:1.45,recenter:1.6}
-const driveHelp='<b>W A S D</b> Sürüş <span>·</span> <b>SPACE</b> Fren <span>·</span> <b>C</b> Kamera / FPS <span>·</span> <b>V</b> Yakın <span>·</span> <b>F</b> İn / Bin <span>·</span> <b>R</b> Kurtar'
+const driveHelp='<b>W A S D</b> Sürüş <span>·</span> <b>SPACE</b> Fren <span>·</span> <b>C</b> Kamera / FPS <span>·</span> <b>V</b> Yakın <span>·</span> <b>F</b> İn / Bin <span>·</span> <b>R</b> Kurtar <span>·</span> <b>G</b> Oto/Manuel <span>·</span> <b>Q E</b> Vites <span>·</span> <b>H</b> 2H/4H/4L <span>·</span> <b>L</b> Kilit <span>·</span> <b>X</b> ATC <span>·</span> <b>B</b> Vinç <span>·</span> <b>Z</b> Sar'
+const padHelp='<b>RT</b> Gaz <span>·</span> <b>LT</b> Fren/Geri <span>·</span> <b>B</b> Fren <span>·</span> <b>LB RB</b> Vites <span>·</span> <b>Y</b> İn/Bin <span>·</span> <b>A X</b> Vinç sar/sal <span>·</span> <b>D-pad</b> ↑Kontak ↓Vinç ←Çekiş →Kilit <span>·</span> <b>L3</b> ATC <span>·</span> <b>R3</b> Yakın <span>·</span> <b>View</b> Kamera (basılı: kurtar) <span>·</span> <b>Menu</b> Oto/Man'
 const walkHelp='<b>FARE</b> Bakış <span>·</span> <b>W A S D</b> Yürü <span>·</span> <b>SHIFT</b> Koş <span>·</span> <b>SPACE</b> Zıpla <span>·</span> <b>F</b> Araca bin <span>·</span> <b>R</b> Kurtar'
 const keys:Record<string,number>={KeyC:Action.camera,KeyM:Action.map,KeyR:Action.reset,KeyT:Action.debug}
+// Optional manual box: G toggles auto/manual, Q/E shift down/up, H cycles 2H/4H/4L,
+// L cycles diff locks (open → rear → both), X toggles traction control.
+// B hooks/unhooks the winch to the nearest tree or rock ahead; Z reels in, Shift+Z pays out.
+function gearbox(g:Game,code:string,say:(text:string,seconds?:number)=>void){
+ const t=g.drive.train
+ if(code==='KeyG'){t.mode=t.mode==='auto'?'manual':'auto';if(t.mode==='auto'&&t.gear>0)t.shift(Math.max(1,t.gear))}
+ else if(code==='KeyE'&&t.mode==='manual')t.up()
+ else if(code==='KeyQ'&&t.mode==='manual')t.down()
+ else if(code==='KeyH'){const r=['2H','4H','4L'];g.drive.range=r[(r.indexOf(g.drive.range)+1)%3] as typeof g.drive.range}
+ else if(code==='KeyB'){if(g.winch.attached)g.winch.release();else if(!g.winch.attach(g.world,g.chassis))say('Vinç: 28 m içinde bağlanacak ağaç ya da kaya yok',2.5)}
+ else if(code==='KeyX')g.drive.tc=!g.drive.tc
+ else if(code==='KeyL'){const s=(+t.lockRear+ +t.lockFront+1)%3;t.lockRear=s>0;t.lockFront=s>1}
+}
 let stop=()=>{}
 const ready=R.init()
 async function start(){
@@ -93,6 +107,48 @@ async function start(){
    }else if(!g.near()){prompt('Araca binmek için kapıya yaklaş',1.6);return}
    g.seatPending=true
   }
+  // One path for keyboard and gamepad commands.
+  const press=(code:string)=>{
+   input.actions|=keys[code]??0
+   if(code==='KeyI')toggle()
+   if(code==='KeyV')close()
+   if(code==='KeyF')seat()
+   if(!g.walker)gearbox(g,code,prompt)
+  }
+  // Gamepad layout (standard mapping):
+  //  RT gas · LT brake/reverse · left stick steer / walk · right stick look · B brake
+  //  A winch in (on foot: jump) · X winch out · Y get in/out · LB/RB shift down/up
+  //  D-pad ↑ ignition ↓ winch hook ← range → diff lock · L3 ATC (on foot: run) · R3 near camera
+  //  View: tap camera, hold 1 s recover · Menu auto/manual · Home map
+  const padMap:Record<number,string>={3:'KeyF',4:'KeyQ',5:'KeyE',9:'KeyG',10:'KeyX',11:'KeyV',12:'KeyI',13:'KeyB',14:'KeyH',15:'KeyL',16:'KeyM'}
+  let viewHeld=-1,lastVy=0
+  const gamepad=(tick:number)=>{
+   const pad=input.pad
+   if(!pad.connected)return
+   for(const i of pad.pressed){
+    if(i===8){viewHeld=0;continue}
+    if(g.walker&&[0,2,4,5,9,10,13,14,15].includes(i))continue
+    if(padMap[i])press(padMap[i])
+   }
+   if(viewHeld>=0){
+    viewHeld+=1/60
+    if(viewHeld>1){press('KeyR');viewHeld=-1;input.rumble(.6,0,200)}
+    else if(pad.released.includes(8)){press('KeyC');viewHeld=-1}
+   }
+   const [,,rx,ry]=pad.axes
+   if(rx||ry)turn(rx*14,ry*10,look.mouse*1.6)
+   if(tick%6===0&&!g.walker){
+    const vy=g.chassis.linvel().y,jolt=Math.abs(vy-lastVy)/4;lastVy=vy
+    const spin=Math.max(0,...g.drive.wheels.map(w=>w.contact&&Math.abs(w.omega*.4)>1.2?Math.abs(w.slip)-.2:0))
+    input.rumble(jolt+g.winch.tension/42000*.25,spin*.5,110)
+   }
+  }
+  window.addEventListener('gamepadconnected',e=>{
+   prompt('Kumanda bağlandı · RT gaz · LT fren · Y in/bin · View basılı tut: kurtar',4)
+   el('help').innerHTML=padHelp
+   void e
+  },options)
+  window.addEventListener('gamepaddisconnected',()=>{prompt('Kumanda ayrıldı',2);el('help').innerHTML=g.walker?walkHelp:driveHelp},options)
   el('ignition').addEventListener('click',toggle,options)
   el('closeCam').addEventListener('click',close,options)
   el('seat').addEventListener('click',seat,options)
@@ -157,6 +213,7 @@ async function start(){
    if(!e.repeat&&e.code==='KeyI')toggle()
    if(!e.repeat&&e.code==='KeyV')close()
    if(!e.repeat&&e.code==='KeyF')seat()
+   if(!e.repeat&&game&&!game.walker)gearbox(game,e.code,prompt)
    input.keys.add(e.code)
    if(!e.repeat)input.actions|=keys[e.code]??0
   },options)
@@ -181,7 +238,11 @@ async function start(){
     squared+=(dt*1000)**2
     prev=now
     clock.advance(dt,tick=>{
+     input.poll()
+     gamepad(tick)
      const command=input.read(tick),a=command.actions
+     {const k=input.keys,shift=k.has('ShiftLeft')||k.has('ShiftRight'),b=input.pad.buttons
+      g.winchWind=k.has('KeyZ')?(shift?-1:1):(b[0]??0)>.5?1:(b[2]??0)>.5?-1:0}
      if(a&Action.camera&&!g.walker){
       mode=mode===3?1:(mode+1)%3
       if(mode===1)pov.yaw=pov.pitch=0
@@ -200,6 +261,10 @@ async function start(){
       pov.yaw+=(Number(on('ArrowLeft'))-Number(on('ArrowRight')))*look.keys/60
       g.walk={forward:Number(on('KeyW','ArrowUp'))-Number(on('KeyS','ArrowDown')),
        strafe:Number(on('KeyD'))-Number(on('KeyA')),run:on('ShiftLeft','ShiftRight'),jump:on('Space'),yaw:pov.yaw}
+      const [lx,ly]=input.pad.axes,b=input.pad.buttons
+      if(lx||ly){g.walk.forward=-ly;g.walk.strafe=lx}
+      if((b[10]??0)>.5||(b[7]??0)>.5)g.walk.run=true
+      if((b[0]??0)>.5)g.walk.jump=true
      }
      const t=performance.now()
      g.step(command)
@@ -211,7 +276,7 @@ async function start(){
       if(!walking&&mode!==1&&document.pointerLockElement)document.exitPointerLock()
       document.body.dataset.pov=walking?'walk':'drive'
       el('crosshair').hidden=!walking
-      el('help').innerHTML=walking?walkHelp:driveHelp
+      el('help').innerHTML=input.pad.connected?padHelp:walking?walkHelp:driveHelp
       label()
      }
      lab.record(command)
@@ -229,6 +294,14 @@ async function start(){
     try{sound?.(mode,dt)}catch(error){console.warn(error);sound=undefined}
     render+=performance.now()-t
     frames++
+    {const g=game!
+     // Pedals: gas fill follows the ramped pedal; brake shows service brake and assist.
+     const gas=Math.abs(g.drive.throttle),brk=Math.max(g.drive.brake,g.drive.hillActive?.5:0)
+     ;(el('pedalGas').firstElementChild as HTMLElement).style.height=Math.round(gas*100)+'%'
+     ;(el('pedalBrake').firstElementChild as HTMLElement).style.height=Math.round(brk*100)+'%'
+     el('pedalGas').classList.toggle('reverse',g.drive.throttle<0)
+     el('pedalPct').textContent=Math.round(gas*100)+'%'
+    }
     if(now-last>=250){
      const p=g.chassis.translation(),q=g.chassis.rotation(),vel=g.chassis.linvel()
      const speed=Math.hypot(vel.x,vel.z)*3.6
@@ -242,7 +315,15 @@ async function start(){
      el('speed').textContent=String(Math.round(g.walker?g.walker.speed*3.6:speed))
      el('ignition').firstElementChild!.textContent=({RUNNING:'Motoru durdur',OFF:'Çalıştır',FAILED:'Marş başarısız',CRANKING:'Marş…',CATCHING:'Ateşleme…',STOPPING:'Duruyor…'})[g.ignition.phase]
      el('gear').textContent=g.gear+(g.gear==='D'?g.drive.ratio:'')
-     el('drive').textContent=g.drive.range
+     const tr=g.drive.train
+     el('drive').textContent=g.drive.range+(tr.lockRear?tr.lockFront?' ⊕⊕':' ⊕':'')
+     el('rpm').textContent=String(Math.round(g.drive.rpm/50)*50)
+     const spin=Math.max(...g.drive.wheels.map(w=>w.contact?Math.abs(w.slip):0))
+     el('slip').textContent=String(Math.round(Math.min(1,spin)*100))
+     el('atc').textContent=g.drive.tc?g.drive.tcActive?'ATC ●':'ATC':'ATC KAPALI'
+     el('winch').textContent=g.winch.attached?Math.round(g.winch.tension/1000)+' kN':g.winch.broke?'KOPTU':'—'
+     el('hold').hidden=!g.drive.hillActive
+     el('box').textContent=tr.mode==='auto'?'OTO':'MAN'
      el('surface').textContent=surface.label
      el('seat').firstElementChild!.textContent=g.walker?'Araca bin':'Araçtan in'
      if(notice<=0)prompt(g.walker&&g.near()?'F · Araca bin':'')

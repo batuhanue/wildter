@@ -36,11 +36,57 @@ export class InputState {
  keys=new Set<string>()
  pointers=new Map<number,string>()
  actions=0
- clear(){this.keys.clear();this.pointers.clear();this.actions=0}
- read(tick:number){
+ clear(){this.keys.clear();this.pointers.clear();this.actions=0;this.pedal=0}
+ // Keyboard pedal: W/S ramp the pedal (≈0.8 s to full) so the throttle can be held part-way;
+ // Shift+W/S gives full pedal at once. Releasing drops it quickly.
+ pedal=0
+ // Gamepad (W3C standard mapping). The client maps buttons to actions; driving axes are
+ // read here so a replay sees the same analog values the truck did.
+ pad={throttle:0,steer:0,brake:0,active:false,connected:false,id:'',
+  axes:[0,0,0,0],buttons:[] as number[],pressed:[] as number[],released:[] as number[]}
+ private padPrev:boolean[]=[]
+ static dead(v:number,d=.14){return Math.abs(v)<d?0:(v-Math.sign(v)*d)/(1-d)}
+ gamepad(){
+  const pads=typeof navigator!=='undefined'&&navigator.getGamepads?navigator.getGamepads():[]
+  return [...pads].find(p=>p&&p.connected&&p.mapping==='standard')??[...pads].find(p=>p&&p.connected)??null
+ }
+ poll(){
+  const g=this.gamepad(),pad=this.pad
+  pad.pressed=[];pad.released=[]
+  if(!g){pad.connected=pad.active=false;pad.throttle=pad.steer=pad.brake=0;this.padPrev=[];return}
+  const dead=InputState.dead,v=(i:number)=>g.buttons[i]?.value??0
+  pad.connected=true;pad.id=g.id
+  pad.axes=[0,1,2,3].map(i=>dead(g.axes[i]??0))
+  pad.buttons=g.buttons.map(b=>b.value)
+  const rt=v(7),lt=v(6)
+  pad.throttle=dead(rt,.04)-dead(lt,.04)
+  pad.steer=-pad.axes[0]
+  pad.brake=v(1)>.5?1:0
+  g.buttons.forEach((b,i)=>{
+   if(b.pressed&&!this.padPrev[i])pad.pressed.push(i)
+   if(!b.pressed&&this.padPrev[i])pad.released.push(i)
+   this.padPrev[i]=b.pressed
+  })
+  if(rt>.04||lt>.04||pad.axes.some(a=>a!==0)||pad.pressed.length)pad.active=true
+ }
+ // Light rumble: strong motor for impacts, weak motor for wheel spin.
+ rumble(strong:number,weak:number,ms=120){
+  const g=this.gamepad() as (Gamepad&{vibrationActuator?:{playEffect?:(t:string,o:object)=>Promise<unknown>}})|null
+  if(!g||strong+weak<.03)return
+  g.vibrationActuator?.playEffect?.('dual-rumble',{duration:ms,strongMagnitude:Math.min(1,strong),weakMagnitude:Math.min(1,weak)})?.catch?.(()=>{})
+ }
+ read(tick:number,dt=1/60){
   const down=(...codes:string[])=>Number(codes.some(c=>this.keys.has(c)||[...this.pointers.values()].includes(c)))
-  const result=sanitize({throttle:down('KeyW','ArrowUp')-down('KeyS','ArrowDown'),
-   steer:down('KeyA','ArrowLeft')-down('KeyD','ArrowRight'),brake:down('Space'),actions:this.actions},tick)
+  const target=down('KeyW','ArrowUp')-down('KeyS','ArrowDown')
+  const full=down('ShiftLeft','ShiftRight')
+  if(target===0)this.pedal=Math.abs(this.pedal)<dt*5?0:this.pedal-Math.sign(this.pedal)*dt*5
+  else if(full)this.pedal=target
+  else{if(Math.sign(this.pedal)===-target)this.pedal=0;this.pedal=Math.max(-1,Math.min(1,this.pedal+target*dt*1.25))}
+  const keyboard=target!==0||down('KeyA','ArrowLeft','KeyD','ArrowRight','Space')>0
+  const usePad=this.pad.active&&!keyboard
+  const result=sanitize({throttle:usePad?this.pad.throttle:this.pedal,
+   steer:usePad?this.pad.steer:down('KeyA','ArrowLeft')-down('KeyD','ArrowRight'),
+   brake:Math.max(down('Space'),usePad?this.pad.brake:0),actions:this.actions},tick)
   this.actions=0
   return result
  }
