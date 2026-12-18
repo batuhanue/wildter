@@ -17,7 +17,8 @@ const material=(color:number)=>new THREE.MeshStandardMaterial({color,flatShading
 export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',streaming=true){
  const rng=seedRandom(config.seed)
   let renderer:THREE.WebGLRenderer|SoftwareRenderer;try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;}catch{renderer=new SoftwareRenderer()}renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));host.appendChild(renderer.domElement);
- const scene=new THREE.Scene();scene.background=new THREE.Color(0xb4cfd3);scene.fog=new THREE.FogExp2(0xb9cfd1,.0045);
+ const scene=new THREE.Scene();
+ const cable=new THREE.Line(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(17*3),3)),new THREE.LineBasicMaterial({color:0x1c1c1c}));cable.frustumCulled=false;cable.visible=false;scene.add(cable);scene.background=new THREE.Color(0xb4cfd3);scene.fog=new THREE.FogExp2(0xb9cfd1,.0045);
  const density=valley?.0036:profile.startsWith('fog-') ? .025 : .0045
  scene.fog.density=density
  // Match the horizon to the fog colour so distant dissolved scenery blends seamlessly.
@@ -203,6 +204,16 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   car.visible=walker?true:cabin?!!skin:cam.position.distanceTo(origin)>2
   skin?.sync(cam.position.distanceTo(target),wheels,cabin,doorAngle)
   if(walker){const p=walker.feet();focus.set(p.x,p.y,p.z)}else focus.copy(target)
+  // Winch cable: a thin dark line from the bumper hook to the anchor, sagging when slack.
+  if(game.winch.attached){
+   const h=game.winch.hook(game.chassis),a=game.winch.anchor!
+   const span=Math.hypot(a.x-h.x,a.y-h.y,a.z-h.z)
+   const sag=Math.max(0,game.winch.length-span)*.5+(game.winch.tension>0?0:.05)
+   const pos=cable.geometry.attributes.position as THREE.BufferAttribute
+   for(let i=0;i<=16;i++){const t=i/16;pos.setXYZ(i,h.x+(a.x-h.x)*t,h.y+(a.y-h.y)*t-sag*4*t*(1-t),h.z+(a.z-h.z)*t)}
+   pos.needsUpdate=true;cable.geometry.computeBoundingSphere()
+  }
+  cable.visible=game.winch.attached
   sun.target.position.copy(focus)
   sun.position.copy(focus).add(V(-45,70,-30))
   const nowSec=performance.now()/1000

@@ -1,5 +1,5 @@
 import {suspend,suspensionProfile,type SuspensionMode,type Tune} from './suspension.ts'
-import {brakeProfile,brakeAllowance,tireConfig,solveTire,type TireModel} from './tire.ts'
+import {slipCurve,brakeProfile,brakeAllowance,tireConfig,solveTire,type TireModel} from './tire.ts'
 import {sampleTerrain,type Scenario,type TerrainSample} from './terrain.ts'
 import {Euler,Quaternion,Vector3} from 'three'
 import type R from '@dimforge/rapier3d-compat'
@@ -7,6 +7,7 @@ import {config,FIXED_DT,type InputFrame} from './core.ts'
 import {surfaceAt,surfaces} from '../world.ts'
 import {valley} from '../valley.ts'
 import {Ruts} from './ruts.ts'
+import {Drivetrain,RPM} from './drivetrain.ts'
 
 export const ranges=['2H','4H','4L'] as const
 export type Range=typeof ranges[number]
@@ -48,11 +49,26 @@ export class Drive {
  interlock=false
  suspensionMode:SuspensionMode='controller'
  suspensionTune:Tune=suspensionProfile
- tireModel:TireModel='legacy-raycast'
+ // Wheel spin and the contact patch are integrated per wheel, so the driveline sees real slip.
+ tireModel:TireModel='experimental-tire'
  brakeTune:{frontShare:number,rearShare:number,slipTarget?:number}=brakeProfile
  tractionEnabled=true
+ // Brake-based traction control (ATC): brakes a wheel that spins past the surface's peak
+ // slip so an open diff sends torque to its partner, and trims engine torque when every
+ // driven wheel spins. Off: the driver manages slip with throttle and diff locks.
+ tc=true
+ // Hill-start assist: for a moment after a stop, brake only against roll-back.
+ hillHold=0
+ hillActive=false
+ tcBrake=[0,0,0,0]
+ tcCut=1
+ tcActive=false
+ slipPeak=[.12,.12,.12,.12]
  scenario:Scenario='dry'
- range:Range='4H'
+ /** Engine, converter/clutch, gearbox, transfer case and differentials. */
+ train=new Drivetrain()
+ get range():Range{return this.train.range}
+ set range(r:Range){this.train.range=r}
  wheels=car.axles.map(tire)
  /** Soft ground the tyres have pressed down (valley only). */
  ruts=new Ruts()
@@ -72,10 +88,36 @@ export class Drive {
   this.ratio=1
   this.rpm=850
   this.gear='N'
+  this.train.reset()
   this.steer=this.speed=this.brake=this.throttle=0
+  this.hillHold=0;this.hillActive=false
   this.wheels=car.axles.map(tire)
  }
- update(b:R.RigidBody,v:R.DynamicRayCastVehicleController,input:InputFrame,world:R.World){
+ private traction(driven:Drive["wheels"]){
+  const t=this.train,slips=this.wheels.map(w=>w.contact?w.slip:0)
+  let active=false
+  this.wheels.forEach((w,i)=>{
+   // Excess slip over the surface's peak, in the direction the wheel is driven.
+   const dir=Math.sign(w.requestedN)||1
+   const excess=driven.includes(w)?Math.max(0,slips[i]*dir-this.slipPeak[i]*1.3):0
+   const partner=this.wheels[i^1]
+   // Only meaningful across an open axle: a locked axle already shares speed.
+   const open=i<2?!t.lockFront:!t.lockRear
+   const want=this.tc&&open&&w.contact&&excess>0&&w.omega*dir*car.radius>1.2&&partner.slip*dir<slips[i]*dir?
+    Math.min(3800,excess*9000)/car.radius:0
+   this.tcBrake[i]+=(want-this.tcBrake[i])*(want>this.tcBrake[i]?.35:.2)
+   if(this.tcBrake[i]<5)this.tcBrake[i]=0
+   active||=this.tcBrake[i]>0
+  })
+  // Every driven wheel spinning: trim engine torque toward the slip target.
+  // Only wheel spin in the driven direction counts: a braked tyre sliding back is not spin.
+  const spinning=(w:typeof driven[0])=>w.omega*(Math.sign(w.requestedN)||1)*car.radius>1.2
+  const worst=Math.min(...driven.map(w=>w.contact&&spinning(w)?w.slip*(Math.sign(w.requestedN)||1)-this.slipPeak[this.wheels.indexOf(w)]*1.3:0))
+  const cut=this.tc&&worst>0?Math.max(.35,1-worst*1.6):1
+  this.tcCut+=(cut-this.tcCut)*(cut<this.tcCut?.3:.08)
+  this.tcActive=active||this.tcCut<.97
+ }
+ update(b:R.RigidBody,v:R.DynamicRayCastVehicleController,input:InputFrame,world:R.World,running=true){
   const q=b.rotation(),rot=new Quaternion(q.x,q.y,q.z,q.w)
   const vel=vec(b.linvel()),angular=vec(b.angvel()),com=vec(b.worldCom())
   this.before.copy(vel)
@@ -84,23 +126,36 @@ export class Drive {
   this.brakeInput=input.brake
   const speed=this.speed=vel.dot(new Vector3(0,0,1).applyQuaternion(rot))
   const gas=this.throttle=input.throttle
-  this.interlock=gas*Math.sign(speed)<0&&Math.abs(speed)>profile.reverseLimit
-  const braking=this.brake=this.interlock?1:input.brake
-  const dir=Math.abs(speed)>profile.reverseLimit?Math.sign(speed):braking?0:Math.sign(gas)
-  const reduction=profile.final*(this.range==='4L'?profile.low:1)
-  const shaft=Math.abs(speed)*30/(Math.PI*car.radius)*reduction
-  const rpm=shaft*profile.ratios[this.ratio-1]
-  if(dir<=0)this.ratio=1
-  else if(rpm>profile.up&&this.ratio<profile.ratios.length)this.ratio++
-  else if(rpm<profile.down&&this.ratio>1)this.ratio--
-  this.gear=dir<0?'R':dir>0?'D':'N'
-  const gear=dir<0?profile.reverse:profile.ratios[this.ratio-1]
-  this.rpm=Math.max(profile.curve[0][0],shaft*gear)
-  this.engineTorqueNm=braking?0:gas*torque(this.rpm)
-  const drive=braking?0:this.engineTorqueNm*gear*reduction*profile.efficiency/car.radius
+  const t=this.train,auto=t.mode==='auto'
+  // Auto: pressing against the direction of travel brakes first. Manual: S is the brake pedal.
+  // Only when the selected gear already drives the way the truck rolls: from N, or rolling
+  // back in D, the pedal picks the gear and the engine pulls against the roll.
+  const along=Math.sign(t.target)===Math.sign(speed)
+  this.interlock=auto&&t.target!==0&&along&&gas*Math.sign(speed)<0&&Math.abs(speed)>profile.reverseLimit
+  const pedal=auto?(this.interlock?1:input.brake):Math.max(input.brake,-gas)
+  const driven=this.wheels.filter((_,i)=>t.range!=='2H'||i>=2)
+  const road=-car.radius*driven.reduce((a,w)=>a+(w.contact?w.force:0),0)
+  this.traction(driven)
+  const torques=t.step(FIXED_DT,(auto?(this.interlock?0:gas):Math.max(0,gas))*this.tcCut,pedal,this.wheels.map(w=>w.omega),speed,running,road)
+  const braking=this.brake=pedal
+  this.rpm=t.rpm
+  this.ratio=Math.max(1,t.gear)
+  this.gear=t.gear<0?'R':t.gear===0?'N':auto?'D':String(t.gear)
+  this.engineTorqueNm=Math.max(0,t.engineNm)
   this.steer+=(input.steer*car.steer/(1+Math.abs(speed)*profile.steeringFalloff)-this.steer)*car.blend
   const experimental=this.tireModel==='experimental-tire'
-  const service=braking*profile.brake+(gas===0?profile.coast:0)
+  // Engine braking now comes through the driveline; only rolling losses remain here.
+  // Hill-start assist: armed while stopped; for 2 s after the driver asks to move it brakes
+  // only when the truck rolls against the chosen direction (a ratchet), so it never fights
+  // the launch. It releases on forward speed or when the timer runs out.
+  const dir=Math.sign(t.target)||Math.sign(gas)
+  if(Math.abs(speed)<.25&&Math.abs(gas)<.05)this.hillHold=2
+  else if(speed*dir>1)this.hillHold=0
+  else this.hillHold=Math.max(0,this.hillHold-FIXED_DT)
+  const back=dir!==0&&Math.abs(gas)>.05?-speed*dir:0
+  this.hillActive=this.hillHold>0&&back>.02
+  const assist=this.hillActive?Math.min(1,back*40):0
+  const service=Math.max(braking,assist)*profile.brake
   const tangent=Math.tan(this.steer)
   this.wheels.forEach((w,i)=>{
    // A wheel in a rut rides lower: the suspension ray ends at the rut floor.
@@ -120,7 +175,7 @@ export class Drive {
     v.setWheelSideFrictionStiffness(i,0)
     v.setWheelEngineForce(i,0)
     v.setWheelBrake(i,0)
-    w.requestedN=this.range==='2H'?(i<2?0:drive/2):drive/4
+    w.requestedN=torques[i]/car.radius
     return
    }
    // Rapier solves contact and suspension below. The previous hit sets this tick's limits.
@@ -148,7 +203,7 @@ export class Drive {
    w.limitN=limit
    w.appliedGrip=grounded?grip:0
    w.sideStiffness=grounded?sideGrip:0
-   const requested=this.range==='2H'?(i<2?0:drive/2):drive/4
+   const requested=torques[i]/car.radius
    w.requestedN=requested
    w.longitudinalMps=grounded?longitudinal:null
    w.lateralMps=grounded?lateral:null
@@ -236,6 +291,7 @@ export class Drive {
    if(ground&&point)relative.sub(vec(ground.velocityAtPoint(point)))
    const vx=relative.dot(forward),vy=relative.dot(side)
    const surface=sample?surfaces[sample.kind]:null
+   this.slipPeak[i]=slipCurve.hardPeak+(slipCurve.softPeak-slipCurve.hardPeak)*(surface?.soil??0)
    const target=sample&&this.tractionEnabled?sample.predictedGrip:w.grip
    const blend=FIXED_DT/(FIXED_DT+tractionProfile.responseSeconds)
    w.appliedGrip=!valid?0:!this.tractionEnabled||this.scenario==='dry'||!w.appliedGrip?
@@ -251,7 +307,7 @@ export class Drive {
      brakeAllowance(service,capacity,partner,share):service
     w.pressureReductionN=service-allowance
     const patch=w.patch=solveTire({omega:w.omega,vx,vy,load:valid?clamp(w.load,0,car.limit):0,
-     grip:w.appliedGrip,radius:car.radius,driveNm:w.requestedN*car.radius,brakeNm:allowance*car.radius,modulate:braking>0,slipTarget:this.brakeTune.slipTarget,
+     grip:w.appliedGrip,radius:car.radius,driveNm:w.requestedN*car.radius,brakeNm:(allowance+this.tcBrake[i])*car.radius,soil:surface?.soil??0,modulate:braking>0,slipTarget:this.brakeTune.slipTarget,
      drag:surface?.drag??0,mass,dt:FIXED_DT})
     w.omega=patch.omega
     w.rotation+=patch.angle
