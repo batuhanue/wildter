@@ -62,6 +62,7 @@ export class Drive {
  // Hill-start assist: for a moment after a stop, brake only against roll-back.
  hillHold=0
  hillActive=false
+ steerActive=0
  tcBrake=[0,0,0,0]
  tcCut=1
  tcActive=false
@@ -93,7 +94,7 @@ export class Drive {
   this.train.reset()
   this.steer=this.speed=this.brake=this.throttle=0
   this.handbrake=false
-  this.hillHold=0;this.hillActive=false
+  this.hillHold=0;this.hillActive=false;this.steerActive=0
   this.wheels=car.axles.map(tire)
  }
  private traction(driven:Drive["wheels"]){
@@ -145,7 +146,12 @@ export class Drive {
   this.ratio=Math.max(1,t.gear)
   this.gear=t.gear<0?'R':t.gear===0?'N':auto?'D':String(t.gear)
   this.engineTorqueNm=Math.max(0,t.engineNm)
-  this.steer+=(input.steer*car.steer/(1+Math.abs(speed)*profile.steeringFalloff)-this.steer)*car.blend
+  const absSpeed=Math.abs(speed)
+  const steerCap=car.steer/(1+absSpeed*profile.steeringFalloff+absSpeed*absSpeed*.016)
+  const steerBlend=car.blend/(1+absSpeed*.08)
+  this.steer+=(input.steer*steerCap-this.steer)*steerBlend
+  if(Math.abs(input.steer)>.05||Math.abs(this.steer)>.015)this.steerActive=1.5
+  else this.steerActive=Math.max(0,this.steerActive-FIXED_DT)
   const experimental=this.tireModel==='experimental-tire'
   // Engine braking now comes through the driveline; only rolling losses remain here.
   // Hill-start assist: armed while stopped; for 2 s after the driver asks to move it brakes
@@ -159,7 +165,8 @@ export class Drive {
   this.hillActive=this.hillHold>0&&back>.02
   const assist=this.hillActive?Math.min(1,back*40):0
   const service=Math.max(braking,assist)*profile.brake
-  const parkBrake=this.handbrake?profile.brake*1.25:0
+  const parkBrake=this.handbrake?profile.brake*1.6:0
+  const frontPark=this.handbrake&&Math.abs(gas)<.05?profile.brake*1.25:0
   const tangent=Math.tan(this.steer)
   this.wheels.forEach((w,i)=>{
    // A wheel in a rut rides lower: the suspension ray ends at the rut floor.
@@ -213,11 +220,11 @@ export class Drive {
    w.lateralMps=grounded?lateral:null
    // Ploughing through a rut adds rolling drag in proportion to its depth.
    const resistance=longitudinal*(surface.drag+this.sink[i]*.35)*b.mass()/4
-   const rearPark=i>=2?parkBrake:0
-   w.force=rearPark>0?0:clamp(requested,-limit,limit)
-   w.brake=Math.min(limit,Math.max(service,rearPark))
+   const wheelPark=i>=2?parkBrake:frontPark
+   w.force=wheelPark>0?0:clamp(requested,-limit,limit)
+   w.brake=Math.min(limit,Math.max(service,wheelPark))
    v.setWheelFrictionSlip(i,grip)
-   v.setWheelSideFrictionStiffness(i,rearPark>0?sideGrip*.55:sideGrip)
+   v.setWheelSideFrictionStiffness(i,i>=2&&parkBrake>0?sideGrip*.55:sideGrip)
    v.setWheelEngineForce(i,w.force)
    w.brakeImpulseNs=w.brake*FIXED_DT
    v.setWheelBrake(i,w.brakeImpulseNs)
@@ -226,7 +233,7 @@ export class Drive {
    const excess=(requested-w.force)*car.radius/profile.wheelInertia
    w.omega=(grounded?longitudinal/car.radius+(w.omega-longitudinal/car.radius)*.8:w.omega)+excess*FIXED_DT
    w.omega=clamp(w.omega/(1+profile.spinDrag*FIXED_DT),-165,165)
-   if(rearPark>0)w.omega*=.2
+   if(wheelPark>0)w.omega*=.2
    else if(braking)w.omega*=1-braking*.6
    w.rotation+=w.omega*FIXED_DT
    const scale=Math.max(profile.slipFloor,Math.abs(longitudinal),Math.abs(w.omega*car.radius))
@@ -309,13 +316,13 @@ export class Drive {
     const share=i<2?this.brakeTune.frontShare:this.brakeTune.rearShare
     const capacity=w.appliedGrip*clamp(w.load,0,car.limit)*tireConfig.muX
     const partner=other.appliedGrip*clamp(other.load,0,car.limit)*tireConfig.muX
-    const rearPark=i>=2?parkBrake:0
+    const wheelPark=i>=2?parkBrake:frontPark
     const allowance=braking>0&&w.appliedGrip>other.appliedGrip?
      brakeAllowance(service,capacity,partner,share):service
-    const totalBrake=Math.max(allowance,rearPark)
+    const totalBrake=Math.max(allowance,wheelPark)
     w.pressureReductionN=service-allowance
     const patch=w.patch=solveTire({omega:w.omega,vx,vy,load:valid?clamp(w.load,0,car.limit):0,
-     grip:w.appliedGrip,radius:car.radius,driveNm:rearPark>0?0:w.requestedN*car.radius,brakeNm:(totalBrake+this.tcBrake[i])*car.radius,soil:surface?.soil??0,modulate:braking>0&&rearPark===0,slipTarget:this.brakeTune.slipTarget,
+     grip:w.appliedGrip,radius:car.radius,driveNm:wheelPark>0?0:w.requestedN*car.radius,brakeNm:(totalBrake+this.tcBrake[i])*car.radius,soil:surface?.soil??0,modulate:(braking>0&&wheelPark===0)||(frontPark>0&&i<2),slipTarget:this.brakeTune.slipTarget,
      drag:surface?.drag??0,mass,dt:FIXED_DT})
     w.omega=patch.omega
     w.rotation+=patch.angle
@@ -343,6 +350,47 @@ export class Drive {
   // All four wheels read the same pre-traction body velocities.
   solves?.forEach(solve=>solve())
   impulses?.forEach(apply=>apply())
+  // Grounded contact summary for anti-roll stabilization and static handbrake hold.
+  let groundedCount=0,totalCap=0
+  const groundNormal=new Vector3()
+  for(const w of this.wheels){
+   if(!w.contact)continue
+   groundedCount++
+   totalCap+=w.limitN
+   if(w.terrain)groundNormal.add(vec(w.terrain.normal))
+  }
+  if(groundNormal.lengthSq()>1e-6)groundNormal.normalize()
+  else groundNormal.set(0,1,0)
+  // Anti-roll stabilization during high-speed steering in controller mode (no native sway bar).
+  if(!custom&&groundedCount>=2&&absSpeed>4&&this.steerActive>0){
+   const fwdAxis=new Vector3(0,0,1).applyQuaternion(rot)
+   const rightAxis=new Vector3(1,0,0).applyQuaternion(rot)
+   const relRoll=Math.asin(clamp(rightAxis.dot(groundNormal),-1,1))
+   const rollRate=vec(b.angvel()).dot(fwdAxis)
+   const speedFactor=clamp((absSpeed-4)/8,0,1)
+   const stabilizeNm=clamp(-(relRoll*18000+rollRate*6500)*speedFactor,-16000,16000)
+   b.applyTorqueImpulse(fwdAxis.multiplyScalar(stabilizeNm*FIXED_DT),true)
+  }
+  // True static Coulomb hold for handbrake: prevents low-speed viscous creep on slopes.
+  if(this.handbrake&&Math.abs(gas)<.05&&groundedCount>=2&&totalCap>0){
+   const postVel=vec(b.linvel())
+   const planarVel=postVel.clone().projectOnPlane(groundNormal)
+   const planarSpeed=planarVel.length()
+   if(planarSpeed<1.2){
+    const gPlanar=new Vector3(0,-9.81,0).projectOnPlane(groundNormal)
+    const predicted=planarVel.clone().addScaledVector(gPlanar,FIXED_DT)
+    const predSpeed=predicted.length()
+    const maxImp=totalCap*FIXED_DT
+    if(predSpeed>1e-5){
+     const mag=Math.min(predSpeed*b.mass(),maxImp)
+     b.applyImpulse(predicted.multiplyScalar(-mag/predSpeed),true)
+    }
+    if(planarSpeed<.25){
+     const postAng=b.angvel()
+     b.setAngvel({x:postAng.x*.65,y:postAng.y*.65,z:postAng.z*.65},true)
+    }
+   }
+  }
  }
 }
 export function angles(body:R.RigidBody){
