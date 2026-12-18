@@ -4,7 +4,7 @@ import {seedRandom,SIZE} from '../world.ts'
 
 // Meadow grass: tufts of tapered blades baked per 16 m chunk around the camera.
 // Purely visual: no colliders, no effect on the simulation or the sampled terrain.
-export const meadow={chunk:20,spacing:.54,radius:124,fadeFrom:84,blades:8,perFrame:8}
+export const meadow={chunk:20,spacing:.54,radius:86,fadeFrom:56,blades:8,perFrame:2,budgetMs:3.5}
 const flowers=[0xe3c84f,0xe8e4d6,0x9277c2,0xd98a4c].map(c=>new T.Color(c))
 
 export function grassAt(x:number,z:number){
@@ -109,16 +109,22 @@ uniform vec2 uFade;`).replace('#include <begin_vertex>',`#include <begin_vertex>
     if(d<r&&!chunks.has(key(i,j))&&Math.abs((i+.5)*c)<SIZE/2&&Math.abs((j+.5)*c)<SIZE/2)wanted.push([d,i,j])
    }
    wanted.sort((a,b)=>a[0]-b[0])
-   const budget=chunks.size===0?wanted.length:meadow.perFrame
-   for(const [,i,j] of wanted.slice(0,budget)){
+   const initial=chunks.size===0
+   const limit=initial?Math.min(wanted.length,18):meadow.perFrame
+   const t0=performance.now()
+   for(let idx=0;idx<limit&&idx<wanted.length;idx++){
+    if(!initial&&idx>0&&performance.now()-t0>meadow.budgetMs)break
+    const [,i,j]=wanted[idx]
     const g=chunkGeometry(i,j,blocked),m=new T.Mesh(g,material)
     m.name='grass';m.receiveShadow=true;m.matrixAutoUpdate=false
     tufts+=g.getAttribute('position').count/(3*meadow.blades)
     chunks.set(key(i,j),m);scene.add(m)
    }
+   const drop2=(r+2*c)**2
    for(const [k,m] of chunks){
     const [i,j]=k.split(',').map(Number)
-    if(Math.hypot((i+.5)*c-cam.position.x,(j+.5)*c-cam.position.z)>r+2*c){
+    const dx=(i+.5)*c-cam.position.x,dz=(j+.5)*c-cam.position.z
+    if(dx*dx+dz*dz>drop2){
      tufts-=m.geometry.getAttribute('position').count/(3*meadow.blades)
      m.removeFromParent();m.geometry.dispose();chunks.delete(k)
     }

@@ -20,19 +20,20 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   let renderer:THREE.WebGLRenderer|SoftwareRenderer;try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=valley?1.08:1.22;}catch{renderer=new SoftwareRenderer()}renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));host.appendChild(renderer.domElement);
  const scene=new THREE.Scene();
  const cable=new THREE.Line(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(17*3),3)),new THREE.LineBasicMaterial({color:0x1c1c1c}));cable.frustumCulled=false;cable.visible=false;scene.add(cable);scene.background=new THREE.Color(0xb4cfd3);scene.fog=new THREE.FogExp2(0xb9cfd1,.0045);
- const density=valley?.0024:profile.startsWith('fog-') ? .025 : .0045
+ // GTA San Andreas-style atmospheric distance fog: keeps dense nearby scenery crisp while veiling distant horizon.
+ const density=valley?.0068:profile.startsWith('fog-') ? .025 : .0045
  scene.fog.color.setHex(valley?0xc9d8d6:0xb9cfd1)
  scene.fog.density=density
  // Match the horizon to the fog colour so distant dissolved scenery blends seamlessly.
  if(valley||profile.startsWith('fog-'))scene.background.copy(scene.fog.color)
- const cam=new THREE.PerspectiveCamera(63,innerWidth/innerHeight,.15,valley?2400:850);
+ const cam=new THREE.PerspectiveCamera(63,innerWidth/innerHeight,.15,valley?440:850);
  const detailed=valley&&renderer instanceof THREE.WebGLRenderer
  const sunOffset=valley?V(42,34,88):V(-45,70,-30)
- const sky=detailed?createSky(scene,sunOffset,scene.fog.color,2150):null
+ const sky=detailed?createSky(scene,sunOffset,scene.fog.color,380):null
  const skyLight=new THREE.HemisphereLight(valley?0xbcd8ff:0xf4f5df,valley?0x70664c:0x7c8467,valley?1.15:2.1);scene.add(skyLight);
  const sun=new THREE.DirectionalLight(valley?0xffdf9e:0xffe4b5,valley?3.65:3.0);sun.position.copy(sunOffset);sun.castShadow=true;
- const shadowMap=detailed?2048:1024,shadowSpan=detailed?64:42;
- sun.shadow.mapSize.set(shadowMap,shadowMap);sun.shadow.camera.left=-shadowSpan;sun.shadow.camera.right=shadowSpan;sun.shadow.camera.top=shadowSpan;sun.shadow.camera.bottom=-shadowSpan;sun.shadow.camera.near=1;sun.shadow.camera.far=detailed?220:155;sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00025;sun.shadow.normalBias=.04;scene.add(sun,sun.target);
+ const shadowMap=detailed?1536:1024,shadowSpan=detailed?46:42;
+ sun.shadow.mapSize.set(shadowMap,shadowMap);sun.shadow.camera.left=-shadowSpan;sun.shadow.camera.right=shadowSpan;sun.shadow.camera.top=shadowSpan;sun.shadow.camera.bottom=-shadowSpan;sun.shadow.camera.near=1;sun.shadow.camera.far=detailed?195:155;sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00025;sun.shadow.normalBias=.04;scene.add(sun,sun.target);
 
  // Day-night colour palettes (smoothly interpolated from game.time.state())
  const dayFog=new THREE.Color(valley?0xc9d8d6:0xb9cfd1)
@@ -251,9 +252,11 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   }
   cable.visible=game.winch.attached
 
-  // Dynamic day-night atmosphere, directional sun/moon light, fog, and auto headlights
+  // Dynamic day-night atmosphere, GTA-style valley fog density, directional sun/moon light, and auto headlights
   fogCol.copy(nightFog).lerp(dayFog,cycle.daylight).lerp(duskFog,cycle.twilight*.72)
-  ;(scene.fog as THREE.FogExp2).color.copy(fogCol)
+  const fog=scene.fog as THREE.FogExp2
+  fog.color.copy(fogCol)
+  if(valley)fog.density=density+cycle.twilight*.0012+cycle.night*.0016
   ;(scene.background as THREE.Color).copy(fogCol)
   skyLight.color.copy(nightSky).lerp(daySky,cycle.daylight).lerp(duskSky,cycle.twilight*.55)
   skyLight.groundColor.copy(nightGround).lerp(dayGround,cycle.daylight)
