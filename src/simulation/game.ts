@@ -3,6 +3,7 @@ import {Ignition} from './ignition.ts'
 import {dynamics} from './telemetry.ts'
 import R from '@dimforge/rapier3d-compat'
 import {Drive,angles} from './drive.ts'
+import {Walker,type WalkInput} from './walker.ts'
 import {buildWorld,height,roadX,laneX,lanes,SIZE} from '../world.ts'
 import {Action,config,EntityRegistry,FIXED_DT,GRAVITY,sanitize,type InputFrame,type Snapshot} from './core.ts'
 
@@ -21,6 +22,12 @@ export class Game {
  lane=-1
  roof?:R.Collider
  wall?:R.Collider
+ // On foot: the truck is parked with the brake held and the player walks.
+ walker?:Walker
+ seatPending=false
+ walk:WalkInput={forward:0,strafe:0,run:false,jump:false,yaw:0}
+ // Driver's door side (left-hand drive, +X is the truck's left) and exit limits.
+ static seat={exitSpeed:1.6,reach:3.2,door:[[1.55,.05],[-1.55,.05],[1.6,-1.2],[-1.6,-1.2],[0,-3.1],[0,3.1]] as const}
  get steer(){return this.drive.steer}
  get gear(){return this.drive.gear}
  tick=0
@@ -101,15 +108,54 @@ export class Game {
   b.resetForces(true)
   this.drive.reset()
   this.resets++
+  this.board()
+ }
+ // Exit next to the driver's door if there is room, otherwise try the other sides.
+ leave(){
+  const b=this.chassis,v=b.linvel()
+  if(this.walker||Math.hypot(v.x,v.y,v.z)>Game.seat.exitSpeed)return false
+  const p=b.translation(),q=b.rotation()
+  const yaw=Math.atan2(2*(q.w*q.y+q.x*q.z),1-2*(q.y*q.y+q.x*q.x))
+  const c=Math.cos(yaw),s=Math.sin(yaw)
+  for(const [x,z] of Game.seat.door){
+   const wx=p.x+x*c+z*s,wz=p.z-x*s+z*c
+   const feet={x:wx,y:Math.max(height(wx,wz),p.y-.6),z:wz}
+   if(Math.max(Math.abs(wx),Math.abs(wz))>SIZE/2-2||!Walker.clear(this.world,feet))continue
+   this.walker=new Walker(this.world,feet)
+   this.walk={forward:0,strafe:0,run:false,jump:false,yaw}
+   return true
+  }
+  return false
+ }
+ board(){
+  if(!this.walker)return false
+  this.walker.dispose();this.walker=undefined
+  return true
+ }
+ near(){
+  if(!this.walker)return false
+  const a=this.walker.feet(),b=this.chassis.translation()
+  return Math.hypot(a.x-b.x,a.z-b.z)<Game.seat.reach&&Math.abs(a.y-b.y)<2.5
  }
  step(raw:Partial<InputFrame>){
   const input=sanitize(raw,this.tick++)
   const b=this.chassis,v=this.vehicle
+  if(this.seatPending){
+   this.seatPending=false
+   if(this.walker){if(this.near())this.board()}
+   else this.leave()
+  }
+  if(this.walker){input.throttle=input.steer=0;input.brake=1}
   if(input.actions&Action.reset||invalid(b.translation()))this.reset()
   const running=this.ignition.step(FIXED_DT)
   if(!running)input.throttle=0
   this.drive.update(b,v,input,this.world)
   if(!running)this.drive.rpm=0
+  if(this.walker){
+   this.walker.step(this.walk,FIXED_DT)
+   const f=this.walker.feet()
+   if(!Number.isFinite(f.x+f.y+f.z)||Math.max(Math.abs(f.x),Math.abs(f.z))>SIZE/2||f.y< -18)this.board()
+  }
   this.world.step()
   b.resetForces(false)
   b.resetTorques(false)

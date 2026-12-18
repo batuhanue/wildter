@@ -16,6 +16,9 @@ if(valley){
 }
 const el=(id:string)=>document.getElementById(id)!
 const labels=['Takip','Kabin','Uzak','Yakın']
+const look={mouse:.0022,drag:.0045,keys:2.2,cabinYaw:2.1,cabinUp:.7,cabinDown:-.9,walkPitch:1.45,recenter:1.6}
+const driveHelp='<b>W A S D</b> Sürüş <span>·</span> <b>SPACE</b> Fren <span>·</span> <b>C</b> Kamera / FPS <span>·</span> <b>V</b> Yakın <span>·</span> <b>F</b> İn / Bin <span>·</span> <b>R</b> Kurtar'
+const walkHelp='<b>FARE</b> Bakış <span>·</span> <b>W A S D</b> Yürü <span>·</span> <b>SHIFT</b> Koş <span>·</span> <b>SPACE</b> Zıpla <span>·</span> <b>F</b> Araca bin <span>·</span> <b>R</b> Kurtar'
 const keys:Record<string,number>={KeyC:Action.camera,KeyM:Action.map,KeyR:Action.reset,KeyT:Action.debug}
 let stop=()=>{}
 const ready=R.init()
@@ -34,6 +37,10 @@ async function start(){
  el('minimap').hidden=false
  el('toggleMap').setAttribute('aria-pressed','true')
  el('cameraName').textContent=labels[mode]
+ el('crosshair').hidden=true
+ el('prompt').hidden=true
+ el('help').innerHTML=driveHelp
+ document.body.dataset.pov='drive'
  stop=()=>{
   if(disposed)return
   disposed=true
@@ -59,13 +66,57 @@ async function start(){
   if(disposed)return
   const g=game=new Game()
   const v=view=createView(g,el('game'))
-  const close=()=>{
-   mode=mode===3?0:3
-   el('cameraName').textContent=labels[mode]
+  // Head direction for first-person views: world yaw on foot, relative to the cab when seated.
+  const pov={yaw:0,pitch:0}
+  let idle=0,walking=false,notice=0
+  const prompt=(text:string,seconds=0)=>{
+   el('prompt').textContent=text
+   el('prompt').hidden=!text
+   notice=seconds
   }
-  const toggle=()=>{if(!paused)g.ignition.pending=true}
+  const firstPerson=()=>!!g.walker||mode===1
+  const label=()=>{el('cameraName').textContent=g.walker?'Yaya':labels[mode]}
+  const close=()=>{
+   if(g.walker)return
+   mode=mode===3?0:3
+   label()
+  }
+  const toggle=()=>{if(!paused&&!g.walker)g.ignition.pending=true}
+  const seat=()=>{
+   if(paused)return
+   if(!g.walker){
+    const s=g.chassis.linvel()
+    if(Math.hypot(s.x,s.y,s.z)>Game.seat.exitSpeed){prompt('İnmek için aracı durdur',1.6);return}
+   }else if(!g.near()){prompt('Araca binmek için kapıya yaklaş',1.6);return}
+   g.seatPending=true
+  }
   el('ignition').addEventListener('click',toggle,options)
   el('closeCam').addEventListener('click',close,options)
+  el('seat').addEventListener('click',seat,options)
+  const turn=(dx:number,dy:number,k:number)=>{
+   if(!firstPerson())return
+   pov.yaw-=dx*k;pov.pitch-=dy*k;idle=0
+   if(g.walker)pov.pitch=Math.max(-look.walkPitch,Math.min(look.walkPitch,pov.pitch))
+   else{
+    pov.yaw=Math.max(-look.cabinYaw,Math.min(look.cabinYaw,pov.yaw))
+    pov.pitch=Math.max(look.cabinDown,Math.min(look.cabinUp,pov.pitch))
+   }
+  }
+  v.canvas.addEventListener('click',()=>{
+   if(firstPerson()&&document.pointerLockElement!==v.canvas)v.canvas.requestPointerLock?.()?.catch?.(()=>{})
+  },options)
+  document.addEventListener('mousemove',e=>{
+   if(document.pointerLockElement===v.canvas)turn(e.movementX,e.movementY,look.mouse)
+  },options)
+  // Drag to look works without pointer lock and on touch screens.
+  let drag:{id:number,x:number,y:number}|undefined
+  v.canvas.addEventListener('pointerdown',e=>{if(document.pointerLockElement!==v.canvas)drag={id:e.pointerId,x:e.clientX,y:e.clientY}},options)
+  v.canvas.addEventListener('pointermove',e=>{
+   if(!drag||drag.id!==e.pointerId)return
+   turn(e.clientX-drag.x,e.clientY-drag.y,look.drag)
+   drag.x=e.clientX;drag.y=e.clientY
+  },options)
+  for(const name of ['pointerup','pointercancel'] as const)v.canvas.addEventListener(name,()=>{drag=undefined},options)
   let sound:((mode:number,dt:number)=>void)|undefined
   import('./client/audioLocal.ts').then(({localAudio})=>{
    if(!disposed)sound=localAudio(g,v.cam,events.signal)
@@ -74,6 +125,7 @@ async function start(){
   const status='Yerel · '+v.mode
   function pause(){
    paused=true
+   if(document.pointerLockElement)document.exitPointerLock()
    input.clear()
    clock.pause()
    cancelAnimationFrame(frameId)
@@ -101,6 +153,7 @@ async function start(){
    if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()
    if(!e.repeat&&e.code==='KeyI')toggle()
    if(!e.repeat&&e.code==='KeyV')close()
+   if(!e.repeat&&e.code==='KeyF')seat()
    input.keys.add(e.code)
    if(!e.repeat)input.actions|=keys[e.code]??0
   },options)
@@ -126,9 +179,10 @@ async function start(){
     prev=now
     clock.advance(dt,tick=>{
      const command=input.read(tick),a=command.actions
-     if(a&Action.camera){
-      mode=mode===3?0:(mode+1)%3
-      el('cameraName').textContent=labels[mode]
+     if(a&Action.camera&&!g.walker){
+      mode=mode===3?1:(mode+1)%3
+      if(mode===1)pov.yaw=pov.pitch=0
+      label()
      }
      if(a&Action.map){
       const map=el('minimap')
@@ -138,32 +192,60 @@ async function start(){
      if(a&Action.debug)el('telemetry').hidden=!el('telemetry').hidden
      if(a&Action.reset){input.clear();command.throttle=command.steer=command.brake=0}
      throttle=command.throttle
+     if(g.walker){
+      const k=input.keys,on=(...c:string[])=>c.some(x=>k.has(x)||[...input.pointers.values()].includes(x))
+      pov.yaw+=(Number(on('ArrowLeft'))-Number(on('ArrowRight')))*look.keys/60
+      g.walk={forward:Number(on('KeyW','ArrowUp'))-Number(on('KeyS','ArrowDown')),
+       strafe:Number(on('KeyD'))-Number(on('KeyA')),run:on('ShiftLeft','ShiftRight'),jump:on('Space'),yaw:pov.yaw}
+     }
      const t=performance.now()
      g.step(command)
      physics+=performance.now()-t
+     if(!!g.walker!==walking){
+      walking=!!g.walker
+      // Leaving: face the way the truck faces. Boarding: look ahead through the windscreen.
+      pov.yaw=walking?g.walk.yaw:0;pov.pitch=0
+      if(!walking&&mode!==1&&document.pointerLockElement)document.exitPointerLock()
+      document.body.dataset.pov=walking?'walk':'drive'
+      el('crosshair').hidden=!walking
+      el('help').innerHTML=walking?walkHelp:driveHelp
+      label()
+     }
      lab.record(command)
      steps++
     })
     const t=performance.now()
-    v.draw(dt,mode)
+    // Seated free look eases back to the road once the mouse rests and the truck rolls.
+    idle+=dt
+    const roll=g.chassis.linvel()
+    if(!g.walker&&mode===1&&idle>look.recenter&&Math.hypot(roll.x,roll.z)>2){
+     const k=Math.exp(-dt*2.5);pov.yaw*=k;pov.pitch*=k
+    }
+    if(notice>0&&(notice-=dt)<=0)prompt('')
+    v.draw(dt,mode,pov)
     try{sound?.(mode,dt)}catch(error){console.warn(error);sound=undefined}
     render+=performance.now()-t
     frames++
     if(now-last>=250){
      const p=g.chassis.translation(),q=g.chassis.rotation(),vel=g.chassis.linvel()
-     const surface=surfaces[surfaceAt(p.x,p.z)],speed=Math.hypot(vel.x,vel.z)*3.6
+     const speed=Math.hypot(vel.x,vel.z)*3.6
+     const actor=g.walker?g.walker.feet():p
+     const heading=g.walker?{x:0,y:Math.sin(pov.yaw/2),z:0,w:Math.cos(pov.yaw/2)}:q
+     const surface=surfaces[surfaceAt(actor.x,actor.z)]
      let active=0
      g.world.forEachActiveRigidBody(()=>active++)
      const contacts=g.contacts()
      contacts.forEach((c,i)=>el('wheels').children[i].classList.toggle('contact',c))
-     el('speed').textContent=String(Math.round(speed))
+     el('speed').textContent=String(Math.round(g.walker?g.walker.speed*3.6:speed))
      el('ignition').firstElementChild!.textContent=({RUNNING:'Motoru durdur',OFF:'Çalıştır',FAILED:'Marş başarısız',CRANKING:'Marş…',CATCHING:'Ateşleme…',STOPPING:'Duruyor…'})[g.ignition.phase]
      el('gear').textContent=g.gear+(g.gear==='D'?g.drive.ratio:'')
      el('drive').textContent=g.drive.range
      el('surface').textContent=surface.label
-     if(!el('minimap').hidden)drawMap(p,q)
+     el('seat').firstElementChild!.textContent=g.walker?'Araca bin':'Araçtan in'
+     if(notice<=0)prompt(g.walker&&g.near()?'F · Araca bin':'')
+     if(!el('minimap').hidden)drawMap(actor,heading)
      const m={rms:Math.sqrt(squared/frames),roll:g.telemetry().roll,lane:g.lane,mass:g.chassis.mass(),mode:v.mode,tick:clock.tick,active,frames,steps,render,physics,elapsed:now-last,
-       x:p.x,z:p.z,speed,throttle,dropped:clock.dropped,backlog:clock.peakBacklog,resets:g.resets}
+       x:p.x,z:p.z,speed,throttle,dropped:clock.dropped,backlog:clock.peakBacklog,resets:g.resets,foot:!!g.walker}
      el('stats').dataset.sample=JSON.stringify(m)
      if(!el('telemetry').hidden)el('stats').textContent=lab.format(m)
      squared=frames=steps=physics=render=0
@@ -173,6 +255,11 @@ async function start(){
    }catch(e){fail(e)}
   }
   v.resize()
+  if(valley){
+   await Promise.race([v.ready,new Promise(r=>setTimeout(r,12000))])
+   if(disposed)return
+  }
+  v.draw(0,mode,pov)
   loading.hidden=true
   resume()
  }catch(e){fail(e)}

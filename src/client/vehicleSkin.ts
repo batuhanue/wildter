@@ -26,14 +26,19 @@ export async function loadSkin(renderer:T.WebGLRenderer){
    if(!node)throw Error('Missing '+name)
    return node
   }
-  const levels=[0,1].map(i=>({
-   root:find('lod'+i), steering:find('steering'+i),
-   hubs:[0,1,2,3].map(j=>find('hub'+i+'_'+j))
-  }))
+  const levels=[0,1].map(i=>{
+   const root=find('lod'+i)
+   return {
+    root, steering:find('steering'+i),
+    door:root.getObjectByName('left')?.getObjectByName('door_front'),
+    hubs:[0,1,2,3].map(j=>find('hub'+i+'_'+j))
+   }
+  })
+  const glasses=new Set<T.MeshStandardMaterial>()
   scene.traverse(o=>{
    if(!(o instanceof T.Mesh))return
    const m=o.material
-   if(m.name==='tinted_glass'){m.forceSinglePass=true;return}
+   if(m.name==='tinted_glass'){m.forceSinglePass=true;glasses.add(m);return}
    if(!m.map||!m.normalMap||!m.roughnessMap||!m.metalnessMap)throw Error('Incomplete PBR '+o.name)
    o.receiveShadow=true
    o.castShadow=levels[0].root.getObjectById(o.id)!==undefined
@@ -41,11 +46,13 @@ export async function loadSkin(renderer:T.WebGLRenderer){
   let level=0
   return {
    scene,
-   sync(distance:number,wheels:T.Group[]){
-    level=distance>14?1:distance<12?0:level
+   sync(distance:number,wheels:T.Group[],inside=false,door=0){
+    level=inside?0:distance>14?1:distance<12?0:level
     levels[0].root.visible=level===0
     levels[1].root.visible=level===1
+    for(const g of glasses)g.opacity=inside?.1:.4
     const active=levels[level]
+    if(active.door)active.door.rotation.y=-door
     active.steering.rotation.z=-wheels[0].rotation.y*8
     active.hubs.forEach((hub,i)=>{
      const pivot=wheels[i]

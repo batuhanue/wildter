@@ -1,0 +1,66 @@
+import R from '@dimforge/rapier3d-compat'
+import {height} from '../world.ts'
+import {GRAVITY} from './core.ts'
+
+// On-foot player: a kinematic capsule driven by Rapier's character controller.
+// Purely local for now; a future server validates the same inputs (see network doc).
+export const body={radius:.3,half:.55,eye:1.62,walk:3.2,run:6,jump:4.6,gravity:GRAVITY*1.7}
+export type WalkInput={forward:number,strafe:number,run:boolean,jump:boolean,yaw:number}
+const centre=body.half+body.radius
+
+export class Walker {
+ world:R.World
+ rigid:R.RigidBody
+ collider:R.Collider
+ controller:R.KinematicCharacterController
+ vy=0
+ grounded=false
+ speed=0
+ constructor(world:R.World,feet:{x:number,y:number,z:number}){
+  this.world=world
+  this.rigid=world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(feet.x,feet.y+centre+.1,feet.z))
+  this.collider=world.createCollider(R.ColliderDesc.capsule(body.half,body.radius).setFriction(0),this.rigid)
+  const c=this.controller=world.createCharacterController(.02)
+  c.setUp({x:0,y:1,z:0})
+  c.setMaxSlopeClimbAngle(48*Math.PI/180)
+  c.setMinSlopeSlideAngle(55*Math.PI/180)
+  c.enableAutostep(.4,.2,false)
+  c.enableSnapToGround(.35)
+  // Walking into the truck or a crate must not shove it: carrying comes later.
+  c.setApplyImpulsesToDynamicBodies(false)
+ }
+ // Free spot for a capsule standing with its feet at p, or null.
+ static clear(world:R.World,p:{x:number,y:number,z:number}){
+  const shape=new R.Capsule(body.half,body.radius)
+  return !world.intersectionWithShape({x:p.x,y:p.y+centre+.12,z:p.z},{x:0,y:0,z:0,w:1},shape)
+ }
+ feet(){const p=this.rigid.translation();return {x:p.x,y:p.y-centre,z:p.z}}
+ eye(){const p=this.rigid.translation();return {x:p.x,y:p.y-centre+body.eye,z:p.z}}
+ step(input:WalkInput,dt:number){
+  const f={x:Math.sin(input.yaw),z:Math.cos(input.yaw)},r={x:-f.z,z:f.x}
+  let x=f.x*input.forward+r.x*input.strafe,z=f.z*input.forward+r.z*input.strafe
+  const length=Math.hypot(x,z)
+  if(length>1){x/=length;z/=length}
+  const speed=input.run?body.run:body.walk
+  if(this.grounded&&input.jump)this.vy=body.jump
+  this.vy-=body.gravity*dt
+  const desired={x:x*speed*dt,y:this.vy*dt,z:z*speed*dt}
+  this.controller.computeColliderMovement(this.collider,desired)
+  const move=this.controller.computedMovement()
+  this.grounded=this.controller.computedGrounded()
+  if(this.grounded&&this.vy<0)this.vy=0
+  // Hitting a ceiling cancels the jump instead of sticking to it.
+  if(this.vy>0&&move.y<desired.y*.5)this.vy=0
+  const p=this.rigid.translation()
+  const next={x:p.x+move.x,y:p.y+move.y,z:p.z+move.z}
+  // Never tunnel below the sampled terrain, whatever the collider query reports.
+  const floor=height(next.x,next.z)+centre-.05
+  if(next.y<floor){next.y=floor;this.vy=Math.max(0,this.vy);this.grounded=true}
+  this.speed=Math.hypot(move.x,move.z)/dt
+  this.rigid.setNextKinematicTranslation(next)
+ }
+ dispose(){
+  this.world.removeCharacterController(this.controller)
+  this.world.removeRigidBody(this.rigid)
+ }
+}
