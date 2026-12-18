@@ -1,0 +1,20 @@
+[
+  {
+    "skin": "graybox",
+    "gpu": "ANGLE (Intel, Intel(R) Arc(TM) 130V GPU (8GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "frames": 360,
+    "meanFps": 60,
+    "p50": 16.69999999999891,
+    "p95": 16.900000000000546,
+    "p99": 17.100000000000364
+  },
+  {
+    "skin": "offroad",
+    "gpu": "ANGLE (Intel, Intel(R) Arc(TM) 130V GPU (8GB) (0x000064A0) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "frames": 360,
+    "meanFps": 60,
+    "p50": 16.69999999999891,
+    "p95": 16.80000000000109,
+    "p99": 16.80000000000109
+  }
+]
