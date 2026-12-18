@@ -18,7 +18,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
  const batches:{model:T.InstancedMesh,items:Site[],from:number,to:number}[]=[]
  const ids=[...new Set(sites.map(s=>s.id))]
- const obj=new T.Object3D(),frustum=new T.Frustum(),projection=new T.Matrix4(),sphere=new T.Sphere()
+ const obj=new T.Object3D(),tint=new T.Color(),frustum=new T.Frustum(),projection=new T.Matrix4(),sphere=new T.Sphere()
  const placeholders=new Map<Site,T.Mesh>()
  const box=new T.BoxGeometry(),mat=new T.MeshStandardMaterial({color:0x937859})
  for(const s of sites)if(s.solid){
@@ -63,6 +63,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
      inst.castShadow=i===0&&(building||items[0].h>2)
      inst.customDepthMaterial=depth
      inst.receiveShadow=true;inst.instanceMatrix.setUsage(T.DynamicDrawUsage)
+     if(items.some(s=>s.tint!==undefined)){inst.setColorAt(0,tint.setHex(0xffffff));inst.instanceColor!.setUsage(T.DynamicDrawUsage)}
      scene.add(inst);batches.push({model:inst,items,from:far?split-b:0,to:far||!lods?end:split+b})
     }
     if(closed)return
@@ -84,6 +85,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
    frustum.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
    for(const {model,items,from,to} of batches){
     let n=0
+    const colored=!!model.instanceColor
     for(const s of items){
      const dist=Math.hypot(cam.position.x-s.x,cam.position.z-s.z)
      // Small margin: lists refresh every 45 ms, the fade itself is evaluated per frame.
@@ -92,9 +94,12 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
      sphere.radius=Math.max(s.w,s.d,s.h)+2
      if(dist>30&&!frustum.intersectsSphere(sphere))continue
      obj.position.set(s.x,s.y,s.z);obj.rotation.y=s.yaw;obj.scale.set(s.w,s.h,s.d)
-     obj.updateMatrix();model.setMatrixAt(n++,obj.matrix)
+     obj.updateMatrix();model.setMatrixAt(n,obj.matrix)
+     if(colored)model.setColorAt(n,tint.setHex(s.tint??0xffffff))
+     n++
     }
     model.count=n;model.visible=n>0;model.instanceMatrix.needsUpdate=true
+    if(colored&&model.instanceColor)model.instanceColor.needsUpdate=true
    }
   },
   dispose(){

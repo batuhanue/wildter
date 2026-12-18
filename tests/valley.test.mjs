@@ -24,7 +24,13 @@ test('village asset integrity, deterministic clearances',()=>{
   const clearance=distances(b.x,b.z).min-Math.hypot(b.w,b.d)/2
   assert(clearance>2,'road '+JSON.stringify(b))
  }
- assert.equal(a.blocks.filter(b=>b.kind==='station').length,34)
+ const stations=a.blocks.filter(b=>b.kind==='station').length
+ const trees=a.sites.filter(s=>s.solid?.kind==='tree')
+ const treeTints=new Set(trees.map(s=>s.tint).filter(v=>v!==undefined))
+ console.log('stations',stations,'trees',trees.length,'treeVariants',treeTints.size)
+ assert(stations>=75,'expanded towns stations '+stations)
+ assert(trees.length>=20000,'dense forest trees '+trees.length)
+ assert(treeTints.size>=10,'multi-species tree variety '+treeTints.size)
  assert.equal(surfaceAt(55,46),'water')
  assert.equal(surfaceAt(-650,-760),'water')
  // The swamp basin is mostly mud and the river runs the full width of the map.

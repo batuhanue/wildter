@@ -291,8 +291,8 @@ export function valleySurface(x:number,z:number):Surface{
 }
 
 // --- Population ---------------------------------------------------------------------------
-export type Site={id:string,x:number,y:number,z:number,yaw:number,w:number,h:number,d:number,solid?:Block}
-// Second village and farmsteads, laid out along their roads.
+export type Site={id:string,x:number,y:number,z:number,yaw:number,w:number,h:number,d:number,tint?:number,solid?:Block}
+// Towns, villages and farmsteads laid out along the valley roads.
 function along(id:string,at:[number,number],count:number,gap:number,side:number,models:[string,number,number,number][]){
  const r=roads.find(r=>r.id===id)!
  let i0=0,best=1e9
@@ -303,22 +303,36 @@ function along(id:string,at:[number,number],count:number,gap:number,side:number,
   let i=i0;while(i<r.x.length-2&&r.s[i+1]<s)i++;while(i>0&&r.s[i]>s)i--
   const tx=r.x[i+1]-r.x[i],tz=r.z[i+1]-r.z[i],l=Math.hypot(tx,tz)
   const sd=(k%2?-1:1)*side,ox=tz/l*sd,oz=-tx/l*sd,[m,w,h,d]=models[k%models.length]
-  const off=r.width/2+3.5+d/2
+  const off=r.width/2+4.2+Math.max(w,d)/2
   const x=r.x[i]+ox*off,z=r.z[i]+oz*off
+  if(distances(x,z).min-Math.hypot(w,d)/2<=2.4)continue
   const q=Math.round(Math.atan2(-ox,-oz)/(Math.PI/2))
   out.push([m,x,z,w,h,d,q])
  }
  return out
 }
-const houses:[string,number,number,number][]=[['stone_house',9,7,9],['cottage',9,7,9],['two_story_house',9,8,10],['bakery_shop',9,7,9],['balcony_townhouse',8,9,8],['garage',11,6,10]]
+const townMix:[string,number,number,number][]=[['stone_house',9,7,9],['cottage',9,7,9],['two_story_house',9,8,10],['bakery_shop',9,7,9],['balcony_townhouse',8,9,8],['garage',11,6,10],['church',10,13,13],['wooden_cabin',8,6,9]]
+const farmMix:[string,number,number,number][]=[['barn',11,8,15],['cottage',9,7,9],['wooden_cabin',8,6,9],['stone_house',9,7,9],['bakery_shop',9,7,9],['garage',11,6,10]]
+const alpineMix:[string,number,number,number][]=[['wooden_cabin',8,6,9],['stone_house',9,7,9],['cottage',9,7,9],['garage',11,6,10],['two_story_house',9,8,10]]
+const highwayMix:[string,number,number,number][]=[['gas_station',15,6,11],['garage',11,6,10],['bakery_shop',9,7,9],['two_story_house',9,8,10],['balcony_townhouse',8,9,8],['stone_house',9,7,9],['cottage',9,7,9]]
 export const outerLots:Lot[]=[
- ...along('dogu-yolu',[610,-305],8,24,1,houses),
- ...along('tas-ocagi',[640,560],2,30,1,[['garage',11,6,10],['barn',11,8,15]]),
- ...along('ciftlik',[-560,45],2,34,1,[['barn',11,8,15],['wooden_cabin',8,6,9]]),
- ...along('ova-yolu',[440,90],2,30,1,[['barn',11,8,15],['cottage',9,7,9]]),
- ...along('kuzey-patika',[-45,520],1,0,1,[['wooden_cabin',8,6,9]]),
- ...along('nehir-yolu',[380,-600],2,30,1,[['wooden_cabin',8,6,9],['barn',11,8,15]]),
- ...along('bataklik',[-500,-905],1,0,1,[['wooden_cabin',8,6,9]])
+ // Kayalı (East town)
+ ...along('dogu-yolu',[610,-305],10,24,1,townMix),
+ // Çiftlikköy (West farming town)
+ ...along('ciftlik',[-460,15],10,25,1,farmMix),
+ // Ova Kasabası (Eastern plains town)
+ ...along('ova-yolu',[440,90],10,24,1,townMix),
+ // Nehirköy (South riverside town)
+ ...along('nehir-yolu',[440,-615],10,24,1,farmMix),
+ // Gölbaşı (Lakeside town)
+ ...along('gol-kiyisi',[220,175],8,24,1,alpineMix),
+ // Kuzey Yayla (Northern highland town)
+ ...along('kuzey-patika',[-50,410],8,24,1,alpineMix),
+ // Güney Geçit (Southern highway crossroads town)
+ ...along('ana-yol',[-20,-680],8,26,1,highwayMix),
+ // Taş Ocağı Yerleşimi & Bataklık Kampı
+ ...along('tas-ocagi',[640,420],5,26,1,[['garage',11,6,10],['barn',11,8,15],['stone_house',9,7,9],['wooden_cabin',8,6,9]]),
+ ...along('bataklik',[-500,-905],4,25,1,[['wooden_cabin',8,6,9],['cottage',9,7,9],['barn',11,8,15]])
 ]
 flats=[...lots,...outerLots].map(([,cx,cz,w,,d,q])=>{
  const side=Math.abs(q)%2===1
@@ -345,9 +359,9 @@ export function forestAt(x:number,z:number){
 }
 export function populate(rng:()=>number){
  const sites:Site[]=[],blocks:Block[]=[],spots=new Spots()
- function add(id:string,x:number,z:number,w:number,h:number,d:number,yaw:number,kind?:Block['kind'],sink=.06){
+ function add(id:string,x:number,z:number,w:number,h:number,d:number,yaw:number,kind?:Block['kind'],sink=.06,tint?:number){
   const y=valleyHeight(x,z)-sink
-  const s:Site={id,x,y,z,w,h,d,yaw}
+  const s:Site=tint!==undefined?{id,x,y,z,w,h,d,yaw,tint}:{id,x,y,z,w,h,d,yaw}
   if(kind){
    const side=Math.abs(Math.sin(yaw))>.7,tree=kind==='tree'
    const width=tree?Math.max(.32,h*.047):(side?d:w)*.88
@@ -360,26 +374,59 @@ export function populate(rng:()=>number){
  }
  for(const [id,x,z,w,h,d,q] of [...lots,...outerLots])add(id,x,z,w,h,d,q*Math.PI/2,'station',.12)
  for(const [x,z] of [[8,-84],[-9,-69],[10,-43],[-9,-22],[-10,-4],[13,-9],[17,6],[-22,-47]]){
-  if(distances(x,z).min>6)add('birch_tree',x,z,4.1,8.6,4.1,rng()*6.28,'tree',.25)
+  if(distances(x,z).min>6)add('birch_tree',x,z,4.1,8.6,4.1,rng()*6.28,'tree',.25,0xf1e8c8)
  }
  const wet=(x:number,z:number)=>waterLevel(x,z)>-1e8||Math.abs(z-riverZ(x))<RIVER.half+4
- const clear=(x:number,z:number,w:number)=>!spots.near(x,z,w*.42+.85,()=>true)
+ const clear=(x:number,z:number,w:number)=>!spots.near(x,z,w*.34+.65,()=>true)
  const half=SIZE/2-30
- // Forests: dense pine on the heights and in the west, mixed broadleaf lower down, natural clusters in meadows.
- for(let i=0;i<115000&&blocks.length<15500;i++){
+ // 12 distinct tree species/variants across conifers & broadleaves (varying proportions & natural foliage tints).
+ const pickTree=(x:number,z:number,h0:number,snow:number):[string,number,number,number,number]=>{
+  const nearWater=Math.abs(z-riverZ(x))<RIVER.half+38||waterDist(x,z)<1.6
+  if(snow>.22){
+   // Alpine snow-dusted spruce & frosted tall pines
+   const tall=rng()<.58
+   const h=(tall?12.5:6.8)+rng()*5.5,w=h*(tall?.44:.52)
+   return [tall?'tall_pine':'pine_tree',w,h,w*(.9+rng()*.2),tall?0xdce8f2:0xc6d8e4]
+  }
+  const conifer=h0>28||x<-280||rng()<.42
+  if(conifer){
+   const r=rng()
+   if(r<.22){const h=15+rng()*6.2,w=h*.46;return ['tall_pine',w,h,w*(.9+rng()*.2),0xd8d6bc]} // Giant highland cedar
+   if(r<.48){const h=11.5+rng()*4.8,w=h*.42;return ['tall_pine',w,h,w*(.92+rng()*.16),0xc2d4be]} // Dark black pine
+   if(r<.72){const h=7.5+rng()*4.2,w=h*.52;return ['pine_tree',w,h,w*(.9+rng()*.2),0xbfd5dc]} // Blue spruce
+   if(r<.88){const h=6.5+rng()*3.8,w=h*.48;return ['pine_tree',w,h,w*(.9+rng()*.2),0xcfdcc4]} // Forest Scots pine
+   const h=4.2+rng()*2.6,w=h*.58;return ['pine_tree',w,h,w*(.9+rng()*.2),0xdce9c6] // Young pine sapling
+  }
+  if(nearWater&&rng()<.38){
+   const h=11.5+rng()*4.8,w=h*.34;return ['birch_tree',w,h,w*(.92+rng()*.16),0xd4e6b5] // Tall riverbank poplar
+  }
+  const r=rng()
+  if(r<.20){const h=7.5+rng()*4.2,w=h*.48;return ['birch_tree',w,h,w*(.9+rng()*.2),0xf0f4e4]} // Silver birch
+  if(r<.36){const h=7.2+rng()*4.4,w=h*.52;return ['birch_tree',w,h,w*(.9+rng()*.2),0xf3d176]} // Golden autumn birch
+  if(r<.56){const h=8.2+rng()*4.5,w=h*.88;return ['oak_tree',w,h,w*(.88+rng()*.24),0xd5e3c2]} // Green valley oak
+  if(r<.72){const h=7.5+rng()*4.2,w=h*.92;return ['oak_tree',w,h,w*(.88+rng()*.24),0xe8a676]} // Russet beech / red oak
+  if(r<.86){const h=11+rng()*3.8,w=h*1.08;return ['oak_tree',w,h,w*(.9+rng()*.2),0xb9d0ac]} // Ancient veteran oak
+  const h=5.4+rng()*3.1,w=h*.86;return ['oak_tree',w,h,w*(.9+rng()*.2),0xf0bd72] // Compact golden maple
+ }
+ // Dense multi-species forests across hills, valleys, and meadow clusters.
+ for(let i=0;i<220000&&blocks.length<26000;i++){
   const x=(rng()*2-1)*half,z=(rng()*2-1)*half
   const f=forestAt(x,z)
-  if(rng()>f*.95+.1)continue
-  if(distances(x,z).edge<5||wet(x,z)||Math.hypot(x-24,z+85)<12||Math.hypot(x,z+20)<95&&rng()<.55)continue
+  if(rng()>f*.98+.16)continue
+  if(distances(x,z).edge<5||wet(x,z)||Math.hypot(x-24,z+85)<12||Math.hypot(x,z+20)<88&&rng()<.45)continue
   const h0=valleyHeight(x,z)
   if(h0>78)continue
-  const rock=rng()<.09
-  const conifer=h0>30||x< -300||rng()<.38
-  const id=rock?(rng()<.45?'flat_rock':'mossy_rock'):conifer?(rng()<.5?'pine_tree':'tall_pine'):(rng()<.5?'birch_tree':'oak_tree')
-  const h=rock?.65+rng()*1.55:(id==='tall_pine'?13:7)+rng()*4.2
-  const w=rock?h*1.7:id==='oak_tree'?h*.88:h*.45
-  if(!clear(x,z,w))continue
-  add(id,x,z,w,h,w,rng()*6.28,rock?'rock':'tree',rock?.28:.32)
+  const rock=rng()<.07
+  if(rock){
+   const id=rng()<.45?'flat_rock':'mossy_rock'
+   const h=.65+rng()*1.55,w=h*1.7
+   if(!clear(x,z,w))continue
+   add(id,x,z,w,h,w,rng()*6.28,'rock',.28)
+  }else{
+   const [id,w,h,d,tint]=pickTree(x,z,h0,snowAt(x,z))
+   if(!clear(x,z,w))continue
+   add(id,x,z,w,h,d,rng()*6.28,'tree',.32,tint)
+  }
  }
  // Boulder fields on the ridges and in the quarry.
  for(let i=0;i<15000;i++){
