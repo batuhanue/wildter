@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {KTX2Loader} from 'three/addons/loaders/KTX2Loader.js'
+import {sharpen} from './quality.ts'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 
 function release(root:T.Object3D){
@@ -16,10 +17,60 @@ function release(root:T.Object3D){
  resources.forEach(r=>r.dispose())
 }
 
+// offroad.glb ships the whole rear tub (quarter walls, cargo floor, jump seats, roof cap)
+// inside tailgate_0, so rotating trunk_lid swung the entire back of the truck open.
+// Split it at load: only the thin door slab (and what bolts to it) keeps moving with
+// the hinge, every other triangle is re-parented to the body at its rest pose.
+function splitTailgate(lid:T.Object3D){
+ lid.updateMatrixWorld(true)
+ const toLid=new T.Matrix4().copy(lid.matrixWorld).invert()
+ const v=new T.Vector3(),c=new T.Vector3()
+ const door=(x:T.Vector3)=>x.z<.1+.25*Math.max(x.y,0)
+ for(const mesh of [...lid.children]){
+  if(!(mesh instanceof T.Mesh)||!mesh.geometry.index||mesh.name==='back_glass'||mesh.name.startsWith('wheel'))continue
+  const g=mesh.geometry as T.BufferGeometry,P=g.attributes.position,I=g.index!.array
+  const m=new T.Matrix4().multiplyMatrices(toLid,mesh.matrixWorld)
+  const local=new Float32Array(P.count*3)
+  for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(m);v.toArray(local,i*3)}
+  // Group triangles into connected pieces (by welded position); small pieces move as a
+  // whole so lamps and handles never tear, the big shell is cut per triangle.
+  const key=(i:number)=>Math.round(local[i*3]*1e3)+','+Math.round(local[i*3+1]*1e3)+','+Math.round(local[i*3+2]*1e3)
+  const parent=new Map<string,string>()
+  const find=(k:string):string=>{let r=k;while(parent.get(r)!==r)r=parent.get(r)!;parent.set(k,r);return r}
+  const keys:string[]=[]
+  for(let i=0;i<P.count;i++){const k=key(i);keys.push(k);if(!parent.has(k))parent.set(k,k)}
+  for(let t=0;t<I.length;t+=3){const a=find(keys[I[t]]);for(const j of [I[t+1],I[t+2]]){const b=find(keys[j]);if(a!==b)parent.set(b,a)}}
+  const pieces=new Map<string,{n:number,sum:T.Vector3}>()
+  for(let t=0;t<I.length;t+=3){
+   const r=find(keys[I[t]]);let e=pieces.get(r);if(!e)pieces.set(r,e={n:0,sum:new T.Vector3()})
+   for(const j of [I[t],I[t+1],I[t+2]])e.sum.add(v.fromArray(local,j*3))
+   e.n++
+  }
+  let shell='',most=0
+  for(const [r,e] of pieces)if(e.n>most){most=e.n;shell=r}
+  const moving:number[]=[],still:number[]=[]
+  for(let t=0;t<I.length;t+=3){
+   const r=find(keys[I[t]])
+   if(r===shell){c.set(0,0,0);for(const j of [I[t],I[t+1],I[t+2]])c.add(v.fromArray(local,j*3));c.multiplyScalar(1/3)}
+   else{const e=pieces.get(r)!;c.copy(e.sum).multiplyScalar(1/(e.n*3))}
+   ;(door(c)?moving:still).push(I[t],I[t+1],I[t+2])
+  }
+  if(!still.length)continue
+  const make=(idx:number[])=>{const n=g.clone();n.setIndex(idx);n.clearGroups();return n}
+  const body=new T.Mesh(make(still),mesh.material)
+  body.name=mesh.name+'_body'
+  mesh.geometry=make(moving)
+  g.dispose()
+  mesh.add(body)
+  lid.parent!.attach(body)
+ }
+}
+
 export async function loadSkin(renderer:T.WebGLRenderer){
  const ktx=new KTX2Loader().setWorkerLimit(2).setTranscoderPath('/vehicle/').detectSupport(renderer)
  const loader=new GLTFLoader().setKTX2Loader(ktx).setMeshoptDecoder(MeshoptDecoder)
  const {scene}=await loader.loadAsync('/vehicle/offroad.glb').finally(()=>ktx.dispose())
+ sharpen(scene)
  try{
   const find=(name:string)=>{
    const node=scene.getObjectByName(name)
@@ -28,6 +79,8 @@ export async function loadSkin(renderer:T.WebGLRenderer){
   }
   const levels=[0,1].map(i=>{
    const root=find('lod'+i)
+   const lid=root.getObjectByName('trunk_lid')
+   if(lid)splitTailgate(lid)
    return {
     root, steering:find('steering'+i),
     door:root.getObjectByName('left')?.getObjectByName('door_front'),

@@ -307,8 +307,11 @@ export function createTerrainMaterial(sites:Site[],verts:Float32Array,maxAnisotr
  rutTex.minFilter=rutTex.magFilter=T.LinearFilter;rutTex.needsUpdate=true
 
  let disposed=false
- const ready=Promise.all([decodeAtlas('/terrain/albedo.webp'),decodeAtlas('/terrain/pbr.webp')]).then(([alb,pbr])=>{
+ // Roughness ships in its own file: packed into pbr alpha, the browser's premultiplied
+ // decode would quantise the normal and height channels wherever the surface is glossy.
+ const ready=Promise.all([decodeAtlas('/terrain/albedo.webp'),decodeAtlas('/terrain/pbr.webp'),decodeAtlas('/terrain/rough.webp')]).then(([alb,pbr,rough])=>{
   if(disposed)return
+  for(let i=3;i<pbr.length;i+=4)pbr[i]=rough[i-3]
   albedoBuf.set(alb);albedoArray.needsUpdate=true
   pbrBuf.set(pbr);pbrArray.needsUpdate=true
   return pbr
@@ -430,6 +433,18 @@ WtSample evaluateWildterTerrain(vec2 xz,out vec3 worldN){
 ${patch?'':'if(all(greaterThan(vTerrainWorld.xz,uPatch.xy+.05))&&all(lessThan(vTerrainWorld.xz,uPatch.zw-.05)))discard;'}
 vec3 wtWorldN;
 WtSample wtSurf=evaluateWildterTerrain(vTerrainWorld.xz,wtWorldN);
+${patch?`// Parallax near the camera: shift the lookup along the view ray by the surface height, so
+// stones, clods and tufts stand up from the ground and slide against each other as you move.
+{
+ vec3 toEye=cameraPosition-vTerrainWorld;
+ float dist=length(toEye);
+ if(dist<30.0){
+  vec3 v=toEye/dist;
+  float k=(1.0-smoothstep(18.0,30.0,dist))*.06;
+  vec2 shift=v.xz/max(v.y,.25)*(wtSurf.h-.5)*k;
+  wtSurf=evaluateWildterTerrain(vTerrainWorld.xz-shift,wtWorldN);
+ }
+}`:''}
 diffuseColor.rgb*=wtSurf.col;
 ${patch?DEFORM_FRAGMENT:''}
 `)

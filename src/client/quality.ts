@@ -1,0 +1,85 @@
+// Graphics quality: a user preset (K cycles it, saved in localStorage) plus dynamic
+// resolution that holds 60 fps by trading render scale, never draw distance.
+//
+// The preset picks the ceiling: device pixel ratio cap, shadow map, fog and how far
+// scenery is drawn. The governor then scales the render resolution inside that ceiling
+// from the measured frame time, so a fast GPU renders at full (retina) resolution and a
+// slow one drops pixels before it drops frames.
+
+export type PresetName='low'|'medium'|'high'|'ultra'
+export type Preset={label:string,dprCap:number,minScale:number,shadowMap:number,softShadows:boolean,
+ fog:number,far:number,reach:number}
+
+export const presets:Record<PresetName,Preset>={
+ // fog: valley fog density; reach: multiplier on scenery draw distances; far: camera far plane.
+ low:   {label:'Düşük', dprCap:1,   minScale:.6, shadowMap:1024,softShadows:false,fog:.0078,far:420,reach:.85},
+ medium:{label:'Orta',  dprCap:1.25,minScale:.65,shadowMap:2048,softShadows:false,fog:.0064,far:500,reach:1},
+ high:  {label:'Yüksek',dprCap:1.75,minScale:.7, shadowMap:2048,softShadows:true, fog:.0052,far:620,reach:1.25},
+ ultra: {label:'Ultra', dprCap:2.5, minScale:.75,shadowMap:4096,softShadows:true, fog:.0042,far:780,reach:1.55},
+}
+const order:PresetName[]=['low','medium','high','ultra']
+const KEY='wildter.quality'
+
+function stored():PresetName{
+ try{
+  const v=localStorage.getItem(KEY) as PresetName|null
+  if(v&&v in presets)return v
+ }catch{}
+ return 'high'
+}
+export const quality={name:stored()}
+export const current=()=>presets[quality.name]
+export function cycle(){
+ quality.name=order[(order.indexOf(quality.name)+1)%order.length]
+ try{localStorage.setItem(KEY,quality.name)}catch{}
+ return current()
+}
+
+// Dynamic resolution. Frame times are smoothed; the scale steps down fast when frames run
+// long and creeps up slowly while they keep up. A scale that just failed is locked out for a
+// while, so the governor does not oscillate around the GPU's limit.
+export class Governor {
+ scale=1
+ private avg=1000/60
+ private clock=0
+ private good=0
+ private ceiling=1
+ private lock=0
+ constructor(public readonly target=1000/60){}
+ // dt in seconds; returns true when the scale changed.
+ sample(dt:number,minScale:number){
+  const ms=Math.min(100,dt*1000)
+  this.avg+=(ms-this.avg)*.08
+  this.clock+=dt
+  this.lock=Math.max(0,this.lock-dt)
+  if(this.lock<=0)this.ceiling=1
+  if(this.clock<.5)return false
+  this.clock=0
+  const before=this.scale
+  // Above ~57 fps counts as holding 60 (vsync jitter); below ~54 is a real miss.
+  if(this.avg>this.target*1.1){
+   this.ceiling=Math.max(minScale,this.scale-.02);this.lock=20
+   this.scale=Math.max(minScale,this.scale-(this.avg>this.target*1.4?.15:.07))
+   this.good=0
+  }else if(this.avg<this.target*1.04){
+   if(++this.good>=4&&this.scale<this.ceiling){this.scale=Math.min(this.ceiling,this.scale+.05);this.good=0}
+  }else this.good=0
+  return this.scale!==before
+ }
+}
+
+// GPU limits shared with the model loaders (set by the view once the renderer exists).
+export const gpu={anisotropy:8}
+// Sharp textures at grazing angles: roads, roofs and walls seen edge-on stop blurring.
+export function sharpen(root:{traverse(fn:(o:unknown)=>void):void}){
+ root.traverse(o=>{
+  const m=(o as {material?:unknown}).material
+  for(const mat of [m].flat()){
+   if(!mat||typeof mat!=='object')continue
+   for(const v of Object.values(mat))if(v&&typeof v==='object'&&'anisotropy' in v&&'isTexture' in v){
+    const t=v as {anisotropy:number,needsUpdate:boolean}
+    if(t.anisotropy<gpu.anisotropy){t.anisotropy=gpu.anisotropy;t.needsUpdate=true}
+   }
+  }
+ })
+}

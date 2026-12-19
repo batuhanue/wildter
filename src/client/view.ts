@@ -10,6 +10,8 @@ import {streamTerrain} from './stream.ts'
 import {terrainChunks,roadRibbons,water,groundPatch} from './bigTerrain.ts'
 import {foliage,type Profile} from './visibility.ts'
 import * as THREE from 'three'
+import {Governor,current,quality,gpu} from './quality.ts'
+import {reach,reachBase} from './landscape.ts'
 import R from '@dimforge/rapier3d-compat'
 import {height,surfaceAt,surfaces,seedRandom} from '../world.ts'
 import {config} from '../simulation/core.ts'
@@ -19,22 +21,31 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z)
 const material=(color:number)=>new THREE.MeshStandardMaterial({color,flatShading:true})
 export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',streaming=true){
  const rng=seedRandom(config.seed)
-  let renderer:THREE.WebGLRenderer|SoftwareRenderer;try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=valley?1.08:1.22;}catch{renderer=new SoftwareRenderer()}renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,valley?1:1.5));host.appendChild(renderer.domElement);
+ // Quality preset + dynamic resolution (see quality.ts).
+ const governor=new Governor()
+ const pixelRatio=()=>{
+  const q=current()
+  // Ultra supersamples on standard displays: foliage and fences stop shimmering.
+  const base=Math.min(Math.max(devicePixelRatio,quality.name==='ultra'?1.5:1),q.dprCap)
+  return Math.max(.5,base*governor.scale)
+ }
+ if(valley){const q=current();for(const k of ['building','tall','medium','small'] as const)reach[k]=Math.round(reachBase[k]*q.reach)}
+  let renderer:THREE.WebGLRenderer|SoftwareRenderer;try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.shadowMap.enabled=true;renderer.shadowMap.type=valley&&current().softShadows?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=valley?1.08:1.22;}catch{renderer=new SoftwareRenderer()}renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(pixelRatio());host.appendChild(renderer.domElement);
  const scene=new THREE.Scene();
  const cable=new THREE.Line(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(17*3),3)),new THREE.LineBasicMaterial({color:0x1c1c1c}));cable.frustumCulled=false;cable.visible=false;scene.add(cable);scene.background=new THREE.Color(0xb4cfd3);scene.fog=new THREE.FogExp2(0xb9cfd1,.0045);
  // GTA San Andreas-style atmospheric distance fog: keeps dense nearby scenery crisp while veiling distant horizon.
- const density=valley?.0072:profile.startsWith('fog-') ? .025 : .0045
+ let density=valley?current().fog:profile.startsWith('fog-') ? .025 : .0045
  scene.fog.color.setHex(valley?0xc9d8d6:0xb9cfd1)
  scene.fog.density=density
  // Match the horizon to the fog colour so distant dissolved scenery blends seamlessly.
  if(valley||profile.startsWith('fog-'))scene.background.copy(scene.fog.color)
- const cam=new THREE.PerspectiveCamera(63,innerWidth/innerHeight,.15,valley?460:850);
+ const cam=new THREE.PerspectiveCamera(63,innerWidth/innerHeight,.15,valley?current().far:850);
  const detailed=valley&&renderer instanceof THREE.WebGLRenderer
  const sunOffset=valley?V(42,34,88):V(-45,70,-30)
  const sky=detailed?createSky(scene,sunOffset,scene.fog.color,420):null
  const skyLight=new THREE.HemisphereLight(valley?0xbcd8ff:0xf4f5df,valley?0x70664c:0x7c8467,valley?1.15:2.1);scene.add(skyLight);
  const sun=new THREE.DirectionalLight(valley?0xffdf9e:0xffe4b5,valley?3.65:3.0);sun.position.copy(sunOffset);sun.castShadow=true;
- const shadowMap=1024,shadowSpan=detailed?26:36;
+ const shadowMap=detailed?current().shadowMap:1024,shadowSpan=detailed?26:36;
  sun.shadow.mapSize.set(shadowMap,shadowMap);sun.shadow.camera.left=-shadowSpan;sun.shadow.camera.right=shadowSpan;sun.shadow.camera.top=shadowSpan;sun.shadow.camera.bottom=-shadowSpan;sun.shadow.camera.near=1;sun.shadow.camera.far=detailed?150:155;sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0002;sun.shadow.normalBias=.018;scene.add(sun,sun.target);
 
  // Day-night colour palettes (smoothly interpolated from game.time.state())
@@ -56,6 +67,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const colors:number[]=[]
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(new THREE.BufferAttribute(idx,1));
  const maxAniso=renderer instanceof THREE.WebGLRenderer?renderer.capabilities.getMaxAnisotropy():4
+ gpu.anisotropy=Math.min(16,maxAniso)
  const terrainSurface=detailed?createTerrainMaterial(game.terrain.sites,verts,maxAniso):null
  // The 2 km valley draws LOD chunks; the small map keeps its flat-shaded mesh and tile stream.
  const chunks=terrainSurface?terrainChunks(scene,verts,terrainSurface.material):null
@@ -178,7 +190,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight)
   cam.aspect=w/h
   cam.updateProjectionMatrix()
-  renderer.setPixelRatio(Math.min(devicePixelRatio,valley?1:1.5))
+  renderer.setPixelRatio(pixelRatio())
   renderer.setSize(w,h)
  }
  let lastReset=-1,lastMode=-1,lastWalk=false,lensFps=false,stride=0,doorClock=0
@@ -195,6 +207,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   cam.updateProjectionMatrix()
  }
  function draw(dt:number,mode:number,pov={yaw:0,pitch:0}){
+  if(detailed&&dt>0&&governor.sample(dt,current().minScale))renderer.setPixelRatio(pixelRatio())
   for(const [id,node] of nodes){
    const b=game.world.getRigidBody(game.registry.entries.get(id)!.handle)
    const p=b.translation(),q=b.rotation()
@@ -296,6 +309,19 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   nightStalker?.update(cam,dt,cycle.hours,nowSec)
   renderer.render(scene,cam)
  }
+ // Live part of a preset change; scenery draw distance follows on the next start.
+ function applyQuality(){
+  const q=current()
+  governor.scale=1
+  renderer.setPixelRatio(pixelRatio())
+  if(!detailed||!(renderer instanceof THREE.WebGLRenderer))return
+  density=q.fog
+  cam.far=q.far;cam.updateProjectionMatrix()
+  renderer.shadowMap.type=q.softShadows?THREE.PCFSoftShadowMap:THREE.PCFShadowMap
+  if(sun.shadow.mapSize.x!==q.shadowMap){sun.shadow.mapSize.set(q.shadowMap,q.shadowMap);sun.shadow.map?.dispose();sun.shadow.map=null}
+  renderer.shadowMap.needsUpdate=true
+  scene.traverse(o=>{if(o instanceof THREE.Mesh)for(const m of [o.material].flat())m.needsUpdate=true})
+ }
  function dispose(){
   disposed=true
   nightStalker?.dispose()
@@ -323,5 +349,5 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   if(renderer instanceof THREE.WebGLRenderer)renderer.dispose()
   renderer.domElement.remove()
  }
- return {cam,ready,stream:stream?.stats,chunks:chunks?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
+ return {cam,ready,governor,applyQuality,stream:stream?.stats,chunks:chunks?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
 }

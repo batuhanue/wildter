@@ -1,15 +1,22 @@
 import * as T from 'three'
 
-// Screen-door distance fade for instanced scenery. Opaque, no sorting, no pop:
-// every instance dissolves over a distance band using an ordered 4x4 Bayer dither.
-// Distance is measured from the instance origin to the *view* camera (uEye), so
-// the shadow pass dissolves the exact same instances as the colour pass.
-export type Band={inFrom:number,inTo:number,outFrom:number,outTo:number,invert:boolean}
+// Distance fade for instanced scenery. Opaque, no sorting, no pop.
+// Distance is measured from the instance origin to the *view* camera (uEye), so the shadow
+// pass fades the exact same instances as the colour pass.
+//
+// Two kinds of fade:
+//  - LOD crossfade (near model hands over to the far model): an interleaved-gradient dither
+//    with complementary patterns, so the pair never leaves a hole.
+//  - Final fade into the fog (band.final): with MSAA this goes through alpha-to-coverage,
+//    so distant walls and trees thin out smoothly instead of breaking into crawling dots,
+//    and alpha-tested leaf edges are antialiased as well. The shadow pass keeps the dither.
+export type Band={inFrom:number,inTo:number,outFrom:number,outTo:number,invert:boolean,final?:boolean}
 
 const header=`
 uniform vec3 uEye;
 uniform vec4 uBand;
-varying float vFade;`
+varying float vFadeIn;
+varying float vFadeOut;`
 const vertex=`
 {
 #ifdef USE_INSTANCING
@@ -18,32 +25,39 @@ const vertex=`
  vec3 origin=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;
 #endif
  float dist=distance(origin.xz,uEye.xz);
- vFade=smoothstep(uBand.x,uBand.y,dist)*(1.-smoothstep(uBand.z,uBand.w,dist));
+ vFadeIn=smoothstep(uBand.x,uBand.y,dist);
+ vFadeOut=1.-smoothstep(uBand.z,uBand.w,dist);
 }`
 const fragmentHeader=`
 uniform float uInvert;
-varying float vFade;
-// Interleaved Gradient Noise: avoids the regular 4x4 polka-dot grid of Bayer dithering.
+uniform float uFinal;
+varying float vFadeIn;
+varying float vFadeOut;
 float wildterDither(vec2 p){
  return fract(52.9829189*fract(dot(floor(p),vec2(.06711056,.00583715))));
 }`
-const fragment=`
+const fragment=(smooth:boolean)=>`
 {
- if(vFade<=.001)discard;
- if(vFade<.999){
+ if(vFadeIn*vFadeOut<=.001)discard;
+ // The dithered part: the LOD crossfade, and the final fade when it cannot use coverage.
+ float dithered=vFadeIn*(${smooth?'uFinal>.5?1.0:vFadeOut':'vFadeOut'});
+ if(dithered<.999){
   float threshold=wildterDither(gl_FragCoord.xy);
-  // A far LOD uses the complementary pattern, so a crossfade never leaves holes.
-  if(uInvert>.5?vFade<=1.-threshold:vFade<=threshold)discard;
+  if(uInvert>.5?dithered<=1.-threshold:dithered<=threshold)discard;
  }
 }`
 
 export const eye={value:new T.Vector3(1e5,0,1e5)}
+export const coverage={enabled:true}
 
 export function dissolve<M extends T.Material>(material:M,band:Band){
+ const smooth=coverage.enabled&&!!band.final&&!(material instanceof T.MeshDepthMaterial)
+ if(smooth)material.alphaToCoverage=true
  const uniforms={
   uEye:eye,
   uBand:{value:new T.Vector4(band.inFrom,band.inTo,band.outFrom,band.outTo)},
-  uInvert:{value:band.invert?1:0}
+  uInvert:{value:band.invert?1:0},
+  uFinal:{value:band.final?1:0}
  }
  material.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms)
@@ -52,9 +66,11 @@ export function dissolve<M extends T.Material>(material:M,band:Band){
    .replace('#include <begin_vertex>','#include <begin_vertex>'+vertex)
   shader.fragmentShader=shader.fragmentShader
    .replace('#include <common>','#include <common>'+fragmentHeader)
-   .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>'+fragment)
+   .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>'+fragment(smooth))
+  if(smooth)shader.fragmentShader=shader.fragmentShader
+   .replace('#include <alphatest_fragment>','#include <alphatest_fragment>\ndiffuseColor.a*=vFadeOut;')
  }
- material.customProgramCacheKey=()=>'wildter-dissolve'
+ material.customProgramCacheKey=()=>'wildter-dissolve'+(smooth?'-a2c':'')
  return material
 }
 
