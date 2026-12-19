@@ -407,7 +407,7 @@ export class CampSystem {
   return null
  }
 
- // Place an unlit graybox campfire 2.2 m ahead of the player (costs 3 wood; lit afterwards with matches).
+ // Place an unlit campfire 2.2 m ahead of the player (costs 3 wood; lit afterwards with matches).
  buildFire(feet:{x:number,y:number,z:number},yaw:number,chassis:R.RigidBody):{ok:boolean,message:string}{
   const wood=this.backpack.count('wood')
   if(wood<CAMP_COST.wood)
@@ -426,7 +426,7 @@ export class CampSystem {
   }
  }
 
- // Pitch a graybox tent 3.1 m ahead of the player facing back toward them (costs 3 metal parts).
+ // Pitch a tent 3.1 m ahead of the player facing back toward them (costs 3 metal parts).
  buildTent(feet:{x:number,y:number,z:number},yaw:number,chassis:R.RigidBody):{ok:boolean,message:string}{
   const metal=this.backpack.count('metal')
   if(metal<CAMP_COST.metal)
