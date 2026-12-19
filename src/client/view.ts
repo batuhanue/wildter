@@ -1,5 +1,7 @@
 import {valley} from '../valley.ts'
 import {scenery} from './landscape.ts'
+import {farForest} from './impostors.ts'
+import {infrastructure} from './infrastructure.ts'
 import {createTerrainMaterial} from './terrainMaterial.ts'
 import {createSky} from './sky.ts'
 import {createCampView} from './campView.ts'
@@ -111,6 +113,9 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
 
  const landscape=detailed?scenery(scene,game.terrain.sites,renderer.domElement):null
  const meadow=detailed?grass(scene,game.terrain.sites,renderer.domElement):null
+ const forest=detailed&&valley&&renderer instanceof THREE.WebGLRenderer?farForest(scene,renderer,game.terrain.sites):null
+ forest?.add()
+ const infra=detailed&&valley?infrastructure(scene,game.terrain):null
  const trees=blocks.filter(b=>!detailed&&b.kind==='tree')
  const trunk=new THREE.InstancedMesh(new THREE.BoxGeometry(),material(0x515958),trees.length)
  const crown=new THREE.InstancedMesh(new THREE.BoxGeometry(),material(0x788783),trees.length)
@@ -206,6 +211,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   cam.fov=firstPerson?70:63
   cam.updateProjectionMatrix()
  }
+ let shot:[THREE.Vector3,THREE.Vector3]|null=null
+ function setShot(eye?:number[],at?:number[]){shot=eye&&at?[new THREE.Vector3(...eye),new THREE.Vector3(...at)]:null}
  function draw(dt:number,mode:number,pov={yaw:0,pitch:0}){
   if(detailed&&dt>0&&governor.sample(dt,current().minScale))renderer.setPixelRatio(pixelRatio())
   for(const [id,node] of nodes){
@@ -250,6 +257,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    if(hit)cam.position.copy(origin).addScaledVector(dir,Math.max(.1,hit.timeOfImpact-.35))
    cam.lookAt(target.clone().add(V(0,.85,mode===3?1.2:4).applyAxisAngle(Y,yaw)))
   }
+  // Fixed camera for screenshots and spot checks (dev console / test scripts).
+  if(shot){cam.position.copy(shot[0]);cam.lookAt(shot[1])}
   lastReset=game.resets;lastMode=mode;lastWalk=!!walker
   lens(!!walker||cabin)
   // Without the textured skin the graybox cab would block the driver's view.
@@ -300,6 +309,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   lakeTime.value=nowSec
   sky?.update(cam,nowSec,cycle,fogCol)
   landscape?.update(cam)
+  forest?.update()
+  infra?.update(nowSec,cycle.night)
   meadow?.update(cam,car.position,nowSec)
   visibility?.update(cam,sun,density)
   chunks?.update(cam)
@@ -328,6 +339,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   groundContact.dispose()
   campView.dispose()
   landscape?.dispose()
+  forest?.dispose()
+  infra?.dispose()
   meadow?.dispose()
   skin?.dispose()
   stream?.dispose()
@@ -349,5 +362,5 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   if(renderer instanceof THREE.WebGLRenderer)renderer.dispose()
   renderer.domElement.remove()
  }
- return {cam,ready,governor,applyQuality,stream:stream?.stats,chunks:chunks?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
+ return {cam,ready,setShot,governor,applyQuality,stream:stream?.stats,chunks:chunks?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
 }

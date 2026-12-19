@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {createHash} from 'node:crypto'
 import {useValley,distances,riverZ,snowAt} from '../src/valley.ts'
+import {PROP_SIZE} from '../src/valleyProps.ts'
 import {height,buildWorld,surfaceAt,roadX} from '../src/world.ts'
 import {layout,generate} from '../src/client/tiles.ts'
 import {Game} from '../src/simulation/game.ts'
@@ -15,8 +16,11 @@ test('village asset integrity, deterministic clearances',()=>{
  const report=JSON.parse(fs.readFileSync('reports/valley.json'))
  const ids=new Set(a.sites.map(s=>s.id))
  console.log('sites',a.sites.length,'blocks',a.blocks.length,ids.size)
- assert.equal(ids.size,22)
- for(const id of ids){
+ // Procedural props (valleyProps.ts) are built in code; every other id is a shipped GLB.
+ const glb=[...ids].filter(id=>!(id in PROP_SIZE)||fs.existsSync('public/valley/'+id+'.glb'))
+ assert.equal(glb.length,22)
+ assert(Object.keys(PROP_SIZE).every(id=>ids.has(id)),'every prop placed')
+ for(const id of glb){
   const b=fs.readFileSync('public/valley/'+id+'.glb')
   assert.equal(createHash('sha256').update(b).digest('hex'),report[id].sha256)
  }

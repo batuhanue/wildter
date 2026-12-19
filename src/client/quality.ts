@@ -12,10 +12,12 @@ export type Preset={label:string,dprCap:number,minScale:number,shadowMap:number,
 
 export const presets:Record<PresetName,Preset>={
  // fog: valley fog density; reach: multiplier on scenery draw distances; far: camera far plane.
- low:   {label:'Düşük', dprCap:1,   minScale:.6, shadowMap:1024,softShadows:false,fog:.0078,far:420,reach:.85},
- medium:{label:'Orta',  dprCap:1.25,minScale:.65,shadowMap:2048,softShadows:false,fog:.0064,far:500,reach:1},
- high:  {label:'Yüksek',dprCap:1.75,minScale:.7, shadowMap:2048,softShadows:true, fog:.0052,far:620,reach:1.25},
- ultra: {label:'Ultra', dprCap:2.5, minScale:.75,shadowMap:4096,softShadows:true, fog:.0042,far:780,reach:1.55},
+ // fog/far: the distant horizon is drawn by cheap far-forest cards and coarse terrain LODs,
+ // so the fog can open up without paying for full scenery out there.
+ low:   {label:'Düşük', dprCap:1,   minScale:.6, shadowMap:1024,softShadows:false,fog:.0042,far:620, reach:.85},
+ medium:{label:'Orta',  dprCap:1.25,minScale:.65,shadowMap:2048,softShadows:false,fog:.003, far:820, reach:1},
+ high:  {label:'Yüksek',dprCap:1.75,minScale:.7, shadowMap:2048,softShadows:true, fog:.0022,far:1050,reach:1.25},
+ ultra: {label:'Ultra', dprCap:2.5, minScale:.75,shadowMap:4096,softShadows:true, fog:.0016,far:1350,reach:1.55},
 }
 const order:PresetName[]=['low','medium','high','ultra']
 const KEY='wildter.quality'

@@ -75,6 +75,10 @@ export function dissolve<M extends T.Material>(material:M,band:Band){
 }
 
 // Matching shadow caster, so shadows dissolve with the mesh instead of popping.
-export function dissolveDepth(band:Band){
- return dissolve(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}),band)
+// Cut-out foliage passes its alpha map along, so leaf shadows are leaf-shaped.
+export function dissolveDepth(band:Band,source?:T.Material){
+ const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
+ const m=source as T.MeshStandardMaterial|undefined
+ if(m?.map&&m.alphaTest>0){depth.map=m.map;depth.alphaTest=m.alphaTest}
+ return dissolve(depth,band)
 }

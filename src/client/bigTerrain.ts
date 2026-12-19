@@ -7,7 +7,7 @@ import {roads,lakes,riverZ,riverLevel,RIVER,valleyHeight,forestAt,fbm,waterLevel
 // Terrain for the 2 km valley: 32 x 32 quad chunks cut straight from the physics grid,
 // each with four index buffers (every 1st, 2nd, 4th, 8th vertex) and skirts that hide
 // the cracks between neighbours at different detail.
-const CH=32,STEPS=[1,2,4,8],RANGES=[140,260,400],CULL_DIST=440
+const CH=32,STEPS=[1,2,4,8,16],RANGES=[140,260,400,700],CULL_DIST=440
 
 function borderOrder(){
   const side=CH+1,out:number[]=[],v=(i:number,j:number)=>j*side+i
@@ -80,9 +80,11 @@ export function terrainChunks(scene:T.Scene,verts:Float32Array,material:T.Materi
   stats,
   update(cam:T.Camera){
    let tris=0
+   // Out to the far plane: beyond 700 m a chunk is 8 triangles plus its skirt.
+   const cull=Math.max(CULL_DIST,(cam as T.PerspectiveCamera).far+60)
    for(const c of chunks){
     const d=Math.hypot(c.center.x-cam.position.x,c.center.z-cam.position.z)
-    const vis=d<=CULL_DIST
+    const vis=d<=cull
     c.mesh.visible=vis
     if(!vis)continue
     let lod=0
