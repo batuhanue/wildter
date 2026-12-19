@@ -116,3 +116,85 @@
 #handbrake.active:hover{background:#732b26}
 
 .pedals{text-align:center}.pedals div{display:flex;gap:5px;justify-content:center;height:38px}.pedals i{position:relative;width:11px;border-radius:3px;background:#ffffff1c;overflow:hidden}.pedals b{position:absolute;left:0;right:0;bottom:0;height:0;background:#b4d48b;transition:height 60ms linear}#pedalGas.reverse b{background:#e2c36b}#pedalBrake b{background:#e0785f}.pedals em{display:block;font-style:normal;font-size:11px;margin-top:4px;font-variant-numeric:tabular-nums;color:#dfe6d5}
+
+/* Mobile-only touch controls (active only on touch devices or ?mobile=1) */
+#mobileUi{display:none}
+body.mobile-ui #mobileUi{display:block;position:fixed;inset:0;pointer-events:none;z-index:6;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+body.mobile-ui .tools,body.mobile-ui .help{display:none!important}
+body.mobile-ui header{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top))}
+body.mobile-ui .brand small,body.mobile-ui .status{display:none}
+body.mobile-ui .map{top:calc(max(8px,env(safe-area-inset-top)) + 42px);left:max(10px,env(safe-area-inset-left));width:88px;height:106px;padding:6px}
+body.mobile-ui .map canvas{width:74px;height:74px}
+body.mobile-ui .map span{font-size:7.5px;margin-top:3px}
+body.mobile-ui #zone{left:max(10px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 154px);bottom:auto;font-size:11px}
+body.mobile-ui .dashboard{bottom:auto;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:6px 12px;gap:12px;border-radius:12px}
+body.mobile-ui .dashboard .separator,body.mobile-ui .dashboard .pedals,body.mobile-ui .dashboard .wheelstatus,body.mobile-ui .dashboard>div:nth-child(6),body.mobile-ui .dashboard>div:nth-child(7),body.mobile-ui .dashboard>div:nth-child(8){display:none}
+body.mobile-ui .speed{min-width:44px}
+body.mobile-ui .speed span{font-size:24px}
+body.mobile-ui .speed small{font-size:8px;margin-top:2px}
+body.mobile-ui .dashboard strong{font-size:15px}
+body.mobile-ui .dashboard small{font-size:8px;margin-bottom:2px}
+body.mobile-ui[data-pov="walk"] .dashboard{display:none}
+body.mobile-ui #campHud{top:calc(max(8px,env(safe-area-inset-top)) + 44px);padding:4px 7px;gap:4px}
+body.mobile-ui #campHud kbd{display:none}
+body.mobile-ui #prompt{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 114px);font-size:11px;padding:6px 12px}
+
+/* Mobile Quick Action Bar (top-right below clock/warmth) */
+.mQuickBar{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 44px);display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:176px;pointer-events:auto}
+.mQuickBar button{min-width:40px;height:36px;padding:0 9px;border-radius:10px;border:1px solid #d5e2ca3d;background:#15231ed9;color:#f5f3e6;font:600 12px/1 system-ui,sans-serif;backdrop-filter:blur(8px);touch-action:none;cursor:pointer;transition:transform .08s,background .12s,border-color .12s}
+.mQuickBar button.active{background:#2d4a35e8;border-color:#b4dc8899;color:#effae3}
+.mQuickBar button.pressed{transform:scale(.92);background:#3d5c43}
+
+/* Driving Controls */
+.mDriveControls{display:none;position:absolute;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));justify-content:space-between;align-items:flex-end;pointer-events:none}
+body.mobile-ui[data-pov="drive"] .mDriveControls{display:flex}
+
+.mSteerPad{display:flex;gap:10px;padding:6px;border-radius:18px;background:#121f1b88;border:1px solid #d7e5cb26;backdrop-filter:blur(6px);pointer-events:auto;touch-action:none}
+.mSteerPad button{width:68px;height:68px;border-radius:14px;border:1px solid #d5e2ca42;background:#182822df;color:#f7f5e8;font-size:26px;display:grid;place-items:center;pointer-events:none;transition:transform .08s,background .1s,border-color .1s}
+.mSteerPad button.pressed{background:#4f7349eb;border-color:#c6e89e;transform:scale(.94)}
+
+.mPedalCluster{display:flex;align-items:flex-end;gap:8px;pointer-events:auto}
+.mPedalCluster button{border-radius:14px;border:1px solid #d5e2ca42;background:#182822df;color:#f7f5e8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-family:system-ui,sans-serif;backdrop-filter:blur(6px);touch-action:none;cursor:pointer;transition:transform .08s,background .1s,border-color .1s}
+.mPedalCluster button span{font-size:20px;line-height:1}
+.mPedalCluster button small{font-size:9px;font-weight:700;letter-spacing:.08em;opacity:.85}
+.mPedalCluster .mGas{width:64px;height:96px;border-color:#b4dc8859;background:#1b3123e3}
+.mPedalCluster .mGas.pressed{background:#4b7a44f0;border-color:#d4f4ad;transform:scale(.95)}
+.mPedalCluster .mBrake{width:56px;height:76px;border-color:#e8856d55;background:#331e1be3}
+.mPedalCluster .mBrake.pressed{background:#8c3a2ff0;border-color:#ffb09e;transform:scale(.95)}
+.mPedalCluster .mRev{width:52px;height:64px;border-color:#e2c36b4d;background:#2d281be0}
+.mPedalCluster .mRev.pressed{background:#7d682ef0;border-color:#f6df96;transform:scale(.95)}
+.mPedalCluster .mPBrake{width:46px;height:46px;border-radius:50%;font-size:16px;font-weight:800;border-color:#ff867266;background:#2e1c1ce0}
+.mPedalCluster .mPBrake.active{background:#8a2a24f2;border-color:#ff9e8e;color:#fff;box-shadow:0 0 14px #ff6e5466}
+.mPedalCluster .mPBrake.pressed{transform:scale(.92)}
+
+/* Walking Controls */
+.mWalkControls{display:none;position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));justify-content:space-between;align-items:flex-end;pointer-events:none}
+body.mobile-ui[data-pov="walk"] .mWalkControls{display:flex}
+
+.mStick{position:relative;width:124px;height:124px;border-radius:50%;background:#13201c94;border:1.5px solid #d5e2ca3d;backdrop-filter:blur(6px);pointer-events:auto;touch-action:none}
+.mStickRing{position:absolute;inset:14px;border-radius:50%;border:1px dashed #d5e2ca33;pointer-events:none}
+.mStickKnob{position:absolute;left:50%;top:50%;width:52px;height:52px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 35%,#e7f1dc,#8fb07c);border:2px solid #ffffff66;box-shadow:0 4px 14px #08120e88;pointer-events:none}
+.mStick.active{border-color:#b4dc8880}
+.mStick.sprinting{border-color:#ffd073b8;box-shadow:0 0 18px #ffbe5c44}
+
+.mWalkBtns{display:flex;align-items:flex-end;gap:10px;pointer-events:auto}
+.mWalkBtns button{width:60px;height:60px;border-radius:50%;border:1.5px solid #d5e2ca4d;background:#182822e0;color:#f7f5e8;font:700 13px/1.1 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;backdrop-filter:blur(6px);touch-action:none;cursor:pointer;transition:transform .08s,background .1s,border-color .1s}
+.mWalkBtns button small{font-size:8px;letter-spacing:.08em;opacity:.85}
+.mWalkBtns .mActUse{width:68px;height:68px;font-size:14px}
+.mWalkBtns .mActUse.ready{background:#345638f0;border-color:#c6ec9c;color:#f4ffe8;box-shadow:0 0 14px #a6dc7855}
+.mWalkBtns .mActAlt{width:52px;height:52px;background:#3a2b1be3;border-color:#e5b96f66}
+.mWalkBtns button.pressed{transform:scale(.92);background:#486945}
+
+/* Compact adjustments for very narrow portrait screens */
+@media(max-width:440px){
+ body.mobile-ui .brand{display:none}
+ body.mobile-ui .dashboard{left:max(10px,env(safe-area-inset-left));transform:none}
+ .mSteerPad button{width:58px;height:60px;font-size:22px}
+ .mPedalCluster{gap:5px}
+ .mPedalCluster .mGas{width:56px;height:84px}
+ .mPedalCluster .mBrake{width:50px;height:68px}
+ .mPedalCluster .mRev{width:46px;height:58px}
+ .mPedalCluster .mPBrake{width:40px;height:40px;font-size:14px}
+ .mStick{width:108px;height:108px}
+ .mStickKnob{width:46px;height:46px}
+}
