@@ -3,11 +3,14 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {SIZE} from '../world.ts'
 import {type Site} from '../valley.ts'
+import {sharpen} from './quality.ts'
 import {dissolve,dissolveDepth,eye,type Band} from './fade.ts'
 
 // Draw distances tuned to the valley's GTA-style atmospheric fog wall:
 // nearby & mid-ground scenery stays 100% solid, dissolving only deep inside the mist.
-export const reach={building:260,tall:215,medium:135,small:85,fade:.18,blend:8}
+export const reachBase={building:260,tall:215,medium:135,small:85}
+// Live values: view.ts scales the base distances by the quality preset before scenery() runs.
+export const reach={...reachBase,fade:.18,blend:8}
 const CELL=64
 const cellKey=(cx:number,cz:number)=>(cx+512)*1024+(cz+512)
 
@@ -45,6 +48,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
    const id=ids.shift()!
    try{
     const gltf=await loader.loadAsync('/valley/'+id+'.glb')
+    sharpen(gltf.scene)
     const meshes:T.Mesh[]=[]
     gltf.scene.traverse(o=>{if(o instanceof T.Mesh)meshes.push(o)})
     if(!meshes.length)throw Error('No mesh')
@@ -68,8 +72,8 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
      if(closed){[g,source,...textures].forEach(t=>t.dispose());continue}
      const far=i>0
      const band:Band=far
-      ?{inFrom:split-b,inTo:split+b,outFrom:fadeFrom,outTo:end,invert:true}
-      :{inFrom:-2,inTo:-1,outFrom:lods?split-b:fadeFrom,outTo:lods?split+b:end,invert:false}
+      ?{inFrom:split-b,inTo:split+b,outFrom:fadeFrom,outTo:end,invert:true,final:true}
+      :{inFrom:-2,inTo:-1,outFrom:lods?split-b:fadeFrom,outTo:lods?split+b:end,invert:false,final:!lods}
      const material=dissolve(source.clone(),band),depth=dissolveDepth(band)
      source.dispose()
      for(const t of [g,material,depth,...textures])dispose.add(t)
