@@ -235,7 +235,13 @@ function buildWorldMaps(sites:Site[],verts:Float32Array){
  }
  for(const s of sites){
   if(s.id==='pine_tree'||s.id==='tall_pine')splat(s.x,s.z,1,11,.55)
-  else if(s.id==='birch_tree'||s.id==='oak_tree')splat(s.x,s.z,2,12,.6)
+  else if(s.id==='birch_tree'||s.id==='oak_tree'){
+   // Leaf litter follows the canopy colour: golden/russet crowns drop autumn leaves,
+   // green crowns a darker forest floor. Lone meadow trees stay mostly grass.
+   const t=s.tint??0xffffff,r=t>>16&255,b=t&255
+   const autumn=r-b>110
+   splat(s.x,s.z,autumn?2:1,autumn?9:10,autumn?.42:.4)
+  }
   else if(s.solid?.kind==='station'){
    const village=Math.hypot(s.x,s.z+30)<130||Math.hypot(s.x-610,s.z+305)<140
    splat(s.x,s.z,village?0:3,Math.max(s.w,s.d)*.58+2.2,1.45)

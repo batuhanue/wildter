@@ -4,6 +4,7 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {SIZE} from '../world.ts'
 import {type Site} from '../valley.ts'
 import {sharpen} from './quality.ts'
+import {procedural} from './procedural.ts'
 import {dissolve,dissolveDepth,eye,type Band} from './fade.ts'
 
 // Draw distances tuned to the valley's GTA-style atmospheric fog wall:
@@ -47,10 +48,15 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
   while(!closed&&ids.length){
    const id=ids.shift()!
    try{
-    const gltf=await loader.loadAsync('/valley/'+id+'.glb')
-    sharpen(gltf.scene)
+    // Procedural props are built in code, already normalised, all parts in LOD 0.
+    const proc=procedural[id]
     const meshes:T.Mesh[]=[]
-    gltf.scene.traverse(o=>{if(o instanceof T.Mesh)meshes.push(o)})
+    if(proc)meshes.push(...proc())
+    else{
+     const gltf=await loader.loadAsync('/valley/'+id+'.glb')
+     sharpen(gltf.scene)
+     gltf.scene.traverse(o=>{if(o instanceof T.Mesh)meshes.push(o)})
+    }
     if(!meshes.length)throw Error('No mesh')
     const items=sites.filter(s=>s.id===id)
     const grid=new Map<number,Site[]>()
@@ -62,7 +68,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
     }
     const building=items[0].solid?.kind==='station'
     const end=building?reach.building:items[0].h>5?reach.tall:items[0].h>1?reach.medium:reach.small
-    const lods=meshes.length>1
+    const lods=!proc&&meshes.length>1
     const split=lods?(items[0].h>5?72:items[0].h>1?52:38):end
     const fadeFrom=end*(1-reach.fade),b=reach.blend
     const hasTint=items.some(s=>s.tint!==undefined)
@@ -70,22 +76,24 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
      const g=m.geometry,source=m.material as T.MeshStandardMaterial
      const textures=Object.values(source).filter(t=>t instanceof T.Texture)
      if(closed){[g,source,...textures].forEach(t=>t.dispose());continue}
-     const far=i>0
+     const far=lods&&i>0
      const band:Band=far
       ?{inFrom:split-b,inTo:split+b,outFrom:fadeFrom,outTo:end,invert:true,final:true}
       :{inFrom:-2,inTo:-1,outFrom:lods?split-b:fadeFrom,outTo:lods?split+b:end,invert:false,final:!lods}
-     const material=dissolve(source.clone(),band),depth=dissolveDepth(band)
+     const material=dissolve(source.clone(),band),depth=dissolveDepth(band,material)
      source.dispose()
      for(const t of [g,material,depth,...textures])dispose.add(t)
-     g.computeBoundingBox()
-     const center=g.boundingBox!.getCenter(new T.Vector3()),size=g.boundingBox!.getSize(new T.Vector3())
-     g.translate(-center.x,-g.boundingBox!.min.y,-center.z)
-     g.scale(1/size.x,1/size.y,1/size.z)
+     if(!proc){
+      g.computeBoundingBox()
+      const center=g.boundingBox!.getCenter(new T.Vector3()),size=g.boundingBox!.getSize(new T.Vector3())
+      g.translate(-center.x,-g.boundingBox!.min.y,-center.z)
+      g.scale(1/size.x,1/size.y,1/size.z)
+     }
      // Cap GPU instance buffer to local draw-radius budget instead of full 2km map count.
      const maxCap=Math.min(items.length,far?3200:building?140:1600)
      const inst=new T.InstancedMesh(g,material,maxCap)
      inst.name=id+'-'+i;inst.count=0;inst.frustumCulled=false
-     inst.castShadow=i===0&&(building||items[0].h>5)
+     inst.castShadow=(i===0||!!proc)&&(building||items[0].h>3)
      inst.customDepthMaterial=depth
      inst.receiveShadow=true;inst.instanceMatrix.setUsage(T.DynamicDrawUsage)
      if(hasTint){inst.setColorAt(0,tint.setHex(0xffffff));inst.instanceColor!.setUsage(T.DynamicDrawUsage)}

@@ -1,4 +1,5 @@
 import type {Block,Surface} from './world.ts'
+import {placeProps} from './valleyProps.ts'
 
 // Çamlıgöl region: a 2 × 2 km open map. Metres, north along +Z, origin at the old village.
 // Browser, tile worker and tests opt into it with useValley(true); the physics lab keeps 300 m.
@@ -378,6 +379,13 @@ export function populate(rng:()=>number){
  }
  const wet=(x:number,z:number)=>waterLevel(x,z)>-1e8||Math.abs(z-riverZ(x))<RIVER.half+4
  const clear=(x:number,z:number,w:number)=>!spots.near(x,z,w*.34+.65,()=>true)
+ // Man-made props go in before the forest, so trees grow round them.
+ const props=placeProps({
+  rng,add,
+  site:s=>sites.push(s),
+  solid:b=>{blocks.push(b);spots.add(b)},
+  clear:(x,z,r)=>!spots.near(x,z,r,()=>true)
+ })
  const half=SIZE/2-30
  // 12 distinct tree species/variants across conifers & broadleaves (varying proportions & natural foliage tints).
  const pickTree=(x:number,z:number,h0:number,snow:number):[string,number,number,number,number]=>{
@@ -464,5 +472,5 @@ export function populate(rng:()=>number){
   if(spots.near(x,z,log||stump?1.3:.7,()=>true))continue
   add(id,x,z,log?3:h*1.35,h,log?.55:h*1.35,log?0:rng()*6.28,log||stump?'rock':undefined)
  }
- return {blocks,sites}
+ return {blocks,sites,...props}
 }
