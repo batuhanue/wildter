@@ -7,6 +7,7 @@ import {FixedClock,InputState,Action} from './simulation/core.ts'
 import {surfaceAt,surfaces,height} from './world.ts'
 import {createView} from './client/view.ts'
 import {createMap} from './client/map.ts'
+import {createMobileControls,type MobileController} from './client/mobileControls.ts'
 import {panel} from './client/panel.ts'
 import './style.css'
 
@@ -94,6 +95,7 @@ async function start(){
   const v=view=createView(g,el('game'))
   // Head direction for first-person views: world yaw on foot, relative to the cab when seated.
   const pov={yaw:0,pitch:0}
+  let mobile:MobileController|undefined
   let idle=0,walking=false,notice=0,lastHint='',invOpen=false,sleepPickerTent:string|null=null,sleeping=false
   let sleepPlan:{mode:'hours',hours:number}|{mode:'until',targetHour:number}={mode:'until',targetHour:7}
   const sleepTimers:number[]=[]
@@ -203,7 +205,7 @@ async function start(){
    invOpen=open
    el('invModal').hidden=!open
    if(open){
-    input.clear()
+    input.clear();mobile?.clear()
     if(document.pointerLockElement)document.exitPointerLock()
     renderInventory()
    }
@@ -251,7 +253,7 @@ async function start(){
    setInventoryOpen(false)
    sleepPickerTent=tentId
    sleepPlan={mode:'until',targetHour:g.time.state().isNight||g.time.minutes>=18*60?7:23}
-   input.clear()
+   input.clear();mobile?.clear()
    if(document.pointerLockElement)document.exitPointerLock()
    el('sleepModal').hidden=false
    renderSleepPicker()
@@ -458,21 +460,28 @@ async function start(){
     pov.pitch=Math.max(look.cabinDown,Math.min(look.cabinUp,pov.pitch))
    }
   }
+  mobile=createMobileControls(input,{
+   press,
+   toggleInventory:()=>setInventoryOpen(!invOpen),
+   toggleHandbrake,
+   toggleIgnition:toggle,
+   toggleSeat:seat
+  },options)
   v.canvas.addEventListener('click',()=>{
-   if(firstPerson()&&!modalOpen()&&!sleeping&&document.pointerLockElement!==v.canvas)v.canvas.requestPointerLock?.()?.catch?.(()=>{})
+   if(!mobile?.active&&firstPerson()&&!modalOpen()&&!sleeping&&document.pointerLockElement!==v.canvas)v.canvas.requestPointerLock?.()?.catch?.(()=>{})
   },options)
   document.addEventListener('mousemove',e=>{
    if(document.pointerLockElement===v.canvas)turn(e.movementX,e.movementY,look.mouse)
   },options)
-  // Drag to look works without pointer lock and on touch screens.
+  // Drag to look works without pointer lock and on multi-touch screens.
   let drag:{id:number,x:number,y:number}|undefined
-  v.canvas.addEventListener('pointerdown',e=>{if(!modalOpen()&&!sleeping&&document.pointerLockElement!==v.canvas)drag={id:e.pointerId,x:e.clientX,y:e.clientY}},options)
+  v.canvas.addEventListener('pointerdown',e=>{if(!drag&&!modalOpen()&&!sleeping&&document.pointerLockElement!==v.canvas)drag={id:e.pointerId,x:e.clientX,y:e.clientY}},options)
   v.canvas.addEventListener('pointermove',e=>{
    if(!drag||drag.id!==e.pointerId)return
    turn(e.clientX-drag.x,e.clientY-drag.y,look.drag)
    drag.x=e.clientX;drag.y=e.clientY
   },options)
-  for(const name of ['pointerup','pointercancel'] as const)v.canvas.addEventListener(name,()=>{drag=undefined},options)
+  for(const name of ['pointerup','pointercancel'] as const)v.canvas.addEventListener(name,e=>{if(drag&&drag.id===e.pointerId)drag=undefined},options)
   let sound:((mode:number,dt:number)=>void)|undefined
   import('./client/audioLocal.ts').then(({localAudio})=>{
    if(!disposed)sound=localAudio(g,v.cam,events.signal)
@@ -482,7 +491,7 @@ async function start(){
   function pause(){
    paused=true
    if(document.pointerLockElement)document.exitPointerLock()
-   input.clear()
+   input.clear();mobile?.clear()
    clock.pause()
    cancelAnimationFrame(frameId)
    phase('paused')
@@ -586,6 +595,10 @@ async function start(){
        pov.yaw+=(Number(on('ArrowLeft'))-Number(on('ArrowRight')))*look.keys/60
        g.walk={forward:Number(on('KeyW','ArrowUp'))-Number(on('KeyS','ArrowDown')),
         strafe:Number(on('KeyD'))-Number(on('KeyA')),run:on('ShiftLeft','ShiftRight'),jump:on('Space'),yaw:pov.yaw}
+       if(mobile&&(mobile.walk.forward||mobile.walk.strafe)){
+        g.walk.forward=mobile.walk.forward;g.walk.strafe=mobile.walk.strafe
+        if(mobile.walk.run)g.walk.run=true
+       }
        const [lx,ly]=input.pad.axes,b=input.pad.buttons
        if(lx||ly){g.walk.forward=-ly;g.walk.strafe=lx}
        if((b[10]??0)>.5||(b[7]??0)>.5)g.walk.run=true
@@ -620,8 +633,10 @@ async function start(){
      const k=Math.exp(-dt*2.5);pov.yaw*=k;pov.pitch*=k
     }
     if(notice>0&&(notice-=dt)<=0)prompt('')
+    let targetLabel=''
     if(g.walker&&!modalOpen()&&!sleeping){
      const focusTarget=g.camp.findTarget(g.walker.eye(),pov.yaw,pov.pitch,g.chassis)
+     targetLabel=focusTarget?.label??''
      el('crosshair').classList.toggle('active',!!focusTarget)
      if(notice<=0){
       const hint=focusTarget?focusTarget.label:g.near()?'F · Araca bin':''
@@ -632,6 +647,7 @@ async function start(){
       }
      }
     }
+    mobile?.sync(g,targetLabel)
     v.draw(dt,mode,pov)
     try{sound?.(mode,dt)}catch(error){console.warn(error);sound=undefined}
     render+=performance.now()-t

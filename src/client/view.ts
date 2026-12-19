@@ -4,6 +4,7 @@ import {createTerrainMaterial} from './terrainMaterial.ts'
 import {createSky} from './sky.ts'
 import {createCampView} from './campView.ts'
 import {createGroundContact} from './groundContact.ts'
+import {createNightStalker} from './nightStalker.ts'
 import {grass} from './grass.ts'
 import {streamTerrain} from './stream.ts'
 import {terrainChunks,roadRibbons,water,groundPatch} from './bigTerrain.ts'
@@ -154,6 +155,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  }
  const campView=createCampView(scene,car,game.camp)
  const groundContact=createGroundContact(scene)
+ const nightStalker=detailed?createNightStalker(scene,game.terrain.sites):null
  let disposed=false
  let skin:Awaited<ReturnType<typeof import('./vehicleSkin.ts').loadSkin>>|undefined
  let skinReady=Promise.resolve()
@@ -291,10 +293,12 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   patch?.update(focus)
   stream?.update(cam,focus,walker?{x:0,z:0}:game.chassis.linvel())
   groundContact.update(game,car,dt,cycle.daylight)
+  nightStalker?.update(cam,dt,cycle.hours,nowSec)
   renderer.render(scene,cam)
  }
  function dispose(){
   disposed=true
+  nightStalker?.dispose()
   groundContact.dispose()
   campView.dispose()
   landscape?.dispose()
