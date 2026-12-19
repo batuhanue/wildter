@@ -306,6 +306,8 @@ export class CampSystem {
    :option.mode==='hours'
     ?dayCycle.sleepHours(option.hours)
     :dayCycle.sleepUntil(option.targetHour)
+  // Burn active campfires according to in-game hours slept (1 in-game hour = 60 s fuel).
+  if(result.hoursSlept>0)this.step(result.hoursSlept*60)
   const phase=dayCycle.phase()
   return {
    ok:true,

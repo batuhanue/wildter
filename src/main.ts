@@ -276,8 +276,12 @@ async function start(){
    sleepTimers.push(window.setTimeout(()=>{
     if(disposed)return
     const tent=g.camp.tents.find(t=>t.id===tentId)
+    const hadWarmFire=!!tent&&g.camp.fires.some(f=>f.lit&&f.fuel>0&&Math.hypot(tent.x-f.x,tent.z-f.z)<=10)
     const res=g.camp.sleepInTent(tentId,g.time,plan)
-    if(res.ok&&tent)g.thermal.restInTent(tent,g.camp.fires)
+    if(res.ok&&tent){
+     if(hadWarmFire)g.thermal.warmth=100
+     else g.thermal.restInTent(tent,g.camp.fires)
+    }
     syncClock();syncThermal()
     if(res.ok&&res.result){
      el('sleepText').textContent=`Gün ${res.result.day} · ${res.result.timeText}`

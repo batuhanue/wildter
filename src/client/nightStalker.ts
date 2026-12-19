@@ -2,17 +2,7 @@ import * as THREE from 'three'
 import {height} from '../world.ts'
 import type {Site} from '../valley.ts'
 
-const CELL=64
-const cellKey=(cx:number,cz:number)=>(cx+512)*1024+(cz+512)
-
-type CoverSpot={
- x:number
- z:number
- radius:number
- isHouse:boolean
-}
-
-type State='idle'|'peeking'|'caught'|'vanishing'
+type State='idle'|'floating'|'caught'|'vanishing'
 
 let whisperCtx:AudioContext|null=null
 function playEerieVanish(){
@@ -28,17 +18,17 @@ function playEerieVanish(){
   const gain=whisperCtx.createGain()
   osc.type='sine'
   osc.frequency.setValueAtTime(92,now)
-  osc.frequency.exponentialRampToValueAtTime(42,now+0.42)
+  osc.frequency.exponentialRampToValueAtTime(38,now+0.44)
   gain.gain.setValueAtTime(0.0001,now)
   gain.gain.linearRampToValueAtTime(0.055,now+0.05)
-  gain.gain.exponentialRampToValueAtTime(0.0001,now+0.46)
+  gain.gain.exponentialRampToValueAtTime(0.0001,now+0.48)
   osc.connect(gain)
   gain.connect(whisperCtx.destination)
   osc.start(now)
-  osc.stop(now+0.48)
+  osc.stop(now+0.5)
 
-  // Filtered breathy whisper tail.
-  const len=Math.floor(whisperCtx.sampleRate*0.38)
+  // Filtered breathy smoke-dissipate whisper.
+  const len=Math.floor(whisperCtx.sampleRate*0.4)
   const buf=whisperCtx.createBuffer(1,len,whisperCtx.sampleRate)
   const data=buf.getChannelData(0)
   for(let i=0;i<len;i++)data[i]=(Math.random()*2-1)*Math.sin((i/len)*Math.PI)
@@ -46,12 +36,12 @@ function playEerieVanish(){
   noise.buffer=buf
   const filter=whisperCtx.createBiquadFilter()
   filter.type='bandpass'
-  filter.frequency.setValueAtTime(680,now)
-  filter.frequency.exponentialRampToValueAtTime(220,now+0.36)
+  filter.frequency.setValueAtTime(720,now)
+  filter.frequency.exponentialRampToValueAtTime(200,now+0.38)
   filter.Q.value=2.4
   const nGain=whisperCtx.createGain()
-  nGain.gain.setValueAtTime(0.045,now)
-  nGain.gain.exponentialRampToValueAtTime(0.0001,now+0.38)
+  nGain.gain.setValueAtTime(0.048,now)
+  nGain.gain.exponentialRampToValueAtTime(0.0001,now+0.4)
   noise.connect(filter)
   filter.connect(nGain)
   nGain.connect(whisperCtx.destination)
@@ -61,163 +51,127 @@ function playEerieVanish(){
  }
 }
 
-function buildSilhouette(){
+function buildShadowWraith(){
  const root=new THREE.Group()
  const body=new THREE.Group()
  root.add(body)
 
- // Pitch-black light-absorbing shadowy material that blends into night fog.
+ // Pure pitch-black smoky silhouette that blends eerily into the night fog.
  const shadowMat=new THREE.MeshBasicMaterial({
   color:0x020305,
   transparent:true,
   opacity:0,
   fog:true,
-  depthWrite:true
+  depthWrite:false
  })
- const mistMat=new THREE.MeshBasicMaterial({
-  color:0x030508,
+ const smokeMat=new THREE.MeshBasicMaterial({
+  color:0x04060a,
   transparent:true,
   opacity:0,
   fog:true,
   depthWrite:false
  })
+ // Eerie glowing red eyes piercing dimly through the darkness.
+ const eyeMat=new THREE.MeshBasicMaterial({
+  color:0xff2020,
+  transparent:true,
+  opacity:0,
+  fog:false,
+  depthWrite:false
+ })
 
- const addPart=(geo:THREE.BufferGeometry,x:number,y:number,z:number,rx=0,ry=0,rz=0,parent:THREE.Object3D=body,mat=shadowMat)=>{
+ const addPart=(geo:THREE.BufferGeometry,x:number,y:number,z:number,parent:THREE.Object3D=body,mat=shadowMat)=>{
   const m=new THREE.Mesh(geo,mat)
   m.position.set(x,y,z)
-  m.rotation.set(rx,ry,rz)
   parent.add(m)
   return m
  }
 
- // Tall, gaunt, eerie human silhouette (~1.92 m tall).
+ // Head silhouette + two red pinprick eyes facing +Z (toward the player).
  const headPivot=new THREE.Group()
- headPivot.position.set(0,1.64,0)
+ headPivot.position.set(0,1.52,0)
  body.add(headPivot)
- addPart(new THREE.SphereGeometry(0.115,10,8),0,0.12,0.01,0,0,0,headPivot)
- addPart(new THREE.CylinderGeometry(0.048,0.058,0.11,8),0,0.01,0,0,0,0,headPivot)
+ addPart(new THREE.SphereGeometry(0.13,10,8),0,0.12,0,headPivot,shadowMat)
+ addPart(new THREE.CylinderGeometry(0.055,0.08,0.12,8),0,0.0,0,headPivot,shadowMat)
 
- // Shoulders & gaunt torso / long coat silhouette.
- addPart(new THREE.CapsuleGeometry(0.135,0.42,4,8),0,1.33,0)
- addPart(new THREE.CylinderGeometry(0.22,0.15,0.22,8),0,1.50,0)
- addPart(new THREE.CylinderGeometry(0.15,0.19,0.52,8),0,0.92,0)
+ const eyeGeo=new THREE.SphereGeometry(0.017,7,6)
+ const leftEye=addPart(eyeGeo,-0.044,0.135,0.118,headPivot,eyeMat)
+ const rightEye=addPart(eyeGeo,0.044,0.135,0.118,headPivot,eyeMat)
+ leftEye.scale.set(1.25,0.72,0.8)
+ rightEye.scale.set(1.25,0.72,0.8)
 
- // Legs.
- addPart(new THREE.CylinderGeometry(0.068,0.052,0.78,7),-0.085,0.39,0)
- addPart(new THREE.CylinderGeometry(0.068,0.052,0.78,7),0.085,0.39,0)
+ // Floating smoky torso tapering down into a wisp tail (no legs — hovers like dark smoke).
+ addPart(new THREE.CylinderGeometry(0.24,0.17,0.34,9),0,1.30,0,body,shadowMat)
+ addPart(new THREE.CylinderGeometry(0.17,0.09,0.62,9),0,0.84,0,body,shadowMat)
+ addPart(new THREE.ConeGeometry(0.11,0.52,8),0,0.30,0,body,shadowMat).rotation.x=Math.PI
 
- // Arms (one hanging, one slightly bent as if gripping a wall/tree edge).
- const leftArm=addPart(new THREE.CylinderGeometry(0.046,0.036,0.68,7),-0.21,1.22,0.02,0.08,0,0.12)
- const rightArm=addPart(new THREE.CylinderGeometry(0.046,0.036,0.68,7),0.21,1.22,0.02,0.08,0,-0.12)
-
- // Soft dark shadow wisps around base & torso.
- const wisps:THREE.Mesh[]=[]
- const wispGeo=new THREE.IcosahedronGeometry(0.26,1)
- for(let i=0;i<4;i++){
-  const w=addPart(wispGeo,(i-1.5)*0.11,0.35+i*0.34,-0.04,0,0,0,body,mistMat)
-  w.scale.set(1.1,1.35,0.85)
-  wisps.push(w)
+ // Wispy smoky shoulder/cloak puffs & trailing lower mist.
+ const wisps:{mesh:THREE.Mesh,baseX:number,baseY:number,baseZ:number,phase:number,scale:number}[]=[]
+ const wispGeo=new THREE.IcosahedronGeometry(0.22,1)
+ const specs:[number,number,number,number,number][]=[
+  [-0.22,1.28,-0.03,0.0,1.05],
+  [0.22,1.26,-0.03,1.4,1.05],
+  [-0.14,0.92,-0.04,2.3,1.2],
+  [0.14,0.86,-0.04,3.5,1.15],
+  [0.0,0.55,-0.05,4.2,1.3],
+  [-0.08,0.22,-0.03,5.1,1.15],
+  [0.09,0.12,-0.02,0.8,1.0],
+  [0.0,1.64,-0.06,2.8,0.95]
+ ]
+ for(const [bx,by,bz,phase,scale] of specs){
+  const mesh=addPart(wispGeo,bx,by,bz,body,smokeMat)
+  mesh.scale.set(scale,scale*1.35,scale*0.85)
+  wisps.push({mesh,baseX:bx,baseY:by,baseZ:bz,phase,scale})
  }
 
  root.visible=false
- return {root,body,headPivot,leftArm,rightArm,wisps,shadowMat,mistMat}
+ return {root,body,headPivot,wisps,shadowMat,smokeMat,eyeMat}
 }
 
-export function createNightStalker(scene:THREE.Scene,sites:Site[]){
- // Index all houses and tall trees into a lightweight spatial grid once.
- const grid=new Map<number,CoverSpot[]>()
- for(const s of sites){
-  const isHouse=s.solid?.kind==='station'
-  const isTree=s.solid?.kind==='tree'||(!isHouse&&s.h>4.5)
-  if(!isHouse&&!isTree)continue
-  const radius=isHouse
-   ?Math.max(1.8,Math.hypot(s.solid!.w,s.solid!.d)*0.44)
-   :Math.max(0.36,(s.solid?.w??0.7)*0.58)
-  const key=cellKey(Math.floor(s.x/CELL),Math.floor(s.z/CELL))
-  let list=grid.get(key)
-  if(!list){list=[];grid.set(key,list)}
-  list.push({x:s.x,z:s.z,radius,isHouse})
- }
-
- const fig=buildSilhouette()
+export function createNightStalker(scene:THREE.Scene,_sites?:Site[]){
+ const fig=buildShadowWraith()
  scene.add(fig.root)
 
  let state:State='idle'
- let cooldown=5.5
+ let cooldown=5.0
  let timer=0
- let peekProgress=0
- let peekSide=1
+ let fadeIn=0
+ let hoverHeight=0.95
+ let driftSign=1
  let currentOpacity=0
- const hidePos=new THREE.Vector3()
- const peekPos=new THREE.Vector3()
+ const spawnPos=new THREE.Vector3()
  const camDir=new THREE.Vector3()
- const toSpot=new THREE.Vector3()
  const sideVec=new THREE.Vector3()
  const lookVec=new THREE.Vector3()
  let rng=(Date.now()^0x5f3759df)>>>0
  const rand=()=>{rng=(rng*1664525+1013904223)>>>0;return rng/4294967296}
 
  function trySpawn(cam:THREE.Camera){
-  const cx=Math.floor(cam.position.x/CELL)
-  const cz=Math.floor(cam.position.z/CELL)
   cam.getWorldDirection(camDir)
   camDir.y=0
   if(camDir.lengthSq()<1e-5)camDir.set(0,0,1)
   else camDir.normalize()
 
-  let best:CoverSpot|null=null
-  let bestScore=-1
+  // Spawn anywhere inside the player's field of view (18–44 m away, 14°–54° left or right
+  // of center so it materializes in view without instantly triggering the dead-center vanish).
+  sideVec.set(-camDir.z,0,camDir.x)
+  driftSign=rand()<0.5?-1:1
+  const angle=(0.24+rand()*0.70)*driftSign
+  const dist=18+rand()*26
+  const fx=camDir.x*Math.cos(angle)+sideVec.x*Math.sin(angle)
+  const fz=camDir.z*Math.cos(angle)+sideVec.z*Math.sin(angle)
 
-  for(let dz=-1;dz<=1;dz++){
-   for(let dx=-1;dx<=1;dx++){
-    const list=grid.get(cellKey(cx+dx,cz+dz))
-    if(!list)continue
-    for(const spot of list){
-     const vx=spot.x-cam.position.x
-     const vz=spot.z-cam.position.z
-     const dist=Math.hypot(vx,vz)
-     if(dist<17||dist>48)continue
-     const inv=1/dist
-     const dot=(vx*camDir.x+vz*camDir.z)*inv
-     // Prefer peripheral vision (roughly 18°–68° off center) so the player catches it
-     // out of the corner of their eye before turning directly toward it.
-     if(dot<0.38||dot>0.95)continue
-     const distScore=1-Math.abs(dist-29)/22
-     const houseBonus=spot.isHouse?0.35:0
-     const score=distScore+houseBonus+rand()*0.45
-     if(score>bestScore){
-      bestScore=score
-      best=spot
-     }
-    }
-   }
-  }
+  const x=cam.position.x+fx*dist
+  const z=cam.position.z+fz*dist
+  hoverHeight=0.75+rand()*0.65
+  const groundY=height(x,z)
 
-  if(!best)return false
-
-  // Position behind the tree/house edge relative to the player, peeking out to one side.
-  toSpot.set(best.x-cam.position.x,0,best.z-cam.position.z).normalize()
-  // Right-hand perpendicular vector relative to player->cover line.
-  sideVec.set(-toSpot.z,0,toSpot.x)
-  peekSide=rand()<0.5?-1:1
-
-  const backDist=best.radius*0.62
-  const edgeOffset=best.radius+0.24
-  const hideOffset=Math.max(0.05,best.radius-0.38)
-
-  const hx=best.x+toSpot.x*backDist+sideVec.x*peekSide*hideOffset
-  const hz=best.z+toSpot.z*backDist+sideVec.z*peekSide*hideOffset
-  const px=best.x+toSpot.x*(backDist-0.12)+sideVec.x*peekSide*edgeOffset
-  const pz=best.z+toSpot.z*(backDist-0.12)+sideVec.z*peekSide*edgeOffset
-
-  hidePos.set(hx,height(hx,hz)-0.04,hz)
-  peekPos.set(px,height(px,pz)-0.04,pz)
-
-  fig.root.position.copy(hidePos)
+  spawnPos.set(x,groundY+hoverHeight,z)
+  fig.root.position.copy(spawnPos)
   fig.root.visible=true
-  state='peeking'
+  state='floating'
   timer=0
-  peekProgress=0
+  fadeIn=0
   currentOpacity=0
   return true
  }
@@ -232,17 +186,16 @@ export function createNightStalker(scene:THREE.Scene,sites:Site[]){
     state='idle'
     fig.root.visible=false
     fig.shadowMat.opacity=0
-    fig.mistMat.opacity=0
+    fig.smokeMat.opacity=0
+    fig.eyeMat.opacity=0
    }
-   cooldown=4.5
+   cooldown=4.0
    return
   }
 
   if(state==='idle'){
    cooldown-=safeDt
-   if(cooldown<=0){
-    if(!trySpawn(cam))cooldown=3.5
-   }
+   if(cooldown<=0)trySpawn(cam)
    return
   }
 
@@ -256,26 +209,24 @@ export function createNightStalker(scene:THREE.Scene,sites:Site[]){
   const dist=lookVec.length()
   const cosAngle=dist>1e-4?camDir.dot(lookVec)/dist:0
 
-  // Always face the player while watching.
+  // Always face the player while hovering.
   const yaw=Math.atan2(cam.position.x-fig.root.position.x,cam.position.z-fig.root.position.z)
   fig.root.rotation.y=yaw
 
-  if(state==='peeking'){
-   peekProgress=Math.min(1,peekProgress+safeDt*1.35)
-   const ease=1-(1-peekProgress)*(1-peekProgress)
-   fig.root.position.lerpVectors(hidePos,peekPos,ease)
-   currentOpacity=Math.min(0.93,ease*0.93)
+  if(state==='floating'){
+   fadeIn=Math.min(1,fadeIn+safeDt*1.2)
+   const ease=1-(1-fadeIn)*(1-fadeIn)
+   currentOpacity=ease*0.86
 
-   // Eerie lean & tilted head peeking around the tree/wall.
-   const sway=Math.sin(nowSec*1.4)*0.025
-   fig.body.rotation.z=-peekSide*(0.13*ease+sway)
-   fig.headPivot.rotation.z=-peekSide*(0.16+Math.sin(nowSec*0.9)*0.05)
-   // Hand closest to cover reaches slightly toward the trunk/wall edge.
-   fig.leftArm.rotation.z=peekSide>0?0.32:0.1
-   fig.rightArm.rotation.z=peekSide<0?-0.32:-0.1
+   // Smooth eerie levitation bob & smoky sway in mid-air.
+   const bob=Math.sin(nowSec*1.65)*0.22
+   const drift=Math.sin(nowSec*0.75)*0.28*driftSign
+   fig.root.position.set(spawnPos.x+drift,spawnPos.y+bob,spawnPos.z)
+   fig.body.rotation.z=Math.sin(nowSec*1.1)*0.07
+   fig.headPivot.rotation.z=Math.sin(nowSec*0.85)*0.11
 
    // Trigger 1: Player turns gaze directly onto the silhouette.
-   if(peekProgress>0.35&&cosAngle>0.962&&dist<52){
+   if(fadeIn>0.35&&cosAngle>0.962&&dist<52){
     state='caught'
     timer=0
    }
@@ -285,41 +236,44 @@ export function createNightStalker(scene:THREE.Scene,sites:Site[]){
     timer=0
     playEerieVanish()
    }
-   // Quietly retreat if player moves far away or ignores it too long.
-   else if(dist>60||timer>17){
+   // Quietly dissipate if player drives far past or ignores it too long.
+   else if(dist>62||timer>16){
     state='vanishing'
     timer=0
    }
   }else if(state==='caught'){
-   // Tiny chilling freeze-beat (~0.2s) so the player definitely sees it staring back before it darts away.
+   // Brief chilling freeze-beat (~0.24 s) of red eyes locked on the player before dispersing into smoke.
    fig.headPivot.rotation.z*=0.85
-   if(timer>0.2||dist<14){
+   fig.root.position.y+=safeDt*0.18
+   if(timer>0.24||dist<14){
     state='vanishing'
     timer=0
     playEerieVanish()
    }
   }else if(state==='vanishing'){
-   // Rapidly slip back behind the tree/wall and dissolve into shadow mist.
-   const t=Math.min(1,timer/0.3)
-   const ease=t*t
-   fig.root.position.lerpVectors(peekPos,hidePos,ease)
-   fig.body.rotation.z=-peekSide*0.13*(1-ease)
-   currentOpacity=Math.max(0,0.93*(1-t*1.15))
+   // Rise slightly and disperse outward like dark smoke.
+   const t=Math.min(1,timer/0.38)
+   fig.root.position.y+=safeDt*1.05
+   currentOpacity=Math.max(0,0.86*(1-t*1.12))
    if(t>=1){
     state='idle'
     fig.root.visible=false
-    cooldown=11+rand()*15
+    cooldown=10+rand()*14
    }
   }
 
   fig.shadowMat.opacity=currentOpacity
-  fig.mistMat.opacity=currentOpacity*0.28
-  for(let i=0;i<fig.wisps.length;i++){
-   const w=fig.wisps[i]
-   w.position.x=Math.sin(nowSec*1.3+i*1.7)*0.12
-   w.rotation.y=nowSec*0.6+i
-   const puff=state==='vanishing'?1+timer*3.2:1
-   w.scale.set(1.1*puff,1.35*puff,0.85*puff)
+  fig.smokeMat.opacity=currentOpacity*0.44
+  fig.eyeMat.opacity=Math.min(1,currentOpacity*1.25)
+
+  const disperse=state==='vanishing'?1+timer*4.5:1
+  for(const w of fig.wisps){
+   const swayX=Math.sin(nowSec*1.7+w.phase)*0.11*disperse
+   const swayY=Math.cos(nowSec*1.3+w.phase)*0.07
+   w.mesh.position.set(w.baseX*disperse+swayX,w.baseY+swayY,w.baseZ)
+   w.mesh.rotation.y=nowSec*0.7+w.phase
+   const s=w.scale*(state==='vanishing'?1+timer*2.8:1+Math.sin(nowSec*2.1+w.phase)*0.08)
+   w.mesh.scale.set(s,s*1.35,s*0.85)
   }
  }
 
@@ -329,7 +283,8 @@ export function createNightStalker(scene:THREE.Scene,sites:Site[]){
    if(o instanceof THREE.Mesh)o.geometry.dispose()
   })
   fig.shadowMat.dispose()
-  fig.mistMat.dispose()
+  fig.smokeMat.dispose()
+  fig.eyeMat.dispose()
  }
 
  return {update,dispose}
