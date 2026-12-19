@@ -5,6 +5,7 @@ import {infrastructure} from './infrastructure.ts'
 import {createTerrainMaterial} from './terrainMaterial.ts'
 import {createSky} from './sky.ts'
 import {createCampView} from './campView.ts'
+import * as kit from './kit.ts'
 import {createGroundContact} from './groundContact.ts'
 import {createNightStalker} from './nightStalker.ts'
 import {grass} from './grass.ts'
@@ -111,6 +112,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
 
   const box=(parent:THREE.Object3D,x:number,y:number,z:number,w:number,h:number,d:number,c:number)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(c));mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh}
 
+ const model=(parent:THREE.Object3D,mesh:THREE.Mesh,x:number,y:number,z:number)=>{mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh}
  const landscape=detailed?scenery(scene,game.terrain.sites,renderer.domElement):null
  const meadow=detailed?grass(scene,game.terrain.sites,renderer.domElement):null
  const forest=detailed&&valley&&renderer instanceof THREE.WebGLRenderer?farForest(scene,renderer,game.terrain.sites):null
@@ -144,13 +146,13 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const car=new THREE.Group(),wheels:THREE.Group[]=[]
  scene.add(car)
  for(const e of game.registry.entries.values())
-  nodes.set(e.id,e.kind==='vehicle'?car:box(scene,0,0,0,1.04,1,1.04,0xbb976a))
+  nodes.set(e.id,e.kind==='vehicle'?car:detailed?model(scene,kit.crate(),0,0,0):box(scene,0,0,0,1.04,1,1.04,0xbb976a))
  box(car,0,0,0,1.80,.64,3.66,0x506574)
  box(car,0,.77,-.45,1.66,.9,2,0x91a3aa)
  box(car,0,.43,1.07,1.75,.2,1.45,0x687e88)
  for(const z of [-1.91,1.91])box(car,0,0,z,1.82,.28,.22,0x37454a)
  const shell=car.children.slice()
- const roof=box(car,0,1.44,-.45,1.36,.44,1.52,0xc28d49)
+ const roof=detailed?model(car,kit.roofLoad(),0,1.44,-.45):box(car,0,1.44,-.45,1.36,.44,1.52,0xc28d49)
  const radius=config.car.radius
  for(const _ of config.car.axles){
   const pivot=new THREE.Group(),rolling=new THREE.Group()

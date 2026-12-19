@@ -10,7 +10,7 @@ import {seedRandom} from '../world.ts'
 
 type Part=T.BufferGeometry
 const col=new T.Color()
-function paint(g:Part,hex:number,vary=.06,seed=1,endGrain?:number){
+export function paint(g:Part,hex:number,vary=.06,seed=1,endGrain?:number){
  g=g.index?g:g
  const p=g.attributes.position,n=g.attributes.normal,c=new Float32Array(p.count*3),rng=seedRandom(seed)
  for(let i=0;i<p.count;i++){
@@ -23,22 +23,22 @@ function paint(g:Part,hex:number,vary=.06,seed=1,endGrain?:number){
  return g
 }
 let seed=1
-const box=(w:number,h:number,d:number,x:number,y:number,z:number,hex:number,vary=.06)=>paint(new T.BoxGeometry(w,h,d).translate(x,y,z),hex,vary,seed++)
+export const box=(w:number,h:number,d:number,x:number,y:number,z:number,hex:number,vary=.06)=>paint(new T.BoxGeometry(w,h,d).translate(x,y,z),hex,vary,seed++)
 // Cylinder along +Y unless rotated by the caller.
-const cyl=(rt:number,rb:number,h:number,seg:number,hex:number,vary=.05,endGrain?:number)=>paint(new T.CylinderGeometry(rt,rb,h,seg),hex,vary,seed++,endGrain)
+export const cyl=(rt:number,rb:number,h:number,seg:number,hex:number,vary=.05,endGrain?:number)=>paint(new T.CylinderGeometry(rt,rb,h,seg),hex,vary,seed++,endGrain)
 // A box stretched between two points (beams, braces).
-function beam(a:T.Vector3,b:T.Vector3,t:number,hex:number){
+export function beam(a:T.Vector3,b:T.Vector3,t:number,hex:number){
  const d=new T.Vector3().subVectors(b,a),l=d.length()
  const g=new T.BoxGeometry(t,l,t)
  g.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()))
  g.translate((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2)
  return paint(g,hex,.05,seed++)
 }
-const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z)
+export const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z)
 
 // Shared materials: wood/steel/paint all come from vertex colours.
 let shared:T.MeshStandardMaterial|undefined
-const surface=()=>shared??=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:0})
+export const surface=()=>shared??=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:0})
 
 function normalise(parts:Part[][],size:readonly [number,number,number]){
  // All parts of a model share one frame: fit the union box onto the unit box.
