@@ -21,9 +21,9 @@ if(valley){
 const el=(id:string)=>document.getElementById(id)!
 const labels=['Takip','Kabin','Uzak','Yakın']
 const look={mouse:.0022,drag:.0045,keys:2.2,cabinYaw:2.1,cabinUp:.7,cabinDown:-.9,walkPitch:1.45,recenter:1.6}
-const driveHelp='<b>W A S D</b> Sürüş <span>·</span> <b>SPACE</b> Fren <span>·</span> <b>P</b> El freni <span>·</span> <b>C</b> Kamera / FPS <span>·</span> <b>V</b> Yakın <span>·</span> <b>F</b> İn / Bin <span>·</span> <b>TAB</b> Çanta <span>·</span> <b>R</b> Kurtar <span>·</span> <b>G</b> Oto/Manuel <span>·</span> <b>Q E</b> Vites <span>·</span> <b>H</b> 2H/4H/4L <span>·</span> <b>L</b> Kilit <span>·</span> <b>X</b> ATC <span>·</span> <b>B</b> Vinç <span>·</span> <b>Z</b> Sar <span>·</span> <b>K</b> Kalite'
+const driveHelp='<b>W A S D</b> Sürüş <span>·</span> <b>SPACE</b> Fren <span>·</span> <b>P</b> El freni <span>·</span> <b>C</b> Kamera / FPS <span>·</span> <b>V</b> Yakın <span>·</span> <b>F</b> İn / Bin <span>·</span> <b>TAB</b> Çanta <span>·</span> <b>J</b> İşler <span>·</span> <b>R</b> Kurtar <span>·</span> <b>G</b> Oto/Manuel <span>·</span> <b>Q E</b> Vites <span>·</span> <b>H</b> 2H/4H/4L <span>·</span> <b>L</b> Kilit <span>·</span> <b>X</b> ATC <span>·</span> <b>B</b> Vinç <span>·</span> <b>Z</b> Sar <span>·</span> <b>K</b> Kalite'
 const padHelp='<b>RT</b> Gaz <span>·</span> <b>LT</b> Fren/Geri <span>·</span> <b>B</b> Fren <span>·</span> <b>LB RB</b> Vites <span>·</span> <b>Y</b> İn/Bin <span>·</span> <b>A X</b> Vinç sar/sal <span>·</span> <b>D-pad</b> ↑Kontak ↓Vinç ←Çekiş →Kilit <span>·</span> <b>L3</b> ATC <span>·</span> <b>R3</b> Yakın <span>·</span> <b>View</b> Kamera (basılı: kurtar) <span>·</span> <b>Menu</b> Oto/Man'
-const walkHelp='<b>FARE</b> Bakış <span>·</span> <b>W A S D</b> Yürü <span>·</span> <b>SHIFT</b> Koş <span>·</span> <b>E</b> Etkileşim / Uyu <span>·</span> <b>X</b> Odun At / Çadır Topla <span>·</span> <b>G</b> Bagaj Deposu <span>·</span> <b>TAB</b> Çanta <span>·</span> <b>1</b> Ateş <span>·</span> <b>2</b> Çadır <span>·</span> <b>F</b> Araca bin'
+const walkHelp='<b>FARE</b> Bakış <span>·</span> <b>W A S D</b> Yürü <span>·</span> <b>SHIFT</b> Koş <span>·</span> <b>E</b> Etkileşim / Uyu <span>·</span> <b>X</b> Odun At / Çadır Topla <span>·</span> <b>G</b> Bagaj Deposu <span>·</span> <b>TAB</b> Çanta <span>·</span> <b>J</b> İşler <span>·</span> <b>1</b> Ateş <span>·</span> <b>2</b> Çadır <span>·</span> <b>F</b> Araca bin'
 const keys:Record<string,number>={KeyC:Action.camera,KeyM:Action.map,KeyR:Action.reset,KeyT:Action.debug}
 // Optional manual box: G toggles auto/manual, Q/E shift down/up, H cycles 2H/4H/4L,
 // L cycles diff locks (open → rear → both), X toggles traction control.
@@ -64,6 +64,7 @@ async function start(){
  el('sleepFade').hidden=true
  el('sleepFade').classList.remove('active')
  el('prompt').hidden=true
+ el('jobModal').hidden=true
  el('help').innerHTML=driveHelp
  document.body.dataset.pov='drive'
  stop=()=>{
@@ -93,13 +94,19 @@ async function start(){
   // ?at=x,z starts the truck anywhere on the map (spot checks and screenshots).
   const at=new URLSearchParams(location.search).get('at')?.split(',').map(Number)
   if(at?.length===2&&at.every(Number.isFinite))g.reset({x:at[0],y:height(at[0],at[1])+1.35,z:at[1]})
+  // Earnings survive a reload; the job itself does not (the load would be mid-air).
+  const SAVE='wildter.freight'
+  try{g.freight.load(JSON.parse(localStorage.getItem(SAVE)??'null'))}catch{/* private mode */}
+  let savedMoney=g.freight.money
+  // The lab world has no yards or depots: no freight work there.
+  el('jobHud').hidden=el('openJobs').hidden=!g.freight.yards.length
   const v=view=createView(g,el('game'))
   // Dev builds expose the live game for spot checks from the console and test scripts.
   if(import.meta.env.DEV)Object.assign(window,{__wildter:{game:g,view:v}})
   // Head direction for first-person views: world yaw on foot, relative to the cab when seated.
   const pov={yaw:0,pitch:0}
   let mobile:MobileController|undefined
-  let idle=0,walking=false,notice=0,lastHint='',invOpen=false,sleepPickerTent:string|null=null,sleeping=false
+  let idle=0,walking=false,notice=0,lastHint='',invOpen=false,jobsOpen=false,sleepPickerTent:string|null=null,sleeping=false
   let sleepPlan:{mode:'hours',hours:number}|{mode:'until',targetHour:number}={mode:'until',targetHour:7}
   const sleepTimers:number[]=[]
   const prompt=(text:string,seconds=0)=>{
@@ -201,7 +208,76 @@ async function start(){
    storeAll.disabled=!trunkReady||bag.usedSlots()===0
    takeAll.disabled=!trunkReady||trunk.usedSlots()===0
   }
-  const modalOpen=()=>invOpen||sleepPickerTent!==null
+  const modalOpen=()=>invOpen||jobsOpen||sleepPickerTent!==null
+  // --- Freight: job board and HUD card ---
+  const money=(n:number)=>n.toLocaleString('tr-TR')+' ₺'
+  const km=(m:number)=>m<950?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km'
+  const mins=(s:number)=>{const m=Math.floor(s/60);return m+':'+String(Math.floor(s%60)).padStart(2,'0')}
+  const renderJobs=()=>{
+   const f=g.freight,job=f.active
+   el('jobStats').textContent=`Kasa ${money(f.money)} · ${f.deliveries} teslimat`
+   const card=(html:string,cls='')=>{const d=document.createElement('div');d.className='jobCard'+cls;d.innerHTML=html;return d}
+   const active=el('jobActive')
+   active.replaceChildren()
+   if(job){
+    const c=card(`<div><strong>${job.from.name} → ${job.to.name}${job.express?'<span class="tag">EKSPRES</span>':''}</strong><small>${job.logs} tomruk · ${km(job.distance)} · hedef süre ${mins(job.par)} · ${f.cargo?'yük %'+Math.round(f.cargo.condition)+' · şu an '+money(f.quote()):'yüklenmedi'}</small></div>`,' current')
+    const b=document.createElement('button');b.type='button';b.className='danger';b.textContent='İşi bırak'
+    b.addEventListener('click',()=>{const r=f.abandon();prompt(r.message,2.5);renderJobs()})
+    c.append(b)
+    active.append(Object.assign(document.createElement('div'),{className:'jobSection',textContent:'AKTİF İŞ'}),c)
+   }
+   const offers=el('jobOffers')
+   offers.replaceChildren(Object.assign(document.createElement('div'),{className:'jobSection',textContent:'TEKLİFLER'}),...f.offers.map(o=>{
+    const c=card(`<div><strong>${o.from.name} → ${o.to.name}${o.express?'<span class="tag">EKSPRES</span>':''}</strong><small>${o.logs} tomruk · ${km(o.distance)} · hedef süre ${mins(o.par)}</small></div><b>${money(o.pay)}</b>`)
+    const b=document.createElement('button');b.type='button';b.textContent='Kabul et';b.disabled=!!job
+    b.addEventListener('click',()=>{const r=f.accept(o.id);prompt(r.message,3);if(r.ok)setJobsOpen(false);else renderJobs()})
+    c.append(b);return c
+   }))
+  }
+  const setJobsOpen=(open:boolean)=>{
+   if(sleeping)return
+   if(open){setInventoryOpen(false);closeSleepPicker()}
+   jobsOpen=open
+   el('jobModal').hidden=!open
+   if(open){
+    input.clear();mobile?.clear()
+    if(document.pointerLockElement)document.exitPointerLock()
+    renderJobs()
+   }
+  }
+  const syncJobs=(actor:{x:number,z:number},fx:number,fz:number)=>{
+   const f=g.freight,job=f.active,stop=f.target,hud=el('jobHud')
+   el('jobMoney').textContent=money(f.money)
+   hud.classList.toggle('active',!!job)
+   hud.classList.toggle('loaded',!!f.cargo)
+   el('jobProgressBar').hidden=f.progress<=0
+   ;(el('jobProgress') as HTMLElement).style.width=Math.round(f.progress*100)+'%'
+   el('jobCondRow').hidden=!f.cargo
+   if(f.cargo){
+    const c=Math.round(f.cargo.condition)
+    ;(el('jobCond') as HTMLElement).style.width=c+'%'
+    el('jobCondVal').textContent=c+'%'
+    el('jobCondRow').classList.toggle('hurt',c<60)
+   }
+   if(!job||!stop){
+    el('jobTitle').textContent='KERESTE TAŞIMA'
+    el('jobLine').textContent='İş yok'
+    el('jobMeta').textContent='J · İş panosunu aç'
+    el('jobArrow').style.transform=''
+    return
+   }
+   const tx=stop.x-actor.x,tz=stop.z-actor.z,d=Math.hypot(tx,tz)
+   // Bearing on screen: + is to the right of the way the truck (or walker) faces.
+   const right=-fz*tx+fx*tz,ahead=fx*tx+fz*tz
+   el('jobArrow').style.transform=`rotate(${Math.atan2(right,ahead)}rad)`
+   el('jobTitle').textContent=(job.express?'EKSPRES · ':'')+(f.cargo?'TESLİMAT':'YÜKLEME')
+   el('jobLine').textContent=(f.cargo?'Depo: ':'Kesim: ')+stop.name
+   const inside=d<stop.radius
+   el('jobMeta').textContent=f.progress>0?(f.cargo?'Boşaltılıyor… ':'Yükleniyor… ')+Math.round(f.progress*100)+'%'
+    :inside?(g.walker?'Araca bin ve dur':'Işığın içinde dur')
+    :`${km(d)} · ${job.logs} tomruk${f.cargo?' · '+mins(f.elapsed)+' / '+mins(job.par):''}`
+   if(jobsOpen)renderJobs()
+  }
   const setInventoryOpen=(open:boolean)=>{
    if(sleeping)return
    if(open)closeSleepPicker()
@@ -419,6 +495,10 @@ async function start(){
   el('buildTent').addEventListener('click',()=>onFootAct('Digit2'),options)
   el('openInv').addEventListener('click',()=>setInventoryOpen(!invOpen),options)
   el('closeInv').addEventListener('click',()=>setInventoryOpen(false),options)
+  el('openJobs').addEventListener('click',()=>setJobsOpen(!jobsOpen),options)
+  el('jobHud').addEventListener('click',()=>setJobsOpen(true),options)
+  el('closeJobs').addEventListener('click',()=>setJobsOpen(false),options)
+  el('jobModal').addEventListener('click',e=>{if(e.target===el('jobModal'))setJobsOpen(false)},options)
   el('invModal').addEventListener('click',e=>{if(e.target===el('invModal'))setInventoryOpen(false)},options)
   el('closeSleep').addEventListener('click',closeSleepPicker,options)
   el('cancelSleep').addEventListener('click',closeSleepPicker,options)
@@ -493,7 +573,7 @@ async function start(){
   import('./client/audioLocal.ts').then(({localAudio})=>{
    if(!disposed)sound=localAudio(g,v.cam,events.signal)
   }).catch(console.warn)
-  const drawMap=createMap(el,g.terrain.sites,g.camp)
+  const drawMap=createMap(el,g.terrain.sites,g.camp,g.freight)
   const status='Yerel · '+v.mode
   function pause(){
    paused=true
@@ -528,8 +608,14 @@ async function start(){
     if(!e.repeat)setInventoryOpen(!invOpen)
     return
    }
+   if(e.code==='KeyJ'&&!sleeping&&g.freight.yards.length){
+    e.preventDefault()
+    if(!e.repeat)setJobsOpen(!jobsOpen)
+    return
+   }
    if(e.code==='Escape'&&modalOpen()){
     e.preventDefault()
+    if(jobsOpen)setJobsOpen(false)
     if(invOpen)setInventoryOpen(false)
     if(sleepPickerTent)closeSleepPicker()
     return
@@ -543,6 +629,7 @@ async function start(){
     if(!e.repeat&&e.code==='KeyG'&&g.walker)setInventoryOpen(false)
     return
    }
+   if(jobsOpen)return
    if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()
    if(!e.repeat&&e.code==='KeyI')toggle()
    if(!e.repeat&&e.code==='KeyV')close()
@@ -636,6 +723,11 @@ async function start(){
      lab.record(command)
      steps++
     })
+    for(const e of g.freight.events.splice(0))prompt(e.text,e.seconds)
+    if(g.freight.money!==savedMoney){
+     savedMoney=g.freight.money
+     try{localStorage.setItem(SAVE,JSON.stringify(g.freight.save()))}catch{/* private mode */}
+    }
     const t=performance.now()
     // Seated free look eases back to the road once the mouse rests and the truck rolls.
     idle+=dt
@@ -701,6 +793,7 @@ async function start(){
      syncClock();syncThermal()
      if(!g.walker&&notice<=0)prompt('')
      if(!el('minimap').hidden)drawMap(actor,heading)
+     {const h=heading;syncJobs(actor,2*(h.x*h.z+h.w*h.y),1-2*(h.x*h.x+h.y*h.y))}
      const m={rms:Math.sqrt(squared/frames),roll:g.telemetry().roll,lane:g.lane,mass:g.chassis.mass(),mode:v.mode,tick:clock.tick,active,frames,steps,render,physics,elapsed:now-last,
        x:p.x,z:p.z,speed,throttle,dropped:clock.dropped,backlog:clock.peakBacklog,resets:g.resets,foot:!!g.walker}
      el('stats').dataset.sample=JSON.stringify(m)

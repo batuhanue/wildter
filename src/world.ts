@@ -1,5 +1,5 @@
 import {valley,valleyHeight,valleySurface,villageX,populate,SIZE,GRID,type Site} from './valley.ts'
-import type {Pole,TownSign,Beacon} from './valleyProps.ts'
+import type {Pole,TownSign,Beacon,Stop} from './valleyProps.ts'
 export {SIZE,GRID}
 export const roadX=(z:number)=> valley?villageX(z):8*Math.sin(z/29)+4*Math.sin(z/12);
 export const lanes=['Asfalt','Çakıl','Toprak','Çamur','10°','20°','30°','Sol teker','Sağ teker','Yanal','Hendek','Kaya','Duvar','Kutu','Devrilme']
@@ -91,6 +91,6 @@ export function buildWorld(){
   blocks.push({kind:'fixture',x:laneX(11)+Math.sin(j),y:h/2,z:-117+3*j,w:1.5,h,d:1.4})
  }
  blocks.push({kind:'fixture',x:laneX(12),y:1,z:-116,w:5,h:2,d:.5})
- return {verts:new Float32Array(verts),idx:new Uint32Array(idx),blocks,sites:[] as Site[],lines:[] as Pole[][],signs:[] as TownSign[],beacons:[] as Beacon[]}
+ return {verts:new Float32Array(verts),idx:new Uint32Array(idx),blocks,sites:[] as Site[],lines:[] as Pole[][],signs:[] as TownSign[],beacons:[] as Beacon[],yards:[] as Stop[],depots:[] as Stop[]}
 }
 

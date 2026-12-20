@@ -5,6 +5,7 @@ import {infrastructure} from './infrastructure.ts'
 import {createTerrainMaterial} from './terrainMaterial.ts'
 import {createSky} from './sky.ts'
 import {createCampView} from './campView.ts'
+import {createFreightView} from './freightView.ts'
 import * as kit from './kit.ts'
 import {createGroundContact} from './groundContact.ts'
 import {createNightStalker} from './nightStalker.ts'
@@ -173,6 +174,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   headlights.push(beam)
  }
  const campView=createCampView(scene,car,game.camp)
+ const freightView=createFreightView(scene,car,game.freight)
  const groundContact=createGroundContact(scene)
  const nightStalker=detailed?createNightStalker(scene,game.terrain.sites):null
  let disposed=false
@@ -268,6 +270,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   const nowSec=performance.now()/1000
   const cycle=game.time.state()
   const trunkAngle=campView.update(cam,dt,nowSec,!!skin,cycle.night)
+  freightView.update(cam,nowSec)
   skin?.sync(cam.position.distanceTo(target),wheels,cabin,doorAngle,trunkAngle)
   if(walker){const p=walker.feet();focus.set(p.x,p.y,p.z)}else focus.copy(target)
   // Winch cable: a thin dark line from the bumper hook to the anchor, sagging when slack.
@@ -340,6 +343,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   nightStalker?.dispose()
   groundContact.dispose()
   campView.dispose()
+  freightView.dispose()
   landscape?.dispose()
   forest?.dispose()
   infra?.dispose()

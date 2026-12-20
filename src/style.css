@@ -198,3 +198,24 @@ body.mobile-ui[data-pov="walk"] .mWalkControls{display:flex}
  .mStick{width:108px;height:108px}
  .mStickKnob{width:46px;height:46px}
 }
+
+/* Freight: job HUD card and job board */
+#jobHud{position:absolute;right:24px;top:78px;width:250px;background:#16231fdb;border:1px solid #e1ebdd33;border-radius:12px;padding:9px 12px;box-shadow:0 6px 24px #0d1b2a40;backdrop-filter:blur(8px);font-size:12px}
+#jobHud.active{border-color:#ffc35a66}#jobHud.loaded{border-color:#8fe08a66}
+.jobTop{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.jobTop small{font-size:10px;letter-spacing:.12em;color:#c0c9b9}.jobTop strong{font-size:14px;color:#f3e2b5;font-variant-numeric:tabular-nums}
+.jobBody{display:flex;gap:10px;align-items:center}.jobBody strong{display:block;font-size:12.5px;color:#f8f5e8}.jobBody small{display:block;font-size:11px;color:#b8c7b8;margin-top:2px;font-variant-numeric:tabular-nums}
+#jobArrow{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:50%;background:#ffffff14;color:#ffc35a;font-size:15px;transition:transform .2s linear}#jobHud.loaded #jobArrow{color:#8fe08a}#jobHud:not(.active) #jobArrow{opacity:.35}
+.jobBar{height:5px;border-radius:3px;background:#ffffff1c;overflow:hidden;margin-top:7px;flex:1}.jobBar i{display:block;height:100%;width:0;background:#ffc35a;transition:width .2s linear}
+.jobCond{display:flex;align-items:center;gap:7px}.jobCond small{font-size:9.5px;letter-spacing:.1em;color:#c0c9b9;margin-top:7px}.jobCond em{font-style:normal;font-size:11px;margin-top:7px;min-width:34px;text-align:right;font-variant-numeric:tabular-nums}.jobCond .jobBar i{background:#8fe08a}.jobCond.hurt .jobBar i{background:#e0785f}
+#jobModal{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:#0a12109c;backdrop-filter:blur(6px);padding:16px}
+.jobPanel{width:min(560px,100%);max-height:90vh;overflow:auto;background:#14211df2;border:1px solid #d9e7c442;border-radius:16px;padding:18px 20px;box-shadow:0 18px 50px #060d0b88}
+#closeJobs{border:1px solid #ccd5c13b;background:#22342ee0;color:#f8f5e8;border-radius:8px;padding:6px 10px;font:12px system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px}#closeJobs:hover{background:#435a43}
+.jobHelp{font-size:12px;line-height:1.5;color:#b8c7b8;margin:0 0 14px}
+.jobCard{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#0f1916d0;border:1px solid #ffffff1c;border-radius:12px;padding:12px 14px;margin-bottom:9px}
+.jobCard.current{border-color:#ffc35a66}.jobCard strong{display:block;font-size:13px;color:#f8f5e8}.jobCard small{display:block;font-size:11.5px;color:#b8c7b8;margin-top:4px}.jobCard b{color:#f3e2b5;font-size:15px;font-variant-numeric:tabular-nums}
+.jobCard .tag{display:inline-block;font-size:9.5px;letter-spacing:.1em;padding:2px 6px;border-radius:5px;background:#ffc35a2e;color:#ffd78a;margin-left:6px;vertical-align:2px}
+.jobCard button{border:1px solid #b4dc8888;background:#2f4e36;color:#effae3;border-radius:9px;padding:8px 14px;font:12px system-ui,sans-serif;font-weight:600;cursor:pointer;white-space:nowrap}.jobCard button:hover:not(:disabled){background:#3d6645}.jobCard button:disabled{opacity:.45;cursor:not-allowed}
+.jobCard button.danger{border-color:#e0785f88;background:#4e2a22}.jobCard button.danger:hover{background:#673429}
+.jobSection{font-size:10px;letter-spacing:.14em;color:#c0c9b9;margin:14px 0 8px}
+@media(pointer:coarse),(max-width:650px){#jobHud{right:12px;top:52px;width:200px;padding:7px 9px}.jobBody strong{font-size:11px}#jobArrow{width:24px;height:24px}}
+body.mobile-ui #jobHud{top:calc(max(8px,env(safe-area-inset-top)) + 42px);right:max(10px,env(safe-area-inset-right));width:190px}

@@ -190,6 +190,39 @@ const models:Record<string,()=>Part[][]>={
   for(let z=-7;z<=7;z+=3.5)for(const x of [-1.45,1.45])p.push(cyl(.11,.12,.55,8,0x5a4a39,.08).translate(x,.275,z))
   return [p]
  },
+ sawmill(){
+  // Open timber shed on a slab: posts, pitched tin roof, a saw bench with its blade, sawn
+  // boards stacked under cover and a log deck on the road side. 13 x 6.2 x 8 m.
+  const p:Part[]=[]
+  p.push(box(13,.2,8,0,.1,0,0x9a958a,.04))
+  const xs=[-5.6,-1.9,1.9,5.6]
+  for(const x of xs)for(const z of [-2.7,2.7])p.push(box(.26,4.4,.26,x,2.4,z,WOOD,.08))
+  for(const z of [-2.7,2.7])p.push(box(11.6,.32,.22,0,4.55,z,0x6d5440,.06))
+  for(const x of xs)p.push(box(.2,.26,5.6,x,4.55,0,0x6d5440,.06))
+  // Roof: two pitched planes with ribs, ridge cap.
+  const pitch=Math.atan2(1.4,4)
+  for(const side of [-1,1]){
+   const plane=box(12.8,.08,4.4,0,0,0,0x8b3a2a,.05).rotateX(side*pitch).translate(0,5.4,side*2.05)
+   p.push(plane)
+   for(let x=-6.1;x<=6.1;x+=.7)p.push(box(.06,.06,4.4,x,0,0,0x7a3325,.03).translate(0,.06,0).rotateX(side*pitch).translate(0,5.4,side*2.05))
+  }
+  p.push(box(12.9,.16,.4,0,6.1,0,0x6e2c20,.03))
+  // Back wall boards so the shed reads as a building from the road.
+  for(let x=-5.5;x<5.6;x+=.36)p.push(box(.32,4.2,.06,x,2.3,-2.85,0x8a6d4e,.12))
+  // Saw bench and blade.
+  p.push(box(4.2,.9,1,-1,.65,.4,0x5c5a55,.05),box(4.4,.08,1.1,-1,1.12,.4,0x6f7477,.03))
+  p.push(cyl(.55,.55,.04,24,0xc9cdd0,.02).rotateX(Math.PI/2).translate(-1,1.3,.4))
+  p.push(box(.6,.5,.5,-1,1.4,1.05,0x3f6e8c,.04))
+  // Sawn board stacks with spacer sticks.
+  for(const [bx,bz] of [[3.6,-1.2],[3.6,1.2]] as const)for(let k=0;k<6;k++){
+   p.push(box(2.6,.09,1.5,bx,.3+k*.16,bz,0xd4b483,.12))
+   if(k<5)for(const dx of [-1,0,1])p.push(box(.06,.07,1.5,bx+dx*1.1,.37+k*.16,bz,0x7a5c3c,.05))
+  }
+  // Log deck in front of the shed (road side): skids and a row of logs.
+  for(const x of [-5,-2.5])p.push(box(.2,.25,3,x,.32,3.2,0x5a4431,.08))
+  for(let i=0;i<4;i++)p.push(cyl(.26,.28,4.2,9,0x5b4532,.12,0xcfae7f).rotateZ(Math.PI/2).translate(-3.75,.7,2.2+i*.58))
+  return [p]
+ },
  oak_tree:broadleaf
 }
 

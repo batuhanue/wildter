@@ -22,13 +22,17 @@ export const PROP_SIZE={
  lookout_tower:[4.6,15.5,4.6],
  radio_mast:[4.2,42,4.2],
  water_tower:[6.4,17,6.4],
- dock:[3.2,.55,15]
+ dock:[3.2,.55,15],
+ sawmill:[13,6.2,8]
 } as const satisfies Record<string,readonly [number,number,number]>
 export type PropId=keyof typeof PROP_SIZE
 
 export type Pole={x:number,y:number,z:number,yaw:number}
 export type TownSign={x:number,y:number,z:number,yaw:number,text:string}
 export type Beacon={x:number,y:number,z:number}
+// Freight: logging yards where timber is loaded and sawmill depots where it is delivered.
+// x/z is the centre of the stop zone on the road; the truck must halt inside `radius`.
+export type Stop={id:string,name:string,x:number,y:number,z:number,radius:number}
 export type PropApi={
  rng:()=>number
  add:(id:string,x:number,z:number,w:number,h:number,d:number,yaw:number,kind?:Block['kind'],sink?:number,tint?:number)=>void
@@ -188,8 +192,17 @@ export function placeProps(api:PropApi){
   const yaw=q*Math.PI/2,u=(w/2+2.4)*(rng()<.5?-1:1),x=bx+u*Math.cos(yaw),z=bz-u*Math.sin(yaw)
   if(distances(x,z).edge>2&&api.clear(x,z,2.2))put('log_pile',x,z,yaw+Math.PI/2,'rock',.05,undefined,.7)
  }
- for(const [id,frac] of [['orman-kestirme',.35],['kizak-yolu',.55],['bati-sirt',.3]] as const){
+ const yards:Stop[]=[],depots:Stop[]=[]
+ for(const [id,frac,name] of [['orman-kestirme',.35,'Kestirme Kesimi'],['kizak-yolu',.55,'Kızak Kesimi'],['bati-sirt',.3,'Batı Sırt Kesimi']] as const){
   const r=road(id),p=at(r,r.length*frac)
+  yards.push({id:'yard-'+id,name,x:p.x,y:p.h,z:p.z,radius:16})
+  for(const side of [-1,1]){
+   const off=r.width/2+3.2,x=p.x+p.nx*off*side,z=p.z+p.nz*off*side
+   if(wet(x,z)||!api.clear(x,z,.6))continue
+   signs.push({x,y:valleyHeight(x,z)-.1,z,yaw:alongZ(p.tx*side,p.tz*side),text:name})
+   api.solid({kind:'sign',x,y:valleyHeight(x,z)+1,z,w:.3,h:2,d:.3})
+   break
+  }
   for(let i=0;i<6;i++){
    const off=r.width/2+5+rng()*10,along=(rng()-.5)*28,side=i%2?1:-1
    const x=p.x+p.nx*off*side+p.tx*along,z=p.z+p.nz*off*side+p.tz*along
@@ -253,6 +266,30 @@ export function placeProps(api:PropApi){
   }
  }
 
+ // --- Sawmill depots beside the road on the edge of five towns: timber delivery points. --
+ for(const [name,key] of [['Çamlıgöl','camligol'],['Kayalı','kayali'],['Ova','ova'],['Çiftlikköy','ciftlikkoy'],['Nehirköy','nehirkoy']] as const){
+  const t=towns.find(t=>t.name===name)!,r=road(t.road)
+  let i0=0,best=1e9
+  for(let i=0;i<r.x.length;i++){const dd=Math.hypot(r.x[i]-t.x,r.z[i]-t.z);if(dd<best){best=dd;i0=i}}
+  let done=false
+  for(const along of [.62,.78,-.62,-.78,.5,-.5,.9,-.9,.4,-.4]){
+   const s=r.s[i0]+along*t.span
+   if(s<20||s>r.length-20)continue
+   const p=at(r,s)
+   for(const side of [1,-1]){
+    // The shed stands square to the world so its collider matches; the yard faces the road.
+    const off=r.width/2+12,x=p.x+p.nx*off*side,z=p.z+p.nz*off*side
+    const q=Math.round(alongX(p.tx,p.tz)/(Math.PI/2))*Math.PI/2
+    if(distances(x,z).edge<9.5||wet(x,z)||slopeAt(x,z,6)>.12||!api.clear(x,z,8.5))continue
+    put('sawmill',x,z,q,'station',.2)
+    depots.push({id:'depot-'+key,name:name+' Kereste',x:p.x,y:p.h,z:p.z,radius:15})
+    done=true
+    break
+   }
+   if(done)break
+  }
+ }
+
  // --- Landmarks. ---------------------------------------------------------------------------
  const highest=(cx:number,cz:number,r:number,road?:string)=>{
   let best={x:cx,z:cz,h:-1e9}
@@ -291,5 +328,5 @@ export function placeProps(api:PropApi){
   api.site({id:'dock',x,y:level+.42-h,z,w,h,d,yaw:alongZ(dx,dz)})
  }
  void lakes
- return {lines,signs,beacons}
+ return {lines,signs,beacons,yards,depots}
 }

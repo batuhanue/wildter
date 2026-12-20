@@ -7,6 +7,7 @@ import {Winch} from './winch.ts'
 import {Walker,type WalkInput} from './walker.ts'
 import {CampSystem} from './camp.ts'
 import {DayCycle} from './time.ts'
+import {Freight,FREIGHT} from './freight.ts'
 import {ThermalSystem} from './thermal.ts'
 import {buildWorld,height,roadX,laneX,lanes,SIZE} from '../world.ts'
 import {Action,config,EntityRegistry,FIXED_DT,GRAVITY,sanitize,type InputFrame,type Snapshot} from './core.ts'
@@ -29,6 +30,9 @@ export class Game {
  time=new DayCycle()
  thermal=new ThermalSystem()
  camp!:CampSystem
+ freight!:Freight
+ // Roof-rack timber load (mass only; the view draws the logs).
+ cargo?:R.Collider
  lane=-1
  roof?:R.Collider
  wall?:R.Collider
@@ -111,7 +115,20 @@ export class Game {
    v.setWheelMaxSuspensionForce(i,car.limit)
   })
   this.camp=new CampSystem(w,this.terrain.blocks)
+  this.freight=new Freight(this.terrain.yards,this.terrain.depots,config.seed)
   this.reset()
+ }
+ // Keep the roof-rack collider in step with the freight load: logs on the rack raise the
+ // centre of mass and add weight, so a loaded truck rolls more and climbs slower.
+ syncCargo(){
+  const logs=this.freight?.cargo?.logs??0
+  const have=this.cargo?Math.round(this.cargo.mass()/FREIGHT.logMass):0
+  if(logs===have)return
+  if(this.cargo){this.world.removeCollider(this.cargo,true);this.cargo=undefined}
+  if(logs)this.cargo=this.world.createCollider(
+   R.ColliderDesc.cuboid(.6,.12+logs*.05,1.25).setTranslation(0,1.5+logs*.05,-.45).setMass(logs*FREIGHT.logMass).setSensor(true),this.chassis)
+  this.chassis.recomputeMassPropertiesFromColliders()
+  this.chassis.wakeUp()
  }
  setLoad(loaded:boolean){
   if(loaded&&!this.roof)this.roof=this.world.createCollider(
@@ -126,6 +143,7 @@ export class Game {
   this.camp.reset()
   this.time.reset()
   this.thermal.reset()
+  this.freight.abandon()
   this.reset()
  }
  telemetry(){
@@ -137,7 +155,8 @@ export class Game {
  }
  reset(request?:R.Vector){
   const b=this.chassis
-
+  this.freight?.spill('Araç kurtarıldı · tomruklar geride kaldı, iş başarısız')
+  this.syncCargo()
   if(this.lane===13){
    const box=this.crates[7]
    box.setTranslation({x:laneX(13),y:.6,z:-116},true)
@@ -227,6 +246,9 @@ export class Game {
   b.resetForces(false)
   b.resetTorques(false)
   if(invalid(b.translation()))this.reset()
+  {const p=b.translation(),lv=b.linvel(),q=b.rotation()
+   this.freight.step(FIXED_DT,{x:p.x,y:p.y,z:p.z,vx:lv.x,vy:lv.y,vz:lv.z,up:1-2*(q.x*q.x+q.z*q.z),onFoot:!!this.walker})
+   this.syncCargo()}
   this.crates.forEach((body,i)=>{
    if(!invalid(body.translation()))return
    const z=valley?-65+Math.floor(i/4)*1.3:-22+i*2.1,x=valley?12+i%4*1.4:roadX(z)+5.7
