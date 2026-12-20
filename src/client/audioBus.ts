@@ -51,7 +51,7 @@ export class AudioBus{
   g.gain.value=0;s.connect(g);g.connect(out)
   this.live.add(s)
   s.onended=()=>{s.disconnect();g.disconnect();this.live.delete(s);done()}
-  s.start(0,loop?offset%buffer.duration:0)
+  s.start(0,loop?offset%buffer.duration:Math.min(offset,buffer.duration))
   let stopped=false
   return {
    source:s,

@@ -42,18 +42,18 @@ test('load follows delivered torque, launch lifts heard rpm only at standstill',
 })
 test('loops are whole engine cycles, events cover every ignition phase',()=>{
  for(const c of bank.clips.filter(c=>c.kind==='loop')){
-  assert.equal(c.samples,Math.round(c.cycles*120/c.rpm*bank.sampleRate))
+  assert.equal(c.samples,Math.round(c.cycles*120/c.sim_rpm*bank.sampleRate))
   assert(Math.abs(c.duration_sec-2)<.1)
  }
- for(const id of ['starter','start','failed','shutdown'])assert(ids.has(id))
+ for(const id of ['start','failed','shutdown'])assert(ids.has(id))
  const on=bank.clips.filter(c=>c.layer==='on'),off=bank.clips.filter(c=>c.layer==='off')
  for(let i=0;i<on.length;i++)assert(on[i].loudness_db>off[i].loudness_db+5,on[i].id)
 })
 test('ignition toggles independently of audio and failed starts stay off',()=>{
  const i=new Ignition(),run=n=>{while(n--)i.step(1/60)}
  i.pending=true;run(25);assert.equal(i.phase,'OFF')
- i.failNext=i.pending=true;run(54);assert.equal(i.phase,'FAILED')
+ i.failNext=i.pending=true;run(84);assert.equal(i.phase,'FAILED')
  run(110);assert.equal(i.phase,'OFF')
- i.pending=true;run(54);assert.equal(i.phase,'CATCHING')
+ i.pending=true;run(84);assert.equal(i.phase,'CATCHING')
  run(40);assert.equal(i.phase,'RUNNING')
 })

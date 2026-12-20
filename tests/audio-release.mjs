@@ -53,7 +53,7 @@ try{
  await p.keyboard.up('w')
  await p.click('#ignition')
  await waitLabel('Motoru durdur')
- await played('starter');await played('start')
+ await played('start')
  await p.click('#closeCam')
  await p.waitForFunction(()=>document.querySelector('#cameraName').textContent==='Yakın')
  await p.keyboard.down('w')

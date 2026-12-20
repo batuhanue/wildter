@@ -25,6 +25,9 @@ if [ ! -d "$work/googletest/.git" ]; then
   git -C "$work/googletest" checkout --quiet "$gtest"
 fi
 cp "$here/i6.mr" "$src/assets/wildter_i6.mr"
+cp "$here/v8.mr" "$src/assets/wildter_v8.mr"
+# The stock 454 idles near 930 rpm; a slightly more closed idle plate settles it at ~670.
+sed -i 's/idle_throttle_plate_position: 0\.991$/idle_throttle_plate_position: 0.9935/' "$src/assets/engines/chevrolet/chev_truck_454.mr"
 CC=clang CXX=clang++ cmake -S "$src" -B "$src/build" -G Ninja \
   -DBUILD_APP=OFF -DDISCORD_ENABLED=OFF -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
