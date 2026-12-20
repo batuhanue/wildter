@@ -1,16 +1,17 @@
-// Cranking synthesiser for the Engine Simulator bank.
-// Engine Simulator models combustion well but its starter phase is a flat
-// 200 rpm with broadband hiss. A real cranking sound comes from parts the
-// simulator does not model: the solenoid, the pinion meshing a ring gear,
-// the armature and brushes, and the crank slowing at every compression.
-// This builds those from a crank-angle model so pitch and loudness follow
-// the compression rhythm, then hands over to the simulator at first firing.
+// Cranking for the Engine Simulator bank, made from the engine's own sound.
+// Engine Simulator's starter phase is a flat 200 rpm with broadband hiss.
+// Synthetic gear whine sounds artificial next to the simulated engine, so
+// cranking is built from the simulator's own idle recording instead: the
+// recording is played back at crank speed (an idle firing pulse becomes a
+// compression stroke), with the crank slowing at every compression and
+// speeding up after it. The timbre stays the engine's, and the rhythm is
+// that of a starter turning it over. Only a low motor growl and the
+// solenoid clunks are added.
 export const SR=44100
 const TAU=Math.PI*2
 
 function rng(seed){let s=seed>>>0||1;return()=>((s=Math.imul(s^s>>>15,1|s),s^=s+Math.imul(s^s>>>7,61|s),((s^s>>>14)>>>0)/4294967296)*2-1)}
 
-// RBJ biquad with coefficients that can change while running.
 class Biquad{
  constructor(){this.b0=1;this.b1=this.b2=this.a1=this.a2=0;this.x1=this.x2=this.y1=this.y2=0}
  set(type,f,q,gainDb=0){
@@ -25,85 +26,86 @@ class Biquad{
  run(x){const y=this.b0*x+this.b1*this.x1+this.b2*this.x2-this.a1*this.y1-this.a2*this.y2;this.x2=this.x1;this.x1=x;this.y2=this.y1;this.y1=y;return y}
 }
 
-// Compression load over one cylinder interval φ∈[0,1): builds slowly toward
-// TDC, then the trapped charge pushes back and the crank recovers.
+// Compression load over one cylinder interval φ∈[0,1): builds toward TDC,
+// then the trapped charge pushes back and the crank recovers.
 const load=p=>p<.78?(p/.78)**2.4:Math.max(0,1-(p-.78)/.16)**1.6
 
 /**
- * Render cranking.
+ * Render cranking from an idle recording of the same engine.
  * @param {object} o
+ * @param {Float32Array} o.source idle recording (mono, SR)
+ * @param {number} o.sourceRpm mean rpm of that recording
  * @param {number} o.seconds total length
- * @param {number} o.engage starter release time (solenoid drops out)
- * @param {(t:number)=>number|null} [o.rpm] optional crank speed override (e.g. the simulator's trace once it fires)
- * @param {number} [o.cylinders] compressions per 720°
+ * @param {number} o.engage time the solenoid drops out
+ * @param {number} [o.handoff] time the running engine takes over; the cranked sound fades out after it
  * @param {number} [o.crank] cranking speed in rpm
  * @param {number} [o.battery] 1 = healthy; lower cranks slower and weaker
+ * @param {number} [o.cylinders] compressions per 720°
  * @param {number} [o.seed]
  */
-export function crank({seconds,engage,rpm=null,cylinders=8,crank=175,battery=1,seed=454}){
+export function crank({source,sourceRpm,seconds,engage,handoff=engage,crank=185,battery=1,cylinders=8,seed=454}){
  const n=Math.round(seconds*SR),out=new Float32Array(n),r=rng(seed)
- const ring=153,pinion=9,armTeeth=ring/pinion,segments=27
- const pulses=cylinders/2 // compressions per crank revolution
- const cyl=Array.from({length:cylinders},()=>.82+.36*Math.abs(r())) // leak-down spread, fixed per cylinder
- let theta=0,omega=0,armPhase=0,meshPhase=0,commPhase=0,lastTooth=0
- const comm=new Biquad(),brush=new Biquad(),gear=new Biquad(),metal=[[1450,9,.5],[2650,11,.35],[4300,12,.18]].map(([f,q,a])=>({b:new Biquad().set('bp',f,q),a})),chuffLp=new Biquad().set('lp',260,.8),intake=new Biquad()
- const body=[new Biquad().set('pk',95,1.1,5),new Biquad().set('pk',310,1.4,3),new Biquad().set('pk',1800,2,-3),new Biquad().set('lp',7000,.7)]
- const thump={a:0,f:70,ph:0},chuff={a:0},clicks=[]
- // solenoid pull-in, pinion clunk into the ring gear, and the drop-out click
- clicks.push({t:0,f:2600,q:4,a:.55,d:.006},{t:.004,f:700,q:2,a:.6,d:.018,low:120},{t:.045,f:1250,q:3,a:.5,d:.02,low:75})
- clicks.push({t:engage,f:2200,q:4,a:.35,d:.008},{t:engage+.012,f:900,q:2,a:.3,d:.015,low:95})
- const cf=clicks.map(()=>new Biquad())
- clicks.forEach((c,i)=>cf[i].set('bp',c.f,c.q))
- let lastSeg=-1
+ const pulses=cylinders/2
+ const norm=.25/rms(source)
+ const cyl=Array.from({length:cylinders},()=>.8+.4*Math.abs(r())) // per-cylinder compression spread
+ let theta=0,omega=0,armPhase=0,prevPhi=0,next=0,pos=SR*.05
+ // firing pulses in the recording: peaks of a 4 ms envelope, one per firing interval
+ const interval=SR*120/sourceRpm/cylinders,span=interval*1.6,peaks=[]
+ {let e=0,best=-1,bestV=0,from=0;const env=new Float32Array(source.length)
+  for(let i=0;i<source.length;i++){e+=(Math.abs(source[i])-e)*(1/(SR*.004));env[i]=e}
+  for(let i=Math.round(interval);i<source.length-span-1;i++){
+   if(env[i]>bestV){bestV=env[i];best=i}
+   if(i-from>=interval*.999){if(best>0)peaks.push(Math.max(0,best-Math.round(SR*.004)));from=i;bestV=0;best=-1}
+  }}
+ const grains=[]
+ const engineEq=[new Biquad().set('hp',32,.7),new Biquad().set('pk',140,1,2),new Biquad().set('lp',2600,.6)]
+ const growl=new Biquad().set('lp',220,.7),growl2=new Biquad().set('bp',90,1.5)
+ const clicks=[{t:0,f:1400,a:.5,d:.005,low:130},{t:.035,f:700,a:.7,d:.016,low:80},{t:engage,f:1100,a:.3,d:.008,low:110}]
+ const cf=clicks.map(c=>[new Biquad().set('bp',c.f,2.5),new Biquad().set('lp',1800,.7)])
  for(let i=0;i<n;i++){
-  const t=i/SR
-  const on=t<engage
-  // crank speed: spin-up, then compression dips around a battery-limited mean
+  const t=i/SR,on=t<engage
   const phi=(theta*pulses/TAU)%1,k=Math.floor(theta*pulses/TAU)%cylinders,L=load(phi)*cyl[k]
-  const forced=rpm?.(t)
-  let target
-  if(forced!=null)target=forced
-  else if(on){const spin=1-Math.exp(-(t-.05)/.09);target=t<.05?0:crank*battery*spin*(1-.2*L)*(1-.025*t)}
-  else target=0
-  omega+=(target/60*TAU-omega)*Math.min(1,(on||forced!=null?55:9)/SR*60)
+  const spin=t<.04?0:1-Math.exp(-(t-.04)/.1)
+  const target=on?crank*battery*spin*(1-.24*L)*(1-.03*t):0
+  omega+=(target/60*TAU-omega)*Math.min(1,(on?50:8)*60/SR)
   theta+=omega/SR
-  const rev=omega/TAU // crank rev/s
-  // starter motor works only while engaged; its current rises with load
-  const drive=on?Math.min(1,(t-.04)/.03):Math.max(0,1-(t-engage)/.09)
+  const rpm=omega*60/TAU
+  // a compression stroke: start the next firing pulse of the recording,
+  // played slowed to crank speed so its rhythm and timbre stay the engine's
+  if(phi>=.7&&prevPhi<.7&&rpm>20){
+   grains.push({at:peaks[next%peaks.length],pos:0,amp:cyl[k]})
+   next++
+  }
+  prevPhi=phi
+  const rate=rpm/sourceRpm
+  let x=0
+  for(let g=grains.length-1;g>=0;g--){
+   const gr=grains[g],p=gr.at+gr.pos,j=Math.floor(p),f=p-j
+   if(gr.pos>span||j+1>=source.length){grains.splice(g,1);continue}
+   const w=gr.pos<span*.06?gr.pos/(span*.06):Math.cos((gr.pos-span*.06)/(span*.94)*Math.PI/2)**1.5
+   x+=(source[j]*(1-f)+source[j+1]*f)*norm*w*gr.amp
+   gr.pos+=rate
+  }
+  // underneath, the recording itself turning over slowly keeps the sound continuous
+  pos+=rate
+  {const j=Math.floor(pos)%(source.length-1),f=pos-Math.floor(pos);x+=(source[j]*(1-f)+source[j+1]*f)*norm*(.3+.45*L)}
+  for(const b of engineEq)x=b.run(x)
+  const fade=t<handoff?1:Math.max(0,1-(t-handoff)/.12)
+  let y=x*fade*Math.min(1,rpm/60)
+  // starter motor: a low growl that strains on every compression, no whine
+  const drive=on?Math.min(1,t/.05):Math.max(0,1-(t-engage)/.08)
   if(drive>0){
-   const current=.45+.85*L*(forced!=null?.2:1)
-   const fMesh=rev*ring,fArm=rev*armTeeth
-   // each pinion tooth striking the ring gear is an impulse that rings the
-   // housing: a gritty comb, not a clean sine
-   meshPhase+=fMesh/SR
-   const tooth=Math.floor(meshPhase)
-   let hit=0;if(tooth!==lastTooth){hit=.7+.3*r();lastTooth=tooth}
-   let rung=0;for(const m of metal)rung+=m.b.run(hit)*m.a*8
-   armPhase+=TAU*fArm/SR
-   const hum=Math.sin(armPhase)*.7+Math.sin(armPhase*2)*.35
-   // commutator: one tick per segment, rung through a resonance
-   commPhase+=fArm*segments/SR
-   const seg=Math.floor(commPhase)
-   let tick=0;if(seg!==lastSeg){tick=.6+.4*r();lastSeg=seg}
-   if((i&31)===0){comm.set('bp',Math.max(300,fArm*segments),6);gear.set('bp',Math.max(150,fMesh),3);brush.set('bp',3800,1.2)}
-   const g=gear.run(hit*3+r()*.15)
-   out[i]+=drive*current*(g*.9+rung*.9+hum*.06+comm.run(tick)*1.1+brush.run(r())*.05)
+   armPhase+=TAU*(rpm/60)*17/SR
+   const g=growl.run(r())*1.4+growl2.run(r())*.8+Math.sin(armPhase)*.05
+   y+=g*drive*(.25+.5*L)*.35
   }
-  // compression release: the charge pushes the piston back down — a dull "chuff"
-  if(phi>.78&&phi-(omega*pulses/TAU)/SR<=.78&&omega>.5){thump.a=.36*cyl[k];thump.f=60+12*r();thump.ph=0;chuff.a=.55*cyl[k]}
-  thump.ph+=TAU*thump.f/SR;thump.a*=.9988
-  chuff.a*=.9965
-  // intake and valve breathing, swelling with each compression
-  if((i&63)===0)intake.set('bp',420+600*rev/3,1.3)
-  const breath=intake.run(r())*(.04+.08*L)*Math.min(1,rev/2)
-  out[i]+=thump.a*Math.sin(thump.ph)+chuffLp.run(r())*chuff.a*1.6+breath
   for(let c=0;c<clicks.length;c++){
-   const e=t-clicks[c].t;if(e<0||e>.12)continue
+   const e=t-clicks[c].t;if(e<0||e>.1)continue
    const env=Math.exp(-e/clicks[c].d)
-   out[i]+=cf[c].run(r()*env*clicks[c].a*2)+(clicks[c].low?Math.sin(TAU*clicks[c].low*e)*env*clicks[c].a*.8:0)
+   y+=cf[c][1].run(cf[c][0].run(r()*env))*clicks[c].a*.6+Math.sin(TAU*clicks[c].low*e)*env*clicks[c].a*.35
   }
+  out[i]=y
  }
- for(let i=0;i<n;i++){let x=out[i];for(const b of body)x=b.run(x);out[i]=x}
  return out
 }
 
