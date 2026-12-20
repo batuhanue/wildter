@@ -1,6 +1,7 @@
 import R from '@dimforge/rapier3d-compat'
 import {useValley,valley} from './valley.ts'
 import {cycle as cycleQuality} from './client/quality.ts'
+import {MISFIRE} from './simulation/drivetrain.ts'
 import {Game} from './simulation/game.ts'
 import {CAMP_COST} from './simulation/camp.ts'
 import {ITEMS} from './simulation/inventory.ts'
@@ -95,6 +96,8 @@ async function start(){
   // runs (navigator.webdriver) and ?engine=on keep a running engine so drive checks need no key.
   const engineOn=new URLSearchParams(location.search).get('engine')==='on'||navigator.webdriver
   if(!engineOn)g.ignition.change('OFF')
+  // The old 454 stutters now and then (drivetrain.ts MISFIRE).
+  g.drive.train.misfireRate=MISFIRE.perMinute
   // ?at=x,z starts the truck anywhere on the map (spot checks and screenshots).
   const at=new URLSearchParams(location.search).get('at')?.split(',').map(Number)
   if(at?.length===2&&at.every(Number.isFinite))g.reset({x:at[0],y:height(at[0],at[1])+1.35,z:at[1]})

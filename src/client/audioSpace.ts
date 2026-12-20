@@ -50,7 +50,7 @@ export class RemoteEngines{
   const dt=Math.min(.25,Math.max(0,(now-row.seen)/1000))
   row.seen=now
   row.voice.update({phase:f.rpm>0?'RUNNING':'OFF',rpm:f.rpm,cabin:false,gear:f.gear==='R'?-1:f.gear==='D'?f.ratio:0,
-   throttle:0,load:0,speed:0,brake:0},dt)
+   throttle:0,load:0,speed:0,brake:0,misfire:false},dt)
  }
  expire(now:number){for(const [id,row] of this.cars)if(now-row.seen>750)this.remove(id)}
  dispose(){for(const id of this.cars.keys())this.remove(id)}

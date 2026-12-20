@@ -42,9 +42,12 @@ export class Voice{
    v.sound.set(0,v.sound.source.playbackRate.value,.04)
    if((v.quiet+=dt)>.4||!running){v.sound.stop(.2);this.loops.delete(id)}
   }
+  // Misfire: missing firings chop the sound for a moment, with an rpm sag.
+  const miss=s.misfire?.25+.45*Math.random():1
+  const sag=s.misfire?.96:1
   for(const [id,{gain,rate}] of Object.entries(weights)){
    const v=this.loops.get(id)
-   if(v){v.quiet=0;v.sound.set(gain*warm,rate,.03);continue}
+   if(v){v.quiet=0;v.sound.set(gain*warm*miss,rate*sag,s.misfire?.008:.03);continue}
    const buffer=this.bus.ready.get(id)
    if(!buffer){this.bus.decode(id).catch(()=>this.report(id));continue}
    // Random start points keep neighbouring anchors from phasing against each other.

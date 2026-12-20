@@ -28,6 +28,19 @@ export function localAudio(game:Game,cam:PerspectiveCamera,signal:AbortSignal){
  }
  signal.addEventListener('abort',()=>{serial++;voice?.dispose();panner?.disconnect();fail.remove()},{once:true})
  window.addEventListener('blur',()=>cut(),{signal})
+ // Afterfire: unburnt mixture from a misfire lights off in the exhaust, a short dull pop.
+ let pop:AudioBuffer|undefined,misfires=game.drive.train.misfires,popDue=-1
+ const makePop=(ctx:BaseAudioContext)=>{
+  const n=Math.round(ctx.sampleRate*.16),b=ctx.createBuffer(1,n,ctx.sampleRate),x=b.getChannelData(0)
+  let lp=0,seed=91
+  for(let i=0;i<n;i++){
+   const t=i/ctx.sampleRate
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0
+   lp+=((seed/4294967296*2-1)-lp)*.18
+   x[i]=lp*Math.exp(-t/.018)*1.6+Math.sin(2*Math.PI*68*t)*Math.exp(-t/.045)*.7
+  }
+  return b
+ }
  return (mode:number,dt:number)=>{
   const failing=game.ignition.failNext
   const s=telemetry(game.drive,game.ignition.phase,mode===1)
@@ -51,6 +64,13 @@ export function localAudio(game:Game,cam:PerspectiveCamera,signal:AbortSignal){
   voice??=new Voice(bus,ui.error,panner)
   voice.update(s,dt,bus.muted,warm)
   if(bus.muted){cut();queued=undefined;return}
+  const t=game.drive.train
+  if(t.misfires!==misfires){misfires=t.misfires;if(Math.random()<.55)popDue=0}
+  if(popDue>=0&&t.misfire<=0&&s.phase==='RUNNING'){
+   popDue=-1
+   pop??=makePop(bus.ctx)
+   bus.play(pop,false,panner,()=>{}).set(.32+.25*Math.random(),.9+.2*Math.random(),.002)
+  }
   if(!queued)return
   const {id,at}=queued
   queued=undefined

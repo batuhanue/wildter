@@ -226,7 +226,13 @@ export class Game {
   if(input.actions&Action.reset||invalid(b.translation()))this.reset()
   const running=this.ignition.step(FIXED_DT)
   if(!running)input.throttle=0
+  const misfires=this.drive.train.misfires
   this.drive.update(b,v,input,this.world,running)
+  // A misfire jolts the engine on its mounts: a small roll kick about the truck's long axis.
+  if(this.drive.train.misfires!==misfires){
+   const q=b.rotation(),x=2*(q.x*q.z+q.w*q.y),y=2*(q.y*q.z-q.w*q.x),z=1-2*(q.x*q.x+q.y*q.y)
+   b.applyTorqueImpulse({x:x*28,y:y*28,z:z*28},true)
+  }
   // A stalled engine dies; the driver restarts it with the ignition.
   if(this.drive.train.stalled&&this.ignition.phase==='RUNNING'){this.drive.train.stalled=false;this.drive.train.shift(0);this.ignition.change('OFF')}
   if(!running)this.drive.rpm=this.drive.train.rpm
