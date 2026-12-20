@@ -1,0 +1,51 @@
+name: android
+# Builds the Android APK from the same web build the site ships, and publishes it as the
+# "android-latest" pre-release so it can be downloaded straight onto a phone.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ['android/**', 'capacitor.config.json', 'package.json', 'package-lock.json', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      # ubuntu-latest ships the Android SDK (ANDROID_HOME); Gradle fetches the platform it needs.
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - name: Assemble release APK
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: ./gradlew --no-daemon assembleRelease
+      - run: cp android/app/build/outputs/apk/release/app-release.apk wild-terrain.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wild-terrain-apk
+          path: wild-terrain.apk
+      - name: Publish android-latest
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-latest --yes --cleanup-tag || true
+          gh release create android-latest wild-terrain.apk --prerelease --target "$GITHUB_SHA" \
+            --title "Wild Terrain Android (son sürüm)" \
+            --notes "Otomatik derleme: ${GITHUB_SHA::7}. Telefonda wild-terrain.apk dosyasını indirip kur (bilinmeyen kaynaklara izin ver)."
