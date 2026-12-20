@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -25,7 +26,26 @@ constexpr double Frame = 0.01;
 struct Options {
     std::string script, mode = "loop", out;
     double rpm = 1000, throttle = 0, seconds = 2, warmup = 3, gain = 1, holdNm = 40, flare = 1300;
+    std::string timeline, traceOut;
 };
+
+// One continuous take driven by keyframes: "t throttle ignition starter holdRpm holdNm".
+// Throttle and the dynamometer speed glide linearly between keys; ignition, starter and
+// the dyno on/off switch step. holdRpm 0 leaves the engine free (neutral).
+struct Key { double t, throttle, ign, starter, hold, nm; };
+std::vector<Key> readTimeline(const std::string &path) {
+    std::ifstream f(path);
+    if (!f) throw std::runtime_error("cannot read " + path);
+    std::vector<Key> keys;
+    std::string line;
+    while (std::getline(f, line)) {
+        if (line.empty() || line[0] == '#') continue;
+        Key k{};
+        if (std::sscanf(line.c_str(), "%lf %lf %lf %lf %lf %lf", &k.t, &k.throttle, &k.ign, &k.starter, &k.hold, &k.nm) == 6) keys.push_back(k);
+    }
+    if (keys.size() < 2) throw std::runtime_error("timeline needs two keys");
+    return keys;
+}
 
 struct Sim {
     Engine *engine = nullptr;
@@ -167,6 +187,8 @@ Options parse(int argc, char **argv) {
         else if (k == "--gain") o.gain = std::stod(v);
         else if (k == "--hold-nm") o.holdNm = std::stod(v);
         else if (k == "--flare") o.flare = std::stod(v);
+        else if (k == "--timeline") o.timeline = v;
+        else if (k == "--trace") o.traceOut = v;
         else throw std::runtime_error("unknown option " + k);
     }
     if (o.script.empty() || o.out.empty()) throw std::runtime_error("--script and --out are required");
@@ -220,6 +242,32 @@ int main(int argc, char **argv) {
             run(s, o.warmup, nullptr, &idle);
             if (o.mode == "shutdown") state(s, 0, false, false, 0);
             run(s, o.seconds, &pcm, &rpm);
+        }
+        else if (o.mode == "timeline") {
+            const auto keys = readTimeline(o.timeline);
+            std::vector<double> rpmTrace, loadTrace;
+            const double end = keys.back().t;
+            double t = 0;
+            size_t i = 0;
+            while (t < end) {
+                while (i + 2 < keys.size() && t >= keys[i + 1].t) i++;
+                const Key &a = keys[i], &b = keys[i + 1];
+                const double x = std::clamp((t - a.t) / std::max(1e-6, b.t - a.t), 0.0, 1.0);
+                const double hold = a.hold > 0 && b.hold > 0 ? a.hold + (b.hold - a.hold) * x : a.hold;
+                state(s, a.throttle + (b.throttle - a.throttle) * x, a.ign > .5, a.starter > .5, hold, a.nm);
+                run(s, Frame, &pcm);
+                rpmTrace.push_back(std::abs(s.engine->getRpm()));
+                loadTrace.push_back(a.throttle + (b.throttle - a.throttle) * x);
+                t += Frame;
+            }
+            if (!o.traceOut.empty()) {
+                std::ofstream tf(o.traceOut);
+                tf << "{\"frame\":" << Frame << ",\"rpm\":[";
+                for (size_t j = 0; j < rpmTrace.size(); j++) tf << (j ? "," : "") << std::lround(rpmTrace[j]);
+                tf << "],\"throttle\":[";
+                for (size_t j = 0; j < loadTrace.size(); j++) tf << (j ? "," : "") << std::round(loadTrace[j] * 1000) / 1000;
+                tf << "]}";
+            }
         }
         else throw std::runtime_error("unknown mode " + o.mode);
         int peak = 0, clipped = 0;
