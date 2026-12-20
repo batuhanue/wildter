@@ -1,0 +1,9 @@
+import "engine_sim.mr"
+import "engines/chevrolet/chev_truck_454.mr"
+units units()
+label m(2100 * units.kg)
+private node w_car { alias output __out: vehicle(mass: m, drag_coefficient: 0.45, cross_sectional_area: (72 * units.inch) * (70 * units.inch), diff_ratio: 4.1, tire_radius: 15 * units.inch, rolling_resistance: 0.015 * m * 9.81); }
+private node w_tr { alias output __out: transmission(max_clutch_torque: 600 * units.lb_ft).add_gear(4.0).add_gear(2.4).add_gear(1.5).add_gear(1.0).add_gear(0.8); }
+set_engine(chev_truck_454())
+set_vehicle(w_car())
+set_transmission(w_tr())

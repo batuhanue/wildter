@@ -6,21 +6,31 @@ import {createHash} from 'node:crypto'
 import {mkdirSync,readFileSync,rmSync,writeFileSync,mkdtempSync} from 'node:fs'
 import {cpus,tmpdir} from 'node:os'
 import {join,resolve} from 'node:path'
+import {crank} from './starter.mjs'
 
 const Rate=44100
 const src=resolve(process.env.ENGINE_SIM_WORK||'.cache/engine-sim','exporter')
-const bin=join(src,'build/wildter-engine-export'),script='assets/wildter_i6.mr'
+const bin=join(src,'build/wildter-engine-export'),script='assets/wildter_v8.mr'
 const jobs=Number(process.argv[process.argv.indexOf('--jobs')+1])||cpus().length
 const out='public/audio/engine',work=mkdtempSync(join(tmpdir(),'wildter-engine-'))
 // Geometric spacing: neighbours differ by at most ~18 %; where two anchors share the
 // weight equally each is pitched by under 9 %.
 export const anchors=[850,1000,1180,1390,1640,1930,2270,2670,3140,3700,4350,5100,6000]
+// The game's drivetrain revs 850–6000; the 454 V8 idles at ~670 and runs out of breath
+// past 5000. Anchors keep the game's rpm and are recorded at the matching engine speed.
+const simIdle=670,simTop=5000
+export const simRpm=rpm=>Math.round(simIdle+(rpm-anchors[0])*(simTop-simIdle)/(anchors.at(-1)-anchors[0]))
 const layers={off:0,on:1}
-const loopSeconds=2,events={
- starter:{args:['--mode','starter','--seconds','1.4']},
- start:{args:['--mode','start','--throttle','.15','--flare','950','--hold-nm','40','--rpm','850','--seconds','2.6']},
- failed:{args:['--mode','failed','--seconds','1.6']},
- shutdown:{args:['--mode','shutdown','--rpm','850','--hold-nm','40','--warmup','2.5','--seconds','1.3']}
+const loopSeconds=2
+// Game ignition timing (src/simulation/ignition.ts): cranking lasts `crankSeconds`, a
+// failed start cranks on for 1.6 s more.
+export const crankSeconds=1.35
+// Engine Simulator's audio trails its crank state by this much (exhaust and buffering).
+const lag=.27
+// Timelines: t throttle ignition starter holdRpm holdNm.
+const timelines={
+ start:[[0,0,0,1],[.83,0,0,1],[.85,.12,1,1],[1.13,.12,1,1],[1.15,0,1,0],[6,0,1,0]],
+ shutdown:[[0,.1,1,1],[1,.1,1,1],[1.02,0,1,0],[4,0,1,0],[4.02,0,0,0],[6.5,0,0,0]]
 }
 
 function exporter(args){
@@ -127,53 +137,92 @@ async function render(name,args){
 }
 
 const loopJobs=anchors.flatMap(rpm=>Object.entries(layers).map(([layer,throttle])=>({layer,rpm,throttle})))
-console.log('Rendering',loopJobs.length,'loops and',Object.keys(events).length,'events with',jobs,'jobs')
+console.log('Rendering',loopJobs.length,'loops and',3,'events with',jobs,'jobs')
 const loops=await pool(loopJobs,async j=>{
  const id=j.layer+'_'+String(j.rpm).padStart(4,'0')
- const r=await render(id,['--mode','loop','--rpm',String(j.rpm),'--throttle',String(j.throttle),'--seconds',String(loopSeconds+.4),'--warmup','3'])
- if(Math.abs(r.rpm-j.rpm)>1||r.rpm_sd>1)throw Error(id+' did not hold '+j.rpm+' rpm: '+r.rpm)
- const {y,cycles}=seam(r.x,r.rpm)
+ const sim=simRpm(j.rpm)
+ const r=await render(id,['--mode','loop','--rpm',String(sim),'--throttle',String(j.throttle),'--seconds',String(loopSeconds+.4),'--warmup','3'])
+ if(Math.abs(r.rpm-sim)>1||r.rpm_sd>1)throw Error(id+' did not hold '+sim+' rpm: '+r.rpm)
+ const {y,cycles}=seam(r.x,sim)
  const raw=loudness(y)-db(r.gain*r.gain)
  const want=target(j.layer,j.rpm)
  console.log(id,'cycles',cycles,'dyno',Math.round(r.dyno_nm),'Nm')
- return {...j,id,cycles,y:scale(y,10**((want-loudness(y))/20)),sim:{rpm:r.rpm,rpm_sd:r.rpm_sd,dyno_nm:r.dyno_nm,gain:r.gain,probe_peak:r.probe_peak,raw_loudness_db:raw,target_db:want}}
+ return {...j,sim_rpm:sim,id,cycles,y:scale(y,10**((want-loudness(y))/20)),sim:{rpm:r.rpm,rpm_sd:r.rpm_sd,dyno_nm:r.dyno_nm,gain:r.gain,probe_peak:r.probe_peak,raw_loudness_db:raw,target_db:want}}
 })
 // One gain for the whole bank keeps the designed level steps intact.
 const bank=.89/Math.max(...loops.map(l=>peak(l.y)))
 for(const l of loops)l.y=scale(l.y,bank)
 const idle=loops.find(l=>l.id==='off_0850'),idleLevel=loudness(idle.y)
 
-// Events share one synth gain, so cranking, catching and spin-down keep their real balance.
-const probes=await pool(Object.entries(events),async([name,e])=>[name,await exporter([...e.args,'--gain','.01','--out',join(work,name+'-probe.wav')])])
-const shared=.01*.5*32767/Math.max(...probes.map(([,p])=>p.peak))
-const rendered=Object.fromEntries(await pool(Object.entries(events),async([name,e])=>{
- const r=await exporter([...e.args,'--gain',String(shared),'--out',join(work,name+'.wav')])
- if(r.clipped)throw Error(name+' clipped')
- return [name,{...r,x:readWav(join(work,name+'.wav'))}]
-}))
-const start=rendered.start.x
-const levels={rawCrank:loudness(rendered.starter.x),crank:idleLevel-3,rawIdle:loudness(start,start.length-Math.round(.4*Rate)),idle:idleLevel}
-const eventClips=Object.entries(rendered).map(([name,r])=>{
- const y=fades(levelMap(r.x,levels),.005,{start:.6,starter:.2,failed:.12,shutdown:.15}[name])
- return {id:name,y,sim:{rpm:r.rpm,rpm_min:r.rpm_min,rpm_max:r.rpm_max,trace_10hz:r.trace.filter((_,i)=>i%2===0),gain:shared}}
-})
+// Events. The simulator's own starter is a flat 200 rpm hiss, so cranking is built by
+// starter.mjs from this engine's idle recording and handed to the simulator at the first
+// audible firing. Every event is levelled so its idle matches the idle loop.
+async function timeline(name,keys){
+ const file=join(work,name+'.txt'),trace=join(work,name+'.json')
+ writeFileSync(file,keys.map(k=>[...k,0,0,0,0].slice(0,6).join(' ')).join('\n')+'\n')
+ for(let gain=.004;;gain/=2){
+  const r=await exporter(['--mode','timeline','--timeline',file,'--trace',trace,'--gain',String(gain),'--out',join(work,name+'.wav')])
+  if(!r.clipped)return {x:readWav(join(work,name+'.wav')),rpm:JSON.parse(readFileSync(trace)).rpm,gain}
+ }
+}
+const rms=(x,a,b)=>{let q=0;for(let i=a;i<b;i++)q+=x[i]*x[i];return Math.sqrt(q/(b-a))}
+const at=s=>Math.round(s*Rate)
+const [startRaw,stopRaw]=await Promise.all([timeline('start',timelines.start),timeline('shutdown',timelines.shutdown)])
+const raw=startRaw.x,idleRms=rms(raw,at(3),at(5.5))
+// First audible firing: the 10 ms level crosses a quarter of idle.
+let fire=at(.9)
+while(fire<raw.length&&rms(raw,fire,fire+at(.01))<idleRms*.25)fire+=at(.01)
+fire=Math.max(at(.9),fire-at(.02))
+const source=Float32Array.from(raw.slice(at(3),at(5.5)))
+const sourceTrace=startRaw.rpm.slice(Math.round((3-lag)*100),Math.round((5.5-lag)*100))
+const sourceRpm=sourceTrace.reduce((a,b)=>a+b)/sourceTrace.length
+const handoff=crankSeconds,release=handoff+(1.15+lag-fire/Rate)
+const cranked=o=>crank({source,sourceRpm,...o})
+const synth=cranked({seconds:release+.3,engage:release,handoff})
+const crankGain=idleRms*.8/rms(synth,at(.3),at(handoff))
+const startClip=new Float64Array(at(handoff)+raw.length-fire)
+for(let i=0;i<startClip.length;i++){
+ const r=i-at(handoff)+fire,x=r<fire?0:Math.sin(Math.min(1,(r-fire)/at(.05))*Math.PI/2)
+ startClip[i]=(r>=0&&r<raw.length?raw[r]*x:0)+(i<synth.length?synth[i]*crankGain:0)
+}
+const failSynth=cranked({seconds:crankSeconds+1.6,engage:crankSeconds+1.5,handoff:99,seed:455})
+const failedClip=Float64Array.from(failSynth,v=>v*crankGain)
+const stopClip=Float64Array.from(stopRaw.x.slice(at(3.6)))
+const levelTo=(x,from,to)=>scale(x,10**((idleLevel-loudness(x,from,to))/20))
+const tail=startClip.length-at(1.3)
+const startScale=10**((idleLevel-loudness(startClip,tail,tail+at(1)))/20)
+// Look-ahead peak limiter for the start flare: 5 ms attack, 200 ms release.
+function limit(x,ceiling=.89){
+ const look=at(.005),g=new Float64Array(x.length).fill(1)
+ for(let i=0;i<x.length;i++){const a=Math.abs(x[i]);if(a>ceiling){const w=ceiling/a;for(let j=Math.max(0,i-look);j<=i;j++)g[j]=Math.min(g[j],w+(1-w)*(i-j)/look)}}
+ const k=1-Math.exp(-1/(.2*Rate)),y=new Float64Array(x.length);let e=1
+ for(let i=0;i<x.length;i++){e=g[i]<e?g[i]:e+(g[i]-e)*k;y[i]=x[i]*Math.min(e,g[i])}
+ return y
+}
+const eventClips=[
+ {id:'start',y:fades(limit(scale(startClip,startScale)),.005,.6),sim:{fire_sec:fire/Rate,source_rpm:sourceRpm,crank_gain:crankGain,gain:startRaw.gain}},
+ {id:'failed',y:fades(scale(failedClip,startScale),.005,.12),sim:{gain:startRaw.gain}},
+ {id:'shutdown',y:fades(levelTo(stopClip,0,at(.5)),.03,.15),sim:{gain:stopRaw.gain}}
+]
+for(const e of eventClips)console.log(e.id,'peak',peak(e.y).toFixed(3),'seconds',(e.y.length/Rate).toFixed(2))
 const loudest=Math.max(...eventClips.map(e=>peak(e.y)))
 if(loudest>.95)throw Error('events peak at '+loudest)
+const levels={idle:idleLevel,crank_rms_vs_idle:.8}
 
 rmSync(out,{recursive:true,force:true})
 mkdirSync(out+'/loops',{recursive:true});mkdirSync(out+'/events',{recursive:true})
-const clips=[],report={engine:'2JZ [I6]',bank_gain:bank,idle_loudness_db:idleLevel,event_levels:levels,clips:{}}
+const clips=[],report={engine:'Chevrolet 454 [V8]',bank_gain:bank,idle_loudness_db:idleLevel,event_levels:levels,clips:{}}
 for(const c of [...loops.map(l=>({...l,kind:'loop'})),...eventClips.map(e=>({...e,kind:'event'}))]){
  const path=(c.kind==='loop'?'loops/':'events/')+c.id+'.wav',data=wav(c.y)
  writeFileSync(join(out,path),data)
  const row={id:c.id,kind:c.kind,path,channels:1,samples:c.y.length,duration_sec:+(c.y.length/Rate).toFixed(5)}
- if(c.kind==='loop')Object.assign(row,{layer:c.layer,rpm:c.rpm,throttle:c.throttle,cycles:c.cycles})
+ if(c.kind==='loop')Object.assign(row,{layer:c.layer,rpm:c.rpm,sim_rpm:c.sim_rpm,throttle:c.throttle,cycles:c.cycles})
  Object.assign(row,{bytes:data.length,sha256:createHash('sha256').update(data).digest('hex'),
   peak_dbfs:+(20*Math.log10(peak(c.y))).toFixed(2),loudness_db:+loudness(c.y).toFixed(2)})
  clips.push(row);report.clips[c.id]={...row,...c.sim}
 }
 const manifest={version:1,sampleRate:Rate,anchors,layers,
- source:{engine:'2JZ [I6]',script:'assets/engines/atg-video-2/03_2jz.mr',simulator:'Engine Simulator (AngeTheGreat), MIT',
+ source:{engine:'Chevrolet 454 [V8]',script:'assets/engines/chevrolet/chev_truck_454.mr (idle plate 0.9935)',cranking:'tools/engine-sim/starter.mjs',simulator:'Engine Simulator (AngeTheGreat), MIT',
   exporter:'https://github.com/Talhasarac/engine-sim-sound-exporter@a548360'},clips}
 writeFileSync('src/client/engine.json',JSON.stringify(manifest,null,1)+'\n')
 writeFileSync('reports/engine-audio.json',JSON.stringify(report,(k,v)=>typeof v==='number'?+v.toFixed(4):v,1)+'\n')

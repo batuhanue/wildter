@@ -10,7 +10,7 @@ assert.equal(new Set(bank.clips.map(x=>x.id)).size,bank.clips.length)
 assert(bank.anchors.every((r,i)=>i===0||r>bank.anchors[i-1]))
 for(const rpm of bank.anchors)for(const layer of Object.keys(bank.layers))
  assert(bank.clips.some(c=>c.kind==='loop'&&c.rpm===rpm&&c.layer===layer),layer+' '+rpm)
-for(const id of ['starter','start','failed','shutdown'])assert(bank.clips.some(c=>c.kind==='event'&&c.id===id),id)
+for(const id of ['start','failed','shutdown'])assert(bank.clips.some(c=>c.kind==='event'&&c.id===id),id)
 for(const clip of bank.clips){
  assert.match(clip.id,/^[a-z0-9_]+$/)
  assert.equal(clip.path,clip.kind+'s/'+clip.id+'.wav')
@@ -23,6 +23,6 @@ for(const clip of bank.clips){
  assert.equal(data.readUInt32LE(40),clip.samples*2)
  assert(clip.peak_dbfs<-.5,clip.id+' peak')
  // A loop is a whole number of 720° cycles at its anchor speed.
- if(clip.kind==='loop')assert(Math.abs(clip.samples-clip.cycles*120/clip.rpm*bank.sampleRate)<=1,clip.id)
+ if(clip.kind==='loop')assert(Math.abs(clip.samples-clip.cycles*120/clip.sim_rpm*bank.sampleRate)<=1,clip.id)
 }
 console.log('Verified',bank.clips.length,'Engine Simulator clips')

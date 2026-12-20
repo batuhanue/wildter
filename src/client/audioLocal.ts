@@ -6,13 +6,16 @@ import {telemetry} from './audioMix.ts'
 import {audioControl} from './audioControl.ts'
 import {Voice} from './audioVoice.ts'
 import type {Sound} from './audioBus.ts'
-// Engine Simulator recordings of the same phases the Ignition state machine walks through.
-const events:Partial<Record<Phase,string>>={CRANKING:'starter',CATCHING:'start',FAILED:'failed',STOPPING:'shutdown'}
+// One recording per key turn: 'start' runs from the solenoid through cranking and the catch
+// into idle, 'failed' cranks without catching. The outcome is known when cranking begins.
+const events=(phase:Phase,failing:boolean)=>phase==='CRANKING'?failing?'failed':'start':phase==='STOPPING'?'shutdown':undefined
 export function localAudio(game:Game,cam:PerspectiveCamera,signal:AbortSignal){
  const ui=audioControl(signal)
  let panner:PannerNode|undefined
  let voice:Voice|undefined,last=game.ignition.phase,serial=0
  let event:Sound|undefined
+ // A key turn that lands before the audio context runs is played late, from where it would be.
+ let queued:{id:string,at:number}|undefined,clock=0
  // Running engines start at full level; after a key start the loops wait for the recording.
  let warm=last==='RUNNING'?1:0,settling=0
  const fail=document.createElement('button')
@@ -26,12 +29,17 @@ export function localAudio(game:Game,cam:PerspectiveCamera,signal:AbortSignal){
  signal.addEventListener('abort',()=>{serial++;voice?.dispose();panner?.disconnect();fail.remove()},{once:true})
  window.addEventListener('blur',()=>cut(),{signal})
  return (mode:number,dt:number)=>{
+  const failing=game.ignition.failNext
   const s=telemetry(game.drive,game.ignition.phase,mode===1)
   const changed=s.phase!==last,from=last
+  clock+=dt
+  if(changed){const id=events(s.phase,failing);queued=id?{id,at:clock}:undefined}
   last=s.phase
   if(s.phase==='RUNNING'){
    if(changed)settling=from==='CATCHING'?1.5:0
-   if(settling>0&&s.throttle>0){settling=0;event?.stop(.35)}
+   // The start recording idles on until the loops have faded in, then hands over.
+   if(settling>0&&(s.throttle>0||settling<=dt))event?.stop(s.throttle>0?.35:.5)
+   if(s.throttle>0)settling=0
    settling=Math.max(0,settling-dt)
    warm=settling>0?0:Math.min(1,warm+dt/(s.throttle>0?.25:.5))
   }else warm=0
@@ -42,14 +50,17 @@ export function localAudio(game:Game,cam:PerspectiveCamera,signal:AbortSignal){
   position(panner,game.chassis.translation())
   voice??=new Voice(bus,ui.error,panner)
   voice.update(s,dt,bus.muted,warm)
-  if(bus.muted){cut();return}
-  const id=changed?events[s.phase]:undefined
-  if(!id)return
+  if(bus.muted){cut();queued=undefined;return}
+  if(!queued)return
+  const {id,at}=queued
+  queued=undefined
   cut(.06)
   const buffer=bus.ready.get(id),ticket=serial
   const begin=(b:AudioBuffer)=>{
    if(ticket!==serial||bus.ctx.state!=='running'||bus.muted)return
-   event=bus.play(b,false,panner!,()=>{if(ticket===serial)event=undefined})
+   const late=clock-at
+   if(late>b.duration-.3)return
+   event=bus.play(b,false,panner!,()=>{if(ticket===serial)event=undefined},late>.05?late:0)
    event.set(1,1,.005)
   }
   if(buffer)begin(buffer)
