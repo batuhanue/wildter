@@ -226,3 +226,38 @@ export function tent(){
  group.add(mesh(merge(p),painted(.8)))
  return group
 }
+
+// --- Freight: timber on the roof rack, a marker for the next stop -------------------------------
+// Five logs (bottom row of three, two on top) shown one by one with the load, plus two straps.
+// Origin at the rack floor, logs along the truck (+Z).
+export function roofLogs(){
+ const g=new T.Group(),slots=[[-.4,.19],[0,.19],[.4,.19],[-.2,.53],[.2,.53]] as const
+ const logs=slots.map(([x,y],i)=>{
+  const m=mesh(merge([log(.19,2.7,0,0,0,Math.PI/2,0,11+i)]),painted(.9))
+  m.position.set(x,y,(i%2-.5)*.12);g.add(m);return m
+ })
+ const straps=[-.7,.7].map(z=>{
+  const m=mesh(merge([box(1.2,.04,.07,0,.72,z,0xd2a13a,.04),box(.04,.7,.07,-.6,.37,z,0xd2a13a,.04),box(.04,.7,.07,.6,.37,z,0xd2a13a,.04)]),painted(.75),false)
+  g.add(m);return m
+ })
+ return {group:g,logs,straps}
+}
+// A tall soft light column for the next stop, readable from far away, and reflective stakes
+// round the stop zone (placed on the ground by the caller).
+export const STAKES=16
+export function stopMarker(color=0xffc35a){
+ const g=new T.Group()
+ const beamGeo=new T.CylinderGeometry(1.3,2.2,70,20,1,true).translate(0,35,0)
+ const beamMat=new T.ShaderMaterial({
+  transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,
+  uniforms:{uColor:{value:new T.Color(color)},uTime:{value:0},uFade:{value:1}},
+  vertexShader:'varying float vY;void main(){vY=position.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform vec3 uColor;uniform float uTime,uFade;varying float vY;void main(){float a=(1.-smoothstep(0.,70.,vY))*.85;a*=.7+.3*sin(vY*.3-uTime*3.);gl_FragColor=vec4(uColor*a*uFade,1.);}'
+ })
+ const beamMesh=new T.Mesh(beamGeo,beamMat);beamMesh.frustumCulled=false;beamMesh.renderOrder=5
+ const stakeGeo=merge([box(.08,1.1,.08,0,.55,0,0xe8e4da,.03),box(.1,.22,.1,0,1,0,0xff8a1f,.02)])
+ const stakeMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.6,emissive:new T.Color(color),emissiveIntensity:.0})
+ const stakes=new T.InstancedMesh(stakeGeo,stakeMat,STAKES);stakes.castShadow=true;stakes.frustumCulled=false
+ g.add(beamMesh)
+ return {group:g,beam:beamMat,stakes,stakeMat}
+}
