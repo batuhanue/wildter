@@ -7,7 +7,7 @@ const clamp=(n:number,l=0,h=1)=>Math.max(l,Math.min(h,n))
 export function telemetry(d:Drive,phase:Phase,cabin:boolean){
  return {phase,cabin,rpm:phase==='RUNNING'?d.rpm:0,throttle:Math.abs(d.throttle),
   load:clamp(Math.abs(d.engineTorqueNm)/265),gear:d.gear==='R'?-1:d.gear==='D'?d.ratio:0,
-  speed:d.speed,brake:d.brake}
+  speed:d.speed,brake:d.brake,misfire:d.train.misfire>0}
 }
 export type State=ReturnType<typeof telemetry>
 export function valid(s:State){

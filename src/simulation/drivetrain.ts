@@ -21,6 +21,10 @@ export const train={
  lockRate:70,lockCapNm:2600,wheelInertia:2.8,
  substeps:6
 }
+// Misfire: a worn carbureted V8 skips a few firings now and then, more often when lugged
+// (high load at low rpm). Most cylinders lose their charge for a moment, the rpm dips and
+// the unburnt mixture leaves as a dark puff (exhaust.ts) and a stutter (audioVoice.ts).
+export const MISFIRE={perMinute:1.4,lugging:3,cut:.35,seconds:[.09,.28] as [number,number]}
 export type Transmission='auto'|'manual'
 export type Range='2H'|'4H'|'4L'
 const clamp=(v:number,a:number,b:number)=>Math.min(b,Math.max(a,v))
@@ -59,6 +63,13 @@ export class Drivetrain{
  engineNm=0
  turbineNm=0
  limiter=false
+ /** Seconds left on the current misfire, and how many there have been. */
+ misfire=0
+ misfires=0
+ /** Misfires per minute at normal load; 0 (the default) keeps physics tests repeatable. */
+ misfireRate=0
+ private seed=0x2545f491
+ private rand(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/4294967296}
  get rpm(){return this.omegaE*RPM}
  ratio(gear=this.gear){
   const g=gear<0?-train.reverse:gear===0?0:train.ratios[gear-1]
@@ -140,6 +151,15 @@ export class Drivetrain{
    if(this.shiftClock<=0){this.gear=this.target;this.holdClock=train.minHold}
   }
   const shifting=this.shiftClock>0
+  if(!running)this.misfire=0
+  else if(this.misfire>0)this.misfire=Math.max(0,this.misfire-dt)
+  else{
+   const lug=gas>.3&&this.rpm<1700?MISFIRE.lugging:1
+   if(this.rand()<dt*this.misfireRate/60*lug){
+    const [a,b]=MISFIRE.seconds
+    this.misfire=a+(b-a)*this.rand();this.misfires++
+   }
+  }
   const G=this.ratio(),eta=train.efficiency
   const h=dt/train.substeps
   let out=0,clutchSum=0,slipSum=0,engSum=0
@@ -150,6 +170,7 @@ export class Drivetrain{
    const idle=running?clamp((train.idle-rpm)/250,0,1)*.35:0
    let fuel=Math.max(gas,idle)
    if(rpm>train.limiter){fuel=0;this.limiter=true}
+   if(this.misfire>0)fuel*=MISFIRE.cut
    const Te=running?fuel*fullLoad(rpm)-friction(rpm)*(1-fuel*.6):-friction(Math.max(rpm,300))*2
    // Gearbox input speed as seen from the wheels.
    const wt=shaft*G
