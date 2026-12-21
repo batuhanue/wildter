@@ -5,7 +5,7 @@ import {Online} from '../net/online.ts'
 
 const SKIP='wildter.offline'
 
-export type Account={online?:Online,label():string,open():void,dispose():void}
+export type Account={online?:Online,available:boolean,name?:string,label():string,open():void,dispose():void}
 
 export function account(onStatus:()=>void,say:(text:string,seconds?:number)=>void):Account{
  const server=serverUrl()
@@ -74,25 +74,22 @@ export function account(onStatus:()=>void,say:(text:string,seconds?:number)=>voi
     dialog.insertBefore(row,err)
    }
   }catch(e){slot.textContent='';fail(Error('Sunucuya ulaşılamadı'));console.warn(e)}
-  dialog.append(button('Çevrimdışı oyna',()=>{try{localStorage.setItem(SKIP,'1')}catch{};dialog.close()},'quiet'))
+  dialog.append(button('Kapat',()=>{try{localStorage.setItem(SKIP,'1')}catch{};dialog.close()},'quiet'))
  }
  function button(text:string,act:()=>unknown,kind=''){
   const b=document.createElement('button');b.type='button';b.textContent=text;b.className=kind
   b.onclick=()=>void act();return b
  }
 
- // Start: resume a saved session, else offer sign-in once (not to automated test browsers).
+ // Start: resume a saved session. Signing in is offered on the title screen.
  if(server){
   const s=saved(server)
-  if(s)void check(s).then(fresh=>{if(closed)return;fresh?connect(fresh):open()})
-  else{
-   let skip=false
-   try{skip=localStorage.getItem(SKIP)==='1'}catch{}
-   if(!skip&&!navigator.webdriver)void open()
-  }
+  if(s)void check(s).then(fresh=>{if(closed)return;if(fresh)connect(fresh);else onStatus()})
  }
  return {
   get online(){return online},
+  available:!!server,
+  get name(){return session?.profile.name},
   label(){
    if(!online)return server?'Yerel · giriş yap':'Yerel'
    const n=online.roster.size+1

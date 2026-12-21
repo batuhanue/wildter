@@ -9,6 +9,7 @@ import {FixedClock,InputState,Action} from './simulation/core.ts'
 import {surfaceAt,surfaces,height} from './world.ts'
 import {createView} from './client/view.ts'
 import {createMap} from './client/map.ts'
+import {drivetrainHud} from './client/drivetrainHud.ts'
 import {createMobileControls,type MobileController} from './client/mobileControls.ts'
 import {panel} from './client/panel.ts'
 import './style.css'
@@ -16,8 +17,6 @@ import './style.css'
 useValley(new URLSearchParams(location.search).get('world')!=='lab')
 if(valley){
  document.title='Wildter · Çamlıgöl'
- document.querySelector('.brand small')!.textContent='ÇAMLIGÖL  /  01'
- document.querySelector('#minimap span')!.textContent='ÇAMLIGÖL'
 }
 const el=(id:string)=>document.getElementById(id)!
 const labels=['Takip','Kabin','Uzak','Yakın']
@@ -61,7 +60,16 @@ async function start(){
  const phase=(s:string)=>document.body.dataset.phase=s
  phase('loading')
  loading.hidden=false
+ loading.classList.remove('ready')
  retry.hidden=true
+ el('play').hidden=false;(el('play') as HTMLButtonElement).disabled=true;el('play').textContent='Yükleniyor…'
+ el('loadText').textContent='Fizik motoru ve vadi hazırlanıyor.'
+ const progress=(k:number,text:string)=>{(el('loadBar') as HTMLElement).style.width=Math.round(k*100)+'%';el('loadText').textContent=text}
+ progress(.05,'Fizik motoru hazırlanıyor.')
+ // Title screen: open until the player presses Oyna (skipped for automated test browsers).
+ const titleParam=new URLSearchParams(location.search).get('title')
+ let titleOpen=titleParam==='on'||!navigator.webdriver&&titleParam!=='off'
+ el('settings').hidden=true
  el('telemetry').hidden=true
  el('minimap').hidden=false
  el('toggleMap').setAttribute('aria-pressed','true')
@@ -93,7 +101,7 @@ async function start(){
   stop()
   phase('error')
   loading.hidden=false
-  loading.querySelector('p')!.textContent='Simülasyon durdu. Yeniden deneyin veya sayfayı yenileyin.'
+  el('play').hidden=true;el('loadText').textContent='Simülasyon durdu. Yeniden deneyin veya sayfayı yenileyin.'
   retry.hidden=false
   retry.onclick=()=>{retry.onclick=null;void start()}
  }
@@ -116,6 +124,7 @@ async function start(){
   let savedMoney=g.freight.money
   // The lab world has no yards or depots: no freight work there.
   el('jobHud').hidden=el('openJobs').hidden=!g.freight.yards.length
+  progress(.3,'Vadi ve araç yükleniyor.')
   const v=view=createView(g,el('game'))
   // Dev builds expose the live game for spot checks from the console and test scripts.
   if(import.meta.env.DEV)Object.assign(window,{__wildter:{game:g,view:v}})
@@ -275,6 +284,7 @@ async function start(){
     el('jobCondVal').textContent=c+'%'
     el('jobCondRow').classList.toggle('hurt',c<60)
    }
+   hud.hidden=!job||!stop
    if(!job||!stop){
     el('jobTitle').textContent='KERESTE TAŞIMA'
     el('jobLine').textContent='İş yok'
@@ -598,7 +608,11 @@ async function start(){
   let net:import('./client/account.ts').Account|undefined
   let others:ReturnType<typeof import('./client/remoteView.ts').remoteView>|undefined
   const status=()=>net?.label()??'Yerel · '+v.mode
-  const showStatus=()=>{if(!paused)el('status').textContent=status()}
+  const showStatus=()=>{
+   if(!paused)el('status').textContent=status()
+   const t=el('titleAccount');t.hidden=!net?.available
+   t.textContent=net?.name?net.name+' · çevrimiçi':'Google ile giriş yap'
+  }
   Promise.all([import('./client/account.ts'),import('./client/remoteView.ts')]).then(([{account},{remoteView}])=>{
    if(disposed)return
    net=account(showStatus,prompt)
@@ -647,6 +661,12 @@ async function start(){
     if(!e.repeat)setJobsOpen(!jobsOpen)
     return
    }
+   if(titleOpen)return
+   if(e.code==='Escape'&&!modalOpen()){
+    e.preventDefault()
+    if(!e.repeat)setSettingsOpen(el('settings').hidden)
+    return
+   }
    if(e.code==='Escape'&&modalOpen()){
     e.preventDefault()
     if(jobsOpen)setJobsOpen(false)
@@ -667,10 +687,7 @@ async function start(){
    if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()
    if(!e.repeat&&e.code==='KeyI')toggle()
    if(!e.repeat&&e.code==='KeyV')close()
-   if(!e.repeat&&e.code==='KeyK'){
-    const q=cycleQuality();v.applyQuality()
-    prompt('Görüntü kalitesi: '+q.label+' · çözünürlük 60 FPS için otomatik · görüş mesafesi bir sonraki açılışta',3.5)
-   }
+   if(!e.repeat&&e.code==='KeyK')quality()
    if(!e.repeat&&e.code==='KeyF')seat()
    if(!e.repeat&&game){
     if(game.walker)onFootAct(e.code)
@@ -692,6 +709,21 @@ async function start(){
     b.addEventListener(name,e=>input.pointers.delete(e.pointerId),options)
   }
   const lab=panel(g,options,()=>input.clear())
+  // Settings: the controls list and the less frequent actions, out of the driving view.
+  const quality=()=>{
+   const q=cycleQuality();v.applyQuality()
+   prompt('Görüntü kalitesi: '+q.label+' · çözünürlük 60 FPS için otomatik · görüş mesafesi bir sonraki açılışta',3.5)
+  }
+  const setSettingsOpen=(open:boolean)=>{
+   el('settings').hidden=!open
+   if(open&&document.pointerLockElement)document.exitPointerLock()
+  }
+  el('openSettings').addEventListener('click',()=>setSettingsOpen(el('settings').hidden),options)
+  el('closeSettings').addEventListener('click',()=>setSettingsOpen(false),options)
+  el('quality').addEventListener('click',quality,options)
+  el('account').addEventListener('click',()=>net?.open(),options)
+  el('titleAccount').addEventListener('click',()=>net?.open(),options)
+  const drawTrain=drivetrainHud(el('drivetrain') as HTMLCanvasElement)
   syncClock();syncThermal()
   let squared=0,frames=0,last=performance.now(),physics=0,steps=0,render=0,throttle=0
   function frame(now:number){
@@ -793,6 +825,10 @@ async function start(){
      remoteSound?.(list)
     }else if(others?.count)others.update([],v.cam)
     v.draw(dt,mode,pov)
+    drawTrain(g,now)
+    {const actor=g.walker?g.walker.feet():g.chassis.translation()
+     const heading=g.walker?{x:0,y:Math.sin(pov.yaw/2),z:0,w:Math.cos(pov.yaw/2)}:g.chassis.rotation()
+     drawMap(actor,heading)}
     try{sound?.(mode,dt)}catch(error){console.warn(error);sound=undefined}
     render+=performance.now()-t
     frames++
@@ -820,6 +856,7 @@ async function start(){
      const tr=g.drive.train
      el('drive').textContent=g.drive.range+(tr.lockRear?tr.lockFront?' ⊕⊕':' ⊕':'')
      el('rpm').textContent=String(Math.round(g.drive.rpm/50)*50)
+     ;(el('rpmBar') as HTMLElement).style.width=Math.min(100,g.drive.rpm/50)+'%'
      const spin=Math.max(...g.drive.wheels.map(w=>w.contact?Math.abs(w.slip):0))
      el('slip').textContent=String(Math.round(Math.min(1,spin)*100))
      el('atc').textContent=g.drive.tc?g.drive.tcActive?'ATC ●':'ATC':'ATC KAPALI'
@@ -833,7 +870,6 @@ async function start(){
      el('seat').firstElementChild!.textContent=g.walker?'Araca bin':'Araçtan in'
      syncClock();syncThermal()
      if(!g.walker&&notice<=0)prompt(g.ignition.phase==='OFF'?'Motor kapalı · çalıştırmak için I':'')
-     if(!el('minimap').hidden)drawMap(actor,heading)
      {const h=heading;syncJobs(actor,2*(h.x*h.z+h.w*h.y),1-2*(h.x*h.x+h.y*h.y))}
      const m={rms:Math.sqrt(squared/frames),roll:g.telemetry().roll,lane:g.lane,mass:g.chassis.mass(),mode:v.mode,tick:clock.tick,active,frames,steps,render,physics,elapsed:now-last,
        x:p.x,z:p.z,speed,throttle,dropped:clock.dropped,backlog:clock.peakBacklog,resets:g.resets,foot:!!g.walker}
@@ -846,6 +882,7 @@ async function start(){
    }catch(e){fail(e)}
   }
   v.resize()
+  progress(.55,'Arazi, orman ve araç dokuları yükleniyor.')
   if(valley){
    // Hold the loading screen until terrain, scenery and truck textures are in, so a slow
    // connection does not start the run on placeholder colours.
@@ -853,7 +890,20 @@ async function start(){
    if(disposed)return
   }
   v.draw(0,mode,pov)
-  loading.hidden=true
+  progress(1,'Hazır.')
+  const enter=()=>{
+   titleOpen=false
+   delete document.body.dataset.title
+   loading.hidden=true;loading.classList.remove('ready')
+   resume()
+  }
+  if(!titleOpen){enter();return}
+  // The valley is live behind the title screen; the drive starts on Oyna.
+  loading.classList.add('ready')
+  document.body.dataset.title='on'
+  const play=el('play') as HTMLButtonElement
+  play.disabled=false;play.textContent='Oyna';play.focus()
+  play.onclick=()=>{play.onclick=null;enter()}
   resume()
  }catch(e){fail(e)}
 }

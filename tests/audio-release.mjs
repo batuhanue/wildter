@@ -44,6 +44,7 @@ try{
  const played=id=>p.waitForFunction(d=>window.started.some(([x])=>Math.abs(x-d)<.002),duration(id))
  await played('off_0850')
  const waitLabel=name=>p.waitForFunction(x=>document.querySelector('#ignition span').textContent===x,name)
+ await p.click('#openSettings')
  await p.click('#ignition')
  await waitLabel('Çalıştır')
  await played('shutdown')

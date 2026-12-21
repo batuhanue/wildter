@@ -33,6 +33,9 @@ async function exercise(url,cpu){
   await p.keyboard.press('t')
   await p.waitForSelector('#telemetry',{state:'visible'})
   await until(()=>document.querySelector('#stats').textContent.includes('60 Hz'))
+  // Map, camera and recovery buttons live in the settings panel.
+  await p.click('#openSettings')
+  await p.waitForSelector('#settings',{state:'visible'})
   await p.click('#toggleMap')
   await p.waitForSelector('#minimap',{state:'hidden'})
   await p.keyboard.press('m')
@@ -52,6 +55,8 @@ async function exercise(url,cpu){
   await p.click('#reset')
   await until(()=>Math.abs(JSON.parse(document.querySelector('#stats').dataset.sample).z+65)<.3)
   assert.equal(await p.innerText('#surface'),'Asfalt')
+  await p.click('#closeSettings')
+  await p.waitForSelector('#settings',{state:'hidden'})
   console.log('F05 PASS',first.mode)
   await p.keyboard.down('ArrowUp')
   await until(()=>JSON.parse(document.querySelector('#stats').dataset.sample).throttle===1)

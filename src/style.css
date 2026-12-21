@@ -232,3 +232,104 @@ dialog.account button.googleNative{background:#fff;color:#1f1f1f}
 dialog.account .dev{display:flex;gap:8px;align-items:center;margin:6px 0}
 dialog.account .dev input{flex:1;padding:10px 12px;border-radius:20px;border:1px solid #ccd5c14d;background:#0e1814;color:#f8f5e8;font:inherit}
 dialog.account .dev button{width:auto;margin:0;white-space:nowrap}
+
+/* ── Game UI ─────────────────────────────────────────────────────────── */
+header{left:24px;right:24px;top:18px;justify-content:center}
+header .clock{position:absolute;left:50%;top:0;transform:translateX(-50%);background:#0f1a15a8;border-color:#ffffff1f;border-radius:999px;padding:6px 14px}
+header .warmth{position:absolute;left:50%;top:38px;transform:translateX(-50%);background:transparent;border:0;box-shadow:none;padding:0;backdrop-filter:none}
+header .headerRight{position:absolute;right:0;top:0;pointer-events:auto}
+header .gear{width:36px;height:34px;border-radius:9px;border:1px solid #d9e7c42b;background:#1a291dcf;color:#f8f5e8;font-size:17px;cursor:pointer;backdrop-filter:blur(8px)}
+header .gear:hover{background:#2c4232e0}
+#campHud{top:84px}
+
+/* Vehicle HUD: vertical panel on the left */
+.vhud{position:absolute;left:24px;top:50%;transform:translateY(-62%);width:174px;display:flex;flex-direction:column;gap:8px;padding:12px 12px 10px;background:#0f1a15b8;border:1px solid #ffffff1c;border-radius:16px;box-shadow:0 8px 30px #0006;backdrop-filter:blur(10px);text-shadow:none}
+.vhud small{font-size:10px;letter-spacing:.08em;color:#b8c4b4}
+.vhud b{color:#f1efe4;font-weight:600}
+.vSpeed{display:flex;align-items:baseline;gap:6px}
+.vSpeed span{font-size:42px;font-weight:500;line-height:1;font-variant-numeric:tabular-nums}
+.vGear{display:flex;align-items:center;gap:10px}
+.vGear strong{font-size:28px;font-weight:600;min-width:34px;text-align:center;background:#ffffff12;border-radius:8px;padding:2px 4px}
+.vGear>div{flex:1;display:grid;gap:3px}
+.vRpm{height:5px;border-radius:3px;background:#ffffff1a;overflow:hidden}
+.vRpm i{display:block;height:100%;width:0;background:linear-gradient(90deg,#a9d98a,#ffd36a 70%,#ff6a4c);transition:width .2s}
+#drivetrain{align-self:center;display:block}
+.vRow{display:flex;justify-content:space-between;gap:6px}
+.vFlags span{color:#ff9d7a;margin-left:4px}
+.vPedals{display:flex;align-items:center;gap:6px}
+.vPedals i{flex:1;height:6px;border-radius:3px;background:#ffffff1a;position:relative;overflow:hidden}
+.vPedals i b{position:absolute;left:0;top:0;bottom:0;width:0;background:#a9d98a}
+#pedalBrake b{background:#ff7a6a}
+.vPedals i.reverse b{background:#ffd36a}
+.vPedals em{font-style:normal;font-size:10px;color:#b8c4b4;min-width:28px;text-align:right}
+.vSurface{font-size:11px;color:#e8ecdf;border-top:1px solid #ffffff14;padding-top:7px}
+body[data-pov="walk"] .vhud{display:none}
+
+/* Mini-map: tilted 3D-style plane in a rounded glass panel */
+.map{left:24px;top:auto;bottom:24px;width:300px;height:186px;padding:0;overflow:hidden;border-radius:20px;background:#d9dcd655;border:1px solid #ffffff40;box-shadow:0 10px 30px #0005;backdrop-filter:blur(6px)}
+.map canvas#map{position:absolute;width:580px;height:580px;border-radius:0;transform:perspective(520px) rotateX(52deg);transform-origin:50% 50%;opacity:.92}
+.mapLayer{position:absolute;inset:0;pointer-events:none}
+.mapLayer>*{position:absolute;left:0;top:0}
+.mapMe{width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#1d2421;box-shadow:0 0 0 2px #ffffffcc,0 2px 6px #0008}
+.mapMe::after{content:'';position:absolute;left:6px;top:4px;border:5px solid transparent;border-bottom:10px solid #fff;border-top:0}
+.mapNorth{width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#111;color:#fff;font:700 10px/18px system-ui;text-align:center}
+.mapDist{left:12px!important;top:10px!important;font:600 13px system-ui;color:#fff;text-shadow:0 1px 3px #000a;display:flex;align-items:center;gap:6px}
+.mapDist::before{content:'';width:12px;height:12px;border-radius:50%;background:#ff4fa3;box-shadow:0 0 0 2px #fff}
+.mapBlip{width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;font-style:normal;box-shadow:0 1px 4px #0008}
+.mapBlip.target{background:#ff4fa3;box-shadow:0 0 0 2px #fff,0 0 10px #ff4fa3}
+.mapBlip.offer{background:#ffc35a;box-shadow:0 0 0 2px #2b2116}
+.mapBlip.offer::after{content:'';position:absolute;inset:4px 3px;border-top:2px solid #3b2a1b;border-bottom:2px solid #3b2a1b}
+.mapBlip.depot{width:10px;height:10px;margin:-5px 0 0 -5px;background:#5e7a62;opacity:.85}
+.mapBlip.tent{width:10px;height:10px;margin:-5px 0 0 -5px;background:#e5dec9;border-radius:2px}
+.mapBlip.fire{width:9px;height:9px;margin:-4px 0 0 -4px;background:#9d8e7c}
+.mapBlip.fire.lit{background:#ff7b24}
+.mapBlip.edge{transform-origin:center;scale:.8}
+
+/* Active job: compact card next to the map */
+#jobHud{right:auto;top:auto;left:336px;bottom:24px;width:236px}
+
+/* Settings panel */
+.tools{position:static;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#settings{position:absolute;right:24px;top:64px;width:300px;max-height:calc(100vh - 90px);overflow:auto;z-index:8;padding:14px;background:#111c17f2;border:1px solid #ffffff26;border-radius:14px;box-shadow:0 14px 40px #0009;text-shadow:none}
+#settings[hidden]{display:none}
+.setHead{display:flex;justify-content:space-between;align-items:center}
+.setHead strong{letter-spacing:.14em;font-size:12px}
+.setHead button{background:none;border:0;color:#e8ecdf;cursor:pointer;font:inherit}
+#settings h3{font-size:10px;letter-spacing:.12em;color:#a9b8a6;margin:14px 0 8px;font-weight:600}
+#settings .help{position:static;transform:none;white-space:normal;font-size:12px;line-height:1.9;text-shadow:none;color:#e8ecdf}
+.status{pointer-events:auto}
+
+/* Title screen: loads in the background, the live valley shows through once ready */
+#loading{background:radial-gradient(120% 90% at 30% 20%,#2f4a39,#16241c 60%,#0c140f);transition:background .8s,backdrop-filter .8s}
+#loading.ready{background:linear-gradient(90deg,#0c140fe6 0%,#0c140fa0 45%,#0c140f10 100%);place-items:center start;padding-left:8vw}
+#loading .title{display:grid;gap:14px;justify-items:start;text-align:left;min-width:280px}
+#loading h1{margin:0;font-size:clamp(40px,7vw,78px);font-weight:800;letter-spacing:.08em;line-height:.9;color:#f3e2b5;text-shadow:0 6px 30px #0008}
+#loading h1 span{display:block;color:#f8f5e8;font-weight:300;letter-spacing:.32em;font-size:.48em;margin-top:8px}
+#loading .tag{margin:0;color:#c9d6c4;font-size:14px}
+#loading .progress{width:min(320px,70vw);height:4px;border-radius:2px;background:#ffffff1c;overflow:hidden}
+#loading .progress i{display:block;height:100%;width:0;background:#a5c595;transition:width .6s}
+#loading.ready .progress,#loading.ready #loadText{display:none}
+#loading #loadText{margin:0;font-size:12px}
+#loading .menu{display:grid;gap:8px;width:min(280px,70vw);margin-top:6px}
+#loading .menu button,#retry{padding:13px 18px;border-radius:12px;border:0;background:#f3e2b5;color:#1c2a20;font:700 15px system-ui;letter-spacing:.08em;cursor:pointer;text-align:left}
+#loading .menu button:disabled{background:#ffffff1f;color:#c9d6c4;cursor:wait}
+#loading .menu button.quiet{background:#ffffff14;color:#f8f5e8;border:1px solid #ffffff2a;font-weight:600;letter-spacing:.02em}
+#loading .menu button:not(:disabled):hover{filter:brightness(1.08)}
+#loading .menu [hidden]{display:none}
+
+@media(max-height:620px){.vhud{transform:translateY(-58%) scale(.85);transform-origin:left center}.map{width:240px;height:150px}#jobHud{left:276px}}
+body.mobile-ui .vhud{top:calc(max(8px,env(safe-area-inset-top)) + 46px);transform:scale(.62);transform-origin:left top;left:max(10px,env(safe-area-inset-left))}
+body.mobile-ui .map{top:auto;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:220px;height:122px;padding:0}
+body.mobile-ui .map[hidden]{display:none}
+body.mobile-ui .map canvas#map{width:580px;height:580px}
+body.mobile-ui header .clock{top:0}
+body.mobile-ui header .warmth{display:none}
+body.mobile-ui #jobHud{left:auto;right:max(10px,env(safe-area-inset-right));bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 130px);width:200px}
+
+body[data-title="on"] .vhud,body[data-title="on"] .map,body[data-title="on"] #jobHud,body[data-title="on"] header .warmth,body[data-title="on"] #prompt{visibility:hidden}
+.map{background:#1c241f66}
+.map canvas#map{opacity:1}
+.mapDist::before{flex:none}
+#settings .help{column-count:2;column-gap:14px;line-height:1.75}
+#settings .help span{display:block;height:0;overflow:hidden}
+#settings .help b{display:inline-block;min-width:22px;color:#f3e2b5}
