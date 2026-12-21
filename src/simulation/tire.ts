@@ -2,7 +2,7 @@
 // SI units. +x is rolling direction, +y is the transverse contact tangent.
 export type TireModel='legacy-raycast'|'experimental-tire'
 export const tireConfig=Object.freeze({version:2,inertia:2.8,substeps:8,lowSpeed:1.5,
- longitudinal:11,cornering:9,muX:.45,muY:.42,bearingDrag:.12,maxOmega:165})
+ longitudinal:11,cornering:13,muX:.45,muY:.46,bearingDrag:.12,maxOmega:165})
 export const brakeProfile=Object.freeze({
  slipTarget:.23,releaseSpeed:.75,frontShare:.26,rearShare:.06
 })
@@ -58,7 +58,7 @@ export function solveTire(input:TireInput){
   if(capX0>0&&capY0>0){
    const speed=momentum*r/I
    const mu=slipScale((speed-vx)/Math.max(c.lowSpeed,Math.abs(speed),Math.abs(vx)),input.soil??0)
-   const capX=capX0*mu,capY=capY0*(.55+.45*mu)
+   const capX=capX0*mu,capY=capY0*(.68+.32*mu)
    const scale=Math.max(c.lowSpeed,Math.abs(vx),Math.abs(speed))
    const kx=capX0*c.longitudinal*h,ky=capY0*c.cornering*h
    // Backward Euler compliance prevents overshoot around zero speed.
