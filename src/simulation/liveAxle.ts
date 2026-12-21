@@ -1,0 +1,110 @@
+import R from '@dimforge/rapier3d-compat'
+import {Quaternion,Vector3} from 'three'
+import {config,FIXED_DT} from './core.ts'
+import {wheelRates} from './suspension.ts'
+
+const {car}=config
+const vec=(v:R.Vector)=>new Vector3(v.x,v.y,v.z)
+const quat=(q:R.Rotation)=>new Quaternion(q.x,q.y,q.z,q.w)
+const zero={x:0,y:0,z:0}
+const bound=(x:number,a:number,b:number)=>Math.min(b,Math.max(a,x))
+export const droop=.46
+export const unsprungKg=264
+// Suspension Lab: unilateral progressive buffers and dissipative end zones.
+// Adapt the extension buffer to the 30 mm preceding the physical limit.
+export function stopForce(length:number,speed:number){
+ const bump=Math.max(0,.06-length),extension=Math.max(0,length-(droop-.03))
+ const elastic=185000*bump+1300000*bump*bump-9000*extension-300000*extension*extension
+ const closing=bump>0?Math.max(0,speed):extension>0?Math.min(0,speed):0
+ return elastic+4200*closing/(1+Math.abs(closing)/2.4)
+}
+type Wheel={oilC:number}
+type Patch={point:Vector3,normal:Vector3,collider:R.Collider,load:number}
+
+// The beam can translate on the chassis Y axis and rotate around Z.
+// Two end straps constrain heave AND articulation, not just the axle midpoint.
+export class LiveAxle {
+ body:R.RigidBody
+ tyres:R.Collider[]=[]
+ index:number
+ z:number
+ constructor(world:R.World,chassis:R.RigidBody,rear:boolean){
+  this.index=rear?2:0
+  this.z=car.axles[this.index][2]
+  const a=this.body=world.createRigidBody(R.RigidBodyDesc.dynamic().setCcdEnabled(true).setAdditionalSolverIterations(6))
+  world.createCollider(R.ColliderDesc.cuboid(.72,.065,.065).setMass(rear?66:54),a)
+  const mask=R.JointAxesMask
+  // Rapier 0.19 constructs the transverse basis Z,Y for an X primary axis.
+  const guide=R.JointData.generic({x:0,y:-.13,z:this.z},zero,{x:1,y:0,z:0},
+   mask.LinX|mask.LinY|mask.AngX|mask.AngZ)
+  world.createImpulseJoint(guide,chassis,a,true).setContactsEnabled(false)
+  for(const x of [-.81,.81]){
+   const hub={x,y:0,z:0}
+   const tyre=R.ColliderDesc.ball(car.radius).setTranslation(x,0,0).setMass(36)
+    .setFriction(0).setFrictionCombineRule(R.CoefficientCombineRule.Min)
+   this.tyres.push(world.createCollider(tyre,a))
+   const bump=R.JointData.rope(.56,{x,y:-.73,z:this.z},hub)
+   world.createImpulseJoint(bump,chassis,a,true).setContactsEnabled(false)
+   const strap=R.JointData.rope(droop,{x,y:-.13,z:this.z},hub)
+   world.createImpulseJoint(strap,chassis,a,true).setContactsEnabled(false)
+  }
+  this.reset(chassis)
+ }
+ reset(b:R.RigidBody){
+  const p=new Vector3(0,-.13-car.rest,this.z).applyQuaternion(quat(b.rotation())).add(vec(b.translation()))
+  const a=this.body
+  a.setTranslation(p,true);a.setRotation(b.rotation(),true)
+  a.setLinvel(b.velocityAtPoint(p),true);a.setAngvel(b.angvel(),true)
+  a.resetForces(true);a.resetTorques(true)
+ }
+ private patch(world:R.World,tyre:R.Collider,up:Vector3){
+  let best:Patch|null=null
+  world.contactPairsWith(tyre,c=>{
+   world.contactPair(tyre,c,(m,flipped)=>{
+    const normal=vec(m.normal()).multiplyScalar(flipped?1:-1)
+    if(normal.dot(up)<.18)return
+    let load=0
+    for(let j=0;j<m.numContacts();j++)load+=m.contactImpulse(j)/FIXED_DT
+    if(m.numSolverContacts()&&load>0&&(!best||load>best.load)){
+     best={normal,point:vec(m.solverContactPoint(0)).addScaledVector(normal,-.5*m.solverContactDist(0)),collider:c,load}
+    }
+   })
+  })
+  return best as Patch|null
+ }
+ step(world:R.World,b:R.RigidBody,wheels:Wheel[],hold:number){
+  const a=this.body,rot=quat(b.rotation()),up=new Vector3(0,1,0).applyQuaternion(rot)
+  const centre=new Vector3(0,-.13,this.z).applyQuaternion(rot).add(vec(b.translation()))
+  if(centre.distanceTo(vec(a.translation()))>1)this.reset(b)
+  a.resetForces(false);a.resetTorques(false)
+  const ends=this.tyres.map((tyre,j)=>{
+   if(tyre.friction()!==hold)tyre.setFriction(hold)
+   const hub=new Vector3(j ? .81 : -.81,0,0).applyQuaternion(quat(a.rotation())).add(vec(a.translation())),anchor=new Vector3(j ? .81 : -.81,0,0).applyQuaternion(rot).add(centre)
+   const gap=anchor.clone().sub(hub)
+   const length=gap.dot(up)
+   const speed=vec(a.velocityAtPoint(hub)).sub(vec(b.velocityAtPoint(hub))).dot(up)
+   return {hub,anchor,length,speed,patch:this.patch(world,tyre,up)}
+  })
+  return ends.map(({hub,anchor,length,speed,patch},j)=>{
+   const wheel=wheels[this.index+j]
+   const rates=wheelRates(length,speed,wheel.oilC,1)
+   const x=car.rest-length
+   // A loose main spring cannot pull. An elastomer cushions the last 30 mm.
+   const springN=rates.k*Math.max(0,x)
+   const stopN=stopForce(length,speed)
+   const c=speed>0?rates.bump:rates.rebound
+   // Limit explicit damping to the reduced mass per fixed tick.
+   const damperN=speed*(x<0?Math.min(c,670):c/(1+c*FIXED_DT/55))
+   const barN=(ends[1-j].length-length)*(this.index?2200:3600)
+   const force=bound(springN+stopN+damperN+barN,-6500,car.limit*1.6)
+   const f=up.clone().multiplyScalar(force)
+   if(!a.isSleeping()||!b.isSleeping()){
+    b.addForceAtPoint(f,anchor,true)
+    a.addForceAtPoint(f.negate(),hub,true)
+   }
+   const powerW=Math.max(0,damperN*speed)
+   wheel.oilC=bound(wheel.oilC+FIXED_DT*(powerW/2100-(wheel.oilC-24)/220),20,200)
+   return {length,speed,springN,stopN,powerW,damperN,barN,patch,load:Math.min(car.limit,patch?.load??0)}
+  })
+ }
+}

@@ -106,7 +106,7 @@ export function drivetrainHud(canvas:HTMLCanvasElement){
   for(const frontView of [true,false]){
    const l=frontView?FL:RL,r=frontView?FR:RR
    const base=frontView?2:H-23
-   const end=(i:number)=>base+6+15*Math.max(0,Math.min(1,w[i].length/config.car.rest))
+   const end=(i:number)=>base+6+15*Math.max(0,Math.min(1,w[i].length/(d.axles?.length ? .46 : config.car.rest)))
    const yl=end(l),yr=end(r)
    ctx.save()
    ctx.lineCap='round'

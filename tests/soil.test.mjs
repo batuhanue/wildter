@@ -29,7 +29,7 @@ test('valley: real wheel pass, collision floor and cold restore',async()=>{
   const start={x,y:height(x,z)+1.35,z}
   g.reset(start)
   assert.equal(g.chassis.translation().x,x)
-  const ray=(u,v)=>g.world.castRay(new R.Ray({x:u,y:height(u,v)+3,z:v},{x:0,y:-1,z:0}),6,true,undefined,undefined,undefined,g.chassis)?.timeOfImpact
+  const ray=(u,v)=>g.world.castRay(new R.Ray({x:u,y:height(u,v)+3,z:v},{x:0,y:-1,z:0}),6,true,undefined,undefined,undefined,g.chassis,c=>!g.drive.axles.some(a=>a.body.handle===c.parent()?.handle))?.timeOfImpact
   for(let i=0;i<120;i++)g.step({brake:1})
   const initial=g.chassis.translation(),contact=g.drive.wheels[0].point
   const before=ray(contact.x,contact.z)
