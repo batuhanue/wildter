@@ -1,5 +1,6 @@
 // Player accounts. A small JSON file is enough for the first online test; the store keeps
-// only a hash of the Google account id, the first name and a truck colour. No e-mail.
+// only a hash of the Google account id, the first name, a truck colour and the saved game.
+// No e-mail.
 // Writes are atomic (temp file + rename) and debounced.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -32,6 +33,15 @@ export function store(file){
    return players[id]
   },
   get:id=>players[id],
+  // Saved game per account: an opaque JSON document the client writes and reads back.
+  // Kept beside the account so a deleted account takes its save with it.
+  load:id=>players[id]?.save??null,
+  store(id,doc,now=Date.now()){
+   if(!players[id])return false
+   players[id].save=doc;players[id].saved=now
+   save()
+   return true
+  },
   touch(id,now=Date.now()){if(players[id]){players[id].seen=now;save()}},
   count:()=>Object.keys(players).length,
   flush(){clearTimeout(timer);if(file){fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,JSON.stringify(players))}},

@@ -407,6 +407,49 @@ export class CampSystem {
   return null
  }
 
+ // Saved games: inventories, collected pickups, fires and tents (colliders rebuilt on load).
+ snapshot(){
+  const slots=(inv:Inventory)=>inv.slots.map(s=>s?{id:s.id,qty:s.qty}:null)
+  return {backpack:slots(this.backpack),trunk:slots(this.trunk),
+   collected:this.pickups.filter(p=>p.collected).map(p=>p.id),
+   fires:this.fires.map(f=>({x:f.x,z:f.z,yaw:f.yaw,lit:f.lit,fuel:f.fuel})),
+   tents:this.tents.map(t=>({x:t.x,z:t.z,yaw:t.yaw}))}
+ }
+ restore(data:unknown){
+  const d=data as ReturnType<CampSystem['snapshot']>|null
+  if(!d||typeof d!=='object')return false
+  const num=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)
+  const inside=(x:unknown,z:unknown)=>num(x)&&num(z)&&Math.max(Math.abs(x as number),Math.abs(z as number))<SIZE/2
+  this.reset()
+  const fill=(inv:Inventory,list:unknown)=>{
+   if(!Array.isArray(list))return
+   inv.clear()
+   for(const s of list.slice(0,inv.capacity)){
+    const id=(s as {id?:unknown})?.id,qty=(s as {qty?:unknown})?.qty
+    if(typeof id==='string'&&Object.hasOwn(ITEMS,id)&&num(qty)&&(qty as number)>0)inv.add(id as InventoryItemId,Math.min(Math.floor(qty as number),ITEMS[id as InventoryItemId].maxStack))
+   }
+  }
+  fill(this.backpack,d.backpack)
+  fill(this.trunk,d.trunk)
+  const collected=new Set(Array.isArray(d.collected)?d.collected.filter(v=>typeof v==='string'):[])
+  for(const p of this.pickups)p.collected=collected.has(p.id)
+  for(const f of Array.isArray(d.fires)?d.fires.slice(0,40):[]){
+   if(!inside(f?.x,f?.z)||!num(f.yaw)||!num(f.fuel))continue
+   const y=height(f.x,f.z)
+   const collider=this.world.createCollider(R.ColliderDesc.cuboid(.48,.22,.48).setTranslation(f.x,y+.22,f.z))
+   const fuel=Math.max(0,Math.min(FIRE_BURN.max,f.fuel))
+   this.fires.push({id:`campfire-${this.nextId++}`,x:f.x,y,z:f.z,yaw:f.yaw,lit:!!f.lit&&fuel>0,litAt:0,fuel,maxFuel:FIRE_BURN.max,collider})
+  }
+  for(const t of Array.isArray(d.tents)?d.tents.slice(0,40):[]){
+   if(!inside(t?.x,t?.z)||!num(t.yaw))continue
+   const y=height(t.x,t.z)
+   const collider=this.world.createCollider(R.ColliderDesc.cuboid(1.05,.75,1.3).setTranslation(t.x,y+.75,t.z)
+    .setRotation({x:0,y:Math.sin(t.yaw/2),z:0,w:Math.cos(t.yaw/2)}))
+   this.tents.push({id:`tent-${this.nextId++}`,x:t.x,y,z:t.z,yaw:t.yaw,collider})
+  }
+  return true
+ }
+
  // Place an unlit campfire 2.2 m ahead of the player (costs 3 wood; lit afterwards with matches).
  buildFire(feet:{x:number,y:number,z:number},yaw:number,chassis:R.RigidBody):{ok:boolean,message:string}{
   const wood=this.backpack.count('wood')

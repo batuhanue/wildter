@@ -60,6 +60,15 @@ export async function devLogin(server:string,name:string){
  const s={server,token,profile};keep(s);return s
 }
 
+// Saved game on the player's account (src/simulation/save.ts). keepalive lets the last
+// write leave while the page closes.
+export async function loadSave(s:Session){
+ return (await call<{save:unknown}>(s.server,'/save',{headers:{Authorization:'Bearer '+s.token}})).save
+}
+export async function storeSave(s:Session,save:unknown,keepalive=false){
+ await call(s.server,'/save',{method:'PUT',keepalive,headers:{Authorization:'Bearer '+s.token},body:JSON.stringify({save})})
+}
+
 const native=()=>!!(window as {Capacitor?:{isNativePlatform?():boolean}}).Capacitor?.isNativePlatform?.()
 
 // Android app: Google blocks its web sign-in inside embedded WebViews, so the app asks the
