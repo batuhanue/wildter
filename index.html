@@ -79,7 +79,7 @@
  <div class="vTop"><div class="vSpeed"><span id="speed">0</span><small>km/sa</small></div><strong id="gear">N</strong></div>
  <div class="vRpm"><i id="rpmBar"></i></div>
  <small class="vMeta"><span id="rpm">850</span> dev/dk · <span id="box">OTO</span> · <span id="drive">4H</span></small>
- <canvas id="drivetrain" width="104" height="150" aria-label="Çekiş sistemi"></canvas>
+ <canvas id="drivetrain" width="104" height="150" aria-label="Şasi ve çekiş sistemi"></canvas>
  <div class="vPedals"><i id="pedalGas" title="Gaz"><b></b></i><i id="pedalBrake" title="Fren"><b></b></i><em id="pedalPct">0%</em></div>
  <small class="vMeta"><span id="atc">ATC</span> · patinaj <b id="slip">0</b>% · vinç <b id="winch">—</b><span id="hold" hidden> · HSA</span><span id="pbrake" hidden> · EL FRENİ</span></small>
  <small class="vMeta vSurface"><span class="pin">◆</span> <span id="surface">Toprak yol</span></small>
@@ -91,7 +91,36 @@
 <h3>Tuşlar</h3>
 <div class="help" id="help"><b>W A S D</b> Sürüş</div>
 </aside>
-<div hidden id="mobileUi" aria-label="Mobil kontroller"><div class="mQuickBar"><button type="button" id="mSeat" aria-label="İn veya bin">🚶 İn</button><button type="button" id="mCam" aria-label="Kamera">📷</button><button type="button" id="mRange" aria-label="Çekiş">4H</button><button type="button" id="mIgnition" aria-label="Kontak">⏻</button><button type="button" id="mInv" aria-label="Çanta">🎒</button><button type="button" id="mMap" aria-label="Harita">🗺</button><button type="button" id="mReset" aria-label="Kurtar">↺</button></div><div class="mDriveControls"><div class="mSteerPad" id="mSteerPad"><button type="button" id="mLeft" aria-label="Sola dön">◀</button><button type="button" id="mRight" aria-label="Sağa dön">▶</button></div><div class="mPedalCluster"><button type="button" id="mHandbrake" class="mPBrake" aria-label="El freni">P</button><button type="button" data-mkey="KeyS" class="mRev" aria-label="Geri"><span>▼</span><small>GERİ</small></button><button type="button" data-mkey="Space" class="mBrake" aria-label="Fren"><span>■</span><small>FREN</small></button><button type="button" data-mkey="KeyW" class="mGas" aria-label="Gaz"><span>▲</span><small>GAZ</small></button></div></div><div class="mWalkControls"><div class="mStick" id="mStick" aria-label="Yürüme kontrolü"><div class="mStickRing"></div><div class="mStickKnob" id="mStickKnob"></div></div><div class="mWalkBtns"><button type="button" id="mAlt" class="mActAlt" hidden aria-label="İkincil işlem">X</button><button type="button" id="mUse" class="mActUse" aria-label="Etkileşim">E</button><button type="button" data-mkey="Space" class="mJump" aria-label="Zıpla">▲<small>ZIPLA</small></button></div></div></div>
+<div hidden id="mobileUi" aria-label="Mobil kontroller"><div class="mQuickBar">
+  <button type="button" id="mSeat" aria-label="Araçtan in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21H4V3h8M10 12h11m-4-4 4 4-4 4"/></svg></button>
+  <button type="button" id="mCam" aria-label="Kamera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 0-8 0 4 4 0 1 0 8 0"/></svg></button>
+  <button type="button" id="mRange" aria-label="Çekiş modu">4H</button>
+  <button type="button" id="mIgnition" aria-label="Kontak"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.5 6.5a8.3 8.3 0 1 0 11 0"/></svg></button>
+  <button type="button" id="mInv" aria-label="Çanta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6V3h6v3M5 19v-8a7 5 0 0 1 14 0v8q0 2-2 2H7q-2 0-2-2ZM8 17v-3h8v3M10 10h4"/></svg></button>
+ </div>
+ <div class="mDriveControls">
+  <div class="mSteerPad" id="mSteerPad" role="slider" tabindex="0" aria-label="Direksiyon" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
+   <svg viewBox="0 0 160 160" aria-hidden="true">
+    <defs>
+     <linearGradient id="wheelSteel" x2="0" y2="1"><stop stop-color="#e1e3d6"/><stop offset=".48" stop-color="#98a59d"/><stop offset="1" stop-color="#64736b"/></linearGradient>
+     <linearGradient id="wheelLeather" x2="0" y2="1"><stop stop-color="#394741"/><stop offset="1" stop-color="#101a17"/></linearGradient>
+    </defs>
+    <path d="M76 1h8l-4 5z" fill="#fff5cd"/>
+    <g id="mRim">
+     <circle cx="80" cy="80" r="65" fill="#15231f45" stroke="#0c1512" stroke-width="17"/>
+     <circle cx="80" cy="80" r="65" fill="none" stroke="url(#wheelLeather)" stroke-width="14"/>
+     <circle cx="80" cy="80" r="71.5" fill="none" stroke="#eff8ef" stroke-opacity=".48"/>
+     <circle cx="80" cy="80" r="59" fill="none" stroke="#c7d7c3" stroke-opacity=".45" stroke-dasharray="2 3"/>
+     <path d="M75 8h10v14H75z" fill="#ffce71"/>
+     <path d="M18 66 65 71Q80 74 95 71L142 66 140 82 105 88Q92 91 91 104L87 142H73L69 104Q68 91 55 88L20 82Z" fill="url(#wheelSteel)" stroke="#16241f" stroke-width="2"/>
+     <path d="m32 75 18 3m78-3-18 3M80 111v19" stroke="#35423d" stroke-width="5" stroke-linecap="round"/>
+     <circle cx="80" cy="80" r="24" fill="url(#wheelLeather)" stroke="#b5c1b7" stroke-width="2"/>
+     <circle cx="80" cy="80" r="19" fill="#1c2823" stroke="#111d18"/>
+     <path d="m66 75 7 12 7-10 7 10 7-12" fill="none" stroke="#f4e7c4" stroke-width="3" stroke-linejoin="round"/>
+    </g>
+   </svg>
+  </div>
+  <div class="mPedalCluster"><button type="button" id="mHandbrake" class="mPBrake" aria-label="El freni">P</button><button type="button" data-mkey="KeyS" class="mRev" aria-label="Geri"><span>R</span><small>GERİ</small></button><button type="button" data-mkey="Space" class="mBrake" aria-label="Fren"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v10H4zM8 10v4m4-4v4m4-4v4"/></svg><small>FREN</small></button><button type="button" data-mkey="KeyW" class="mGas" aria-label="Gaz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v18H7zM10.5 7v10m3-10v10"/></svg><small>GAZ</small></button></div></div><div class="mWalkControls"><div class="mStick" id="mStick" aria-label="Yürüme kontrolü"><div class="mStickRing"></div><div class="mStickKnob" id="mStickKnob"></div></div><div class="mWalkBtns"><button type="button" id="mAlt" class="mActAlt" hidden aria-label="İkincil işlem">X</button><button type="button" id="mUse" class="mActUse" aria-label="Etkileşim">E</button><button type="button" data-mkey="Space" class="mJump" aria-label="Zıpla">▲<small>ZIPLA</small></button></div></div></div>
 <div id="telemetry" hidden><strong>FİZİK TELEMETRİSİ</strong><div class="lab">
 <select aria-label="Test pisti" id="lane"></select>
 <select aria-label="Aktarma" id="range"><option>2H</option><option selected>4H</option><option>4L</option></select>
