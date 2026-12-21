@@ -249,11 +249,14 @@ export class CampSystem {
   return Math.hypot(feet.x-tp.x,feet.z-tp.z)<3.2&&Math.abs(feet.y-tp.y)<2.4
  }
 
+ // World point of the last findTarget() hit: the view hangs an interaction marker on it.
+ focusPoint:{x:number,y:number,z:number}|null=null
+
  // Best interactive object in front of the on-foot player within reach.
  findTarget(eye:{x:number,y:number,z:number},yaw:number,pitch:number,chassis:R.RigidBody):FocusTarget|null{
   const cp=Math.cos(pitch)
   const fx=Math.sin(yaw)*cp,fy=Math.sin(pitch),fz=Math.cos(yaw)*cp
-  let bestScore=1e9,best:FocusTarget|null=null
+  let bestScore=1e9,best:FocusTarget|null=null,point:{x:number,y:number,z:number}|null=null
 
   const consider=(tx:number,ty:number,tz:number,reach:number,minDot:number,make:()=>FocusTarget)=>{
    const dx=tx-eye.x,dy=ty-eye.y,dz=tz-eye.z
@@ -263,7 +266,7 @@ export class CampSystem {
    // Close underfoot items remain reachable with a wider cone; farther items require looking toward them.
    if(dot<(dist<1.15?.05:minDot))return
    const score=dist*(1.35-dot*.65)
-   if(score<bestScore){bestScore=score;best=make()}
+   if(score<bestScore){bestScore=score;best=make();point={x:tx,y:ty,z:tz}}
   }
 
   // 1) Rear trunk of the vehicle
@@ -333,6 +336,7 @@ export class CampSystem {
    }
   }
   if(!best&&this.nearWater(eye)){
+   point=null
    const rod=this.backpack.count('rod')>0
    best={kind:'water',label:this.fishing>0?'Olta suda… bekle':`Su · [E] İç, matara doldur · ${rod?'[X] Olta at · [G] Yıkan':'[X] Yıkan'}`}
   }
@@ -356,6 +360,7 @@ export class CampSystem {
    })
   }
 
+  this.focusPoint=best?point:null
   return best
  }
 

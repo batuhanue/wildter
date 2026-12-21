@@ -234,6 +234,8 @@ export class Game {
   this.syncColliders(focusPos.x,focusPos.z)
   this.time.step(FIXED_DT)
   this.camp.clock=(this.time.day-1)*1440+this.time.minutes
+  // Standing still by a burning fire rests the body (sitting by the camp).
+  this.camp.needs.resting=!!this.walker&&this.walker.speed<.2&&this.thermal.fireBonus>.3
   this.camp.needs.step(this.time,!!this.walker&&!!this.walk?.run,this.walker?0:.15)
   this.camp.step(FIXED_DT)
   this.land.step(FIXED_DT)
