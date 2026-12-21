@@ -13,7 +13,7 @@ export function normalize(raw:string|undefined|null){
  if(!/^https?:\/\//i.test(v))v=(/^(localhost|127\.0\.0\.1)(:|$)/.test(v)?'http://':'https://')+v
  try{const u=new URL(v);return u.origin}catch{return null}
 }
-// Server address: ?server=… (remembered), else the build's VITE_WILDTER_SERVER.
+// Server address: ?server=… (remembered), else the build's VITE_WILDTER_SERVER ("self": this page's own origin).
 export function serverUrl():string|null{
  try{
   const q=new URLSearchParams(location.search).get('server')
@@ -23,7 +23,10 @@ export function serverUrl():string|null{
   const s=normalize(localStorage.getItem(SERVER_KEY))
   if(s)return s
  }catch{}
- return normalize(import.meta.env.VITE_WILDTER_SERVER as string|undefined)
+ const env=import.meta.env.VITE_WILDTER_SERVER as string|undefined
+ // "self": the game is served by the game server itself (Railway image).
+ if(env==='self')return typeof location!=='undefined'?location.origin:null
+ return normalize(env)
 }
 
 export function saved(server:string):Session|null{

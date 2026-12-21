@@ -1,8 +1,11 @@
 node_modules
 android
 dist
-public
-assets
 .cache
 reports
 test-results
+tests
+docs
+lab
+tools/scratch
+.git
