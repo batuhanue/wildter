@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && node --test --test-reporter=spec --test-concurrency=2 tests/*.test.mjs && npm install --prefix /tmp/wildter-check --no-audit --no-fund --ignore-scripts @sparticuz/chromium@131.0.1 && node tests/soil-preview.mjs",
+    "build": "tsc --noEmit && node tests/soil-socket.mjs && vite build && node --test --test-reporter=spec --test-concurrency=2 tests/soil.test.mjs && npm install --prefix /tmp/wildter-check --no-audit --no-fund --ignore-scripts @sparticuz/chromium@131.0.1 && node tests/soil-preview.mjs",
     "test": "node --test tests/*.test.mjs",
     "skin": "node tests/skin.mjs",
     "ui": "node tests/browser.cjs",

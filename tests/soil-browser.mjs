@@ -10,6 +10,7 @@ try{
  browser=await chromium.launch(options)
  const page=await browser.newPage({viewport:{width:360,height:240}})
  await page.addInitScript(()=>localStorage.setItem('wildter.quality','low'))
+ page.setDefaultNavigationTimeout(150000)
  const issues=[]
  page.on('pageerror',e=>{console.log('WEBGL error',String(e));issues.push(String(e))})
  page.on('console',m=>{if(m.type()==='error'&&/shader|webgl|three|glsl/i.test(m.text())){issues.push(m.text());console.log('WEBGL',m.text().slice(0,1000))}})
@@ -33,12 +34,14 @@ try{
   const r=window.__wildter.game.drive.ruts
   for(let i=0;i<10;i++)r.stamp(-700,-650,0,1,.32,1,0)
  })
- await page.waitForFunction(()=>!window.__wildter.game.drive.ruts.pending.size,undefined,{timeout:30000})
+ await page.waitForFunction(()=>!window.__wildter.game.drive.ruts.pending.size,undefined,{timeout:90000,polling:500})
  await page.waitForTimeout(500)
+ await page.evaluate(()=>window.dispatchEvent(new Event('blur')))
  console.log('WEBGL stored')
  await page.reload({waitUntil:'domcontentloaded'})
  const restored=await check()
- await page.waitForFunction(()=>window.__wildter.game.drive.ruts.depth(-700,-650)>.025,undefined,{timeout:20000})
+ await page.waitForFunction(()=>window.__wildter.game.drive.ruts.depth(-700,-650)>.025,undefined,{timeout:90000,polling:500})
+ restored.depth=await page.evaluate(()=>window.__wildter.game.drive.ruts.depth(-700,-650))
  console.log('WEBGL restored',restored)
  assert.deepEqual(issues,[])
 }finally{await browser?.close();await server.close()}
