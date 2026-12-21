@@ -89,6 +89,27 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  geo.dispose()
   const mountainMat=material(valley?0x627265:0x919a9e);
  if(!valley)for(let i=0;i<23;i++){const a=i/23*Math.PI*2;const m=new THREE.Mesh(new THREE.ConeGeometry(32+rng()*45,50+rng()*85,5),mountainMat);m.position.set(Math.sin(a)*220,-1,Math.cos(a)*220);m.rotation.y=rng()*6;scene.add(m)}
+ // A single reusable line batch. Keep falling drops world-aligned as the car moves.
+ const rain=detailed?new THREE.LineSegments(new THREE.BufferGeometry(),
+  new THREE.LineBasicMaterial({color:0xc6d6dc,transparent:true,opacity:.27,depthWrite:false})):null
+ if(rain){
+  const random=seedRandom(209),pos=new Float32Array(900*6)
+  for(let i=0;i<pos.length;i+=6){
+   pos[i]=pos[i+3]=random()*32;pos[i+1]=pos[i+4]=random()*20;pos[i+2]=pos[i+5]=random()*32
+  }
+  rain.geometry.setAttribute('position',new THREE.BufferAttribute(pos,3))
+  rain.frustumCulled=false;rain.visible=false;scene.add(rain)
+  rain.material.onBeforeCompile=shader=>{
+   shader.uniforms.rainTime=lakeTime
+   shader.vertexShader='uniform float rainTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+    vec3 box=vec3(32.,20.,32.);
+    vec3 wind=vec3(1.8,-13.,.65);
+    vec3 offset=mod(position+rainTime*wind-cameraPosition+.5*box,box)-.5*box;
+    vec3 transformed=cameraPosition+offset;
+    if(dot(offset,offset)>4.)transformed+=wind*float(gl_VertexID%2)*.014;
+   `)
+  }
+ }
  const lakeTime={value:0}
  const lakeMat=new THREE.MeshStandardMaterial({color:0x71aeb3,roughness:1})
  const lake=new THREE.Mesh(new THREE.CircleGeometry(34,72),lakeMat);lake.rotation.x=-Math.PI/2;lake.scale.set(1,1.22,1);lake.position.set(65,-1.8,55)
@@ -293,7 +314,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   fogCol.copy(nightFog).lerp(dayFog,cycle.daylight).lerp(duskFog,cycle.twilight*.72)
   const fog=scene.fog as THREE.FogExp2
   fog.color.copy(fogCol)
-  if(valley)fog.density=density+cycle.twilight*.0012+cycle.night*.0016
+  if(valley)fog.density=density+cycle.twilight*.0012+cycle.night*.0016+(game.drive.scenario==='wet'?.002:0)
   ;(scene.background as THREE.Color).copy(fogCol)
   skyLight.color.copy(nightSky).lerp(daySky,cycle.daylight).lerp(duskSky,cycle.twilight*.55)
   skyLight.groundColor.copy(nightGround).lerp(dayGround,cycle.daylight)
@@ -317,6 +338,10 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   for(const beam of headlights){beam.intensity=lampPower;beam.visible=lampPower>.01}
 
   lakeTime.value=nowSec
+  if(rain){
+   rain.visible=game.drive.scenario==='wet'
+   rain.material.opacity=.12+.15*cycle.daylight
+  }
   sky?.update(cam,nowSec,cycle,fogCol)
   landscape?.update(cam)
   forest?.update()
@@ -348,6 +373,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  }
  function dispose(){
   disposed=true
+  if(rain){rain.removeFromParent();rain.geometry.dispose();rain.material.dispose()}
   nightStalker?.dispose()
   groundContact.dispose()
   exhaust.dispose()

@@ -266,9 +266,11 @@ export function groundPatch(scene:T.Scene,verts:Float32Array,material:T.Material
  mesh.name='ground-patch';mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.visible=false
  scene.add(mesh)
  const px=RUT_PX,tile=RUT.tile/RUT.res,data=uniforms.uRut.value.image.data as Uint8Array
- let ox=1e9,oz=1e9,seen=-1
+ // The 192 m texture continues beyond the displaced patch for normal-only marks.
+ const margin=(px*RUT.res-span)/2
+ let ox=1e9,oz=1e9,seen=-1,lastUpload=-Infinity
  function fill(ti:number,tj:number){
-  const bx=(ti*RUT.tile-ox)/RUT.res,bz=(tj*RUT.tile-oz)/RUT.res
+  const bx=(ti*RUT.tile-ox+margin)/RUT.res,bz=(tj*RUT.tile-oz+margin)/RUT.res
   if(bx>=px||bz>=px||bx+tile<=0||bz+tile<=0)return false
   for(let z=Math.max(0,bz);z<Math.min(px,bz+tile);z++)
    data.fill(82,z*px+Math.max(0,bx),z*px+Math.min(px,bx+tile))
@@ -292,18 +294,20 @@ export function groundPatch(scene:T.Scene,verts:Float32Array,material:T.Material
     }
     attr.needsUpdate=true
     g.boundingSphere=new T.Sphere(new T.Vector3(ox+span/2,focus.y,oz+span/2),span)
-    for(let a=Math.floor(ox/RUT.tile);a*RUT.tile<ox+span;a++)
-     for(let b=Math.floor(oz/RUT.tile);b*RUT.tile<oz+span;b++)fill(a,b)
+    for(let a=Math.floor((ox-margin)/RUT.tile);a*RUT.tile<ox+span+margin;a++)
+     for(let b=Math.floor((oz-margin)/RUT.tile);b*RUT.tile<oz+span+margin;b++)fill(a,b)
     uniforms.uPatch.value.set(ox,oz,ox+span,oz+span)
     // Texel centres sit on the 25 cm rut grid.
-    uniforms.uRutWin.value.set(ox-RUT.res/2,oz-RUT.res/2,span,0)
+    uniforms.uRutWin.value.set(ox-margin-RUT.res/2,oz-margin-RUT.res/2,px*RUT.res,0)
     mesh.visible=true;upload=true
    }
-   if(ruts.version!==seen){
+   const now=performance.now()
+   if(ruts.version!==seen&&(upload||now-lastUpload>=1000/15)){
+    lastUpload=now
     seen=ruts.version
     for(const key of ruts.dirty){
      const [a,b]=key.split(',').map(Number)
-     if(fill(a,b))upload=true
+     upload=fill(a,b)||upload
     }
     ruts.dirty.clear()
    }

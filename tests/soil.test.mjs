@@ -36,10 +36,7 @@ test('valley: real wheel pass, collision floor and cold restore',async()=>{
   const initialDepth=r.depth(contact.x,contact.z)
   console.log('SOIL static',JSON.stringify({before,contact,tiles:r.tiles.size,depth:r.depth(contact.x,contact.z)}))
   const t=performance.now()
-  for(let i=0;i<240;i++){
-   g.step({throttle:.7})
-
-  }
+  for(let i=0;i<240;i++)g.step({throttle:.7})
   const elapsed=performance.now()-t
   const end=g.chassis.translation()
   const delta=ray(contact.x,contact.z)-before
@@ -63,6 +60,19 @@ test('valley: real wheel pass, collision floor and cold restore',async()=>{
   assert.ok(drop>.005)
   assert.ok(g.drive.sink.some(d=>d>.008))
   assert.ok(g.contacts().every(Boolean))
+  const dry=g.drive.wheels[0].appliedGrip
+  g.drive.scenario='wet'
+  for(let i=0;i<60;i++)g.step({brake:1})
+  const wet=g.drive.wheels[0]
+  assert.ok(wet.terrain.waterDepth>.01)
+  assert.ok(wet.appliedGrip<dry)
+  console.log('SOIL wet',JSON.stringify({dry,wet:wet.appliedGrip,pool:wet.terrain.waterDepth}))
+  const pos=g.chassis.translation()
+  const floor=ray(contact.x,contact.z)
+  g.soil.sync(10,10,{x:10,z:10});g.world.step()
+  assert.ok(Math.abs(ray(contact.x,contact.z)-before)<.003)
+  g.soil.sync(pos.x,pos.z,pos);g.world.step()
+  assert.ok(Math.abs(ray(contact.x,contact.z)-floor)<.003)
  }finally{g.dispose();useValley(false)}
 })
 

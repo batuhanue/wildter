@@ -56,6 +56,7 @@ type Puff={
  maxLife:number
  px:number;py:number;pz:number
  vx:number;vy:number;vz:number
+ ballistic:boolean
  baseScale:number
 }
 
@@ -168,7 +169,7 @@ export function createGroundContact(scene:THREE.Scene){
  scene.add(puffsMesh)
 
  const puffs:Puff[]=Array.from({length:PUFF_MAX},()=>({
-  active:false,life:0,maxLife:1,px:0,py:0,pz:0,vx:0,vy:0,vz:0,baseScale:1
+  active:false,ballistic:false,life:0,maxLife:1,px:0,py:0,pz:0,vx:0,vy:0,vz:0,baseScale:1
  }))
  let trackCursor=0,puffCursor=0,lastResets=-1
  const lastStamp=Array.from({length:4},()=>new THREE.Vector3(1e9,1e9,1e9))
@@ -308,7 +309,15 @@ export function createGroundContact(scene:THREE.Scene){
      p.vy=0.45+rand()*0.65+(kind==='water'?0.7:0)
      p.vz=-carFwd.z*kick*0.45+(rand()-0.5)*0.9
      p.baseScale=(0.65+Math.min(1.2,intensity*0.55))*(0.8+rand()*0.4)
-     colTmp.setHex(style.puff)
+     // Reuse the particle pool for small ballistic clods and wheel spray.
+     p.ballistic=valley&&!hardSurface&&(kind==='mud'||kind==='water'||(w.terrain?.waterDepth??0)>.008)
+     if(p.ballistic){
+      p.vy=1.1+rand()*1.3
+      p.maxLife=2*p.vy/9.81
+      p.baseScale*=.18
+      p.vx*=1.65;p.vz*=1.65
+     }
+     colTmp.setHex(p.ballistic&&kind!=='mud'?0xadc0c2:style.puff)
      // Darken dust slightly at night so it doesn't glow.
      colTmp.multiplyScalar(0.38+0.62*daylight)
      puffsMesh.setColorAt(puffCursor===0?PUFF_MAX-1:puffCursor-1,colTmp)
@@ -356,7 +365,7 @@ export function createGroundContact(scene:THREE.Scene){
    const t=p.life/p.maxLife
    p.vx*=1-safeDt*2.4
    p.vz*=1-safeDt*2.4
-   p.vy-=safeDt*0.85
+   p.vy-=safeDt*(p.ballistic?9.81:.85)
    p.px+=p.vx*safeDt
    p.py+=p.vy*safeDt
    p.pz+=p.vz*safeDt
