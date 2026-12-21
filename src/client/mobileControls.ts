@@ -236,7 +236,6 @@ export function createMobileControls(
   }
   if(mUse){
    mUse.classList.toggle('ready',!!targetLabel)
-   mUse.textContent=targetLabel?'Etkileş':'E'
   }
   if(mAlt){
    mAlt.hidden=!targetLabel

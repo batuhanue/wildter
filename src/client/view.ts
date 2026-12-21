@@ -27,6 +27,7 @@ import {config} from '../simulation/core.ts'
 import type {Game} from '../simulation/game.ts'
 import {SoftwareRenderer} from '../software.ts'
 import {createPost} from './post.ts'
+import {streetLights} from './streetLights.ts'
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z)
 const material=(color:number)=>new THREE.MeshStandardMaterial({color,flatShading:true})
 export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',streaming=true){
@@ -147,6 +148,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const forest=detailed&&valley&&renderer instanceof THREE.WebGLRenderer?farForest(scene,renderer,game.terrain.sites):null
  forest?.add()
  const infra=detailed&&valley?infrastructure(scene,game.terrain):null
+ const lamps=detailed&&valley?streetLights(scene):null
  const trees=blocks.filter(b=>!detailed&&b.kind==='tree')
  const trunk=new THREE.InstancedMesh(new THREE.BoxGeometry(),material(0x515958),trees.length)
  const crown=new THREE.InstancedMesh(new THREE.BoxGeometry(),material(0x788783),trees.length)
@@ -408,6 +410,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   spray.update(game,car,dt,cycle.daylight)
   exhaust.update(game,dt,cycle.daylight,renderer.domElement.height,cam.fov)
   nightStalker?.update(cam,dt,cycle.hours,nowSec)
+  lamps?.update(cam,cycle.night,dt)
   if(detailed&&renderer instanceof THREE.WebGLRenderer&&(quality.name==='high'||quality.name==='ultra')){
    post??=createPost(renderer,scene,cam)
    post.render(Math.max(0,Math.min(1,1-cycle.daylight)))

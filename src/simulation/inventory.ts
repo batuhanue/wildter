@@ -1,6 +1,6 @@
 // Slot- and stack-based inventory container shared by the player's backpack and the vehicle's trunk.
 
-export type InventoryItemId='matches'|'wood'|'metal'|'bottle'|'water'|'fruit'|'fish'|'cookedFish'|'rod'|'axe'
+export type InventoryItemId='matches'|'wood'|'metal'|'bottle'|'water'|'fruit'|'fish'|'cookedFish'|'rod'|'axe'|'flashlight'|'battery'
 
 export type ItemDef={
  id:InventoryItemId
@@ -46,7 +46,9 @@ export const ITEMS:Record<InventoryItemId,ItemDef>={
  fish:{id:'fish',name:'Çiğ Balık',short:'Balık',icon:'🐟',maxStack:4,weight:.6,desc:'Yanan kamp ateşinde pişirilmeli.'},
  cookedFish:{id:'cookedFish',name:'Pişmiş Balık',short:'Pişmiş',icon:'🍖',maxStack:4,weight:.5,desc:'İyice doyurur.'},
  rod:{id:'rod',name:'Olta',short:'Olta',icon:'🎣',maxStack:1,weight:1,desc:'Göl ve dere kıyısında balık tutmak için.'},
- axe:{id:'axe',name:'Balta',short:'Balta',icon:'🪓',maxStack:1,weight:1.6,desc:'Ağaçtan odun keser.'}
+ axe:{id:'axe',name:'Balta',short:'Balta',icon:'🪓',maxStack:1,weight:1.6,desc:'Ağaçtan odun keser.'},
+ flashlight:{id:'flashlight',name:'El Feneri',short:'Fener',icon:'🔦',maxStack:1,weight:.4,desc:'[L] ile aç/kapat. Bir pil yaklaşık 4 oyun saati yakar.'},
+ battery:{id:'battery',name:'Yedek Pil',short:'Pil',icon:'🔋',maxStack:6,weight:.1,desc:'Fenerin pili bitince kendiliğinden takılır.'}
 }
 
 export type InventorySlot={

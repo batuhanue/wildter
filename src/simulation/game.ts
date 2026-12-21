@@ -237,6 +237,7 @@ export class Game {
   // Standing still by a burning fire rests the body (sitting by the camp).
   this.camp.needs.resting=!!this.walker&&this.walker.speed<.2&&this.thermal.fireBonus>.3
   this.camp.needs.step(this.time,!!this.walker&&!!this.walk?.run,this.walker?0:.15)
+  this.camp.walking=!!this.walker
   this.camp.step(FIXED_DT)
   this.land.step(FIXED_DT)
   if(this.seatPending){

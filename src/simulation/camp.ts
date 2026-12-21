@@ -18,7 +18,9 @@ export type Tent={id:string,x:number,y:number,z:number,yaw:number,collider:R.Col
 export type Fountain={id:string,x:number,y:number,z:number}
 export type FruitTree={id:string,x:number,y:number,z:number,r:number,readyAt:number}
 export type Shop={id:string,x:number,y:number,z:number}
-export const SHOP={rod:120,axe:180,bottle:15} as const
+export const SHOP={rod:120,axe:180,bottle:15,battery:12} as const
+// Flashlight: game minutes one battery lasts.
+export const TORCH={minutes:240}
 export const CHOP={wood:2,cooldownMin:8*60} as const
 export const PALLET_WOOD=4
 export const FISH={seconds:6,chance:.55} as const
@@ -70,6 +72,11 @@ export class CampSystem {
  messages:string[]=[]
  // Seconds left on a cast line; 0 when not fishing.
  fishing=0
+ // Flashlight: on/off and the charge (0-100) of the battery in it. Lit only on foot.
+ torchOn=false
+ torchCharge=100
+ walking=false
+ private torchClock=-1
  private chopped=new Map<Block,number>()
  private nextId=1
  private world:R.World
@@ -80,6 +87,8 @@ export class CampSystem {
   this.blocks=blocks
   this.trunk.add('matches',1)
   this.trunk.add('bottle',1)
+  this.backpack.add('flashlight',1)
+  this.backpack.add('battery',2)
   this.spawnPickups()
   this.spawnSurvival()
  }
@@ -101,6 +110,9 @@ export class CampSystem {
   this.trunk.clear()
   this.trunk.add('matches',1)
   this.trunk.add('bottle',1)
+  this.backpack.add('flashlight',1)
+  this.backpack.add('battery',2)
+  this.torchOn=false;this.torchCharge=100
   this.needs.reset()
   this.fishing=0
   this.chopped.clear()
@@ -116,6 +128,7 @@ export class CampSystem {
  // Advance active campfire burn timers; fires extinguish when fuel reaches zero.
  step(dt:number){
   if(!Number.isFinite(dt)||dt<=0)return
+  this.stepTorch()
   for(const fire of this.fires){
    if(!fire.lit)continue
    fire.fuel=Math.max(0,fire.fuel-dt)
@@ -463,13 +476,40 @@ export class CampSystem {
   if(target?.kind==='shop')return this.buy('bottle')
   return null
  }
+ // [L] on foot: flashlight on/off. A dead battery is swapped for a spare from the backpack.
+ toggleTorch():string{
+  if(!this.backpack.count('flashlight'))return this.trunk.count('flashlight')?'Fener bagajda · çantana al [Tab]':'El fenerin yok'
+  if(this.torchOn){this.torchOn=false;return ''}
+  if(this.torchCharge<=0&&!this.swapBattery())return 'Fenerin pili bitti · dükkândan pil al'
+  this.torchOn=true
+  return ''
+ }
+ private swapBattery(){
+  if(!this.backpack.remove('battery',1))return false
+  this.torchCharge=100
+  return true
+ }
+ // Battery drains on the game clock while the light is on.
+ private stepTorch(){
+  const now=this.clock
+  const dm=this.torchClock<0||now<this.torchClock||now-this.torchClock>60?0:now-this.torchClock
+  this.torchClock=now
+  if(!this.torchOn)return
+  if(!this.backpack.count('flashlight')){this.torchOn=false;return}
+  if(!this.walking)return
+  this.torchCharge=Math.max(0,this.torchCharge-dm*100/TORCH.minutes)
+  if(this.torchCharge>0)return
+  if(this.swapBattery())this.messages.push(`Fenerin pili bitti · yedek pil takıldı (${this.backpack.count('battery')} pil kaldı)`)
+  else{this.torchOn=false;this.messages.push('Fenerin pili bitti · dükkândan pil al')}
+ }
  shopLabel(){
   const have=(id:'rod'|'axe')=>this.backpack.count(id)||this.trunk.count(id)
-  return `Köy dükkânı · [E] Olta ${have('rod')?'✓':SHOP.rod+'₺'} · [X] Balta ${have('axe')?'✓':SHOP.axe+'₺'} · [G] Matara ${SHOP.bottle}₺`
+  return `Köy dükkânı · [E] Olta ${have('rod')?'✓':SHOP.rod+'₺'} · [X] ${have('axe')?'Pil '+SHOP.battery:'Balta '+SHOP.axe}₺ · [G] Matara ${SHOP.bottle}₺`
  }
- buy(id:'rod'|'axe'|'bottle'){
-  const name={rod:'Olta',axe:'Balta',bottle:'Matara'}[id]
-  if(id!=='bottle'&&(this.backpack.count(id)||this.trunk.count(id)))return `${name} zaten var`
+ buy(id:'rod'|'axe'|'bottle'|'battery'){
+  if(id==='axe'&&(this.backpack.count('axe')||this.trunk.count('axe')))id='battery'
+  const name={rod:'Olta',axe:'Balta',bottle:'Matara',battery:'Pil'}[id]
+  if(id!=='bottle'&&id!=='battery'&&(this.backpack.count(id)||this.trunk.count(id)))return `${name} zaten var`
   if(!this.backpack.canAdd(id,1))return 'Çanta dolu! Eşyaları bagaja bırak [Tab]'
   const price=SHOP[id]
   if(!this.wallet?.spend(price))return `${name} ${price}₺ · paran yetmiyor (${Math.round(this.wallet?.get()??0)}₺)`
@@ -623,6 +663,7 @@ export class CampSystem {
    fires:this.fires.map(f=>({x:f.x,z:f.z,yaw:f.yaw,lit:f.lit,fuel:f.fuel})),
    tents:this.tents.map(t=>({x:t.x,z:t.z,yaw:t.yaw})),
    needs:this.needs.snapshot(),
+   torch:Math.round(this.torchCharge),
    fruit:this.fruitTrees.filter(t=>t.readyAt>this.clock).map(t=>[t.id,Math.round(t.readyAt-this.clock)])}
  }
  restore(data:unknown){
@@ -642,6 +683,12 @@ export class CampSystem {
   fill(this.backpack,d.backpack)
   fill(this.trunk,d.trunk)
   this.needs.restore(d.needs)
+  if(num(d.torch))this.torchCharge=Math.max(0,Math.min(100,d.torch as number))
+  // Saves from before the flashlight: hand one over with two spare batteries.
+  else if(!this.backpack.count('flashlight')&&!this.trunk.count('flashlight')){
+   if(this.backpack.canAdd('flashlight',1))this.backpack.add('flashlight',1);else this.trunk.add('flashlight',1)
+   if(this.backpack.canAdd('battery',2))this.backpack.add('battery',2);else this.trunk.add('battery',2)
+  }
   for(const e of Array.isArray(d.fruit)?d.fruit:[]){
    const t=this.fruitTrees.find(t=>t.id===e?.[0]);if(t&&num(e[1]))t.readyAt=this.clock+Math.min(1440,e[1] as number)
   }

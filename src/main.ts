@@ -164,7 +164,9 @@ async function start(){
    v.hidden=false
    // No room above (map at the top on phones): line them up to the right of the map.
    const above=r.top-v.offsetHeight-8
-   v.style.left=`${above<4?r.right+10:r.left}px`;v.style.top=`${above<4?r.top+2:above}px`
+   // No room above (map at the top on phones): under the clock, which sits under the map.
+   const c=el('clock').getBoundingClientRect(),under=Math.max(r.bottom,c.bottom)+8
+   v.style.left=`${r.left}px`;v.style.top=`${above<4?under:above}px`
   }
   const vitals=createVitals(el('vitals'))
   const syncThermal=()=>{
@@ -197,6 +199,17 @@ async function start(){
    tEl.classList.toggle('ready',inv.metal>=CAMP_COST.metal)
    el('buildFire').classList.toggle('ready',inv.wood>=CAMP_COST.wood)
    el('buildTent').classList.toggle('ready',inv.metal>=CAMP_COST.metal)
+   // Only what can be done now shows: build with the material, eat/drink with something to.
+   const bp=g.camp.backpack
+   el('buildFire').classList.toggle('unavailable',inv.wood<CAMP_COST.wood)
+   el('buildTent').classList.toggle('unavailable',inv.metal<CAMP_COST.metal)
+   el('eatBtn').classList.toggle('unavailable',!bp.count('fruit')&&!bp.count('cookedFish'))
+   el('drinkBtn').classList.toggle('unavailable',!bp.count('water'))
+   const tb=el('torchBtn')
+   tb.classList.toggle('unavailable',!bp.count('flashlight'))
+   tb.classList.toggle('ready',g.camp.torchOn)
+   tb.querySelector('b')!.textContent=`${Math.ceil(g.camp.torchCharge)}%`
+   tb.title=`El feneri · pil %${Math.ceil(g.camp.torchCharge)} · yedek ${bp.count('battery')}`
    syncThermal()
    if(invOpen)renderInventory()
   }
@@ -490,6 +503,8 @@ async function start(){
      const msg=g.camp.alt(target)
      if(msg){prompt(msg,2.4);syncCampHud()}
     }
+   }else if(code==='KeyL'){
+    const m=g.camp.toggleTorch();if(m)prompt(m,2.4);syncCampHud()
    }else if(code==='Digit3'||code==='Numpad3'){
     prompt(g.camp.eat(),2.4);syncCampHud()
    }else if(code==='Digit4'||code==='Numpad4'){
@@ -578,6 +593,7 @@ async function start(){
   el('seat').addEventListener('click',seat,options)
   el('buildFire').addEventListener('click',()=>onFootAct('Digit1'),options)
   el('buildTent').addEventListener('click',()=>onFootAct('Digit2'),options)
+  el('torchBtn').addEventListener('click',()=>onFootAct('KeyL'),options)
   el('eatBtn').addEventListener('click',()=>onFootAct('Digit3'),options)
   el('drinkBtn').addEventListener('click',()=>onFootAct('Digit4'),options)
   el('openInv').addEventListener('click',()=>setInventoryOpen(!invOpen),options)
