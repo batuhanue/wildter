@@ -1,3 +1,4 @@
+import {vehicleSetup} from './client/vehicleSetup.ts'
 import {soilStore} from './client/soilStore.ts'
 import R from '@dimforge/rapier3d-compat'
 import {useValley,valley} from './valley.ts'
@@ -716,6 +717,7 @@ async function start(){
    }
    if(jobsOpen)return
    if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()
+   if(!e.repeat&&e.code==='KeyU'&&!modalOpen())tuning?.open()
    if(!e.repeat&&e.code==='KeyI')toggle()
    if(!e.repeat&&e.code==='KeyV')close()
    if(!e.repeat&&e.code==='KeyK')quality()
@@ -763,6 +765,7 @@ async function start(){
   el('quality').addEventListener('click',quality,options)
   el('account').addEventListener('click',()=>net?.open(),options)
   el('titleAccount').addEventListener('click',()=>net?.open(),options)
+  const tuning=valley?vehicleSetup(g,el('drivetrain'),events.signal):null
   const drawTrain=drivetrainHud(el('drivetrain') as HTMLCanvasElement)
   syncClock();syncThermal()
   let squared=0,frames=0,last=performance.now(),physics=0,steps=0,render=0,throttle=0
@@ -868,7 +871,7 @@ async function start(){
      streamSoil(p.x,p.z,now)
     }
     v.draw(dt,mode,pov)
-    drawTrain(g,now)
+    drawTrain(g,now);tuning?.draw(now)
     {const actor=g.walker?g.walker.feet():g.chassis.translation()
      const heading=g.walker?{x:0,y:Math.sin(pov.yaw/2),z:0,w:Math.cos(pov.yaw/2)}:g.chassis.rotation()
      drawMap(actor,heading)}
@@ -897,7 +900,7 @@ async function start(){
      el('ignition').firstElementChild!.textContent=({RUNNING:'Motoru durdur',OFF:'Çalıştır',FAILED:'Marş başarısız',CRANKING:'Marş…',CATCHING:'Ateşleme…',STOPPING:'Duruyor…'})[g.ignition.phase]
      el('gear').textContent=g.gear+(g.gear==='D'?g.drive.ratio:'')
      const tr=g.drive.train
-     el('drive').textContent=g.drive.range+(tr.lockRear?tr.lockFront?' ⊕⊕':' ⊕':'')
+     el('drive').textContent=(g.drive.range!=='2H'&&g.drive.center==='fwd'?'FWD':g.drive.range)+(tr.lockRear?tr.lockFront?' ⊕⊕':' ⊕':'')
      el('rpm').textContent=String(Math.round(g.drive.rpm/50)*50)
      ;(el('rpmBar') as HTMLElement).style.width=Math.min(100,g.drive.rpm/50)+'%'
      const spin=Math.max(...g.drive.wheels.map(w=>w.contact?Math.abs(w.slip):0))

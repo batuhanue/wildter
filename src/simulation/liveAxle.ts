@@ -18,6 +18,18 @@ export function stopForce(length:number,speed:number){
  const closing=bump>0?Math.max(0,speed):extension>0?Math.min(0,speed):0
  return elastic+4200*closing/(1+Math.abs(closing)/2.4)
 }
+export type DamperSettings={spring:number,comp:number,reb:number,sway:number,labSpring?:boolean}
+const smooth=(t:number)=>{const x=bound(t,0,1);return x*x*(3-2*x)}
+export function labSuspension(stroke:number,v:number,temp:number,c:DamperSettings){
+ const x=.215-stroke,vel=bound(v,-8,8),rate=c.spring*1000
+ const springN=Math.max(0,1286*9.81/4+rate*(x+.9*Math.max(0,x-.09)))
+ const zone=1+2.6*smooth((x-.09)/.09)+1.2*smooth((-x-.10)/.09)
+ const damperN=(vel>=0?c.comp:c.reb)*vel/(1+Math.abs(vel)/2.4)*zone*bound(1-(temp-65)*.003,.55,1)
+ const bump=Math.max(0,x-.145),drop=Math.max(0,-x-.195)
+ const stopN=185000*bump+1300000*bump*bump-265000*drop-1600000*drop*drop+
+  4200*(bump>0?Math.max(0,vel):drop>0?Math.min(0,vel):0)
+ return {springN,damperN,stopN}
+}
 type Wheel={oilC:number}
 type Patch={point:Vector3,normal:Vector3,collider:R.Collider,load:number}
 
@@ -72,7 +84,7 @@ export class LiveAxle {
   })
   return best as Patch|null
  }
- step(world:R.World,b:R.RigidBody,wheels:Wheel[],hold:number){
+ step(world:R.World,b:R.RigidBody,wheels:Wheel[],hold:number,tune?:DamperSettings){
   const a=this.body,rot=quat(b.rotation()),up=new Vector3(0,1,0).applyQuaternion(rot)
   const centre=new Vector3(0,-.13,this.z).applyQuaternion(rot).add(vec(b.translation()))
   if(centre.distanceTo(vec(a.translation()))>1)this.reset(b)
@@ -90,12 +102,13 @@ export class LiveAxle {
    const rates=wheelRates(length,speed,wheel.oilC,1)
    const x=car.rest-length
    // A loose main spring cannot pull. An elastomer cushions the last 30 mm.
-   const springN=rates.k*Math.max(0,x)
-   const stopN=stopForce(length,speed)
+   const lab=tune?.labSpring?labSuspension(length,speed,wheel.oilC,tune):null
+   const springN=lab?.springN??rates.k*Math.max(0,x)
+   const stopN=lab?.stopN??stopForce(length,speed)
    const c=speed>0?rates.bump:rates.rebound
    // Limit explicit damping to the reduced mass per fixed tick.
-   const damperN=speed*(x<0?Math.min(c,670):c/(1+c*FIXED_DT/55))
-   const barN=(ends[1-j].length-length)*(this.index?2200:3600)
+   const damperN=lab?.damperN??speed*(x<0?Math.min(c,670):c/(1+c*FIXED_DT/55))
+   const barN=(ends[1-j].length-length)*(tune?.labSpring?tune.sway*240:this.index?2200:3600)
    const force=bound(springN+stopN+damperN+barN,-6500,car.limit*1.6)
    const f=up.clone().multiplyScalar(force)
    if(!a.isSleeping()||!b.isSleeping()){
