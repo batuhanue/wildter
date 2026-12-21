@@ -267,7 +267,7 @@ body[data-pov="walk"] .vhud{display:none}
 
 /* Mini-map: tilted 3D-style plane in a rounded glass panel */
 .map{left:24px;top:auto;bottom:24px;width:300px;height:186px;padding:0;overflow:hidden;border-radius:20px;background:#d9dcd655;border:1px solid #ffffff40;box-shadow:0 10px 30px #0005;backdrop-filter:blur(6px)}
-.map canvas#map{position:absolute;width:580px;height:580px;border-radius:0;transform:perspective(520px) rotateX(52deg);transform-origin:50% 50%;opacity:.92}
+.map canvas#map{position:absolute;width:700px;height:700px;border-radius:0;transform:perspective(520px) rotateX(52deg);transform-origin:50% 50%;opacity:.92}
 .mapLayer{position:absolute;inset:0;pointer-events:none}
 .mapLayer>*{position:absolute;left:0;top:0}
 .mapMe{width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#1d2421;box-shadow:0 0 0 2px #ffffffcc,0 2px 6px #0008}
@@ -321,7 +321,7 @@ body[data-pov="walk"] .vhud{display:none}
 body.mobile-ui .vhud{top:calc(max(8px,env(safe-area-inset-top)) + 46px);transform:scale(.62);transform-origin:left top;left:max(10px,env(safe-area-inset-left))}
 body.mobile-ui .map{top:auto;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:220px;height:122px;padding:0}
 body.mobile-ui .map[hidden]{display:none}
-body.mobile-ui .map canvas#map{width:580px;height:580px}
+body.mobile-ui .map canvas#map{width:700px;height:700px}
 body.mobile-ui header .clock{top:0}
 body.mobile-ui header .warmth{display:none}
 body.mobile-ui #jobHud{left:auto;right:max(10px,env(safe-area-inset-right));bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 130px);width:200px}
@@ -333,3 +333,19 @@ body[data-title="on"] .vhud,body[data-title="on"] .map,body[data-title="on"] #jo
 #settings .help{column-count:2;column-gap:14px;line-height:1.75}
 #settings .help span{display:block;height:0;overflow:hidden}
 #settings .help b{display:inline-block;min-width:22px;color:#f3e2b5}
+
+/* Compact vehicle HUD: no panel, outlined text over the scene */
+.vhud{width:118px;gap:4px;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;transform:translateY(-58%);text-shadow:0 1px 2px #000,0 0 6px #000a}
+.vhud small,.vMeta{font-size:9.5px;letter-spacing:.04em;color:#e6ebe0}
+.vTop{display:flex;align-items:flex-end;justify-content:space-between}
+.vSpeed{display:flex;align-items:baseline;gap:3px}
+.vSpeed span{font-size:32px;font-weight:600}
+.vTop strong{font-size:20px;font-weight:700;color:#f3e2b5}
+.vhud .vRpm{height:3px;background:#0008}
+#drivetrain{align-self:flex-start;filter:drop-shadow(0 1px 2px #0008)}
+.vhud .vPedals i{height:3px;background:#0008}
+.vhud .vPedals em{font-size:9px;color:#e6ebe0}
+.vhud .vSurface{border:0;padding:0}
+@media(max-height:620px){.vhud{transform:translateY(-55%) scale(.9)}}
+.vhud{width:136px}
+.vhud .vMeta{white-space:nowrap;font-size:9px}

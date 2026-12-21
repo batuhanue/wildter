@@ -73,7 +73,13 @@ export function account(onStatus:()=>void,say:(text:string,seconds?:number)=>voi
     row.append(name,button('Test girişi',()=>devLogin(server,name.value).then(signedIn,fail),'quiet'))
     dialog.insertBefore(row,err)
    }
-  }catch(e){slot.textContent='';fail(Error('Sunucuya ulaşılamadı'));console.warn(e)}
+  }catch(e){
+   slot.textContent=''
+   // Name the address and the likely cause: a blocked origin and a wrong address both
+   // surface as a failed fetch, so say what to check.
+   fail(Error(`Sunucuya ulaşılamadı: ${server} · Bu sayfanın adresi (${location.origin}) sunucunun ALLOWED_ORIGINS listesinde mi, adres doğru mu?`))
+   console.warn(e)
+  }
   dialog.append(button('Kapat',()=>{try{localStorage.setItem(SKIP,'1')}catch{};dialog.close()},'quiet'))
  }
  function button(text:string,act:()=>unknown,kind=''){

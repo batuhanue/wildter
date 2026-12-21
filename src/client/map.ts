@@ -9,8 +9,8 @@ import type {Freight} from '../simulation/freight.ts'
 import {RoadGraph} from './route.ts'
 
 const TILT=52*Math.PI/180,PERSPECTIVE=520
-const VIEW=340               // metres from the player to the canvas edge
-const CANVAS=580             // CSS px of the square map plane
+const VIEW=410               // metres from the player to the canvas edge
+const CANVAS=700             // CSS px of the square map plane
 const PINK='#ff4fa3'
 
 type Blip={el:HTMLElement,x:number,z:number,edge:boolean}

@@ -6,17 +6,24 @@ import type {Profile} from './protocol.ts'
 export type Session={server:string,token:string,profile:Profile}
 const KEY='wildter.session',SERVER_KEY='wildter.server'
 
+// Accepts "host", "host/" or a full URL; a bare host gets https:// (http:// for localhost).
+export function normalize(raw:string|undefined|null){
+ let v=(raw??'').trim().replace(/\/+$/,'')
+ if(!v)return null
+ if(!/^https?:\/\//i.test(v))v=(/^(localhost|127\.0\.0\.1)(:|$)/.test(v)?'http://':'https://')+v
+ try{const u=new URL(v);return u.origin}catch{return null}
+}
 // Server address: ?server=… (remembered), else the build's VITE_WILDTER_SERVER.
 export function serverUrl():string|null{
  try{
   const q=new URLSearchParams(location.search).get('server')
-  if(q==='off'){localStorage.removeItem(SERVER_KEY);return null}
-  if(q&&/^https?:\/\//.test(q)){localStorage.setItem(SERVER_KEY,q.replace(/\/$/,''));return q.replace(/\/$/,'')}
-  const s=localStorage.getItem(SERVER_KEY)
+  if(q==='off')localStorage.removeItem(SERVER_KEY)
+  const n=normalize(q)
+  if(n){localStorage.setItem(SERVER_KEY,n);return n}
+  const s=normalize(localStorage.getItem(SERVER_KEY))
   if(s)return s
  }catch{}
- const b=import.meta.env.VITE_WILDTER_SERVER as string|undefined
- return b?b.replace(/\/$/,''):null
+ return normalize(import.meta.env.VITE_WILDTER_SERVER as string|undefined)
 }
 
 export function saved(server:string):Session|null{
