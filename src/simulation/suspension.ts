@@ -58,16 +58,16 @@ export function suspend(world:R.World,b:R.RigidBody,mode:ContactMode,angles:numb
 export function wheelRates(length:number,speed:number,temp:number,mass:number){
  const x=clamp(car.rest-length,0,car.travel)
  const end=Math.max(0,(x-.205)/.055)
- const motion=.88+.06*x/car.travel
+ const motion=.904+.06*Math.max(0,x-.12)/.14
  const ratio=(motion/.904)**2
  const spring=37200*x*ratio+16000*Math.max(0,x-.145)+4200*end**2
  const piston=Math.abs(speed)*motion
- const bleed=.42+.58/(1+(piston/.55)**2)
+ const bleed=.42+.58/(1+(Math.max(0,piston-.24)/.65)**2)
  const fade=1-clamp((temp-85)/150,0,.3)
  const c=ratio*bleed*fade
  return {k:(x>0?spring/x:37200*ratio)/mass,
-  bump:4450*c*(1+.65*end**2)/mass,
-  rebound:5600*c*(1+.32*Math.max(0,1-x/.055))/mass}
+  bump:6820*c*(1+.65*end**2)/mass,
+  rebound:7750*c*(1+.32*Math.max(0,1-x/.055))/mass}
 }
 export function oilStep(temp:number,watts:number){
  return clamp(temp+FIXED_DT*(watts-16*(temp-20))/2400,20,200)
