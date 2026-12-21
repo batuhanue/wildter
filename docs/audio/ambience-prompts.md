@@ -2,6 +2,19 @@
 
 Bu promptlar ElevenLabs Sound Effects (veya benzeri) için yazıldı. Hepsi döngüye (loop) uygun ses üretmek için tasarlandı. Promptlar İngilizce, çünkü üreticiler İngilizce promptla daha tutarlı sonuç veriyor.
 
+## Oyuna eklenenler
+
+Sesler `assets/ambience-src/` klasörüne konur. `node tools/ambience/build.mjs` komutu bu dosyaları `public/audio/world/` altında dikişsiz döngülere çevirir.
+
+| Paket | Eklendi | Eksik |
+|---|---|---|
+| 1 Teker | asfalt (yavaş, orta, hızlı), çakıl (yavaş, orta), toprak, çimen, çamur (yavaş), kaya (orta), kar (yavaş) | çakıl hızlı, toprak/çimen/çamur orta, kaya yavaş, parke, su, su birikintisi |
+| 2 Patinaj | çamur | asfalt, çakıl, toprak, çimen, kar |
+| 4 Gündüz | çayır | diğerleri |
+| 5 Gece | akşam çayırı (gece de bu çalıyor) | diğerleri |
+
+Eksik hızlar, en yakın kaydın hıza göre perdelenmesiyle karşılanıyor. Sığ suda şimdilik çamur sesi çalıyor, tüm patinajlarda da çamur patinajı.
+
 ## Genel ayarlar (her ses için)
 
 | Ayar | Değer |
