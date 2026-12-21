@@ -1,3 +1,4 @@
+import {SoilMesh} from './soilMesh.ts'
 import {valley} from '../valley.ts'
 import {Ignition} from './ignition.ts'
 import {dynamics} from './telemetry.ts'
@@ -23,6 +24,7 @@ export class Game {
  vehicle:R.DynamicRayCastVehicleController
  crates:R.RigidBody[]=[]
  drive=new Drive()
+ soil?:SoilMesh
  winch=new Winch()
  // +1 reel in, −1 pay out, 0 hold (set by the client each frame).
  winchWind=0
@@ -76,7 +78,8 @@ export class Game {
  constructor(){
   const w=this.world
   w.timestep=FIXED_DT
-  w.createCollider(R.ColliderDesc.trimesh(this.terrain.verts,this.terrain.idx).setFriction(.9))
+  if(valley)this.soil=new SoilMesh(w,this.terrain.verts,this.drive.ruts)
+  else w.createCollider(R.ColliderDesc.trimesh(this.terrain.verts,this.terrain.idx).setFriction(.9))
   if(valley){
    const C=Game.COLLIDER_CELL
    for(const b of this.terrain.blocks){
@@ -248,6 +251,8 @@ export class Game {
    const lv=b.linvel()
    if(Math.hypot(lv.x,lv.z)>3.5){this.camp.trunkOpen=false;this.camp.trunkTarget=0}
   }
+  // Update before broad-phase so the next wheel query sees the same ground as bodies.
+  if(this.soil&&this.tick%6===0)this.soil.sync(focusPos.x,focusPos.z,b.translation())
   this.world.step()
   b.resetForces(false)
   b.resetTorques(false)

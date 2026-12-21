@@ -5,8 +5,8 @@ import {Euler,Quaternion,Vector3} from 'three'
 import type R from '@dimforge/rapier3d-compat'
 import {config,FIXED_DT,type InputFrame} from './core.ts'
 import {surfaceAt,surfaces} from '../world.ts'
-import {valley} from '../valley.ts'
-import {Ruts} from './ruts.ts'
+import {valley,waterLevel} from '../valley.ts'
+import {Ruts,soilAt} from './ruts.ts'
 import {Drivetrain,RPM} from './drivetrain.ts'
 
 export const ranges=['2H','4H','4L'] as const
@@ -169,12 +169,8 @@ export class Drive {
   const frontPark=this.handbrake&&Math.abs(gas)<.05?profile.brake*1.25:0
   const tangent=Math.tan(this.steer)
   this.wheels.forEach((w,i)=>{
-   // A wheel in a rut rides lower: the suspension ray ends at the rut floor.
-   if(valley&&!experimental){
-    const d=w.contact?Math.max(0,this.ruts.depth(w.point.x,w.point.z)):0
-    this.sink[i]+=(Math.min(.07,d*.7)-this.sink[i])*.25
-    v.setWheelSuspensionRestLength(i,car.rest-this.sink[i])
-   }
+   // The Rapier ground itself moves. Never subtract the rut from suspension travel twice.
+   this.sink[i]=0
    const side=Math.sign(car.axles[i][0])
    w.angle=i<2?Math.atan(tangent/(1-side*tangent*profile.track/(2*profile.base))):0
    v.setWheelSteering(i,w.angle)
@@ -268,18 +264,33 @@ export class Drive {
     w.lockCandidate=continuous&&w.longitudinalMps!==null?
      w.brake>0&&Math.abs(w.longitudinalMps)>profile.slipFloor&&Math.abs(w.omega*car.radius)<.1*Math.abs(w.longitudinalMps):null
     w.point={x:h.x,y:h.y,z:h.z}
-    if(valley){
-     const f=new Vector3(Math.sin(w.angle),0,Math.cos(w.angle)).applyQuaternion(rot)
-     const press=Math.min(1.3,(v.wheelSuspensionForce(i)??0)/(b.mass()*9.81/4))
-     this.ruts.stamp(h.x,h.z,f.x,f.z,car.width+.02,press,Math.min(1,Math.max(0,Math.abs(w.slip)-.15)*1.5))
-    }
     const normal=custom?support?.normal:v.wheelContactNormal(i)
     w.terrain=normal?sampleTerrain(h.x,h.z,this.scenario,{y:h.y,normal}):null
-    const s=surfaces[w.terrain?.kind??surfaceAt(h.x,h.z)]
+    const terrain=w.terrain
+    const hitGround=valley&&terrain&&!custom&&this.ruts.ground.has(v.wheelGroundObject(i)?.handle??-1)
+    const s=surfaces[terrain?.kind??surfaceAt(h.x,h.z)]
     w.surface=s.label
     w.grip=s.grip
     w.normalLoadN=support?.load??v.wheelSuspensionForce(i)
     w.load=w.normalLoadN??0
+    if(hitGround&&terrain){
+     const soil=soilAt(h.x,h.z,terrain.kind)
+     const depth=this.sink[i]=Math.max(0,this.ruts.depth(h.x,h.z))
+     const wet=terrain.wetness
+     const pool=Math.min(.08,depth*.65)*wet
+     terrain.waterDepth=Math.max(0,waterLevel(h.x,h.z)-h.y,pool)
+     if(soil==='sand'||soil==='snow'){
+      w.surface=soil==='snow'?'Kar':'Kum'
+      terrain.predictedGrip=Math.min(terrain.predictedGrip,soil==='snow'?.58:.9)
+     }
+     terrain.predictedGrip*=1-Math.min(.28,pool*3.5)
+     // Stationary load does not dig. Wheelspin can excavate even at zero road speed.
+     const spin=Math.min(1,Math.max(0,Math.abs(w.slip)-.15)*1.5)*Math.min(1,Math.abs(w.omega)*car.radius)
+     if(absSpeed>.08||spin>.06){
+      const f=new Vector3(Math.sin(w.angle),0,Math.cos(w.angle)).applyQuaternion(rot)
+      this.ruts.stamp(h.x,h.z,f.x,f.z,car.width+.02,w.load/(car.mass*9.81/4),spin,absSpeed,wet,soil)
+     }
+    }
    }else{
     w.controllerAngleRad=w.controllerOmegaRadS=w.compressionSpeedMps=null
     w.normalLoadN=w.forwardImpulseNs=w.sideImpulseNs=null
@@ -323,7 +334,7 @@ export class Drive {
     w.pressureReductionN=service-allowance
     const patch=w.patch=solveTire({omega:w.omega,vx,vy,load:valid?clamp(w.load,0,car.limit):0,
      grip:w.appliedGrip,radius:car.radius,driveNm:wheelPark>0?0:w.requestedN*car.radius,brakeNm:(totalBrake+this.tcBrake[i])*car.radius,soil:surface?.soil??0,modulate:(braking>0&&wheelPark===0)||(frontPark>0&&i<2),slipTarget:this.brakeTune.slipTarget,
-     drag:surface?.drag??0,mass,dt:FIXED_DT})
+     drag:(surface?.drag??0)+this.sink[i]*.65,mass,dt:FIXED_DT})
     w.omega=patch.omega
     w.rotation+=patch.angle
     w.force=patch.fx

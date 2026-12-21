@@ -232,10 +232,10 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   }
   roof.visible=!!game.roof
   config.car.axles.forEach(([x,y,z],i)=>{
-   // Physics lowers a wheel part of the way into its rut; the drawn tyre settles the rest + load compression.
-   const w=game.drive.wheels[i],extra=valley&&w.contact?Math.max(0,game.drive.ruts.depth(w.point.x,w.point.z)-game.drive.sink[i])*.85:0
+   // Rapier already measures the deformed surface.
+   const w=game.drive.wheels[i]
    const squish=w.contact?Math.min(.028,(w.load/4500)*.02):0
-   wheels[i].position.set(x,y-extra-squish-(game.drive.suspensionMode==='controller'?(game.vehicle.wheelSuspensionLength(i)??config.car.rest):game.drive.wheels[i].length),z)
+   wheels[i].position.set(x,y-squish-(game.drive.suspensionMode==='controller'?(game.vehicle.wheelSuspensionLength(i)??config.car.rest):game.drive.wheels[i].length),z)
    wheels[i].rotation.y=game.drive.wheels[i].angle
    wheels[i].children[0].rotation.x=game.drive.wheels[i].rotation
   })
