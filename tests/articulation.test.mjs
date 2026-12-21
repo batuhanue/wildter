@@ -1,3 +1,4 @@
+import {drivetrainHud} from '../src/client/drivetrainHud.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import R from '@dimforge/rapier3d-compat'
@@ -24,19 +25,31 @@ test('one wheel on a 12 cm step, release, settle and roof payload',async()=>{
   g.reset({x:0,y:y+1.35,z:-93})
   const advance=n=>{while(n--)g.step({brake:1})}
   advance(180)
+  // Record the end-view stroke endpoints for both axles.
+  globalThis.devicePixelRatio=1
+  const ends=[]
+  const ctx=new Proxy({lineTo(x,y){if(x===76)ends.push(y)}},{get:(t,k)=>t[k]??(()=>{})})
+  const draw=drivetrainHud({width:104,height:150,style:{},getContext:()=>ctx})
+  draw(g,100)
+  const rest=ends.splice(0)
   const w=g.drive.wheels,avg=()=>w.reduce((a,b)=>a+b.length,0)/4
   const before=avg(),p=w[0].point
   const block=g.world.createCollider(R.ColliderDesc.cuboid(.38,.06,.38).setTranslation(p.x,p.y+.06,p.z))
   advance(90)
+  draw(g,200)
+  assert.ok(rest.length>=4&&ends.every(Number.isFinite)&&Math.abs(rest[0]-ends[0])>.3)
   const split=w[1].length-w[0].length,bar=w[0].barN
   console.log('AXLE step',split,bar,w[1].barN)
   assert.ok(split>.025&&bar>0&&w[1].barN===-bar)
   g.world.removeCollider(block,true)
   advance(180)
   const settled=avg()
+  const still=avg()
+  advance(60)
+  console.log('AXLE stability',avg()-still,g.chassis.linvel().y)
   g.setLoad(true)
   advance(180)
   console.log('AXLE lengths',before,settled,avg())
   assert.ok(Math.abs(before-settled)<.01&&avg()<settled-.002)
- }finally{g.dispose();useValley(false)}
+ }finally{delete globalThis.devicePixelRatio;g.dispose();useValley(false)}
 })

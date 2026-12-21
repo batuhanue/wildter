@@ -66,8 +66,8 @@ export function wheelRates(length:number,speed:number,temp:number,mass:number){
  const fade=1-clamp((temp-85)/150,0,.3)
  const c=ratio*bleed*fade
  return {k:(x>0?spring/x:37200*ratio)/mass,
-  bump:6650*c*(1+.65*end**2)/mass,
-  rebound:7800*c*(1+.32*Math.max(0,1-x/.055))/mass}
+  bump:4450*c*(1+.65*end**2)/mass,
+  rebound:5600*c*(1+.32*Math.max(0,1-x/.055))/mass}
 }
 export function oilStep(temp:number,watts:number){
  return clamp(temp+FIXED_DT*(watts-16*(temp-20))/2400,20,200)
