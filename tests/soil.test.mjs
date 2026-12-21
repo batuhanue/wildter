@@ -31,6 +31,7 @@ test('valley: real wheel pass, collision floor and cold restore',async()=>{
   for(let i=0;i<120;i++)g.step({brake:1})
   const initial=g.chassis.translation(),contact=g.drive.wheels[0].point
   const before=ray(contact.x,contact.z)
+  const initialDepth=r.depth(contact.x,contact.z)
   console.log('SOIL static',JSON.stringify({before,contact,tiles:r.tiles.size,depth:r.depth(contact.x,contact.z)}))
   const t=performance.now()
   for(let i=0;i<240;i++){
@@ -44,11 +45,11 @@ test('valley: real wheel pass, collision floor and cold restore',async()=>{
   console.log('SOIL measured',JSON.stringify({delta,depth,initial,end,tiles:r.tiles.size,rebuilds:g.soil.rebuilds,ms240:elapsed}))
   assert.ok(end.z>initial.z+2)
   assert.ok(delta>.008)
-  assert.ok(Math.abs(depth-delta)<.003)
+  assert.ok(Math.abs(depth-initialDepth-delta)<.003)
   const saved=Array.from(r.tiles.keys(),k=>[k,r.pack(k)])
   r.clear()
-  for(let i=0;i<6;i++)g.step({brake:1})
-  assert.ok(Math.abs(ray(contact.x,contact.z)-before)<.003)
+  g.soil.sync(end.x,end.z,end);g.world.step()
+  assert.ok(Math.abs(ray(contact.x,contact.z)-before+initialDepth)<.003)
   for(const [k,packed] of saved)assert.ok(r.restore(k,packed))
   assert.equal(r.depth(contact.x,contact.z),depth)
   assert.equal(r.restore('0,0',new Int16Array([1,32767])),false)

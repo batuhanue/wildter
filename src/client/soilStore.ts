@@ -68,8 +68,8 @@ export function soilStore(ruts:Ruts,signal:AbortSignal){
    for(let a=i-3;a<=i+3;a++)for(let b=j-3;b<=j+3;b++)wanted.add(Ruts.key(a,b))
    for(const k of ruts.pending)wanted.add(k)
    read()
-   flush();saved=now
    if(!writing)for(const k of loaded)if(!wanted.has(k)){ruts.evict(k);loaded.delete(k)}
+   flush();saved=now
   }
  }
 }

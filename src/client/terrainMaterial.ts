@@ -23,6 +23,7 @@ uniform sampler2D uRoadMask;
 uniform sampler2D uRut;
 uniform vec4 uRutWin;
 uniform vec4 uPatch;
+uniform float uRain;
 varying vec3 vTerrainWorld;
 
 float wtHash(vec2 p){
@@ -133,7 +134,7 @@ float rutDepth(vec2 p){
  return (textureLod(uRut,uv,0.0).r*.5-.16)*smoothstep(0.0,3.0,e);
 }`
 const COMMON=COMMON0+RUT_FN
-const RUT_GLSL=`uniform sampler2D uRut;
+export const RUT_GLSL=`uniform sampler2D uRut;
 uniform vec4 uRutWin;
 uniform vec4 uPatch;
 ${RUT_FN}`
@@ -171,9 +172,14 @@ const rutFragment=(grad:string)=>`{
  vec2 slope=${grad}-g;
  wtWorldN=normalize(vec3(wtWorldN.x-slope.x,wtWorldN.y,wtWorldN.z-slope.y));
  // Pressed soil is darker and wetter; the pushed-up lips are drier.
- float pressed=smoothstep(.008,.09,r),lip=smoothstep(0.0,-.03,r);
+ float pressed=smoothstep(.008,.09,r),lip=smoothstep(0.0,.03,-r);
  diffuseColor.rgb*=mix(1.0,.5,pressed)*mix(1.0,1.1,lip);
- wtSurf.rough=mix(wtSurf.rough,.38,pressed*.8);
+ float pool=uRain*smoothstep(.018,.07,r)*smoothstep(.76,.99,wtWorldN.y);
+ diffuseColor.rgb*=mix(1.0,.77,uRain);
+ wtSurf.rough=mix(mix(wtSurf.rough,.43,pressed*.8),.32,uRain*.68);
+ wtSurf.rough=mix(wtSurf.rough,.115,pool);
+ wtSurf.nxz*=1.0-.94*pool;
+ wtWorldN=normalize(mix(wtWorldN,vec3(0.,1.,0.),pool*.85));
 }`
 const DEFORM_FRAGMENT=rutFragment('vPatchGrad')
 
@@ -335,6 +341,7 @@ export function createTerrainMaterial(sites:Site[],verts:Float32Array,maxAnisotr
   uNormalFit:{value:new T.Vector2(GRID/(GRID+1),.5/(GRID+1))},
   uRoadMask:{value:roadMask},
   uRut:{value:rutTex},
+  uRain:{value:0},
   uRutWin:{value:new T.Vector4(0,0,96,0)},
   uPatch:{value:new T.Vector4(1e6,1e6,1e6,1e6)}
  }
@@ -404,6 +411,14 @@ WtSample evaluateWildterTerrain(vec2 xz,out vec3 worldN){
   ground.rough=mix(ground.rough,.2,sub);
  }
 
+ // Sandy crescent on the old lake's dry bank, transitioning into the meadow.
+ float shore=length((xz-vec2(55.,46.))/vec2(33.,38.));
+ float beach=smoothstep(1.025,1.075,shore)*(1.-smoothstep(1.17,1.235,shore+nEdge*.025));
+ if(beach>.01){
+  WtSample sand=sampleArea(2,xz,3.8,nMacro);
+  sand.col*=vec3(1.28,1.17,.93);
+  ground=heightMix(ground,sand,beach,1.15);
+ }
  // Rock: steep faces, the high ridges, the quarry bowl and the outer rim.
  float edgeRim=smoothstep(930.0,975.0,max(abs(xz.x),abs(xz.y))+nEdge*30.0);
  float high=smoothstep(58.0,72.0,vTerrainWorld.y+nEdge*10.0);
@@ -455,7 +470,7 @@ ${patch?`// Parallax near the camera: shift the lookup along the view ray by the
  }
 }`:''}
 diffuseColor.rgb*=wtSurf.col;
-${patch?DEFORM_FRAGMENT:''}
+${patch?DEFORM_FRAGMENT:'diffuseColor.rgb*=mix(1.0,.77,uRain);wtSurf.rough=mix(wtSurf.rough,.32,uRain*.68);'}
 `)
    .replace('#include <roughnessmap_fragment>',`
 float roughnessFactor=wtSurf.rough;

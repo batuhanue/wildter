@@ -116,7 +116,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
 
  const model=(parent:THREE.Object3D,mesh:THREE.Mesh,x:number,y:number,z:number)=>{mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh}
  const landscape=detailed?scenery(scene,game.terrain.sites,renderer.domElement):null
- const meadow=detailed?grass(scene,game.terrain.sites,renderer.domElement):null
+ const meadow=detailed?grass(scene,game.terrain.sites,renderer.domElement,terrainSurface?.uniforms):null
  const forest=detailed&&valley&&renderer instanceof THREE.WebGLRenderer?farForest(scene,renderer,game.terrain.sites):null
  forest?.add()
  const infra=detailed&&valley?infrastructure(scene,game.terrain):null
@@ -325,6 +325,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   visibility?.update(cam,sun,density)
   chunks?.update(cam)
   roadNet?.update(cam)
+  if(terrainSurface)terrainSurface.uniforms.uRain.value=game.drive.scenario==='wet'?1:game.drive.scenario==='damp'?.5:0
   patch?.update(focus)
   stream?.update(cam,focus,walker?{x:0,z:0}:game.chassis.linvel())
   groundContact.update(game,car,dt,cycle.daylight)
