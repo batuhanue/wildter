@@ -57,6 +57,7 @@ export class Drive {
  // slip so an open diff sends torque to its partner, and trims engine torque when every
  // driven wheel spins. Off: the driver manages slip with throttle and diff locks.
  tc=true
+ private settled=0
  // Parking / handbrake: locks the rear wheels strongly for hill parking and handbrake turns.
  handbrake=false
  // Hill-start assist: for a moment after a stop, brake only against roll-back.
@@ -86,6 +87,7 @@ export class Drive {
  throttle=0
  reset(){
   this.valid=this.interlock=false
+  this.settled=0
   this.sink.fill(0)
   this.steeringInput=this.brakeInput=this.engineTorqueNm=0
   this.ratio=1
@@ -121,7 +123,7 @@ export class Drive {
   this.tcCut+=(cut-this.tcCut)*(cut<this.tcCut?.3:.08)
   this.tcActive=active||this.tcCut<.97
  }
- update(b:R.RigidBody,v:R.DynamicRayCastVehicleController,input:InputFrame,world:R.World,running=true){
+ update(b:R.RigidBody,v:R.DynamicRayCastVehicleController,input:InputFrame,world:R.World,running=true,tethered=false){
   const q=b.rotation(),rot=new Quaternion(q.x,q.y,q.z,q.w)
   const vel=vec(b.linvel()),angular=vec(b.angvel()),com=vec(b.worldCom())
   this.before.copy(vel)
@@ -385,6 +387,31 @@ export class Drive {
    const speedFactor=clamp((absSpeed-4)/8,0,1)
    const stabilizeNm=clamp(-(relRoll*18000+rollRate*6500)*speedFactor,-16000,16000)
    b.applyTorqueImpulse(fwdAxis.multiplyScalar(stabilizeNm*FIXED_DT),true)
+  }
+  // At rest the velocity-based tyre law cannot balance a sustained slope force.
+  // Constrain only planar motion and yaw, after suspension and tyre impulses.
+  if(valley&&!custom){
+   const slope=Math.hypot(groundNormal.x,groundNormal.z)
+   const brakeShare=this.handbrake?1:braking
+   const weight=b.mass()*9.81
+   const cap=Math.min(totalCap,weight*(.055+brakeShare))
+   const supported=groundedCount===4&&groundNormal.y>.75&&
+    this.wheels.every((w,i)=>w.load>0&&this.ruts.ground.has(v.wheelGroundObject(i)?.handle??-1))
+   const quiet=supported&&!tethered&&Math.abs(gas)<.02&&slope*weight<cap&&
+    Math.hypot(vel.x,vel.z)<(brakeShare>.1?.24:.105)&&Math.abs(vel.y)<.12&&angular.length()<.13
+   this.settled=quiet?Math.min(8,this.settled+1):0
+   if(this.settled>=8){
+    const u=b.linvel(),a=b.angvel()
+    const inertia=b.effectiveWorldInvInertia().m22
+    const jx=-u.x*b.mass(),jz=-u.z*b.mass(),yaw=inertia>0?-a.y/inertia:0
+    // The yaw correction consumes some of the same contact budget (1 m lever).
+    if(Math.hypot(jx,jz,yaw)<=totalCap*FIXED_DT){
+     b.applyImpulse({x:jx,y:0,z:jz},true)
+     b.applyTorqueImpulse({x:0,y:yaw,z:0},true)
+     for(const w of this.wheels){w.omega=0;w.slip=0}
+     return
+    }
+   }
   }
   // True static Coulomb hold for handbrake: prevents low-speed viscous creep on slopes.
   if(this.handbrake&&Math.abs(gas)<.05&&groundedCount>=2&&totalCap>0){
