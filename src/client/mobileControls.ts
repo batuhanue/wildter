@@ -179,16 +179,27 @@ export function createMobileControls(
  }
 
  // 3. Tap action buttons (driving & walking).
+ const taps=new Map<HTMLElement,number>()
  const bindTap=(id:string,fn:()=>void)=>{
   const b=document.getElementById(id)
   if(!b)return
   b.addEventListener('pointerdown',e=>{
+   if(taps.has(b)||e.button!==0)return
+   e.preventDefault()
+   taps.set(b,e.pointerId)
+   b.setPointerCapture(e.pointerId)
    b.classList.add('pressed')
   },options)
-  b.addEventListener('click',fn,options)
-  for(const ev of ['pointerup','pointercancel','pointerleave'] as const){
-   b.addEventListener(ev,()=>b.classList.remove('pressed'),options)
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'] as const){
+   b.addEventListener(ev,e=>{
+    if(taps.get(b)!==e.pointerId)return
+    taps.delete(b)
+    b.classList.remove('pressed')
+    if(e.type==='pointerup'&&b.contains(document.elementFromPoint(e.clientX,e.clientY)))fn()
+   },options)
   }
+  // Assistive tech and keyboard activation do not produce pointer events.
+  b.addEventListener('click',e=>{if(e.detail===0)fn()},options)
  }
 
  bindTap('mHandbrake',()=>actions.toggleHandbrake())
@@ -235,7 +246,7 @@ export function createMobileControls(
  function clear(){
   centre()
   for(const id of held.keys())input.pointers.delete(id)
-  held.clear()
+  held.clear();taps.clear()
   resetStick()
   for(const b of root!.querySelectorAll('.pressed'))b.classList.remove('pressed')
  }

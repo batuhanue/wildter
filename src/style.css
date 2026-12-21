@@ -296,6 +296,7 @@ body.mobile-ui header{left:var(--ml);right:var(--mr);top:var(--mt)}
 body.mobile-ui .status,body.mobile-ui .help,body.mobile-ui #settings h3:last-of-type,body.mobile-ui #settings kbd{display:none}
 body.mobile-ui #settings{top:calc(var(--mt) + 48px);right:var(--mr);width:min(310px,calc(100% - var(--ml) - var(--mr)));max-height:calc(100% - var(--mt) - var(--mb) - 48px)}
 body.mobile-ui #settings .tools{display:grid}
+body.mobile-ui #settings .tools button{padding:8px 5px;font-size:12px;justify-content:center}
 body.mobile-ui #settings button{min-height:42px}
 body.mobile-ui header .gear{width:44px;height:44px;background:var(--glass);border:var(--edge);border-radius:15px;font-size:21px}
 body.mobile-ui header .clock{left:0;top:calc(var(--mh) + 6px);transform:none;padding:4px 9px;gap:5px;background:var(--glass)}
@@ -367,7 +368,7 @@ body.mobile-ui[data-pov="drive"] .mDriveControls,body.mobile-ui[data-pov="walk"]
  body.mobile-ui #jobHud{left:var(--ml);transform:none;top:calc(var(--mt) + 106px);width:calc(100% - var(--mr) - var(--ml) - 104px)}
  body.mobile-ui #prompt{bottom:calc(var(--mb) + var(--wheel) + 10px);max-width:90vw;width:max-content}
  body.mobile-ui #campHud{top:calc(var(--mt) + 106px)}
- body.mobile-ui #jobHud.active ~ #campHud{top:calc(var(--mt) + 192px)}
+ body.mobile-ui:has(#jobHud.active:not([hidden])) #campHud{top:calc(var(--mt) + 192px)}
  .mPedalCluster{grid-template-columns:44px 50px 56px;grid-template-rows:44px 51px;gap:5px}
  .mStick{width:106px;height:106px}
  .mWalkBtns{gap:5px}
@@ -388,6 +389,7 @@ body.mobile-ui[data-pov="drive"] .mDriveControls,body.mobile-ui[data-pov="walk"]
  body.mobile-ui #jobHud{left:50%;transform:translateX(-50%);width:min(204px,37vw);top:calc(var(--mt) + 53px)}
  body.mobile-ui #prompt{bottom:calc(var(--mb) + 100px);max-width:39vw}
  body.mobile-ui #campHud{top:calc(var(--mt) + 52px)}
+ body.mobile-ui:has(#jobHud.active:not([hidden])) #campHud{top:calc(var(--mt) + 121px)}
  .mPedalCluster{grid-template-columns:46px 54px 60px;grid-template-rows:44px 46px;gap:5px}
 }
 @media(max-height:335px){
