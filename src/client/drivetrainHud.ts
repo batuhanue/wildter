@@ -65,14 +65,14 @@ export function drivetrainHud(canvas:HTMLCanvasElement){
   if(now-last<33)return
   const dt=Math.min(.1,(now-last)/1000);last=now
   const d=g.drive,t=d.train,w=d.wheels,running=g.ignition.phase==='RUNNING'||g.ignition.phase==='CATCHING'||g.ignition.phase==='CRANKING'
-  const front=t.range!=='2H'
+  const front=t.range!=='2H',rear=!front||d.center!=='fwd'
   const peak=Math.max(3000,...w.map(x=>Math.abs(x.requestedN)))
   w.forEach((x,i)=>{torque[i]+=(Math.min(1,Math.abs(x.requestedN)/peak)-torque[i])*Math.min(1,dt*10)})
   // Visual speeds are slowed (÷ ~8) so the motion stays readable at 30 fps.
   const slow=1/8,final=3.5
   fan+=d.rpm/60*TAU*dt*slow*.25
   const fAvg=(w[FL].omega+w[FR].omega)/2,rAvg=(w[RL].omega+w[RR].omega)/2
-  rearShaft+=rAvg*final*dt*slow
+  rearShaft+=(rear?rAvg:0)*final*dt*slow
   frontShaft+=(front?fAvg*final:0)*dt*slow
   rearDiff+=rAvg*dt*slow*2;frontDiff+=fAvg*dt*slow*2
   rearSpider+=(w[RL].omega-w[RR].omega)*dt*slow*4;frontSpider+=(w[FL].omega-w[FR].omega)*dt*slow*4
@@ -80,7 +80,7 @@ export function drivetrainHud(canvas:HTMLCanvasElement){
 
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H)
   const cx=W/2,fy=26,ry=H-26,ax=W/2-18,ey=fy+34,ty=ry-34
-  const fK=front?Math.max(torque[FL],torque[FR]):0,rK=Math.max(torque[RL],torque[RR])
+  const fK=front?Math.max(torque[FL],torque[FR]):0,rK=rear?Math.max(torque[RL],torque[RR]):0
   // Engine with its fan, gearbox to the transfer case.
   ctx.beginPath();ctx.roundRect(cx-11,ey-12,22,24,5);ctx.fillStyle=C.line;ctx.fill()
   ctx.beginPath();ctx.roundRect(cx-9.5,ey-10.5,19,21,4);ctx.fillStyle=running?'#3a4a3f':'#2a312c';ctx.fill()
@@ -90,13 +90,13 @@ export function drivetrainHud(canvas:HTMLCanvasElement){
   ctx.beginPath();ctx.roundRect(cx-10,ty-8,20,16,4);ctx.fillStyle=C.line;ctx.fill()
   ctx.beginPath();ctx.roundRect(cx-8.5,ty-6.5,17,13,3);ctx.fillStyle=front?'#5a4a1c':'#2a332d';ctx.fill()
   ctx.fillStyle=front?C.lock:C.metal;ctx.font='700 8px system-ui';ctx.textAlign='center';ctx.textBaseline='middle'
-  ctx.fillText(t.range,cx,ty+.5)
+  ctx.fillText(rear?t.range:"F",cx,ty+.5)
   // Prop shafts: front (idle in 2H) and rear.
   shaft(cx,ty-8,cx,fy+9,frontShaft,fK,front&&running)
-  shaft(cx,ty+8,cx,ry-9,rearShaft,rK,running)
+  shaft(cx,ty+8,cx,ry-9,rearShaft,rK,running&&rear)
   // Half shafts, differentials.
   for(const isFront of [true,false]){
-   const y=isFront?fy:ry,l=isFront?FL:RL,r=isFront?FR:RR,on=running&&(isFront?front:true)
+   const y=isFront?fy:ry,l=isFront?FL:RL,r=isFront?FR:RR,on=running&&(isFront?front:rear)
    shaft(cx-9,y,cx-ax+7,y,w[l].rotation,torque[l],on,3.2)
    shaft(cx+9,y,cx+ax-7,y,w[r].rotation,torque[r],on,3.2)
    diff(cx,y,isFront?frontDiff:rearDiff,isFront?frontSpider:rearSpider,isFront?t.lockFront:t.lockRear,on)

@@ -1,3 +1,4 @@
+import {advance,defaults,fresh,type Contact} from './dynamics.mjs'
 import type {LiveAxle} from './liveAxle.ts'
 import {Beam} from './beam.ts'
 import {wheelRates,oilStep,axleCouple,suspend,suspensionProfile,type SuspensionMode,type Tune} from './suspension.ts'
@@ -75,6 +76,12 @@ export class Drive {
  scenario:Scenario='dry'
  /** Engine, converter/clutch, gearbox, transfer case and differentials. */
  train=new Drivetrain()
+ // Valley starts aired down for soft terrain. The reference rig retains 18 psi.
+ setup={...defaults(),psi:14}
+ lab=fresh(this.setup)
+ center='4lock'
+ lsdFront=false
+ lsdRear=false
  get range():Range{return this.train.range}
  set range(r:Range){this.train.range=r}
  axles:LiveAxle[]=[]
@@ -101,6 +108,7 @@ export class Drive {
   this.rpm=850
   this.gear='N'
   this.train.reset()
+  this.lab=fresh(this.setup)
   this.steer=this.speed=this.brake=this.throttle=0
   this.handbrake=false
   this.hillHold=0;this.hillActive=false;this.steerActive=0
@@ -151,8 +159,9 @@ export class Drive {
   const pedal=auto?(this.interlock?1:input.brake):Math.max(input.brake,-gas)
   const driven=this.wheels.filter((_,i)=>t.range!=='2H'||i>=2)
   const road=-car.radius*driven.reduce((a,w)=>a+(w.contact?w.force:0),0)
-  this.traction(driven)
-  const torques=t.step(FIXED_DT,(auto?(this.interlock?0:gas):Math.max(0,gas))*this.tcCut,pedal,this.wheels.map(w=>w.omega),speed,running,road)
+  const physical=this.axles.length===2
+  if(!physical)this.traction(driven)
+  const torques=t.step(FIXED_DT,(auto?(this.interlock?0:gas):Math.max(0,gas))*this.tcCut,pedal,this.wheels.map(w=>w.omega),speed,running,road,physical)
   const braking=this.brake=pedal
   this.rpm=t.rpm
   this.ratio=Math.max(1,t.gear)
@@ -165,7 +174,7 @@ export class Drive {
   this.steer+=(input.steer*steerCap-this.steer)*steerBlend
   if(Math.abs(input.steer)>.05||Math.abs(this.steer)>.015)this.steerActive=1.5
   else this.steerActive=Math.max(0,this.steerActive-FIXED_DT)
-  const physical=this.axles.length===2
+
   const experimental=physical||this.tireModel==='experimental-tire'
   // Engine braking now comes through the driveline; only rolling losses remain here.
   // Hill-start assist: armed while stopped; for 2 s after the driver asks to move it brakes
@@ -271,7 +280,7 @@ export class Drive {
     this.settled=0
    }
   }
-  const ends=this.axles.flatMap(a=>a.step(world,b,this.wheels,hold))
+  const ends=this.axles.flatMap(a=>a.step(world,b,this.wheels,hold,this.setup))
   if(!custom&&!physical)this.wheels.forEach((w,i)=>{
    const rate=live?wheelRates(w.contact?w.length:car.rest,w.compressionSpeedMps??0,w.oilC,b.mass()):null
    v.setWheelSuspensionStiffness(i,rate?.k??car.stiffness)
@@ -286,6 +295,8 @@ export class Drive {
    this.beams[0].step(road(0),road(1))
    this.beams[1].step(road(2),road(3))
   }
+  const inputs:Contact[]=[]
+  const output:Array<()=>void>=[]
   const solves=experimental?[] as Array<()=>void>:null
   const impulses=experimental?[] as Array<()=>void>:null
   this.wheels.forEach((w,i)=>{
@@ -393,6 +404,42 @@ export class Drive {
    const blend=FIXED_DT/(FIXED_DT+tractionProfile.responseSeconds)
    w.appliedGrip=!valid?0:!this.tractionEnabled||this.scenario==='dry'||!w.appliedGrip?
     target:Math.min(w.grip,w.appliedGrip+blend*(target-w.appliedGrip))
+   if(physical){
+    const material=sample?.kind
+    const kind=!valid?'air':w.surface==='Kum'?'sand':w.surface==='Kar'?'ice':material==='mud'||material==='water'?'mud':material==='rock'&&this.scenario==='wet'?'wet':
+     material==='asphalt'||material==='rock'?material:'gravel'
+    const [x,,z]=car.axles[i]
+    const o:Contact={kind,rut:this.sink[i],normal:valid?w.load:0,scale:w.grip>0?w.appliedGrip/w.grip:0,
+     power:w.powerW,steer:w.angle,du:vx,dv:vy,ct:{w:[z,x,0],p:[z,x,0],n:[0,0,1]},
+     ix:0,iy:0,limit:0,drive:0,brake:0,slip:0,Fx:0,Fy:0,RR:0}
+    const k=i^1
+    inputs[k]=o
+    this.lab.w[k]=w.omega
+    w.longitudinalMps=valid?vx:null
+    w.lateralMps=valid?vy:null
+    output.push(()=>{
+     w.omega=this.lab.w[k]
+     w.rotation=this.lab.angle[k]
+     w.requestedN=o.drive/car.radius
+     w.force=o.Fx
+     w.limitN=o.limit
+     w.brake=Math.abs(o.brake)/car.radius
+     w.slip=valid?o.slip:0
+     w.slipRatioEstimate=valid?o.slip:null
+     w.lateral=valid?Math.atan2(vy,Math.max(.55,Math.abs(vx)))*deg:0
+     w.slipAngleDeg=valid?w.lateral:null
+     w.lockCandidate=valid?Math.abs(vx)>.55&&Math.abs(w.omega)<.2:null
+     w.forwardImpulseNs=valid&&!hold?o.ix:0
+     w.sideImpulseNs=valid&&!hold?o.iy:0
+     this.tcBrake[i]=this.tc&&this.tcActive?Math.abs(o.brake):0
+     if(valid&&point&&!hold){
+      const j=forward.multiplyScalar(o.ix).addScaledVector(side,o.iy)
+      b.applyImpulseAtPoint(j,point,true)
+      if(ground?.isDynamic())ground.applyImpulseAtPoint(j.negate(),point,true)
+     }
+    })
+    return
+   }
    const mass=1/(4/b.mass()+(ground?.isDynamic()?ground.invMass():0))
    // Prepare both sides before applying a brake budget to either tire.
    solves.push(()=>{
@@ -431,6 +478,30 @@ export class Drive {
     }
    })
   })
+  if(physical){
+   const c=this.setup,s=this.lab
+   c.drive=t.range==='2H'?'rwd':this.center
+   c.front=t.lockFront?'lock':this.lsdFront?'lsd':'open'
+   c.rear=t.lockRear?'lock':this.lsdRear?'lsd':'open'
+   c.range=t.range==='4L'?'low':'high'
+   c.gear=running&&t.shiftClock<=0?t.gear:0
+   c.autoBox=auto
+   c.off=!running
+   c.gas=running&&!this.interlock?100*Math.max(0,auto&&t.target<0?-gas:gas)*(t.misfire>0?.65:1):0
+   c.brake=100*Math.max(braking,assist)
+   c.park=this.handbrake
+   c.tcs=this.tc
+   s.e=t.omegaE
+   advance(s,c,inputs)
+   t.omegaE=running?s.e:Math.max(0,s.e-FIXED_DT*40)
+   t.engineNm=s.et;t.turbineNm=s.ct;t.clutch=c.gear?s.engagement:0;t.converterSlip=s.cs
+   t.limiter=t.rpm>=5700
+   t.stalled=running&&c.clutch==='manual'&&c.gear!==0&&t.rpm<420
+   this.rpm=t.rpm;this.engineTorqueNm=Math.max(0,t.engineNm)
+   this.tcActive=s.cut<c.gas/100-.001
+   this.tcCut=c.gas>0?s.cut*100/c.gas:1
+   output.forEach(apply=>apply())
+  }
   // All four wheels read the same pre-traction body velocities.
   solves?.forEach(solve=>solve())
   impulses?.forEach(apply=>apply())

@@ -1,3 +1,4 @@
+import {axleHardware} from './axleHardware.ts'
 import {valley} from '../valley.ts'
 import {scenery} from './landscape.ts'
 import {farForest} from './impostors.ts'
@@ -180,6 +181,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const shell=car.children.slice()
  // The geometry follows the physics, never the reverse.
  const beams=game.drive.axles.map(()=>box(car,0,0,0,1.47,.13,.13,0x353936))
+ const hardware=axleHardware(car,beams)
  const shocks=game.drive.axles.flatMap(()=>[-1,1].map(()=>box(car,0,0,0,.062,1,.062,0x81795d)))
  const invCar=new THREE.Quaternion(),beamQ=new THREE.Quaternion()
  const roof=detailed?model(car,kit.roofLoad(),0,1.44,-.45):box(car,0,1.44,-.45,1.36,.44,1.52,0xc28d49)
@@ -328,6 +330,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   const trunkAngle=campView.update(cam,dt,nowSec,!!skin,cycle.night)
   freightView.update(cam,nowSec)
   landView.update(cam,cycle.night)
+  hardware(cam.position.distanceTo(target),game.drive.steer)
   skin?.sync(cam.position.distanceTo(target),wheels,cabin,doorAngle,trunkAngle,game.drive.handwheelRad)
   if(walker){const p=walker.feet();focus.set(p.x,p.y,p.z)}else focus.copy(target)
   // Winch cable: a thin dark line from the bumper hook to the anchor, sagging when slack.
