@@ -415,3 +415,36 @@ body.mobile-ui .map{pointer-events:auto}
 .campItem.need.low strong{color:#ff8f7a}
 .campItem.need.low small{color:#ffb4a5}
 #atc{pointer-events:auto;cursor:pointer;text-decoration:underline dotted}
+/* ---- Survival HUD: icon rings under the map, icon dock, key-cap prompts ---- */
+header .warmth{display:none!important}
+#vitals{position:absolute;z-index:4;display:flex;gap:7px;pointer-events:none;transition:opacity .6s}
+#vitals.calm{opacity:.55}
+.vital{position:relative;width:34px;height:34px;color:#f4f1e6;filter:drop-shadow(0 1px 3px #0009);transition:transform .3s,opacity .4s}
+.vital .ringSvg{position:absolute;inset:0;transform:rotate(-90deg)}
+.vital circle{fill:none;stroke-width:3.2}
+.vital .track{stroke:#0d1712a6;fill:#0d1712a6}
+.vital .ring{stroke:currentColor;stroke-linecap:round;transition:stroke-dasharray .5s,stroke .4s}
+.vital i{position:absolute;inset:9px;display:block}
+.vital i svg{width:100%;height:100%;display:block}
+.vital.ok{opacity:.7}
+.vital.warn{color:#ffc56b}
+.vital.crit{color:#ff6b57;animation:vitalPulse 1.1s ease-in-out infinite}
+.vital.rising{color:#ffad5c;opacity:1}
+.vital.rising::after{content:'';position:absolute;right:-2px;top:-2px;width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+@keyframes vitalPulse{50%{transform:scale(1.12)}}
+#campHud{top:auto!important;bottom:22px;left:50%;transform:translateX(-50%);gap:4px;padding:5px;border-radius:999px;background:#0e1813b8;border:1px solid #ffffff1c;box-shadow:0 8px 30px #0006;flex-wrap:nowrap;max-width:none}
+#campHud .chip{display:flex;align-items:center;gap:4px;padding:0 8px 0 6px;height:34px;color:#e9e6da;opacity:.55;transition:opacity .3s}
+#campHud .chip.ready{opacity:1;color:#c9f09a}
+#campHud .chip i,#campHud button i{width:19px;height:19px;display:block}
+#campHud .chip svg,#campHud button svg{width:100%;height:100%;display:block}
+#campHud .chip strong{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:inherit}
+#campHud .dockSep{width:1px;height:20px;background:#ffffff26;margin:0 4px}
+#campHud button{position:relative;width:38px;height:38px;padding:0;border-radius:50%;justify-content:center;background:#ffffff10;border:1px solid #ffffff1a;color:#f2efe4;gap:0}
+#campHud button:hover{background:#ffffff26}
+#campHud button.ready{background:#9bd16a2e;border-color:#b4dc8866;color:#d9f5b8}
+#campHud button kbd{position:absolute;right:-3px;bottom:-3px;font-size:9px;padding:1px 4px;background:#0e1813;border:1px solid #ffffff30;line-height:1.2}
+#prompt{background:#0e1813c4;border:1px solid #ffffff1f;border-radius:999px;padding:7px 15px 7px 9px;font-weight:500;letter-spacing:.01em;backdrop-filter:blur(6px)}
+#prompt kbd{display:inline-block;min-width:20px;text-align:center;margin:0 3px;padding:2px 6px;border-radius:6px;background:#f2efe4;color:#122019;font-weight:700;font-size:11px;box-shadow:0 2px 0 #9aa395}
+body.mobile-ui #prompt kbd,body.mobile-ui #campHud kbd{display:none}
+@media(pointer:coarse),(max-width:650px){.vital{width:28px;height:28px}.vital i{inset:7.5px}#vitals{gap:5px}#campHud button{width:34px;height:34px}#campHud .chip{height:30px;padding:0 5px}}
+body.mobile-ui #campHud{bottom:auto;top:calc(var(--mt) + 54px)!important}

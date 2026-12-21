@@ -162,6 +162,18 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
 
  let trunkAngle=0
 
+ // Interaction marker: a small ring with a dot that floats over whatever [E] would act on.
+ // Drawn on top of the scene and sized by distance so it reads the same near and far.
+ const markerCanvas=document.createElement('canvas');markerCanvas.width=markerCanvas.height=128
+ {const c=markerCanvas.getContext('2d')!
+  c.shadowColor='#000a';c.shadowBlur=10
+  c.strokeStyle='#f4f1e6';c.lineWidth=7;c.beginPath();c.arc(64,64,38,0,Math.PI*2);c.stroke()
+  c.fillStyle='#f4f1e6';c.beginPath();c.arc(64,64,13,0,Math.PI*2);c.fill()}
+ const markerTex=new T.CanvasTexture(markerCanvas);markerTex.colorSpace=T.SRGBColorSpace
+ const marker=new T.Sprite(new T.SpriteMaterial({map:markerTex,depthTest:false,depthWrite:false,transparent:true,toneMapped:false}))
+ marker.renderOrder=999;marker.visible=false;scene.add(marker)
+ let markerFade=0
+
  return {
   update(cam:T.Camera,dt:number,timeSec:number,hasSkin:boolean,night=0){
    // Smoothly ease tailgate hinge toward open (1.34 rad ~ 77 deg) or closed (0)
@@ -178,6 +190,19 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
    for(let i=0;i<trunkMetalMeshes.length;i++)trunkMetalMeshes[i].visible=showCargo&&i<trunkMetal
    grayTailPivot.visible=!hasSkin
    grayTailPivot.rotation.y=-trunkAngle
+
+   const fp=camp.focusPoint
+   markerFade=Math.max(0,Math.min(1,markerFade+(fp?dt*6:-dt*8)))
+   marker.visible=markerFade>.01
+   if(fp){
+    marker.position.set(fp.x,fp.y+.42+Math.sin(timeSec*3.2)*.05,fp.z)
+   }
+   if(marker.visible){
+    const d=cam.position.distanceTo(marker.position)
+    const pulse=1+.08*Math.sin(timeSec*5)
+    marker.scale.setScalar(Math.max(.16,d*.045)*pulse*(.6+.4*markerFade))
+    ;(marker.material as T.SpriteMaterial).opacity=markerFade*.95
+   }
 
    // Cull distant pickups > 140 m and hide collected ones
    const cx=cam.position.x,cz=cam.position.z

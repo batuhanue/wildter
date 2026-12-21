@@ -16,6 +16,7 @@ import {drivetrainHud} from './client/drivetrainHud.ts'
 import {createMobileControls,type MobileController} from './client/mobileControls.ts'
 import {panel} from './client/panel.ts'
 import {saves} from './client/saves.ts'
+import {createVitals,iconize} from './client/vitals.ts'
 import './style.css'
 
 useValley(new URLSearchParams(location.search).get('world')!=='lab')
@@ -140,9 +141,11 @@ async function start(){
   let idle=0,walking=false,notice=0,lastHint='',invOpen=false,jobsOpen=false,sleepPickerTent:string|null=null,sleeping=false
   let sleepPlan:{mode:'hours',hours:number}|{mode:'until',targetHour:number}={mode:'until',targetHour:7}
   const sleepTimers:number[]=[]
+  // [E] style key hints become key caps; touch screens hide them (the buttons say it).
+  const keycaps=(text:string)=>text.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]!).replace(/\[([^\]]{1,5})\]/g,'<kbd>$1</kbd>')
   const prompt=(text:string,seconds=0)=>{
    lastHint=text
-   el('prompt').textContent=text
+   el('prompt').innerHTML=keycaps(text)
    el('prompt').hidden=!text
    notice=seconds
   }
@@ -153,6 +156,17 @@ async function start(){
    el('clockMeta').textContent=`Gün ${st.day} · ${st.phase}`
    el('clock').classList.toggle('night',st.isNight)
   }
+  iconize(document.body)
+  // The rings sit just above the minimap, wherever the layout puts it.
+  const placeVitals=()=>{
+   const r=el('minimap').getBoundingClientRect(),v=el('vitals')
+   if(!r.width){v.hidden=true;return}
+   v.hidden=false
+   // No room above (map at the top on phones): line them up to the right of the map.
+   const above=r.top-v.offsetHeight-8
+   v.style.left=`${above<4?r.right+10:r.left}px`;v.style.top=`${above<4?r.top+2:above}px`
+  }
+  const vitals=createVitals(el('vitals'))
   const syncThermal=()=>{
    const th=g.thermal.state()
    const wEl=el('warmth')
@@ -164,6 +178,10 @@ async function start(){
    wEl.classList.toggle('warming',th.warming)
    wEl.classList.toggle('cold',!th.warming&&th.warmth<45&&th.warmth>=20)
    wEl.classList.toggle('freezing',!th.warming&&th.warmth<20)
+   const n=g.camp.needs
+   vitals({hunger:{value:n.hunger},thirst:{value:n.thirst},warmth:{value:th.warmth,rising:th.warming,cold:th.warmth<20},
+    energy:{value:n.energy,rising:n.resting&&n.energy<99.5},hygiene:{value:n.hygiene}})
+   placeVitals()
    const frost=th.warmth<35?Math.min(1,(35-th.warmth)/35):0
    el('frostOverlay').style.opacity=frost.toFixed(3)
   }
@@ -171,18 +189,15 @@ async function start(){
   const syncCampHud=()=>{
    const inv=g.camp.inventory
    const mEl=el('invMatches'),wEl=el('invWood'),tEl=el('invMetal')
-   mEl.querySelector('strong')!.textContent=inv.matches?'Hazır ✓':g.camp.matchesInTrunk?'Bagajda':'Yok'
+   mEl.querySelector('strong')!.textContent=inv.matches?'':g.camp.matchesInTrunk?'bagaj':'yok'
    mEl.classList.toggle('ready',inv.matches)
-   wEl.querySelector('strong')!.textContent=`${inv.wood} / ${CAMP_COST.wood}`
+   wEl.querySelector('strong')!.textContent=String(inv.wood)
    wEl.classList.toggle('ready',inv.wood>=CAMP_COST.wood)
-   tEl.querySelector('strong')!.textContent=`${inv.metal} / ${CAMP_COST.metal}`
+   tEl.querySelector('strong')!.textContent=String(inv.metal)
    tEl.classList.toggle('ready',inv.metal>=CAMP_COST.metal)
    el('buildFire').classList.toggle('ready',inv.wood>=CAMP_COST.wood)
    el('buildTent').classList.toggle('ready',inv.metal>=CAMP_COST.metal)
-   const n=g.camp.needs
-   for(const [id,v] of [['needFood',n.hunger],['needWater',n.thirst],['needClean',n.hygiene]] as [string,number][]){
-    const e=el(id);e.querySelector('strong')!.textContent=`%${Math.round(v)}`;e.classList.toggle('low',v<15)
-   }
+   syncThermal()
    if(invOpen)renderInventory()
   }
   const renderInventory=()=>{
@@ -892,15 +907,16 @@ async function start(){
     }
     if(notice>0&&(notice-=dt)<=0)prompt('')
     let targetLabel=''
+    if(!g.walker||modalOpen()||sleeping)g.camp.focusPoint=null
     if(g.walker&&!modalOpen()&&!sleeping){
      const focusTarget=g.camp.findTarget(g.walker.eye(),pov.yaw,pov.pitch,g.chassis)
      targetLabel=focusTarget?.label??''
      el('crosshair').classList.toggle('active',!!focusTarget)
      if(notice<=0){
-      const hint=focusTarget?focusTarget.label:g.near()?'F · Araca bin':''
+      const hint=focusTarget?focusTarget.label:g.near()?'[F] Araca bin':''
       if(hint!==lastHint){
        lastHint=hint
-       el('prompt').textContent=hint
+       el('prompt').innerHTML=keycaps(hint)
        el('prompt').hidden=!hint
       }
      }

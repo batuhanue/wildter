@@ -26,6 +26,7 @@ import {height,surfaceAt,surfaces,seedRandom} from '../world.ts'
 import {config} from '../simulation/core.ts'
 import type {Game} from '../simulation/game.ts'
 import {SoftwareRenderer} from '../software.ts'
+import {createPost} from './post.ts'
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z)
 const material=(color:number)=>new THREE.MeshStandardMaterial({color,flatShading:true})
 export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',streaming=true){
@@ -240,6 +241,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   renderer.setPixelRatio(pixelRatio())
   renderer.setSize(w,h)
  }
+ let post:ReturnType<typeof createPost>|null=null
  let lastReset=-1,lastMode=-1,lastWalk=false,lensFps=false,stride=0,doorClock=0
  const turn=new THREE.Quaternion(),tilt=new THREE.Quaternion(),Y=V(0,1,0),X=V(1,0,0)
  // Driver's eye in the truck frame: above the seat headrest (.685), below the roof (1.09), behind the wheel.
@@ -406,7 +408,10 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   spray.update(game,car,dt,cycle.daylight)
   exhaust.update(game,dt,cycle.daylight,renderer.domElement.height,cam.fov)
   nightStalker?.update(cam,dt,cycle.hours,nowSec)
-  renderer.render(scene,cam)
+  if(detailed&&renderer instanceof THREE.WebGLRenderer&&(quality.name==='high'||quality.name==='ultra')){
+   post??=createPost(renderer,scene,cam)
+   post.render(Math.max(0,Math.min(1,1-cycle.daylight)))
+  }else renderer.render(scene,cam)
  }
  // Live part of a preset change; scenery draw distance follows on the next start.
  function applyQuality(){
@@ -423,6 +428,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  }
  function dispose(){
   disposed=true
+  post?.dispose()
   if(rain){rain.removeFromParent();rain.geometry.dispose();rain.material.dispose()}
   nightStalker?.dispose()
   groundContact.dispose()
