@@ -1,3 +1,4 @@
+import {LiveAxle,unsprungKg} from './liveAxle.ts'
 import {SoilMesh} from './soilMesh.ts'
 import {valley} from '../valley.ts'
 import {Ignition} from './ignition.ts'
@@ -104,7 +105,7 @@ export class Game {
    this.registry.add({id:'crate-'+i,kind:'crate',handle:b.handle})
   }
   const b=this.chassis=w.createRigidBody(R.RigidBodyDesc.dynamic().setLinearDamping(car.linear).setAngularDamping(car.angular).setCcdEnabled(true))
-  w.createCollider(R.ColliderDesc.cuboid(...car.half).setMass(car.mass-250).setFriction(.5),b)
+  w.createCollider(R.ColliderDesc.cuboid(...car.half).setMass(car.mass-250-(valley?unsprungKg:0)).setFriction(.5),b)
   w.createCollider(R.ColliderDesc.cuboid(.83,.45,1).setTranslation(0,.77,-.45).setMass(200),b)
   for(const z of [-1.91,1.91])w.createCollider(R.ColliderDesc.cuboid(.91,.14,.11).setTranslation(0,0,z).setMass(25),b)
   this.registry.add({id:'trail-01',kind:'vehicle',handle:b.handle})
@@ -119,6 +120,7 @@ export class Game {
    v.setWheelMaxSuspensionTravel(i,car.travel)
    v.setWheelMaxSuspensionForce(i,car.limit)
   })
+  if(valley)this.drive.axles=[new LiveAxle(w,b,false),new LiveAxle(w,b,true)]
   this.camp=new CampSystem(w,this.terrain.blocks)
   this.freight=new Freight(this.terrain.yards,this.terrain.depots,config.seed)
   this.land=new LandSystem(w,this.terrain.blocks,this.freight)
@@ -158,7 +160,7 @@ export class Game {
   const b=this.chassis,d=this.drive
   return {tick:this.tick,suspensionMode:this.drive.suspensionMode,resets:this.resets,dynamics:dynamics(b,d),lane:this.lane,range:d.range,gear:d.gear,ratio:d.ratio,rpm:d.rpm,
    throttle:d.throttle,brake:d.brake,handbrake:d.handbrake,signedSpeed:d.speed,position:b.translation(),...angles(b),
-   mass:b.mass(),com:b.localCom(),terrainScenario:d.scenario,wheels:d.wheels,day:this.time.day,time:this.time.format(),
+   mass:b.mass()+this.drive.axles.reduce((n,a)=>n+a.body.mass(),0),com:b.localCom(),terrainScenario:d.scenario,wheels:d.wheels,day:this.time.day,time:this.time.format(),
    warmth:Math.round(this.thermal.warmth),ambientC:this.thermal.ambientC}
  }
  reset(request?:R.Vector){
@@ -186,6 +188,7 @@ export class Game {
   b.setAngvel(zero,true)
   b.resetForces(true)
   this.syncColliders(p.x,p.z)
+  for(const a of this.drive.axles)a.reset(b)
   this.drive.reset();this.winch.release()
   this.camp.trunkOpen=false;this.camp.trunkTarget=0
   this.resets++
@@ -273,7 +276,7 @@ export class Game {
    body.setLinvel(zero,true);body.setAngvel(zero,true)
   })
  }
- contacts(){if(this.drive.tireModel==='experimental-tire'&&this.drive.suspensionMode!=='controller')return this.drive.wheels.map(w=>w.contact)
+ contacts(){if(this.drive.axles.length||this.drive.tireModel==='experimental-tire'&&this.drive.suspensionMode!=='controller')return this.drive.wheels.map(w=>w.contact)
   return car.axles.map((_,i)=>this.vehicle.wheelIsInContact(i))}
  snapshot():Snapshot{
   return {tick:this.tick,seed:config.seed,version:config.version,bodies:[...this.registry.entries.values()].map(({id,handle})=>{

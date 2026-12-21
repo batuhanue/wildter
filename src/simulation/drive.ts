@@ -1,3 +1,4 @@
+import type {LiveAxle} from './liveAxle.ts'
 import {Beam} from './beam.ts'
 import {wheelRates,oilStep,axleCouple,suspend,suspensionProfile,type SuspensionMode,type Tune} from './suspension.ts'
 import {slipCurve,brakeProfile,brakeAllowance,tireConfig,solveTire,type TireModel} from './tire.ts'
@@ -59,6 +60,7 @@ export class Drive {
  // slip so an open diff sends torque to its partner, and trims engine torque when every
  // driven wheel spins. Off: the driver manages slip with throttle and diff locks.
  tc=true
+ private restHeading:Vector3|null=null
  private settled=0
  // Parking / handbrake: locks the rear wheels strongly for hill parking and handbrake turns.
  handbrake=false
@@ -75,6 +77,7 @@ export class Drive {
  train=new Drivetrain()
  get range():Range{return this.train.range}
  set range(r:Range){this.train.range=r}
+ axles:LiveAxle[]=[]
  beams=[new Beam(),new Beam(true)]
  wheels=car.axles.map(tire)
  /** Soft ground the tyres have pressed down (valley only). */
@@ -90,6 +93,7 @@ export class Drive {
  throttle=0
  reset(){
   this.valid=this.interlock=false
+  this.restHeading=null
   this.settled=0
   this.sink.fill(0)
   this.handwheelRad=this.steeringInput=this.brakeInput=this.engineTorqueNm=0
@@ -159,7 +163,8 @@ export class Drive {
   this.steer+=(input.steer*steerCap-this.steer)*steerBlend
   if(Math.abs(input.steer)>.05||Math.abs(this.steer)>.015)this.steerActive=1.5
   else this.steerActive=Math.max(0,this.steerActive-FIXED_DT)
-  const experimental=this.tireModel==='experimental-tire'
+  const physical=this.axles.length===2
+  const experimental=physical||this.tireModel==='experimental-tire'
   // Engine braking now comes through the driveline; only rolling losses remain here.
   // Hill-start assist: armed while stopped; for 2 s after the driver asks to move it brakes
   // only when the truck rolls against the chosen direction (a ratchet), so it never fights
@@ -248,16 +253,18 @@ export class Drive {
    w.lateral=grounded?Math.atan2(lateral,Math.max(profile.slipFloor,Math.abs(longitudinal)))*deg:0
   })
   // Never stack a custom suspension on Rapier's vehicle impulses.
-  const custom=experimental&&this.suspensionMode!=='controller'
+  const custom=!physical&&experimental&&this.suspensionMode!=='controller'
    ?suspend(world,b,this.suspensionMode,this.wheels.map(w=>w.angle),this.suspensionTune):null
-  const live=valley&&!custom
-  if(!custom)this.wheels.forEach((w,i)=>{
+  const live=valley&&!custom&&!physical
+  const hold=Math.abs(gas)<.02&&!tethered&&Math.hypot(vel.x,vel.z)<.18?Math.max(.045,this.handbrake ? .95 : braking*.88):0
+  const ends=this.axles.flatMap(a=>a.step(world,b,this.wheels,hold))
+  if(!custom&&!physical)this.wheels.forEach((w,i)=>{
    const rate=live?wheelRates(w.contact?w.length:car.rest,w.compressionSpeedMps??0,w.oilC,b.mass()):null
    v.setWheelSuspensionStiffness(i,rate?.k??car.stiffness)
    v.setWheelSuspensionCompression(i,rate?.bump??car.compression)
    v.setWheelSuspensionRelaxation(i,rate?.rebound??car.relaxation)
   })
-  if(!custom)v.updateVehicle(FIXED_DT,undefined,undefined,c=>c.parent()?.handle!==b.handle)
+  if(!custom&&!physical)v.updateVehicle(FIXED_DT,undefined,undefined,c=>c.parent()?.handle!==b.handle)
   const up=new Vector3(0,1,0).applyQuaternion(rot)
   const frontBar=live?axleCouple(v,b,up,0):0,rearBar=live?axleCouple(v,b,up,2):0
   if(live){
@@ -270,37 +277,38 @@ export class Drive {
   this.wheels.forEach((w,i)=>{
    const previousLength=w.length,previousAngle=w.controllerAngleRad
    const continuous=w.contact&&w.longitudinalMps!==null
+   const end=ends[i]
    const support=custom?.[i]
-   w.springN=support?.springN??null
-   w.damperN=support?.damperN??null
-   w.barN=support?.barN??((i<2?frontBar:rearBar)*(i%2?-1:1))
-   w.contact=custom?!!support&&support.load>0:v.wheelIsInContact(i)
-   w.length=custom?support?.length??car.rest+car.travel:v.wheelSuspensionLength(i)??car.rest
+   w.springN=end?.springN??support?.springN??null
+   w.damperN=end?.damperN??support?.damperN??null
+   w.barN=end?.barN??support?.barN??((i<2?frontBar:rearBar)*(i%2?-1:1))
+   w.contact=end?!!end.patch:custom?!!support&&support.load>0:v.wheelIsInContact(i)
+   w.length=end?end.length:custom?support?.length??car.rest+car.travel:v.wheelSuspensionLength(i)??car.rest
    const beam=this.beams[i>>1],beamSide=i%2?1:-1
-   w.axleN=0
+   w.axleN=end?clamp(end.damperN,-2200,2200):0
    w.hubOffset=live&&w.contact?clamp(beam.offset(beamSide),-.035,.035):0
    w.length=clamp(w.length-w.hubOffset,car.rest-car.travel,car.rest+car.travel)
-   const h=custom?support?.point:v.wheelContactPoint(i)
+   const h=end?end.patch?.point:custom?support?.point:v.wheelContactPoint(i)
    if(w.contact&&h){
-    const angle=custom?null:v.wheelRotation(i)
+    const angle=physical||custom?null:v.wheelRotation(i)
     w.controllerOmegaRadS=continuous&&previousAngle!==null&&angle!==null?(angle-previousAngle)/FIXED_DT:null
     w.controllerAngleRad=angle
     w.compressionSpeedMps=continuous?(previousLength-w.length)/FIXED_DT:null
-    w.forwardImpulseNs=custom?null:v.wheelForwardImpulse(i)
-    w.sideImpulseNs=custom?null:v.wheelSideImpulse(i)
+    w.forwardImpulseNs=physical||custom?null:v.wheelForwardImpulse(i)
+    w.sideImpulseNs=physical||custom?null:v.wheelSideImpulse(i)
     w.slipRatioEstimate=continuous?w.slip:null
     w.slipAngleDeg=continuous?w.lateral:null
     w.lockCandidate=continuous&&w.longitudinalMps!==null?
      w.brake>0&&Math.abs(w.longitudinalMps)>profile.slipFloor&&Math.abs(w.omega*car.radius)<.1*Math.abs(w.longitudinalMps):null
     w.point={x:h.x,y:h.y,z:h.z}
-    const normal=custom?support?.normal:v.wheelContactNormal(i)
+    const normal=end?end.patch?.normal:custom?support?.normal:v.wheelContactNormal(i)
     w.terrain=normal?sampleTerrain(h.x,h.z,this.scenario,{y:h.y,normal}):null
     const terrain=w.terrain
-    const hitGround=valley&&terrain&&!custom&&this.ruts.ground.has(v.wheelGroundObject(i)?.handle??-1)
+    const hitGround=valley&&terrain&&!custom&&this.ruts.ground.has(ends[i]?.patch?.collider.handle??v.wheelGroundObject(i)?.handle??-1)
     const s=surfaces[terrain?.kind??surfaceAt(h.x,h.z)]
     w.surface=s.label
     w.grip=s.grip
-    w.normalLoadN=support?.load??v.wheelSuspensionForce(i)
+    w.normalLoadN=end?.load??support?.load??v.wheelSuspensionForce(i)
     if(live){
      w.normalLoadN=clamp(w.normalLoadN??0,0,car.limit)+w.barN
      if(normal){
@@ -348,10 +356,11 @@ export class Drive {
     w.surface='—'
     v.setWheelEngineForce(i,0)
    }
+   if(end)w.compressionSpeedMps=end.speed
    if(!impulses||!solves)return
    const sample=w.contact?w.terrain:null
    const point=sample&&h?vec(h):null
-   const ground=custom?support?.ground:point?v.wheelGroundObject(i)?.parent():null
+   const ground=end?end.patch?.collider.parent():custom?support?.ground:point?v.wheelGroundObject(i)?.parent():null
    const normal=sample?vec(sample.normal):new Vector3(0,1,0)
    const forward=new Vector3(Math.sin(w.angle),0,Math.cos(w.angle)).applyQuaternion(rot).projectOnPlane(normal)
    const valid=!!point&&!!sample&&forward.lengthSq()>1e-8
@@ -395,7 +404,7 @@ export class Drive {
     w.slipRatioEstimate=patch.slip
     w.slipAngleDeg=valid?w.lateral:null
     w.lockCandidate=valid?patch.locked:null
-    if(valid&&point){
+    if(valid&&point&&(!physical||!hold)){
      const j=forward.multiplyScalar(patch.ix).addScaledVector(side,patch.iy)
      impulses.push(()=>{
       b.applyImpulseAtPoint(j,point,true)
@@ -409,7 +418,7 @@ export class Drive {
   impulses?.forEach(apply=>apply())
   for(const i of [0,2]){
    const a=this.wheels[i],c=this.wheels[i+1]
-   a.axleRoll=c.axleRoll=live?Math.atan2(a.length-c.length,profile.track):0
+   a.axleRoll=c.axleRoll=physical||live?Math.atan2(a.length-c.length,profile.track):0
   }
   // Grounded contact summary for anti-roll stabilization and static handbrake hold.
   let groundedCount=0,totalCap=0
@@ -432,6 +441,24 @@ export class Drive {
    const stabilizeNm=clamp(-(relRoll*18000+rollRate*6500)*speedFactor,-16000,16000)
    b.applyTorqueImpulse(fwdAxis.multiplyScalar(stabilizeNm*FIXED_DT),true)
   }
+  // Resting contact uses static friction on the actual tyres; don't stack
+  // the legacy chassis hold on top of the joint/contact solver.
+  // Finite contact patches resist twisting on a braked incline. Bound the
+  // restoring moment by available friction, and release on lift or drive.
+  if(physical&&hold>.1&&groundedCount===4&&Math.hypot(vel.x,vel.z)<.04&&angular.length()<.08&&
+    ends.every(e=>e.patch&&this.ruts.ground.has(e.patch.collider.handle))){
+   const heading=new Vector3(0,0,1).applyQuaternion(rot).projectOnPlane(groundNormal).normalize()
+   this.restHeading??=heading.clone()
+   const twist=heading.cross(this.restHeading).dot(groundNormal)
+   const cap=totalCap*hold*.12
+   const torque=clamp(twist*86000-angular.dot(groundNormal)*9800,-cap,cap)
+   b.applyTorqueImpulse(groundNormal.clone().multiplyScalar(torque*FIXED_DT),true)
+  }else this.restHeading=null
+  if(physical&&hold){
+   if(groundedCount===4&&Math.hypot(vel.x,vel.z)<.04)
+    for(const w of this.wheels){w.omega=0;w.slip=0}
+   return
+  }
   // At rest the velocity-based tyre law cannot balance a sustained slope force.
   // Constrain only planar motion and yaw, after suspension and tyre impulses.
   if(valley&&!custom){
@@ -440,7 +467,7 @@ export class Drive {
    const weight=b.mass()*9.81
    const cap=Math.min(totalCap,weight*(.055+brakeShare))
    const supported=groundedCount===4&&groundNormal.y>.75&&
-    this.wheels.every((w,i)=>w.load>0&&this.ruts.ground.has(v.wheelGroundObject(i)?.handle??-1))
+    this.wheels.every((w,i)=>w.load>0&&this.ruts.ground.has(ends[i]?.patch?.collider.handle??v.wheelGroundObject(i)?.handle??-1))
    const quiet=supported&&!tethered&&Math.abs(gas)<.02&&slope*weight<cap&&
     Math.hypot(vel.x,vel.z)<(brakeShare>.1?.24:.105)&&Math.abs(vel.y)<.12&&angular.length()<.13
    this.settled=quiet?Math.min(8,this.settled+1):0
