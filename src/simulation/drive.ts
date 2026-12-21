@@ -168,7 +168,10 @@ export class Drive {
   this.gear=t.gear<0?'R':t.gear===0?'N':auto?'D':String(t.gear)
   this.engineTorqueNm=Math.max(0,t.engineNm)
   const absSpeed=Math.abs(speed)
-  const steerCap=(car.steer+(valley ? .11*Math.max(0,1-absSpeed/7)**2 : 0))/(1+absSpeed*profile.steeringFalloff+absSpeed*absSpeed*.016)
+  // Speed-sensitive steering ratio, gentle: at speed the tyres, not the rack, limit the turn.
+  // The old falloff left ~4° of road-wheel angle at 72 km/h, so the truck would not turn.
+  const steerCap=physical?(car.steer+(valley ? .11*Math.max(0,1-absSpeed/7)**2 : 0))/(1+(absSpeed/17)**2):
+   (car.steer+(valley ? .11*Math.max(0,1-absSpeed/7)**2 : 0))/(1+absSpeed*profile.steeringFalloff+absSpeed*absSpeed*.016)
   const steerBlend=car.blend/(1+absSpeed*.08)
   this.handwheelRad+=(input.steer*2.5*Math.PI-this.handwheelRad)*steerBlend
   this.steer+=(input.steer*steerCap-this.steer)*steerBlend
