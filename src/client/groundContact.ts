@@ -3,25 +3,9 @@ import type {Game} from '../simulation/game.ts'
 import {config} from '../simulation/core.ts'
 
 const TRACK_MAX=180
+// Height of contact shadows above the physics contact: road tiles are drawn ~5 cm above it.
+const LIFT=0.085
 const PUFF_MAX=110
-
-function makeShadowTexture():THREE.CanvasTexture|null{
- if(typeof document==='undefined')return null
- const canvas=document.createElement('canvas')
- canvas.width=64;canvas.height=64
- const ctx=canvas.getContext('2d')
- if(!ctx)return null
- const g=ctx.createRadialGradient(32,32,3,32,32,31)
- g.addColorStop(0,'rgba(0,0,0,0.88)')
- g.addColorStop(0.45,'rgba(0,0,0,0.52)')
- g.addColorStop(0.78,'rgba(0,0,0,0.16)')
- g.addColorStop(1,'rgba(0,0,0,0)')
- ctx.fillStyle=g
- ctx.fillRect(0,0,64,64)
- const tex=new THREE.CanvasTexture(canvas)
- tex.needsUpdate=true
- return tex
-}
 
 function makeTrackTexture():THREE.CanvasTexture|null{
  if(typeof document==='undefined')return null
@@ -71,46 +55,47 @@ function surfaceColors(kind:string){
  }
 }
 
+// Contact shadows are computed in the shader (no texture): rect=0 is a round blob (tyres),
+// rect=1 a rounded rectangle that hugs the body outline. Opacity is a plain uniform.
+function contactMaterial(rect:number,opacity:number,offset:number){
+ const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
+  polygonOffset:true,polygonOffsetFactor:offset,polygonOffsetUnits:offset,
+  uniforms:{opacity:{value:opacity},rect:{value:rect}},
+  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`uniform float opacity,rect;varying vec2 vUv;
+   void main(){
+    vec2 p=abs(vUv-.5)*2.;
+    float round=1.-smoothstep(.15,1.,length(p));
+    float box=1.-smoothstep(0.,.36,length(max(p-vec2(.62,.8),0.)));
+    float a=mix(round*round,box*.95,rect)*opacity;
+    gl_FragColor=vec4(0.,0.,0.,a);
+   }`})
+ return Object.assign(m,{get opacity(){return m.uniforms.opacity.value},set opacity(v:number){m.uniforms.opacity.value=v}})
+}
+
 export function createGroundContact(scene:THREE.Scene){
- const shadowTex=makeShadowTexture()
  const trackTex=makeTrackTexture()
 
  // 1. Under-chassis AO shadow + 4 per-wheel contact shadow discs.
  const shadowGeo=new THREE.PlaneGeometry(1,1)
  shadowGeo.rotateX(-Math.PI/2)
 
- const chassisMat=new THREE.MeshBasicMaterial({
-  map:shadowTex??undefined,
-  color:0x000000,
-  transparent:true,
-  opacity:0.46,
-  depthWrite:false,
-  polygonOffset:true,
-  polygonOffsetFactor:-1,
-  polygonOffsetUnits:-1
- })
+ const chassisMat=contactMaterial(1,0.6,-4)
  const chassisShadow=new THREE.Mesh(shadowGeo,chassisMat)
- chassisShadow.scale.set(2.35,1,4.35)
- chassisShadow.renderOrder=1
+ chassisShadow.scale.set(2.45,1,4.75)
+ // Road tiles draw at renderOrder 1+ and sit a few centimetres above the physics ground:
+ // the contact shadows go after them and ride LIFT above the contact point.
+ chassisShadow.renderOrder=6
  chassisShadow.frustumCulled=false
  scene.add(chassisShadow)
 
- const wheelMats:THREE.MeshBasicMaterial[]=[]
+ const wheelMats:ReturnType<typeof contactMaterial>[]=[]
  const wheelShadows:THREE.Mesh[]=[]
  for(let i=0;i<4;i++){
-  const m=new THREE.MeshBasicMaterial({
-   map:shadowTex??undefined,
-   color:0x000000,
-   transparent:true,
-   opacity:0.62,
-   depthWrite:false,
-   polygonOffset:true,
-   polygonOffsetFactor:-2,
-   polygonOffsetUnits:-2
-  })
+  const m=contactMaterial(0,0.62,-5)
   const mesh=new THREE.Mesh(shadowGeo,m)
   mesh.scale.set(config.car.width*1.75,1,config.car.radius*1.85)
-  mesh.renderOrder=2
+  mesh.renderOrder=7
   mesh.frustumCulled=false
   scene.add(mesh)
   wheelMats.push(m)
@@ -133,7 +118,7 @@ export function createGroundContact(scene:THREE.Scene){
  const tracks=new THREE.InstancedMesh(trackGeo,trackMat,TRACK_MAX)
  tracks.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
  tracks.frustumCulled=false
- tracks.renderOrder=1
+ tracks.renderOrder=5
  const zeroMat=new THREE.Matrix4().makeScale(0,0,0)
  const colTmp=new THREE.Color(0x222222)
  for(let i=0;i<TRACK_MAX;i++){
@@ -145,15 +130,33 @@ export function createGroundContact(scene:THREE.Scene){
  scene.add(tracks)
 
  // 3. Pooled wheel dust / mud / water / smoke puffs (single InstancedMesh draw call).
- const puffGeo=new THREE.IcosahedronGeometry(0.19,1)
- const puffMat=new THREE.MeshStandardMaterial({
-  color:0xffffff,
-  roughness:1,
-  metalness:0,
-  transparent:true,
-  opacity:0.44,
-  depthWrite:false
- })
+ // Soft camera-facing billboards: a solid ball reads as a grey sphere, dust is a haze.
+ const puffGeo=new THREE.PlaneGeometry(0.62,0.62)
+ const puffMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
+  uniforms:{opacity:{value:.38}},
+  vertexShader:`varying vec2 vUv;varying vec3 vColor;
+   void main(){
+    vec3 center=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
+    float size=length(instanceMatrix[0].xyz);
+    vec4 mv=viewMatrix*vec4(center,1.);
+    mv.xy+=position.xy*size;
+    gl_Position=projectionMatrix*mv;
+    vUv=uv;
+    #ifdef USE_INSTANCING_COLOR
+    vColor=instanceColor;
+    #else
+    vColor=vec3(1.);
+    #endif
+   }`,
+  fragmentShader:`uniform float opacity;varying vec2 vUv;varying vec3 vColor;
+   void main(){
+    vec2 p=vUv-.5;
+    float d=length(p)*2.;
+    // Lumpy edge so overlapping puffs do not look like discs.
+    float lump=.12*sin(atan(p.y,p.x)*5.+vColor.r*20.);
+    float a=(1.-smoothstep(.15,1.+lump,d));
+    gl_FragColor=vec4(vColor,a*a*opacity);
+   }`})
  const puffsMesh=new THREE.InstancedMesh(puffGeo,puffMat,PUFF_MAX)
  puffsMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
  puffsMesh.frustumCulled=false
@@ -247,7 +250,7 @@ export function createGroundContact(scene:THREE.Scene){
    alignToNormalAndForward(nrm,wheelFwd,qAlign)
 
    ws.visible=true
-   ws.position.set(w.point.x+nrm.x*0.022,w.point.y+nrm.y*0.022,w.point.z+nrm.z*0.022)
+   ws.position.set(w.point.x+nrm.x*LIFT,w.point.y+nrm.y*LIFT,w.point.z+nrm.z*LIFT)
    ws.quaternion.copy(qAlign)
    const loadFactor=Math.min(1.25,Math.max(0.25,w.load/4200))
    wm.opacity=Math.min(0.78,(0.36+0.34*loadFactor)*shadowLight)
@@ -268,9 +271,9 @@ export function createGroundContact(scene:THREE.Scene){
      const travel=posVec.set(w.point.x-lastStamp[i].x,w.point.y-lastStamp[i].y,w.point.z-lastStamp[i].z)
      alignToNormalAndForward(nrm,travel,qAlign)
      dummy.position.set(
-      (w.point.x+lastStamp[i].x)*0.5+nrm.x*0.018,
-      (w.point.y+lastStamp[i].y)*0.5+nrm.y*0.018,
-      (w.point.z+lastStamp[i].z)*0.5+nrm.z*0.018
+      (w.point.x+lastStamp[i].x)*0.5+nrm.x*(LIFT-.012),
+      (w.point.y+lastStamp[i].y)*0.5+nrm.y*(LIFT-.012),
+      (w.point.z+lastStamp[i].z)*0.5+nrm.z*(LIFT-.012)
      )
      dummy.quaternion.copy(qAlign)
      dummy.scale.set(1,1,segLen/0.62)
@@ -325,12 +328,12 @@ export function createGroundContact(scene:THREE.Scene){
    alignToNormalAndForward(avgNrm,carFwd,qAlign)
    chassisShadow.visible=true
    chassisShadow.position.set(
-    avgPt.x+avgNrm.x*0.015,
-    avgPt.y+avgNrm.y*0.015,
-    avgPt.z+avgNrm.z*0.015
+    avgPt.x+avgNrm.x*LIFT,
+    avgPt.y+avgNrm.y*LIFT,
+    avgPt.z+avgNrm.z*LIFT
    )
    chassisShadow.quaternion.copy(qAlign)
-   chassisMat.opacity=(0.36+0.06*grounded)*shadowLight
+   chassisMat.opacity=(0.42+0.07*grounded)*shadowLight
   }else{
    chassisShadow.visible=false
   }
@@ -384,7 +387,6 @@ export function createGroundContact(scene:THREE.Scene){
   for(const wm of wheelMats)wm.dispose()
   trackMat.dispose()
   puffMat.dispose()
-  shadowTex?.dispose()
   trackTex?.dispose()
  }
 

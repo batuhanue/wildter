@@ -8,6 +8,8 @@ import {createCampView} from './campView.ts'
 import {createFreightView} from './freightView.ts'
 import * as kit from './kit.ts'
 import {createGroundContact} from './groundContact.ts'
+import {vehicleLook} from './vehicleLook.ts'
+import {wheelSpray} from './wheelSpray.ts'
 import {createExhaust} from './exhaust.ts'
 import {createNightStalker} from './nightStalker.ts'
 import {grass} from './grass.ts'
@@ -177,11 +179,14 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const campView=createCampView(scene,car,game.camp)
  const freightView=createFreightView(scene,car,game.freight)
  const groundContact=createGroundContact(scene)
+ // Thrown mud, dirt, grass and water; fewer bits on the low preset.
+ const spray=wheelSpray(scene,{low:.4,medium:.7,high:1,ultra:1.2}[quality.name])
  const exhaust=createExhaust(scene,car)
  const nightStalker=detailed?createNightStalker(scene,game.terrain.sites):null
  let disposed=false
  let skin:Awaited<ReturnType<typeof import('./vehicleSkin.ts').loadSkin>>|undefined
  let skinReady=Promise.resolve()
+ let look:ReturnType<typeof vehicleLook>|undefined
  if(renderer instanceof THREE.WebGLRenderer&&new URLSearchParams(location.search).get('vehicle')!=='graybox'){
   const webgl=renderer
   webgl.domElement.dataset.skin='loading'
@@ -189,6 +194,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    if(disposed){model.dispose();return}
    skin=model
    car.add(model.scene)
+   look=vehicleLook(webgl,model.scene)
    for(const part of [...shell,...wheels])part.visible=false
    webgl.domElement.dataset.skin='offroad'
   }).catch(error=>{
@@ -328,6 +334,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   patch?.update(focus)
   stream?.update(cam,focus,walker?{x:0,z:0}:game.chassis.linvel())
   groundContact.update(game,car,dt,cycle.daylight)
+  look?.update(game,car,dt,cycle.daylight)
+  spray.update(game,car,dt,cycle.daylight)
   exhaust.update(game,dt,cycle.daylight,renderer.domElement.height,cam.fov)
   nightStalker?.update(cam,dt,cycle.hours,nowSec)
   renderer.render(scene,cam)
@@ -349,6 +357,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   disposed=true
   nightStalker?.dispose()
   groundContact.dispose()
+  look?.dispose()
+  spray.dispose()
   exhaust.dispose()
   campView.dispose()
   freightView.dispose()
