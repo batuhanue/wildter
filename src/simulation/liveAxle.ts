@@ -1,7 +1,7 @@
 import R from '@dimforge/rapier3d-compat'
 import {Quaternion,Vector3} from 'three'
 import {config,FIXED_DT} from './core.ts'
-import {wheelRates,oilStep} from './suspension.ts'
+import {wheelRates} from './suspension.ts'
 
 const {car}=config
 const vec=(v:R.Vector)=>new Vector3(v.x,v.y,v.z)
@@ -10,6 +10,14 @@ const zero={x:0,y:0,z:0}
 const bound=(x:number,a:number,b:number)=>Math.min(b,Math.max(a,x))
 export const droop=.46
 export const unsprungKg=264
+// Suspension Lab: unilateral progressive buffers and dissipative end zones.
+// Adapt the extension buffer to the 30 mm preceding the physical limit.
+export function stopForce(length:number,speed:number){
+ const bump=Math.max(0,.06-length),extension=Math.max(0,length-(droop-.03))
+ const elastic=185000*bump+1300000*bump*bump-9000*extension-300000*extension*extension
+ const closing=bump>0?Math.max(0,speed):extension>0?Math.min(0,speed):0
+ return elastic+4200*closing/(1+Math.abs(closing)/2.4)
+}
 type Wheel={oilC:number}
 type Patch={point:Vector3,normal:Vector3,collider:R.Collider,load:number}
 
@@ -82,20 +90,21 @@ export class LiveAxle {
    const rates=wheelRates(length,speed,wheel.oilC,1)
    const x=car.rest-length
    // A loose main spring cannot pull. An elastomer cushions the last 30 mm.
-   const springN=rates.k*Math.max(0,x)-18000*Math.max(0,length-(droop-.03))
-     +180000*Math.max(0,.06-length)
+   const springN=rates.k*Math.max(0,x)
+   const stopN=stopForce(length,speed)
    const c=speed>0?rates.bump:rates.rebound
    // Limit explicit damping to the reduced mass per fixed tick.
    const damperN=speed*(x<0?Math.min(c,670):c/(1+c*FIXED_DT/55))
    const barN=(ends[1-j].length-length)*(this.index?2200:3600)
-   const force=bound(springN+damperN+barN,-6500,car.limit*1.6)
+   const force=bound(springN+stopN+damperN+barN,-6500,car.limit*1.6)
    const f=up.clone().multiplyScalar(force)
    if(!a.isSleeping()||!b.isSleeping()){
     b.addForceAtPoint(f,anchor,true)
     a.addForceAtPoint(f.negate(),hub,true)
    }
-   wheel.oilC=oilStep(wheel.oilC,Math.min(30000,damperN*speed))
-   return {length,speed,springN,damperN,barN,patch,load:Math.min(car.limit,patch?.load??0)}
+   const powerW=Math.max(0,damperN*speed)
+   wheel.oilC=bound(wheel.oilC+FIXED_DT*(powerW/2100-(wheel.oilC-24)/220),20,200)
+   return {length,speed,springN,stopN,powerW,damperN,barN,patch,load:Math.min(car.limit,patch?.load??0)}
   })
  }
 }

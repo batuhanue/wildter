@@ -4,7 +4,14 @@ import R from '@dimforge/rapier3d-compat'
 import {Game} from '../src/simulation/game.ts'
 import {useValley} from '../src/valley.ts'
 import {height} from '../src/world.ts'
-import {droop} from '../src/simulation/liveAxle.ts'
+import {droop,stopForce} from '../src/simulation/liveAxle.ts'
+
+test('Lab end zones resist only the approach to each stop',()=>{
+ assert.equal(stopForce(.22,2),0)
+ assert.ok(stopForce(.045,1)>stopForce(.045,-1)&&stopForce(.045,-1)>0)
+ assert.ok(stopForce(.45,-1)<stopForce(.45,1)&&stopForce(.45,1)<0)
+ assert.ok(stopForce(.46,0)<2*stopForce(.445,0))
+})
 
 test('chassis hoist: unload, droop, strap, asymmetric hit, lower, reset',async()=>{
  await R.init()
@@ -31,6 +38,7 @@ test('chassis hoist: unload, droop, strap, asymmetric hit, lower, reset',async()
   let firstAir=0
   for(let mm=3;mm<=480;mm+=3){
    hoist(mm)
+   assert.ok(w.every(t=>t.powerW>=0&&Number.isFinite(t.oilC)&&Number.isFinite(t.stopN)))
    if(mm===150){
     assert.ok(w.every(t=>t.contact&&t.load<1400&&t.length>.34))
     console.log('LIFT partial',avg(),w.map(t=>Math.round(t.load)))

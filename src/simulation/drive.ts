@@ -35,7 +35,7 @@ function torque(rpm:number){
 }
 function tire(){
  const none=null as number|null
- return {axleRoll:0,hubOffset:0,axleN:0,oilC:20,pressureReductionN:0,springN:none,damperN:none,barN:0,patch:null as ReturnType<typeof solveTire>|null,terrain:null as TerrainSample|null,contact:false,length:car.rest as number,angle:0,surface:'—',grip:0,load:0,
+ return {stopN:0,powerW:0,axleRoll:0,hubOffset:0,axleN:0,oilC:20,pressureReductionN:0,springN:none,damperN:none,barN:0,patch:null as ReturnType<typeof solveTire>|null,terrain:null as TerrainSample|null,contact:false,length:car.rest as number,angle:0,surface:'—',grip:0,load:0,
   requestedN:0,brakeImpulseNs:0,forwardImpulseNs:none,sideImpulseNs:none,
   controllerAngleRad:none,controllerOmegaRadS:none,compressionSpeedMps:none,
   longitudinalMps:none,lateralMps:none,normalLoadN:none,slipRatioEstimate:none,
@@ -287,6 +287,8 @@ export class Drive {
    const continuous=w.contact&&w.longitudinalMps!==null
    const end=ends[i]
    const support=custom?.[i]
+   w.stopN=end?.stopN??0
+   w.powerW=end?.powerW??0
    w.springN=end?.springN??support?.springN??null
    w.damperN=end?.damperN??support?.damperN??null
    w.barN=end?.barN??support?.barN??((i<2?frontBar:rearBar)*(i%2?-1:1))
