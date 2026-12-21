@@ -135,3 +135,11 @@ test('server: two signed-in clients see each other',async t=>{
  await new Promise(r=>{const i=setInterval(()=>{if(A.inbox.some(m=>m.type==='leave')){clearInterval(i);r()}},20)})
  A.ws.removeAllListeners('close');A.ws.close()
 })
+test('client: server address is normalised (scheme added, path and slash dropped)',async()=>{
+ const {normalize}=await import('../src/net/auth.ts')
+ assert.equal(normalize('wildter-production.up.railway.app'),'https://wildter-production.up.railway.app')
+ assert.equal(normalize(' https://x.up.railway.app/health/ '),'https://x.up.railway.app')
+ assert.equal(normalize('localhost:8787'),'http://localhost:8787')
+ assert.equal(normalize(''),null)
+ assert.equal(normalize(undefined),null)
+})
