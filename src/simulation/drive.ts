@@ -276,9 +276,9 @@ export class Drive {
    w.barN=support?.barN??((i<2?frontBar:rearBar)*(i%2?-1:1))
    w.contact=custom?!!support&&support.load>0:v.wheelIsInContact(i)
    w.length=custom?support?.length??car.rest+car.travel:v.wheelSuspensionLength(i)??car.rest
-   const beam=this.beams[i>>1],side=i%2?1:-1
+   const beam=this.beams[i>>1],beamSide=i%2?1:-1
    w.axleN=0
-   w.hubOffset=live&&w.contact?clamp(beam.offset(side),-.035,.035):0
+   w.hubOffset=live&&w.contact?clamp(beam.offset(beamSide),-.035,.035):0
    w.length=clamp(w.length-w.hubOffset,car.rest-car.travel,car.rest+car.travel)
    const h=custom?support?.point:v.wheelContactPoint(i)
    if(w.contact&&h){
@@ -304,7 +304,7 @@ export class Drive {
     if(live){
      w.normalLoadN=clamp(w.normalLoadN??0,0,car.limit)+w.barN
      if(normal){
-      w.axleN=clamp(beam.reaction(side),-w.normalLoadN,car.limit-w.normalLoadN)
+      w.axleN=clamp(beam.reaction(beamSide),-w.normalLoadN,car.limit-w.normalLoadN)
       const impulse=vec(normal).multiplyScalar(w.axleN*FIXED_DT)
       b.applyImpulseAtPoint(impulse,h,true)
       const other=v.wheelGroundObject(i)?.parent()
