@@ -113,22 +113,27 @@ function layersAt(r:Road,x:number,z:number):[number,number,number]{
   case 'rock':return [7,3,k((.45-n)*2)]
  }
 }
+// Road ribbons are cut into ~64 m segments, each with three detail levels, so only the
+// stretch around the camera carries the dense rut-ready strip; the rest of the 11 km
+// network costs a few triangles per metre and segments past the far plane are skipped.
+const SEG=32,ROAD_LODS=[70,220]
 export function roadRibbons(scene:T.Scene,material:T.Material,canvas?:HTMLCanvasElement){
  const order={dirt:0,mud:1,rock:2,gravel:3,cobble:4,asphalt:5}
- const meshes:T.Mesh[]=[]
+ const segments:{mesh:T.Mesh,lods:T.BufferGeometry[],center:T.Vector3,radius:number,lod:number}[]=[]
  let tris=0
  const sorted=[...roads].sort((a,b)=>order[a.kind]-order[b.kind])
- sorted.forEach((r,ri)=>{
-  // Soft tracks get a dense strip (50 cm x 16 across) so tyre ruts can bend it.
-  const soft=r.kind!=='asphalt'&&r.kind!=='cobble'
-  const across=soft?24:6,sub=soft?4:1,width=r.width*1.42
+ const strip=(r:Road,from:number,to:number,across:number,sub:number,stride:number)=>{
+  const width=r.width*1.42
   // One tile repeat every ~7.6 m keeps the baked ruts at their modelled scale.
   const period=r.kind==='asphalt'?7.8:7.4
   const pos:number[]=[],uv:number[]=[],right:number[]=[],mix:number[]=[],idx:number[]=[]
   const last=r.x.length-1
   let n=0
-  for(let i=0;i<=last;i++)for(let q=0;q<(i<last?sub:1);q++){
-   const f=q/sub,j=Math.min(last,i+1)
+  const samples:number[]=[]
+  for(let i=from;i<to;i+=stride)samples.push(i)
+  samples.push(to)
+  for(const [si,i] of samples.entries())for(let q=0;q<(si<samples.length-1?sub:1);q++){
+   const f=q/sub,j=Math.min(last,samples[si+1]??i)
    const cx=r.x[i]+(r.x[j]-r.x[i])*f,cz=r.z[i]+(r.z[j]-r.z[i])*f,cs=r.s[i]+(r.s[j]-r.s[i])*f
    const a=Math.max(0,i-1),b=Math.min(last,i+1)
    let tx=r.x[b]-r.x[a],tz=r.z[b]-r.z[a];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l
@@ -155,13 +160,40 @@ export function roadRibbons(scene:T.Scene,material:T.Material,canvas?:HTMLCanvas
   g.setAttribute('normal',new T.Float32BufferAttribute(new Float32Array(pos.length).map((_,q)=>q%3===1?1:0),3))
   g.setIndex(idx)
   g.computeBoundingSphere()
-  const m=new T.Mesh(g,material)
-  m.name='road-'+r.id;m.receiveShadow=true;m.renderOrder=1+ri/100
-  tris+=idx.length/3
-  scene.add(m);meshes.push(m)
+  return g
+ }
+ sorted.forEach((r,ri)=>{
+  // Soft tracks get a dense strip (50 cm x 16 across) near the camera so tyre ruts can bend it.
+  const soft=r.kind!=='asphalt'&&r.kind!=='cobble'
+  const last=r.x.length-1
+  for(let from=0;from<last;from+=SEG){
+   const to=Math.min(last,from+SEG)
+   const lods=[strip(r,from,to,soft?24:6,soft?4:1,1),strip(r,from,to,soft?8:4,1,1),strip(r,from,to,2,1,2)]
+   tris+=lods[0].index!.count/3
+   const m=new T.Mesh(lods[1],material)
+   m.name='road-'+r.id;m.receiveShadow=true;m.renderOrder=1+ri/100;m.matrixAutoUpdate=false
+   const sphere=lods[0].boundingSphere!
+   scene.add(m);segments.push({mesh:m,lods,center:sphere.center.clone(),radius:sphere.radius,lod:1})
+  }
  })
  if(canvas)canvas.dataset.roads=String(tris)
- return meshes
+ const stats={segments:segments.length,triangles:0}
+ return {
+  stats,
+  update(cam:T.PerspectiveCamera){
+   let shown=0
+   for(const s of segments){
+    const d=Math.max(0,s.center.distanceTo(cam.position)-s.radius)
+    s.mesh.visible=d<cam.far
+    if(!s.mesh.visible)continue
+    const lod=d<ROAD_LODS[0]?0:d<ROAD_LODS[1]?1:2
+    if(lod!==s.lod){s.lod=lod;s.mesh.geometry=s.lods[lod]}
+    shown+=s.lods[lod].index!.count/3
+   }
+   stats.triangles=shown
+  },
+  dispose(){for(const s of segments){s.mesh.removeFromParent();for(const g of s.lods)g.dispose()}}
+ }
 }
 
 // Water: one flat plane per lake and a ribbon that steps down the river.

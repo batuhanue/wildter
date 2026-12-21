@@ -1,3 +1,4 @@
+import {retry} from './retry.ts'
 import * as T from 'three'
 import {SIZE,GRID} from '../world.ts'
 import {waterLevel,fbm,roads,type Site} from '../valley.ts'
@@ -257,9 +258,11 @@ function buildWorldMaps(sites:Site[],verts:Float32Array){
 }
 
 async function decodeAtlas(url:string){
- const res=await fetch(url)
- if(!res.ok)throw Error('Terrain atlas '+res.status)
- const bmp=await createImageBitmap(await res.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'})
+ const bmp=await retry(async()=>{
+  const res=await fetch(url)
+  if(!res.ok)throw Error('Terrain atlas '+res.status)
+  return createImageBitmap(await res.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'})
+ })
  const canvas=document.createElement('canvas')
  canvas.width=COLS*TILE;canvas.height=ROWS*TILE
  const ctx=canvas.getContext('2d',{willReadFrequently:true})!

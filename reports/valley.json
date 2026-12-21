@@ -28,16 +28,16 @@
   "berry_bush": {
     "source": 12805,
     "triangles": [
-      6921,
-      2491
+      2309,
+      410
     ],
     "size": [
       0.961,
       0.711,
       0.871
     ],
-    "bytes": 523628,
-    "sha256": "93b45ce346e24983f9cfc5396d7d739064318ec2eaa946a326ecc4a93542f98f"
+    "bytes": 224636,
+    "sha256": "94d787cde9f995488c3183b96fb6a2f313c06749e0d1d8dabe49009e83db0c78"
   },
   "birch_tree": {
     "source": 5882,
@@ -50,148 +50,148 @@
       0.939,
       0.478
     ],
-    "bytes": 253412,
-    "sha256": "4070ef368cd7581c622028eba7dd29e268101f52afd069b5323d9194f8178bb0"
+    "bytes": 254588,
+    "sha256": "ad5aa01122792538e4758b1b8eafb8c7f21a59c28820264e993c492e8ca33d0a"
   },
   "cattail_reeds": {
     "source": 15409,
     "triangles": [
-      3388,
-      1610
+      1799,
+      400
     ],
     "size": [
       0.739,
       0.958,
       0.723
     ],
-    "bytes": 286260,
-    "sha256": "5ba3d63ab8607b2f650fb5d506c959cb365572b597034658598344da4d5d03a3"
+    "bytes": 176476,
+    "sha256": "d41f0c86d2272a194398d0fef446e31caab4f81f25e764ee18b388a26134713a"
   },
   "fallen_log": {
     "source": 15819,
     "triangles": [
-      3480,
-      1203
+      1800,
+      417
     ],
     "size": [
       0.954,
       0.21,
       0.127
     ],
-    "bytes": 261364,
-    "sha256": "98a62093e5c5c19499ca9af9b818067d0a9901cf049cb85a0fc8ab6f8d6be3b0"
+    "bytes": 171060,
+    "sha256": "1386217339a8572c669523bdf351f3b0717d0b13e97c15c969ab9756a6a3d784"
   },
   "fern_plant": {
     "source": 15590,
     "triangles": [
-      3429,
-      1196
+      1799,
+      414
     ],
     "size": [
       0.953,
       0.609,
       0.886
     ],
-    "bytes": 247988,
-    "sha256": "bcb8d338e03cb045fcbe3e938735db01639880332b0fdce02097ea6723ea7e1e"
+    "bytes": 161068,
+    "sha256": "e99ecf99ddfebab32b301cc59bd66a09204e40aa55f92db0179b9b2cb2758cc4"
   },
   "flat_rock": {
     "source": 15445,
     "triangles": [
-      3396,
-      1340
+      1800,
+      418
     ],
     "size": [
       0.95,
       0.169,
       0.818
     ],
-    "bytes": 255344,
-    "sha256": "2d1282a4462e9deecde2c4b77e84aff65289ca81cff1aaecb043111b7b1d91a2"
+    "bytes": 167108,
+    "sha256": "ebfd12598bdfc3e01dd632e323cbabdbbcc19137225a4e9b289ca0b6c76e3e1c"
   },
   "flower_grass": {
     "source": 9504,
     "triangles": [
-      3094,
-      710
+      1800,
+      419
     ],
     "size": [
       0.925,
       0.628,
       0.938
     ],
-    "bytes": 292024,
-    "sha256": "28a9508df497aa549bfb7cf08286ee45bf009b17d1be528500199e10278ce86d"
+    "bytes": 219116,
+    "sha256": "c113452f77723a385375d0a22801a2754377afce88d937870b5d8630a0dbbb15"
   },
   "mossy_rock": {
     "source": 15664,
     "triangles": [
-      3446,
-      792
+      1800,
+      419
     ],
     "size": [
       0.887,
       0.601,
       0.951
     ],
-    "bytes": 216276,
-    "sha256": "f2ca2d1afb99d1af10c616a436379b217f4444ce8ac70c379e46642a1bf25cf5"
+    "bytes": 155056,
+    "sha256": "07b1e19663ac685059c5a9e6aea85cd1fceb1f53dc745707c197a9491f49c33e"
   },
   "oak_tree": {
     "source": 5537,
     "triangles": [
       2162,
-      1054
+      627
     ],
     "size": [
       0.854,
       0.761,
       0.432
     ],
-    "bytes": 201520,
-    "sha256": "7fc8b3822dea30b13cc6d2e3eef0c1a56a47c82e2e87615467c26e78ab8ad08c"
+    "bytes": 165684,
+    "sha256": "500a0c40925eca37878ad95d3d3146bc56e63b76a52b91d029fb7e147b0e711c"
   },
   "pine_tree": {
     "source": 15587,
     "triangles": [
       3428,
-      1877
+      622
     ],
     "size": [
       0.558,
       0.952,
       0.54
     ],
-    "bytes": 319640,
-    "sha256": "8f7ffd59a02503afd8fa63be5a0bbc3d7cf08fe76a8e426a969f41a35a61e943"
+    "bytes": 244264,
+    "sha256": "5b2b99665592c05622f604286b0b39ca5e0caefe1c904622199e842a96ff3f7b"
   },
   "tall_pine": {
     "source": 12094,
     "triangles": [
-      5571,
-      1280
+      3600,
+      637
     ],
     "size": [
       0.724,
       0.931,
       0.525
     ],
-    "bytes": 413744,
-    "sha256": "972f3d8a01ff188caae86bc72a41d9a987854b79f7f61eec350c61b424066eb5"
+    "bytes": 296804,
+    "sha256": "ecb986c35d30b0c9825e38ae517ec4621d602e0224e3e0b49638dea73ba9d0b9"
   },
   "tree_stump": {
     "source": 15714,
     "triangles": [
-      3456,
-      914
+      1800,
+      418
     ],
     "size": [
       0.889,
       0.57,
       0.952
     ],
-    "bytes": 263072,
-    "sha256": "3b333edc10f9a5c4ca469bbf10e766cdab2da5aa8134d2dce9be5eef4aedbba7"
+    "bytes": 183668,
+    "sha256": "297610aedffedaa78eec9180cbd71c2abee88c9f26d8ec00531f1faa8ffb5568"
   },
   "two_story_house": {
     "source": 2974,

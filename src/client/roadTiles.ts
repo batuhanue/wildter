@@ -1,3 +1,4 @@
+import {retry} from './retry.ts'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {villageX} from '../valley.ts'
@@ -102,7 +103,7 @@ export function roadTiles(scene:T.Scene,verts:Float32Array,canvas?:HTMLCanvasEle
  const ground=gridHeight(verts),loader=new GLTFLoader(),group=new T.Group()
  group.name='road-tiles';scene.add(group)
  let closed=false
- const ready=Promise.all(tileIds.map(id=>loader.loadAsync(`/terrain/tiles/${id}.glb`).then(g=>[id,source(g,id)] as const))).then(list=>{
+ const ready=Promise.all(tileIds.map(id=>retry(()=>loader.loadAsync(`/terrain/tiles/${id}.glb`)).then(g=>[id,source(g,id)] as const))).then(list=>{
   if(closed)return
   const src=new Map(list)
   // Gather bent copies per tile type, one merged mesh per type.
