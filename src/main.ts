@@ -900,7 +900,7 @@ async function start(){
      el('ignition').firstElementChild!.textContent=({RUNNING:'Motoru durdur',OFF:'Çalıştır',FAILED:'Marş başarısız',CRANKING:'Marş…',CATCHING:'Ateşleme…',STOPPING:'Duruyor…'})[g.ignition.phase]
      el('gear').textContent=g.gear+(g.gear==='D'?g.drive.ratio:'')
      const tr=g.drive.train
-     el('drive').textContent=g.drive.range+(tr.lockRear?tr.lockFront?' ⊕⊕':' ⊕':'')
+     el('drive').textContent=(g.drive.range!=='2H'&&g.drive.center==='fwd'?'FWD':g.drive.range)+(tr.lockRear?tr.lockFront?' ⊕⊕':' ⊕':'')
      el('rpm').textContent=String(Math.round(g.drive.rpm/50)*50)
      ;(el('rpmBar') as HTMLElement).style.width=Math.min(100,g.drive.rpm/50)+'%'
      const spin=Math.max(...g.drive.wheels.map(w=>w.contact?Math.abs(w.slip):0))
