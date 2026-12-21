@@ -3,6 +3,7 @@ import {valley,distances} from '../valley.ts'
 import {height,surfaceAt,seedRandom,SIZE,type Block} from '../world.ts'
 import {Inventory,ITEMS,type InventoryItemId} from './inventory.ts'
 import type {DayCycle,SleepResult} from './time.ts'
+import {CABIN,FINISHED,PLOT_REACH,type LandSystem,type Plot} from './land.ts'
 
 // Authoritative on-foot trunk, inventory storage, foraging, campfire (with burn timer & stoking) and tent state.
 // Every mutable world item carries a stable ID so future multiplayer replication
@@ -18,6 +19,7 @@ export type FocusTarget=
  |{kind:'pickup',item:Pickup,label:string}
  |{kind:'fire',fire:Campfire,canLight:boolean,label:string}
  |{kind:'tent',tent:Tent,label:string}
+ |{kind:'plot',plot:Plot,label:string}
 
 export const CAMP_COST={wood:3,metal:3} as const
 export const CAMP_REACH={trunk:2.55,pickup:2.65,fire:2.75,tent:3.1} as const
@@ -41,6 +43,7 @@ export class CampSystem {
  pickups:Pickup[]=[]
  fires:Campfire[]=[]
  tents:Tent[]=[]
+ land?:LandSystem
  private nextId=1
  private world:R.World
  private blocks:Block[]
@@ -208,7 +211,14 @@ export class CampSystem {
    }))
   }
 
-  // 4) Uncollected wood & metal pickups
+  // 4) Land plots: the sign post by the plot's road side, or the cabin once it stands.
+  for(const plot of this.land?.plots??[]){
+   if(Math.abs(plot.x-eye.x)>PLOT_REACH+CABIN.half.d||Math.abs(plot.z-eye.z)>PLOT_REACH+CABIN.half.d)continue
+   const built=plot.state.stage>=FINISHED
+   consider(plot.x,plot.y+(built?1.2:.9),plot.z,PLOT_REACH,built?.2:.3,()=>({kind:'plot',plot,label:this.land!.label(plot,this.backpack)}))
+  }
+
+  // 5) Uncollected wood & metal pickups
   for(const item of this.pickups){
    if(item.collected)continue
    if(Math.abs(item.x-eye.x)>CAMP_REACH.pickup||Math.abs(item.z-eye.z)>CAMP_REACH.pickup)continue
@@ -301,6 +311,10 @@ export class CampSystem {
  ):{ok:boolean,message:string,result?:SleepResult}{
   const tent=this.tents.find(t=>t.id===tentId)
   if(!tent)return {ok:false,message:'Çadır bulunamadı'}
+  return this.sleep(dayCycle,option)
+ }
+ // Sleep anywhere with a roof: a tent or a finished cabin.
+ sleep(dayCycle:DayCycle,option?:{mode:'hours',hours:number}|{mode:'until',targetHour:number}):{ok:boolean,message:string,result?:SleepResult}{
   const result=!option
    ?dayCycle.sleepUntilMorning(7)
    :option.mode==='hours'
@@ -403,6 +417,7 @@ export class CampSystem {
   if(this.blocks.some(b=>Math.abs(x-b.x)<b.w/2+radius&&Math.abs(z-b.z)<b.d/2+radius))return 'Engel var, açık bir alana geç'
   if(this.fires.some(f=>Math.hypot(x-f.x,z-f.z)<radius+1.1))return 'Başka bir kamp ateşine çok yakın'
   if(this.tents.some(t=>Math.hypot(x-t.x,z-t.z)<radius+1.9))return 'Çadıra çok yakın'
+  if(this.land?.plots.some(p=>p.state.stage>0&&Math.hypot(x-p.x,z-p.z)<radius+4.2))return 'Evin dibine kurulamaz'
   if(!Number.isFinite(y))return 'Geçersiz zemin'
   return null
  }

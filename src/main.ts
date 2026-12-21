@@ -5,6 +5,7 @@ import {cycle as cycleQuality} from './client/quality.ts'
 import {MISFIRE} from './simulation/drivetrain.ts'
 import {Game} from './simulation/game.ts'
 import {CAMP_COST} from './simulation/camp.ts'
+import {FINISHED,CABIN} from './simulation/land.ts'
 import {ITEMS} from './simulation/inventory.ts'
 import {FixedClock,InputState,Action} from './simulation/core.ts'
 import {surfaceAt,surfaces,height} from './world.ts'
@@ -262,6 +263,16 @@ async function start(){
     b.addEventListener('click',()=>{const r=f.accept(o.id);prompt(r.message,3);if(r.ok)setJobsOpen(false);else renderJobs()})
     c.append(b);return c
    }))
+   // Land: plots for sale and the player's own, with what each still needs.
+   const me=g.walker?g.walker.feet():g.chassis.translation()
+   const dir=(x:number,z:number)=>['K','KD','D','GD','G','GB','B','KB'][Math.round(((Math.atan2(x-me.x,z-me.z)*180/Math.PI+360)%360)/45)%8]
+   offers.append(Object.assign(document.createElement('div'),{className:'jobSection',
+    textContent:`ARSALAR · ${CABIN.name.toUpperCase()}: usta ${money(CABIN.fee)} + ${CABIN.wood} odun + ${CABIN.metal} metal`}),
+    ...[...g.land.plots].sort((a,b)=>Number(b.state.owned)-Number(a.state.owned)||Math.hypot(a.x-me.x,a.z-me.z)-Math.hypot(b.x-me.x,b.z-me.z)).map(pl=>{
+     const st=pl.state,d=Math.hypot(pl.x-me.x,pl.z-me.z)
+     const status=!st.owned?'satılık':st.stage>=FINISHED?'evin hazır':st.stage>0?'inşaat sürüyor':`malzeme ${st.wood}/${CABIN.wood} odun · ${st.metal}/${CABIN.metal} metal`
+     return card(`<div><strong>${pl.name}${st.owned?'<span class="tag">SENİN</span>':''}</strong><small>${km(d)} ${dir(pl.x,pl.z)} · ${status}</small></div>${st.owned?'':`<b>${money(pl.price)}</b>`}`)
+    }))
   }
   const setJobsOpen=(open:boolean)=>{
    if(sleeping)return
@@ -361,6 +372,7 @@ async function start(){
    if(sleeping)return
    setInventoryOpen(false)
    sleepPickerTent=tentId
+   el('sleepTitle').textContent=tentId.startsWith('plot-')?'KULÜBEDE UYU':'ÇADIRDA UYU'
    sleepPlan={mode:'until',targetHour:g.time.state().isNight||g.time.minutes>=18*60?7:23}
    input.clear();mobile?.clear()
    if(document.pointerLockElement)document.exitPointerLock()
@@ -378,16 +390,21 @@ async function start(){
    setInventoryOpen(false)
    input.clear()
    const fade=el('sleepFade')
-   el('sleepText').textContent='Çadırda uyunuyor…'
+   const inCabin=tentId.startsWith('plot-')
+   el('sleepText').textContent=inCabin?'Kulübede uyunuyor…':'Çadırda uyunuyor…'
+   el('sleepFade').querySelector('.sleepIcon')!.textContent=inCabin?'🛖':'⛺'
    el('sleepSub').textContent=plan.mode==='hours'?`${plan.hours} saat dinleniliyor`:`${String(plan.targetHour).padStart(2,'0')}:00'a kadar dinleniliyor`
    fade.hidden=false
    requestAnimationFrame(()=>fade.classList.add('active'))
    sleepTimers.push(window.setTimeout(()=>{
     if(disposed)return
     const tent=g.camp.tents.find(t=>t.id===tentId)
+    const cabin=g.land.plots.find(p=>p.id===tentId&&p.state.stage>=FINISHED)
     const hadWarmFire=!!tent&&g.camp.fires.some(f=>f.lit&&f.fuel>0&&Math.hypot(tent.x-f.x,tent.z-f.z)<=10)
-    const res=g.camp.sleepInTent(tentId,g.time,plan)
-    if(res.ok&&tent){
+    const res=cabin?g.camp.sleep(g.time,plan):g.camp.sleepInTent(tentId,g.time,plan)
+    // A cabin's stove keeps the night out.
+    if(res.ok&&cabin)g.thermal.warmth=100
+    else if(res.ok&&tent){
      if(hadWarmFire)g.thermal.warmth=100
      else g.thermal.restInTent(tent,g.camp.fires)
     }
@@ -426,6 +443,13 @@ async function start(){
     const target=g.camp.findTarget(g.walker.eye(),pov.yaw,pov.pitch,g.chassis)
     if(target?.kind==='tent'){
      openSleepPicker(target.tent.id)
+     return
+    }
+    if(target?.kind==='plot'){
+     const p=target.plot,act=g.land.action(p)
+     if(p.state.stage>=FINISHED){openSleepPicker(p.id);return}
+     const res=act==='buy'?g.land.buy(p.id):act==='deposit'?g.land.deposit(p.id,g.camp.backpack):act==='build'?g.land.build(p.id):null
+     if(res){prompt(res.message,3);syncCampHud();if(res.ok)progressSave.flush()}
      return
     }
     const msg=g.camp.interact(target,performance.now()/1000)
