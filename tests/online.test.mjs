@@ -116,6 +116,15 @@ test('server: two signed-in clients see each other',async t=>{
  const [ada,bo]=await Promise.all([login('Ada'),login('Bo')])
  assert.equal((await fetch(base+'/me',{headers:{Authorization:'Bearer '+ada.token}})).status,200)
  assert.equal((await fetch(base+'/me',{headers:{Authorization:'Bearer nope'}})).status,401)
+ // Saved game: empty at first, then whatever the player stored, only for that player.
+ const auth={Authorization:'Bearer '+ada.token}
+ assert.deepEqual(await (await fetch(base+'/save',{headers:auth})).json(),{save:null})
+ const doc={v:1,at:123,freight:{money:450,deliveries:2}}
+ assert.equal((await fetch(base+'/save',{method:'PUT',headers:auth,body:JSON.stringify({save:doc})})).status,200)
+ assert.deepEqual((await (await fetch(base+'/save',{headers:auth})).json()).save,doc)
+ assert.equal((await fetch(base+'/save',{method:'PUT',headers:{Authorization:'Bearer nope'},body:JSON.stringify({save:doc})})).status,401)
+ assert.equal((await fetch(base+'/save',{method:'PUT',headers:auth,body:JSON.stringify({save:[1]})})).status,400)
+ assert.equal((await fetch(base+'/save',{method:'PUT',headers:auth,body:JSON.stringify({save:{v:1,at:1,pad:'x'.repeat(40000)}})})).status,413)
  const connect=token=>new Promise((ok,fail)=>{
   const ws=new WebSocket(`ws://127.0.0.1:${port}/play`),inbox=[]
   ws.on('open',()=>ws.send(JSON.stringify({type:'hello',protocol:PROTOCOL,token})))

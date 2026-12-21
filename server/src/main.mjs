@@ -27,21 +27,27 @@ const profile=a=>({id:a.id,name:a.name,color:a.color})
 function cors(req,res){
  const o=req.headers.origin
  if(o&&origins.has(o)){res.setHeader('Access-Control-Allow-Origin',o);res.setHeader('Vary','Origin')}
- res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS')
+ res.setHeader('Access-Control-Allow-Methods','GET,POST,PUT,OPTIONS')
  res.setHeader('Access-Control-Allow-Headers','Content-Type,Authorization')
 }
 const reply=(res,code,body)=>{res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(body))}
-function body(req){
+function body(req,limit=8192){
  return new Promise((resolve,reject)=>{
   let size=0,chunks=[]
-  req.on('data',c=>{if((size+=c.length)>8192){reject(Error('large'));req.destroy()}else chunks.push(c)})
-  req.on('end',()=>{try{resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')||'{}'))}catch{reject(Error('json'))}})
+  // Too large: drain without keeping it, then answer (destroying the socket hides the reason).
+  req.on('data',c=>{size+=c.length;if(size>256*1024)req.destroy();else if(size<=limit)chunks.push(c)})
+  req.on('end',()=>{if(size>limit)return reject(Error('large'));try{resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')||'{}'))}catch{reject(Error('json'))}})
   req.on('error',reject)
  })
 }
 // Sign-in attempts per address: 20 a minute.
 const attempts=new Map()
 const limited=ip=>{const now=Date.now(),a=attempts.get(ip)??{n:0,t:now};if(now-a.t>60e3){a.n=0;a.t=now}a.n++;attempts.set(ip,a);return a.n>20}
+
+const signed=req=>{const id=tickets.check((req.headers.authorization??'').replace(/^Bearer /,''));return id&&accounts.get(id)}
+// A save is a few kilobytes; at most 12 writes a minute per account.
+const SAVE_LIMIT=32768,writes=new Map()
+const saves=id=>{const now=Date.now(),w=writes.get(id)??{n:0,t:now};if(now-w.t>60e3){w.n=0;w.t=now}w.n++;writes.set(id,w);return w.n>12}
 
 const server=http.createServer(async(req,res)=>{
  cors(req,res)
@@ -66,12 +72,22 @@ const server=http.createServer(async(req,res)=>{
    return reply(res,200,{token:tickets.issue(a.id),profile:profile(a)})
   }
   if(req.method==='GET'&&url.pathname==='/me'){
-   const id=tickets.check((req.headers.authorization??'').replace(/^Bearer /,''))
-   const a=id&&accounts.get(id)
+   const a=signed(req)
    return a?reply(res,200,{profile:profile(a)}):reply(res,401,{error:'Oturum geçersiz'})
   }
+  // The player's saved game (see src/simulation/save.ts). The server keeps it as given.
+  if(url.pathname==='/save'&&(req.method==='GET'||req.method==='PUT')){
+   const a=signed(req)
+   if(!a)return reply(res,401,{error:'Oturum geçersiz'})
+   if(req.method==='GET')return reply(res,200,{save:accounts.load(a.id)})
+   if(saves(a.id))return reply(res,429,{error:'Çok sık kayıt'})
+   const {save}=await body(req,SAVE_LIMIT)
+   if(!save||typeof save!=='object'||Array.isArray(save)||!Number.isFinite(save.v)||!Number.isFinite(save.at))return reply(res,400,{error:'Kayıt okunamadı'})
+   accounts.store(a.id,save)
+   return reply(res,200,{ok:true})
+  }
   reply(res,404,{error:'Bulunamadı'})
- }catch(e){reply(res,400,{error:'İstek okunamadı'})}
+ }catch(e){e?.message==='large'?reply(res,413,{error:'İstek çok büyük'}):reply(res,400,{error:'İstek okunamadı'})}
 })
 
 const wss=new WebSocketServer({server,path:'/play',maxPayload:4096,perMessageDeflate:false})

@@ -5,9 +5,9 @@ import {Online} from '../net/online.ts'
 
 const SKIP='wildter.offline'
 
-export type Account={online?:Online,available:boolean,name?:string,label():string,open():void,dispose():void}
+export type Account={online?:Online,session?:Session,available:boolean,name?:string,label():string,open():void,dispose():void}
 
-export function account(onStatus:()=>void,say:(text:string,seconds?:number)=>void):Account{
+export function account(onStatus:()=>void,say:(text:string,seconds?:number)=>void,onSession:(s:Session|undefined)=>void=()=>{}):Account{
  const server=serverUrl()
  let online:Online|undefined,session:Session|undefined,closed=false
  const dialog=document.createElement('dialog')
@@ -22,8 +22,9 @@ export function account(onStatus:()=>void,say:(text:string,seconds?:number)=>voi
   online=new Online(s,{
    change:()=>{onStatus()},
    kicked:reason=>say(reason,5),
-   invalid:()=>{forget();session=undefined;online=undefined;say('Oturum süresi doldu, yeniden giriş yap',5);onStatus();open()}
+   invalid:()=>{forget();session=undefined;online=undefined;onSession(undefined);say('Oturum süresi doldu, yeniden giriş yap',5);onStatus();open()}
   })
+  onSession(s)
   onStatus()
  }
  const signedIn=(s:Session)=>{try{localStorage.removeItem(SKIP)}catch{};dialog.close();say('Hoş geldin, '+s.profile.name,3);connect(s)}
@@ -48,14 +49,14 @@ export function account(onStatus:()=>void,say:(text:string,seconds?:number)=>voi
   if(session&&online){
    p.textContent=`${session.profile.name} olarak giriş yaptın. ${online.status==='online'?'Vadide '+(online.roster.size+1)+' oyuncu var.':'Bağlanıyor…'}`
    dialog.append(button('Çıkış yap',async()=>{
-    online?.close();online=undefined;session=undefined;forget();await googleSignOut()
+    online?.close();online=undefined;session=undefined;onSession(undefined);forget();await googleSignOut()
     try{localStorage.setItem(SKIP,'1')}catch{}
     dialog.close();onStatus();say('Çıkış yapıldı',3)
    },'quiet'),button('Kapat',()=>dialog.close()))
    if(!dialog.open)dialog.showModal()
    return
   }
-  p.textContent='Google hesabınla giriş yap, aynı vadide diğer sürücülerle buluş. Sunucuya yalnızca adın ve rengin gider.'
+  p.textContent='Google hesabınla giriş yap, aynı vadide diğer sürücülerle buluş. İlerlemen hesabına kaydedilir; sunucuya adın, rengin ve oyun kaydın gider.'
   const slot=document.createElement('div');slot.className='google'
   slot.textContent='Bağlanıyor…'
   dialog.append(slot,err)
@@ -94,6 +95,7 @@ export function account(onStatus:()=>void,say:(text:string,seconds?:number)=>voi
  }
  return {
   get online(){return online},
+  get session(){return session},
   available:!!server,
   get name(){return session?.profile.name},
   label(){

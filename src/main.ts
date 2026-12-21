@@ -12,6 +12,7 @@ import {createMap} from './client/map.ts'
 import {drivetrainHud} from './client/drivetrainHud.ts'
 import {createMobileControls,type MobileController} from './client/mobileControls.ts'
 import {panel} from './client/panel.ts'
+import {saves} from './client/saves.ts'
 import './style.css'
 
 useValley(new URLSearchParams(location.search).get('world')!=='lab')
@@ -117,11 +118,10 @@ async function start(){
   g.drive.train.misfireRate=MISFIRE.perMinute
   // ?at=x,z starts the truck anywhere on the map (spot checks and screenshots).
   const at=new URLSearchParams(location.search).get('at')?.split(',').map(Number)
+  // Progress survives a reload and follows the signed-in account (client/saves.ts). A job
+  // in progress does not (the load would be mid-air). ?at= keeps its spot for spot checks.
+  const progressSave=saves(g,(text,seconds)=>prompt(text,seconds))
   if(at?.length===2&&at.every(Number.isFinite))g.reset({x:at[0],y:height(at[0],at[1])+1.35,z:at[1]})
-  // Earnings survive a reload; the job itself does not (the load would be mid-air).
-  const SAVE='wildter.freight'
-  try{g.freight.load(JSON.parse(localStorage.getItem(SAVE)??'null'))}catch{/* private mode */}
-  let savedMoney=g.freight.money
   // The lab world has no yards or depots: no freight work there.
   el('jobHud').hidden=el('openJobs').hidden=!g.freight.yards.length
   progress(.3,'Vadi ve araç yükleniyor.')
@@ -615,7 +615,7 @@ async function start(){
   }
   Promise.all([import('./client/account.ts'),import('./client/remoteView.ts')]).then(([{account},{remoteView}])=>{
    if(disposed)return
-   net=account(showStatus,prompt)
+   net=account(showStatus,prompt,session=>void progressSave.session(session))
    others=remoteView(v.scene,v.renderer)
    const chip=el('status').parentElement!
    chip.classList.add('account');chip.title='Hesap ve çevrimiçi oyun'
@@ -644,6 +644,9 @@ async function start(){
   events.signal.addEventListener('abort',()=>{for(const id of sleepTimers)clearTimeout(id)})
   window.addEventListener('blur',pause,options)
   window.addEventListener('focus',resume,options)
+  // Write the game before the tab hides or closes (mobile browsers may never come back).
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)progressSave.flush()},options)
+  events.signal.addEventListener('abort',()=>{try{progressSave.flush()}catch{/* already disposed */}})
   document.addEventListener('visibilitychange',()=>document.hidden?pause():resume(),options)
   window.addEventListener('pagehide',e=>e.persisted?pause():stop(),options)
   window.addEventListener('pageshow',e=>{if(e.persisted)resume()},options)
@@ -790,10 +793,7 @@ async function start(){
      steps++
     })
     for(const e of g.freight.events.splice(0))prompt(e.text,e.seconds)
-    if(g.freight.money!==savedMoney){
-     savedMoney=g.freight.money
-     try{localStorage.setItem(SAVE,JSON.stringify(g.freight.save()))}catch{/* private mode */}
-    }
+    progressSave.step(dt)
     const t=performance.now()
     // Seated free look eases back to the road once the mouse rests and the truck rolls.
     idle+=dt
