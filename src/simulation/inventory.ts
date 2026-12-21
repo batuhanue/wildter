@@ -1,6 +1,6 @@
 // Slot- and stack-based inventory container shared by the player's backpack and the vehicle's trunk.
 
-export type InventoryItemId='matches'|'wood'|'metal'
+export type InventoryItemId='matches'|'wood'|'metal'|'bottle'|'water'|'fruit'|'fish'|'cookedFish'|'rod'|'axe'
 
 export type ItemDef={
  id:InventoryItemId
@@ -39,7 +39,14 @@ export const ITEMS:Record<InventoryItemId,ItemDef>={
   maxStack:6,
   weight:2.5,
   desc:'3 metal parça ile çadır kurulabilir.'
- }
+ },
+ bottle:{id:'bottle',name:'Boş Matara',short:'Matara',icon:'🫙',maxStack:3,weight:.3,desc:'Çeşmede, gölde ya da derede doldurulur.'},
+ water:{id:'water',name:'Dolu Matara',short:'Su',icon:'💧',maxStack:3,weight:1.2,desc:'İçince susuzluğu giderir; boş matara geri kalır.'},
+ fruit:{id:'fruit',name:'Elma',short:'Elma',icon:'🍎',maxStack:6,weight:.2,desc:'Meyve ağaçlarından toplanır. Biraz doyurur, biraz da susuzluk giderir.'},
+ fish:{id:'fish',name:'Çiğ Balık',short:'Balık',icon:'🐟',maxStack:4,weight:.6,desc:'Yanan kamp ateşinde pişirilmeli.'},
+ cookedFish:{id:'cookedFish',name:'Pişmiş Balık',short:'Pişmiş',icon:'🍖',maxStack:4,weight:.5,desc:'İyice doyurur.'},
+ rod:{id:'rod',name:'Olta',short:'Olta',icon:'🎣',maxStack:1,weight:1,desc:'Göl ve dere kıyısında balık tutmak için.'},
+ axe:{id:'axe',name:'Balta',short:'Balta',icon:'🪓',maxStack:1,weight:1.6,desc:'Ağaçtan odun keser.'}
 }
 
 export type InventorySlot={
