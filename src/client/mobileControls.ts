@@ -46,58 +46,82 @@ export function createMobileControls(
  // Prevent long-press context menu on touch controls.
  root.addEventListener('contextmenu',e=>e.preventDefault(),options)
 
- // 1. Holdable key buttons (steering, gas, brake, reverse, jump).
- // For steering pad, also allow sliding thumb between left & right without lifting.
- const steerPad=document.getElementById('mSteerPad')
- const btnLeft=document.getElementById('mLeft') as HTMLButtonElement|null
- const btnRight=document.getElementById('mRight') as HTMLButtonElement|null
- let steerPointer:number|null=null
-
- const setSteerDir=(dir:'KeyA'|'KeyD'|null)=>{
-  if(steerPointer!==null){
-   if(dir)input.pointers.set(steerPointer,dir)
-   else input.pointers.delete(steerPointer)
-  }
-  btnLeft?.classList.toggle('pressed',dir==='KeyA')
-  btnRight?.classList.toggle('pressed',dir==='KeyD')
+ // Clockwise rotation is right. The simulator uses positive values for left.
+ const wheel=document.getElementById('mSteerPad')!
+ const rim=document.getElementById('mRim')!
+ let steering:number|null=null,cx=0,cy=0,radius=0
+ let previous:number|null=null,lastX=0,angle=0,slide=false
+ const lock=110
+ function turn(degrees:number){
+  angle=Math.max(-lock,Math.min(lock,degrees))
+  const amount=Math.max(0,(Math.abs(angle)-2)/(lock-2))
+  input.touchSteer=amount===0?0:-Math.sign(angle)*amount
+  rim.style.transform='rotate('+angle+'deg)'
+  wheel.setAttribute('aria-valuenow',String(Math.round(-100*input.touchSteer)))
  }
-
- if(steerPad){
-  const pickSteer=(clientX:number):'KeyA'|'KeyD'=>{
-   const r=steerPad.getBoundingClientRect()
-   return clientX<r.left+r.width*0.5?'KeyA':'KeyD'
-  }
-  steerPad.addEventListener('pointerdown',e=>{
-   e.preventDefault()
-   steerPad.setPointerCapture(e.pointerId)
-   steerPointer=e.pointerId
-   setSteerDir(pickSteer(e.clientX))
-  },options)
-  steerPad.addEventListener('pointermove',e=>{
-   if(steerPointer!==e.pointerId)return
-   setSteerDir(pickSteer(e.clientX))
-  },options)
-  for(const ev of ['pointerup','pointercancel','lostpointercapture'] as const){
-   steerPad.addEventListener(ev,e=>{
-    if(steerPointer!==e.pointerId)return
-    setSteerDir(null)
-    steerPointer=null
-   },options)
-  }
+ function centre(){
+  steering=null;previous=null
+  wheel.classList.remove('held')
+  turn(0);input.touchSteer=null
  }
+ wheel.addEventListener('pointerdown',e=>{
+  if(steering!==null||e.button!==0)return
+  e.preventDefault()
+  const rect=wheel.getBoundingClientRect()
+  cx=rect.left+rect.width/2;cy=rect.top+rect.height/2;radius=rect.width/2
+  lastX=e.clientX
+  const dx=e.clientX-cx,dy=e.clientY-cy
+  // A drag from the hub also works for one-handed use.
+  slide=Math.hypot(dx,dy)<radius*.46
+  previous=Math.atan2(dy,dx)
+  steering=e.pointerId
+  wheel.setPointerCapture(e.pointerId)
+  wheel.classList.add('held')
+  turn(0)
+ },options)
+ wheel.addEventListener('pointermove',e=>{
+  if(e.pointerId!==steering)return
+  const dx=e.clientX-cx,dy=e.clientY-cy
+  if(slide){
+   turn(angle+(e.clientX-lastX)*lock/radius)
+   lastX=e.clientX
+   return
+  }
+  if(Math.hypot(dx,dy)<radius*.22){previous=null;return}
+  const next=Math.atan2(dy,dx)
+  if(previous!==null){
+   const d=next-previous
+   turn(angle+Math.atan2(Math.sin(d),Math.cos(d))*180/Math.PI)
+  }
+  previous=next
+ },options)
+ for(const name of ['pointerup','pointercancel','lostpointercapture'] as const){
+  wheel.addEventListener(name,e=>{if(e.pointerId===steering)centre()},options)
+ }
+ wheel.addEventListener('keydown',e=>{
+  if(steering!==null||!['ArrowLeft','ArrowRight','Home'].includes(e.key))return
+  e.preventDefault();e.stopPropagation()
+  turn(e.key==='Home'?0:angle+(e.key==='ArrowRight'?11:-11))
+ },options)
+ wheel.addEventListener('keyup',e=>{if(steering===null&&['ArrowLeft','ArrowRight','Home'].includes(e.key))centre()},options)
+ wheel.addEventListener('blur',()=>{if(steering===null)centre()},options)
 
+ // Separate pointer ownership lets the driver turn, look and accelerate at once.
+ const held=new Map<number,HTMLButtonElement>()
  for(const btn of root.querySelectorAll<HTMLButtonElement>('[data-mkey]')){
   const code=btn.dataset.mkey!
   btn.addEventListener('pointerdown',e=>{
    e.preventDefault()
    btn.setPointerCapture(e.pointerId)
    btn.classList.add('pressed')
+   held.set(e.pointerId,btn)
    input.pointers.set(e.pointerId,code)
   },options)
   for(const ev of ['pointerup','pointercancel','lostpointercapture'] as const){
    btn.addEventListener(ev,e=>{
-    btn.classList.remove('pressed')
+    if(!held.delete(e.pointerId))return
     input.pointers.delete(e.pointerId)
+    if(![...held.values()].includes(btn))btn.classList.remove('pressed')
    },options)
   }
  }
@@ -132,6 +156,7 @@ export function createMobileControls(
   }
   stick.addEventListener('pointerdown',e=>{
    e.preventDefault()
+   if(stickPointer!==null)return
    stick.setPointerCapture(e.pointerId)
    const r=stick.getBoundingClientRect()
    stickPointer=e.pointerId
@@ -154,21 +179,27 @@ export function createMobileControls(
  }
 
  // 3. Tap action buttons (driving & walking).
+ const taps=new Map<HTMLElement,number>()
  const bindTap=(id:string,fn:()=>void)=>{
   const b=document.getElementById(id)
   if(!b)return
   b.addEventListener('pointerdown',e=>{
+   if(taps.has(b)||e.button!==0)return
    e.preventDefault()
+   taps.set(b,e.pointerId)
+   b.setPointerCapture(e.pointerId)
    b.classList.add('pressed')
   },options)
-  b.addEventListener('pointerup',e=>{
-   e.preventDefault()
-   b.classList.remove('pressed')
-   fn()
-  },options)
-  for(const ev of ['pointercancel','pointerleave'] as const){
-   b.addEventListener(ev,()=>b.classList.remove('pressed'),options)
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'] as const){
+   b.addEventListener(ev,e=>{
+    if(taps.get(b)!==e.pointerId)return
+    taps.delete(b)
+    b.classList.remove('pressed')
+    if(e.type==='pointerup'&&b.contains(document.elementFromPoint(e.clientX,e.clientY)))fn()
+   },options)
   }
+  // Assistive tech and keyboard activation do not produce pointer events.
+  b.addEventListener('click',e=>{if(e.detail===0)fn()},options)
  }
 
  bindTap('mHandbrake',()=>actions.toggleHandbrake())
@@ -176,8 +207,6 @@ export function createMobileControls(
  bindTap('mCam',()=>actions.press('KeyC'))
  bindTap('mRange',()=>actions.press('KeyH'))
  bindTap('mIgnition',()=>actions.toggleIgnition())
- bindTap('mReset',()=>actions.press('KeyR'))
- bindTap('mMap',()=>actions.press('KeyM'))
  bindTap('mInv',()=>actions.toggleInventory())
  bindTap('mUse',()=>actions.press('KeyE'))
  bindTap('mAlt',()=>actions.press('KeyX'))
@@ -192,9 +221,12 @@ export function createMobileControls(
  function sync(game:Game,targetLabel:string){
   const walking=!!game.walker
   if(mHandbrake)mHandbrake.classList.toggle('active',game.drive.handbrake)
-  if(mSeat)mSeat.textContent=walking?'🚗 Bin':'🚶 İn'
+  if(mSeat){
+   const label=walking?'Araca bin':'Araçtan in'
+   if(mSeat.getAttribute('aria-label')!==label)mSeat.setAttribute('aria-label',label)
+  }
   if(mRange){
-   mRange.textContent=game.drive.range
+   if(mRange.textContent!==game.drive.range)mRange.textContent=game.drive.range
    mRange.hidden=walking
   }
   if(mIgnition){
@@ -212,11 +244,14 @@ export function createMobileControls(
  }
 
  function clear(){
-  setSteerDir(null)
-  steerPointer=null
+  centre()
+  for(const id of held.keys())input.pointers.delete(id)
+  held.clear();taps.clear()
   resetStick()
   for(const b of root!.querySelectorAll('.pressed'))b.classList.remove('pressed')
  }
 
+ window.addEventListener('resize',clear,options)
+ options.signal.addEventListener('abort',clear,{once:true})
  return {active,walk,sync,clear}
 }

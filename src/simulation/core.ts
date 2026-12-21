@@ -35,8 +35,9 @@ export function sanitize(input:Partial<InputFrame>|null,tick:number):InputFrame{
 export class InputState {
  keys=new Set<string>()
  pointers=new Map<number,string>()
+ touchSteer:number|null=null
  actions=0
- clear(){this.keys.clear();this.pointers.clear();this.actions=0;this.pedal=0}
+ clear(){this.keys.clear();this.pointers.clear();this.touchSteer=null;this.actions=0;this.pedal=0}
  // Keyboard pedal: W/S ramp the pedal (≈0.8 s to full) so the throttle can be held part-way;
  // Shift+W/S gives full pedal at once. Releasing drops it quickly.
  pedal=0
@@ -85,7 +86,7 @@ export class InputState {
   const keyboard=target!==0||down('KeyA','ArrowLeft','KeyD','ArrowRight','Space')>0
   const usePad=this.pad.active&&!keyboard
   const result=sanitize({throttle:usePad?this.pad.throttle:this.pedal,
-   steer:usePad?this.pad.steer:down('KeyA','ArrowLeft')-down('KeyD','ArrowRight'),
+   steer:this.touchSteer??(usePad?this.pad.steer:down('KeyA','ArrowLeft')-down('KeyD','ArrowRight')),
    brake:Math.max(down('Space'),usePad?this.pad.brake:0),actions:this.actions},tick)
   this.actions=0
   return result
