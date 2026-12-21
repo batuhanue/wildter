@@ -1,3 +1,4 @@
+import {valley} from '../valley.ts'
 import * as THREE from 'three'
 import type {Game} from '../simulation/game.ts'
 import {config} from '../simulation/core.ts'
@@ -260,7 +261,7 @@ export function createGroundContact(scene:THREE.Scene){
    const latMag=Math.abs(w.lateral)
    const hardSurface=kind==='asphalt'||kind==='rock'
    const skid=w.lockCandidate||slipMag>0.22||latMag>11||(game.drive.handbrake&&carSpeed>1.2)
-   const shouldTrack=hardSurface?skid:(carSpeed>0.6||slipMag>0.12)
+   const shouldTrack=hardSurface?skid:!valley&&(carSpeed>0.6||slipMag>0.12)
    const distSq=lastStamp[i].distanceToSquared(w.point as THREE.Vector3)
    if(shouldTrack&&distSq>0.18){
     if(distSq<16){

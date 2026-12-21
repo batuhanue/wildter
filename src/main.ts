@@ -22,7 +22,7 @@ if(valley){
 const el=(id:string)=>document.getElementById(id)!
 const labels=['Takip','Kabin','Uzak','Yakın']
 const look={mouse:.0022,drag:.0045,keys:2.2,cabinYaw:2.1,cabinUp:.7,cabinDown:-.9,walkPitch:1.45,recenter:1.6}
-const driveHelp='<b>I</b> Kontak <span>·</span> <b>W A S D</b> Sürüş <span>·</span> <b>SPACE</b> Fren <span>·</span> <b>P</b> El freni <span>·</span> <b>C</b> Kamera / FPS <span>·</span> <b>V</b> Yakın <span>·</span> <b>F</b> İn / Bin <span>·</span> <b>TAB</b> Çanta <span>·</span> <b>J</b> İşler <span>·</span> <b>R</b> Kurtar <span>·</span> <b>G</b> Oto/Manuel <span>·</span> <b>Q E</b> Vites <span>·</span> <b>H</b> 2H/4H/4L <span>·</span> <b>L</b> Kilit <span>·</span> <b>X</b> ATC <span>·</span> <b>B</b> Vinç <span>·</span> <b>Z</b> Sar <span>·</span> <b>K</b> Kalite'
+const driveHelp='<b>I</b> Kontak <span>·</span> <b>W A S D</b> Sürüş <span>·</span> <b>SPACE</b> Fren <span>·</span> <b>P</b> El freni <span>·</span> <b>C</b> Kamera / FPS <span>·</span> <b>V</b> Yakın <span>·</span> <b>F</b> İn / Bin <span>·</span> <b>TAB</b> Çanta <span>·</span> <b>J</b> İşler <span>·</span> <b>R</b> Kurtar <span>·</span> <b>G</b> Oto/Manuel <span>·</span> <b>Q E</b> Vites <span>·</span> <b>H</b> 2H/4H/4L <span>·</span> <b>L</b> Kilit <span>·</span> <b>X</b> ATC <span>·</span> <b>B</b> Vinç <span>·</span> <b>Z</b> Sar <span>·</span> <b>K</b> Kalite <span>·</span> <b>Y</b> Zemin nemi'
 const padHelp='<b>RT</b> Gaz <span>·</span> <b>LT</b> Fren/Geri <span>·</span> <b>B</b> Fren <span>·</span> <b>LB RB</b> Vites <span>·</span> <b>Y</b> İn/Bin <span>·</span> <b>A X</b> Vinç sar/sal <span>·</span> <b>D-pad</b> ↑Kontak ↓Vinç ←Çekiş →Kilit <span>·</span> <b>L3</b> ATC <span>·</span> <b>R3</b> Yakın <span>·</span> <b>View</b> Kamera (basılı: kurtar) <span>·</span> <b>Menu</b> Oto/Man'
 const walkHelp='<b>FARE</b> Bakış <span>·</span> <b>W A S D</b> Yürü <span>·</span> <b>SHIFT</b> Koş <span>·</span> <b>E</b> Etkileşim / Uyu <span>·</span> <b>X</b> Odun At / Çadır Topla <span>·</span> <b>G</b> Bagaj Deposu <span>·</span> <b>TAB</b> Çanta <span>·</span> <b>J</b> İşler <span>·</span> <b>1</b> Ateş <span>·</span> <b>2</b> Çadır <span>·</span> <b>F</b> Araca bin'
 const keys:Record<string,number>={KeyC:Action.camera,KeyM:Action.map,KeyR:Action.reset,KeyT:Action.debug}
@@ -692,6 +692,11 @@ async function start(){
    if(!e.repeat&&e.code==='KeyI')toggle()
    if(!e.repeat&&e.code==='KeyV')close()
    if(!e.repeat&&e.code==='KeyK')quality()
+   if(valley&&!e.repeat&&e.code==='KeyY'){
+    const d=g.drive
+    d.scenario=d.scenario==='dry'?'damp':d.scenario==='damp'?'wet':'dry'
+    prompt(d.scenario==='dry'?'Kuru zemin':d.scenario==='wet'?'Yağmur · Islak zemin':'Nemli zemin',2)
+   }
    if(!e.repeat&&e.code==='KeyF')seat()
    if(!e.repeat&&game){
     if(game.walker)onFootAct(e.code)

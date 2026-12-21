@@ -163,7 +163,11 @@ export class Drive {
   else this.hillHold=Math.max(0,this.hillHold-FIXED_DT)
   const back=dir!==0&&Math.abs(gas)>.05?-speed*dir:0
   this.hillActive=this.hillHold>0&&back>.02
-  const assist=this.hillActive?Math.min(1,back*40):0
+  // On yielding ground a tiny rollback can keep all four brakes locked against
+  // the drive torque. Release progressively as the driver takes up the load.
+  const yielding=valley&&this.wheels.some(w=>w.terrain&&surfaces[w.terrain.kind].soil>=.5)
+  const release=yielding&&running&&gas*dir>0?clamp((Math.abs(gas)-.08)*2,0,1)*clamp((2-this.hillHold)/.4,0,1):0
+  const assist=this.hillActive?Math.min(1,back*40)*(1-release):0
   const service=Math.max(braking,assist)*profile.brake
   const parkBrake=this.handbrake?profile.brake*1.6:0
   const frontPark=this.handbrake&&Math.abs(gas)<.05?profile.brake*1.25:0
