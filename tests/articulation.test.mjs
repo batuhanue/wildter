@@ -21,7 +21,8 @@ test('one wheel on a 12 cm step, release, settle and roof payload',async()=>{
  useValley(true)
  const g=new Game()
  try{
-  const y=height(0,-93)
+  const y=height(0,-93)+4
+  g.world.createCollider(R.ColliderDesc.cuboid(5,.1,5).setTranslation(0,y-.1,-93))
   g.reset({x:0,y:y+1.35,z:-93})
   const advance=n=>{while(n--)g.step({brake:1})}
   advance(180)
@@ -47,7 +48,7 @@ test('one wheel on a 12 cm step, release, settle and roof payload',async()=>{
   const still=avg()
   const meanLength=()=>{
    let sum=0
-   for(let i=0;i<120;i++){advance(1);sum+=avg()}
+   for(let i=0;i<120;i++){advance(1);sum+=avg();if(i%30===0)console.log("TRACE",g.chassis.mass(),g.vehicle.wheelSuspensionStiffness(0),avg(),g.chassis.linvel().y,w[0].oilC,w[0].load)}
    return sum/120
   }
   const empty=meanLength()
