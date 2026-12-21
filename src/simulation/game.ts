@@ -7,6 +7,7 @@ import {Drive,angles} from './drive.ts'
 import {Winch} from './winch.ts'
 import {Walker,type WalkInput} from './walker.ts'
 import {CampSystem} from './camp.ts'
+import {LandSystem} from './land.ts'
 import {DayCycle} from './time.ts'
 import {Freight,FREIGHT} from './freight.ts'
 import {ThermalSystem} from './thermal.ts'
@@ -32,6 +33,7 @@ export class Game {
  time=new DayCycle()
  thermal=new ThermalSystem()
  camp!:CampSystem
+ land!:LandSystem
  freight!:Freight
  // Roof-rack timber load (mass only; the view draws the logs).
  cargo?:R.Collider
@@ -119,6 +121,8 @@ export class Game {
   })
   this.camp=new CampSystem(w,this.terrain.blocks)
   this.freight=new Freight(this.terrain.yards,this.terrain.depots,config.seed)
+  this.land=new LandSystem(w,this.terrain.blocks,this.freight)
+  this.camp.land=this.land
   this.reset()
  }
  // Keep the roof-rack collider in step with the freight load: logs on the rack raise the
@@ -144,6 +148,7 @@ export class Game {
   if(!Number.isInteger(lane)||lane< -1||lane>=lanes.length)throw Error('Invalid lane')
   this.lane=lane
   this.camp.reset()
+  this.land.reset()
   this.time.reset()
   this.thermal.reset()
   this.freight.abandon()
@@ -220,6 +225,7 @@ export class Game {
   this.syncColliders(focusPos.x,focusPos.z)
   this.time.step(FIXED_DT)
   this.camp.step(FIXED_DT)
+  this.land.step(FIXED_DT)
   if(this.seatPending){
    this.seatPending=false
    if(this.walker){if(this.near())this.board()}

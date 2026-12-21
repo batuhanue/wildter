@@ -283,6 +283,10 @@ body[data-pov="walk"] .vhud{display:none}
 .mapBlip.tent{width:10px;height:10px;margin:-5px 0 0 -5px;background:#e5dec9;border-radius:2px}
 .mapBlip.fire{width:9px;height:9px;margin:-4px 0 0 -4px;background:#9d8e7c}
 .mapBlip.fire.lit{background:#ff7b24}
+.mapBlip.plot{width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:3px;display:grid;place-items:center;font:700 10px/1 system-ui;color:#2b2116}
+.mapBlip.plot.sale{background:#f3d27a;box-shadow:0 0 0 1.5px #2b2116}
+.mapBlip.plot.owned{background:#9fd39a;box-shadow:0 0 0 1.5px #1c2b1c}
+.mapBlip.plot.home{background:#6fc46a;box-shadow:0 0 0 2px #fff,0 0 8px #6fc46a;clip-path:polygon(50% 0,100% 45%,100% 100%,0 100%,0 45%)}
 .mapBlip.edge{transform-origin:center;scale:.8}
 
 /* Active job: compact card next to the map */

@@ -157,6 +157,15 @@ export function createMap(el:(id:string)=>HTMLElement,sites:Site[]=[],camp?:Camp
    else for(const o of freight.offers)show('offer:'+o.from.name,'offer','',o.from.x,o.from.z,true)
    for(const d of freight.depots)if(d!==stop)show('depot:'+d.name,'depot','',d.x,d.z)
   }
+  if(camp?.land){
+   // Owned plots show at the panel edge so the way home is never lost; plots for sale only nearby.
+   let near='',nd=1e9
+   for(const pl of camp.land.plots)if(!pl.state.owned){const d=Math.hypot(pl.x-p.x,pl.z-p.z);if(d<nd){nd=d;near=pl.id}}
+   for(const pl of camp.land.plots){
+    const own=pl.state.owned
+    show(pl.id,own?(pl.state.stage>=4?'plot home':'plot owned'):'plot sale',own?'':'₺',pl.x,pl.z,own||pl.id===near)
+   }
+  }
   if(camp){
    camp.tents.forEach((t,i)=>show('tent'+i,'tent','',t.x,t.z))
    camp.fires.forEach((f,i)=>show('fire'+i,f.lit?'fire lit':'fire','',f.x,f.z))

@@ -5,6 +5,7 @@ import {infrastructure} from './infrastructure.ts'
 import {createTerrainMaterial} from './terrainMaterial.ts'
 import {createSky} from './sky.ts'
 import {createCampView} from './campView.ts'
+import {createLandView} from './landView.ts'
 import {createFreightView} from './freightView.ts'
 import * as kit from './kit.ts'
 import {createGroundContact} from './groundContact.ts'
@@ -199,6 +200,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  }
  const campView=createCampView(scene,car,game.camp)
  const freightView=createFreightView(scene,car,game.freight)
+ const landView=createLandView(scene,game.land)
  const groundContact=createGroundContact(scene)
  // Thrown mud, dirt, grass and water; fewer bits on the low preset.
  const spray=wheelSpray(scene,{low:.4,medium:.7,high:1,ultra:1.2}[quality.name])
@@ -303,6 +305,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   const cycle=game.time.state()
   const trunkAngle=campView.update(cam,dt,nowSec,!!skin,cycle.night)
   freightView.update(cam,nowSec)
+  landView.update(cam,cycle.night)
   skin?.sync(cam.position.distanceTo(target),wheels,cabin,doorAngle,trunkAngle)
   if(walker){const p=walker.feet();focus.set(p.x,p.y,p.z)}else focus.copy(target)
   // Winch cable: a thin dark line from the bumper hook to the anchor, sagging when slack.
@@ -389,6 +392,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   exhaust.dispose()
   campView.dispose()
   freightView.dispose()
+  landView.dispose()
   landscape?.dispose()
   forest?.dispose()
   infra?.dispose()

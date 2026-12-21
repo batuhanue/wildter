@@ -13,7 +13,8 @@ export type SaveData={
  freight:{money:number,deliveries:number},
  time:{day:number,minutes:number},
  warmth:number,
- camp:unknown
+ camp:unknown,
+ land?:unknown
 }
 const num=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)
 
@@ -27,12 +28,13 @@ export function saveGame(g:Game,now=Date.now()):SaveData{
   freight:g.freight.save(),
   time:{day:g.time.day,minutes:round(g.time.minutes,1)},
   warmth:round(g.thermal.warmth,1),
-  camp:g.camp.snapshot()}
+  camp:g.camp.snapshot(),
+  land:g.land.snapshot()}
 }
 const round=(v:number,d=2)=>Math.round(v*10**d)/10**d
 
 // Progress worth keeping: a fresh game is not uploaded over an account's real save.
-export const progress=(s:SaveData|null)=>!s?0:s.freight.money+s.freight.deliveries*100+(s.time.day-1)*50+
+export const progress=(s:SaveData|null)=>!s?0:s.freight.money+(Array.isArray(s.land)?s.land.length*1000:0)+s.freight.deliveries*100+(s.time.day-1)*50+
  (Array.isArray((s.camp as {collected?:unknown[]})?.collected)?(s.camp as {collected:unknown[]}).collected.length:0)
 
 export function parseSave(raw:unknown):SaveData|null{
@@ -52,6 +54,7 @@ export function loadGame(g:Game,raw:unknown){
  g.time.minutes=Math.max(0,Math.min(1439.9,d.time.minutes))
  if(num(d.warmth))g.thermal.warmth=Math.max(5,Math.min(100,d.warmth))
  g.camp.restore(d.camp)
+ g.land.restore(d.land)
  g.board()
  const {x,z,yaw}=d.truck
  const before=g.resets
