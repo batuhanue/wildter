@@ -1,4 +1,5 @@
-import {listen,position,spatial} from './audioSpace.ts'
+import {listen,position,spatial,RemoteEngines} from './audioSpace.ts'
+import type {Remote} from '../net/online.ts'
 import type {PerspectiveCamera} from 'three'
 import type {Game} from '../simulation/game.ts'
 import type {Phase} from '../simulation/ignition.ts'
@@ -42,7 +43,9 @@ export function localAudio(game:Game,cam:PerspectiveCamera,signal:AbortSignal){
   }
   return b
  }
- return (mode:number,dt:number)=>{
+ let others:RemoteEngines|undefined
+ signal.addEventListener('abort',()=>others?.dispose(),{once:true})
+ const update=(mode:number,dt:number)=>{
   const failing=game.ignition.failNext
   const s=telemetry(game.drive,game.ignition.phase,mode===1)
   const changed=s.phase!==last,from=last
@@ -90,4 +93,15 @@ export function localAudio(game:Game,cam:PerspectiveCamera,signal:AbortSignal){
   if(buffer)begin(buffer)
   else bus.decode(id).then(begin).catch(()=>ui.error(id))
  }
+ // Other players' engines, placed at their trucks; nearest 8 within 68 m are heard.
+ const remote=(list:Remote[])=>{
+  const bus=ui.bus
+  if(!bus||bus.ctx.state!=='running'||bus.muted){others?.dispose();return}
+  others??=new RemoteEngines(bus,'',"online",ui.error)
+  const now=performance.now(),me=cam.position
+  for(const r of list){const s=r.state
+   others.receive({id:r.id,epoch:'online',generation:1,tick:s.seq,p:s.p,rpm:s.rpm,gear:s.gear<0?'R':s.gear>0?'D':'N',ratio:Math.max(1,s.gear)},me,now)}
+  others.expire(now)
+ }
+ return Object.assign(update,{remote})
 }

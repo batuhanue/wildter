@@ -41,6 +41,15 @@ function gearbox(g:Game,code:string,say:(text:string,seconds?:number)=>void){
  else if(code==='KeyL'){const s=(+t.lockRear+ +t.lockFront+1)%3;t.lockRear=s>0;t.lockFront=s>1}
 }
 let stop=()=>{}
+// This player's state for the room server (see src/net/protocol.ts).
+function onlineState(g:Game,yaw:number){
+ const p=g.chassis.translation(),q=g.chassis.rotation(),vel=g.chassis.linvel(),d=g.drive
+ const f=g.walker?.feet()
+ const clamp=(x:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,x))
+ return {p:[p.x,p.y,p.z] as [number,number,number],q:[q.x,q.y,q.z,q.w] as [number,number,number,number],v:[vel.x,vel.y,vel.z] as [number,number,number],
+  rpm:g.ignition.phase==='RUNNING'?clamp(d.rpm,0,9000):0,gear:d.gear==='R'?-1:d.gear==='D'?clamp(Math.round(d.ratio),1,5):0,
+  steer:clamp(d.wheels[0]?.angle??0,-1,1),lights:false,resets:g.resets,walk:f?[f.x,f.y,f.z,yaw] as [number,number,number,number]:null}
+}
 const ready=R.init()
 async function start(){
  stop()
@@ -577,11 +586,29 @@ async function start(){
   },options)
   for(const name of ['pointerup','pointercancel'] as const)v.canvas.addEventListener(name,e=>{if(drag&&drag.id===e.pointerId)drag=undefined},options)
   let sound:((mode:number,dt:number)=>void)|undefined
+  let remoteSound:((list:import('./net/online.ts').Remote[])=>void)|undefined
   import('./client/audioLocal.ts').then(({localAudio})=>{
-   if(!disposed)sound=localAudio(g,v.cam,events.signal)
+   if(disposed)return
+   const a=localAudio(g,v.cam,events.signal)
+   sound=a;remoteSound=list=>{try{a.remote(list)}catch(error){console.warn(error);remoteSound=undefined}}
   }).catch(console.warn)
   const drawMap=createMap(el,g.terrain.sites,g.camp,g.freight)
-  const status='Yerel · '+v.mode
+  // Online: sign-in, other players' trucks and engines. Loaded after the valley so a
+  // missing or slow server never holds up single-player.
+  let net:import('./client/account.ts').Account|undefined
+  let others:ReturnType<typeof import('./client/remoteView.ts').remoteView>|undefined
+  const status=()=>net?.label()??'Yerel · '+v.mode
+  const showStatus=()=>{if(!paused)el('status').textContent=status()}
+  Promise.all([import('./client/account.ts'),import('./client/remoteView.ts')]).then(([{account},{remoteView}])=>{
+   if(disposed)return
+   net=account(showStatus,prompt)
+   others=remoteView(v.scene,v.renderer)
+   const chip=el('status').parentElement!
+   chip.classList.add('account');chip.title='Hesap ve çevrimiçi oyun'
+   chip.addEventListener('click',()=>net?.open(),options)
+   events.signal.addEventListener('abort',()=>{net?.dispose();others?.dispose()})
+   showStatus()
+  }).catch(console.warn)
   function pause(){
    paused=true
    if(document.pointerLockElement)document.exitPointerLock()
@@ -597,7 +624,7 @@ async function start(){
    prev=performance.now()
    paused=false
    phase('running')
-   el('status').textContent=status
+   el('status').textContent=status()
    frameId=requestAnimationFrame(frame)
   }
   events.signal.addEventListener('abort',()=>{for(const id of sleepTimers)clearTimeout(id)})
@@ -758,6 +785,13 @@ async function start(){
      }
     }
     mobile?.sync(g,targetLabel)
+    if(net?.online){
+     const o=net.online
+     o.send(onlineState(g,pov.yaw))
+     const list=o.remotes()
+     others?.update(list,v.cam)
+     remoteSound?.(list)
+    }else if(others?.count)others.update([],v.cam)
     v.draw(dt,mode,pov)
     try{sound?.(mode,dt)}catch(error){console.warn(error);sound=undefined}
     render+=performance.now()-t
