@@ -12,6 +12,8 @@ test('symmetric rise, articulation, rebound and loss of contact',()=>{
  const a=new Beam()
  a.step(0,0);a.step(.08,.08)
  assert.ok(a.vz>0&&Math.abs(a.roll)<1e-9)
+ assert.equal(a.reaction(1),2200)
+ for(let i=0;i<120;i++)a.step(.08,.08)
  a.step(.08,.16)
  assert.ok(Math.abs(a.roll)>.001&&a.reaction(1)!==a.reaction(-1))
  for(let i=0;i<120;i++)a.step(.08,.16)
@@ -49,7 +51,7 @@ test('valley road payload and beam response',async()=>{
   g.setLoad(true)
   const loaded=mean()
   console.log('ROAD sag mm',(empty-loaded)*1000)
-  assert.ok(loaded<empty)
+  assert.ok(Math.abs(empty-loaded-.00791)<.001)
   let peak=0
   for(let i=0;i<300;i++){
    g.step({throttle:.65,steer:i<90?.25:0})
