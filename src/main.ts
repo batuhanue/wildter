@@ -752,6 +752,18 @@ async function start(){
    const q=cycleQuality();v.applyQuality()
    prompt('Görüntü kalitesi: '+q.label+' · çözünürlük 60 FPS için otomatik · görüş mesafesi bir sonraki açılışta',3.5)
   }
+  // Day length, remembered on this device: game minutes per real second.
+  const daySteps=[.6,1.2,2.4,4.8]
+  try{const d=Number(localStorage.getItem('wildter.daySpeed'));if(daySteps.includes(d))g.time.minutesPerSec=d}catch{}
+  const dayLabel=()=>{el('daySpeed').firstElementChild!.textContent=`Gün · ${Math.round(24/g.time.minutesPerSec)} dk`}
+  dayLabel()
+  el('daySpeed').addEventListener('click',()=>{
+   const i=daySteps.indexOf(g.time.minutesPerSec)
+   g.time.minutesPerSec=daySteps[(i+1)%daySteps.length]
+   try{localStorage.setItem('wildter.daySpeed',String(g.time.minutesPerSec))}catch{}
+   dayLabel()
+   prompt(`Bir oyun günü artık ${Math.round(24/g.time.minutesPerSec)} gerçek dakika`,3)
+  },options)
   const fpsLabel=()=>{el('fpsCap').firstElementChild!.textContent=`FPS sınırı · ${frameCap.fps}`}
   fpsLabel()
   el('fpsCap').addEventListener('click',()=>{
