@@ -285,8 +285,8 @@ export class Drive {
      }
      terrain.predictedGrip*=1-Math.min(.28,pool*3.5)
      // Stationary load does not dig. Wheelspin can excavate even at zero road speed.
-     const spin=Math.min(1,Math.max(0,Math.abs(w.slip)-.15)*1.5)*Math.min(1,Math.abs(w.omega)*car.radius)
-     if(absSpeed>.08||spin>.06){
+     const spin=Math.min(1,Math.max(0,Math.abs(w.slip)-.15)*1.5)*clamp((Math.abs(w.omega)*car.radius-1.2)/3,0,1)
+     if(continuous&&(absSpeed>.25||spin>.06)){
       const f=new Vector3(Math.sin(w.angle),0,Math.cos(w.angle)).applyQuaternion(rot)
       this.ruts.stamp(h.x,h.z,f.x,f.z,car.width+.02,w.load/(car.mass*9.81/4),spin,absSpeed,wet,soil)
      }

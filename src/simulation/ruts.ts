@@ -7,9 +7,9 @@ export const RUT={tile:32,res:.25,max:.3}
 const N=RUT.tile/RUT.res
 export type Soil=Surface|'sand'|'snow'
 export const softness:Record<Soil,{depth:number,lip:number}>={
- mud:{depth:.17,lip:.38},water:{depth:.13,lip:.2},dirt:{depth:.045,lip:.32},grass:{depth:.045,lip:.24},
+ mud:{depth:.085,lip:.32},water:{depth:.08,lip:.2},dirt:{depth:.045,lip:.32},grass:{depth:.045,lip:.24},
  gravel:{depth:.024,lip:.15},asphalt:{depth:0,lip:0},rock:{depth:0,lip:0},
- sand:{depth:.12,lip:.42},snow:{depth:.16,lip:.3}
+ sand:{depth:.085,lip:.36},snow:{depth:.10,lip:.3}
 }
 export function soilAt(x:number,z:number,kind=surfaceAt(x,z)):Soil{
  if(valley&&kind==='grass'){
@@ -86,11 +86,11 @@ export class Ruts{
    // Soft shoulder transition avoids a step when a tread straddles two grid nodes.
    const bed=clamp((half+.08-across)/.14)
    const shape=fall*bed
-   const rate=.08+.18*clamp(Math.abs(speed)/6)
+   const rate=.17*clamp(Math.abs(speed)/3)+.022*clamp(dig)
    const next=bed>0?Math.max(0,old)+Math.max(0,target*shape-Math.max(0,old))*rate+
     shape*(.0008*clamp(dig)+.00016*clamp(Math.abs(speed)/3)):
     -target*s.lip*Math.sin(Math.PI*(reach-across)/(reach-half-.08))*fall
-   const mm=Math.round(Math.max(-.12,Math.min(target*1.15+.055,RUT.max,next))*1000)
+   const mm=Math.round(Math.max(-.12,Math.min(target*1.1+.025,RUT.max,next))*1000)
    if(!mm||merge(Math.round(old*1000),mm)===Math.round(old*1000))continue
    // Don't spread a soft shoulder onto an adjoining paved road.
    if(!old&&!softness[surfaceAt(gx*RUT.res,gz*RUT.res)].depth)continue

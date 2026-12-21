@@ -31,8 +31,12 @@ test('valley: real wheel pass, collision floor and cold restore',async()=>{
   for(let i=0;i<120;i++)g.step({brake:1})
   const initial=g.chassis.translation(),contact=g.drive.wheels[0].point
   const before=ray(contact.x,contact.z)
+  console.log('SOIL static',JSON.stringify({before,contact,tiles:r.tiles.size,depth:r.depth(contact.x,contact.z)}))
   const t=performance.now()
-  for(let i=0;i<240;i++)g.step({throttle:.7})
+  for(let i=0;i<240;i++){
+   g.step({throttle:.7})
+   if(i%60===59)console.log('SOIL run',i,g.drive.speed,g.drive.sink[0],g.drive.wheels[0].slip,g.drive.wheels[0].load)
+  }
   const elapsed=performance.now()-t
   const end=g.chassis.translation()
   const delta=ray(contact.x,contact.z)-before

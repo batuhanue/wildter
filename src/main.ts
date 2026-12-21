@@ -1,3 +1,4 @@
+import {soilStore} from './client/soilStore.ts'
 import R from '@dimforge/rapier3d-compat'
 import {useValley,valley} from './valley.ts'
 import {cycle as cycleQuality} from './client/quality.ts'
@@ -109,6 +110,9 @@ async function start(){
   await ready
   if(disposed)return
   const g=game=new Game()
+  const streamSoil=valley?soilStore(g.drive.ruts,events.signal):undefined
+  const weather=new URLSearchParams(location.search).get('weather')
+  if(valley)g.drive.scenario=weather==='rain'?'wet':weather==='damp'?'damp':'dry'
   // The truck waits with the engine off; the driver starts it with I. Automated browser
   // runs (navigator.webdriver) and ?engine=on keep a running engine so drive checks need no key.
   const engineOn=new URLSearchParams(location.search).get('engine')==='on'||navigator.webdriver
@@ -824,6 +828,10 @@ async function start(){
      others?.update(list,v.cam)
      remoteSound?.(list)
     }else if(others?.count)others.update([],v.cam)
+    if(streamSoil){
+     const p=g.walker?.feet()??g.chassis.translation()
+     streamSoil(p.x,p.z,now)
+    }
     v.draw(dt,mode,pov)
     drawTrain(g,now)
     {const actor=g.walker?g.walker.feet():g.chassis.translation()
