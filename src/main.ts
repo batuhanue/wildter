@@ -783,6 +783,7 @@ async function start(){
   },options)
   const fpsLabel=()=>{el('fpsCap').firstElementChild!.textContent=`FPS sınırı · ${frameCap.fps}`}
   fpsLabel()
+  el('atc').addEventListener('click',()=>{g.drive.tc=!g.drive.tc});
   el('fpsCap').addEventListener('click',()=>{
    const f=cycleFps();fpsLabel()
    prompt(f===30?'30 FPS · pil tasarrufu, daha az ısınma':'60 FPS · daha akıcı, daha çok pil',3)

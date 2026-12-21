@@ -524,7 +524,8 @@ export class Drive {
   if(groundNormal.lengthSq()>1e-6)groundNormal.normalize()
   else groundNormal.set(0,1,0)
   // Anti-roll stabilization during high-speed steering in controller mode (no native sway bar).
-  if(!custom&&groundedCount>=2&&absSpeed>4&&this.steerActive>0){
+  // The live-axle lab path rolls on its own springs: no scripted torque on top of it.
+  if(!custom&&!physical&&groundedCount>=2&&absSpeed>4&&this.steerActive>0){
    const fwdAxis=new Vector3(0,0,1).applyQuaternion(rot)
    const rightAxis=new Vector3(1,0,0).applyQuaternion(rot)
    const relRoll=Math.asin(clamp(rightAxis.dot(groundNormal),-1,1))
@@ -560,7 +561,7 @@ export class Drive {
   }
   // At rest the velocity-based tyre law cannot balance a sustained slope force.
   // Constrain only planar motion and yaw, after suspension and tyre impulses.
-  if(valley&&!custom){
+  if(valley&&!custom&&!physical){
    const slope=Math.hypot(groundNormal.x,groundNormal.z)
    const brakeShare=this.handbrake?1:braking
    const weight=b.mass()*9.81
@@ -584,7 +585,7 @@ export class Drive {
    }
   }
   // True static Coulomb hold for handbrake: prevents low-speed viscous creep on slopes.
-  if(this.handbrake&&Math.abs(gas)<.05&&groundedCount>=2&&totalCap>0){
+  if(!physical&&this.handbrake&&Math.abs(gas)<.05&&groundedCount>=2&&totalCap>0){
    const postVel=vec(b.linvel())
    const planarVel=postVel.clone().projectOnPlane(groundNormal)
    const planarSpeed=planarVel.length()
