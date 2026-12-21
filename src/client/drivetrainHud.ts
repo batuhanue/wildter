@@ -106,7 +106,7 @@ export function drivetrainHud(canvas:HTMLCanvasElement){
   w.forEach((x,i)=>{
    const s=slots[i],px=cx+(s.left?-ax:ax),py=s.front?fy:ry
    const slip=Math.min(1,Math.abs(x.slip)/.5)
-   ctx.save();ctx.translate(px,py);if(s.front)ctx.rotate(-x.angle*1.3)
+   ctx.save();ctx.translate(px,py);if(s.front)ctx.rotate(-x.angle)
    ctx.beginPath();ctx.roundRect(-7.5,-14,15,28,4);ctx.fillStyle=C.line;ctx.fill()
    ctx.beginPath();ctx.roundRect(-6,-12.5,12,25,3)
    ctx.fillStyle=!x.contact?C.air:slip>.35?C.slip:mix(C.grip,C.slip,slip/.35);ctx.fill()

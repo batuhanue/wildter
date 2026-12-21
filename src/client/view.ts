@@ -303,7 +303,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   const cycle=game.time.state()
   const trunkAngle=campView.update(cam,dt,nowSec,!!skin,cycle.night)
   freightView.update(cam,nowSec)
-  skin?.sync(cam.position.distanceTo(target),wheels,cabin,doorAngle,trunkAngle)
+  skin?.sync(cam.position.distanceTo(target),wheels,cabin,doorAngle,trunkAngle,game.drive.handwheelRad)
   if(walker){const p=walker.feet();focus.set(p.x,p.y,p.z)}else focus.copy(target)
   // Winch cable: a thin dark line from the bumper hook to the anchor, sagging when slack.
   if(game.winch.attached){

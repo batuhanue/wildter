@@ -67,8 +67,8 @@ async function run(){
   await touch('touchMove',[arc(.86),pedal])
   await page.waitForTimeout(50)
   const mid=await sample()
-  assert.ok(mid.steer<-.3&&mid.steer>-.6&&mid.throttle>0,JSON.stringify(mid))
-  await touch('touchMove',[arc(2.3),pedal])
+  assert.ok(mid.steer<-.08&&mid.steer>-.13&&mid.throttle>0,JSON.stringify(mid))
+  for(const a of [2.3,3.6,5,6.4,8]){await touch('touchMove',[arc(a),pedal]);await page.waitForTimeout(35)}
   await page.waitForTimeout(50)
   assert.equal((await sample()).steer,-1)
   await touch('touchCancel',[])
@@ -77,7 +77,9 @@ async function run(){
   await touch('touchStart',[arc(0)])
   await touch('touchMove',[arc(-.9)])
   await page.waitForTimeout(50)
-  assert.ok((await sample()).steer>.32)
+  assert.ok((await sample()).steer>.09)
+  for(const a of [2.3,3.6,5,6.4,8]){await touch('touchMove',[arc(-a)]);await page.waitForTimeout(35)}
+  assert.equal((await sample()).steer,1)
   await touch('touchEnd',[])
   assert.equal((await sample()).steer,0)
   await touch('touchStart',[{x,y,id:1}])

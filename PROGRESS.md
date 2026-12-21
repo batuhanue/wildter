@@ -1,3 +1,11 @@
+# Duruşta tutunma ve 900° direksiyon · 21 Aralık 2026
+
+- Baz ef7e12b. Vehicle Physics Code Review B–C (telemetri ve temas), E (manevra), F (model), Terrain Interaction T2 (çekiş). Valley'de dört yüklü zemin teması ve sekiz sakin fizik adımından sonra lastik kuvveti sınırında yatay hız ve düşey eksen dönüşü giderilir. Gaz veya bağlı vinç bu desteği keser. Fren kullanılmadığında eğim sınırı yaklaşık %5,5.
+- tests/static-grip.test.mjs, 60 Hz, 3 sn oturma + 10 sn gözlem, en büyük yatay uzaklık ve başlangıca göre yön farkı. (-700,-650) fren 40,38 cm / 3,763° → 0 cm / 0,000082°. El freni 0,092 cm / 0,597° → 0,0061 cm / 0,00187°. (0,-93) frensiz sapma yaklaşık sıfırdan 0,079 cm / 0,00183° seviyesine çıktı. Üç durumda da bırakıp gaz verince 3 sn içinde 1 m aşıldı.
+- 0663e26 önizlemesinde tests/mobile-controls.cjs Chromium'da 12 ekran ölçüsünde sürüş ve yürüme düzenlerini, yatay ekranda iki yönlü tam kilidi, gazla eş zamanlı çevirmeyi, göbek sürüklemesini ve iptali doğruladı. Çember ±110° yerine ±450°. Şasi paneli gerçek lastik açısını gösterir. Valley düşük hız ilavesi 7 m/s'de sıfırlanır.
+- Kabin animasyonu sol ön lastikten bağımsız. Fiziksel telefonda dokunma hissi, modelin tam kilitte çamurluğa temas görüntüsü ve farklı eğimlerde uzun süreli davranış henüz doğrulanmadı.
+- 0663e26 tam test paketi 73/73. Son kabin bağlantısını içeren 97f3243 önizlemesi TypeScript, Vite ve iki hedefli fizik testini geçti. Kabin komutu ±450°, ön iç 45,25°, dış 31,38°, arka 0° ölçüldü.
+
 # Mobil sürüş ve araç göstergeleri · 21 Aralık 2026
 
 - [Başlangıç sürümü](https://github.com/batuhanue/wildter/commit/85954aa7ee10ef58f28f32d0216d1db16058094a) üstüne uygulandı. İlgili bölümler Foundation 0.0 ve 0.1A girdi örnekleme, Vehicle Physics Code Review B–C teker verileri ve P0 ölçüm. Direksiyon komutu mevcut InputState.read yolunda örneklenir. Süspansiyon, lastik ve aktarma katsayıları değiştirilmedi.
