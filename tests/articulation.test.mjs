@@ -50,15 +50,15 @@ test('one wheel on a 12 cm step, release, settle and roof payload',async()=>{
   const still=avg()
   const meanLength=()=>{
    let sum=0
-   for(let i=0;i<120;i++){advance(1);sum+=avg();if(i%30===0)console.log("TRACE",g.chassis.mass(),g.vehicle.wheelSuspensionStiffness(0),avg(),g.chassis.linvel().y,w.map(k=>Math.round(k.load)).join("/"),g.chassis.angvel().z)}
+   for(let i=0;i<120;i++){advance(1);sum+=avg()}
    return sum/120
   }
   const empty=meanLength()
-  console.log('AXLE stability',avg()-still,g.chassis.linvel().y)
+  assert.ok(Math.abs(avg()-still)<.001)
   g.setLoad(true)
   advance(180)
   const loaded=meanLength()
   console.log('AXLE lengths',before,settled,empty,loaded)
-  assert.ok(Math.abs(before-settled)<.01&&loaded<empty-.002)
+  assert.ok(Math.abs(before-settled)<.01&&Math.abs(empty-loaded-120*9.81/(4*37200))<.001)
  }finally{delete globalThis.devicePixelRatio;g.dispose();useValley(false)}
 })
