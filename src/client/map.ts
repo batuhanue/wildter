@@ -28,7 +28,8 @@ export function createMap(el:(id:string)=>HTMLElement,sites:Site[]=[],camp?:Camp
  const mx=(x:number)=>mirror*x,my=(z:number)=>-z
 
  // Base image, built a few rows at a time so start-up is not held up.
- const N=valley?1024:300,base=document.createElement('canvas');base.width=base.height=N
+ // Phones build a quarter of the pixels: the shaded base costs five height samples per pixel.
+ const N=valley?(compact?512:1024):300,base=document.createElement('canvas');base.width=base.height=N
  const bc=base.getContext('2d')!
  const img=bc.createImageData(N,N)
  const palette:Record<string,[number,number,number]>={water:[78,128,168],grass:[118,140,104],mud:[128,104,82],dirt:[160,146,118],gravel:[168,160,140],rock:[150,148,144],asphalt:[104,104,108],cobble:[122,116,110],snow:[222,230,236]}
@@ -91,10 +92,56 @@ export function createMap(el:(id:string)=>HTMLElement,sites:Site[]=[],camp?:Camp
   return b
  }
 
+ // Full map: tap the mini-map to see the whole valley, north up, with the route, jobs and plots.
+ const big=document.createElement('div');big.id='bigMap';big.hidden=true
+ big.innerHTML='<canvas></canvas><small>Kapatmak için dokun</small>'
+ document.body.append(big)
+ const bigCanvas=big.querySelector('canvas')!,bctx=bigCanvas.getContext('2d')!
+ let bigAt=0
+ const setBig=(open:boolean)=>{big.hidden=!open;bigAt=0;document.body.classList.toggle('big-map',open)}
+ box.addEventListener('click',()=>setBig(true))
+ big.addEventListener('click',()=>setBig(false))
+ addEventListener('keydown',e=>{if(e.code==='Escape'&&!big.hidden)setBig(false)})
+ function drawBig(p:{x:number,z:number},yaw:number,now:number){
+  if(now-bigAt<200)return
+  bigAt=now
+  const side=Math.floor(Math.min(innerWidth,innerHeight)*.92),r=Math.min(2,devicePixelRatio||1)
+  if(bigCanvas.width!==side*r){bigCanvas.width=bigCanvas.height=side*r;bigCanvas.style.width=bigCanvas.style.height=side+'px'}
+  const k=side*r/SIZE,P=(x:number,z:number):[number,number]=>[(mx(x)+SIZE/2)*k,(my(z)+SIZE/2)*k]
+  bctx.setTransform(1,0,0,1,0,0)
+  bctx.imageSmoothingEnabled=true
+  bctx.drawImage(base,0,0,side*r,side*r);bctx.drawImage(lanes,0,0,side*r,side*r)
+  const dot=(x:number,z:number,c:string,rad:number)=>{const [a,b]=P(x,z);bctx.fillStyle=c;bctx.strokeStyle='#14201b';bctx.lineWidth=2*r;bctx.beginPath();bctx.arc(a,b,rad*r,0,7);bctx.fill();bctx.stroke()}
+  if(route){
+   bctx.strokeStyle=PINK;bctx.lineWidth=4*r;bctx.lineCap=bctx.lineJoin='round';bctx.beginPath()
+   route.points.forEach(([x,z],i)=>{const [a,b]=P(x,z);i?bctx.lineTo(a,b):bctx.moveTo(a,b)})
+   bctx.stroke()
+  }
+  if(freight){
+   for(const d of freight.depots)dot(d.x,d.z,'#f2c94c',5)
+   const stop=freight.target
+   if(stop)dot(stop.x,stop.z,PINK,8)
+   else for(const o of freight.offers)dot(o.from.x,o.from.z,'#f2994a',7)
+  }
+  if(camp?.land)for(const pl of camp.land.plots)dot(pl.x,pl.z,pl.state.owned?'#7fd18b':'#e9e2c8',pl.state.owned?7:4)
+  if(camp){camp.tents.forEach(t=>dot(t.x,t.z,'#9fc3e6',4));camp.fires.forEach(f=>dot(f.x,f.z,f.lit?'#ff8a3d':'#9a8a7a',4))}
+  // Player: an arrow along the heading.
+  const [a,b]=P(p.x,p.z)
+  bctx.save();bctx.translate(a,b);bctx.rotate(yaw)
+  bctx.fillStyle='#fff';bctx.strokeStyle='#14201b';bctx.lineWidth=2.5*r;bctx.beginPath()
+  bctx.moveTo(0,-13*r);bctx.lineTo(9*r,10*r);bctx.lineTo(0,5*r);bctx.lineTo(-9*r,10*r);bctx.closePath();bctx.fill();bctx.stroke()
+  bctx.restore()
+  bctx.fillStyle='#fff';bctx.font=`bold ${14*r}px system-ui`;bctx.textAlign='center';bctx.fillText('N',side*r/2,18*r)
+ }
+
  let last=0
  return function drawMap(p:RAPIER.Vector|{x:number,y:number,z:number},q:RAPIER.Rotation|{x:number,y:number,z:number,w:number}){
-  if(box.hidden)return
   const now=performance.now()
+  if(!big.hidden){
+   const fx=2*(q.x*q.z+q.w*q.y),fz=1-2*(q.x*q.x+q.y*q.y)
+   drawBig(p,Math.atan2(mx(fx),-my(fz)),now)
+  }
+  if(box.hidden)return
   if(now-last<(compact?50:33))return
   last=now
   const W=box.clientWidth,H=box.clientHeight
