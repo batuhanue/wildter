@@ -76,13 +76,13 @@
 </section>
 <div id="sleepFade" hidden><div><span class="sleepIcon">⛺</span><strong id="sleepText">Çadırda uyunuyor…</strong><small id="sleepSub">Dinleniliyor</small></div></div>
 <section class="vhud" aria-label="Araç göstergesi">
- <div class="vSpeed"><span id="speed">0</span><small>KM/SA</small></div>
- <div class="vGear"><strong id="gear">N</strong><div><small><span id="box">OTO</span> · <span id="drive">4H</span></small><div class="vRpm"><i id="rpmBar"></i></div><small><span id="rpm">850</span> dev/dk</small></div></div>
- <canvas id="drivetrain" width="150" height="190" aria-label="Çekiş sistemi"></canvas>
- <div class="vRow"><small><span id="atc">ATC</span></small><small>PATİNAJ <b id="slip">0</b>%</small></div>
+ <div class="vTop"><div class="vSpeed"><span id="speed">0</span><small>km/sa</small></div><strong id="gear">N</strong></div>
+ <div class="vRpm"><i id="rpmBar"></i></div>
+ <small class="vMeta"><span id="rpm">850</span> dev/dk · <span id="box">OTO</span> · <span id="drive">4H</span></small>
+ <canvas id="drivetrain" width="104" height="150" aria-label="Çekiş sistemi"></canvas>
  <div class="vPedals"><i id="pedalGas" title="Gaz"><b></b></i><i id="pedalBrake" title="Fren"><b></b></i><em id="pedalPct">0%</em></div>
- <div class="vRow"><small>VİNÇ <b id="winch">—</b></small><small class="vFlags"><span id="hold" hidden>HSA</span><span id="pbrake" hidden>EL FRENİ</span></small></div>
- <div class="vSurface"><span class="pin">◆</span> <span id="surface">Toprak yol</span></div>
+ <small class="vMeta"><span id="atc">ATC</span> · patinaj <b id="slip">0</b>% · vinç <b id="winch">—</b><span id="hold" hidden> · HSA</span><span id="pbrake" hidden> · EL FRENİ</span></small>
+ <small class="vMeta vSurface"><span class="pin">◆</span> <span id="surface">Toprak yol</span></small>
  <div id="wheels" hidden><i></i><i></i><i></i><i></i></div>
 </section>
 <aside id="settings" hidden aria-label="Ayarlar"><div class="setHead"><strong>AYARLAR</strong><button type="button" id="closeSettings" aria-label="Kapat">✕ <kbd>Esc</kbd></button></div>
