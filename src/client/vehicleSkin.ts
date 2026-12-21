@@ -108,7 +108,7 @@ export async function loadSkin(renderer:T.WebGLRenderer){
   let level=0,shown=-1
   return {
    scene,
-   sync(distance:number,wheels:T.Group[],inside=false,door=0,trunk=0){
+   sync(distance:number,wheels:T.Group[],inside=false,door=0,trunk=0,handwheelRad=0){
     level=inside?0:distance>14?1:distance<12?0:level
     levels[0].root.visible=level===0
     // Up close the coarse level stays in the scene on the shadow-only layer.
@@ -117,7 +117,7 @@ export async function loadSkin(renderer:T.WebGLRenderer){
     for(const active of levels){
      if(active.door)active.door.rotation.y=-door
      if(active.trunk)active.trunk.rotation.y=-trunk
-     active.steering.rotation.z=-wheels[0].rotation.y*8
+     active.steering.rotation.z=-handwheelRad
      active.hubs.forEach((hub,i)=>{
       const pivot=wheels[i]
       hub.position.copy(pivot.position)

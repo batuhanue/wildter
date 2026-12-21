@@ -43,6 +43,7 @@ function tire(){
 export class Drive {
  before=new Vector3()
  valid=false
+ handwheelRad=0
  steeringInput=0
  brakeInput=0
  engineTorqueNm=0
@@ -89,7 +90,7 @@ export class Drive {
   this.valid=this.interlock=false
   this.settled=0
   this.sink.fill(0)
-  this.steeringInput=this.brakeInput=this.engineTorqueNm=0
+  this.handwheelRad=this.steeringInput=this.brakeInput=this.engineTorqueNm=0
   this.ratio=1
   this.rpm=850
   this.gear='N'
@@ -151,6 +152,7 @@ export class Drive {
   const absSpeed=Math.abs(speed)
   const steerCap=(car.steer+(valley ? .11*Math.max(0,1-absSpeed/7)**2 : 0))/(1+absSpeed*profile.steeringFalloff+absSpeed*absSpeed*.016)
   const steerBlend=car.blend/(1+absSpeed*.08)
+  this.handwheelRad+=(input.steer*2.5*Math.PI-this.handwheelRad)*steerBlend
   this.steer+=(input.steer*steerCap-this.steer)*steerBlend
   if(Math.abs(input.steer)>.05||Math.abs(this.steer)>.015)this.steerActive=1.5
   else this.steerActive=Math.max(0,this.steerActive-FIXED_DT)

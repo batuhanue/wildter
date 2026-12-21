@@ -1,4 +1,3 @@
-import {Drive as Old} from '../src/simulation/oldDrive.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import R from '@dimforge/rapier3d-compat'
@@ -12,7 +11,7 @@ test('valley rest, brake hold and release',async()=>{
  useValley(true)
  const g=new Game()
  try{
-  const current=g.drive; for(const old of [true,false]){g.drive=old?new Old():current;g.drive.ruts=current.ruts;console.log(old?'BEFORE':'AFTER');for(const [name,x,z,brake,park] of [['spawn',0,-93,0,false],['brake',-700,-650,1,false],['park',-700,-650,0,true]]){
+  for(const [name,x,z,brake,park] of [['spawn',0,-93,0,false],['brake',-700,-650,1,false],['park',-700,-650,0,true]]){
    g.reset({x,y:height(x,z)+1.35,z})
    g.drive.handbrake=park
    for(let i=0;i<180;i++)g.step({brake})
@@ -25,13 +24,13 @@ test('valley rest, brake hold and release',async()=>{
     turn=Math.max(turn,Math.abs(angles(g.chassis).yaw-a))
    }
    console.log('REST',name,JSON.stringify({drift,turn,contacts:g.contacts()}))
-   if(!old)assert.ok(drift<.01&&turn<.1,name)
+   assert.ok(drift<.01&&turn<.1,name)
    g.drive.handbrake=false
    for(let i=0;i<180;i++)g.step({throttle:.7})
    const q=g.chassis.translation()
-   if(!old)assert.ok(Math.hypot(p.x-q.x,p.z-q.z)>1)
+   assert.ok(Math.hypot(p.x-q.x,p.z-q.z)>1)
   }
- }}finally{g.dispose();useValley(false)}
+ }finally{g.dispose();useValley(false)}
 })
 
 test('front wheels reach opposite Ackermann locks at rest',async()=>{
@@ -43,7 +42,9 @@ test('front wheels reach opposite Ackermann locks at rest',async()=>{
   for(const steer of [1,-1]){
    for(let i=0;i<180;i++)g.step({steer,brake:1})
    const a=g.drive.wheels.map(w=>w.angle*180/Math.PI*steer)
-   console.log('LOCK',steer,a)
+   const degrees=g.drive.handwheelRad*180/Math.PI
+   console.log('LOCK',steer,a,degrees)
+   assert.ok(Math.abs(degrees-450*steer)<.01)
    assert.ok(Math.max(...a)>42&&Math.max(...a)<48&&Math.min(a[0],a[1])>28)
    assert.ok(a[2]===0&&a[3]===0)
   }
