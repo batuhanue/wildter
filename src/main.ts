@@ -813,7 +813,9 @@ async function start(){
   }
   v.resize()
   if(valley){
-   await Promise.race([v.ready,new Promise(r=>setTimeout(r,12000))])
+   // Hold the loading screen until terrain, scenery and truck textures are in, so a slow
+   // connection does not start the run on placeholder colours.
+   await Promise.race([v.ready,new Promise(r=>setTimeout(r,45000))])
    if(disposed)return
   }
   v.draw(0,mode,pov)

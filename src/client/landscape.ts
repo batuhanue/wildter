@@ -1,3 +1,4 @@
+import {retry} from './retry.ts'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
@@ -53,7 +54,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
     const meshes:T.Mesh[]=[]
     if(proc)meshes.push(...proc())
     else{
-     const gltf=await loader.loadAsync('/valley/'+id+'.glb')
+     const gltf=await retry(()=>loader.loadAsync('/valley/'+id+'.glb'))
      sharpen(gltf.scene)
      gltf.scene.traverse(o=>{if(o instanceof T.Mesh)meshes.push(o)})
     }

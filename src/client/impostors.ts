@@ -1,3 +1,4 @@
+import {retry} from './retry.ts'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
@@ -45,7 +46,7 @@ async function capture(renderer:T.WebGLRenderer){
    for(const part of parts){scene.remove(part);part.geometry.dispose();(part.material as T.Material).dispose()}
    continue
   }
-  const gltf=await loader.loadAsync('/valley/'+id+'.glb')
+  const gltf=await retry(()=>loader.loadAsync('/valley/'+id+'.glb'))
   let mesh:T.Mesh|undefined
   gltf.scene.traverse(o=>{if(!mesh&&o instanceof T.Mesh)mesh=o})
   if(!mesh)continue

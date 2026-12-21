@@ -15,7 +15,7 @@ import {streamTerrain} from './stream.ts'
 import {terrainChunks,roadRibbons,water,groundPatch} from './bigTerrain.ts'
 import {foliage,type Profile} from './visibility.ts'
 import * as THREE from 'three'
-import {Governor,current,quality,gpu} from './quality.ts'
+import {Governor,current,quality,gpu,stepDown} from './quality.ts'
 import {reach,reachBase} from './landscape.ts'
 import R from '@dimforge/rapier3d-compat'
 import {height,surfaceAt,surfaces,seedRandom} from '../world.ts'
@@ -51,7 +51,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const skyLight=new THREE.HemisphereLight(valley?0xbcd8ff:0xf4f5df,valley?0x70664c:0x7c8467,valley?1.15:2.1);scene.add(skyLight);
  const sun=new THREE.DirectionalLight(valley?0xffdf9e:0xffe4b5,valley?3.65:3.0);sun.position.copy(sunOffset);sun.castShadow=true;
  const shadowMap=detailed?current().shadowMap:1024,shadowSpan=detailed?26:36;
- sun.shadow.mapSize.set(shadowMap,shadowMap);sun.shadow.camera.left=-shadowSpan;sun.shadow.camera.right=shadowSpan;sun.shadow.camera.top=shadowSpan;sun.shadow.camera.bottom=-shadowSpan;sun.shadow.camera.near=1;sun.shadow.camera.far=detailed?150:155;sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0002;sun.shadow.normalBias=.018;scene.add(sun,sun.target);
+ sun.shadow.mapSize.set(shadowMap,shadowMap);sun.shadow.camera.left=-shadowSpan;sun.shadow.camera.right=shadowSpan;sun.shadow.camera.top=shadowSpan;sun.shadow.camera.bottom=-shadowSpan;sun.shadow.camera.near=1;sun.shadow.camera.far=detailed?150:155;sun.shadow.camera.updateProjectionMatrix();sun.shadow.camera.layers.enable(1);sun.shadow.bias=-.0002;sun.shadow.normalBias=.018;scene.add(sun,sun.target);
 
  // Day-night colour palettes (smoothly interpolated from game.time.state())
  const dayFog=new THREE.Color(valley?0xc9d8d6:0xb9cfd1)
@@ -76,7 +76,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const terrainSurface=detailed?createTerrainMaterial(game.terrain.sites,verts,maxAniso):null
  // The 2 km valley draws LOD chunks; the small map keeps its flat-shaded mesh and tile stream.
  const chunks=terrainSurface?terrainChunks(scene,verts,terrainSurface.material):null
- if(terrainSurface)roadRibbons(scene,terrainSurface.roadMaterial,renderer.domElement)
+ const roadNet=terrainSurface?roadRibbons(scene,terrainSurface.roadMaterial,renderer.domElement):null
  const patch=terrainSurface?groundPatch(scene,verts,terrainSurface.patchMaterial,terrainSurface.uniforms,game.drive.ruts):null
  let terrain:THREE.Mesh
  if(chunks)terrain=new THREE.Mesh()
@@ -221,6 +221,9 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  function setShot(eye?:number[],at?:number[]){shot=eye&&at?[new THREE.Vector3(...eye),new THREE.Vector3(...at)]:null}
  function draw(dt:number,mode:number,pov={yaw:0,pitch:0}){
   if(detailed&&dt>0&&governor.sample(dt,current().minScale))renderer.setPixelRatio(pixelRatio())
+  // Untouched preset on a GPU that cannot hold the frame time even at the resolution floor:
+  // drop one preset (shadows, fog distance, pixel ratio) rather than stutter all session.
+  if(detailed&&quality.auto&&governor.struggle>8&&stepDown()){governor.struggle=0;applyQuality()}
   for(const [id,node] of nodes){
    const b=game.world.getRigidBody(game.registry.entries.get(id)!.handle)
    const p=b.translation(),q=b.rotation()
@@ -321,6 +324,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   meadow?.update(cam,car.position,nowSec)
   visibility?.update(cam,sun,density)
   chunks?.update(cam)
+  roadNet?.update(cam)
   patch?.update(focus)
   stream?.update(cam,focus,walker?{x:0,z:0}:game.chassis.linvel())
   groundContact.update(game,car,dt,cycle.daylight)
@@ -355,6 +359,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   skin?.dispose()
   stream?.dispose()
   chunks?.dispose()
+  roadNet?.dispose()
   patch?.dispose()
   sky?.dispose()
   terrainSurface?.dispose()
@@ -372,5 +377,5 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   if(renderer instanceof THREE.WebGLRenderer)renderer.dispose()
   renderer.domElement.remove()
  }
- return {cam,ready,setShot,governor,applyQuality,stream:stream?.stats,chunks:chunks?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
+ return {cam,ready,setShot,governor,applyQuality,stream:stream?.stats,chunks:chunks?.stats,roads:roadNet?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
 }

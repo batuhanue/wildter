@@ -14,24 +14,33 @@ export const presets:Record<PresetName,Preset>={
  // fog: valley fog density; reach: multiplier on scenery draw distances; far: camera far plane.
  // fog/far: the distant horizon is drawn by cheap far-forest cards and coarse terrain LODs,
  // so the fog can open up without paying for full scenery out there.
- low:   {label:'Düşük', dprCap:1,   minScale:.6, shadowMap:1024,softShadows:false,fog:.0042,far:620, reach:.85},
- medium:{label:'Orta',  dprCap:1.25,minScale:.65,shadowMap:2048,softShadows:false,fog:.003, far:820, reach:1},
- high:  {label:'Yüksek',dprCap:1.75,minScale:.7, shadowMap:2048,softShadows:true, fog:.0022,far:1050,reach:1.25},
- ultra: {label:'Ultra', dprCap:2.5, minScale:.75,shadowMap:4096,softShadows:true, fog:.0016,far:1350,reach:1.55},
+ low:   {label:'Düşük', dprCap:1,   minScale:.5, shadowMap:1024,softShadows:false,fog:.0042,far:620, reach:.85},
+ medium:{label:'Orta',  dprCap:1.25,minScale:.55,shadowMap:2048,softShadows:false,fog:.003, far:820, reach:1},
+ high:  {label:'Yüksek',dprCap:1.75,minScale:.6, shadowMap:2048,softShadows:true, fog:.0022,far:1050,reach:1.25},
+ ultra: {label:'Ultra', dprCap:2.5, minScale:.7,shadowMap:4096,softShadows:true, fog:.0016,far:1350,reach:1.55},
 }
 const order:PresetName[]=['low','medium','high','ultra']
 const KEY='wildter.quality'
 
-function stored():PresetName{
+function stored():PresetName|null{
  try{
   const v=localStorage.getItem(KEY) as PresetName|null
   if(v&&v in presets)return v
  }catch{}
- return 'high'
+ return null
 }
-export const quality={name:stored()}
+// auto: no preset chosen yet, so the view may step it down on a GPU that cannot keep up.
+export const quality={name:stored()??'high',auto:stored()===null}
 export const current=()=>presets[quality.name]
+// One preset lower, for a device that misses its frame time even at the lowest resolution.
+export function stepDown(){
+ const i=order.indexOf(quality.name)
+ if(i<=0)return false
+ quality.name=order[i-1]
+ return true
+}
 export function cycle(){
+ quality.auto=false
  quality.name=order[(order.indexOf(quality.name)+1)%order.length]
  try{localStorage.setItem(KEY,quality.name)}catch{}
  return current()
@@ -42,7 +51,9 @@ export function cycle(){
 // while, so the governor does not oscillate around the GPU's limit.
 export class Governor {
  scale=1
- private avg=1000/60
+ avg=1000/60
+ // Seconds spent at the resolution floor while still missing the frame time.
+ struggle=0
  private clock=0
  private good=0
  private ceiling=1
@@ -54,6 +65,7 @@ export class Governor {
   this.avg+=(ms-this.avg)*.08
   this.clock+=dt
   this.lock=Math.max(0,this.lock-dt)
+  this.struggle=this.scale<=minScale+1e-3&&this.avg>this.target*1.3?this.struggle+dt:Math.max(0,this.struggle-dt*2)
   if(this.lock<=0)this.ceiling=1
   if(this.clock<.5)return false
   this.clock=0
