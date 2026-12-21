@@ -5,6 +5,7 @@ import type {Phase} from '../simulation/ignition.ts'
 import {telemetry} from './audioMix.ts'
 import {audioControl} from './audioControl.ts'
 import {Voice} from './audioVoice.ts'
+import {WorldSound} from './audioWorld.ts'
 import type {Sound} from './audioBus.ts'
 // One recording per key turn: 'start' runs from the solenoid through cranking and the catch
 // into idle, 'failed' cranks without catching. The outcome is known when cranking begins.
@@ -12,7 +13,7 @@ const events=(phase:Phase,failing:boolean)=>phase==='CRANKING'?failing?'failed':
 export function localAudio(game:Game,cam:PerspectiveCamera,signal:AbortSignal){
  const ui=audioControl(signal)
  let panner:PannerNode|undefined
- let voice:Voice|undefined,last=game.ignition.phase,serial=0
+ let voice:Voice|undefined,world:WorldSound|undefined,last=game.ignition.phase,serial=0
  let event:Sound|undefined
  // A key turn that lands before the audio context runs is played late, from where it would be.
  let queued:{id:string,at:number}|undefined,clock=0
@@ -26,7 +27,7 @@ export function localAudio(game:Game,cam:PerspectiveCamera,signal:AbortSignal){
   serial++
   event?.stop(fade);event=undefined
  }
- signal.addEventListener('abort',()=>{serial++;voice?.dispose();panner?.disconnect();fail.remove()},{once:true})
+ signal.addEventListener('abort',()=>{serial++;voice?.dispose();world?.dispose();panner?.disconnect();fail.remove()},{once:true})
  window.addEventListener('blur',()=>cut(),{signal})
  // Afterfire: unburnt mixture from a misfire lights off in the exhaust, a short dull pop.
  let pop:AudioBuffer|undefined,misfires=game.drive.train.misfires,popDue=-1
@@ -63,6 +64,9 @@ export function localAudio(game:Game,cam:PerspectiveCamera,signal:AbortSignal){
   position(panner,game.chassis.translation())
   voice??=new Voice(bus,ui.error,panner)
   voice.update(s,dt,bus.muted,warm)
+  // Tyres on the ground under them, wheel spin and the meadow around.
+  world??=new WorldSound(bus,ui.error)
+  world.update(game,s.cabin,dt)
   if(bus.muted){cut();queued=undefined;return}
   const t=game.drive.train
   if(t.misfires!==misfires){misfires=t.misfires;if(Math.random()<.55)popDue=0}
