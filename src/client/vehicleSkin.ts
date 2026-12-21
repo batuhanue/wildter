@@ -1,3 +1,4 @@
+import {shadowLod} from './shadowLod.ts'
 import {retry} from './retry.ts'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -67,8 +68,7 @@ function splitTailgate(lid:T.Object3D){
  }
 }
 
-// Layer seen by the sun's shadow camera but not by the view camera.
-export const SHADOW_ONLY=1
+
 
 export async function loadSkin(renderer:T.WebGLRenderer){
  const ktx=new KTX2Loader().setWorkerLimit(2).setTranscoderPath('/vehicle/').detectSupport(renderer)
@@ -99,20 +99,12 @@ export async function loadSkin(renderer:T.WebGLRenderer){
    if(m.name==='tinted_glass'){m.forceSinglePass=true;glasses.add(m);return}
    if(!m.map||!m.normalMap||!m.roughnessMap||!m.metalnessMap)throw Error('Incomplete PBR '+o.name)
    o.receiveShadow=true
-   // The coarse level casts the truck's shadow at every distance: the detailed wheels and
-   // chassis cost ~150k triangles in the shadow pass for no visible difference.
-   o.castShadow=levels[1].root.getObjectById(o.id)!==undefined
   })
-  const coarse:T.Mesh[]=[]
-  levels[1].root.traverse(o=>{if(o instanceof T.Mesh)coarse.push(o)})
-  let level=0,shown=-1
+  const select=shadowLod(levels[0].root,levels[1].root)
   return {
    scene,
    sync(distance:number,wheels:T.Group[],inside=false,door=0,trunk=0,handwheelRad=0){
-    level=inside?0:distance>14?1:distance<12?0:level
-    levels[0].root.visible=level===0
-    // Up close the coarse level stays in the scene on the shadow-only layer.
-    if(level!==shown){shown=level;for(const m of coarse)m.layers.set(level===1?0:SHADOW_ONLY)}
+    select(distance,inside)
     for(const g of glasses)g.opacity=inside?.1:.4
     for(const active of levels){
      if(active.door)active.door.rotation.y=-door

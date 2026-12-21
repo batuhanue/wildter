@@ -1,3 +1,4 @@
+import {Beam} from './beam.ts'
 import {wheelRates,oilStep,axleCouple,suspend,suspensionProfile,type SuspensionMode,type Tune} from './suspension.ts'
 import {slipCurve,brakeProfile,brakeAllowance,tireConfig,solveTire,type TireModel} from './tire.ts'
 import {sampleTerrain,type Scenario,type TerrainSample} from './terrain.ts'
@@ -33,7 +34,7 @@ function torque(rpm:number){
 }
 function tire(){
  const none=null as number|null
- return {oilC:20,pressureReductionN:0,springN:none,damperN:none,barN:0,patch:null as ReturnType<typeof solveTire>|null,terrain:null as TerrainSample|null,contact:false,length:car.rest as number,angle:0,surface:'—',grip:0,load:0,
+ return {axleRoll:0,hubOffset:0,axleN:0,oilC:20,pressureReductionN:0,springN:none,damperN:none,barN:0,patch:null as ReturnType<typeof solveTire>|null,terrain:null as TerrainSample|null,contact:false,length:car.rest as number,angle:0,surface:'—',grip:0,load:0,
   requestedN:0,brakeImpulseNs:0,forwardImpulseNs:none,sideImpulseNs:none,
   controllerAngleRad:none,controllerOmegaRadS:none,compressionSpeedMps:none,
   longitudinalMps:none,lateralMps:none,normalLoadN:none,slipRatioEstimate:none,
@@ -74,6 +75,7 @@ export class Drive {
  train=new Drivetrain()
  get range():Range{return this.train.range}
  set range(r:Range){this.train.range=r}
+ beams=[new Beam(),new Beam(true)]
  wheels=car.axles.map(tire)
  /** Soft ground the tyres have pressed down (valley only). */
  ruts=new Ruts()
@@ -98,6 +100,7 @@ export class Drive {
   this.steer=this.speed=this.brake=this.throttle=0
   this.handbrake=false
   this.hillHold=0;this.hillActive=false;this.steerActive=0
+  this.beams=[new Beam(),new Beam(true)]
   this.wheels=car.axles.map(tire)
  }
  private traction(driven:Drive["wheels"]){
@@ -257,6 +260,11 @@ export class Drive {
   if(!custom)v.updateVehicle(FIXED_DT,undefined,undefined,c=>c.parent()?.handle!==b.handle)
   const up=new Vector3(0,1,0).applyQuaternion(rot)
   const frontBar=live?axleCouple(v,b,up,0):0,rearBar=live?axleCouple(v,b,up,2):0
+  if(live){
+   const road=(i:number)=>v.wheelIsInContact(i)?v.wheelContactPoint(i)?.y??null:null
+   this.beams[0].step(road(0),road(1))
+   this.beams[1].step(road(2),road(3))
+  }
   const solves=experimental?[] as Array<()=>void>:null
   const impulses=experimental?[] as Array<()=>void>:null
   this.wheels.forEach((w,i)=>{
@@ -268,6 +276,10 @@ export class Drive {
    w.barN=support?.barN??((i<2?frontBar:rearBar)*(i%2?-1:1))
    w.contact=custom?!!support&&support.load>0:v.wheelIsInContact(i)
    w.length=custom?support?.length??car.rest+car.travel:v.wheelSuspensionLength(i)??car.rest
+   const beam=this.beams[i>>1],side=i%2?1:-1
+   w.axleN=0
+   w.hubOffset=live&&w.contact?clamp(beam.offset(side),-.035,.035):0
+   w.length=clamp(w.length-w.hubOffset,car.rest-car.travel,car.rest+car.travel)
    const h=custom?support?.point:v.wheelContactPoint(i)
    if(w.contact&&h){
     const angle=custom?null:v.wheelRotation(i)
@@ -291,6 +303,14 @@ export class Drive {
     w.normalLoadN=support?.load??v.wheelSuspensionForce(i)
     if(live){
      w.normalLoadN=clamp(w.normalLoadN??0,0,car.limit)+w.barN
+     if(normal){
+      w.axleN=clamp(beam.reaction(side),-w.normalLoadN,car.limit-w.normalLoadN)
+      const impulse=vec(normal).multiplyScalar(w.axleN*FIXED_DT)
+      b.applyImpulseAtPoint(impulse,h,true)
+      const other=v.wheelGroundObject(i)?.parent()
+      if(other?.isDynamic())other.applyImpulseAtPoint(impulse.negate(),h,true)
+      w.normalLoadN+=w.axleN
+     }
      const speed=clamp(w.compressionSpeedMps??0,-4,4)
      const c=speed>0?v.wheelSuspensionCompression(i):v.wheelSuspensionRelaxation(i)
      // Stroke-based power estimate, bounded by the shock force rating.
@@ -387,6 +407,10 @@ export class Drive {
   // All four wheels read the same pre-traction body velocities.
   solves?.forEach(solve=>solve())
   impulses?.forEach(apply=>apply())
+  for(const i of [0,2]){
+   const a=this.wheels[i],c=this.wheels[i+1]
+   a.axleRoll=c.axleRoll=live?Math.atan2(a.length-c.length,profile.track):0
+  }
   // Grounded contact summary for anti-roll stabilization and static handbrake hold.
   let groundedCount=0,totalCap=0
   const groundNormal=new Vector3()
