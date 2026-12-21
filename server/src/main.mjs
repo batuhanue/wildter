@@ -7,12 +7,14 @@
 //  ALLOWED_ORIGINS    browser origins allowed to call the API (comma separated)
 //  DATA_FILE          player store (default data/players.json)
 //  ALLOW_DEV_LOGIN=1  enables POST /auth/dev for local tests; never set it in production
+//  WEB_ROOT           built game (vite dist) to serve on this address too (set in the Docker image)
 import http from 'node:http'
 import {WebSocketServer} from 'ws'
 import {googleKeys,verifyIdToken} from './google.mjs'
 import {sessions} from './session.mjs'
 import {store} from './store.mjs'
 import {World} from './world.mjs'
+import {web} from './web.mjs'
 import {PROTOCOL,displayName} from '../../src/net/protocol.ts'
 
 const env=process.env
@@ -22,6 +24,9 @@ const origins=new Set((env.ALLOWED_ORIGINS||'http://localhost:5173,http://localh
 const tickets=sessions(env.SESSION_SECRET)
 const accounts=store(env.DATA_FILE??'data/players.json')
 const world=new World()
+const site=web(env.WEB_ROOT)
+// The game served from this server talks to it on its own address.
+const own=(req,o)=>{try{return new URL(o).host===req.headers.host}catch{return false}}
 const profile=a=>({id:a.id,name:a.name,color:a.color})
 
 function cors(req,res){
@@ -86,6 +91,7 @@ const server=http.createServer(async(req,res)=>{
    accounts.store(a.id,save)
    return reply(res,200,{ok:true})
   }
+  if(site?.(req,res,url.pathname))return
   reply(res,404,{error:'Bulunamadı'})
  }catch(e){e?.message==='large'?reply(res,413,{error:'İstek çok büyük'}):reply(res,400,{error:'İstek okunamadı'})}
 })
@@ -93,7 +99,7 @@ const server=http.createServer(async(req,res)=>{
 const wss=new WebSocketServer({server,path:'/play',maxPayload:4096,perMessageDeflate:false})
 wss.on('connection',(socket,req)=>{
  const o=req.headers.origin
- if(o&&!origins.has(o)){socket.close(4003,'origin');return}
+ if(o&&!origins.has(o)&&!own(req,o)){socket.close(4003,'origin');return}
  let player=null
  const send=m=>{if(socket.readyState===1)socket.send(JSON.stringify(m))}
  const hello=setTimeout(()=>socket.close(4001,'hello'),5000)
