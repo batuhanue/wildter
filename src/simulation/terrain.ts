@@ -1,3 +1,4 @@
+import {valley,waterLevel} from '../valley.ts'
 import {height,SIZE,GRID,surfaceAt,surfaces,type Surface} from '../world.ts'
 import {config} from './core.ts'
 
@@ -55,7 +56,7 @@ export function sampleTerrain(x:number,z:number,scenario:Scenario='dry',hit?:{y:
  const kind=surfaceAt(x,z)
  const {dryGrip,wetGrip}=materials[kind]
  const point=hit?{y:hit.y,normal:unit(hit.normal.x,hit.normal.y,hit.normal.z)}:triangle(x,z)
- const waterDepth=kind==='water'?Math.max(0,-1.8-point.y):0
+ const waterDepth=valley?Math.max(0,waterLevel(x,z)-point.y):kind==='water'?Math.max(0,-1.8-point.y):0
  const wetness=waterDepth>0?1:scenarios[scenario]
  const predictedGrip=dryGrip*(1-wetness)+wetGrip*wetness
  return {kind,wetness,waterDepth,normal:point.normal,height:point.y,predictedGrip}

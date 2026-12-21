@@ -231,12 +231,18 @@ normal=normalize(normal+(viewMatrix*vec4((w1+w2*.5)*.04,0.0,(w1-w2*.5)*.04,0.0))
  return out
 }
 
-// Deformable ground near the camera: a 96 m, 37.5 cm grid laid exactly on the chunk
-// triangles, then displaced on the GPU by surface relief and by the rut field.
-// The window snaps to 32 m rut tiles, so it moves only every few seconds of driving.
+// Concentric resolution bands share one grid so neighbouring LODs have no cracks.
 export function groundPatch(scene:T.Scene,verts:Float32Array,material:T.Material,
  uniforms:{uRut:{value:T.DataTexture},uRutWin:{value:T.Vector4},uPatch:{value:T.Vector4}},ruts:Ruts){
- const span=RUT.tile*3,seg=128,side=seg+1,step=span/seg
+ const span=RUT.tile*3
+ const axis:number[]=[]
+ for(let u=-48;u<48;){
+  axis.push(u)
+  const r=Math.abs(u+.125)
+  u+=r<24?.25:r<36?.5:1
+ }
+ const seg=axis.length,side=seg+1
+ axis.push(48)
  const n=GRID+1,cell=SIZE/GRID
  const H=(i:number,j:number)=>verts[3*(Math.min(n-1,Math.max(0,j))*n+Math.min(n-1,Math.max(0,i)))+1]
  // Same split as the physics grid: (i,j),(i,j+1),(i+1,j) and (i+1,j),(i,j+1),(i+1,j+1).
@@ -260,41 +266,48 @@ export function groundPatch(scene:T.Scene,verts:Float32Array,material:T.Material
  mesh.name='ground-patch';mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.visible=false
  scene.add(mesh)
  const px=RUT_PX,tile=RUT.tile/RUT.res,data=uniforms.uRut.value.image.data as Uint8Array
- let ox=1e9,oz=1e9,seen=-1
+ // The 192 m texture continues beyond the displaced patch for normal-only marks.
+ const margin=(px*RUT.res-span)/2
+ let ox=1e9,oz=1e9,seen=-1,lastUpload=-Infinity
  function fill(ti:number,tj:number){
-  const t=ruts.tile(ti,tj,false)
-  const bx=(ti*RUT.tile-ox)/RUT.res,bz=(tj*RUT.tile-oz)/RUT.res
-  for(let z=0;z<tile;z++)for(let x=0;x<tile;x++){
-   const d=t?t[z*tile+x]:0
-   data[(bz+z)*px+bx+x]=Math.max(0,Math.min(255,Math.round((d+.16)/.5*255)))
-  }
+  const bx=(ti*RUT.tile-ox+margin)/RUT.res,bz=(tj*RUT.tile-oz+margin)/RUT.res
+  if(bx>=px||bz>=px||bx+tile<=0||bz+tile<=0)return false
+  for(let z=Math.max(0,bz);z<Math.min(px,bz+tile);z++)
+   data.fill(82,z*px+Math.max(0,bx),z*px+Math.min(px,bx+tile))
+  ruts.tile(ti,tj,false)?.forEach((mm,o)=>{
+   const x=bx+o%tile,z=bz+Math.floor(o/tile)
+   if(x>=0&&z>=0&&x<px&&z<px)data[z*px+x]=Math.round((mm+160)*.51)
+  })
+  return true
  }
  const stats={moves:0,uploads:0}
  return {
   stats,
   update(focus:T.Vector3){
-   const tx=Math.floor(focus.x/RUT.tile),tz=Math.floor(focus.z/RUT.tile)
-   const nx=(tx-1)*RUT.tile,nz=(tz-1)*RUT.tile
+   const nx=Math.round(focus.x/8)*8-48,nz=Math.round(focus.z/8)*8-48
    let upload=false
    if(nx!==ox||nz!==oz){
     ox=nx;oz=nz;stats.moves++
     for(let j=0;j<side;j++)for(let i=0;i<side;i++){
-     const x=ox+i*step,z=oz+j*step,k=3*(j*side+i)
+     const x=ox+48+axis[i],z=oz+48+axis[j],k=3*(j*side+i)
      pos[k]=x;pos[k+1]=base(x,z);pos[k+2]=z
     }
     attr.needsUpdate=true
     g.boundingSphere=new T.Sphere(new T.Vector3(ox+span/2,focus.y,oz+span/2),span)
-    for(let a=0;a<3;a++)for(let b=0;b<3;b++)fill(tx-1+a,tz-1+b)
+    for(let a=Math.floor((ox-margin)/RUT.tile);a*RUT.tile<ox+span+margin;a++)
+     for(let b=Math.floor((oz-margin)/RUT.tile);b*RUT.tile<oz+span+margin;b++)fill(a,b)
     uniforms.uPatch.value.set(ox,oz,ox+span,oz+span)
     // Texel centres sit on the 25 cm rut grid.
-    uniforms.uRutWin.value.set(ox-RUT.res/2,oz-RUT.res/2,span,0)
+    uniforms.uRutWin.value.set(ox-margin-RUT.res/2,oz-margin-RUT.res/2,px*RUT.res,0)
     mesh.visible=true;upload=true
    }
-   if(ruts.version!==seen){
+   const now=performance.now()
+   if(ruts.version!==seen&&(upload||now-lastUpload>=1000/15)){
+    lastUpload=now
     seen=ruts.version
     for(const key of ruts.dirty){
      const [a,b]=key.split(',').map(Number)
-     if(a>=tx-1&&a<=tx+1&&b>=tz-1&&b<=tz+1){fill(a,b);upload=true}
+     upload=fill(a,b)||upload
     }
     ruts.dirty.clear()
    }

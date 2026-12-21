@@ -23,6 +23,7 @@ uniform sampler2D uRoadMask;
 uniform sampler2D uRut;
 uniform vec4 uRutWin;
 uniform vec4 uPatch;
+uniform float uRain;
 varying vec3 vTerrainWorld;
 
 float wtHash(vec2 p){
@@ -124,16 +125,20 @@ WtSample heightMix(WtSample a,WtSample b,float t,float sharpness){
 
 `
 
-export const RUT_PX=384
+export const RUT_PX=768
 const RUT_FN=`
-float rutDepth(vec2 p){
+float rutSample(vec2 p){
  vec2 uv=(p-uRutWin.xy)/uRutWin.z;
  if(any(lessThan(uv,vec2(0.0)))||any(greaterThan(uv,vec2(1.0))))return 0.0;
+ float fade=1.-smoothstep(.43,.5,max(abs(uv.x-.5),abs(uv.y-.5)));
+ return (textureLod(uRut,uv,0.0).r*.5-.16)*fade;
+}
+float rutDepth(vec2 p){
  float e=min(min(p.x-uPatch.x,uPatch.z-p.x),min(p.y-uPatch.y,uPatch.w-p.y));
- return (textureLod(uRut,uv,0.0).r*.5-.16)*smoothstep(0.0,3.0,e);
+ return rutSample(p)*smoothstep(0.,6.,e);
 }`
 const COMMON=COMMON0+RUT_FN
-const RUT_GLSL=`uniform sampler2D uRut;
+export const RUT_GLSL=`uniform sampler2D uRut;
 uniform vec4 uRutWin;
 uniform vec4 uPatch;
 ${RUT_FN}`
@@ -165,15 +170,21 @@ const DEFORM_BEGIN=`{
 }`
 const rutFragment=(grad:string)=>`{
  vec2 xz=vTerrainWorld.xz;
- float r=rutDepth(xz);
+ float r=rutSample(xz);
  const float e=.2;
- vec2 g=vec2(rutDepth(xz+vec2(e,0.0))-rutDepth(xz-vec2(e,0.0)),rutDepth(xz+vec2(0.0,e))-rutDepth(xz-vec2(0.0,e)))/(2.0*e);
+ vec2 g=vec2(rutSample(xz+vec2(e,0.0))-rutSample(xz-vec2(e,0.0)),rutSample(xz+vec2(0.0,e))-rutSample(xz-vec2(0.0,e)))/(2.0*e);
  vec2 slope=${grad}-g;
  wtWorldN=normalize(vec3(wtWorldN.x-slope.x,wtWorldN.y,wtWorldN.z-slope.y));
  // Pressed soil is darker and wetter; the pushed-up lips are drier.
- float pressed=smoothstep(.008,.09,r),lip=smoothstep(0.0,-.03,r);
+ float pressed=smoothstep(.008,.09,r),lip=smoothstep(0.0,.03,-r);
  diffuseColor.rgb*=mix(1.0,.5,pressed)*mix(1.0,1.1,lip);
- wtSurf.rough=mix(wtSurf.rough,.38,pressed*.8);
+ float pool=uRain*smoothstep(.018,.07,r)*smoothstep(.76,.99,wtWorldN.y);
+ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.58,.70,.84),pool);
+ diffuseColor.rgb*=mix(1.0,.77,uRain);
+ wtSurf.rough=mix(mix(wtSurf.rough,.43,pressed*.8),.32,uRain*.68);
+ wtSurf.rough=mix(wtSurf.rough,.115,pool);
+ wtSurf.nxz*=1.0-.94*pool;
+ wtWorldN=normalize(mix(wtWorldN,vec3(0.,1.,0.),pool*.85));
 }`
 const DEFORM_FRAGMENT=rutFragment('vPatchGrad')
 
@@ -335,6 +346,7 @@ export function createTerrainMaterial(sites:Site[],verts:Float32Array,maxAnisotr
   uNormalFit:{value:new T.Vector2(GRID/(GRID+1),.5/(GRID+1))},
   uRoadMask:{value:roadMask},
   uRut:{value:rutTex},
+  uRain:{value:0},
   uRutWin:{value:new T.Vector4(0,0,96,0)},
   uPatch:{value:new T.Vector4(1e6,1e6,1e6,1e6)}
  }
@@ -404,6 +416,14 @@ WtSample evaluateWildterTerrain(vec2 xz,out vec3 worldN){
   ground.rough=mix(ground.rough,.2,sub);
  }
 
+ // Sandy crescent on the old lake's dry bank, transitioning into the meadow.
+ float shore=length((xz-vec2(55.,46.))/vec2(33.,38.));
+ float beach=smoothstep(1.025,1.075,shore)*(1.-smoothstep(1.17,1.235,shore+nEdge*.025));
+ if(beach>.01){
+  WtSample sand=sampleArea(2,xz,3.8,nMacro);
+  sand.col*=vec3(1.28,1.17,.93);
+  ground=heightMix(ground,sand,beach,1.15);
+ }
  // Rock: steep faces, the high ridges, the quarry bowl and the outer rim.
  float edgeRim=smoothstep(930.0,975.0,max(abs(xz.x),abs(xz.y))+nEdge*30.0);
  float high=smoothstep(58.0,72.0,vTerrainWorld.y+nEdge*10.0);
@@ -455,7 +475,7 @@ ${patch?`// Parallax near the camera: shift the lookup along the view ray by the
  }
 }`:''}
 diffuseColor.rgb*=wtSurf.col;
-${patch?DEFORM_FRAGMENT:''}
+${patch?DEFORM_FRAGMENT:rutFragment('vec2(0.)')}
 `)
    .replace('#include <roughnessmap_fragment>',`
 float roughnessFactor=wtSurf.rough;

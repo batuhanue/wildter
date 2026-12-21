@@ -1,3 +1,4 @@
+import {RUT_GLSL} from './terrainMaterial.ts'
 import * as T from 'three'
 import {distances,snowAt,valleyHeight,valleySurface,waterDist,type Site} from '../valley.ts'
 import {seedRandom,SIZE} from '../world.ts'
@@ -9,7 +10,7 @@ const flowers=[0xe3c84f,0xe8e4d6,0x9277c2,0xd98a4c].map(c=>new T.Color(c))
 
 export function grassAt(x:number,z:number){
  const w=waterDist(x,z)
- if(valleySurface(x,z)!=='grass'||w<1.03)return 0
+ if(valleySurface(x,z)!=='grass'||w<1.18)return 0
  const road=distances(x,z).min
  if(road<4.2)return 0
  const edge=Math.max(Math.abs(x),Math.abs(z)),rim=SIZE/2-24
@@ -57,7 +58,7 @@ function chunkGeometry(cx:number,cz:number,blocked:(x:number,z:number)=>boolean)
  return g
 }
 
-export function grass(scene:T.Scene,sites:Site[],canvas?:HTMLCanvasElement){
+export function grass(scene:T.Scene,sites:Site[],canvas?:HTMLCanvasElement,soil?:{uRut:{value:T.DataTexture},uRutWin:{value:T.Vector4},uPatch:{value:T.Vector4}}){
  const solid=sites.flatMap(s=>s.solid&&s.solid.kind!=='tree'?[s.solid]:[])
  // Coarse 32 m buckets keep the per-tuft overlap test local on the 2 km map.
  const buckets=new Map<string,typeof solid>(),B=32
@@ -74,8 +75,9 @@ export function grass(scene:T.Scene,sites:Site[],canvas?:HTMLCanvasElement){
  const uniforms={uTime:{value:0},uCar:{value:new T.Vector3(1e4,0,1e4)},uFade:{value:new T.Vector2(meadow.fadeFrom,meadow.radius-4)}}
  const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  material.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,uniforms)
+  Object.assign(shader.uniforms,uniforms,soil)
   shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
+${soil?RUT_GLSL:'float rutDepth(vec2 p){return 0.;}'}
 attribute float lift;
 uniform float uTime;
 uniform vec3 uCar;
@@ -86,7 +88,9 @@ uniform vec2 uFade;`).replace('#include <begin_vertex>',`#include <begin_vertex>
  float fade=1.0-smoothstep(uFade.x,uFade.y,distance(p,cameraPosition.xz));
  vec2 fromCar=p-uCar.xz;
  float press=smoothstep(1.4,2.7,length(fromCar));
- float k=fade*mix(.2,1.0,press);
+ float rut=rutDepth(p);
+ float k=fade*mix(.2,1.0,press)*(1.-.87*smoothstep(.004,.031,rut));
+ transformed.y-=rut;
  float gust=sin(uTime*1.7+p.x*.27+p.y*.16)+.45*sin(uTime*3.1+p.x*.71-p.y*.43);
  transformed.y-=lift*(1.0-k);
  transformed.xz+=lift*k*vec2(.16,.09)*gust;

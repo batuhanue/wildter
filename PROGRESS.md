@@ -1,3 +1,15 @@
+# Çamlıgöl · Deforme olabilen zemin · 21 Aralık 2026
+
+[Uygulama, tekrar adımları ve sınırlar](docs/terrain/VALLEY-SOIL.md) · [Yağmurlu çamur rotası](https://wildter.vercel.app/?at=-700,-650&weather=rain)
+
+- Teknik dayanaklar arasında [T1](docs/terrain/T1.md) ve [T2](docs/terrain/T2.md) yüzey, nem, yük ve tutuş sözleşmeleri, Terrain Interaction Roadmap v1 T3–T4, [P2](docs/performance/P2.md) tasarım ve sınırlar, P3–P4 geometri ve collider yaşam döngüsü, [M1](docs/network/M1.md) oda ve ilgi alanı, Vehicle Physics Code Review C–D temas ve süspansiyon yer alıyor. GIANTS ve Chrono bağlantıları uygulama belgesinde.
+- [Başlangıç](https://github.com/batuhanue/wildter/tree/250727d380ed274b905dfbec391132ff79f0de83) üzerinde 66/66 Node testi geçti. Varsayılan lastik çözümünde çökme adımı atlanıyordu. Yeni sürümde Rapier üçgenleri değişir. Yaya, tekerlek ve yükler değişen yüzeye aynı fizik dünyasında temas eder. Yüksek çözünürlük yalnız araç ve oyuncu yakınındaki değişen karelerde etkinleşir. Y ile kuru, nemli ve yağmurlu koşullar seçilebilir.
+- İlk denemede araç dört saniyede yalnız 0,83 m ilerledi. Dururken kazma ve yumuşak zeminde yokuş desteğinin gazla çatışması düzeltildi. [Tam kontrol](https://github.com/batuhanue/wildter/commit/3fc357c477d27b50348d9b6b40d8ca7bda8ec3fb) Vercel önizlemesinde TypeScript, Vite, 29 araç ses kaydı ve 69/69 Node testini geçti. Node süresi 85,13 sn. Atlanan test yok.
+- [Son ölçüm](https://github.com/batuhanue/wildter/commit/017655acda4a57ec3919ae498b485f4d03371123) başlangıcında x = −700, z = −650, frenle 120 adımda sıfır değişen parça. %70 gazla 240 adımda +5,605 m ileri hareket. Fizik ışını farkı 77,764 mm, aynı noktadaki iz verisi 77,764 mm. Serileştirip geri yükledikten sonra şasi 62,710 mm aşağıda ve dört teker temas halinde. Kuru 0,550 ve ıslak 0,299 tutuş katsayısı, kanalda 48,04 mm hesaplanan su derinliği. Bölgeden çıkış ve dönüşte collider testi geçti.
+- Oda testinde iki yakın oyuncu, 180 m uzaktaki gözlemci, geç katılma, tekrar gönderim ve sınır dışı hücre reddi doğrulandı. Ayrı yerel WebSocket testinde 9 hücre aktarıldı. Gönderen ve alıcı 78 mm ölçtü. Tekrar için `node tests/soil-socket.mjs`.
+- İlk Chromium denemesinde eksik sistem kitaplığı, ardından sayfa yenilemesinde 30 sn aşımı görüldü. Son iki önizlemede Chromium WebGL 2 ile 70.225 köşeli yakın zemin açıldı. Yağmurlu başlangıçta derinlik 0 mm, test izi oluşturulup sayfa yenilendikten sonra 68 mm. Geçici derleme komutları ve Chromium kurulumu önizlemeye özgüdür.
+- Açık riskler gerçek telefon ve masaüstü GPU süreleri, uzun süreli yoğun izler, sert sınır geçişleri, sınırlı oda önbelleği ve iki fiziksel cihazla internet testi. Ayrı WebSocket servisinin yayını doğrulanmadı. Oda kayıtları kalıcı sunucu veritabanına yazılmıyor. Nem yerel senaryo ayarıdır. T5 kalibrasyonu ve 60 FPS hedefi için kabul verilmedi.
+
 # Ses ve çayır · 18 Aralık 2026 · Engine Simulator motor sesleri
 
 Önceki ses bankasının tamamı kaldırıldı: public/audio/i6 altındaki 12 dosya, i6.json, ses paneli, audio-local ve audio-check araçları, audio-decode ve audio-drive testleri ile /?audio=local denemesi. Referans 35c1ac3.
