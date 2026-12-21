@@ -7,8 +7,8 @@ COPY server/src server/src
 COPY src/net/protocol.ts src/net/protocol.ts
 RUN echo '{"type":"module"}' > package.json
 ENV NODE_ENV=production PORT=8787 DATA_FILE=/data/players.json
+# /data: mount a persistent disk here (Railway Volume, fly volume, docker -v).
 RUN mkdir -p /data && chown node /data
-VOLUME /data
 EXPOSE 8787
 USER node
 CMD ["node","server/src/main.mjs"]
