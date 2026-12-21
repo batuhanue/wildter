@@ -4,7 +4,7 @@ export type TireModel='legacy-raycast'|'experimental-tire'
 export const tireConfig=Object.freeze({version:2,inertia:2.8,substeps:8,lowSpeed:1.5,
  longitudinal:11,cornering:13,muX:.45,muY:.46,bearingDrag:.12,maxOmega:165})
 export const brakeProfile=Object.freeze({
- slipTarget:.23,releaseSpeed:.75,frontShare:.26,rearShare:.06
+ slipTarget:.23,releaseSpeed:2.2,frontShare:.26,rearShare:.06
 })
 // Limit pressure on the grippier wheel only for asymmetric axle grip.
 // A lifted wheel must never disable braking at its grounded partner.

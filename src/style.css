@@ -404,3 +404,10 @@ body.mobile-ui[data-pov="drive"] .mDriveControls,body.mobile-ui[data-pov="walk"]
  body.mobile-ui #drivetrain{width:46px!important}
 }
 @media(prefers-reduced-motion:reduce){#mRim{transition:none}}
+
+#minimap{cursor:pointer}
+body.mobile-ui .map{pointer-events:auto}
+#bigMap{position:fixed;inset:0;z-index:30;display:grid;place-items:center;align-content:center;gap:8px;background:#0d1714d9;backdrop-filter:blur(4px);cursor:pointer;touch-action:none}
+#bigMap[hidden]{display:none}
+#bigMap canvas{border-radius:14px;border:1px solid #ffffff35;box-shadow:0 10px 40px #0008}
+#bigMap small{color:#d8e1d3;font-size:12px;letter-spacing:.05em}

@@ -2,7 +2,7 @@ import {vehicleSetup} from './client/vehicleSetup.ts'
 import {soilStore} from './client/soilStore.ts'
 import R from '@dimforge/rapier3d-compat'
 import {useValley,valley} from './valley.ts'
-import {cycle as cycleQuality} from './client/quality.ts'
+import {cycle as cycleQuality,cycleFps,frameCap} from './client/quality.ts'
 import {MISFIRE} from './simulation/drivetrain.ts'
 import {Game} from './simulation/game.ts'
 import {CAMP_COST} from './simulation/camp.ts'
@@ -752,6 +752,24 @@ async function start(){
    const q=cycleQuality();v.applyQuality()
    prompt('Görüntü kalitesi: '+q.label+' · çözünürlük 60 FPS için otomatik · görüş mesafesi bir sonraki açılışta',3.5)
   }
+  // Day length, remembered on this device: game minutes per real second.
+  const daySteps=[.6,1.2,2.4,4.8]
+  try{const d=Number(localStorage.getItem('wildter.daySpeed'));if(daySteps.includes(d))g.time.minutesPerSec=d}catch{}
+  const dayLabel=()=>{el('daySpeed').firstElementChild!.textContent=`Gün · ${Math.round(24/g.time.minutesPerSec)} dk`}
+  dayLabel()
+  el('daySpeed').addEventListener('click',()=>{
+   const i=daySteps.indexOf(g.time.minutesPerSec)
+   g.time.minutesPerSec=daySteps[(i+1)%daySteps.length]
+   try{localStorage.setItem('wildter.daySpeed',String(g.time.minutesPerSec))}catch{}
+   dayLabel()
+   prompt(`Bir oyun günü artık ${Math.round(24/g.time.minutesPerSec)} gerçek dakika`,3)
+  },options)
+  const fpsLabel=()=>{el('fpsCap').firstElementChild!.textContent=`FPS sınırı · ${frameCap.fps}`}
+  fpsLabel()
+  el('fpsCap').addEventListener('click',()=>{
+   const f=cycleFps();fpsLabel()
+   prompt(f===30?'30 FPS · pil tasarrufu, daha az ısınma':'60 FPS · daha akıcı, daha çok pil',3)
+  },options)
   const setSettingsOpen=(open:boolean)=>{
    el('settings').hidden=!open
    if(open&&mobile?.active){input.clear();mobile.clear()}
@@ -769,8 +787,12 @@ async function start(){
   const drawTrain=drivetrainHud(el('drivetrain') as HTMLCanvasElement)
   syncClock();syncThermal()
   let squared=0,frames=0,last=performance.now(),physics=0,steps=0,render=0,throttle=0
+  let drawn=0
   function frame(now:number){
    if(paused||disposed)return
+   // Frame cap: skip whole frames (physics catches up on the next drawn one).
+   if(frameCap.fps<60&&now-drawn<1000/frameCap.fps-4){frameId=requestAnimationFrame(frame);return}
+   drawn=now
    try{
     const dt=Math.max(0,(now-prev)/1000)
     squared+=(dt*1000)**2

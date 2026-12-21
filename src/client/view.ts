@@ -56,6 +56,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const sun=new THREE.DirectionalLight(valley?0xffdf9e:0xffe4b5,valley?3.65:3.0);sun.position.copy(sunOffset);sun.castShadow=true;
  const shadowMap=detailed?current().shadowMap:1024,shadowSpan=detailed?26:36;
  sun.shadow.mapSize.set(shadowMap,shadowMap);sun.shadow.camera.left=-shadowSpan;sun.shadow.camera.right=shadowSpan;sun.shadow.camera.top=shadowSpan;sun.shadow.camera.bottom=-shadowSpan;sun.shadow.camera.near=1;sun.shadow.camera.far=detailed?150:155;sun.shadow.camera.updateProjectionMatrix();sun.shadow.camera.layers.enable(1);sun.shadow.bias=-.0002;sun.shadow.normalBias=.018;scene.add(sun,sun.target);
+ const shadowRight=new THREE.Vector3(),shadowUp=new THREE.Vector3(),shadowFocus=new THREE.Vector3(),worldUp=new THREE.Vector3(0,1,0)
 
  // Day-night colour palettes (smoothly interpolated from game.time.state())
  const dayFog=new THREE.Color(valley?0xc9d8d6:0xb9cfd1)
@@ -363,8 +364,19 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    sun.color.copy(moonCol)
    sun.intensity=.52*THREE.MathUtils.clamp((cycle.moonDir.y+.1)/.4,0,1)+.14
   }
-  sun.target.position.copy(focus)
-  sun.position.copy(focus).addScaledVector(lightDir,105)
+  // Snap the shadow camera to whole shadow-map texels in light space. Following the truck by
+  // fractions of a texel re-rasterises every shadow edge each frame, which shows as crawling,
+  // flickering shadows around the vehicle while driving.
+  {
+   const cam=sun.shadow.camera,texel=(cam.right-cam.left)/sun.shadow.mapSize.x
+   shadowRight.crossVectors(worldUp,lightDir)
+   if(shadowRight.lengthSq()<1e-6)shadowRight.set(1,0,0)
+   shadowRight.normalize();shadowUp.crossVectors(lightDir,shadowRight).normalize()
+   const r=focus.dot(shadowRight),u=focus.dot(shadowUp)
+   shadowFocus.copy(focus).addScaledVector(shadowRight,Math.round(r/texel)*texel-r).addScaledVector(shadowUp,Math.round(u/texel)*texel-u)
+  }
+  sun.target.position.copy(shadowFocus)
+  sun.position.copy(shadowFocus).addScaledVector(lightDir,105)
   if(renderer instanceof THREE.WebGLRenderer){
    renderer.toneMappingExposure=THREE.MathUtils.lerp(valley?.92:1.0,valley?1.08:1.22,cycle.daylight)
   }

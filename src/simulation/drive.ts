@@ -128,7 +128,9 @@ export class Drive {
    const want=this.tc&&open&&w.contact&&excess>0&&w.omega*dir*car.radius>1.2&&partner.slip*dir<slips[i]*dir?
     Math.min(3800,excess*9000)/car.radius:0
    this.tcBrake[i]+=(want-this.tcBrake[i])*(want>this.tcBrake[i]?.35:.2)
-   if(this.tcBrake[i]<5)this.tcBrake[i]=0
+   // A wheel that has stopped spinning gets its brake back at once: a lingering ATC brake on a
+   // gripping wheel holds the truck against its own engine on a steep climb.
+   if(this.tcBrake[i]<5||w.omega*dir*car.radius<.6)this.tcBrake[i]=0
    active||=this.tcBrake[i]>0
   })
   // Every driven wheel spinning: trim engine torque toward the slip target.
@@ -265,7 +267,11 @@ export class Drive {
   const custom=!physical&&experimental&&this.suspensionMode!=='controller'
    ?suspend(world,b,this.suspensionMode,this.wheels.map(w=>w.angle),this.suspensionTune):null
   const live=valley&&!custom&&!physical
-  const hold=Math.abs(gas)<.02&&!tethered&&Math.hypot(vel.x,vel.z)<.18?Math.max(.045,this.handbrake ? .95 : braking*.88):0
+  // Static (Coulomb) hold once nearly stopped. With the brake pedal or handbrake down it takes over
+  // earlier: the tyre law is velocity-regularized and would otherwise let a braked truck creep
+  // down a steep slope at a steady few tenths of a metre per second.
+  const holdSpeed=(this.handbrake||braking>.3)&&this.wheels.every(w=>w.contact)&&Math.abs(vel.y)<.35?.6:.18
+  const hold=Math.abs(gas)<.02&&!tethered&&Math.hypot(vel.x,vel.z)<holdSpeed?Math.max(.045,this.handbrake ? .95 : braking*.88):0
   if(physical&&(!hold||hold!==this.sleepBrake||!b.isSleeping()||this.axles.some(a=>!a.body.isSleeping()))){
    if(this.sleepBrake){
     b.wakeUp()

@@ -33,8 +33,9 @@ const smoothstep=(e0:number,e1:number,x:number)=>{
 
 export const DAY_MINUTES=1440
 export const DEFAULT_START_MINUTES=9*60 // 09:00 bright morning
-// 2.4 in-game minutes per real second => 10 real minutes per full 24h cycle (25 s per game hour).
-export const DEFAULT_MINUTES_PER_SEC=2.4
+// 1.2 in-game minutes per real second => 20 real minutes per full 24h cycle (50 s per game hour).
+// Players found the 10-minute day rushed: night fell before a camp was set up.
+export const DEFAULT_MINUTES_PER_SEC=1.2
 
 export class DayCycle {
  day=1

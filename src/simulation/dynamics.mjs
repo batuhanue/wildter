@@ -55,18 +55,31 @@ function physics(s,c,dt=P.dt,settle=false){
  let rpm=s.e*60/(2*Math.PI),gas=settle?0:c.gas/100,G=settle?0:gears[c.gear]*P.final*(c.range==='low'?2.7:1),cv=carrier(c);
  // Automatic torque converter at launch. Couple the effective ratio back
  // into the engine impulse so that both sides exchange the same power.
+ // Speed ratio of turbine to pump, read before the converter's torque multiplication.
+ let speedRatio=0
  if(live&&c.autoBox&&G){
-  const ratio=clamp(Math.abs(G*dot(cv,s.w))/Math.max(1,s.e),0,.86)
-  G*=2.1-1.1*ratio/.86
+  speedRatio=clamp(Math.abs(G*dot(cv,s.w))/Math.max(1,s.e),0,1)
+  G*=2.1-1.1*Math.min(speedRatio,.86)/.86
  }
  const yielding=live&&data.some(o=>surfaces[o.kind].soft&&o.normal>0)
- if(c.tcs){let mx=Math.max(0,...s.tele.filter((o,i)=>cv[i]&&N[i]>0).map(o=>o.slip));gas*=1-.68*clamp((mx-(yielding ? .48:.18))/.55,0,1)}
+ // Throttle opening is not torque: at low engine speed a part-open throttle already fills the
+ // cylinders, so the live truck pulls from idle like an engine rather than a linear dimmer.
+ if(live&&gas>0)gas=1-Math.pow(1-gas,1+2.5*clamp(1-rpm/5700,0,1))
+ if(c.tcs){let mx=Math.max(0,...s.tele.filter((o,i)=>cv[i]&&N[i]>0).map(o=>o.slip)),th=yielding ? .48:.18;gas*=1-.68*clamp((mx-th)/.55,0,1)
+ }
  if(live)s.cut=gas
  let combustion=c.off?0:(gas*engine(rpm)+clamp((850-rpm)/400,0,1)*100)*clamp((5700-rpm)/350,0,1),et=combustion-(16+.014*rpm+.000001*rpm*rpm);s.e=Math.max(0,s.e+et/P.Ie*dt);
  let mag=Math.hypot(s.vx,s.vy);if(mag>.001){s.vx-=.46*mag*s.vx/P.m*dt;s.vy-=.46*mag*s.vy/P.m*dt}
  let J=[0,0,0,0],BJ=[0,0,0,0],LJ=[0,0,0],CJ=0,closs=0,dloss=0,bloss=0,bearingloss=0;
  for(let i=0;i<4;i++){let w=s.w[i],k=slip(w,localV(i).u),tc=c.tcs&&cv[i]?clamp((k-(yielding ? .45:.16))/.45,0,1)*750:0,abs=c.abs?1-.82*clamp((-k-.17)/.55,0,1):1,cap=((c.park&&i>=2?2800:0)+1700*c.brake/100*abs*(i<2?1:.78)+tc)*dt,b=clamp(-w*P.Iw,-cap,cap);BJ[i]=b;s.w[i]+=b/P.Iw;bloss+=Math.abs(b*w);let bd=clamp(-s.w[i]*P.Iw,-(4+.12*Math.abs(s.w[i]))*dt,(4+.12*Math.abs(s.w[i]))*dt);bearingloss+=Math.abs(bd*s.w[i]);s.w[i]+=bd/P.Iw}
- let engagement=c.clutch==='manual'?c.engage/100:clamp(live&&c.autoBox?(rpm-950)/500:(rpm-560)/420,0,1)*(c.gas>1?.95:clamp((rpm-800)/350,0,1)),cap=440*engagement*dt;
+ let engagement=c.clutch==='manual'?c.engage/100:clamp((rpm-560)/420,0,1)*(c.gas>1?.95:clamp((rpm-800)/350,0,1)),cap=440*engagement*dt;
+ // Torque converter: pump torque grows with the square of engine speed (K factor, stall near
+ // 2300 rpm at full throttle) and fades as the turbine catches up; it locks up once coupled.
+ // A load therefore lets the engine flare to its torque band instead of bogging at idle.
+ if(live&&c.autoBox){
+  const pump=290*Math.min(1.25,(rpm/2300)**2)*clamp((1-speedRatio)/.12,0,1),locked=speedRatio>.9&&rpm>1250
+  engagement=locked?1:clamp(pump/440,0,1);cap=(locked?440:pump)*dt
+ }
  if(live)s.engagement=engagement;
  function clutch(){if(!G)return;let re=s.e-G*dot(cv,s.w),den=1/P.Ie+G*G*dot(cv,cv)/P.Iw,d=clamp(re/den,-cap-CJ,cap-CJ);if(s.e-d/P.Ie<0)d=s.e*P.Ie;CJ+=d;s.e-=d/P.Ie;closs+=Math.max(0,d*re-.5*d*d*den);for(let i=0;i<4;i++){let x=G*cv[i]*d;s.w[i]+=x/P.Iw;J[i]+=x}}
  function diff(vec,type,j,capacity){if(type==='open')return;let rel=dot(vec,s.w),den=dot(vec,vec)/P.Iw,lim=type==='lock'?Infinity:capacity,d=clamp(-rel/den,-lim-LJ[j],lim-LJ[j]);LJ[j]+=d;dloss+=Math.max(0,-d*rel-.5*d*d*den);for(let i=0;i<4;i++){let x=vec[i]*d;s.w[i]+=x/P.Iw;J[i]+=x}}
