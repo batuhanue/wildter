@@ -36,6 +36,27 @@ test('the foot brake holds a stopped truck on a 25° slope and stops one rolling
  }finally{g.world.free()}
 })
 
+function climb(deg,range,throttle){
+ const g=new Game()
+ try{
+  ramp(g,deg)
+  g.drive.range=range
+  for(let i=0;i<60;i++)g.step({brake:1})
+  const z0=g.chassis.translation().z
+  for(let i=0;i<600;i++)g.step({throttle})
+  return g.chassis.translation().z-z0
+ }finally{g.world.free()}
+}
+
+// The torque converter lets the engine flare into its torque band under load instead of bogging
+// near idle, so 4H pulls a 28° grass slope from standstill, and 4L with a feathered throttle
+// takes 30°, close to the grip limit of μ≈.68.
+test('torque converter: 4H climbs 28° from standstill, 4L at half throttle climbs 30°',()=>{
+ const h=climb(28,'4H',1),l=climb(30,'4L',.5)
+ assert.ok(h>10,`4H climbed only ${h.toFixed(1)} m`)
+ assert.ok(l>6,`4L climbed only ${l.toFixed(1)} m`)
+})
+
 test('4L climbs a 25° grass ramp: traction control releases wheels that stopped spinning',()=>{
  const g=new Game()
  try{
