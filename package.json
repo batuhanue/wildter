@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && node --test --test-reporter=spec tests/dynamics-lab.test.mjs tests/soil.test.mjs tests/static-grip.test.mjs tests/valley.test.mjs",
+    "build": "tsc --noEmit && vite build && node --test --test-reporter=spec tests/*.test.mjs",
     "test": "node --test tests/*.test.mjs",
     "skin": "node tests/skin.mjs",
     "ui": "node tests/browser.cjs",

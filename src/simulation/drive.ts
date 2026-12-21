@@ -76,7 +76,8 @@ export class Drive {
  scenario:Scenario='dry'
  /** Engine, converter/clutch, gearbox, transfer case and differentials. */
  train=new Drivetrain()
- setup=defaults()
+ // Valley starts aired down for soft terrain. The reference rig retains 18 psi.
+ setup={...defaults(),psi:14}
  lab=fresh(this.setup)
  center='4lock'
  lsdFront=false
@@ -273,7 +274,7 @@ export class Drive {
     this.settled=0
    }
   }
-  const ends=this.axles.flatMap(a=>a.step(world,b,this.wheels,hold))
+  const ends=this.axles.flatMap(a=>a.step(world,b,this.wheels,hold,this.setup))
   if(!custom&&!physical)this.wheels.forEach((w,i)=>{
    const rate=live?wheelRates(w.contact?w.length:car.rest,w.compressionSpeedMps??0,w.oilC,b.mass()):null
    v.setWheelSuspensionStiffness(i,rate?.k??car.stiffness)

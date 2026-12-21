@@ -32,3 +32,11 @@ test('coupled centre, axle locks, reverse, brake and airborne wheel',()=>{
   assert.ok(s.w.every(w=>Math.abs(w)<.1))
  }
 })
+import {labSuspension} from '../src/simulation/liveAxle.ts'
+test('Lab bypass, thermal fade, droop strap and bump stop',()=>{
+ const c=defaults(),at=(x,v,temp=24)=>labSuspension(x,v,temp,c)
+ assert.ok(at(.05,1).stopN>0&&at(.44,-1).stopN<0)
+ assert.ok(at(.05,1).damperN>at(.20,1).damperN)
+ assert.ok(at(.2,1,150).damperN<at(.2,1).damperN)
+ assert.equal(at(.44,0).springN,0)
+})

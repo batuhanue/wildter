@@ -33,7 +33,8 @@ export function vehicleSetup(g:Game,canvas:HTMLElement,signal:AbortSignal){
   choice(front?'Ön diferansiyel':'Arka diferansiyel',modes,()=>t[key]?'lock':d[lsd]?'lsd':'open',v=>{t[key]=v==='lock';d[lsd]=v==='lsd'})
  }
  choice('Kavrama',{auto:'Otomatik',manual:'Manuel'},()=>c.clutch,v=>{c.clutch=v})
- for(const [key,name,min,max,step] of [['engage','Kavrama %',0,100,1],['psi','Basınç · psi',8,36,1],['bias','LSD oranı',1,5,.1]] as const){
+ choice('Süspansiyon', {valley:'Valley',lab:'Lab · ayarlı'},()=>c.labSpring?'lab':'valley',v=>{c.labSpring=v==='lab'})
+ for(const [key,name,min,max,step] of [['engage','Kavrama %',0,100,1],['psi','Basınç · psi',8,36,1],['bias','LSD oranı',1,5,.1],['spring','Lab yay · kN/m',15,65,1],['comp','Lab sıkışma',600,6500,100],['reb','Lab geri açılma',800,9000,100],['sway','Lab denge %',0,100,5]] as const){
   const input=document.createElement('input'),group=document.createElement('span'),value=document.createElement('b')
   input.type='range';input.min=String(min);input.max=String(max);input.step=String(step)
   input.value=String(c[key]);input.style.width='100px';value.textContent=input.value
@@ -44,7 +45,7 @@ export function vehicleSetup(g:Game,canvas:HTMLElement,signal:AbortSignal){
  choice('Çekiş kontrolü',{on:'Açık',off:'Kapalı'},()=>d.tc?'on':'off',v=>{d.tc=v==='on'})
  function open(){
   if(g.walker||panel.open)return
-  updates.forEach(fn=>fn());panel.showModal()
+  updates.forEach(fn=>fn());document.exitPointerLock?.();panel.showModal()
  }
  canvas.style.pointerEvents='auto';canvas.style.cursor='pointer';canvas.title='Aktarma ayarları · U'
  canvas.setAttribute('role','button');canvas.tabIndex=0
