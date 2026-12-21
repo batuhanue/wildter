@@ -52,3 +52,39 @@ export function suspend(world:R.World,b:R.RigidBody,mode:ContactMode,angles:numb
  }
  return supports
 }
+
+// Wheel-space calibration, SI units. Rapier multiplies the rates by chassis mass.
+// Sample the previous completed stroke, never differentiate first contact.
+export function wheelRates(length:number,speed:number,temp:number,mass:number){
+ const x=clamp(car.rest-length,0,car.travel)
+ const end=Math.max(0,(x-.205)/.055)
+ const motion=.904+.06*Math.max(0,x-.12)/.14
+ const ratio=(motion/.904)**2
+ const spring=37200*x*ratio+16000*Math.max(0,x-.145)+4200*end**2
+ const piston=Math.abs(speed)*motion
+ const bleed=.42+.58/(1+(Math.max(0,piston-.24)/.65)**2)
+ const fade=1-clamp((temp-85)/150,0,.3)
+ const c=ratio*bleed*fade
+ return {k:(x>0?spring/x:37200*ratio)/mass,
+  bump:6820*c*(1+.65*end**2)/mass,
+  rebound:7750*c*(1+.32*Math.max(0,1-x/.055))/mass}
+}
+export function oilStep(temp:number,watts:number){
+ return clamp(temp+FIXED_DT*(watts-16*(temp-20))/2400,20,200)
+}
+
+// An equal and opposite couple at the two hard points. A dangling wheel
+// cannot support a bar reaction. No second spring impulse is applied.
+export function axleCouple(v:R.DynamicRayCastVehicleController,b:R.RigidBody,up:Vector3,i:number){
+ const load=(j:number)=>v.wheelIsInContact(j)?clamp(v.wheelSuspensionForce(j)??0,0,car.limit):0
+ const a=v.wheelHardPoint(i),c=v.wheelHardPoint(i+1)
+ if(!a||!c)return 0
+ const delta=barTransfer(load(i),load(i+1),v.wheelSuspensionLength(i)??car.rest,
+  v.wheelSuspensionLength(i+1)??car.rest,i===0?3600:2200)
+ if(delta){
+  const j=up.clone().multiplyScalar(delta*FIXED_DT)
+  b.applyImpulseAtPoint(j,a,true)
+  b.applyImpulseAtPoint(j.negate(),c,true)
+ }
+ return delta
+}

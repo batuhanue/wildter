@@ -1,3 +1,20 @@
+# Valley süspansiyonu ve aks görünümü · 21 Aralık 2026
+
+Başlangıç 36eb7cf. Vehicle Physics Code Review B–E (ölçüm, temas, süspansiyon ve ayar), Terrain T2 (teker yükü). Kaynaklar ve model sınırları aşağıda.
+
+- Off-Road Süspansiyon Çalışma Fiziği PDF'sinin hareket oranı, çift kademeli yay, digresif valf, konuma duyarlı sönüm, ısıl kayıp ve artikülasyon bölümleri. [Off Road Xtreme](https://www.offroadxtreme.com/features/off-road-suspension-101-an-inside-look/) aks düzenlerinin farkları, [FOX](https://pvg-portal.ridefox.com/_context/fox/__uploads/_assets/605-00-097_REV_C.pdf) bypass davranışı, [Rapier](https://rapier.rs/javascript3d/classes/DynamicRayCastVehicleController.html) teker API'si.
+- 60 Hz. Rapier temas ve yay impulsunu tek kez çözer. Önceki adımın strokundan eşdeğer yay ve iki yöndeki amortisör katsayıları hesaplanır. Hareket oranının karesi kullanılır. 145 mm sıkışmada ek yay, 205 mm'de progresif tampon devreye girer. Valf eğrisi araç hızına değil mil hızına bağlıdır. Yağ sıcaklığı, tahmini güç ve soğuma ile güncellenir. Katsayılar oyun kalibrasyonudur.
+- Ön ve arkada strok farkına göre 3600 ve 2200 N/m denge çubuğu. İki temastan biri yoksa aktarım sıfır. Zıt impulslar şasiye uygulanır. Düzeltilmiş yük çekiş sınırına ve iz hesabına girer. Orijinal yüksek hızlı gövde desteği korunur.
+- HUD üst ve alt kesitlerinde gri çizgiler şasi ve teker merkezleri, mavi amortisör, zikzak yay. Sarı ek yük, kırmızı son strok, koyu renk temas kaybı. Düşey hareket okunabilirlik için büyütüldü. Şema fiziksel bağlantı noktalarının birebir çizimi değildir.
+- Sınırlar: ışın tabanlı tekerler. Ayrı yaysız kütle, rijit aks mafsalları, 4-link, kavitasyon ve gerçek valf akışı çözülmüyor. Isıl değerler ölçümle kalibre edilmedi. Fiziksel telefon, uzun süreli ısınma ve ağ eşleşmesi denenmedi.
+
+Ölçüm (önizleme 0ca1bc6, tests/articulation.test.mjs ve tests/static-grip.test.mjs)
+
+- Sabit düz platformda 12 cm sağ ön basamak, 90 adım sonra 50,77 mm strok farkı ve ±182,78 N aktarım. Basamağı kaldırınca ortalama boy 209,07 mm'ye döndü. 120 adım ortalaması, boş 209,072 mm ve tavanda 120 kg ile 201,165 mm. Hesap 120 × 9,81 / (4 × 37200) = 7,91 mm. Canvas çizim komutlarında aks ucu yer değiştirdi. Piksel kontrolü yapılmadı.
+- Ön deneme eb8f884 harita başlangıcında basamak sonrası yükle 0,44 mm fark verdi, 2 mm alt sınırını geçemedi. Bu konumdaki değişken teker yüklerinin nedeni ayrıştırılmadı. Düz platform testi yalnızca sabit zemindeki kalibrasyonu kanıtlar.
+- 10 sn dinlenme testinde başlangıçta 6,49 mm / 0,0148°, çamurlu eğimde frenle 0,061 mm / 0,00189°, parkta 1,53 mm / 0,0356°. Eski sürüme göre sapma artışı var. 10 mm ve 0,1° sınırları içinde. İki yönde 450° komut korundu.
+- TypeScript ve Vite derlemesi, 75/75 otomatik test başarılı.
+
 # Duruşta tutunma ve 900° direksiyon · 21 Aralık 2026
 
 - Baz ef7e12b. Vehicle Physics Code Review B–C (telemetri ve temas), E (manevra), F (model), Terrain Interaction T2 (çekiş). Valley'de dört yüklü zemin teması ve sekiz sakin fizik adımından sonra lastik kuvveti sınırında yatay hız ve düşey eksen dönüşü giderilir. Gaz veya bağlı vinç bu desteği keser. Fren kullanılmadığında eğim sınırı yaklaşık %5,5.
