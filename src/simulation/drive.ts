@@ -293,6 +293,8 @@ export class Drive {
    w.contact=end?!!end.patch:custom?!!support&&support.load>0:v.wheelIsInContact(i)
    w.length=end?end.length:custom?support?.length??car.rest+car.travel:v.wheelSuspensionLength(i)??car.rest
    const beam=this.beams[i>>1],beamSide=i%2?1:-1
+   // Retain the bounded legacy axle channel for existing telemetry.
+   // damperN above reports the full force from the physical damper.
    w.axleN=end?clamp(end.damperN,-2200,2200):0
    w.hubOffset=live&&w.contact?clamp(beam.offset(beamSide),-.035,.035):0
    w.length=clamp(w.length-w.hubOffset,car.rest-car.travel,car.rest+car.travel)
@@ -463,7 +465,7 @@ export class Drive {
    }
    this.settled=supported&&vel.length()<.13&&angular.length()<.12&&
     this.axles.every(a=>vec(a.body.linvel()).length()<.18)?this.settled+1:0
-   if(this.settled>=40&&!this.sleepBrake){
+   if(this.settled>=120&&!this.sleepBrake){
     this.sleepBrake=hold
     b.sleep()
     for(const axle of this.axles)axle.body.sleep()

@@ -64,7 +64,10 @@ export function loadGame(g:Game,raw:unknown){
  if(g.resets===before)g.reset()
  const p=g.chassis.translation()
  // Only turn the truck if it really was set down at the saved spot.
- if(Math.hypot(p.x-x,p.z-z)<.5)g.chassis.setRotation({x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)},true)
+ if(Math.hypot(p.x-x,p.z-z)<.5){
+  g.chassis.setRotation({x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)},true)
+  for(const axle of g.drive.axles)axle.reset(g.chassis)
+ }
  if((ranges as readonly string[]).includes(d.truck.range))g.drive.range=d.truck.range
  g.drive.handbrake=!!d.truck.handbrake
  return true

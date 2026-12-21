@@ -182,7 +182,11 @@ export class Game {
    !this.terrain.blocks.some(o=>o.y+o.h/2>p.y-1.3&&Math.abs(o.x-p.x)<o.w/2+1.2&&Math.abs(o.z-p.z)<o.d/2+2.2)&&
    !this.crates.some(c=>{const a=c.translation();return Math.abs(a.x-p.x)<2.2&&Math.abs(a.z-p.z)<3.2&&Math.abs(a.y-p.y)<2.3}))
   if(!p)throw Error('Güvenli başlangıç alanı bulunamadı')
-  b.setTranslation(p,true)
+  // Place a fresh truck just above the highest tyre footprint, not half
+  // a metre in the air. Preserve explicitly requested recovery positions.
+  const spawn=valley&&p!==request?{...p,y:Math.max(...car.axles.map(([x,y,z])=>
+   height(p.x+x,p.z+z)-y+car.rest+car.radius+.035))}:p
+  b.setTranslation(spawn,true)
   b.setRotation(identity,true)
   b.setLinvel(zero,true)
   b.setAngvel(zero,true)
