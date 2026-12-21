@@ -305,10 +305,13 @@ body.mobile-ui header .clock small,body.mobile-ui header .warmth{display:none}
 body.mobile-ui .map{left:var(--ml);top:var(--mt);bottom:auto;transform:none;width:var(--mw);height:var(--mh);padding:0;border-radius:16px;pointer-events:none}
 body.mobile-ui .map .mapDist{left:5px!important;top:4px!important;margin:0;font-size:10px;letter-spacing:0;background:#13211be0;padding:2px 5px;border-radius:6px;gap:4px}
 body.mobile-ui .mapDist::before{width:6px;height:6px;box-shadow:none}
-body.mobile-ui .mapMe{scale:.72;z-index:2}
-body.mobile-ui .mapNorth{scale:.82;z-index:1}
-body.mobile-ui .mapBlip{scale:.76}
-body.mobile-ui .mapBlip.edge{scale:.6}
+/* Sizes are independent of translate() so map positions stay on the projected route. */
+body.mobile-ui .mapMe{width:16px;height:16px;margin:-8px;z-index:2}
+body.mobile-ui .mapMe::after{left:4px;top:3px;border-width:0 4px 8px}
+body.mobile-ui .mapNorth{width:16px;height:16px;line-height:16px;margin:-8px;z-index:1}
+body.mobile-ui .mapBlip.offer,body.mobile-ui .mapBlip.target{width:12px;height:12px;margin:-6px}
+body.mobile-ui .mapBlip.offer::after{inset:3px}
+body.mobile-ui .mapBlip.edge{scale:none;width:10px;height:10px;margin:-5px}
 body.mobile-ui .vhud{
  left:auto;right:var(--mr);top:calc(var(--mt) + 52px);transform:none;
  width:106px;gap:4px;padding:7px 9px;border-radius:16px;pointer-events:none;

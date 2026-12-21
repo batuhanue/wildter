@@ -6,8 +6,9 @@ const server=await createServer({server:{host:'127.0.0.1',port:5192,strictPort:t
 await server.listen()
 let browser
 try{
- browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader']})
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:process.env.MOBILE_CPU?['--disable-webgl']:['--enable-unsafe-swiftshader']})
  const page=await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:667,height:375}})
+ page.setDefaultTimeout(90000)
  const errors=[]
  page.on('pageerror',e=>{console.log(String(e));errors.push(String(e))})
  await page.goto('http://127.0.0.1:5192/?world=lab&engine=on&title=off',{waitUntil:'domcontentloaded',timeout:90000})
@@ -33,14 +34,18 @@ try{
    const c=document.getElementById(id)
    return c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(n=>n>0)
   }
-  return {steer:g.drive.steeringInput,angle:g.drive.wheels[0].angle,throttle:g.drive.throttle,map:pixels('map'),chassis:pixels('drivetrain')}
+  const map=document.getElementById('minimap'),rect=map.getBoundingClientRect()
+  const marker=map.querySelector('.mapMe').getBoundingClientRect()
+  const offset=Math.abs(marker.x+marker.width/2-rect.x-rect.width/2)
+  return {offset,steer:g.drive.steeringInput,angle:g.drive.wheels[0].angle,throttle:g.drive.throttle,map:pixels('map'),chassis:pixels('drivetrain')}
  })
  console.log('Touch drive',JSON.stringify(state))
- assert.ok(state.map&&state.chassis&&state.steer<0&&state.steer>-1)
+ assert.ok(state.offset<1&&state.map&&state.chassis&&state.steer<0&&state.steer>-1)
  await touch('touchEnd',[])
  await page.waitForFunction(()=>{const d=window.__wildter.game.drive;return !d.steeringInput&&!d.throttle})
- await page.tap('#openSettings')
- await page.tap('#toggleMap')
+ console.log('Touch drive centred')
+ await page.tap('#openSettings',{timeout:90000})
+ await page.tap('#toggleMap',{timeout:90000})
  await page.waitForFunction(()=>document.getElementById('minimap').hidden)
  await page.tap('#openSettings')
  await page.tap('#toggleMap')
