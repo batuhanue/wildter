@@ -124,7 +124,7 @@ export function createMap(el:(id:string)=>HTMLElement,sites:Site[]=[],camp?:Camp
    else for(const o of freight.offers)dot(o.from.x,o.from.z,'#f2994a',7)
   }
   if(camp?.land)for(const pl of camp.land.plots)dot(pl.x,pl.z,pl.state.owned?'#7fd18b':'#e9e2c8',pl.state.owned?7:4)
-  if(camp){camp.tents.forEach(t=>dot(t.x,t.z,'#9fc3e6',4));camp.fires.forEach(f=>dot(f.x,f.z,f.lit?'#ff8a3d':'#9a8a7a',4))}
+  if(camp){camp.fountains.forEach(f=>dot(f.x,f.z,'#4fa3e0',5));camp.shops.forEach(sh=>dot(sh.x,sh.z,'#c58cff',6));camp.tents.forEach(t=>dot(t.x,t.z,'#9fc3e6',4));camp.fires.forEach(f=>dot(f.x,f.z,f.lit?'#ff8a3d':'#9a8a7a',4))}
   // Player: an arrow along the heading.
   const [a,b]=P(p.x,p.z)
   bctx.save();bctx.translate(a,b);bctx.rotate(yaw)

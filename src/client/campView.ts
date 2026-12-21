@@ -71,9 +71,46 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
  const woodModel=kit.woodBundle(),metalModel=kit.scrapMetal()
  track(woodModel.geometry);track(metalModel.geometry)
 
+ // Wooden pallet: three deck boards on three runners, leaning slightly.
+ const palletModel=new T.Group()
+ {const pm=mat(0xb08a5a),pd=mat(0x8a6a44)
+  for(let i=0;i<5;i++){const b=new T.Mesh(boxGeo(1.1,.03,.16),pm);b.position.set(0,.13,-.48+i*.24);b.castShadow=b.receiveShadow=true;palletModel.add(b)}
+  for(let i=0;i<3;i++){const r=new T.Mesh(boxGeo(.1,.1,1.12),pd);r.position.set(-.48+i*.48,.06,0);r.castShadow=true;palletModel.add(r)}}
+
+ // Survival: village fountains (stone basin + spout pillar), fruit on fruit trees, shop stalls.
+ const survival=new T.Group();survival.name='camp-survival';scene.add(survival)
+ const stone=mat(0x9a958a),stoneDark=mat(0x77736a),waterMat=mat(0x4f86b0,{roughness:.15,metalness:.1})
+ for(const f of camp.fountains){
+  const g=new T.Group();g.position.set(f.x,f.y,f.z)
+  const basin=new T.Mesh(track(new T.CylinderGeometry(.9,1,.55,12)),stone);basin.position.y=.27
+  const water=new T.Mesh(track(new T.CylinderGeometry(.78,.78,.04,12)),waterMat);water.position.y=.5
+  const pillar=new T.Mesh(boxGeo(.36,1.4,.36),stoneDark);pillar.position.set(0,.7,-.75)
+  const spout=new T.Mesh(boxGeo(.08,.08,.32),mat(0x8a7a50,{metalness:.6}));spout.position.set(0,1.15,-.5)
+  for(const m of [basin,pillar,spout]){m.castShadow=m.receiveShadow=true}
+  g.add(basin,water,pillar,spout);survival.add(g)
+ }
+ const fruitGeo=track(new T.SphereGeometry(.09,6,5)),fruitMat=mat(0xc8322a,{roughness:.5})
+ const fruitNodes=new Map<string,T.Object3D>()
+ for(const t of camp.fruitTrees){
+  const g=new T.Group();g.position.set(t.x,t.y,t.z)
+  for(let i=0;i<7;i++){const a=i*2.4,r=t.r*.8+.25;const m=new T.Mesh(fruitGeo,fruitMat);m.position.set(Math.cos(a)*r,1.7+((i*37)%5)*.18,Math.sin(a)*r);g.add(m)}
+  survival.add(g);fruitNodes.set(t.id,g)
+ }
+ const awning=mat(0x2f6b4a),plank=mat(0x8c623c)
+ for(const sh of camp.shops){
+  const g=new T.Group();g.position.set(sh.x,sh.y,sh.z)
+  const counter=new T.Mesh(boxGeo(1.8,.9,.7),plank);counter.position.y=.45
+  const roof=new T.Mesh(boxGeo(2.1,.08,1.1),awning);roof.position.y=2.05;roof.rotation.x=-.12
+  for(const x of [-.85,.85]){const post=new T.Mesh(boxGeo(.08,2,.08),plank);post.position.set(x,1,.4);post.castShadow=true;g.add(post)}
+  const rod=new T.Mesh(boxGeo(.03,1.4,.03),mat(0x3a2a1a));rod.position.set(-.5,1.25,-.1);rod.rotation.z=.3
+  const axeHead=new T.Mesh(boxGeo(.22,.14,.04),mat(0x9aa3a8,{metalness:.6}));axeHead.position.set(.5,1.05,0)
+  for(const m of [counter,roof]){m.castShadow=m.receiveShadow=true}
+  g.add(counter,roof,rod,axeHead);survival.add(g)
+ }
+
  const pickupNodes=new Map<string,T.Object3D>()
  for(const item of camp.pickups){
-  const g=(item.kind==='wood'?woodModel:metalModel).clone()
+  const g=(item.kind==='wood'?woodModel:item.kind==='pallet'?palletModel:metalModel).clone()
   g.position.set(item.x,item.y,item.z)
   g.rotation.y=item.yaw
   pickupGroup.add(g)
@@ -152,6 +189,11 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
     node.visible=d2<140*140
    }
 
+   for(const t of camp.fruitTrees){
+    const node=fruitNodes.get(t.id)
+    if(node)node.visible=camp.clock>=t.readyAt&&(t.x-cx)**2+(t.z-cz)**2<120*120
+   }
+
    // Sync campfires (handle newly placed or reset fires; boost warm light at night)
    for(const [id,node] of fireNodes){
     if(!camp.fires.some(f=>f.id===id)){node.root.removeFromParent();fireNodes.delete(id)}
@@ -191,7 +233,7 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
   dispose(){
    cargoGroup.removeFromParent()
    grayTailPivot.removeFromParent()
-   pickupGroup.removeFromParent()
+   pickupGroup.removeFromParent();survival.removeFromParent()
    for(const n of fireNodes.values())n.root.removeFromParent()
    for(const n of tentNodes.values())n.removeFromParent()
    fireNodes.clear();tentNodes.clear();pickupNodes.clear()

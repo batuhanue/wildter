@@ -411,3 +411,6 @@ body.mobile-ui .map{pointer-events:auto}
 #bigMap[hidden]{display:none}
 #bigMap canvas{border-radius:14px;border:1px solid #ffffff35;box-shadow:0 10px 40px #0008}
 #bigMap small{color:#d8e1d3;font-size:12px;letter-spacing:.05em}
+.campItem.need{min-width:50px}
+.campItem.need.low strong{color:#ff8f7a}
+.campItem.need.low small{color:#ffb4a5}

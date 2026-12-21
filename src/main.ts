@@ -179,6 +179,10 @@ async function start(){
    tEl.classList.toggle('ready',inv.metal>=CAMP_COST.metal)
    el('buildFire').classList.toggle('ready',inv.wood>=CAMP_COST.wood)
    el('buildTent').classList.toggle('ready',inv.metal>=CAMP_COST.metal)
+   const n=g.camp.needs
+   for(const [id,v] of [['needFood',n.hunger],['needWater',n.thirst],['needClean',n.hygiene]] as [string,number][]){
+    const e=el(id);e.querySelector('strong')!.textContent=`%${Math.round(v)}`;e.classList.toggle('low',v<15)
+   }
    if(invOpen)renderInventory()
   }
   const renderInventory=()=>{
@@ -411,6 +415,7 @@ async function start(){
     }
     syncClock();syncThermal()
     if(res.ok&&res.result){
+     g.camp.needs.slept(res.result.hoursSlept)
      el('sleepText').textContent=`Gün ${res.result.day} · ${res.result.timeText}`
      el('sleepSub').textContent=`${res.result.hoursSlept} saat uyudun · ${g.time.phase()}`
     }
@@ -429,6 +434,9 @@ async function start(){
   const onFootAct=(code:string)=>{
    if(paused||sleeping||!g.walker)return
    if(code==='KeyG'){
+    const near=!canAccessTrunk()&&!modalOpen()?g.camp.findTarget(g.walker.eye(),pov.yaw,pov.pitch,g.chassis):null
+    const washed=near?g.camp.wash(near):null
+    if(washed){prompt(washed,2.4);syncCampHud();return}
     if(canAccessTrunk()){
      setInventoryOpen(!invOpen)
     }else if(!g.camp.trunkOpen&&Math.hypot(g.walker.feet().x-g.camp.trunkPoint(g.chassis).x,g.walker.feet().z-g.camp.trunkPoint(g.chassis).z)<3.2){
@@ -463,7 +471,14 @@ async function start(){
     }else if(target?.kind==='fire'){
      const res=g.camp.stokeFire(target.fire.id)
      prompt(res.message,2.3);syncCampHud()
+    }else{
+     const msg=g.camp.alt(target)
+     if(msg){prompt(msg,2.4);syncCampHud()}
     }
+   }else if(code==='Digit3'||code==='Numpad3'){
+    prompt(g.camp.eat(),2.4);syncCampHud()
+   }else if(code==='Digit4'||code==='Numpad4'){
+    prompt(g.camp.drink(),2.4);syncCampHud()
    }else if(code==='Digit1'||code==='Numpad1'){
     const res=g.camp.buildFire(g.walker.feet(),pov.yaw,g.chassis)
     prompt(res.message,2.3);syncCampHud()
@@ -548,6 +563,8 @@ async function start(){
   el('seat').addEventListener('click',seat,options)
   el('buildFire').addEventListener('click',()=>onFootAct('Digit1'),options)
   el('buildTent').addEventListener('click',()=>onFootAct('Digit2'),options)
+  el('eatBtn').addEventListener('click',()=>onFootAct('Digit3'),options)
+  el('drinkBtn').addEventListener('click',()=>onFootAct('Digit4'),options)
   el('openInv').addEventListener('click',()=>setInventoryOpen(!invOpen),options)
   el('closeInv').addEventListener('click',()=>setInventoryOpen(false),options)
   el('openJobs').addEventListener('click',()=>setJobsOpen(!jobsOpen),options)
@@ -787,7 +804,7 @@ async function start(){
   const drawTrain=drivetrainHud(el('drivetrain') as HTMLCanvasElement)
   syncClock();syncThermal()
   let squared=0,frames=0,last=performance.now(),physics=0,steps=0,render=0,throttle=0
-  let drawn=0
+  let drawn=0,needsClock=0,needsWarned=''
   function frame(now:number){
    if(paused||disposed)return
    // Frame cap: skip whole frames (physics catches up on the next drawn one).
@@ -832,7 +849,7 @@ async function start(){
        if(lx||ly){g.walk.forward=-ly;g.walk.strafe=lx}
        if((b[10]??0)>.5||(b[7]??0)>.5)g.walk.run=true
        if((b[0]??0)>.5)g.walk.jump=true
-       if(g.thermal.warmth<15)g.walk.run=false
+       if(g.thermal.warmth<15||g.camp.needs.weak)g.walk.run=false
       }
      }
      const t=performance.now()
@@ -856,6 +873,14 @@ async function start(){
      steps++
     })
     for(const e of g.freight.events.splice(0))prompt(e.text,e.seconds)
+    for(const m of g.camp.messages.splice(0)){prompt(m,2.6);syncCampHud()}
+    // Needs: refresh the camp HUD now and then, and warn once when a meter runs low.
+    if(g.walker&&(needsClock-=dt)<=0){
+     needsClock=1;syncCampHud()
+     const w=g.camp.needs.warning()
+     if(w&&w!==needsWarned&&notice<=0)prompt(w,3)
+     needsWarned=w
+    }
     progressSave.step(dt)
     const t=performance.now()
     // Seated free look eases back to the road once the mouse rests and the truck rolls.

@@ -163,8 +163,8 @@ test('backpack and trunk inventory storage, stacking, capacity and tent pack gua
   const tentRes=g.camp.buildTent({x:26,y:height(26,-86),z:-86},0,g.chassis)
   assert.equal(tentRes.ok,true)
   g.camp.backpack.clear()
-  // Fill all 6 backpack slots with full stacks of wood (6 * 6 = 36)
-  assert.equal(g.camp.backpack.add('wood',36),36)
+  // Fill all 8 backpack slots with full stacks of wood (8 * 6 = 48)
+  assert.equal(g.camp.backpack.add('wood',48),48)
   assert.equal(g.camp.backpack.canAdd('metal',3),false)
 
   const blockedPack=g.camp.packTent(g.camp.tents[0].id)

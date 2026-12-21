@@ -125,6 +125,8 @@ export class Game {
   this.freight=new Freight(this.terrain.yards,this.terrain.depots,config.seed)
   this.land=new LandSystem(w,this.terrain.blocks,this.freight)
   this.camp.land=this.land
+  const freight=this.freight
+  this.camp.wallet={get:()=>freight.money,spend:n=>{if(freight.money<n)return false;freight.money-=n;return true}}
   this.reset()
  }
  // Keep the roof-rack collider in step with the freight load: logs on the rack raise the
@@ -231,6 +233,8 @@ export class Game {
   const focusPos=this.walker?this.walker.feet():b.translation()
   this.syncColliders(focusPos.x,focusPos.z)
   this.time.step(FIXED_DT)
+  this.camp.clock=(this.time.day-1)*1440+this.time.minutes
+  this.camp.needs.step(this.time,!!this.walker&&!!this.walk?.run,this.walker?0:.15)
   this.camp.step(FIXED_DT)
   this.land.step(FIXED_DT)
   if(this.seatPending){
