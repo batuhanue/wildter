@@ -448,3 +448,33 @@ header .warmth{display:none!important}
 body.mobile-ui #prompt kbd,body.mobile-ui #campHud kbd{display:none}
 @media(pointer:coarse),(max-width:650px){.vital{width:28px;height:28px}.vital i{inset:7.5px}#vitals{gap:5px}#campHud button{width:34px;height:34px}#campHud .chip{height:30px;padding:0 5px}}
 body.mobile-ui #campHud{bottom:auto;top:calc(var(--mt) + 54px)!important}
+/* ---- Mobile: bare icons, no containers. Shapes stay as touch targets, only a soft shadow shows. ---- */
+body.mobile-ui #mobileUi button,body.mobile-ui header .gear,body.mobile-ui .mQuickBar{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+body.mobile-ui #mobileUi button,body.mobile-ui header .gear{filter:drop-shadow(0 1px 2px #000c) drop-shadow(0 0 6px #0006)}
+body.mobile-ui #mobileUi button svg{width:26px;height:26px;stroke-width:2}
+body.mobile-ui #mobileUi button.pressed,body.mobile-ui #mobileUi button.active{color:#c9f2a0!important;transform:scale(.9)}
+body.mobile-ui .mQuickBar{gap:4px}
+body.mobile-ui .mStick{background:radial-gradient(circle,#0000 55%,#0003 70%,#0000 72%);border:1.5px solid #ffffff40;backdrop-filter:none}
+body.mobile-ui .mStickRing{display:none}
+body.mobile-ui .mStickKnob{width:46px;height:46px;background:#f2f0e6d9;border:0;box-shadow:0 2px 8px #0008}
+body.mobile-ui .mWalkBtns{gap:14px;align-items:center}
+body.mobile-ui .mWalkBtns button svg{width:34px;height:34px}
+body.mobile-ui .mWalkBtns .mActUse svg{width:40px;height:40px}
+body.mobile-ui .mWalkBtns .mActUse.ready{color:#c9f2a0}
+body.mobile-ui .mWalkBtns .mActAlt svg{fill:currentColor;stroke:none}
+body.mobile-ui .mPedalCluster button small{display:none}
+body.mobile-ui .mPedalCluster button{font-size:20px}
+body.mobile-ui .mPBrake.active{color:#ff8f7a!important}
+body.mobile-ui #mobileUi .mGas svg,body.mobile-ui #mobileUi .mBrake svg{width:38px;height:38px}
+/* Camp dock at the bottom, between the stick and the action buttons. */
+body.mobile-ui #campHud{top:auto!important;bottom:calc(var(--mb) + 4px)!important;background:none;border:0;box-shadow:none;backdrop-filter:none;padding:0;gap:2px}
+body.mobile-ui #campHud button,body.mobile-ui #campHud .chip{background:none;border:0;filter:drop-shadow(0 1px 2px #000c) drop-shadow(0 0 6px #0006)}
+body.mobile-ui #campHud button i,body.mobile-ui #campHud .chip i{width:22px;height:22px}
+body.mobile-ui #campHud .dockSep{display:none}
+body.mobile-ui #prompt{bottom:calc(var(--mb) + 52px)!important;background:none;border:0;backdrop-filter:none;text-shadow:0 1px 3px #000,0 0 8px #000a;box-shadow:none}
+/* Only what can be used right now: build buttons appear with the material, eat/drink with food/water. */
+#campHud button.unavailable{display:none}
+#campHud button .charge{position:absolute;left:50%;top:-9px;transform:translateX(-50%);font:600 8.5px system-ui;color:#e9e6da;opacity:.85;text-shadow:0 1px 2px #000}
+#campHud #torchBtn.ready{color:#ffe7a3;background:#ffd56b26;border-color:#ffd56b66}
+body.mobile-ui .vhud{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;text-shadow:0 1px 3px #000,0 0 8px #0009}
+body.mobile-ui #drivetrain{filter:drop-shadow(0 1px 3px #000c)}

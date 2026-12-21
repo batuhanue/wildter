@@ -173,6 +173,11 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
  const marker=new T.Sprite(new T.SpriteMaterial({map:markerTex,depthTest:false,depthWrite:false,transparent:true,toneMapped:false}))
  marker.renderOrder=999;marker.visible=false;scene.add(marker)
  let markerFade=0
+ // Flashlight: a narrow warm spot from just below the eye, aimed where the player looks.
+ const torch=new T.SpotLight(0xfff0d6,0,34,.42,.55,1.3)
+ // Always in the scene (intensity 0 when off): toggling a light's visibility recompiles every shader.
+ scene.add(torch,torch.target)
+ const torchDir=new T.Vector3()
 
  return {
   update(cam:T.Camera,dt:number,timeSec:number,hasSkin:boolean,night=0){
@@ -191,6 +196,16 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
    grayTailPivot.visible=!hasSkin
    grayTailPivot.rotation.y=-trunkAngle
 
+   const lit=camp.torchOn&&camp.walking
+   torch.intensity=0
+   if(lit){
+    cam.getWorldDirection(torchDir)
+    torch.position.copy(cam.position).addScaledVector(torchDir,.25).y-=.18
+    torch.target.position.copy(cam.position).addScaledVector(torchDir,12)
+    // A weak battery dims and flickers.
+    const weak=camp.torchCharge<15?(Math.random()<.06?.25:.65):1
+    torch.intensity=(night>.3?38:14)*weak
+   }
    const fp=camp.focusPoint
    markerFade=Math.max(0,Math.min(1,markerFade+(fp?dt*6:-dt*8)))
    marker.visible=markerFade>.01

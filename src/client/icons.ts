@@ -15,6 +15,7 @@ export const icons={
  tent:svg('<path d="M12 4 3 20h18L12 4z"/><path d="M12 4v16M9.5 20 12 14l2.5 6"/>'),
  eat:svg('<path d="M7 3v7a2 2 0 0 0 4 0V3M9 10v11"/><path d="M16.5 21V3c-2 1.3-3 4-3 7 0 1.6 1.3 2.5 3 2.5"/>'),
  drink:svg('<path d="M9 3h6M10 3v3.5L7.5 10v9.3c0 .9.7 1.7 1.7 1.7h5.6c1 0 1.7-.8 1.7-1.7V10L14 6.5V3"/><path d="M7.5 13.5h9"/>'),
+ torch:svg('<path d="M8.5 3h7l-1 5.5v11a1.5 1.5 0 0 1-1.5 1.5h-2A1.5 1.5 0 0 1 9.5 19.5v-11z"/><path d="M9.4 8.5h5.2M12 12v2.5"/>'),
  bag:svg('<path d="M6 8.5h12l-1 12H7l-1-12z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/><path d="M9.5 13h5"/>'),
 }
 export type IconId=keyof typeof icons
