@@ -132,7 +132,7 @@ export class Drivetrain{
   const T=clamp(train.clutchStiffness*(we-wt),-cap,cap)
   return [T,T,engage,0]
  }
- step(dt:number,throttleIn:number,brake:number,wheels:number[],speed:number,running:boolean,road=0){
+ step(dt:number,throttleIn:number,brake:number,wheels:number[],speed:number,running:boolean,road=0,lab=false){
   // Starter catch: the engine fires at a fast idle.
   if(running&&!this.running){this.omegaE=Math.max(this.omegaE,1000/RPM);this.stalled=false}
   this.running=running
@@ -160,6 +160,8 @@ export class Drivetrain{
     this.misfire=a+(b-a)*this.rand();this.misfires++
    }
   }
+  // Lab owns the engine and axle integration. Keep ignition, misfires and shift timing.
+  if(lab)return [0,0,0,0]
   const G=this.ratio(),eta=train.efficiency
   const h=dt/train.substeps
   let out=0,clutchSum=0,slipSum=0,engSum=0
