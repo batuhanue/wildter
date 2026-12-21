@@ -30,7 +30,15 @@ function stored():PresetName|null{
  return null
 }
 // auto: no preset chosen yet, so the view may step it down on a GPU that cannot keep up.
-export const quality={name:stored()??'high',auto:stored()===null}
+// Phones start a step lower: soft shadows and a retina-sized framebuffer cost battery and heat
+// for little visible gain on a small screen.
+const coarse=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches
+export const quality={name:stored()??(coarse?'medium':'high'),auto:stored()===null}
+// Frame-rate cap: 30 fps on phones by default (half the GPU work, far less heat), 60 elsewhere.
+const FPS='wildter.fps'
+function storedFps(){try{const v=Number(localStorage.getItem(FPS));if(v===30||v===60)return v}catch{}return null}
+export const frameCap={fps:storedFps()??(coarse?30:60)}
+export function cycleFps(){frameCap.fps=frameCap.fps===30?60:30;try{localStorage.setItem(FPS,String(frameCap.fps))}catch{}return frameCap.fps}
 export const current=()=>presets[quality.name]
 // One preset lower, for a device that misses its frame time even at the lowest resolution.
 export function stepDown(){
