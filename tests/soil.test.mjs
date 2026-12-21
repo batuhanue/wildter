@@ -1,3 +1,5 @@
+import {World} from '../server/src/world.mjs'
+import {checkState} from '../src/net/protocol.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import R from '@dimforge/rapier3d-compat'
@@ -36,13 +38,14 @@ test('valley: real wheel pass, collision floor and cold restore',async()=>{
   const t=performance.now()
   for(let i=0;i<240;i++){
    g.step({throttle:.7})
-   if(i%60===59)console.log('SOIL run',i,g.drive.speed,g.drive.sink[0],g.drive.wheels[0].slip,g.drive.wheels[0].load)
+
   }
   const elapsed=performance.now()-t
   const end=g.chassis.translation()
   const delta=ray(contact.x,contact.z)-before
   const depth=r.depth(contact.x,contact.z)
   console.log('SOIL measured',JSON.stringify({delta,depth,initial,end,tiles:r.tiles.size,rebuilds:g.soil.rebuilds,ms240:elapsed}))
+  assert.equal(initialDepth,0)
   assert.ok(end.z>initial.z+2)
   assert.ok(delta>.008)
   assert.ok(Math.abs(depth-initialDepth-delta)<.003)
@@ -61,4 +64,40 @@ test('valley: real wheel pass, collision floor and cold restore',async()=>{
   assert.ok(g.drive.sink.some(d=>d>.008))
   assert.ok(g.contacts().every(Boolean))
  }finally{g.dispose();useValley(false)}
+})
+
+test('two drivers, distant observer, late join and replay of an accepted rut',()=>{
+ useValley(true)
+ try{
+  const w=new World(()=>1000)
+  const join=id=>{
+   const messages=[]
+   const p=w.join({id,name:id,color:1},m=>messages.push(m))
+   return {p,messages}
+  }
+  const a=join('first'),b=join('second'),c=join('far')
+  const x=-700,z=-650
+  const state={seq:1,p:[x,10,z],q:[0,0,0,1],v:[0,0,0],rpm:800,gear:1,steer:0,lights:false,resets:0,walk:null,soil:[]}
+  const field=new Ruts(),other=new Ruts()
+  field.stamp(x,z,0,1,.32,1,0)
+  const soil=field.drain(x,z)
+  assert.ok(soil.length>0&&soil.length<=64)
+  assert.equal(checkState({...state,soil,p:[0,0,0]}),null)
+  assert.equal(checkState({...state,soil:Array(65).fill(soil[0])}),null)
+  w.message(b.p,{type:'state',state})
+  w.message(c.p,{type:'state',state:{...state,p:[x+180,10,z]}})
+  w.message(a.p,{type:'state',state:{...state,soil}})
+  w.broadcast()
+  const batch=b.messages.find(m=>m.type==='soil').nodes
+  assert.equal(c.messages.some(m=>m.type==='soil'),false)
+  other.apply(batch);other.apply(batch)
+  assert.equal(field.depth(x,z),other.depth(x,z))
+  assert.ok(other.depth(x,z)>0)
+  assert.ok(other.depth(x+.25,z)<0)
+  assert.equal(other.outgoing.size,0)
+  const late=join('late')
+  w.message(late.p,{type:'state',state})
+  w.broadcast()
+  assert.deepEqual(late.messages.find(m=>m.type==='soil').nodes,batch)
+ }finally{useValley(false)}
 })

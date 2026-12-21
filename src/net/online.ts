@@ -1,3 +1,4 @@
+import type {Ruts} from '../simulation/ruts.ts'
 // Connection to the room server: sends this truck's state, keeps a short buffer of every
 // other player's states and reads them back ~120 ms in the past, so remote trucks move
 // smoothly between 15 Hz updates.
@@ -18,6 +19,7 @@ function slerp(a:number[],b:number[],k:number){
 
 export class Online{
  status:'connecting'|'online'|'retrying'|'closed'='connecting'
+ soil?:Ruts
  self?:Profile
  roster=new Map<string,Profile>()
  private buffers=new Map<string,Sample[]>()
@@ -66,14 +68,17 @@ export class Online{
     this.buffers.set(p.id,b)
    }
    for(const id of this.buffers.keys())if(!m.players.some(p=>p.id===id))this.buffers.delete(id)
-  }else if(m.type==='reject')this.rejected++
+  }else if(m.type==='soil')this.soil?.apply(m.nodes)
+  else if(m.type==='reject')this.rejected++
   else if(m.type==='kick'){this.status='closed';this.on.kicked(m.reason);this.on.change()}
  }
  // Called every frame; sends at RATE.send.
  send(state:Omit<PlayerState,'seq'>,now=performance.now()){
   if(this.status!=='online'||now-this.sent<1000/RATE.send||this.socket?.readyState!==1)return
   this.sent=now
-  this.socket.send(JSON.stringify({type:'state',state:pack({...state,seq:++this.seq})}))
+  const next=pack({...state,seq:++this.seq})
+  if(this.soil)next.soil=this.soil.drain(next.p[0],next.p[2])
+  this.socket.send(JSON.stringify({type:'state',state:next}))
  }
  // Other players, interpolated DELAY ms in the past of the server clock.
  remotes(now=performance.now()):Remote[]{

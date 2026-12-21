@@ -828,6 +828,7 @@ async function start(){
     mobile?.sync(g,targetLabel)
     if(net?.online){
      const o=net.online
+     if(valley)o.soil=g.drive.ruts
      o.send(onlineState(g,pov.yaw))
      const list=o.remotes()
      others?.update(list,v.cam)

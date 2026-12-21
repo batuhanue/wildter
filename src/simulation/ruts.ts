@@ -1,3 +1,4 @@
+import {unpackSoil,validSoil} from '../net/protocol.ts'
 import {surfaceAt,type Surface} from '../world.ts'
 import {snowAt,valley,waterDist} from '../valley.ts'
 
@@ -97,6 +98,23 @@ export class Ruts{
    this.write(gx,gz,mm,true)
   }
   return kind
+ }
+ drain(x:number,z:number){
+  const batch:number[]=[]
+  for(const [id,mm] of this.outgoing){
+   this.outgoing.delete(id)
+   const n=id*512+mm+120
+   if(validSoil(n,x,z))batch.push(n)
+   if(batch.length===64)break
+  }
+  return batch
+ }
+ apply(nodes:number[]){
+  for(const n of nodes){
+   const {x,z,mm}=unpackSoil(n)
+   if(!validSoil(n,x,z)||!softness[surfaceAt(x,z)].depth)continue
+   this.write(x/RUT.res,z/RUT.res,mm,false)
+  }
  }
  pack(k:string){
   const t=this.tiles.get(k),out=new Int16Array(2*(t?.size??0))
