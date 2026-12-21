@@ -1,3 +1,13 @@
+# Valley · Mekanik aks modeli ve araç gölgesi
+
+Baz 088d496 (arsa ve kulübe değişiklikleri dahil). Vehicle Physics Code Review B–F, Terrain T2 ve görünürlük P3. Off-Road Süspansiyon Çalışma Fiziği PDF'sindeki yaysız kütle ve artikülasyon yaklaşımı.
+
+- Beam, ön ve arka için bağımsız düşey hareket ve boyuna eksen etrafında dönme çözer. Teker/göbek başına 36 kg, aks gövdeleri 54/66 kg varsayıldı. 60 Hz adımda sekiz alt adım. Rapier toplam kütleyi ve statik desteği korur. Yalnızca geçici tepki (en fazla ±2200 N ve teker yük sınırları içinde) temas noktasına uygulanır. Şasiye ek ağırlık eklenmez. Aks eğimi 3B tekerlere, düzeltilmiş strok HUD'a gider.
+- Yakın ve uzak araç aynı anda çizilmez. Görünen modelin opak parçaları gölge üretir. tests/vehicle-shadow.mjs gerçek offroad.glb ile Chromium WebGL 320×180 sabit kamera ve ışıkta zeminin gölge almasını açıp kapatarak kırmızı kanalda 10'dan fazla koyulaşan pikselleri saydı. 6/16/11 m LOD girdilerine karşılık 228/225/228 piksel. Bu bir stüdyo testi. Telefonda GPU maliyeti ve günün farklı saatleri ölçülmedi. Yakın model artık daha fazla gölge üçgeni çiziyor.
+- c9fb444 önizlemesi. 7 hedefli test geçti. Düz platformda 12 cm basamak 50,77 mm strok farkı ve ±182,78 N denge çubuğu aktarımı verdi. 120 kg yükte 120 adım ortalaması ile platformda 7,907 mm, harita başlangıcında 7,908 mm çökme. Haritada dokunulmamış zemin kullanıldı. Önceki basamak kaldırma sonrası harita senaryosuyla aynı deney değil. Sürüşte en yüksek geçici tepki 1111 N.
+- 10 sn frensiz başlangıç sapması 6,49 mm'den 9,14 mm'ye çıktı (sınır 10 mm). Çamurda frenle 0,122 mm, parkta 1,34 mm. Direksiyon ±450°. Gerçek ölçülmüş aks parametreleri yok. Model temas ışınlarına dayalı, bağımsız collider'lı aks gövdeleri, 4-link mafsalları veya hidrolik kavitasyon içermiyor.
+- TypeScript ve Vite derlemesi, 81/81 otomatik test başarılı. Atlanan test yok.
+
 # Valley süspansiyonu ve aks görünümü · 21 Aralık 2026
 
 Başlangıç 36eb7cf. Vehicle Physics Code Review B–E (ölçüm, temas, süspansiyon ve ayar), Terrain T2 (teker yükü). Kaynaklar ve model sınırları aşağıda.

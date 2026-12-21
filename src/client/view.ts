@@ -264,8 +264,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    // Rapier already measures the deformed surface.
    const w=game.drive.wheels[i]
    const squish=w.contact?Math.min(.028,(w.load/4500)*.02):0
-   wheels[i].position.set(x,y-squish-(game.drive.suspensionMode==='controller'?(game.vehicle.wheelSuspensionLength(i)??config.car.rest):game.drive.wheels[i].length),z)
-   wheels[i].rotation.y=game.drive.wheels[i].angle
+   wheels[i].position.set(x,y-squish-(w.length),z)
+   wheels[i].rotation.set(0,w.angle,w.axleRoll,'ZXY')
    wheels[i].children[0].rotation.x=game.drive.wheels[i].rotation
   })
   const f=V(0,0,1).applyQuaternion(car.quaternion),yaw=Math.atan2(f.x,f.z)
