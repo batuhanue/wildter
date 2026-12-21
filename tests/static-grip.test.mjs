@@ -33,3 +33,19 @@ test('valley rest, brake hold and release',async()=>{
   }
  }}finally{g.dispose();useValley(false)}
 })
+
+test('front wheels reach opposite Ackermann locks at rest',async()=>{
+ await R.init()
+ useValley(true)
+ const g=new Game()
+ try{
+  g.reset({x:0,y:height(0,-93)+1.35,z:-93})
+  for(const steer of [1,-1]){
+   for(let i=0;i<180;i++)g.step({steer,brake:1})
+   const a=g.drive.wheels.map(w=>w.angle*180/Math.PI*steer)
+   console.log('LOCK',steer,a)
+   assert.ok(Math.max(...a)>42&&Math.max(...a)<48&&Math.min(a[0],a[1])>28)
+   assert.ok(a[2]===0&&a[3]===0)
+  }
+ }finally{g.dispose();useValley(false)}
+})

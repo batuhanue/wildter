@@ -149,7 +149,7 @@ export class Drive {
   this.gear=t.gear<0?'R':t.gear===0?'N':auto?'D':String(t.gear)
   this.engineTorqueNm=Math.max(0,t.engineNm)
   const absSpeed=Math.abs(speed)
-  const steerCap=car.steer/(1+absSpeed*profile.steeringFalloff+absSpeed*absSpeed*.016)
+  const steerCap=(car.steer+(valley ? .11*Math.max(0,1-absSpeed/7)**2 : 0))/(1+absSpeed*profile.steeringFalloff+absSpeed*absSpeed*.016)
   const steerBlend=car.blend/(1+absSpeed*.08)
   this.steer+=(input.steer*steerCap-this.steer)*steerBlend
   if(Math.abs(input.steer)>.05||Math.abs(this.steer)>.015)this.steerActive=1.5

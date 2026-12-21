@@ -51,7 +51,7 @@ export function createMobileControls(
  const rim=document.getElementById('mRim')!
  let steering:number|null=null,cx=0,cy=0,radius=0
  let previous:number|null=null,lastX=0,angle=0,slide=false
- const lock=110
+ const lock=450
  function turn(degrees:number){
   angle=Math.max(-lock,Math.min(lock,degrees))
   const amount=Math.max(0,(Math.abs(angle)-2)/(lock-2))
