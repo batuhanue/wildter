@@ -414,3 +414,4 @@ body.mobile-ui .map{pointer-events:auto}
 .campItem.need{min-width:50px}
 .campItem.need.low strong{color:#ff8f7a}
 .campItem.need.low small{color:#ffb4a5}
+#atc{pointer-events:auto;cursor:pointer;text-decoration:underline dotted}
