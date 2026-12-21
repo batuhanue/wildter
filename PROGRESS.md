@@ -1,3 +1,36 @@
+# Valley süspansiyonu ve aks görünümü · 21 Aralık 2026
+
+Başlangıç 36eb7cf. Vehicle Physics Code Review B–E (ölçüm, temas, süspansiyon ve ayar), Terrain T2 (teker yükü). Kaynaklar ve model sınırları aşağıda.
+
+- Off-Road Süspansiyon Çalışma Fiziği PDF'sinin hareket oranı, çift kademeli yay, digresif valf, konuma duyarlı sönüm, ısıl kayıp ve artikülasyon bölümleri. [Off Road Xtreme](https://www.offroadxtreme.com/features/off-road-suspension-101-an-inside-look/) aks düzenlerinin farkları, [FOX](https://pvg-portal.ridefox.com/_context/fox/__uploads/_assets/605-00-097_REV_C.pdf) bypass davranışı, [Rapier](https://rapier.rs/javascript3d/classes/DynamicRayCastVehicleController.html) teker API'si.
+- 60 Hz. Rapier temas ve yay impulsunu tek kez çözer. Önceki adımın strokundan eşdeğer yay ve iki yöndeki amortisör katsayıları hesaplanır. Hareket oranının karesi kullanılır. 145 mm sıkışmada ek yay, 205 mm'de progresif tampon devreye girer. Valf eğrisi araç hızına değil mil hızına bağlıdır. Yağ sıcaklığı, tahmini güç ve soğuma ile güncellenir. Katsayılar oyun kalibrasyonudur.
+- Ön ve arkada strok farkına göre 3600 ve 2200 N/m denge çubuğu. İki temastan biri yoksa aktarım sıfır. Zıt impulslar şasiye uygulanır. Düzeltilmiş yük çekiş sınırına ve iz hesabına girer. Orijinal yüksek hızlı gövde desteği korunur.
+- HUD üst ve alt kesitlerinde gri çizgiler şasi ve teker merkezleri, mavi amortisör, zikzak yay. Sarı ek yük, kırmızı son strok, koyu renk temas kaybı. Düşey hareket okunabilirlik için büyütüldü. Şema fiziksel bağlantı noktalarının birebir çizimi değildir.
+- Sınırlar: ışın tabanlı tekerler. Ayrı yaysız kütle, rijit aks mafsalları, 4-link, kavitasyon ve gerçek valf akışı çözülmüyor. Isıl değerler ölçümle kalibre edilmedi. Fiziksel telefon, uzun süreli ısınma ve ağ eşleşmesi denenmedi.
+
+Ölçüm (önizleme 0ca1bc6, tests/articulation.test.mjs ve tests/static-grip.test.mjs)
+
+- Sabit düz platformda 12 cm sağ ön basamak, 90 adım sonra 50,77 mm strok farkı ve ±182,78 N aktarım. Basamağı kaldırınca ortalama boy 209,07 mm'ye döndü. 120 adım ortalaması, boş 209,072 mm ve tavanda 120 kg ile 201,165 mm. Hesap 120 × 9,81 / (4 × 37200) = 7,91 mm. Canvas çizim komutlarında aks ucu yer değiştirdi. Piksel kontrolü yapılmadı.
+- Ön deneme eb8f884 harita başlangıcında basamak sonrası yükle 0,44 mm fark verdi, 2 mm alt sınırını geçemedi. Bu konumdaki değişken teker yüklerinin nedeni ayrıştırılmadı. Düz platform testi yalnızca sabit zemindeki kalibrasyonu kanıtlar.
+- 10 sn dinlenme testinde başlangıçta 6,49 mm / 0,0148°, çamurlu eğimde frenle 0,061 mm / 0,00189°, parkta 1,53 mm / 0,0356°. Eski sürüme göre sapma artışı var. 10 mm ve 0,1° sınırları içinde. İki yönde 450° komut korundu.
+- TypeScript ve Vite derlemesi, 75/75 otomatik test başarılı.
+
+# Duruşta tutunma ve 900° direksiyon · 21 Aralık 2026
+
+- Baz ef7e12b. Vehicle Physics Code Review B–C (telemetri ve temas), E (manevra), F (model), Terrain Interaction T2 (çekiş). Valley'de dört yüklü zemin teması ve sekiz sakin fizik adımından sonra lastik kuvveti sınırında yatay hız ve düşey eksen dönüşü giderilir. Gaz veya bağlı vinç bu desteği keser. Fren kullanılmadığında eğim sınırı yaklaşık %5,5.
+- tests/static-grip.test.mjs, 60 Hz, 3 sn oturma + 10 sn gözlem, en büyük yatay uzaklık ve başlangıca göre yön farkı. (-700,-650) fren 40,38 cm / 3,763° → 0 cm / 0,000082°. El freni 0,092 cm / 0,597° → 0,0061 cm / 0,00187°. (0,-93) frensiz sapma yaklaşık sıfırdan 0,079 cm / 0,00183° seviyesine çıktı. Üç durumda da bırakıp gaz verince 3 sn içinde 1 m aşıldı.
+- 0663e26 önizlemesinde tests/mobile-controls.cjs Chromium'da 12 ekran ölçüsünde sürüş ve yürüme düzenlerini, yatay ekranda iki yönlü tam kilidi, gazla eş zamanlı çevirmeyi, göbek sürüklemesini ve iptali doğruladı. Çember ±110° yerine ±450°. Şasi paneli gerçek lastik açısını gösterir. Valley düşük hız ilavesi 7 m/s'de sıfırlanır.
+- Kabin animasyonu sol ön lastikten bağımsız. Fiziksel telefonda dokunma hissi, modelin tam kilitte çamurluğa temas görüntüsü ve farklı eğimlerde uzun süreli davranış henüz doğrulanmadı.
+- 0663e26 tam test paketi 73/73. Son kabin bağlantısını içeren 97f3243 önizlemesi TypeScript, Vite ve iki hedefli fizik testini geçti. Kabin komutu ±450°, ön iç 45,25°, dış 31,38°, arka 0° ölçüldü.
+
+# Mobil sürüş ve araç göstergeleri · 21 Aralık 2026
+
+- [Başlangıç sürümü](https://github.com/batuhanue/wildter/commit/85954aa7ee10ef58f28f32d0216d1db16058094a) üstüne uygulandı. İlgili bölümler Foundation 0.0 ve 0.1A girdi örnekleme, Vehicle Physics Code Review B–C teker verileri ve P0 ölçüm. Direksiyon komutu mevcut InputState.read yolunda örneklenir. Süspansiyon, lastik ve aktarma katsayıları değiştirilmedi.
+- [Mobil görünüm](https://wildter.vercel.app/?mobile=1) dokunmatik cihazlarda otomatik açılır. Sol alttaki direksiyonun kenarını döndür veya göbeğini yatay sürükle. Tam giriş için görsel dönüş sınırı her yönde 110°, merkez boşluğu 2°. Sağ altta gaz, fren, geri ve el freni var. Çekiş ve yön bilgisi sağdaki canlı şasi çiziminden okunabilir. Harita ve kurtarma komutları ayarlarda. Haritanın mobil çizim düzlemi 700 yerine 360 CSS piksel, yenileme sınırı 20 Hz.
+- [Chromium önizlemesinde](https://github.com/batuhanue/wildter/commit/972bb693050198f226bbfe327aaa33ea3b5bbfaf) 320×568 ile 1024×768 arasında 12 boyutta sürüş ve yaya düzenleri kontrol edildi. İlk koşuda kamera dokunuşu kaçtı. Düğmeler işaretçi kimliğini takip edecek şekilde düzeltildi. Yeni koşuda aynı anda gaz ve yön, bırakma, iptal ve kamera geçti. Çalışan laboratuvarda −0,434 yön komutu, −0,224 radyan ön teker açısı ve 0,625 gaz ölçüldü. Her iki tuvalde çizim ve ayarlardan harita kapatma/açma doğrulandı.
+- Küçültmenin işaretçi koordinatlarını da kaydırdığı görüldü. Boyutlar ve merkez ofsetleri ayrı ayarlandı. [Son yerleşim ölçümünde](https://github.com/batuhanue/wildter/commit/ea240e4c51b22908adbcb75f5f365299238e7045) 667 × 375 CSS pikselde yatay merkez farkı 0,0234 piksel. CPU görüntüleyicide de gaz, ön teker açısı, harita ve şasi çizimi, giriş bırakma ve harita açma/kapama doğrulandı. İlk tam koşuda TypeScript, Vite ve 71/71 Node testi geçti, atlanan test yok. Sonraki önizlemede yalnız işaretçi stili ile test araçları değişti.
+- Tekrar için Playwright Chromium kurulu ortamda `node tests/mobile-controls.cjs` ve `node tests/mobile-drive.mjs` çalıştırılır. Yerel ek kontrollerde açı sarması, fren, geri, ekran yönü değişiminde bırakma ve klavye/kumanda önceliği doğrulandı. Fiziksel iOS ve Android cihazlarda dokunma hissi, çentik yerleşimi ve uzun sürüş performansı ölçülmedi.
+
 # Çamlıgöl · Deforme olabilen zemin · 21 Aralık 2026
 
 [Uygulama, tekrar adımları ve sınırlar](docs/terrain/VALLEY-SOIL.md) · [Yağmurlu çamur rotası](https://wildter.vercel.app/?at=-700,-650&weather=rain)

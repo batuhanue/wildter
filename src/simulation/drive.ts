@@ -1,4 +1,4 @@
-import {suspend,suspensionProfile,type SuspensionMode,type Tune} from './suspension.ts'
+import {wheelRates,oilStep,axleCouple,suspend,suspensionProfile,type SuspensionMode,type Tune} from './suspension.ts'
 import {slipCurve,brakeProfile,brakeAllowance,tireConfig,solveTire,type TireModel} from './tire.ts'
 import {sampleTerrain,type Scenario,type TerrainSample} from './terrain.ts'
 import {Euler,Quaternion,Vector3} from 'three'
@@ -33,7 +33,7 @@ function torque(rpm:number){
 }
 function tire(){
  const none=null as number|null
- return {pressureReductionN:0,springN:none,damperN:none,barN:0,patch:null as ReturnType<typeof solveTire>|null,terrain:null as TerrainSample|null,contact:false,length:car.rest as number,angle:0,surface:'—',grip:0,load:0,
+ return {oilC:20,pressureReductionN:0,springN:none,damperN:none,barN:0,patch:null as ReturnType<typeof solveTire>|null,terrain:null as TerrainSample|null,contact:false,length:car.rest as number,angle:0,surface:'—',grip:0,load:0,
   requestedN:0,brakeImpulseNs:0,forwardImpulseNs:none,sideImpulseNs:none,
   controllerAngleRad:none,controllerOmegaRadS:none,compressionSpeedMps:none,
   longitudinalMps:none,lateralMps:none,normalLoadN:none,slipRatioEstimate:none,
@@ -43,6 +43,7 @@ function tire(){
 export class Drive {
  before=new Vector3()
  valid=false
+ handwheelRad=0
  steeringInput=0
  brakeInput=0
  engineTorqueNm=0
@@ -57,6 +58,7 @@ export class Drive {
  // slip so an open diff sends torque to its partner, and trims engine torque when every
  // driven wheel spins. Off: the driver manages slip with throttle and diff locks.
  tc=true
+ private settled=0
  // Parking / handbrake: locks the rear wheels strongly for hill parking and handbrake turns.
  handbrake=false
  // Hill-start assist: for a moment after a stop, brake only against roll-back.
@@ -86,8 +88,9 @@ export class Drive {
  throttle=0
  reset(){
   this.valid=this.interlock=false
+  this.settled=0
   this.sink.fill(0)
-  this.steeringInput=this.brakeInput=this.engineTorqueNm=0
+  this.handwheelRad=this.steeringInput=this.brakeInput=this.engineTorqueNm=0
   this.ratio=1
   this.rpm=850
   this.gear='N'
@@ -121,7 +124,7 @@ export class Drive {
   this.tcCut+=(cut-this.tcCut)*(cut<this.tcCut?.3:.08)
   this.tcActive=active||this.tcCut<.97
  }
- update(b:R.RigidBody,v:R.DynamicRayCastVehicleController,input:InputFrame,world:R.World,running=true){
+ update(b:R.RigidBody,v:R.DynamicRayCastVehicleController,input:InputFrame,world:R.World,running=true,tethered=false){
   const q=b.rotation(),rot=new Quaternion(q.x,q.y,q.z,q.w)
   const vel=vec(b.linvel()),angular=vec(b.angvel()),com=vec(b.worldCom())
   this.before.copy(vel)
@@ -147,8 +150,9 @@ export class Drive {
   this.gear=t.gear<0?'R':t.gear===0?'N':auto?'D':String(t.gear)
   this.engineTorqueNm=Math.max(0,t.engineNm)
   const absSpeed=Math.abs(speed)
-  const steerCap=car.steer/(1+absSpeed*profile.steeringFalloff+absSpeed*absSpeed*.016)
+  const steerCap=(car.steer+(valley ? .11*Math.max(0,1-absSpeed/7)**2 : 0))/(1+absSpeed*profile.steeringFalloff+absSpeed*absSpeed*.016)
   const steerBlend=car.blend/(1+absSpeed*.08)
+  this.handwheelRad+=(input.steer*2.5*Math.PI-this.handwheelRad)*steerBlend
   this.steer+=(input.steer*steerCap-this.steer)*steerBlend
   if(Math.abs(input.steer)>.05||Math.abs(this.steer)>.015)this.steerActive=1.5
   else this.steerActive=Math.max(0,this.steerActive-FIXED_DT)
@@ -200,7 +204,7 @@ export class Drive {
    const longitudinal=relative.dot(axis)
    const lateral=relative.dot(new Vector3(Math.cos(w.angle),0,-Math.sin(w.angle)).applyQuaternion(rot))
    const surface=surfaces[surfaceAt(point.x,point.z)]
-   const load=grounded?clamp(v.wheelSuspensionForce(i)??0,0,car.limit):0
+   const load=grounded?clamp(valley?w.load:(v.wheelSuspensionForce(i)??0),0,car.limit):0
    // The previous contact is the only surface associated with this load.
    // Blend wet transitions per wheel. Dry and T1 use the original profile exactly.
    const sample=this.tractionEnabled&&grounded?w.terrain:null
@@ -243,7 +247,16 @@ export class Drive {
   // Never stack a custom suspension on Rapier's vehicle impulses.
   const custom=experimental&&this.suspensionMode!=='controller'
    ?suspend(world,b,this.suspensionMode,this.wheels.map(w=>w.angle),this.suspensionTune):null
+  const live=valley&&!custom
+  if(!custom)this.wheels.forEach((w,i)=>{
+   const rate=live?wheelRates(w.contact?w.length:car.rest,w.compressionSpeedMps??0,w.oilC,b.mass()):null
+   v.setWheelSuspensionStiffness(i,rate?.k??car.stiffness)
+   v.setWheelSuspensionCompression(i,rate?.bump??car.compression)
+   v.setWheelSuspensionRelaxation(i,rate?.rebound??car.relaxation)
+  })
   if(!custom)v.updateVehicle(FIXED_DT,undefined,undefined,c=>c.parent()?.handle!==b.handle)
+  const up=new Vector3(0,1,0).applyQuaternion(rot)
+  const frontBar=live?axleCouple(v,b,up,0):0,rearBar=live?axleCouple(v,b,up,2):0
   const solves=experimental?[] as Array<()=>void>:null
   const impulses=experimental?[] as Array<()=>void>:null
   this.wheels.forEach((w,i)=>{
@@ -252,7 +265,7 @@ export class Drive {
    const support=custom?.[i]
    w.springN=support?.springN??null
    w.damperN=support?.damperN??null
-   w.barN=support?.barN??0
+   w.barN=support?.barN??((i<2?frontBar:rearBar)*(i%2?-1:1))
    w.contact=custom?!!support&&support.load>0:v.wheelIsInContact(i)
    w.length=custom?support?.length??car.rest+car.travel:v.wheelSuspensionLength(i)??car.rest
    const h=custom?support?.point:v.wheelContactPoint(i)
@@ -276,6 +289,14 @@ export class Drive {
     w.surface=s.label
     w.grip=s.grip
     w.normalLoadN=support?.load??v.wheelSuspensionForce(i)
+    if(live){
+     w.normalLoadN=clamp(w.normalLoadN??0,0,car.limit)+w.barN
+     const speed=clamp(w.compressionSpeedMps??0,-4,4)
+     const c=speed>0?v.wheelSuspensionCompression(i):v.wheelSuspensionRelaxation(i)
+     // Stroke-based power estimate, bounded by the shock force rating.
+     const watts=Math.abs(speed)*Math.min(car.limit,Math.abs(speed)*(c??0)*b.mass())
+     w.oilC=oilStep(w.oilC,watts)
+    }
     w.load=w.normalLoadN??0
     if(hitGround&&terrain){
      const soil=soilAt(h.x,h.z,terrain.kind)
@@ -296,6 +317,7 @@ export class Drive {
      }
     }
    }else{
+    if(live)w.oilC=oilStep(w.oilC,0)
     w.controllerAngleRad=w.controllerOmegaRadS=w.compressionSpeedMps=null
     w.normalLoadN=w.forwardImpulseNs=w.sideImpulseNs=null
     w.slipAngleDeg=w.slipRatioEstimate=w.longitudinalMps=w.lateralMps=null
@@ -385,6 +407,31 @@ export class Drive {
    const speedFactor=clamp((absSpeed-4)/8,0,1)
    const stabilizeNm=clamp(-(relRoll*18000+rollRate*6500)*speedFactor,-16000,16000)
    b.applyTorqueImpulse(fwdAxis.multiplyScalar(stabilizeNm*FIXED_DT),true)
+  }
+  // At rest the velocity-based tyre law cannot balance a sustained slope force.
+  // Constrain only planar motion and yaw, after suspension and tyre impulses.
+  if(valley&&!custom){
+   const slope=Math.hypot(groundNormal.x,groundNormal.z)
+   const brakeShare=this.handbrake?1:braking
+   const weight=b.mass()*9.81
+   const cap=Math.min(totalCap,weight*(.055+brakeShare))
+   const supported=groundedCount===4&&groundNormal.y>.75&&
+    this.wheels.every((w,i)=>w.load>0&&this.ruts.ground.has(v.wheelGroundObject(i)?.handle??-1))
+   const quiet=supported&&!tethered&&Math.abs(gas)<.02&&slope*weight<cap&&
+    Math.hypot(vel.x,vel.z)<(brakeShare>.1?.24:.105)&&Math.abs(vel.y)<.12&&angular.length()<.13
+   this.settled=quiet?Math.min(8,this.settled+1):0
+   if(this.settled>=8){
+    const u=b.linvel(),a=b.angvel()
+    const inertia=b.effectiveWorldInvInertia().m22
+    const jx=-u.x*b.mass(),jz=-u.z*b.mass(),yaw=inertia>0?-a.y/inertia:0
+    // The yaw correction consumes some of the same contact budget (1 m lever).
+    if(Math.hypot(jx,jz,yaw)<=totalCap*FIXED_DT){
+     b.applyImpulse({x:jx,y:0,z:jz},true)
+     b.applyTorqueImpulse({x:0,y:yaw,z:0},true)
+     for(const w of this.wheels){w.omega=0;w.slip=0}
+     return
+    }
+   }
   }
   // True static Coulomb hold for handbrake: prevents low-speed viscous creep on slopes.
   if(this.handbrake&&Math.abs(gas)<.05&&groundedCount>=2&&totalCap>0){

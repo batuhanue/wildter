@@ -9,8 +9,6 @@ import type {Freight} from '../simulation/freight.ts'
 import {RoadGraph} from './route.ts'
 
 const TILT=52*Math.PI/180,PERSPECTIVE=520
-const VIEW=410               // metres from the player to the canvas edge
-const CANVAS=700             // CSS px of the square map plane
 const PINK='#ff4fa3'
 
 type Blip={el:HTMLElement,x:number,z:number,edge:boolean}
@@ -18,6 +16,10 @@ type Blip={el:HTMLElement,x:number,z:number,edge:boolean}
 export function createMap(el:(id:string)=>HTMLElement,sites:Site[]=[],camp?:CampSystem,freight?:Freight){
  void sites
  const box=el('minimap'),map=el('map') as HTMLCanvasElement
+ const compact=document.body.classList.contains('mobile-ui')
+ // Match the CSS plane and marker projection instead of cropping a desktop-sized canvas.
+ const CANVAS=compact?360:700,VIEW=compact?260:410
+ map.style.width=map.style.height=CANVAS+'px'
  const dpr=Math.min(2,devicePixelRatio||1)
  map.width=map.height=Math.round(CANVAS*dpr)
  const ctx=map.getContext('2d')!
@@ -74,6 +76,7 @@ export function createMap(el:(id:string)=>HTMLElement,sites:Site[]=[],camp?:Camp
  let route:{points:[number,number][],length:number}|undefined,routeKey='',routeAt=0
 
  // Upright markers and labels live in screen space above the tilted plane.
+ box.querySelector('.mapLayer')?.remove()
  const layer=document.createElement('div');layer.className='mapLayer';box.append(layer)
  const north=document.createElement('b');north.className='mapNorth';north.textContent='N'
  const me=document.createElement('i');me.className='mapMe'
@@ -92,13 +95,13 @@ export function createMap(el:(id:string)=>HTMLElement,sites:Site[]=[],camp?:Camp
  return function drawMap(p:RAPIER.Vector|{x:number,y:number,z:number},q:RAPIER.Rotation|{x:number,y:number,z:number,w:number}){
   if(box.hidden)return
   const now=performance.now()
-  if(now-last<33)return
+  if(now-last<(compact?50:33))return
   last=now
   const W=box.clientWidth,H=box.clientHeight
   // Heading: forward of the truck (or walker) on the map, rotated to point up.
   const fx=2*(q.x*q.z+q.w*q.y),fz=1-2*(q.x*q.x+q.y*q.y)
   const yaw=Math.atan2(mx(fx),-my(fz))
-  const ox=W/2,oy=H*.72
+  const ox=W/2,oy=H*(compact?.65:.72)
   map.style.left=ox-CANVAS/2+'px';map.style.top=oy-CANVAS/2+'px'
   const scale=CANVAS/2/VIEW*dpr
   ctx.setTransform(1,0,0,1,0,0)

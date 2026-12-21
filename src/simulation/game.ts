@@ -236,7 +236,7 @@ export class Game {
   const running=this.ignition.step(FIXED_DT)
   if(!running)input.throttle=0
   const misfires=this.drive.train.misfires
-  this.drive.update(b,v,input,this.world,running)
+  this.drive.update(b,v,input,this.world,running,this.winch.attached)
   // A misfire jolts the engine on its mounts: a small roll kick about the truck's long axis.
   if(this.drive.train.misfires!==misfires){
    const q=b.rotation(),x=2*(q.x*q.z+q.w*q.y),y=2*(q.y*q.z-q.w*q.x),z=1-2*(q.x*q.x+q.y*q.y)

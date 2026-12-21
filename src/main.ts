@@ -744,7 +744,7 @@ async function start(){
    for(const name of ['pointerup','pointercancel','lostpointercapture'] as const)
     b.addEventListener(name,e=>input.pointers.delete(e.pointerId),options)
   }
-  const lab=panel(g,options,()=>input.clear())
+  const lab=panel(g,options,()=>{input.clear();mobile?.clear()})
   // Settings: the controls list and the less frequent actions, out of the driving view.
   const quality=()=>{
    const q=cycleQuality();v.applyQuality()
@@ -752,8 +752,12 @@ async function start(){
   }
   const setSettingsOpen=(open:boolean)=>{
    el('settings').hidden=!open
+   if(open&&mobile?.active){input.clear();mobile.clear()}
    if(open&&document.pointerLockElement)document.exitPointerLock()
   }
+  if(mobile.active)el('settings').addEventListener('click',e=>{
+   if((e.target as Element).closest('.tools button'))setSettingsOpen(false)
+  },options)
   el('openSettings').addEventListener('click',()=>setSettingsOpen(el('settings').hidden),options)
   el('closeSettings').addEventListener('click',()=>setSettingsOpen(false),options)
   el('quality').addEventListener('click',quality,options)
@@ -785,7 +789,7 @@ async function start(){
       el('toggleMap').setAttribute('aria-pressed',String(!map.hidden))
      }
      if(a&Action.debug)el('telemetry').hidden=!el('telemetry').hidden
-     if(a&Action.reset){input.clear();command.throttle=command.steer=command.brake=0}
+     if(a&Action.reset){input.clear();mobile?.clear();command.throttle=command.steer=command.brake=0}
      throttle=command.throttle
      if(g.walker){
       if(modalOpen()||sleeping){
@@ -810,6 +814,7 @@ async function start(){
      g.step(command)
      physics+=performance.now()-t
      if(!!g.walker!==walking){
+      if(mobile?.active){input.clear();mobile.clear()}
       walking=!!g.walker
       // Leaving: face the way the truck faces. Boarding: look ahead through the windscreen.
       pov.yaw=walking?g.walk.yaw:0;pov.pitch=0

@@ -101,12 +101,41 @@ export function drivetrainHud(canvas:HTMLCanvasElement){
    shaft(cx+9,y,cx+ax-7,y,w[r].rotation,torque[r],on,3.2)
    diff(cx,y,isFront?frontDiff:rearDiff,isFront?frontSpider:rearSpider,isFront?t.lockFront:t.lockRear,on)
   }
+  // End elevations in the outer margins. Both axles viewed along the car,
+  // left on screen = driver's left. Magnify stroke for the small mobile canvas.
+  for(const frontView of [true,false]){
+   const l=frontView?FL:RL,r=frontView?FR:RR
+   const base=frontView?2:H-23
+   const end=(i:number)=>base+6+15*Math.max(0,Math.min(1,w[i].length/config.car.rest))
+   const yl=end(l),yr=end(r)
+   ctx.save()
+   ctx.lineCap='round'
+   const line=(x:number,y:number,a:number,b:number,color:string,width:number)=>{
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b)
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
+   }
+   for(const [ink,width] of [[C.line,5],[C.metal,1.8]] as const){
+    line(cx-22,base,cx+22,base,ink,width)
+    line(cx-24,yl,cx+24,yr,ink,width)
+   }
+   for(const [side,i] of [[-1,l],[1,r]]){
+    const x=cx+side*17,y=end(i)+(end(i===l?r:l)-end(i))*7/48
+    const color=!w[i].contact?C.air:w[i].length<.095?C.slip:w[i].barN>120?C.power:C.grip
+    const dy=(y-base)/6
+    ctx.beginPath();ctx.moveTo(x,base)
+    for(let n=1;n<=6;n++)ctx.lineTo(x+(n===6?0:n%2?3:-3),base+n*dy)
+    ctx.strokeStyle=C.line;ctx.lineWidth=4;ctx.stroke()
+    ctx.strokeStyle=color;ctx.lineWidth=1.6;ctx.stroke()
+    line(x-side*8,base,x-side*8,y+(end(i===l?r:l)-end(i))*8/48,C.brake,2)
+   }
+   ctx.restore()
+  }
   // Tyres: tread rolls with the wheel; colour is grip → slip, dark in the air; blue edge
   // when ATC or the handbrake brakes it; front tyres turn with the steering.
   w.forEach((x,i)=>{
    const s=slots[i],px=cx+(s.left?-ax:ax),py=s.front?fy:ry
    const slip=Math.min(1,Math.abs(x.slip)/.5)
-   ctx.save();ctx.translate(px,py);if(s.front)ctx.rotate(-x.angle*1.3)
+   ctx.save();ctx.translate(px,py);if(s.front)ctx.rotate(-x.angle)
    ctx.beginPath();ctx.roundRect(-7.5,-14,15,28,4);ctx.fillStyle=C.line;ctx.fill()
    ctx.beginPath();ctx.roundRect(-6,-12.5,12,25,3)
    ctx.fillStyle=!x.contact?C.air:slip>.35?C.slip:mix(C.grip,C.slip,slip/.35);ctx.fill()
