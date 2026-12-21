@@ -114,9 +114,9 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
    eye.value.copy(cam.position)
    const now=performance.now()
    if(!dirty){
-    if(now-last<90)return
+    if(now-last<140)return
     cam.getWorldDirection(camDir)
-    if(cam.position.distanceToSquared(lastCamPos)<1&&camDir.dot(lastCamDir)>.996)return
+    if(cam.position.distanceToSquared(lastCamPos)<9&&camDir.dot(lastCamDir)>.992)return
    }else{
     cam.getWorldDirection(camDir)
    }
@@ -140,7 +140,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
        if(d2>max2||d2<min2)continue
        if(d2>900){
         sphere.center.set(s.x,s.y+s.h*.5,s.z)
-        sphere.radius=Math.max(s.w,s.d,s.h)+2
+        sphere.radius=Math.max(s.w,s.d,s.h)+6
         if(!frustum.intersectsSphere(sphere))continue
        }
        obj.position.set(s.x,s.y,s.z);obj.rotation.y=s.yaw;obj.scale.set(s.w,s.h,s.d)

@@ -19,7 +19,7 @@ import {streamTerrain} from './stream.ts'
 import {terrainChunks,roadRibbons,water,groundPatch} from './bigTerrain.ts'
 import {foliage,type Profile} from './visibility.ts'
 import * as THREE from 'three'
-import {Governor,current,quality,gpu,stepDown} from './quality.ts'
+import {Governor,current,quality,gpu,stepDown,frameCap} from './quality.ts'
 import {reach,reachBase} from './landscape.ts'
 import R from '@dimforge/rapier3d-compat'
 import {height,surfaceAt,surfaces,seedRandom} from '../world.ts'
@@ -256,6 +256,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  let shot:[THREE.Vector3,THREE.Vector3]|null=null
  function setShot(eye?:number[],at?:number[]){shot=eye&&at?[new THREE.Vector3(...eye),new THREE.Vector3(...at)]:null}
  function draw(dt:number,mode:number,pov={yaw:0,pitch:0}){
+  // Hold the frame time the cap asks for: at 30 fps a 60 fps target would sink the resolution.
+  governor.target=1000/frameCap.fps
   if(detailed&&dt>0&&governor.sample(dt,current().minScale))renderer.setPixelRatio(pixelRatio())
   // Untouched preset on a GPU that cannot hold the frame time even at the resolution floor:
   // drop one preset (shadows, fog distance, pixel ratio) rather than stutter all session.

@@ -66,7 +66,7 @@ export class Governor {
  private good=0
  private ceiling=1
  private lock=0
- constructor(public readonly target=1000/60){}
+ constructor(public target=1000/60){}
  // dt in seconds; returns true when the scale changed.
  sample(dt:number,minScale:number){
   const ms=Math.min(100,dt*1000)

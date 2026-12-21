@@ -808,8 +808,8 @@ async function start(){
   let drawn=0,needsClock=0,needsWarned=''
   function frame(now:number){
    if(paused||disposed)return
-   // Frame cap: skip whole frames (physics catches up on the next drawn one).
-   if(frameCap.fps<60&&now-drawn<1000/frameCap.fps-4){frameId=requestAnimationFrame(frame);return}
+   // Frame cap: skip whole frames (physics catches up on the next drawn one). Also halves a 120 Hz screen at 60.
+   if(now-drawn<1000/frameCap.fps-4){frameId=requestAnimationFrame(frame);return}
    drawn=now
    try{
     const dt=Math.max(0,(now-prev)/1000)
