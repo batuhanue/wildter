@@ -60,7 +60,7 @@ export class Drive {
  // slip so an open diff sends torque to its partner, and trims engine torque when every
  // driven wheel spins. Off: the driver manages slip with throttle and diff locks.
  tc=true
- private restHeading:Vector3|null=null
+ private sleepBrake=0
  private settled=0
  // Parking / handbrake: locks the rear wheels strongly for hill parking and handbrake turns.
  handbrake=false
@@ -93,7 +93,7 @@ export class Drive {
  throttle=0
  reset(){
   this.valid=this.interlock=false
-  this.restHeading=null
+  this.sleepBrake=0
   this.settled=0
   this.sink.fill(0)
   this.handwheelRad=this.steeringInput=this.brakeInput=this.engineTorqueNm=0
@@ -257,6 +257,14 @@ export class Drive {
    ?suspend(world,b,this.suspensionMode,this.wheels.map(w=>w.angle),this.suspensionTune):null
   const live=valley&&!custom&&!physical
   const hold=Math.abs(gas)<.02&&!tethered&&Math.hypot(vel.x,vel.z)<.18?Math.max(.045,this.handbrake ? .95 : braking*.88):0
+  if(physical&&(!hold||hold!==this.sleepBrake||!b.isSleeping()||this.axles.some(a=>!a.body.isSleeping()))){
+   if(this.sleepBrake){
+    b.wakeUp()
+    for(const axle of this.axles)axle.body.wakeUp()
+    this.sleepBrake=0
+    this.settled=0
+   }
+  }
   const ends=this.axles.flatMap(a=>a.step(world,b,this.wheels,hold))
   if(!custom&&!physical)this.wheels.forEach((w,i)=>{
    const rate=live?wheelRates(w.contact?w.length:car.rest,w.compressionSpeedMps??0,w.oilC,b.mass()):null
@@ -443,17 +451,24 @@ export class Drive {
   }
   // Resting contact uses static friction on the actual tyres; don't stack
   // the legacy chassis hold on top of the joint/contact solver.
-  // Finite contact patches resist twisting on a braked incline. Bound the
-  // restoring moment by available friction, and release on lift or drive.
-  if(physical&&hold>.1&&groundedCount===4&&Math.hypot(vel.x,vel.z)<.04&&angular.length()<.08&&
-    ends.every(e=>e.patch&&this.ruts.ground.has(e.patch.collider.handle))){
-   const heading=new Vector3(0,0,1).applyQuaternion(rot).projectOnPlane(groundNormal).normalize()
-   this.restHeading??=heading.clone()
-   const twist=heading.cross(this.restHeading).dot(groundNormal)
-   const cap=totalCap*hold*.12
-   const torque=clamp(twist*86000-angular.dot(groundNormal)*9800,-cap,cap)
-   b.applyTorqueImpulse(groundNormal.clone().multiplyScalar(torque*FIXED_DT),true)
-  }else this.restHeading=null
+  // Let the entire constrained island sleep together only after braking to
+  // rest on four fixed supports within the static friction cone.
+  if(physical){
+   const supported=hold>.1&&b.isDynamic()&&groundedCount===4&&
+    ends.every(e=>e.patch&&this.ruts.ground.has(e.patch.collider.handle))&&
+    Math.hypot(groundNormal.x,groundNormal.z)<Math.min(.9,hold)*groundNormal.y
+   if(!supported&&this.sleepBrake){
+    b.wakeUp()
+    this.sleepBrake=0
+   }
+   this.settled=supported&&vel.length()<.13&&angular.length()<.12&&
+    this.axles.every(a=>vec(a.body.linvel()).length()<.18)?this.settled+1:0
+   if(this.settled>=40&&!this.sleepBrake){
+    this.sleepBrake=hold
+    b.sleep()
+    for(const axle of this.axles)axle.body.sleep()
+   }
+  }
   if(physical&&hold){
    if(groundedCount===4&&Math.hypot(vel.x,vel.z)<.04)
     for(const w of this.wheels){w.omega=0;w.slip=0}

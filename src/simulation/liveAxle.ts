@@ -90,8 +90,10 @@ export class LiveAxle {
    const barN=(ends[1-j].length-length)*(this.index?2200:3600)
    const force=bound(springN+damperN+barN,-6500,car.limit*1.6)
    const f=up.clone().multiplyScalar(force)
-   b.addForceAtPoint(f,anchor,true)
-   a.addForceAtPoint(f.negate(),hub,true)
+   if(!a.isSleeping()||!b.isSleeping()){
+    b.addForceAtPoint(f,anchor,true)
+    a.addForceAtPoint(f.negate(),hub,true)
+   }
    wheel.oilC=oilStep(wheel.oilC,Math.min(30000,damperN*speed))
    return {length,speed,springN,damperN,barN,patch,load:Math.min(car.limit,patch?.load??0)}
   })

@@ -178,6 +178,10 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  box(car,0,.43,1.07,1.75,.2,1.45,0x687e88)
  for(const z of [-1.91,1.91])box(car,0,0,z,1.82,.28,.22,0x37454a)
  const shell=car.children.slice()
+ // The geometry follows the physics, never the reverse.
+ const beams=game.drive.axles.map(()=>box(car,0,0,0,1.47,.13,.13,0x353936))
+ const shocks=game.drive.axles.flatMap(()=>[-1,1].map(()=>box(car,0,0,0,.062,1,.062,0x81795d)))
+ const invCar=new THREE.Quaternion(),beamQ=new THREE.Quaternion()
  const roof=detailed?model(car,kit.roofLoad(),0,1.44,-.45):box(car,0,1.44,-.45,1.36,.44,1.52,0xc28d49)
  const radius=config.car.radius
  for(const _ of config.car.axles){
@@ -260,9 +264,27 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    node.quaternion.set(q.x,q.y,q.z,q.w)
   }
   roof.visible=!!game.roof
+  invCar.copy(car.quaternion).invert()
+  for(const [j,node] of beams.entries()){
+   const a=game.drive.axles[j].body,p=a.translation(),q=a.rotation()
+   node.position.set(p.x,p.y,p.z).sub(car.position).applyQuaternion(invCar)
+   node.quaternion.copy(invCar).multiply(beamQ.set(q.x,q.y,q.z,q.w))
+  }
   config.car.axles.forEach(([x,y,z],i)=>{
    // Rapier already measures the deformed surface.
    const w=game.drive.wheels[i]
+   const axle=beams[i>>1]
+   if(axle){
+    wheels[i].position.set(x,0,0).applyQuaternion(axle.quaternion).add(axle.position)
+    wheels[i].rotation.set(0,w.angle,0)
+    wheels[i].quaternion.premultiply(axle.quaternion)
+    const shock=shocks[i],mount=shock.position
+    mount.set(x*.69,0,0).applyQuaternion(axle.quaternion).add(axle.position)
+    shock.scale.y=Math.max(.02,y-mount.y)
+    mount.y+=shock.scale.y*.5
+    wheels[i].children[0].rotation.x=w.rotation
+    return
+   }
    const squish=w.contact?Math.min(.028,(w.load/4500)*.02):0
    wheels[i].position.set(x,y-squish-(w.length),z)
    wheels[i].rotation.set(0,w.angle,w.axleRoll,'ZXY')
