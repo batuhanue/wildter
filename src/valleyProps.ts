@@ -95,7 +95,7 @@ export function placeProps(api:PropApi){
  const lines:Pole[][]=[],signs:TownSign[]=[],beacons:Beacon[]=[]
 
  // --- Power lines: one wooden pole every ~38 m on the right of the main roads. -------------
- for(const id of ['ana-yol','dogu-yolu','ciftlik','gol-kiyisi','nehir-yolu','ova-yolu','tas-ocagi','kuzey-patika']){
+ for(const id of ['ana-yol','dogu-yolu','ciftlik','gol-kiyisi','nehir-yolu','ova-yolu','tas-ocagi','kuzey-patika','bati-yolu','kuzey-yolu','turna-yolu','nehir-gecidi']){
   const r=road(id),off=r.width/2+4.6
   let line:Pole[]=[]
   const end=()=>{if(line.length>1)lines.push(line);line=[]}
@@ -225,17 +225,17 @@ export function placeProps(api:PropApi){
    set(l,'hay_stack',s*(h+1.7),2,Q);set(l,'trailer',-s*(h+2),3,j())
    if(set(l,'water_tank',s*(h+1.1),-3,s*Q))serve(l,'water',s*(h+1.8),-3)
   }
-  if(/cabin|cottage/.test(l.id)){
+  if(/cabin|stone_house/.test(l.id)){
    // Firewood on the sheltered wall, a post box at the gate.
    if(set(l,'wood_rack',s*(h+.7),-1,s*Q))serve(l,'wood',s*(h+1.4),-1)
    set(l,'mailbox',-s*(h-1),f+2.3,0,false,n%3?0xffffff:0xd05a4a)
    if(n%3===0)set(l,'picnic_table',-s*(h+2.2),.5,j())
   }
-  if(/house/.test(l.id)){set(l,'bench',s*2.6,f+.6);set(l,'mailbox',-s*(h-.8),f+2,0,false)}
+  if(/townhouse|story/.test(l.id)){set(l,'bench',s*2.6,f+.6);set(l,'mailbox',-s*(h-.8),f+2,0,false)}
  })
  // Orchards: low apple trees in two rows behind the farmhouses and some cabins.
  lots.forEach((l,n)=>{
-  if(!/cottage|barn|cabin/.test(l.id)||n%2)return
+  if(!/stone_house|barn|cabin/.test(l.id)||n%2)return
   for(const [u,v] of [[-3,-4.5],[3,-4.6],[-3.2,-10],[2.8,-9.8]]){
    const [x,z]=inLot(l,u,v-l.d/2)
    if(distances(x,z).edge<2.5||wet(x,z)||slopeAt(x,z)>.45||!api.clear(x,z,2))continue
@@ -406,7 +406,7 @@ export function placeProps(api:PropApi){
   break
  }
  // Docks: from the village-side shore of Çamlıgöl and the mountain lake into the water.
- for(const [lx,lz,rx,rz,level,ang] of [[55,46,33,38,-1.35,Math.PI],[-70,655,72,48,0,-Math.PI/2]] as const){
+ for(const [lx,lz,rx,rz,level,ang] of [[55,46,33,38,-1.35,Math.PI],[-70,655,72,48,0,-Math.PI/2],[985,160,78,104,13,0]] as const){
   const sx=lx+Math.cos(ang)*rx*.98,sz=lz+Math.sin(ang)*rz*.98
   const dx=-Math.cos(ang),dz=-Math.sin(ang),[w,h,d]=PROP_SIZE.dock
   const x=sx+dx*(d/2-2),z=sz+dz*(d/2-2)

@@ -276,6 +276,7 @@ export class Game {
    if(Math.hypot(lv.x,lv.z)>3.5){this.camp.trunkOpen=false;this.camp.trunkTarget=0}
   }
   // Update before broad-phase so the next wheel query sees the same ground as bodies.
+  this.soil?.approach(focusPos.x,focusPos.z,b.translation(),this.crates)
   if(this.soil&&this.tick%6===0)this.soil.sync(focusPos.x,focusPos.z,b.translation())
   this.world.step()
   b.resetForces(false)

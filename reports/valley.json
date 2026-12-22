@@ -232,19 +232,6 @@
     "bytes": 292176,
     "sha256": "784f2c962020a934986a2d9d7e194558a6c968422854a5f6b9c155ea35e108df"
   },
-  "cottage": {
-    "source": 3055,
-    "triangles": [
-      3055
-    ],
-    "size": [
-      0.908,
-      0.902,
-      1
-    ],
-    "bytes": 315596,
-    "sha256": "9bb09077e34bb5d0ed291d5e54b99bc47ca28bb6c15f4b660c9c1ab898f4b009"
-  },
   "wooden_cabin": {
     "source": 2873,
     "triangles": [

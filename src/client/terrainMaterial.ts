@@ -197,9 +197,9 @@ const rutFragment=(grad:string)=>`{
 }`
 const DEFORM_FRAGMENT=rutFragment('vPatchGrad')
 
-// Road footprint (1024^2): the patch keeps its relief off the ribbons.
+// Road footprint (two metres a texel): the patch keeps its relief off the ribbons.
 function buildRoadMask(){
- const c=1024,data=new Uint8Array(c*c),cell=SIZE/c
+ const c=Math.round(SIZE/1.96),data=new Uint8Array(c*c),cell=SIZE/c
  for(const r of roads){
   const half=r.width*.71
   for(let i=0;i<r.x.length;i++){
@@ -218,9 +218,9 @@ function buildRoadMask(){
  return tex
 }
 
-// World maps for the 2 km valley, both sampled once per fragment:
+// World maps for the valley, both sampled once per fragment:
 //  uWorldNormal (grid resolution, from the physics grid itself): RG normal xz, B slope, A wetness
-//  uWorldContext (512^2): R village courtyards, G pine canopy, B broadleaf canopy, A farm yards
+//  uWorldContext (four metres a texel): R village courtyards, G pine canopy, B broadleaf canopy, A farm yards
 function buildWorldMaps(sites:Site[],verts:Float32Array){
  const n=GRID+1,nData=new Uint8Array(n*n*4)
  const H=(i:number,j:number)=>verts[3*(Math.min(n-1,Math.max(0,j))*n+Math.min(n-1,Math.max(0,i)))+1]
@@ -244,7 +244,7 @@ function buildWorldMaps(sites:Site[],verts:Float32Array){
  normalTex.wrapS=normalTex.wrapT=T.ClampToEdgeWrapping
  normalTex.needsUpdate=true
 
- const c=512,acc=new Float32Array(c*c*4),cell=SIZE/c
+ const c=Math.round(SIZE/3.92),acc=new Float32Array(c*c*4),cell=SIZE/c
  // Gaussian splats: each site only touches the pixels within its radius.
  function splat(x:number,z:number,ch:number,r:number,k:number){
   const i0=Math.max(0,Math.floor((x-r)/cell+c/2)),i1=Math.min(c-1,Math.ceil((x+r)/cell+c/2))
@@ -443,7 +443,7 @@ WtSample evaluateWildterTerrain(vec2 xz,out vec3 worldN){
   ground=heightMix(ground,sand,beach,1.15);
  }
  // Rock: steep faces, the high ridges, the quarry bowl and the outer rim.
- float edgeRim=smoothstep(930.0,975.0,max(abs(xz.x),abs(xz.y))+nEdge*30.0);
+ float edgeRim=smoothstep(1370.0,1415.0,max(abs(xz.x),abs(xz.y))+nEdge*30.0);
  float high=smoothstep(58.0,72.0,vTerrainWorld.y+nEdge*10.0);
  float quarry=1.0-smoothstep(80.0,100.0,length(xz-vec2(600.0,600.0))+nEdge*14.0);
  float steepRock=smoothstep(.3,.62,slope+nEdge*.14);

@@ -4,21 +4,46 @@ import {RUT,Ruts} from './ruts.ts'
 
 // 40 m Rapier pages. Retriangulate only 2.5 m squares with changed nodes.
 // Page boundaries share the same samples. A changed edge marks both neighbours.
-const PAGE=40,CELLS=16,SUB=10,STEP=PAGE/CELLS
+const PAGE=40,CELLS=16,SUB=10,STEP=PAGE/CELLS,AHEAD=3
 export class SoilMesh{
  private pages=new Map<string,R.Collider>()
  private active=new Set<string>()
  private verts:Float32Array
  private ruts:Ruts
+ private world:R.World
  rebuilds=0
  constructor(world:R.World,verts:Float32Array,ruts:Ruts){
-  this.verts=verts;this.ruts=ruts
+  this.world=world;this.verts=verts;this.ruts=ruts
   if(STEP!==SIZE/GRID||SUB*RUT.res!==STEP||SIZE%(2*PAGE))throw Error('Invalid valley grid')
-  for(let j=-SIZE/2/PAGE;j<SIZE/2/PAGE;j++)for(let i=-SIZE/2/PAGE;i<SIZE/2/PAGE;i++){
-   const [v,t]=this.geometry(i,j)
-   const page=world.createCollider(R.ColliderDesc.trimesh(v,t).setFriction(.9))
-   this.pages.set(Ruts.key(i,j),page);ruts.ground.add(page.handle)
+ }
+ // Pages are made as the truck or the player comes near, never all at once: the whole map is
+ // thousands of meshes, and each one costs Rapier memory and a garbage collection.
+ private make(i:number,j:number){
+  const key=Ruts.key(i,j)
+  if(this.pages.has(key)||Math.abs(i+.5)>SIZE/2/PAGE||Math.abs(j+.5)>SIZE/2/PAGE)return false
+  const [v,t]=this.geometry(i,j)
+  const page=this.world.createCollider(R.ColliderDesc.trimesh(v,t).setFriction(.9))
+  this.pages.set(key,page);this.ruts.ground.add(page.handle)
+  return true
+ }
+ private wanted:[number,number][]=[]
+ private centre:number[]=[]
+ // The page underfoot and its neighbours at once; the ring out to 120-160 m one page per step.
+ // Runs before every physics step, so nothing ever stands on ground that is not there yet.
+ approach(x:number,z:number,truck:{x:number,z:number},loose:R.RigidBody[]=[]){
+  const region=[x,z,truck.x,truck.z].map(n=>Math.floor(n/PAGE))
+  for(const b of loose)if(!b.isSleeping()){const p=b.translation();this.make(Math.floor(p.x/PAGE),Math.floor(p.z/PAGE))}
+  if(region.some((v,k)=>v!==this.centre[k])){
+   this.centre=region
+   this.wanted.length=0
+   for(let k=0;k<4;k+=2)for(let d=0;d<=AHEAD;d++)for(let i=-d;i<=d;i++)for(let j=-d;j<=d;j++){
+    if(Math.max(Math.abs(i),Math.abs(j))!==d)continue
+    const a=region[k]+i,b=region[k+1]+j
+    if(d<2)this.make(a,b)
+    else if(!this.pages.has(Ruts.key(a,b)))this.wanted.push([a,b])
+   }
   }
+  while(this.wanted.length){const [a,b]=this.wanted.shift()!;if(this.make(a,b))break}
  }
  private geometry(i:number,j:number,detail?:Set<number>){
   const base=(CELLS+1)**2,extra=detail?.size??0
@@ -61,6 +86,7 @@ export class SoilMesh{
  }
  private last=''
  sync(x:number,z:number,truck:{x:number,z:number}){
+  this.approach(x,z,truck)
   const region=[x,z,truck.x,truck.z].map(n=>Math.floor(n/PAGE))
   const tag=region.join('/'),dirty=this.ruts.physics
   if(tag===this.last&&!dirty.size)return
