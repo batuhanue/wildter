@@ -1,7 +1,7 @@
 class_name Prefs
 ## Everything the player sets, in user://settings.cfg.
 const FILE := "user://settings.cfg"
-const DEFAULTS := {steer = "wheel", sense = 1.0, pedal = 1.0, size = 1.0, spots = {}, day_speed = 1.2, volume = .8, meter = false}
+const DEFAULTS := {steer = "wheel", sense = 1.0, pedal = 1.0, size = 1.0, spots = {}, day_speed = 1.2, volume = .8, volume_engine = 1.0, volume_world = 1.0, meter = false}
 static var file: ConfigFile
 
 static func _open() -> ConfigFile:

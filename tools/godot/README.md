@@ -7,6 +7,7 @@ Geliştirme sunucusu 5199 portunda açıkken, depo kökünden sırayla:
 1. `node tools/godot/maps.mjs` (1 metrelik zemin ve ot haritaları)
 2. `node tools/godot/bake.mjs` (dünya, modeller, araç)
    ve `node tools/godot/life.mjs` (hayvan, çan, atölye ve su sesleri)
+   ve `node tools/godot/cabins.mjs`, ardından `godot --headless --path godot --script res://tools/cabins.gd -- "$PWD/.cache/godot-bake"` (arsalar ve kulübenin yapım aşamaları)
 3. `node tools/godot/textures.mjs` (dokular ve içe aktarma ayarları)
 4. `godot --headless --path godot --import`
 5. `godot --headless --path godot --script res://tools/cook.gd -- "$PWD/.cache/godot-bake"`

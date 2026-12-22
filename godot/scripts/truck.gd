@@ -9,6 +9,9 @@ const DT := 1.0 / 60.0
 const Z := [1.25, -1.25]
 const GRIP_KIND := ["asphalt", "gravel", "gravel", "mud", "rock", "gravel", "mud", "sand", "ice"]
 const LAX := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, .6, .3867] ## predicted / dry grip on the dry map
+## What the owner can change (vehicleSetup.ts). Range and locks are the gearbox's.
+const STOCK := {drive = "4lock", lsd_front = false, lsd_rear = false, clutch = "auto", engage = 100.0, psi = 14.0, bias = 3.0, abs = true, tcs = true, springs = "valley", spring = 30.0, comp = 2600.0, reb = 4200.0, sway = 15.0}
+var setup := STOCK.duplicate(); var body_parts := []
 var axles: Array[RigidBody3D] = []
 var push := PackedFloat64Array([0, 0, 0, 0]); var was_v := [Vector3.ZERO, Vector3.ZERO]; var was_w := [Vector3.ZERO, Vector3.ZERO] ## last tick, for the true wheel load
 var jolt := 0.0; var stone := 0.0; var on_stone := [false, false, false, false] ## for the ear: hardest spring hit, speed over a stone
@@ -32,9 +35,8 @@ func _inertia(parts: Array, com: Vector3) -> Vector3:
 
 func _ready() -> void:
 	var parts := [[1036.0, Vector3(1.8, .64, 3.66), Vector3.ZERO], [200.0, Vector3(1.66, .9, 2), Vector3(0, .77, -.45)], [25.0, Vector3(1.82, .28, .22), Vector3(0, 0, 1.91)], [25.0, Vector3(1.82, .28, .22), Vector3(0, 0, -1.91)]]
-	var com := Vector3.ZERO; var sum := 0.0
-	for p in parts: _shape(self, _box(p[1]), p[2]); com += p[0] * p[2]; sum += p[0]
-	mass = sum; com /= mass; center_of_mass_mode = CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = com; inertia = _inertia(parts, com)
+	for p in parts: _shape(self, _box(p[1]), p[2])
+	body_parts = parts; carry([])
 	linear_damp_mode = DAMP_MODE_REPLACE; angular_damp_mode = DAMP_MODE_REPLACE; linear_damp = .04; angular_damp = .45; can_sleep = false; continuous_cd = true
 	physics_material_override = PhysicsMaterial.new(); physics_material_override.friction = .5
 	collision_mask = 3; contact_monitor = true; max_contacts_reported = 4
@@ -51,6 +53,12 @@ func _ready() -> void:
 		j.set("linear_limit_y/lower_distance", -DROOP); j.set("linear_limit_y/upper_distance", -.04); j.set("angular_limit_z/lower_angle", -.26); j.set("angular_limit_z/upper_angle", .26)
 		j.node_a = j.get_path_to(self); j.node_b = j.get_path_to(a)
 
+## What rides on the roof raises the centre of mass and adds its weight: [kg, size, place] each.
+func carry(more: Array) -> void:
+	var parts := body_parts + more; var com := Vector3.ZERO; var sum := 0.0
+	for p in parts: com += p[0] * p[2]; sum += p[0]
+	mass = sum; com /= sum; center_of_mass_mode = CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = com; inertia = _inertia(parts, com)
+
 func place(t: Transform3D) -> void:
 	for b in [self] + axles: b.linear_velocity = Vector3.ZERO; b.angular_velocity = Vector3.ZERO
 	global_transform = t; push.fill(0); was_v.fill(Vector3.ZERO); was_w.fill(Vector3.ZERO)
@@ -60,6 +68,13 @@ func place(t: Transform3D) -> void:
 static func stop_force(l: float, v: float) -> float:
 	var bump := maxf(0, .06 - l); var ext := maxf(0, l - (DROOP - .03)); var closing := maxf(0, v) if bump > 0 else minf(0, v) if ext > 0 else 0.0
 	return 185000 * bump + 1300000 * bump * bump - 9000 * ext - 300000 * ext * ext + 4200 * closing / (1 + absf(closing) / 2.4)
+
+## The lab's own springs and dampers (liveAxle.ts, labSuspension): spring, stops, damper, bar.
+func _lab(l: float, v: float, hot: float, other: float) -> Array:
+	var x := .215 - l; var u := clampf(v, -8, 8); var bump := maxf(0, x - .145); var drop := maxf(0, -x - .195)
+	var zone := 1 + 2.6 * smoothstep(0, 1, (x - .09) / .09) + 1.2 * smoothstep(0, 1, (-x - .10) / .09)
+	return [maxf(0, 1286 * 9.81 / 4 + setup.spring * 1000 * (x + .9 * maxf(0, x - .09))), 185000 * bump + 1300000 * bump * bump - 265000 * drop - 1600000 * drop * drop + 4200 * (maxf(0, u) if bump > 0 else minf(0, u) if drop > 0 else 0.0),
+		(setup.comp if u >= 0 else setup.reb) * u / (1 + absf(u) / 2.4) * zone * clampf(1 - (hot - 65) * .003, .55, 1), (other - l) * setup.sway * 240]
 
 func _suspend(up: Vector3, st: PhysicsDirectBodyState3D, hold: float) -> void:
 	for k in 2:
@@ -80,7 +95,8 @@ func _suspend(up: Vector3, st: PhysicsDirectBodyState3D, hold: float) -> void:
 			var n := as_.get_contact_local_normal(c); var f := absf(as_.get_contact_impulse(c).dot(n)) / DT
 			if n.dot(up) < .18 or f <= best[j] or real[j] <= 0: continue
 			var i := k * 2 + j; best[j] = f; touch[i] = true; normal[i] = n; point[i] = as_.get_contact_collider_position(c); load_[i] = minf(LIMIT, real[j] / n.dot(up))
-			var rock: bool = as_.get_contact_collider_object(c).has_meta("stone"); under[i] = 4 if rock else World.kind(point[i].x, point[i].z)
+			var what := as_.get_contact_collider_object(c); var rock: bool = what != null and what.has_meta("stone"); # gone when its ground was just remade
+			under[i] = 4 if rock else World.kind(point[i].x, point[i].z)
 			if rock and not on_stone[i]: stone = maxf(stone, minf(8, absf(speed)))
 			on_stone[i] = rock
 		for j in 2:
@@ -91,7 +107,9 @@ func _suspend(up: Vector3, st: PhysicsDirectBodyState3D, hold: float) -> void:
 			var damp := 6820 * c * (1 + .65 * end * end) if s > 0 else 7750 * c * (1 + .32 * maxf(0, 1 - xc / .055))
 			var damper := s * (minf(damp, 670) if x < 0 else damp / (1 + damp * DT / 55))
 			var bar := (length[k * 2 + 1 - j] - l) * (2200 if k else 3600)
-			var was := push[i]; push[i] = clampf(rate * maxf(0, x) + stop_force(l, s) + damper + bar, -6500, LIMIT * 1.6); var f := up * push[i]; jolt = maxf(jolt, absf(push[i] - was))
+			var push_ := rate * maxf(0, x) + stop_force(l, s) + damper + bar
+			if setup.springs == "lab": var q_ := _lab(l, s, oil[i], length[k * 2 + 1 - j]); damper = q_[2]; push_ = q_[0] + q_[1] + q_[2] + q_[3]
+			var was := push[i]; push[i] = clampf(push_, -6500, LIMIT * 1.6); var f := up * push[i]; jolt = maxf(jolt, absf(push[i] - was))
 			apply_force(f, anchor[j] - global_position); a.apply_force(-f, hub[j] - a.global_position)
 			oil[i] = clampf(oil[i] + DT * (maxf(0, damper * s) / 2100 - (oil[i] - 24) / 220), 20, 200)
 			if not touch[i]: load_[i] = 0
@@ -128,7 +146,8 @@ func drive() -> void:
 			var spin := minf(1, maxf(0, absf(lab.slip[k]) - .15) * 1.5) * clampf((absf(lab.w[k]) * RADIUS - 1.2) / 3, 0, 1); var wet := 1.0 if under[i] == 6 else 0.0
 			lab.scale[k] *= 1 - minf(.28, minf(.08, sunk * .65) * wet * 3.5)
 			if fast > .65 or absf(gas) > .05 and (fast > .2 or spin > .06): ruts.stamp(point[i].x, point[i].z, f.x, f.z, load_[i] / (1550 * 9.81 / 4), spin, fast, wet, under[i])
-	lab.rear_only = box.mode == "2H"; lab.low = box.mode == "4L"; lab.centre = 0 if lab.rear_only else 2; lab.front = 2 if box.lock_front else 0; lab.rear = 2 if box.lock_rear else 0
+	lab.rear_only = box.mode == "2H"; lab.low = box.mode == "4L"; lab.front_only = setup.drive == "fwd" and not lab.rear_only; lab.centre = 0 if lab.rear_only else 2 if setup.drive == "4lock" else 1 if setup.drive == "4lsd" else 0
+	lab.front = 2 if box.lock_front else 1 if setup.lsd_front else 0; lab.rear = 2 if box.lock_rear else 1 if setup.lsd_rear else 0; lab.psi = setup.psi; lab.bias = setup.bias; lab.abs_ = setup.abs; lab.tcs = setup.tcs; lab.own_clutch = setup.clutch == "auto"; lab.engage = setup.engage
 	lab.ratio = box.lab() if running and box.shift_clock <= 0 else 0.0; lab.auto_box = box.auto; lab.off = not running
 	lab.gas = 100 * maxf(0, -gas if box.auto and box.target < 0 else gas) if running and not inter else 0.0; lab.brake = 100 * maxf(brake, assist); lab.park = handbrake
 	var parked := lab.angle.duplicate(); lab.advance()

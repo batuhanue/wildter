@@ -19,6 +19,7 @@ var walker: Walker
 var scenery: Scenery
 var gait := Gait.new()
 var camp: Camp; var works := CampView.new() ## what the player does by hand, and how it looks
+var freight: Freight; var plots: Plots; var winch := Winch.new(); var trade := TradeView.new(); var hook := false; var riding := Vector2i(-1, -1) ## work, land, the cable, and what is on the roof
 var aim := {} ## what the eye is on
 var mark := Vector3.INF ## place put on the map
 var cam: Camera3D
@@ -42,7 +43,7 @@ var needs := Needs.new(); var quick := 1.0
 
 func _ready() -> void:
 	add_child(ground); truck.ruts = ground.ruts; add_child(truck); add_child(view); add_child(fx); add_child(brush); sound.game = self; add_child(sound); add_child(herds); crows.game = self; add_child(crows); life.game = self; add_child(life)
-	var things := Things.new(); things.scenery = scenery; things.ground = ground; things.brush = brush; camp = Camp.new(things, needs, truck); works.game = self; add_child(works)
+	var things := Things.new(); things.scenery = scenery; things.ground = ground; things.brush = brush; camp = Camp.new(things, needs, truck); works.game = self; add_child(works); freight = Freight.new(); plots = Plots.new(freight); camp.plots = plots; trade.game = self; add_child(trade)
 	reset(Vector3(NAN, 0, 0)); go_home(); recall()
 
 func recall() -> void: quick = Prefs.read("pedal"); day.speed = Prefs.read("day_speed"); sound.recall()
@@ -54,9 +55,10 @@ func reset(at: Vector3, heading := 0.0) -> void:
 	if is_nan(at.x): at = Vector3(HOME.truck[0], 0, HOME.truck[1]); heading = HOME.truck[2]
 	var b := Basis(Vector3.UP, heading); var y := -INF
 	for i in 4: var w := b * Vector3(-.81 if i % 2 == 0 else .81, 0, 1.25 if i < 2 else -1.25) + at; y = maxf(y, World.height(w.x, w.z))
-	at.y = y + .13 + .3 + .43 + .035; ground.update(at, true); truck.place(Transform3D(b, at)); brush.step(truck, fx, sound, false, true); leave_walk(); snap = true; _capture(); _capture()
+	at.y = y + .13 + .3 + .43 + .035; ground.update(at, true); truck.place(Transform3D(b, at)); brush.step(truck, fx, sound, false, true); leave_walk(); snap = true; winch.release(); _capture(); _capture()
 
 func go_home() -> void: phase = "OFF"; stand(Vector3(HOME.x, World.height(HOME.x, HOME.z), HOME.z), HOME.yaw)
+func goal() -> Vector3: return mark if mark != Vector3.INF else freight.goal() ## where the line on the map leads
 func place() -> Vector3: return walker.global_position if walker else truck.global_position
 func say(text: String, seconds := 2.2) -> void: said.emit(text, seconds)
 
@@ -79,7 +81,14 @@ func press(what: String) -> void:
 		"torch": _told(camp.toggle_torch())
 		"lights": lamps = 0 if lamps_on() else 1
 		"park": truck.handbrake = not truck.handbrake
-		"rescue": var p := truck.global_position; reset(p, truck.global_basis.get_euler().y); say("Araç kurtarıldı")
+		"lock": var n := (int(truck.box.lock_rear) + int(truck.box.lock_front) + 1) % 3; truck.box.lock_rear = n > 0; truck.box.lock_front = n > 1; say(["Diferansiyeller açık", "Arka kilitli", "Ön ve arka kilitli"][n], 1.6)
+		"gears": truck.box.auto = not truck.box.auto; reverse = false; if truck.box.auto and truck.box.gear > 0: truck.box.shift(maxi(1, truck.box.gear))
+		"up": if not truck.box.auto: truck.box.up()
+		"down": if not truck.box.auto: truck.box.down()
+		"winch":
+			if winch.attached(): winch.release()
+			elif not winch.attach(truck): say("Vinç: önünde 28 m içinde ağaç ya da kaya yok")
+		"rescue": freight.spill("Araç kurtarıldı · tomruklar geride kaldı"); var p := truck.global_position; reset(p, truck.global_basis.get_euler().y); say("Araç kurtarıldı")
 
 signal asked(what: String, t: Dictionary) ## a window is wanted: "sleep" or "bag"
 func _told(s: String) -> void: if s: say(s)
@@ -90,6 +99,10 @@ func act() -> void:
 	match t.kind:
 		"seat": walker.seat = camp.sit(t.site, walker.global_position)
 		"tent": asked.emit("sleep", t)
+		"shop", "board": asked.emit("shop" if t.kind == "shop" else "jobs", t)
+		"plot":
+			if t.plot.stage >= Plots.DONE: asked.emit("sleep", {tent = t.plot})
+			else: _told(plots.use(t.plot, camp.bag))
 		"trunk": camp.trunk_open = true; asked.emit("bag", t)
 		_: _told(camp.use(t))
 	_aim()
@@ -136,7 +149,11 @@ func _physics_process(dt: float) -> void:
 	_capture(); clock += dt; camp.feet = place(); camp.step(dt, (day.day - 1) * 1440 + day.minutes, walker != null)
 	for m in camp.messages: say(m, 3)
 	camp.messages.clear(); if Engine.get_physics_frames() % 6 == 0: _aim()
-	if camp.roof: truck.apply_force(Vector3(0, -9.81 * Camp.ROOF.kg * camp.roof, 0), truck.global_basis * Vector3(0, 1.4, -.1))
+	freight.step(dt, truck.global_position, truck.linear_velocity, truck.global_basis.y.y, walker != null); plots.step(dt)
+	for m in freight.said: say(m, 4)
+	freight.said.clear(); var on_roof := Vector2i(camp.roof, freight.logs)
+	if on_roof != riding: riding = on_roof; truck.carry(([[Camp.ROOF.kg * camp.roof, Vector3(1, .2, .4), Vector3(0, 1.42, .3)]] if camp.roof else []) + ([[Freight.LOG * freight.logs, Vector3(1.2, .24 + freight.logs * .1, 2.5), Vector3(0, 1.5 + freight.logs * .05, -.45)]] if freight.logs else []))
+	if Engine.get_physics_frames() % 20 == 0: hook = walker == null and not winch.attached() and truck.linear_velocity.length() < 1.5 and Winch.find(truck) != Vector3.INF
 	if mark != Vector3.INF and Vector2(mark.x - place().x, mark.z - place().z).length() < 14: mark = Vector3.INF
 	match phase:
 		"STOPPING": if clock >= .32: phase = "OFF"
@@ -163,7 +180,11 @@ func _physics_process(dt: float) -> void:
 			ramp = clampf(ramp + gas * dt * 1.25 * quick, -1, 1)
 		truck.throttle = ramp if truck.running else 0.0; truck.brake_in = 1.0 if Input.is_physical_key_pressed(KEY_SPACE) else float(held.get("brake", 0))
 		truck.steer_in = wheel if not is_nan(wheel) else key(KEY_A, KEY_LEFT) - key(KEY_D, KEY_RIGHT)
-	ground.update(place()); brush.step(truck, fx, sound, walker == null); truck.drive()
+	# The ground is only solid around the player: a truck left farther away stands still until they come back.
+	var away := walker != null and Vector2(walker.global_position.x - truck.global_position.x, walker.global_position.z - truck.global_position.z).length() > 17
+	if away != truck.freeze: for b: RigidBody3D in [truck] + truck.axles: b.freeze = away
+	ground.update(place()); brush.step(truck, fx, sound, walker == null); truck.tethered = winch.attached()
+	if not away: truck.drive(); winch.step(truck, 0 if walker else int(held.has("reel") or Input.is_physical_key_pressed(KEY_Z)) - int(held.has("pay") or Input.is_physical_key_pressed(KEY_X)), dt)
 	var p := truck.global_position
 	if not p.is_finite() or p.y < -18 or maxf(absf(p.x), absf(p.z)) > World.HALF - 3: reset(Vector3(NAN, 0, 0))
 
@@ -201,7 +222,7 @@ func pose(dt: float) -> void:
 	view.lights(maxf(day.state.night, .5) if lamps == 1 else 0.0 if lamps == 0 else day.state.night, phase == "RUNNING")
 	RenderingServer.global_shader_parameter_set("w_car", at); RenderingServer.global_shader_parameter_set("w_car_way", Vector3(sin(heading), 0, cos(heading)))
 	fx.town(cam.position, day.state.night, dt)
-	works.update(0.0 if frozen else dt)
+	works.update(0.0 if frozen else dt); trade.update(dt)
 	if not frozen: herds.step(minf(dt, .1), self)
 	herds.draw()
 	if not frozen: fx.drive(self, dt)
