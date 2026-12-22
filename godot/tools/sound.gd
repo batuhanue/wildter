@@ -35,6 +35,14 @@ func _init() -> void:
 		var creak := pow(maxf(0, sin(t * t * 34 + sin(t * 9) * 2)), 14) * maxf(0, 1 - t / 1.3); var air := pow(minf(1, t / 1.7), 2) * (1.0 if t < 1.85 else exp(-(t - 1.85) / .3))
 		return m.a * creak * .9 + (m.a - m.b) * air * .35 + ((m.b * 3.2 + sin(TAU * 46 * d)) * exp(-d / .2) * .6 if d > 0 else 0.0)
 	out.timber = synth(2.9, false, timber, rng)
+	# The truck coming down, or into something (audioBody.ts, slam).
+	for hard in [false, true]:
+		var slam := func(t: float, n: float, m: Dictionary) -> float:
+			m.a = lerpf(m.get("a", 0.0), n, .42); m.b = lerpf(m.get("b", 0.0), n, .06); var c: float = m.a - m.b
+			var loose := c * (exp(-pow((t - .07) / .03, 2)) * .5 + exp(-pow((t - .19) / .045, 2)) * .28 + exp(-pow((t - .33) / .05, 2)) * .12)
+			var metal := c * exp(-t / .11) * 1.1 + (sin(TAU * 311 * t) + sin(TAU * 523 * t + n * .6) * .7) * exp(-t / .09) * .16 if hard else 0.0
+			return sin(TAU * (38 * t + 1.9 * (1 - exp(-t / .05)))) * exp(-t / .13) * .95 + m.b * exp(-t / .05) * 1.6 + loose + metal
+		out["crash" if hard else "slam"] = synth(.95 if hard else .7, false, slam, rng)
 	var blaze := func(_t: float, n: float, m: Dictionary) -> float:
 		m.a = lerpf(m.get("a", 0.0), n, .05)
 		if absf(n) > .9993: m.c = 1.0

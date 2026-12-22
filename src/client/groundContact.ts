@@ -2,6 +2,7 @@ import {valley} from '../valley.ts'
 import * as THREE from 'three'
 import type {Game} from '../simulation/game.ts'
 import {config} from '../simulation/core.ts'
+import {surfaceAt} from '../world.ts'
 
 const TRACK_MAX=180
 // Height of contact shadows above the physics contact: road tiles are drawn ~5 cm above it.
@@ -222,6 +223,25 @@ export function createGroundContact(scene:THREE.Scene){
  const wheelFoot=Array.from({length:4},()=>new THREE.Vector3())
  const wheelShade=[0,0,0,0]
  let chassisShade=0
+ // A hard hit throws up what it lands on: outwards from every tyre that touched, or from the bumper that
+ // struck, more of it the harder the hit and the looser the ground. Uses the same pool as the wheel dust.
+ let hits=-1
+ function burst(game:Game,car:THREE.Object3D,daylight:number){
+  const i=game.impact,part=Math.min(1,i.force/7),v=game.chassis.linvel(),from=i.crash.from
+  const spots=i.crashed?[posVec.set(from.x*.9,-.35,from.z*1.95).applyQuaternion(car.quaternion).add(car.position).clone()]:game.drive.wheels.filter(w=>w.contact&&w.point).map(w=>new THREE.Vector3(w.point!.x,w.point!.y,w.point!.z))
+  for(const at of spots){
+   const kind=surfaceAt(at.x,at.z),style=surfaceColors(kind),n=Math.round((i.crashed?14:9)*part*Math.min(1.2,.25+style.dustChance*.75))
+   for(let k=0;k<n;k++){
+    const p=puffs[puffCursor],a=(k+rand())/n*Math.PI*2,out=(1.2+2.6*rand())*(.5+part);p.active=true;p.life=0;p.maxLife=.7+rand()*.7
+    p.px=at.x+Math.cos(a)*.3;p.py=at.y+.08+rand()*.12;p.pz=at.z+Math.sin(a)*.3
+    p.vx=Math.cos(a)*out+v.x*.3;p.vz=Math.sin(a)*out+v.z*.3;p.vy=(.5+rand()*1.3)*(.5+part);p.baseScale=(.9+rand()*.8)*(.7+part*.7)
+    p.ballistic=(kind==='mud'||kind==='water')&&k%3>0
+    if(p.ballistic){p.vy=1.6+rand()*2.4*part;p.maxLife=2*p.vy/9.81;p.baseScale*=.2;p.vx*=1.3;p.vz*=1.3}
+    puffsMesh.setColorAt(puffCursor,colTmp.setHex(style.puff).multiplyScalar(.38+.62*daylight));puffCursor=(puffCursor+1)%PUFF_MAX
+   }
+  }
+  if(puffsMesh.instanceColor)puffsMesh.instanceColor.needsUpdate=true
+ }
  function update(game:Game,car:THREE.Object3D,dt:number,daylight:number,hubs:THREE.Object3D[]){
   const settle=dt<=0||game.resets!==lastResets?1:1-Math.exp(-dt*9)
   if(game.resets!==lastResets){
@@ -229,6 +249,7 @@ export function createGroundContact(scene:THREE.Scene){
    clearMarks()
   }
   const safeDt=Math.min(0.05,Math.max(0,dt))
+  if(hits!==game.impact.hits){if(hits>=0&&game.impact.hits>hits)burst(game,car,daylight);hits=game.impact.hits}
   const carFwd=dir.set(0,0,1).applyQuaternion(car.quaternion)
   const carSpeed=Math.abs(game.drive.speed)
   let grounded=0

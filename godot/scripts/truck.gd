@@ -11,10 +11,11 @@ const GRIP_KIND := ["asphalt", "gravel", "gravel", "mud", "rock", "gravel", "mud
 const LAX := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, .6, .3867] ## predicted / dry grip on the dry map
 ## What the owner can change (vehicleSetup.ts). Range and locks are the gearbox's.
 const STOCK := {drive = "4lock", lsd_front = false, lsd_rear = false, clutch = "auto", engage = 100.0, psi = 14.0, bias = 3.0, abs = true, tcs = true, springs = "valley", spring = 30.0, comp = 2600.0, reb = 4200.0, sway = 15.0}
-var setup := STOCK.duplicate(); var body_parts := []
+var setup := STOCK.duplicate()
 var axles: Array[RigidBody3D] = []
 var push := PackedFloat64Array([0, 0, 0, 0]); var was_v := [Vector3.ZERO, Vector3.ZERO]; var was_w := [Vector3.ZERO, Vector3.ZERO] ## last tick, for the true wheel load
 var jolt := 0.0; var stone := 0.0; var on_stone := [false, false, false, false] ## for the ear: hardest spring hit, speed over a stone
+var impact := Impact.new(); var known := Vector3.ZERO; var aloft := false; var skin := -1 ## what crashes and landings did; the speed change its own forces explain
 var ruts: Ruts ## shared with the ground
 var lab := Dynamics.new()
 var box := Gearbox.new()
@@ -34,9 +35,8 @@ func _inertia(parts: Array, com: Vector3) -> Vector3:
 	return o
 
 func _ready() -> void:
-	var parts := [[1036.0, Vector3(1.8, .64, 3.66), Vector3.ZERO], [200.0, Vector3(1.66, .9, 2), Vector3(0, .77, -.45)], [25.0, Vector3(1.82, .28, .22), Vector3(0, 0, 1.91)], [25.0, Vector3(1.82, .28, .22), Vector3(0, 0, -1.91)]]
-	for p in parts: _shape(self, _box(p[1]), p[2])
-	body_parts = parts; carry([])
+	for p in [[Vector3(1.8, .64, 3.66), Vector3.ZERO], [Vector3(1.66, .9, 2), Vector3(0, .77, -.45)], [Vector3(1.82, .28, .22), Vector3(0, 0, 1.91)], [Vector3(1.82, .28, .22), Vector3(0, 0, -1.91)]]: _shape(self, _box(p[0]), p[1])
+	carry([])
 	linear_damp_mode = DAMP_MODE_REPLACE; angular_damp_mode = DAMP_MODE_REPLACE; linear_damp = .04; angular_damp = .45; can_sleep = false; continuous_cd = true
 	physics_material_override = PhysicsMaterial.new(); physics_material_override.friction = .5
 	collision_mask = 3; contact_monitor = true; max_contacts_reported = 4
@@ -55,13 +55,14 @@ func _ready() -> void:
 
 ## What rides on the roof raises the centre of mass and adds its weight: [kg, size, place] each.
 func carry(more: Array) -> void:
-	var parts := body_parts + more; var com := Vector3.ZERO; var sum := 0.0
-	for p in parts: com += p[0] * p[2]; sum += p[0]
-	mass = sum; com /= sum; center_of_mass_mode = CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = com; inertia = _inertia(parts, com)
+	var o := Impact.SPRUNG; var com: Vector3 = o.at * o.kg; var sum: float = o.kg
+	for p in more: com += p[0] * p[2]; sum += p[0]
+	mass = sum; com /= sum; center_of_mass_mode = CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = com; var d: Vector3 = o.at - com
+	inertia = o.turn + o.kg * Vector3(d.y * d.y + d.z * d.z, d.x * d.x + d.z * d.z, d.x * d.x + d.y * d.y) + _inertia(more, com)
 
 func place(t: Transform3D) -> void:
 	for b in [self] + axles: b.linear_velocity = Vector3.ZERO; b.angular_velocity = Vector3.ZERO
-	global_transform = t; push.fill(0); was_v.fill(Vector3.ZERO); was_w.fill(Vector3.ZERO)
+	global_transform = t; known = Vector3.ZERO; impact.reset(); push.fill(0); was_v.fill(Vector3.ZERO); was_w.fill(Vector3.ZERO)
 	for k in 2: axles[k].global_transform = t * Transform3D(Basis(), Vector3(0, -.13 - REST, Z[k]))
 	lab.w.fill(0); lab.e = 850.0 * TAU / 60.0; steer = 0; handwheel = 0; box.gear = 0; box.target = 0
 
@@ -109,13 +110,18 @@ func _suspend(up: Vector3, st: PhysicsDirectBodyState3D, hold: float) -> void:
 			var bar := (length[k * 2 + 1 - j] - l) * (2200 if k else 3600)
 			var push_ := rate * maxf(0, x) + stop_force(l, s) + damper + bar
 			if setup.springs == "lab": var q_ := _lab(l, s, oil[i], length[k * 2 + 1 - j]); damper = q_[2]; push_ = q_[0] + q_[1] + q_[2] + q_[3]
+			# A tyre pressed to the ground is held by it: there the shock works against the body, not the light axle, and
+			# gives the lab's full 3000 / 4300 N·s/m. It never pulls the tyre off. Off the bump stop it swallows more.
+			elif touch[i]:
+				var k_ := (3000.0 if s > 0 else 4300 * (1 + 1.4 * smoothstep(0, 1, (.15 - l) / .09))) * clampf(1 - (oil[i] - 85) / 150 * .3, .7, 1); var held := s * maxf(damp / (1 + damp * DT / 55), k_ / (1 + k_ * DT / 380)); var rest := push_ - damper
+				damper = held if s > 0 else maxf(held, minf(damper, -rest)); push_ = rest + damper
 			var was := push[i]; push[i] = clampf(push_, -6500, LIMIT * 1.6); var f := up * push[i]; jolt = maxf(jolt, absf(push[i] - was))
-			apply_force(f, anchor[j] - global_position); a.apply_force(-f, hub[j] - a.global_position)
+			apply_force(f, anchor[j] - global_position); known += f * DT / mass; a.apply_force(-f, hub[j] - a.global_position)
 			oil[i] = clampf(oil[i] + DT * (maxf(0, damper * s) / 2100 - (oil[i] - 24) / 220), 20, 200)
 			if not touch[i]: load_[i] = 0
 
 func drive() -> void:
-	var st := PhysicsServer3D.body_get_direct_state(get_rid()); var b := global_basis; var up := b.y; var vel := linear_velocity
+	known = Vector3(0, -9.81 * DT, 0); var st := PhysicsServer3D.body_get_direct_state(get_rid()); var b := global_basis; var up := b.y; var vel := linear_velocity
 	speed = vel.dot(b.z); var fast := absf(speed); var gas := throttle
 	var along := signf(box.target) == signf(speed); var inter := box.auto and box.target != 0 and along and gas * signf(speed) < 0 and fast > .45
 	var brake := (1.0 if inter else brake_in) if box.auto else maxf(brake_in, -gas)
@@ -145,18 +151,29 @@ func drive() -> void:
 		if touch[i] and ruts and absf(normal[i].y) > .5:
 			var spin := minf(1, maxf(0, absf(lab.slip[k]) - .15) * 1.5) * clampf((absf(lab.w[k]) * RADIUS - 1.2) / 3, 0, 1); var wet := 1.0 if under[i] == 6 else 0.0
 			lab.scale[k] *= 1 - minf(.28, minf(.08, sunk * .65) * wet * 3.5)
-			if fast > .65 or absf(gas) > .05 and (fast > .2 or spin > .06): ruts.stamp(point[i].x, point[i].z, f.x, f.z, load_[i] / (1550 * 9.81 / 4), spin, fast, wet, under[i])
+			if fast > .65 or absf(gas) > .05 and (fast > .2 or spin > .06): ruts.stamp(point[i].x, point[i].z, f.x, f.z, load_[i] / (Impact.KG * 9.81 / 4), spin, fast, wet, under[i])
 	lab.rear_only = box.mode == "2H"; lab.low = box.mode == "4L"; lab.front_only = setup.drive == "fwd" and not lab.rear_only; lab.centre = 0 if lab.rear_only else 2 if setup.drive == "4lock" else 1 if setup.drive == "4lsd" else 0
 	lab.front = 2 if box.lock_front else 1 if setup.lsd_front else 0; lab.rear = 2 if box.lock_rear else 1 if setup.lsd_rear else 0; lab.psi = setup.psi; lab.bias = setup.bias; lab.abs_ = setup.abs; lab.tcs = setup.tcs; lab.own_clutch = setup.clutch == "auto"; lab.engage = setup.engage
 	lab.ratio = box.lab() if running and box.shift_clock <= 0 else 0.0; lab.auto_box = box.auto; lab.off = not running
 	lab.gas = 100 * maxf(0, -gas if box.auto and box.target < 0 else gas) if running and not inter else 0.0; lab.brake = 100 * maxf(brake, assist); lab.park = handbrake
-	var parked := lab.angle.duplicate(); lab.advance()
+	var parked := lab.angle.duplicate(); var spun := lab.w[0] + lab.w[1] + lab.w[2] + lab.w[3]; lab.advance()
+	# In the air nothing slows the turning but the air itself, and the wheels are the only thing to push against:
+	# throttle spins them up and lifts the nose, the brake stops them and drops it (2.4 kg·m² each).
+	if aloft != not touch.has(true): aloft = not aloft; angular_damp = .04 if aloft else .45
+	if aloft: apply_torque_impulse(b.x * -2.4 * (lab.w[0] + lab.w[1] + lab.w[2] + lab.w[3] - spun))
+	# The body scrapes and bounces by what it lies on.
+	var lies := World.kind(global_position.x, global_position.z)
+	if lies != skin: skin = lies; physics_material_override.friction = Impact.grip(lies); physics_material_override.bounce = Impact.bounce(lies)
 	if not running: lab.e = maxf(0, lab.e - DT * 40)
 	rpm = lab.e * 30 / PI
 	if hold > 0 and all and flat < .04: lab.angle = parked; lab.w.fill(0)
 	if hold > 0: return
 	for i in 4:
-		if touch[i]: apply_impulse(fw[i] * lab.ix[i ^ 1] + sd[i] * lab.iy[i ^ 1], point[i] - global_position)
+		if touch[i]: var j_: Vector3 = fw[i] * lab.ix[i ^ 1] + sd[i] * lab.iy[i ^ 1]; known += j_ / mass; apply_impulse(j_, point[i] - global_position)
+
+## At the start of a tick: what the last one did to the truck.
+func feel() -> void:
+	var i := touch.find(true); impact.step(DT, linear_velocity, known, angular_velocity, global_basis, touch, normal[i] if i >= 0 else global_basis.y, under[i] if i >= 0 else 5, mass + Impact.AXLES)
 
 ## Wheel transforms in the truck's frame, for the picture.
 func hubs(frame: Transform3D, axle: Array) -> Array:

@@ -11,6 +11,7 @@ import {surfaceAt,surfaces} from '../world.ts'
 import {valley} from '../valley.ts'
 import {Ruts,soilAt} from './ruts.ts'
 import {Drivetrain,RPM} from './drivetrain.ts'
+import {hull} from './impact.ts'
 
 export const ranges=['2H','4H','4L'] as const
 export type Range=typeof ranges[number]
@@ -23,6 +24,8 @@ export const profile={
 }
 export const tractionProfile={version:2,responseSeconds:.05}
 const {car}=config
+/** Turning mass of one 36 kg wheel and tyre, kg·m². */
+const wheelSpin=2.4
 const deg=180/Math.PI
 const vec=(v:R.Vector)=>new Vector3(v.x,v.y,v.z)
 const clamp=(v:number,a:number,b:number)=>Math.min(b,Math.max(a,v))
@@ -141,6 +144,7 @@ export class Drive {
   this.tcCut+=(cut-this.tcCut)*(cut<this.tcCut?.3:.08)
   this.tcActive=active||this.tcCut<.97
  }
+ private aloft=false
  update(b:R.RigidBody,v:R.DynamicRayCastVehicleController,input:InputFrame,world:R.World,running=true,tethered=false){
   const q=b.rotation(),rot=new Quaternion(q.x,q.y,q.z,q.w)
   const vel=vec(b.linvel()),angular=vec(b.angvel()),com=vec(b.worldCom())
@@ -373,7 +377,7 @@ export class Drive {
      const spin=Math.min(1,Math.max(0,Math.abs(w.slip)-.15)*1.5)*clamp((Math.abs(w.omega)*car.radius-1.2)/3,0,1)
      if(continuous&&(absSpeed>.65||Math.abs(gas)>.05&&(absSpeed>.2||spin>.06))){
       const f=new Vector3(Math.sin(w.angle),0,Math.cos(w.angle)).applyQuaternion(rot)
-      this.ruts.stamp(h.x,h.z,f.x,f.z,car.width+.02,w.load/(car.mass*9.81/4),spin,absSpeed,wet,soil)
+      this.ruts.stamp(h.x,h.z,f.x,f.z,car.width+.02,w.load/((physical?hull.kg:car.mass)*9.81/4),spin,absSpeed,wet,soil)
      }
     }
    }else{
@@ -495,8 +499,16 @@ export class Drive {
    c.park=this.handbrake
    c.tcs=this.tc
    s.e=t.omegaE
-   const parked=[...s.angle]
+   const parked=[...s.angle],spun=[...s.w]
    advance(s,c,inputs)
+   // In the air nothing slows the turning but the air itself, and the wheels are the only thing to push
+   // against: throttle spins them up and lifts the nose, the brake stops them and drops it.
+   const aloft=this.wheels.every(w=>!w.contact)
+   if(aloft!==this.aloft){this.aloft=aloft;b.setAngularDamping(aloft?.04:car.angular)}
+   if(aloft){
+    const j=-wheelSpin*s.w.reduce((n,w,i)=>n+w-spun[i],0)
+    b.applyTorqueImpulse(new Vector3(j,0,0).applyQuaternion(rot),true)
+   }
    t.omegaE=running?s.e:Math.max(0,s.e-FIXED_DT*40)
    t.engineNm=s.et;t.turbineNm=s.ct;t.clutch=c.gear?s.engagement:0;t.converterSlip=s.cs
    t.limiter=t.rpm>=5700

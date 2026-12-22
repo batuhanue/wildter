@@ -19,7 +19,7 @@ var walker: Walker
 var scenery: Scenery
 var gait := Gait.new()
 var camp: Camp; var works := CampView.new() ## what the player does by hand, and how it looks
-var freight: Freight; var plots: Plots; var winch := Winch.new(); var trade := TradeView.new(); var kick := Kick.new(); var air := Air.new(); var hook := false; var riding := Vector2i(-1, -1) ## work, land, the cable, and what is on the roof
+var freight: Freight; var plots: Plots; var winch := Winch.new(); var trade := TradeView.new(); var kick := Kick.new(); var felt := 0; var air := Air.new(); var hook := false; var riding := Vector2i(-1, -1) ## work, land, the cable, and what is on the roof
 var aim := {} ## what the eye is on
 var mark := Vector3.INF ## place put on the map
 var cam: Camera3D
@@ -142,7 +142,13 @@ func _capture() -> void:
 	last = next; next = [truck.global_transform, truck.axles[0].global_transform, truck.axles[1].global_transform]
 	if last.is_empty(): last = next
 	if walker: eye_last = eye_next; eye_next = walker.eye()
-	else: kick.step(1.0 / 60, truck.linear_velocity, truck.touch.count(true))
+	else:
+		truck.feel(); var i := truck.impact; kick.step(1.0 / 60, i)
+		# A hard landing or a crash: dust off the ground, the slam, the hands, and a real flight gets its length told.
+		if i.hits != felt:
+			felt = i.hits; var part := minf(1, i.force / 8); fx.burst(self, i); sound.shot("crash" if i.crashed else "slam", .2 + 1.0 * part, 1.12 - .24 * part + randf() * .06, "Tyres")
+			if kick.amount > 0: Input.vibrate_handheld(roundi(30 + 95 * part), clampf(.3 + .7 * part, 0, 1)); Input.start_joy_vibration(0, .3 * part, .25 + .75 * part, .06 + .19 * part)
+			if not i.crashed and i.time > 1: say("Uçuş · %d m" % roundi(i.metres), 2.6)
 
 func key(a: Key, b: Key) -> float: return float(Input.is_physical_key_pressed(a) or Input.is_physical_key_pressed(b))
 
@@ -211,15 +217,17 @@ func pose(dt: float) -> void:
 		var off := [Vector3(0, 2.0, -5.7), Vector3.ZERO, Vector3(0, 7.1, -13.5), Vector3(0, 2.35, -4.6)][mode] as Vector3; var turn := Basis(Vector3.UP, heading)
 		# It swings behind the truck and floats over the bumps, but never drops back with speed.
 		if snap: trail = heading; rise = at.y; pull = 0
-		trail += angle_difference(trail, heading) * (1 - exp(-dt * 5.0)); rise += (at.y - rise) * (1 - exp(-dt * 11.0)); pull += (minf(.75, absf(truck.speed) * .03) - pull) * (1 - exp(-dt * 2.0))
-		cam.position = Vector3(at.x, rise, at.z) + Basis(Vector3.UP, trail) * (off - Vector3(0, 0, pull)); cam.position.y = maxf(cam.position.y, World.height(cam.position.x, cam.position.z) + .65)
+		# In flight it follows where the truck is going, not where it is turning, and leans over the roof to see the landing.
+		var off_way := angle_difference(heading, kick.way); var head := heading + (off_way * kick.fly if absf(off_way) < 1.2 else 0.0); var lean := Basis(Vector3.RIGHT, kick.dive * kick.amount); turn = Basis(Vector3.UP, head)
+		trail += angle_difference(trail, head) * (1 - exp(-dt * 5.0)); rise += (at.y - rise) * (1 - exp(-dt * 11.0)); pull += (minf(.75, absf(truck.speed) * .03) - pull) * (1 - exp(-dt * 2.0))
+		cam.position = Vector3(at.x, rise, at.z) + Basis(Vector3.UP, trail) * lean * (off - Vector3(0, 0, pull)); cam.position.y = maxf(cam.position.y, World.height(cam.position.x, cam.position.z) + .65)
 		var q := PhysicsRayQueryParameters3D.create(origin, cam.position); q.collision_mask = 1; q.exclude = [truck.get_rid(), truck.axles[0].get_rid(), truck.axles[1].get_rid()]; var hit := get_world_3d().direct_space_state.intersect_ray(q)
 		if hit: var d := cam.position - origin; cam.position = origin + d.normalized() * maxf(.1, origin.distance_to(hit.position) - .35)
-		cam.look_at(Vector3(at.x, rise, at.z) + turn * Vector3(0, 0.42 if mode == 0 else .85, 1.2 if mode == 3 else 4.0)); focus = at
+		cam.look_at(Vector3(at.x, rise, at.z) + turn * lean * Vector3(0, 0.42 if mode == 0 else .85, 1.2 if mode == 3 else 4.0)); focus = at
 	tail = move_toward(tail, 1.0 if camp.trunk_open else 0.0, dt * 1.6)
 	view.rim.visible = walker != null and near_truck()
 	# The truck's knocks reach the camera; the driver's own head feels less of them.
-	if not walker and not frozen: var m := .4 if inside else 1.0; kick.pose(dt, truck.speed); cam.basis = cam.basis * Basis(Vector3.UP, kick.yaw * m) * Basis(Vector3.RIGHT, kick.pitch * m) * Basis(Vector3.BACK, kick.roll * m); cam.position += cam.basis.x * kick.x * m + Vector3(0, kick.y * (.25 if inside else 1.0), 0)
+	if not walker and not frozen: var m := .4 if inside else 1.0; kick.pose(dt, truck.speed); cam.basis = cam.basis * Basis(Vector3.UP, kick.yaw * m) * Basis(Vector3.RIGHT, kick.pitch * m) * Basis(Vector3.BACK, kick.roll * m); cam.position += cam.basis.x * kick.x * m - cam.basis.z * (0.0 if inside else kick.z) + Vector3(0, kick.y * (.25 if inside else 1.0), 0)
 	snap = false; var first := inside or walker != null; cam.near = .04 if first else .15; cam.fov = (70.0 if first else 54.0 if mode == 0 else 63.0) + (0.0 if walker else kick.fov * (.4 if inside else 1.0))
 	view.visible = first or cam.position.distance_to(origin) > 2
 	view.pose(cam.position, truck.hubs(t[0], [t[1], t[2]]), inside, sin(PI * door / .65) * .82 if door > 0 else 0.0, smoothstep(0, 1, tail) * 1.75, truck.handwheel, [t[0].affine_inverse() * t[1], t[0].affine_inverse() * t[2]])

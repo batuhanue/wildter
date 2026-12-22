@@ -28,11 +28,11 @@ func _ready() -> void:
 	# The board, a job, loading, a knock, unloading.
 	await face(c.boards[0].x, c.boards[0].z, 1.3, 1.8); check("pano: " + g.aim.get("kind", ""), g.aim.get("kind", "") == "board"); g.press("act"); check("iş penceresi", sheet.visible and sheet.page == "jobs"); await fits("işler"); sheet.tab = 1; await fits("arsalar"); sheet.tab = 0; sheet.close()
 	var j: Dictionary = f.offers[0]; f.accept(j); check("iş alındı", f.active == j and g.goal() != Vector3.INF); var bare := g.truck.mass
-	g.reset(Vector3(j.from.x, 0, j.from.z)); g.phase = "RUNNING"; await wait(30); check("yükleniyor %.2f" % f.progress, f.progress > 0); await wait(440); check("yüklendi: " + said, f.logs == j.logs); await wait(3); check("ağırlık %.0f" % (g.truck.mass - bare), is_equal_approx(g.truck.mass - bare, 70.0 * j.logs))
+	g.reset(Vector3(j.from.x, 0, j.from.z)); g.phase = "RUNNING"; g.truck.handbrake = true; await wait(30); check("yükleniyor %.2f" % f.progress, f.progress > 0); await wait(440); check("yüklendi: " + said, f.logs == j.logs); await wait(3); check("ağırlık %.0f" % (g.truck.mass - bare), is_equal_approx(g.truck.mass - bare, 70.0 * j.logs))
 	await get_tree().process_frame; await get_tree().process_frame; check("tomruk tavanda", g.trade.rack.visible and g.trade.beam.visible); await fits_none()
 	f.step(.016, g.truck.global_position, Vector3(4, 0, 0), 1, false); f.step(.016, g.truck.global_position, Vector3.ZERO, 1, false); check("darbe yükü yorar %.0f" % f.condition, f.condition < 90 and f.condition > 40); f.condition = 100
 	var save := JSON.stringify([f.snapshot(), g.truck.setup]); var twin := Freight.new(); twin.restore(JSON.parse_string(save)[0]); check("iş kaydı", twin.logs == f.logs and twin.active.to.id == j.to.id)
-	var h := g.truck.global_basis.get_euler().y; g.reset(Vector3(j.to.x, 0, j.to.z), h); g.phase = "RUNNING"; await wait(420); check("teslim: %s %d ₺" % [said, f.money], f.money > 0 and f.deliveries == 1 and f.active.is_empty()); await wait(3); check("yük iner", is_equal_approx(g.truck.mass, bare))
+	var h := g.truck.global_basis.get_euler().y; g.reset(Vector3(j.to.x, 0, j.to.z), h); g.phase = "RUNNING"; await wait(420); g.truck.handbrake = false; check("teslim: %s %d ₺" % [said, f.money], f.money > 0 and f.deliveries == 1 and f.active.is_empty()); await wait(3); check("yük iner", is_equal_approx(g.truck.mass, bare))
 	f.accept(f.offers[0]); f.logs = 4; g.press("rescue"); check("kurtarınca iş biter", f.active.is_empty())
 	# Shop.
 	f.money = 130; c.trunk.remove("rod"); await face(c.shops[0].x, c.shops[0].z, 1.1, 2.0); check("market: " + g.aim.get("kind", ""), g.aim.get("kind", "") == "shop"); g.press("act"); check("market penceresi", sheet.visible and sheet.page == "shop"); await fits("market"); sheet.close()

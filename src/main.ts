@@ -571,7 +571,7 @@ async function start(){
   //  D-pad ↑ ignition ↓ winch hook ← range → diff lock · L3 ATC (on foot: run) · R3 near camera
   //  View: tap camera, hold 1 s recover · Menu auto/manual · Home map
   const padMap:Record<number,string>={3:'KeyF',4:'KeyQ',5:'KeyE',10:'KeyX',11:'KeyV',12:'KeyI',13:'KeyB',14:'KeyH',15:'KeyL',16:'KeyM'}
-  let viewHeld=-1,lastVy=0
+  let viewHeld=-1,lastVy=0,rumbled=0,felt=0
   const gamepad=(tick:number)=>{
    const pad=input.pad
    if(!pad.connected||modalOpen()||sleeping)return
@@ -594,7 +594,7 @@ async function start(){
    }
    const [,,rx,ry]=pad.axes
    if(rx||ry)turn(rx*14,ry*10,look.mouse*1.6)
-   if(tick%6===0&&!g.walker){
+   if(tick%6===0&&!g.walker&&tick>rumbled){
     const vy=g.chassis.linvel().y,jolt=Math.abs(vy-lastVy)/4;lastVy=vy
     const spin=Math.max(0,...g.drive.wheels.map(w=>w.contact&&Math.abs(w.omega*.4)>1.2?Math.abs(w.slip)-.2:0))
     input.rumble(jolt+g.winch.tension/42000*.25,spin*.5,110)
@@ -917,6 +917,12 @@ async function start(){
     })
     // Set down by a recovery: rest it on its springs before it is drawn.
     if(g.resets!==resets){resets=g.resets;if(useMenu){settle(g);resets=g.resets}}
+    // A hard landing or a crash is felt in the hands too, and a real flight gets its length told.
+    if(g.impact.hits!==felt){
+     const i=g.impact,part=Math.min(1,i.force/8);felt=i.hits
+     if(v.kick.amount>0){const ms=Math.round(60+190*part);rumbled=g.tick+18;input.rumble(.25+.75*part,.3*part,ms);if(matchMedia('(pointer: coarse)').matches)navigator.vibrate?.(Math.round(ms*.5))}
+     if(!i.crashed&&i.flight.time>1)prompt(`Uçuş · ${Math.round(i.flight.metres)} m`,2.6)
+    }
     for(const e of g.freight.events.splice(0))prompt(e.text,e.seconds)
     for(const m of g.camp.messages.splice(0)){prompt(m,2.6);syncCampHud()}
     // Needs: refresh the camp HUD now and then, and warn once when a meter runs low.
