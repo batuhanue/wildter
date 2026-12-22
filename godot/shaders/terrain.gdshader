@@ -16,6 +16,8 @@ void fragment() {
 	vec3 n0;
 	WtSample wtSurf = evaluateWildterTerrain(vTerrainWorld.xz, n0);
 	rutShade(wtSurf, n0, vTerrainWorld.xz, vec2(0.0));
+	// The bow of the grass, seen from afar: a paler band that travels over the meadows.
+	wtSurf.col *= 1.0 + 0.3 * smoothstep(1.02, 1.2, wtSurf.col.g / max(wtSurf.col.r, 0.001)) * (windGust(vTerrainWorld.xz, w_time) - 0.3);
 	ALBEDO = wtSurf.col; ROUGHNESS = wtSurf.rough; SPECULAR = 0.0; METALLIC = 0.0;
 	vec3 wn = wtNormal(n0, wtSurf);
 	// Beyond the grass the land itself shows its facets.
@@ -24,10 +26,10 @@ void fragment() {
 	wn = normalize(mix(wn, plane, 0.65 * smoothstep(40.0, 110.0, distance(vTerrainWorld, w_eye))));
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	EMISSION = wtSurf.col * w_hemi(wn);
-	FOG = w_haze(-VERTEX.z);
+	W_AIR
 }
 void light() {
-	vec3 e = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR;
+	vec3 e = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * W_SUN;
 	DIFFUSE_LIGHT += e / W_PI;
 	SPECULAR_LIGHT += e * w_ggx(NORMAL, LIGHT, VIEW, vec3(0.04), ROUGHNESS);
 }

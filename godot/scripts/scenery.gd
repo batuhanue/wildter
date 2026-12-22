@@ -78,13 +78,15 @@ func loose(id: String, tint := [1.0, 1.0, 1.0]) -> Node3D:
 func plain(life := 0) -> ShaderMaterial:
 	var m: ShaderMaterial = shapes.firewood[0][1].duplicate(); m.set_shader_parameter("color", Vector3.ONE); m.set_shader_parameter("single", true); m.set_shader_parameter("band", Vector4(-2, -1, 900, 1000)); m.set_shader_parameter("sway", 0.0); m.set_shader_parameter("life", life); return m
 
+## How far a plant bows: grass and flowers with every gust, woody bushes hardly.
+const LIMP := {heather = .13, berry_bush = .13, fern_plant = .26, tall_grass = .4, grass_clump = .32, cattail_reeds = .22, sapling = .1}
 func look(id: String, m: ShaderMaterial) -> void: # landscape.ts
-	if id in TREES: m.set_shader_parameter("sway", .011); m.set_shader_parameter("facet", .3)
+	if id in TREES: m.set_shader_parameter("sway", .017); m.set_shader_parameter("facet", .3)
 	elif id in STONES: m.set_shader_parameter("facet", .75)
 	elif id in CLOTH: m.set_shader_parameter("life", 3)
 	elif id in GLAZED: m.set_shader_parameter("life", 2)
 	elif id in HOUSES: m.set_shader_parameter("life", 1)
-	elif id == "cattail_reeds" or id in cover.ids: m.set_shader_parameter("sway", .06); m.set_shader_parameter("facet", .25)
+	elif id == "cattail_reeds" or id in cover.ids: m.set_shader_parameter("sway", LIMP.get(id, .24)); m.set_shader_parameter("facet", .25)
 
 ## A second batch for the cells wholly inside the band draws without discard (`clear`: from, to).
 func batch(mesh: Mesh, site: Dictionary, near: float, far: float, mat: Material, shadow: bool, clear := Vector2(1, 0)) -> void:
@@ -122,7 +124,7 @@ func _ready() -> void:
 				var sm := m.duplicate(); sm.set_shader_parameter("band", Vector4(-2, -1, 900, 1000)); batch(p.mesh, s, 0.0, 75.0, sm, true)
 	var under := Cover.REACH * float(Quality.current().cover)
 	for id in cover.ids:
-		var parts: Array = models[id]; var end := under * (.5 if id == "turf" else 1.0 if id in ["bell_spikes", "berry_bush", "heather", "boulder"] else .8); var lod := parts.size() > 1
+		var parts: Array = models[id]; var end := under * (.5 if id == "turf" else 1.0 if id in ["bell_spikes", "berry_bush", "heather", "boulder", "sapling", "arnica"] else .8); var lod := parts.size() > 1
 		for i in parts.size():
 			var p: Dictionary = parts[i]; var far := i > 0; var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % ("scenery_two" if p.two else "scenery"))
 			if p.albedo: m.set_shader_parameter("albedo", p.albedo)

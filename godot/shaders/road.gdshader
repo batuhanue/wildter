@@ -40,11 +40,11 @@ void fragment() {
 	vec3 wn = wtNormal(n0, wtSurf);
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	EMISSION = wtSurf.col * w_hemi(wn);
-	FOG = w_haze(-VERTEX.z);
+	W_AIR
 	ALPHA = smoothstep(0.015, 0.11, edge);
 }
 void light() {
-	vec3 e = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR;
+	vec3 e = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * W_SUN;
 	DIFFUSE_LIGHT += e / W_PI;
 	SPECULAR_LIGHT += e * w_ggx(NORMAL, LIGHT, VIEW, vec3(0.04), ROUGHNESS);
 }

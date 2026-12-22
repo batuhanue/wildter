@@ -1,3 +1,4 @@
+import {windAt} from './air.ts'
 import type {AudioBus} from './audioBus.ts'
 import type {Sound} from './audioBus.ts'
 import type {Game} from '../simulation/game.ts'
@@ -39,6 +40,13 @@ for(let q=0;q<3;q++){
 // Hum, prime, minor third, fifth, nominal: what makes a cast bell sound like one.
 LIFE.bell=r=>ring(r,4.5,[[147,.2,3],[294,.34,1.9],[350,.24,1.4],[441,.14,1],[588,.3,.9],[882,.12,.5],[1180,.07,.35]],.12,5)
 LIFE.flap=r=>{const x=new Float32Array(Math.round(r*1.3)),w=noise(8);let a=0;for(let i=0;i<x.length;i++){const t=i/r;a+=(w()-a)*.22;x[i]=a*Math.max(0,Math.sin(t*TAU*(9-t*2)))**3*Math.exp(-t/.55)*1.6}return x}
+/** Wind in grass and needles: soft noise, breathing a little. Loops; how loud follows the gust that bends the grass. */
+LIFE.breeze=r=>{
+ const n=Math.round(r*6),x=new Float32Array(n),w=noise(31);let a=0,b=0,c=0
+ for(let i=0;i<n;i++){const t=i/n*TAU;a+=(w()-a)*(.16+.07*Math.sin(t*2)+.05*Math.sin(t*5+1));b+=(a-b)*.03;c+=(a-b-c)*.5;x[i]=c*(.75+.18*Math.sin(t*3)+.12*Math.sin(t*7+2))}
+ const over=Math.round(r*.25);for(let i=0;i<over;i++){const k=i/over;x[i]=x[i]*k+x[n-over+i]*(1-k)}
+ return x
+}
 /** Water over stones: a hiss under many small falling bubbles. Loops. */
 LIFE.brook=r=>{
  const n=Math.round(r*5),x=new Float32Array(n),w=noise(12);let a=0,b=0
@@ -52,6 +60,7 @@ type Place={x:number,y:number,z:number}
 const dist=(a:Place,b:{x:number,z:number})=>Math.hypot(a.x-b.x,a.z-b.z)
 export class LifeSound{
  private made=new Map<string,AudioBuffer>()
+ private breeze?:Sound
  private brook?:{sound:Sound,pan:PannerNode};private look=0;private near:[Place,number]|null=null
  private hour=-1;private strikes=0;private next=0;private wait=4;private call=6;private clock=0
  private church:Place[];private shops:Place[]
@@ -90,6 +99,9 @@ export class LifeSound{
    this.wait=s?(Math.random()<.7?.42+Math.random()*.1:3+Math.random()*6):4
    if(s)this.at('work'+q,s,.24*k,1,6)
   }
+  // The gust you hear is the one that runs through the grass around you.
+  if(!this.breeze)this.breeze=this.bus.play(this.buffer('breeze'),true,this.bus.master,()=>{})
+  const g=windAt(eye.x,eye.z,performance.now()/1000%3600);this.breeze.set((.1+.75*g)*k*k,.82+.3*g,.3)
   // Running water where a stream or the river is close.
   if((this.look-=dt)<=0){
    this.look=.8;this.near=null
@@ -101,5 +113,5 @@ export class LifeSound{
    this.brook.sound.set(.34*k,1,.6)
   }else if(this.brook){this.brook.sound.stop(1);this.brook=undefined}
  }
- dispose(){this.brook?.sound.stop(.05)}
+ dispose(){this.breeze?.stop(.05);this.brook?.sound.stop(.05)}
 }

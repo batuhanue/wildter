@@ -75,7 +75,8 @@ const look=(m:T.Material)=>{const s=m as T.MeshStandardMaterial;return {name:m.n
 
 export async function bake(url:string){
  useValley(true)
- const send=async(name:string,body:Uint8Array)=>{await fetch(url+'/'+name,{method:'POST',body:body as BodyInit})}
+ // In pieces: the test driver keeps a text copy of every request and gives up on one of 100 MB.
+ const send=async(name:string,body:Uint8Array)=>{for(let at=0;!at||at<body.length;at+=8e6)await fetch(url+'/'+name+(at?'?more':''),{method:'POST',body:body.slice(at,at+8e6) as BodyInit})}
  const {SIZE,GRID}=W,world=W.buildWorld(),scene=new T.Scene()
  const meta:Record<string,unknown>={SIZE,GRID}
  const heights=new Float32Array((GRID+1)**2);for(let i=0;i<heights.length;i++)heights[i]=world.verts[i*3+1]

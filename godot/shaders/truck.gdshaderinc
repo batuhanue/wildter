@@ -42,7 +42,7 @@ void shade(vec3 base, float rough, float metal, vec3 n, vec3 view, mat4 inv_view
 	glow = diff * (w_hemi(wn) + day * env(wn, 1.0) * (1.0 - max(single.r, max(single.g, single.b)))) + day * env(reflect(-wv, wn), rough) * single;
 }
 void light() {
-	vec3 e = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR;
+	vec3 e = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * W_SUN;
 	DIFFUSE_LIGHT += e / W_PI * (1.0 - vMetal);
 	SPECULAR_LIGHT += e * w_ggx(NORMAL, LIGHT, VIEW, mix(vec3(0.04), vBase, vMetal), ROUGHNESS);
 }

@@ -12,6 +12,17 @@ var vista: Array[ShaderMaterial] = []
 var state := {}
 static var gain := 1.0
 var wet := false
+var mist := 0.0; var shade := 0.0; var base := NAN ## ground mist: strength, floor; how dark the clouds' shade is
+
+## The gust of air.gdshaderinc on the processor, for the sound of it.
+static func wind(x: float, z: float, t: float) -> float:
+	var a := x * .872 + z * .49; var c := z * .872 - x * .49
+	var g := clampf((.46 + .34 * sin(a * .082 - t * .78 + 1.9 * sin(c * .034 + t * .06)) + .2 * sin(a * .19 - t * 1.4 + c * .12)) * (.74 + .34 * sin(a * .012 - t * .17 + c * .009)), 0, 1)
+	return g * g * (3 - 2 * g)
+
+## Mist through the day: thick at dawn, some at dusk and in the night, a breath of it at noon.
+static func mist_at(hours: float, night: float, rain: bool) -> float:
+	return .0008 + .021 * exp(-pow((hours - 6.3) / 1.9, 2)) + .008 * exp(-pow((hours - 20) / 1.7, 2)) + .005 * night + (.0024 if rain else 0.0)
 
 func lin(hex: int) -> Color: return Color.hex((hex << 8) | 255).srgb_to_linear()
 func v3(c: Color) -> Vector3: return Vector3(c.r, c.g, c.b)
@@ -74,6 +85,12 @@ func tick(dt: float, eye: Vector3) -> void:
 	var rs := RenderingServer
 	rs.global_shader_parameter_set("w_eye", eye); rs.global_shader_parameter_set("w_time", fmod(Time.get_ticks_msec() / 1000.0, 3600.0))
 	rs.global_shader_parameter_set("w_fog", v3(fog)); rs.global_shader_parameter_set("w_fog_density", q.fog + c.twilight * .0012 + c.night * .0016 + (.002 if wet else 0.0))
+	# Mist, the clouds' shade and the glow of the haze towards the sun (air.ts).
+	var up_: bool = c.elevation >= -.02; mist = mist_at(c.hours, c.night, wet); shade = .36 * c.daylight; var land := World.height(eye.x, eye.z) + (1.5 if World.kind(eye.x, eye.z) == 6 else 0.0)
+	base = land if is_nan(base) or absf(land - base) > 60 else base + (land - base) * (1 - exp(-maxf(dt, 0.0) * .25))
+	rs.global_shader_parameter_set("w_mist", Vector4(mist, base, 9, fmod(Time.get_ticks_msec() / 1000.0, 3600.0))); rs.global_shader_parameter_set("w_sunny", Vector4(dir.x, dir.y, dir.z, shade))
+	var shine: Color = (col if up_ else lin(0x88a8dc)).linear_to_srgb() * (.34 * c.daylight + .3 * c.twilight if up_ else .1); var haze := Color(fog.r / gain, fog.g / gain, fog.b / gain)
+	var lit: Color = haze.linear_to_srgb() + shine; lit.a = 1; rs.global_shader_parameter_set("w_glow", (v3(lit.srgb_to_linear()) - v3(haze)) * gain)
 	rs.global_shader_parameter_set("w_hemi_sky", v3(up) * power); rs.global_shader_parameter_set("w_hemi_ground", v3(down) * power)
 	rs.global_shader_parameter_set("w_night", c.night); rs.global_shader_parameter_set("w_gain", gain)
 	var h: float = c.hours; rs.global_shader_parameter_set("w_homes", Vector2(.1 if h < 4.5 else .1 + (h - 4.5) * .2 if h < 7 else maxf(.1, .78 - (h - 22) * .42) if h > 22 else .78, clampf((c.night - .2) / .3, 0, 1) * 1.05))

@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type {Game} from '../simulation/game.ts'
 
 // Tailpipe smoke for the 454 V8, driven by the engine state:
-// - catch: a black cloud of rich start-up mixture, then a few seconds of grey;
+// - catch: a dark, see-through cloud of rich start-up mixture, then a few seconds of grey;
 // - cold engine: white condensate vapour that thins out as it warms up;
 // - idle: a faint haze; load and rpm thicken and darken it; a throttle stab coughs a dark puff;
 // - misfire: the unburnt charge leaves as a dark puff when the cylinders fire again.
@@ -74,7 +74,7 @@ export function createExhaust(scene:THREE.Scene,car:THREE.Object3D){
  const aAge=attr('aAge',ageAttr,1)
  const mat=new THREE.ShaderMaterial({
   vertexShader:vertex,fragmentShader:fragment,transparent:true,depthWrite:false,
-  uniforms:{uScale:{value:600},uLight:{value:new THREE.Color(.86,.86,.84)},uDark:{value:new THREE.Color(.05,.05,.05)}}
+  uniforms:{uScale:{value:600},uLight:{value:new THREE.Color(.86,.86,.84)},uDark:{value:new THREE.Color(.16,.155,.15)}}
  })
  const points=new THREE.Points(geo,mat)
  points.frustumCulled=false
@@ -130,11 +130,11 @@ export function createExhaust(scene:THREE.Scene,car:THREE.Object3D){
    const rate=7+gas*4+throttle*load*26
    const dark=throttle*load
    let o={speed:2.2+gas*1.3,shade:.72-.5*dark+.18*cold,alpha:.07+.22*dark+.07*cold,size:.1,grow:.5+.2*gas,life:2.2+cold,spread:.35}
-   // Start-up: a black cloud of rich mixture while it catches, thinning through grey over ~3 s.
+   // Start-up: a dark cloud of rich mixture while it catches, thinning through grey over ~3 s.
    if(sinceCatch<3.2){
     const k=Math.pow(1-sinceCatch/3.2,.7)
-    o={...o,shade:o.shade*(1-k)+.02*k,alpha:o.alpha*(1-k)+.7*k,grow:o.grow+.35*k,life:o.life+1.1*k,speed:o.speed+1.4*k,spread:.7}
-    acc+=dt*(rate+90*k)
+    o={...o,shade:o.shade*(1-k)+.24*k,alpha:o.alpha*(1-k)+.24*k,grow:o.grow+.35*k,life:o.life+1.1*k,speed:o.speed+1.4*k,spread:.7}
+    acc+=dt*(rate+50*k)
    }else acc+=dt*rate
    const n=Math.floor(acc);acc-=n
    emit(n,o,lv)
@@ -143,7 +143,7 @@ export function createExhaust(scene:THREE.Scene,car:THREE.Object3D){
    if(stab>2.5&&phase==='RUNNING')emit(Math.min(10,Math.round(stab*1.2)),{speed:3.4,shade:.1,alpha:.42,size:.16,grow:1.25,life:2.4,spread:.5},lv)
    // Misfire: the unburnt charge leaves as a dark puff.
    if(lastMisfires>=0&&t.misfires!==lastMisfires)lastStamp=t.misfires
-   if(lastStamp>=0&&t.misfire<=0){emit(18,{speed:3.2,shade:.07,alpha:.62,size:.14,grow:.8,life:2.4,spread:.6},lv);lastStamp=-1}
+   if(lastStamp>=0&&t.misfire<=0){emit(18,{speed:3.2,shade:.2,alpha:.34,size:.14,grow:.8,life:2.4,spread:.6},lv);lastStamp=-1}
   }else acc=0
   lastThrottle=throttle;lastMisfires=t.misfires
   // Integrate: drag toward the wind, hot gas rises, curls apart.
@@ -172,7 +172,7 @@ export function createExhaust(scene:THREE.Scene,car:THREE.Object3D){
   // Lit by the sky: grey at night, never pure black against a dark scene.
   const l=.25+.75*daylight
   ;(mat.uniforms.uLight.value as THREE.Color).setRGB(.86*l,.86*l,.84*l)
-  ;(mat.uniforms.uDark.value as THREE.Color).setRGB(.05+.04*(1-l),.05+.04*(1-l),.05+.04*(1-l))
+  ;(mat.uniforms.uDark.value as THREE.Color).setRGB(.16*l+.05*(1-l),.155*l+.05*(1-l),.15*l+.05*(1-l))
  }
  function dispose(){
   scene.remove(points);geo.dispose();mat.dispose()

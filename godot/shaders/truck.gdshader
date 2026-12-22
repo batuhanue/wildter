@@ -20,5 +20,5 @@ void fragment() {
 	ALBEDO = base; ROUGHNESS = rough; SPECULAR = 0.0; METALLIC = 0.0;
 	vec3 glow; shade(base, rough, metal, NORMAL, VIEW, INV_VIEW_MATRIX, glow);
 	EMISSION = glow;
-	FOG = w_haze(-VERTEX.z);
+	W_AIR
 }

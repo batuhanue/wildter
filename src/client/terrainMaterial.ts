@@ -1,3 +1,5 @@
+import {WIND_GLSL} from './air.ts'
+import {gust} from './fade.ts'
 import {retry} from './retry.ts'
 import * as T from 'three'
 import {SIZE,GRID} from '../world.ts'
@@ -149,7 +151,7 @@ float rutDepth(vec2 p){
  float e=min(min(p.x-uPatch.x,uPatch.z-p.x),min(p.y-uPatch.y,uPatch.w-p.y));
  return rutSample(p)*smoothstep(0.,6.,e);
 }`
-const COMMON=COMMON0+RUT_FN
+const COMMON=COMMON0+RUT_FN+'\nuniform float uGust;'+WIND_GLSL
 export const RUT_GLSL=`uniform sampler2D uRut;
 uniform vec4 uRutWin;
 uniform vec4 uPatch;
@@ -376,6 +378,7 @@ export function createTerrainMaterial(sites:Site[],verts:Float32Array,maxAnisotr
   uRoadMask:{value:roadMask},
   uRut:{value:rutTex},
   uRain:{value:0},
+  uGust:gust,
   uRutWin:{value:new T.Vector4(0,0,96,0)},
   uPatch:{value:new T.Vector4(1e6,1e6,1e6,1e6)}
  }
@@ -500,7 +503,8 @@ ${patch&&parallax?`// Parallax near the camera: shift the lookup along the view 
   wtSurf=evaluateWildterTerrain(vTerrainWorld.xz-shift,wtWorldN);
  }
 }`:''}
-diffuseColor.rgb*=wtSurf.col;
+// The bow of the grass, seen from afar: a paler band that travels over the meadows.
+diffuseColor.rgb*=wtSurf.col*(1.+.3*smoothstep(1.02,1.2,wtSurf.col.g/max(wtSurf.col.r,.001))*(windGust(vTerrainWorld.xz,uGust)-.3));
 ${patch?DEFORM_FRAGMENT:rutFragment('vec2(0.)')}
 `)
    .replace('#include <roughnessmap_fragment>',`
@@ -523,7 +527,7 @@ vec3 nonPerturbedNormal=normal;
 `)
  }
  material.onBeforeCompile=shader=>compile(shader)
- material.customProgramCacheKey=()=>'wildter-meshy-terrain-v7'+(patch?'-patch':'')
+ material.customProgramCacheKey=()=>'wildter-meshy-terrain-v8'+(patch?'-patch':'')
  return material
  }
  const material=terrainMat(false),patchMaterial=terrainMat(true)

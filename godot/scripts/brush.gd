@@ -2,7 +2,7 @@ class_name Brush extends Node3D
 ## What the truck touches in the undergrowth: loose boulders are solid under the tyres and the belly,
 ## bushes and flowers brush the body, drag a little and shed leaves (cover.gd holds the plants).
 const BED := 8.0
-const LEAF := {heather = [0x8a7291, 0x6d6f4a], berry_bush = [0x59683c, 0x6f7d46], fern_plant = [0x66793f, 0x7d8a4b], tall_grass = [0x9a9a5c, 0xb3aa6e], bell_spikes = [0x8d7ba0, 0x6f7a48], daisies = [0xddd8c2, 0x7c8848], grass_clump = [0x8d9457, 0xa3a262]}
+const LEAF := {heather = [0x8a7291, 0x6d6f4a], berry_bush = [0x59683c, 0x6f7d46], fern_plant = [0x66793f, 0x7d8a4b], tall_grass = [0x9a9a5c, 0xb3aa6e], bell_spikes = [0x8d7ba0, 0x6f7a48], daisies = [0xddd8c2, 0x7c8848], arnica = [0xcba24a, 0x7c8848], sapling = [0x5a6938, 0x8a964e], grass_clump = [0x8d9457, 0xa3a262]}
 var cover := Cover.new(); var cells := {}; var beds := {}
 var beat := 0
 

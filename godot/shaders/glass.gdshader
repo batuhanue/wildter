@@ -6,5 +6,5 @@ void fragment() {
 	ALBEDO = color; ROUGHNESS = 0.17; SPECULAR = 0.0; ALPHA = opacity;
 	vec3 glow; shade(color, 0.17, 0.0, NORMAL, VIEW, INV_VIEW_MATRIX, glow);
 	EMISSION = glow;
-	FOG = w_haze(-VERTEX.z);
+	W_AIR
 }

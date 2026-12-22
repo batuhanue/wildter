@@ -41,8 +41,7 @@ void vertex() {
 	else vTint *= INSTANCE_TINT;
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (sway > 0.0) {
-		float gust = sin(w_time * 1.1 + origin.x * 0.13 + origin.z * 0.09) + 0.4 * sin(w_time * 2.7 + origin.x * 0.7 + VERTEX.x * 3.0);
-		at += vec3(0.8, 0.0, 0.45) * gust * VERTEX.y * VERTEX.y * sqrt(s2.y) * sway;
+		at += sway > 0.03 ? windLean(VERTEX, origin, sqrt(s2.y), w_time, sway) : windTree(VERTEX, origin, sqrt(s2.y), w_time, sway);
 		if (sway > 0.03) { // undergrowth gives way to the truck: it lies down under it and leans off its sides
 			vec2 off = origin.xz - w_car.xz, way = w_car_way.xz;
 			vec2 p = vec2(off.x * way.y - off.y * way.x, dot(off, way));
@@ -56,7 +55,7 @@ void vertex() {
 			}
 		}
 	}
-	if (life == 3 && UV.x >= 4.0) at += vec3(0.8, 0.1, 0.45) * (sin(w_time * 2.1 + at.x * 1.3 + at.z * 0.9) + 0.5 * sin(w_time * 5.3 + at.x * 3.1 - at.y * 2.0)) * (UV.x - 4.0) * 0.14;
+	if (life == 3 && UV.x >= 4.0) at += vec3(0.8, 0.1, 0.45) * (sin(w_time * 2.1 + at.x * 1.3 + at.z * 0.9) + 0.5 * sin(w_time * 5.3 + at.x * 3.1 - at.y * 2.0)) * (UV.x - 4.0) * (0.07 + 0.16 * windGust(at.xz, w_time));
 	VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz;
 	NORMAL = normalize(mat3(VIEW_MATRIX) * (m * (NORMAL / s2)));
 #ifdef BUMP
@@ -94,8 +93,9 @@ void fragment() {
 		float pane = life == 1 ? 1.0 : smoothstep(1.38, 1.5, tx.b / max(tx.r, 0.004)) * smoothstep(1.03, 1.1, tx.b / max(tx.g, 0.004)) * smoothstep(0.018, 0.024, tx.b) * (1.0 - smoothstep(0.13, 0.17, tx.b));
 		EMISSION += vec3(1.0, 0.52, 0.17) * pane * w_homes.y * w_gain * (1.0 - smoothstep(w_homes.x - 0.02, w_homes.x + 0.02, vFade.w)) * (0.75 + 0.5 * fract(vFade.w * 7.0));
 	}
-	FOG = w_haze(-VERTEX.z);
+	W_AIR
 }
 void light() {
-	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / W_PI;
+	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * W_SUN / W_PI;
+	if (sway > 0.0) DIFFUSE_LIGHT += leafThrough(ALBEDO, VIEW, LIGHT) / max(ALBEDO, vec3(0.001)) * ATTENUATION * W_SUN / W_PI;
 }

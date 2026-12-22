@@ -1,3 +1,5 @@
+import {WIND_GLSL} from './air.ts'
+import {leafLight} from './fade.ts'
 import {RUT_GLSL} from './terrainMaterial.ts'
 import * as T from 'three'
 import {noiseAt} from './noiseTexture.ts'
@@ -51,15 +53,16 @@ function* buildChunk(cx:number,cz:number,blocked:(x:number,z:number)=>boolean):G
  for(const [i,[x,z,cover]] of spots.entries()){
   if(i%40===39)yield
   // Short turf with taller drifts through it.
-  const drift=noiseAt(x*.09+3,z*.09+40),tall=Math.min(1,Math.max(0,(drift-.5)/.18))
-  const y=valleyHeight(x,z)-.03,h=(.07+.07*rng()+.24*tall*rng())*(.7+.3*cover)
+  const drift=noiseAt(x*.09+3,z*.09+40),tall=Math.min(1,Math.max(0,(drift-.44)/.2))
+  const y=valleyHeight(x,z)-.03,h=(.08+.08*rng()+.36*tall*(.55+.45*rng()))*(.7+.3*cover)
   // The colours of the painted meadow (#87914C), a shade deeper at the root and lighter at the tip.
   const wash=Math.min(1,Math.max(0,(noiseAt(x*.021+7,z*.021+3)-.5)/.22)),dry=.55*wash+.35*rng()**2,shade=(.86+.22*noiseAt(x*.055,z*.055))*(.76+.36*rng())
   base.setRGB((.37+.07*dry)*shade,(.42+.01*dry)*shade,(.155+.01*dry)*shade,T.SRGBColorSpace)
   tip.setRGB((.53+.12*dry)*shade,(.575+.01*dry)*shade,(.225+.03*dry)*shade,T.SRGBColorSpace)
-  const flower=rng()<.03?flowers[Math.floor(rng()*flowers.length)]:null
+  // Flowers keep company: one kind to a patch, few in between.
+  const patch=noiseAt(x*.05+11,z*.05+29),flower=rng()<.012+.16*Math.min(1,Math.max(0,(patch-.52)/.12))?flowers[Math.floor(Math.min(.999,Math.max(0,(noiseAt(x*.013+5,z*.013+17)-.35)/.3+.25*(rng()-.5)))*flowers.length)]:null
   for(let b=0;b<meadow.blades;b++){
-   const a=rng()*Math.PI*2,r=.19*Math.sqrt(rng()),w=.012+.013*rng()
+   const a=rng()*Math.PI*2,r=.24*Math.sqrt(rng()),w=.011+.012*rng()
    const bx=x+Math.cos(a)*r,bz=z+Math.sin(a)*r,face=rng()*Math.PI
    const lean=(.15+.45*rng())*h,la=a+(rng()-.5)
    const height=h*(.65+.45*rng()),dx=Math.cos(face)*w,dz=Math.sin(face)*w
@@ -118,6 +121,7 @@ ${soil?RUT_GLSL:'float rutDepth(vec2 p){return 0.;}'}
 attribute float lift,rank;
 attribute vec2 side;
 uniform float uTime;
+${WIND_GLSL}
 uniform vec3 uCar;
 uniform vec2 uFade;`).replace('#include <beginnormal_vertex>',`// Up-facing normals light the blades like the ground they grow from.
 vec3 objectNormal=vec3(0.,1.,0.);`).replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -133,13 +137,16 @@ vec3 objectNormal=vec3(0.,1.,0.);`).replace('#include <begin_vertex>',`#include 
  float rut=rutDepth(p);
  float k=fade*mix(.2,1.0,press)*(1.-.87*smoothstep(.004,.031,rut));
  transformed.y-=rut;
- float gust=sin(uTime*1.7+p.x*.27+p.y*.16)+.45*sin(uTime*3.1+p.x*.71-p.y*.43);
- transformed.y-=lift*(1.0-k);
- transformed.xz+=lift*k*vec2(.16,.09)*gust;
+ // The field bows as a gust runs over it, and the bowed blades catch the light: the waves you see
+ // crossing a meadow.
+ float g=windGust(p,uTime),bow=.1+.62*g+.13*(.3+g)*sin(uTime*3.4+p.x*1.9+p.y*2.7);
+ transformed.y-=lift*(1.0-k*(1.-.42*bow*bow));
+ transformed.xz+=lift*k*(vec2(.872,.49)*bow+vec2(-.49,.872)*.09*sin(uTime*5.9+p.x*4.1+p.y*3.3));
+ vColor.rgb*=.93+(.1+.22*step(.001,lift))*g;
  transformed.xz+=normalize(fromCar+1e-4)*lift*.55*(1.0-press)*fade;
 }`)
   // Both faces keep the up normal, so a blade seen from behind is lit like its front.
-  shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
+  shader.fragmentShader=shader.fragmentShader.replace('#include <lights_lambert_pars_fragment>',leafLight.replace('mu*mu*.5','mu*mu*.3')).replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
  }
  const chunks=new Map<string,T.Mesh>()
  let tufts=0
