@@ -70,7 +70,7 @@ export class LiveAxle {
   a.resetForces(true);a.resetTorques(true)
  }
  private patch(world:R.World,tyre:R.Collider,up:Vector3){
-  let best:Patch|null=null
+  let best:Patch|null=null,total=0
   world.contactPairsWith(tyre,c=>{
    world.contactPair(tyre,c,(m,flipped)=>{
     const normal=vec(m.normal()).multiplyScalar(flipped?1:-1)
@@ -80,8 +80,11 @@ export class LiveAxle {
     if(m.numSolverContacts()&&load>0&&(!best||load>best.load)){
      best={normal,point:vec(m.solverContactPoint(0)).addScaledVector(normal,-.5*m.solverContactDist(0)),collider:c,load}
     }
+    total+=load
    })
   })
+  // A tyre in a rut touches several triangles, each with its own share of the load.
+  if(best)(best as Patch).load=total
   return best as Patch|null
  }
  step(world:R.World,b:R.RigidBody,wheels:Wheel[],hold:number,tune?:DamperSettings){

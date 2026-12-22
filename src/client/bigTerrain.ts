@@ -214,7 +214,7 @@ export function roadRibbons(scene:T.Scene,material:T.Material,canvas?:HTMLCanvas
 // Ripples come from two scrolling reads of the shared noise; the sky is mixed in by Fresnel.
 export function water(scene:T.Scene,time:{value:number}){
  const sky={value:new T.Color(0x78b1db)},horizon={value:new T.Color(0xc9d8d6)},sun={value:new T.Vector3(0,1,0)},glint={value:new T.Color(1,1,1)}
- const mat=new T.MeshLambertMaterial({color:0x2c5a57,transparent:true,depthWrite:false})
+ const mat=new T.MeshLambertMaterial({color:0x2f4c5c,transparent:true,depthWrite:false})
  mat.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,{uLakeTime:time,uNoise:{value:noiseTexture()},uSky:sky,uHorizon:horizon,uSunDir:sun,uGlint:glint})
   shader.vertexShader=shader.vertexShader
@@ -224,22 +224,27 @@ export function water(scene:T.Scene,time:{value:number}){
    .replace('#include <common>',`#include <common>
 uniform float uLakeTime;uniform sampler2D uNoise;uniform vec3 uSky,uHorizon,uSunDir,uGlint;
 varying float vShore;varying vec3 vLakeWorld;
+float wShore,wRun;
 float ripple(vec2 p){return texture2D(uNoise,p*.021+uLakeTime*vec2(.0031,.0017)).r+.6*texture2D(uNoise,p.yx*.047-uLakeTime*vec2(.0042,.0026)).r;}`)
    .replace('#include <color_fragment>',`#include <color_fragment>
 vec3 toEye=cameraPosition-vLakeWorld;float eyeDist=length(toEye);toEye/=eyeDist;
 vec2 wp=vLakeWorld.xz;const float e=.35;
 float r0=ripple(wp);
 vec2 grad=vec2(ripple(wp+vec2(e,0.))-r0,ripple(wp+vec2(0.,e))-r0)/e;
-vec3 wN=normalize(vec3(-grad.x*mix(.16,.03,smoothstep(8.,140.,eyeDist)),1.,-grad.y*mix(.16,.03,smoothstep(8.,140.,eyeDist))));
-float depth=clamp(1.-vShore*vShore,0.,1.);
-diffuseColor.rgb=mix(vec3(.16,.19,.11),diffuseColor.rgb*.55,smoothstep(.05,.6,depth));
-float foam=smoothstep(.92,.98,vShore+(r0-.8)*.12)*(1.-smoothstep(.97,1.,vShore));
+vec3 wN=normalize(vec3(-grad.x*mix(.045,.016,smoothstep(8.,140.,eyeDist)),1.,-grad.y*mix(.045,.016,smoothstep(8.,140.,eyeDist))));
+// Streams carry two on top of their shore value: shallow water breaking white over stones.
+float wRun=step(1.5,vShore),wShore=vShore-2.*wRun;
+float depth=clamp(1.-wShore*wShore,0.,1.);
+diffuseColor.rgb=mix(vec3(.15,.17,.10),diffuseColor.rgb*.8,smoothstep(.05,.6,depth));
+float foam=smoothstep(.92,.98,wShore+(r0-.8)*.12)*(1.-smoothstep(.97,1.,wShore));
+float broken=ripple(wp*7.+uLakeTime*vec2(.9,.6));
+foam=max(foam,wRun*smoothstep(.88,1.02,broken)*(.6+.4*wShore)*2.2);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.66,.6),foam*.35);`)
    .replace('#include <opaque_fragment>',`float fres=.03+.97*pow(1.-max(dot(wN,toEye),0.),5.);
 vec3 refl=reflect(-toEye,wN);
-outgoingLight=mix(outgoingLight,mix(uHorizon,uSky,smoothstep(0.,.45,refl.y)),clamp(fres,0.,.85));
+outgoingLight=mix(outgoingLight,mix(uHorizon*vec3(.44,.56,.62),uSky*.62,smoothstep(0.,.3,refl.y)),clamp(fres,0.,.72));
 outgoingLight+=uGlint*pow(max(dot(refl,uSunDir),0.),220.)*2.;
-diffuseColor.a=smoothstep(1.,.93,vShore)*clamp(.55+depth*.9+fres,0.,.97);
+diffuseColor.a=smoothstep(1.,.93,wShore)*clamp(.55+depth*.9+fres,0.,.97);
 #include <opaque_fragment>`)
  }
  for(const l of lakes){
@@ -264,7 +269,7 @@ diffuseColor.a=smoothstep(1.,.93,vShore)*clamp(.55+depth*.9+fres,0.,.97);
   const pos:number[]=[],shore:number[]=[],idx:number[]=[],n=st.x.length,w=st.half+.7
   for(let i=0;i<n;i++){
    const a=Math.max(0,i-1),b=Math.min(n-1,i+1),dx=st.x[b]-st.x[a],dz=st.z[b]-st.z[a],l=Math.hypot(dx,dz)||1
-   for(const s of [-1,0,1]){pos.push(st.x[i]-s*dz/l*w,st.level[i],st.z[i]+s*dx/l*w);shore.push(Math.abs(s))}
+   for(const s of [-1,0,1]){pos.push(st.x[i]-s*dz/l*w,st.level[i],st.z[i]+s*dx/l*w);shore.push(2+Math.abs(s))}
    if(i)for(const s of [0,1])idx.push(3*i-3+s,3*i-2+s,3*i+s,3*i-2+s,3*i+1+s,3*i+s)
   }
   const g=new T.BufferGeometry()

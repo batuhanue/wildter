@@ -1,30 +1,31 @@
 import {RUT_GLSL} from './terrainMaterial.ts'
 import * as T from 'three'
+import {noiseAt} from './noiseTexture.ts'
 import {areaAt} from '../townMaps.ts'
 import {aprons,distances,lots,snowAt,valleyHeight,valleySurface,waterDist,type Site} from '../valley.ts'
 import {seedRandom,SIZE} from '../world.ts'
 
 // Meadow grass: tufts of tapered blades baked per 16 m chunk around the camera.
 // Purely visual: no colliders, no effect on the simulation or the sampled terrain.
-export const meadow={chunk:20,spacing:.62,radius:66,fadeFrom:42,blades:5,budgetMs:1.5}
-const flowers=[0xe3c84f,0xe8e4d6,0x9277c2,0xd98a4c].map(c=>new T.Color(c))
+export const meadow={chunk:20,spacing:.3,radius:56,fadeFrom:34,blades:5,budgetMs:1.5}
+const flowers=[0xdcc774,0xe6e0cc,0xa98bb0].map(c=>new T.Color(c))
 
 export function grassAt(x:number,z:number){
  const w=waterDist(x,z)
- if(valleySurface(x,z)!=='grass'||w<1.18||areaAt(x,z)?.kind==='hay')return 0
- const road=distances(x,z).min
- if(road<4.2)return 0
+ if(valleySurface(x,z)!=='grass'||w<1.045||areaAt(x,z)?.kind==='hay')return 0
+ const road=distances(x,z).edge
+ if(road<.2)return 0
  const edge=Math.max(Math.abs(x),Math.abs(z)),rim=SIZE/2-24
  if(edge>rim)return 0
  // Lush meadow cover: thick grass with subtle natural variation, feathered along roads, water & snow.
  const n=Math.sin(x*.093+Math.cos(z*.061)*2.1)+Math.sin(z*.117-x*.043)+.5*Math.sin((x+z)*.29)
- const shoreFade=Math.min(1,(w-1.03)/.14),rimFade=Math.min(1,(rim-edge)/16),snowFade=Math.max(0,1-snowAt(x,z)*1.6)
- return Math.min(1,Math.max(0,.84+.22*n))*Math.min(1,(road-4.2)/2.4)*shoreFade*rimFade*snowFade
+ const shoreFade=Math.min(1,(w-1.03)/.05),rimFade=Math.min(1,(rim-edge)/16),snowFade=Math.max(0,1-snowAt(x,z)*1.6)
+ return Math.min(1,Math.max(0,.84+.22*n))*Math.min(1,(road-.2)/.9)*shoreFade*rimFade*snowFade
 }
 
 // Share of tufts drawn at a distance. Tufts carry a stable random rank, so a field thins out
 // blade by blade; the ones that stay grow wider and keep the ground covered.
-export const thin=(d:number)=>1-.72*Math.min(1,Math.max(0,(d-14)/44))
+export const thin=(d:number)=>1-.8*Math.min(1,Math.max(0,(d-9)/34))
 
 /** Builds one chunk row by row, so the caller can spread the work over several frames. */
 function* buildChunk(cx:number,cz:number,blocked:(x:number,z:number)=>boolean):Generator<void,T.BufferGeometry>{
@@ -36,7 +37,9 @@ function* buildChunk(cx:number,cz:number,blocked:(x:number,z:number)=>boolean):G
   for(let j=0;j<n;j++){
    const x=cx*meadow.chunk+(i+rng())*meadow.spacing,z=cz*meadow.chunk+(j+rng())*meadow.spacing
    const cover=grassAt(x,z)
-   if(rng()>cover||blocked(x,z))continue
+   // Worn earth, as painted by the ground shader, keeps only a few tufts.
+   const bare=Math.min(1,Math.max(0,(noiseAt(x*.16+21,z*.16+4)-.68)/.05))
+   if(rng()>cover*(1-.88*bare)||blocked(x,z))continue
    spots.push([x,z,cover])
   }
   yield
@@ -47,20 +50,22 @@ function* buildChunk(cx:number,cz:number,blocked:(x:number,z:number)=>boolean):G
  let v=0
  for(const [i,[x,z,cover]] of spots.entries()){
   if(i%40===39)yield
-  const y=valleyHeight(x,z)-.03,h=(.28+.48*rng())*(.78+.44*cover)
-  // sRGB values matched to Meshy Grass_Meadow_Tile (#719d40); drier tufts lean towards warm straw.
-  const dry=rng()**2,shade=.86+.28*rng()
-  base.setRGB((.32+.11*dry)*shade,(.47+.04*dry)*shade,(.17+.04*dry)*shade,T.SRGBColorSpace)
-  tip.setRGB((.49+.19*dry)*shade,(.66+.04*dry)*shade,(.26+.07*dry)*shade,T.SRGBColorSpace)
-  const flower=rng()<.11?flowers[Math.floor(rng()*flowers.length)]:null
+  // Short turf with taller drifts through it.
+  const drift=noiseAt(x*.09+3,z*.09+40),tall=Math.min(1,Math.max(0,(drift-.5)/.18))
+  const y=valleyHeight(x,z)-.03,h=(.07+.07*rng()+.24*tall*rng())*(.7+.3*cover)
+  // The colours of the painted meadow (#87914C), a shade deeper at the root and lighter at the tip.
+  const wash=Math.min(1,Math.max(0,(noiseAt(x*.021+7,z*.021+3)-.5)/.22)),dry=.55*wash+.35*rng()**2,shade=(.86+.22*noiseAt(x*.055,z*.055))*(.76+.36*rng())
+  base.setRGB((.37+.07*dry)*shade,(.42+.01*dry)*shade,(.2+.01*dry)*shade,T.SRGBColorSpace)
+  tip.setRGB((.53+.12*dry)*shade,(.575+.01*dry)*shade,(.29+.03*dry)*shade,T.SRGBColorSpace)
+  const flower=rng()<.03?flowers[Math.floor(rng()*flowers.length)]:null
   for(let b=0;b<meadow.blades;b++){
-   const a=rng()*Math.PI*2,r=.14*Math.sqrt(rng()),w=.022+.022*rng()
+   const a=rng()*Math.PI*2,r=.19*Math.sqrt(rng()),w=.012+.013*rng()
    const bx=x+Math.cos(a)*r,bz=z+Math.sin(a)*r,face=rng()*Math.PI
-   const lean=(.12+.28*rng())*h,la=a+(rng()-.5)
+   const lean=(.15+.45*rng())*h,la=a+(rng()-.5)
    const height=h*(.65+.45*rng()),dx=Math.cos(face)*w,dz=Math.sin(face)*w
    pos.set([bx,y,bz, bx,y,bz, bx+Math.cos(la)*lean,y+height,bz+Math.sin(la)*lean],v*3)
    side.set([-dx,-dz,dx,dz,0,0],v*2)
-   const top=flower&&b<3?flower:tip
+   const top=flower&&b<2?flower:tip
    col.set([base.r,base.g,base.b, base.r,base.g,base.b, top.r,top.g,top.b],v*3)
    lift[v+2]=height
    rank.fill(i/spots.length,v,v+3)
@@ -120,9 +125,9 @@ vec3 objectNormal=vec3(0.,1.,0.);`).replace('#include <begin_vertex>',`#include 
  vec2 p=transformed.xz;
  // Blades shrink into the ground before the chunk edge, so chunks never pop.
  float away=distance(p,cameraPosition.xz);
- float keep=1.-.72*clamp((away-14.)/44.,0.,1.);
+ float keep=1.-.8*clamp((away-9.)/34.,0.,1.);
  float fade=(1.0-smoothstep(uFade.x,uFade.y,away))*(1.-smoothstep(keep*.8,keep,rank)*step(keep,.999));
- transformed.xz+=side*min(2.2,1./sqrt(keep))*step(.001,fade);
+ transformed.xz+=side*min(3.,1.35/keep)*step(.001,fade);
  vec2 fromCar=p-uCar.xz;
  float press=smoothstep(1.4,2.7,length(fromCar));
  float rut=rutDepth(p);
@@ -138,6 +143,7 @@ vec3 objectNormal=vec3(0.,1.,0.);`).replace('#include <begin_vertex>',`#include 
  }
  const chunks=new Map<string,T.Mesh>()
  let tufts=0
+ const jumped=new T.Vector3(1e6,0,0)
  let job:{i:number,j:number,it:ReturnType<typeof buildChunk>}|null=null
  const key=(x:number,z:number)=>x+','+z
  return {
@@ -153,11 +159,15 @@ vec3 objectNormal=vec3(0.,1.,0.);`).replace('#include <begin_vertex>',`#include 
    wanted.sort((a,b)=>a[0]-b[0])
    const finish=(i:number,j:number,g:T.BufferGeometry)=>{
     const m=new T.Mesh(g,material)
-    m.name='grass';m.receiveShadow=false;m.matrixAutoUpdate=false
+    m.name='grass';m.receiveShadow=true;m.matrixAutoUpdate=false
     tufts+=g.getAttribute('position').count/(3*meadow.blades)
     chunks.set(key(i,j),m);scene.add(m)
    }
-   if(chunks.size===0&&!job){
+   // A jump (respawn, travel) leaves no grass in reach: start over as on the first frame.
+   const jump=jumped.distanceToSquared(cam.position)>90*90
+   jumped.copy(cam.position)
+   if(jump){
+    job=null
     // First frame, behind the loading screen: fill the whole meadow at once.
     for(const [,i,j] of wanted){
      const it=buildChunk(i,j,blocked);let s=it.next()

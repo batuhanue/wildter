@@ -550,6 +550,9 @@ export function forestAt(x:number,z:number){
  const plain=smooth((x-240)/200)*(1-smooth((z-230)/220))*(1-smooth((-z-420)/120))
  return clamp((n-.42)*2.6+west*.55+north*.45-plain*.8)
 }
+// Width and depth of each tree for a height of one, from the packed models.
+export const TREES={spruce:[.59,.57],fir:[.48,.49],scots_pine:[.81,.55],larch:[.6,.57],birch:[.61,.46],birch_bent:[.8,.64],oak:[1.06,1.03]} as const
+export type TreeId=keyof typeof TREES
 export function populate(rng:()=>number){
  const sites:Site[]=[],blocks:Block[]=[],spots=new Spots()
  function add(id:string,x:number,z:number,w:number,h:number,d:number,yaw:number,kind?:Block['kind'],sink=.06,tint?:number){
@@ -594,51 +597,85 @@ export function populate(rng:()=>number){
   clear:(x,z,r)=>!spots.near(x,z,r,()=>true)
  })
  const half=SIZE/2-30
- // 12 distinct tree species/variants across conifers & broadleaves (varying proportions & natural foliage tints).
+ // Seven trees, each where it grows: spruce and fir on the heights and in the snow, Scots pine on
+ // dry ground, larch at the tree line, birch by the water and on open land, oak alone in the meadows.
  const pickTree=(x:number,z:number,h0:number,snow:number):[string,number,number,number,number]=>{
-  const nearWater=Math.abs(z-riverZ(x))<RIVER.half+38||waterDist(x,z)<1.6
-  if(snow>.22){
-   // Alpine snow-dusted spruce & frosted tall pines
-   const tall=rng()<.58
-   const h=(tall?12.5:6.8)+rng()*5.5,w=h*(tall?.44:.52)
-   return [tall?'tall_pine':'pine_tree',w,h,w*(.9+rng()*.2),tall?0xdce8f2:0xc6d8e4]
+  const grown=(id:TreeId,lo:number,span:number,tints:number[]):[string,number,number,number,number]=>{
+   // Many middle-aged trees, a few old giants and some young ones.
+   const age=rng(),h=lo+span*(age<.2?age*.9:.35+age*.65),s=h*(.92+rng()*.18),[w,d]=TREES[id]
+   return [id,s*w,h,s*d,tints[Math.floor(rng()*tints.length)]]
   }
-  const conifer=h0>28||x<-280||rng()<.42
-  if(conifer){
+  const green=[0xffffff,0xeef0e0,0xdfe6d2,0xf3ead2]
+  if(snow>.22)return rng()<.75?grown('spruce',6,11,[0xe4ecee,0xd6e2e4]):grown('fir',5,9,[0xe4ecee,0xd6e2e4])
+  const water=Math.abs(z-riverZ(x))<RIVER.half+38||waterDist(x,z)<1.6
+  if(water&&rng()<.4)return grown(rng()<.72?'birch':'birch_bent',7,7,green)
+  // Stands: one kind leads in each part of the forest.
+  const stand=fbm(x/95+9,z/95-4,2)
+  if(h0>28||x<-280||rng()<.62){
    const r=rng()
-   if(r<.22){const h=15+rng()*6.2,w=h*.46;return ['tall_pine',w,h,w*(.9+rng()*.2),0xd8d6bc]} // Giant highland cedar
-   if(r<.48){const h=11.5+rng()*4.8,w=h*.42;return ['tall_pine',w,h,w*(.92+rng()*.16),0xc2d4be]} // Dark black pine
-   if(r<.72){const h=7.5+rng()*4.2,w=h*.52;return ['pine_tree',w,h,w*(.9+rng()*.2),0xbfd5dc]} // Blue spruce
-   if(r<.88){const h=6.5+rng()*3.8,w=h*.48;return ['pine_tree',w,h,w*(.9+rng()*.2),0xcfdcc4]} // Forest Scots pine
-   const h=4.2+rng()*2.6,w=h*.58;return ['pine_tree',w,h,w*(.9+rng()*.2),0xdce9c6] // Young pine sapling
-  }
-  if(nearWater&&rng()<.38){
-   const h=11.5+rng()*4.8,w=h*.34;return ['birch_tree',w,h,w*(.92+rng()*.16),0xd4e6b5] // Tall riverbank poplar
+   if(h0>46&&r<.4)return grown('larch',7,8,[0xffffff,0xf6e9c0,0xeef0e0])
+   if(stand>.52)return r<.62?grown('scots_pine',9,9,green):grown(r<.85?'spruce':'larch',7,10,green)
+   return r<.7?grown('spruce',7,13,green):r<.93?grown('fir',5,9,green):grown('scots_pine',9,9,green)
   }
   const r=rng()
-  if(r<.20){const h=7.5+rng()*4.2,w=h*.48;return ['birch_tree',w,h,w*(.9+rng()*.2),0xf0f4e4]} // Silver birch
-  if(r<.36){const h=7.2+rng()*4.4,w=h*.52;return ['birch_tree',w,h,w*(.9+rng()*.2),0xf3d176]} // Golden autumn birch
-  if(r<.56){const h=8.2+rng()*4.5,w=h*.88;return ['oak_tree',w,h,w*(.88+rng()*.24),0xd5e3c2]} // Green valley oak
-  if(r<.72){const h=7.5+rng()*4.2,w=h*.92;return ['oak_tree',w,h,w*(.88+rng()*.24),0xe8a676]} // Russet beech / red oak
-  if(r<.86){const h=11+rng()*3.8,w=h*1.08;return ['oak_tree',w,h,w*(.9+rng()*.2),0xb9d0ac]} // Ancient veteran oak
-  const h=5.4+rng()*3.1,w=h*.86;return ['oak_tree',w,h,w*(.9+rng()*.2),0xf0bd72] // Compact golden maple
+  if(r<.5)return grown('birch',7,7,green)
+  if(r<.66)return grown('birch_bent',6,5,[0xffffff,0xf6eccd])
+  if(r<.8)return grown('oak',7,6.5,green)
+  return grown(r<.93?'spruce':'fir',5,9,green)
+ }
+ // Blocks of granite rolled aside when the roads were cut: they lie in the verge, singly and in heaps.
+ for(const r of roads){
+  for(let i=6,next=6;i<r.x.length-6;i++){
+   if(i<next)continue
+   const step=Math.hypot(r.x[i+1]-r.x[i],r.z[i+1]-r.z[i])||1;next=i+Math.max(1,Math.round((9+rng()*16)/step))
+   const side=rng()<.5?-1:1,tx=(r.x[i+1]-r.x[i])/step,tz=(r.z[i+1]-r.z[i])/step
+   for(let k=0,n=1+Math.floor(rng()*rng()*4);k<n;k++){
+    const h=(k?.4:.7)+rng()*rng()*(k?.7:1.5),w=h*(1.3+rng()*.4),off=9+rng()*9
+    let x=r.x[i]-tz*side*off+tx*k*1.9,z=r.z[i]+tx*side*off+tz*k*1.9
+    const e=distances(x,z).edge;if(e<w*.6+.9||e>9||wet(x,z)||yard(x,z,3)||townAt(x,z)>.2||areaAt(x,z)||PLOT_SPOTS.some(p=>Math.abs(p[0]-x)<13&&Math.abs(p[1]-z)<13)||!clear(x,z,w))continue
+    add('mossy_rock',x,z,w,h,w*(.8+rng()*.3),rng()*6.28,'rock',.3)
+   }
+  }
+ }
+ // Stones in the streams and along the river where a road can see them: worn blocks at the edges,
+ // the odd one breaking the water. Their own dice, so the rest of the map keeps its places.
+ {
+  let seed=9071
+  const dice=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},stone=(x:number,z:number,h:number)=>{
+   const w=h*(1.25+dice()*.5);if(distances(x,z).edge<w*.6+1.2||yard(x,z,2)||!clear(x,z,w*.45))return
+   add('mossy_rock',x,z,w,h,w*(.8+dice()*.35),dice()*6.28,'rock',.12)
+  }
+  for(const st of streams)for(let i=2;i<st.x.length-2;i++){
+   const dx=st.x[i+1]-st.x[i-1],dz=st.z[i+1]-st.z[i-1],l=Math.hypot(dx,dz)||1
+   for(let k=0;k<3;k++){
+    const o=(k<2?(k?1:-1)*(.72+dice()*.5):(dice()-.5)*.9)*st.half,q=dice()-.5
+    if(k===2&&dice()<.55)continue
+    stone(st.x[i]-dz/l*o+dx*q,st.z[i]+dx/l*o+dz*q,(k<2?.45:.7)+dice()*dice()*(k<2?1.1:.5))
+   }
+  }
+  for(let x=-SIZE/2+40;x<SIZE/2-40;x+=1.9)for(const side of [-1,1]){
+   const f=.74+dice()*.4,z=riverZ(x)+side*f*RIVER.half
+   if(distances(x,z).edge>46||dice()<.25)continue
+   stone(x,z,Math.max(0,RIVER.depth*(1-f*f))+.35+dice()*dice()*1.3)
+  }
  }
  // Dense multi-species forests across hills, valleys, and meadow clusters.
- for(let i=0;i<455000&&blocks.length<54000;i++){
+ for(let i=0;i<455000&&blocks.length<62000;i++){
   const x=(rng()*2-1)*half,z=(rng()*2-1)*half
   const f=forestAt(x,z)
-  if(rng()>f*.98+.16)continue
+  // The woods come down to the road in most places; a drive is a run through trees.
+  const verge=distances(x,z).edge
+  if(rng()>f*.98+(verge>3&&verge<30?.42:.16))continue
   // Inside a planned town only its own trees grow; its woods close in again at the edge.
   const town=townAt(x,z)
   if(town>0&&(town>.75||rng()<town||areaAt(x,z)))continue
   if(PLOT_SPOTS.some(p=>Math.abs(p[0]-x)<12&&Math.abs(p[1]-z)<12))continue
-  if(distances(x,z).edge<5||wet(x,z)||yard(x,z,4)||Math.hypot(x,z+20)<88&&rng()<.45)continue
+  const rock=rng()<.16
+  if(distances(x,z).edge<(rock?2.4:5)||wet(x,z)||yard(x,z,4)||Math.hypot(x,z+20)<88&&rng()<.45)continue
   const h0=valleyHeight(x,z)
   if(h0>78)continue
-  const rock=rng()<.07
   if(rock){
-   const id=rng()<.45?'flat_rock':'mossy_rock'
-   const h=.65+rng()*1.55,w=h*1.7
+   const id='mossy_rock',h=Math.min(.5+rng()*rng()*2.1,distances(x,z).edge*.5),w=h*(1.3+rng()*.5)
    if(!clear(x,z,w))continue
    add(id,x,z,w,h,w,rng()*6.28,'rock',.28)
   }else{
@@ -653,7 +690,7 @@ export function populate(rng:()=>number){
   if(valleySurface(x,z)!=='rock'||distances(x,z).edge<3.5||rng()<.4||townAt(x,z)>.2)continue
   const big=rng()<.25,h=big?1.6+rng()*2:.5+rng()*1.1,w=h*1.7
   if(!clear(x,z,w))continue
-  add(rng()<.5?'flat_rock':'mossy_rock',x,z,w,h,w*.9,rng()*6.28,'rock',.3)
+  add('mossy_rock',x,z,w,h,w*.9,rng()*6.28,'rock',.3)
  }
  // Reeds round every still water and along the river.
  for(const l of [{name:'',x:55,z:46,rx:33,rz:38},...lakes.filter(l=>l.name!=='Çamlıgöl')]){
@@ -662,28 +699,22 @@ export function populate(rng:()=>number){
    const a=6.283*i/n+rng()*.05,r=.92+rng()*.13
    const x=l.x+l.rx*r*Math.sin(a),z=l.z+l.rz*r*Math.cos(a)
    if(distances(x,z).edge<1.5||spots.near(x,z,1.2,()=>true))continue
-   add('cattail_reeds',x,z,1,1.1+rng()*.65,1,a)
+   const h=1.1+rng()*.65;add('cattail_reeds',x,z,h*.42,h,h*.7,rng()*6.28)
   }
  }
  for(let x=20-HALF;x<HALF-20;x+=4.5+rng()*5.5){
   const side=rng()<.5?-1:1,z=riverZ(x)+side*(RIVER.half+.5+rng()*2.2)
   if(distances(x,z).edge<3)continue
-  add('cattail_reeds',x,z,1,1.1+rng()*.6,1,rng()*6.28)
+  const h=1.1+rng()*.6;add('cattail_reeds',x,z,h*.42,h,h*.7,rng()*6.28)
  }
- // Lush undergrowth, ferns, berry bushes, wildflowers, logs and stumps along roads and across forest floors.
- for(let i=0;i<165000;i++){
+ // Windfall and stumps on the forest floor. The plants round them come from cover.ts.
+ for(let i=0;i<30000;i++){
   const x=(rng()*2-1)*half,z=(rng()*2-1)*half
   const d=distances(x,z).edge
-  if(d<1.8||areaAt(x,z)||d>65&&rng()<.65||wet(x,z)||yard(x,z,.8)||onApron(x,z,.5))continue
-  const surface=valleySurface(x,z)
-  if(surface!=='grass'&&surface!=='mud')continue
-  const f=forestAt(x,z)
-  const id=f>.45?['fern_plant','fern_plant','berry_bush','tree_stump','fallen_log','berry_bush'][Math.floor(rng()*6)]:['flower_grass','fern_plant','berry_bush','flower_grass','fern_plant'][Math.floor(rng()*5)]
-  const log=id==='fallen_log',stump=id==='tree_stump'
-  const h=(id==='berry_bush'?1.15:id==='fern_plant'?.82:.64)*(.72+.62*rng())
-  if((log||stump)&&d<5)continue
-  if(spots.near(x,z,log||stump?1.3:.7,()=>true))continue
-  add(id,x,z,log?3:h*1.35,h,log?.55:h*1.35,log?0:rng()*6.28,log||stump?'rock':undefined)
+  if(d<5||d>65&&rng()<.65||areaAt(x,z)||wet(x,z)||yard(x,z,.8)||onApron(x,z,.5)||valleySurface(x,z)!=='grass'||forestAt(x,z)<.45)continue
+  if(spots.near(x,z,1.3,()=>true))continue
+  if(rng()<.5){const h=.4+rng()*.25;add('fallen_log',x,z,h*3.6,h,h*1.02,0,'rock')}
+  else{const h=.45+rng()*.4;add('tree_stump',x,z,h*1.35,h,h*1.35,rng()*6.28,'rock')}
  }
  return {blocks,sites,...props}
 }

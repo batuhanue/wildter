@@ -25,38 +25,38 @@
     {
       "index": 2,
       "id": "gravel",
-      "source": "procedural",
+      "source": "tools/terrain-paint.mjs",
       "kind": "ribbon",
-      "seamRms": 0.0437,
-      "innerRms": 0.047,
-      "meanColor": "#88836f"
+      "seamRms": 0.0466,
+      "innerRms": 0.0789,
+      "meanColor": "#847e6c"
     },
     {
       "index": 3,
       "id": "dirt",
       "source": "procedural",
       "kind": "ribbon",
-      "seamRms": 0.0276,
-      "innerRms": 0.0279,
-      "meanColor": "#735f3a"
+      "seamRms": 0.0396,
+      "innerRms": 0.0412,
+      "meanColor": "#73603a"
     },
     {
       "index": 4,
       "id": "forest_trail",
       "source": "procedural",
       "kind": "ribbon",
-      "seamRms": 0.0403,
-      "innerRms": 0.0385,
-      "meanColor": "#685430"
+      "seamRms": 0.052,
+      "innerRms": 0.0359,
+      "meanColor": "#685530"
     },
     {
       "index": 5,
       "id": "autumn_path",
       "source": "procedural",
       "kind": "ribbon",
-      "seamRms": 0.0557,
-      "innerRms": 0.0633,
-      "meanColor": "#a05e26"
+      "seamRms": 0.037,
+      "innerRms": 0.0303,
+      "meanColor": "#8b6c45"
     },
     {
       "index": 6,
@@ -88,47 +88,47 @@
     {
       "index": 9,
       "id": "grass_meadow",
-      "source": "procedural",
+      "source": "tools/terrain-paint.mjs",
       "kind": "area",
-      "seamRms": 0.0349,
-      "innerRms": 0.0564,
-      "meanColor": "#648035"
+      "seamRms": 0.0577,
+      "innerRms": 0.054,
+      "meanColor": "#6c743d"
     },
     {
       "index": 10,
       "id": "rock_slope",
-      "source": "procedural",
+      "source": "tools/terrain-paint.mjs",
       "kind": "area",
-      "seamRms": 0.0319,
-      "innerRms": 0.0333,
-      "meanColor": "#7b776d"
+      "seamRms": 0.0101,
+      "innerRms": 0.0084,
+      "meanColor": "#a19985"
     },
     {
       "index": 11,
       "id": "swamp_shore",
-      "source": "procedural",
+      "source": "tools/terrain-paint.mjs",
       "kind": "area",
-      "seamRms": 0.0323,
-      "innerRms": 0.0329,
-      "meanColor": "#4b562c"
+      "seamRms": 0.0075,
+      "innerRms": 0.0113,
+      "meanColor": "#6e6a44"
     },
     {
       "index": 12,
       "id": "forest_floor",
-      "source": "procedural",
+      "source": "tools/terrain-paint.mjs",
       "kind": "area",
-      "seamRms": 0.0554,
-      "innerRms": 0.0509,
-      "meanColor": "#5b5028"
+      "seamRms": 0.0072,
+      "innerRms": 0.0099,
+      "meanColor": "#5c6138"
     },
     {
       "index": 13,
       "id": "autumn_floor",
-      "source": "procedural",
+      "source": "tools/terrain-paint.mjs",
       "kind": "area",
-      "seamRms": 0.0475,
-      "innerRms": 0.0495,
-      "meanColor": "#a36826"
+      "seamRms": 0.0093,
+      "innerRms": 0.0143,
+      "meanColor": "#847643"
     },
     {
       "index": 14,
@@ -142,17 +142,17 @@
   ],
   "albedo": {
     "file": "public/terrain/albedo.webp",
-    "bytes": 1090280,
-    "sha256": "50665cbd5d5f25916959dd37701e3f34907d035d127d8663a2a24177ff4b4267"
+    "bytes": 820366,
+    "sha256": "d23829fc1614fee727a50554c9149eec47ff6405af911aa2659e33befd384d7d"
   },
   "pbr": {
     "file": "public/terrain/pbr.webp",
-    "bytes": 7928798,
-    "sha256": "e538b3b1e3cbf9a2e407863eb28b8e360d9bdf5dbe5afca89edd14219501177f"
+    "bytes": 5717258,
+    "sha256": "ea77e34da92a4536e125266d10af540d0e062afd5cda10509e5993c1df14c630"
   },
   "rough": {
     "file": "public/terrain/rough.webp",
-    "bytes": 1368120,
-    "sha256": "f6304a060a33aa8fd849127629dcd4de25976095b396a42c5b2d9edd4caf71ba"
+    "bytes": 350628,
+    "sha256": "16968d84d9db3479add2e707b99ab2bb81d311b765cd3617fb528a4ebad94065"
   }
 }

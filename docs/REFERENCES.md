@@ -90,3 +90,19 @@ Kurallar:
 
 Sırada: bina ve ağaçlarda KTX2 denemesi, ekran hatasına göre arazi LOD'u (yalnızca ölçüm gerektirirse).
 Gerek yok: WebGPU'ya geçiş, Jolt'a geçiş, voxel arazi.
+
+## Sanat yönü: boyanmış facetli düşük poligon
+
+Ana hedef, kullanıcının verdiği referans görsellerdir (göl kenarında kamp, facetli çam, mor çiçek
+kümeleri, karlı dağlar). Palet: çayır `#87914C`, orman `#52613A`, kaya `#A49B86`, toprak `#94754D`,
+su `#526F7C`, kanvas `#D4C7AB`.
+
+- Modeller: `tools/valley-paint.mjs <kaynak klasör> [id…]`. Yalnız renk dokusu taşınır; yakın ve uzak
+  ağ aynı dokuyu kullanır, köşe rengi pişmiş gölgedir. Boyutlar `reports/valley.json` içinde.
+  Duvarı eksik kaynak evler (Stone Cottage, Nordic House) kullanılmaz; yerlerini
+  `src/client/houses.ts` alır.
+- Zemin: `tools/terrain-paint.mjs`, 9–13. katmanları üçgen facetlerle yeniden boyar, yollar aynı kalır.
+- Bitki örtüsü: `src/cover.ts` 32 m'lik hücreleri kamera yaklaşınca eker. Yalnız görseldir, fiziğe
+  ve haritaya girmez. Aynı hücre her zaman aynı çıkar.
+- Uzak dağlar ve bulutlar: `src/client/vista.ts`, ikisi birer çizim çağrısı.
+- Işık: Khronos Neutral ton eşleme, hafif doygunluk düşüşü (`src/client/grade.ts`).

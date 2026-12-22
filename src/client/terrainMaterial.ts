@@ -261,13 +261,11 @@ function buildWorldMaps(sites:Site[],verts:Float32Array){
   }
  }
  for(const s of sites){
-  if(s.id==='pine_tree'||s.id==='tall_pine')splat(s.x,s.z,1,11,.55)
-  else if(s.id==='birch_tree'||s.id==='oak_tree'){
-   // Leaf litter follows the canopy colour: golden/russet crowns drop autumn leaves,
-   // green crowns a darker forest floor. Lone meadow trees stay mostly grass.
-   const t=s.tint??0xffffff,r=t>>16&255,b=t&255
-   const autumn=r-b>110
-   splat(s.x,s.z,autumn?2:1,autumn?9:10,autumn?.42:.4)
+  if(s.id==='spruce'||s.id==='fir'||s.id==='scots_pine')splat(s.x,s.z,1,9,.5)
+  else if(s.id==='birch'||s.id==='birch_bent'||s.id==='oak'||s.id==='larch'){
+   // Dry litter under larch and the golden birches, a darker floor under the rest.
+   const dry=s.id==='larch'||s.id==='birch_bent'
+   splat(s.x,s.z,dry?2:1,8,.34)
   }
   else if(s.solid?.kind==='station'){
    // Compacted earth and gravel round the walls.
@@ -421,7 +419,14 @@ WtSample evaluateWildterTerrain(vec2 xz,out vec3 worldN){
  int base=kPlaza>=.999?14:kYard>=.999?2:kAutumn>=.999?13:kForest>=.999?12:9;
  ground=sampleArea(base,xz,base==14?4.6:base==2?5.4:base==13?5.0:base==12?5.2:5.6,nMacro);
  // Subtle macro meadow tint variation so wide pastures feel sun-dappled, never flat
- if(base==9)ground.col*=mix(.92,1.07,nMacro);
+ if(base==9){
+  // Broad washes of colour: fresh hollows, sun-dried rises and worn patches of bare earth.
+  float wash=wtFbm(xz*.021+vec2(7.0,3.0));
+  ground.col*=mix(.74,.98,nMacro);
+  ground.col=mix(ground.col,ground.col*vec3(1.12,.98,.78),smoothstep(.5,.72,wash));
+  float bare=smoothstep(.69,.73,wtFbm(xz*.16+vec2(21.0,4.0)));
+  ground.col=mix(ground.col,vec3(.235,.178,.105)*(.72+.6*ground.h),bare*.85);
+ }
  if(road>.995)return ground;
  if(kForest>.004&&base==9)ground=heightMix(ground,sampleArea(12,xz,5.2,nMacro),kForest,1.1);
  if(kAutumn>.004&&(base==9||base==12))ground=heightMix(ground,sampleArea(13,xz,5.0,nMacro),kAutumn,1.15);
@@ -499,6 +504,10 @@ float roughnessFactor=wtSurf.rough;
    .replace('#include <normal_fragment_begin>',`
 // Combine smooth analytical terrain slope normal with Meshy 3D sculpted + PBR surface normal in view space!
 vec3 wtPerturbedWorldN=normalize(vec3(wtWorldN.x+wtSurf.nxz.x*.72,wtWorldN.y,wtWorldN.z+wtSurf.nxz.y*.72));
+${patch?'':`// Beyond the grass the land itself shows its facets.
+vec3 wtFacet=normalize(cross(dFdx(vTerrainWorld),dFdy(vTerrainWorld)));
+if(wtFacet.y<0.0)wtFacet=-wtFacet;
+wtPerturbedWorldN=normalize(mix(wtPerturbedWorldN,wtFacet,.65*smoothstep(40.0,110.0,distance(vTerrainWorld,cameraPosition))));`}
 vec3 normal=normalize((viewMatrix*vec4(wtPerturbedWorldN,0.0)).xyz);
 #ifdef WT_ROAD
 // Sculpted road mesh: light the real relief with its smooth geometry normal (the baked low-poly tile
@@ -509,7 +518,7 @@ vec3 nonPerturbedNormal=normal;
 `)
  }
  material.onBeforeCompile=shader=>compile(shader)
- material.customProgramCacheKey=()=>'wildter-meshy-terrain-v6'+(patch?'-patch':'')
+ material.customProgramCacheKey=()=>'wildter-meshy-terrain-v7'+(patch?'-patch':'')
  return material
  }
  const material=terrainMat(false),patchMaterial=terrainMat(true)

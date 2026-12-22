@@ -10,8 +10,8 @@ export function createSky(scene:T.Scene,sunOffset:T.Vector3,fogColor:T.Color,rad
  const uniforms={
   uSunDir:{value:sunDir},
   uMoonDir:{value:moonDir},
-  uZenith:{value:new T.Color(0x2f6eb8)},
-  uMid:{value:new T.Color(0x78b1db)},
+  uZenith:{value:new T.Color(0x3c6ba6)},
+  uMid:{value:new T.Color(0x7299c4)},
   uHorizon:{value:fogColor.clone()},
   uSunColor:{value:new T.Color(0xffe6b3)},
   uNight:{value:0},
@@ -72,7 +72,7 @@ void main(){
   vec3 dayCloud=mix(vec3(.92,.95,.99),uSunColor*1.35,pow(mu,3.0)*.65+.2);
   vec3 nightCloud=vec3(.14,.19,.28);
   vec3 cloudCol=mix(dayCloud,nightCloud,uNight);
-  col=mix(col,cloudCol,c*mix(.38,.22,uNight));
+  col=mix(col,cloudCol,c*mix(.14,.12,uNight));
  }
 
  // Radiant HDR solar corona + crisp sun disc
@@ -118,8 +118,8 @@ void main(){
  mesh.renderOrder=1000
  scene.add(mesh)
 
- const cDayZenith=new T.Color(0x2f6eb8)
- const cDayMid=new T.Color(0x78b1db)
+ const cDayZenith=new T.Color(0x3c6ba6)
+ const cDayMid=new T.Color(0x7299c4)
  const cDuskZenith=new T.Color(0x26355e)
  const cDuskMid=new T.Color(0xc97352)
  const cNightZenith=new T.Color(0x060b18)

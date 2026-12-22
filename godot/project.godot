@@ -1,0 +1,115 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="Wildter"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
+boot_splash/bg_color=Color(0.07, 0.09, 0.08, 1)
+boot_splash/show_image=false
+
+[autoload]
+
+World="*res://scripts/world.gd"
+Quality="*res://scripts/quality.gd"
+
+[debug]
+
+gdscript/warnings/integer_division=0
+gdscript/warnings/narrowing_conversion=0
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[input_devices]
+
+sensors/enable_accelerometer=true
+
+[physics]
+
+common/max_physics_steps_per_frame=6
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+renderer/rendering_method="mobile"
+textures/vram_compression/import_s3tc_bptc=true
+textures/vram_compression/import_etc2_astc=true
+lights_and_shadows/directional_shadow/size.mobile=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=3
+lights_and_shadows/directional_shadow/16_bits=false
+textures/default_filters/anisotropic_filtering_level=4
+anti_aliasing/quality/msaa_3d=2
+limits/global_shader_variables/buffer_size=16384
+
+[shader_globals]
+
+w_eye={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+w_time={
+"type": "float",
+"value": 0.0
+}
+w_fog={
+"type": "vec3",
+"value": Vector3(0.58, 0.69, 0.67)
+}
+w_fog_density={
+"type": "float",
+"value": 0.0016
+}
+w_hemi_sky={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+w_hemi_ground={
+"type": "vec3",
+"value": Vector3(0.2, 0.2, 0.2)
+}
+w_rain={
+"type": "float",
+"value": 0.0
+}
+uRutWin={
+"type": "vec4",
+"value": Vector4(0, 0, 192, 0)
+}
+uPatch={
+"type": "vec4",
+"value": Vector4(1000000, 1000000, 1000000, 1000000)
+}
+w_car={
+"type": "vec3",
+"value": Vector3(10000, 0, 10000)
+}
+w_car_way={
+"type": "vec3",
+"value": Vector3(0, 0, 1)
+}
+w_fx={
+"type": "float",
+"value": 0.0
+}
+w_gain={
+"type": "float",
+"value": 1.0
+}
+w_night={
+"type": "float",
+"value": 0.0
+}

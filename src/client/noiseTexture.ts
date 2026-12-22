@@ -29,3 +29,10 @@ export function noiseTexture(){
  t.needsUpdate=true
  return cached=t
 }
+
+/** The same value the shaders' wtFbm(p) reads, so grass and ground agree on where a patch is. */
+export function noiseAt(x:number,z:number){
+ const d=noiseTexture().image.data as Uint8Array,n=512,u=x/CELLS*n-.5,v=z/CELLS*n-.5,i=Math.floor(u),j=Math.floor(v),fx=u-i,fz=v-j
+ const at=(a:number,b:number)=>d[((b%n+n)%n)*n+(a%n+n)%n]/255
+ return (at(i,j)*(1-fx)+at(i+1,j)*fx)*(1-fz)+(at(i,j+1)*(1-fx)+at(i+1,j+1)*fx)*fz
+}

@@ -70,6 +70,26 @@ function splitTailgate(lid:T.Object3D){
 
 
 
+// The front doors' panes are painted pale into the door's own texture. Cut them out as real glass,
+// so the cab shows through from outside and the glass takes the sky like the other windows.
+function glazeDoors(root:T.Object3D,glass:T.Material){
+ root.updateMatrixWorld(true)
+ const inv=new T.Matrix4().copy(root.matrixWorld).invert(),q=[0,1,2].map(()=>new T.Vector3()),c=new T.Vector3(),n=new T.Vector3(),e=new T.Vector3(),found:T.Mesh[]=[]
+ root.traverse(o=>{if(o instanceof T.Mesh&&o.material.name==='front')found.push(o)})
+ for(const mesh of found){
+  const g=mesh.geometry as T.BufferGeometry,I=g.index!.array,P=g.attributes.position,m=new T.Matrix4().multiplyMatrices(inv,mesh.matrixWorld),pane:number[]=[],rest:number[]=[]
+  for(let t=0;t<I.length;t+=3){
+   for(let k=0;k<3;k++)q[k].fromBufferAttribute(P,I[t+k]).applyMatrix4(m)
+   c.copy(q[0]).add(q[1]).add(q[2]).multiplyScalar(1/3);n.crossVectors(e.copy(q[1]).sub(q[0]),q[2].clone().sub(q[0])).normalize()
+   const flat=q.every(v=>Math.abs(v.x)>.7215&&Math.abs(v.x)<.7315)&&Math.abs(n.x)>.98
+   ;(flat&&c.y>.56&&c.y<1&&c.z>-.05&&c.z<.56?pane:rest).push(I[t],I[t+1],I[t+2])
+  }
+  if(!pane.length)continue
+  const make=(idx:number[])=>{const k=g.clone();k.setIndex(idx);k.clearGroups();return k},window=new T.Mesh(make(pane),glass)
+  window.name='door_glass';mesh.geometry=make(rest);g.dispose();mesh.add(window)
+ }
+}
+
 export async function loadSkin(renderer:T.WebGLRenderer){
  const ktx=new KTX2Loader().setWorkerLimit(2).setTranscoderPath('/vehicle/').detectSupport(renderer)
  const loader=new GLTFLoader().setKTX2Loader(ktx).setMeshoptDecoder(MeshoptDecoder)
@@ -93,6 +113,8 @@ export async function loadSkin(renderer:T.WebGLRenderer){
    }
   })
   const glasses=new Set<T.MeshStandardMaterial>()
+  let tint:T.Material|undefined;scene.traverse(o=>{if(o instanceof T.Mesh&&o.material.name==='tinted_glass')tint=o.material})
+  if(tint)for(const l of levels)glazeDoors(l.root,tint)
   scene.traverse(o=>{
    if(!(o instanceof T.Mesh))return
    const m=o.material

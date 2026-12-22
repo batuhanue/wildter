@@ -1,0 +1,23 @@
+# Godot sürümü için aktarım
+
+Dünya, modeller ve dokular web oyununun kendi kodundan üretilir. `godot/world` ve `godot/textures` depoda durmaz.
+
+Geliştirme sunucusu 5199 portunda açıkken, depo kökünden sırayla:
+
+1. `node tools/godot/maps.mjs` (1 metrelik zemin ve ot haritaları)
+2. `node tools/godot/bake.mjs` (dünya, modeller, araç)
+3. `node tools/godot/textures.mjs` (dokular ve içe aktarma ayarları)
+4. `godot --headless --path godot --import`
+5. `godot --headless --path godot --script res://tools/cook.gd -- "$PWD/.cache/godot-bake"`
+   and `godot --headless --path godot --script res://tools/sound.gd` (recordings and synthesised noises into `world/audio.res`)
+   ve `godot --headless --path godot --script res://tools/grade.gd` (renk tablosu)
+
+## Arayüz, sınama ve APK
+
+- `node tools/godot/ui.mjs`: simgeler, direksiyon ve harita resmi.
+- `node tools/godot/trace.mjs trace.json`, sonra `godot --headless --path godot --script res://tests/dynamics_test.gd -- trace.json`:
+  aktarma ve lastik hesabı web ile satır satır karşılaştırılır.
+- `sh tools/godot/apk.sh`: imzalı `godot/build/wildter.apk`. Gölgelendiricileri de önceden derlemek için ekran gerekir:
+  `GODOT_ARGS="--rendering-method mobile" xvfb-run -a sh tools/godot/apk.sh`.
+- Oyundaki "Ölçüm" satırı kare hızını, GPU/CPU süresini ve ısıyı yazar; 10 saniyede bir satır kaydeder, menüden kopyalanır.
+- `godot --headless --path godot res://tests/hud_test.tscn` puts a finger on every control and checks the game's answer.

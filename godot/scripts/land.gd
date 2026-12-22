@@ -1,0 +1,186 @@
+class_name Land extends Node3D
+## Ground, roads, squares, water and lines. Everything heavy is shared meshes plus the height
+## texture, so the CPU only switches detail levels (bigTerrain.ts).
+const STEPS := [1, 2, 4, 8, 16]
+const RANGES := [140.0, 260.0, 400.0, 700.0]
+const RUT_PX := 768
+var mats := {}
+var lods: Array[ArrayMesh] = []
+var chunks: Array[MeshInstance3D] = []
+var level := PackedInt32Array()
+var patch := MeshInstance3D.new()
+var corner := Vector2(1e9, 1e9)
+var ribbons := []
+var grass_chunks := {}
+var grass_lods: Array[ArrayMesh] = []
+var rut_image: Image
+var rut_tex: ImageTexture
+var painted := Vector2(1e9, 1e9)
+
+func ground_mat(file: String, priority := 0) -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % file); m.render_priority = priority
+	var w := World.maps
+	for p in [["uTerrainAlbedo", load("res://textures/terrain_albedo.webp")], ["uTerrainPbr", load("res://textures/terrain_pbr.png")], ["uWorldNormal", w.normal],
+		["uWorldContext", w.context], ["uRoadMask", w.road], ["uNoise", w.noise], ["uRut", rut_tex], ["uHeight", w.height], ["uWorldSize", 2880.0],
+		["uNormalFit", Vector2(1152.0 / 1153.0, .5 / 1153.0)]]: m.set_shader_parameter(p[0], p[1])
+	return m
+
+func instance(mesh: Mesh, mat: Material, shadow := false) -> MeshInstance3D:
+	var o := MeshInstance3D.new(); o.mesh = mesh; o.material_override = mat
+	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(o); return o
+
+func surface(pos: PackedVector3Array, idx: PackedInt32Array, uv := PackedVector2Array(), nor := PackedVector3Array(), mix := PackedFloat32Array()) -> ArrayMesh:
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = pos; a[Mesh.ARRAY_INDEX] = idx
+	if uv.size(): a[Mesh.ARRAY_TEX_UV] = uv
+	if nor.size(): a[Mesh.ARRAY_NORMAL] = nor
+	var f := 0
+	if mix.size(): a[Mesh.ARRAY_CUSTOM0] = mix; f = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, f); return m
+
+func _ready() -> void:
+	rut_image = Image.create(RUT_PX, RUT_PX, false, Image.FORMAT_R8); rut_image.fill(Color8(82, 82, 82)); rut_tex = ImageTexture.create_from_image(rut_image)
+	build_chunks(); build_patch(); build_roads(); build_grass()
+	var s: Dictionary = (load("res://world/scene.res") as Pack).data
+	var yard := ground_mat("yard", -8); var paint := ground_mat("yard", 8)
+	for g in s.ground: instance(g.mesh, paint if g.paint else yard)
+	var sea := ShaderMaterial.new(); sea.shader = load("res://shaders/water.gdshader"); sea.render_priority = 10; sea.set_shader_parameter("uNoise", World.maps.noise); mats.sea = sea
+	for w in s.water: instance(w, sea)
+	build_lines(s.infra)
+
+func build_chunks() -> void:
+	var b: PackedVector2Array = (load("res://world/bounds.res") as Pack).data.bounds
+	for st in STEPS:
+		var pos := PackedVector3Array(); var uv := PackedVector2Array(); var idx := PackedInt32Array(); var n: int = 32 / st + 1
+		for j in n: for i in n: pos.append(Vector3(i * st * 2.5, 0, j * st * 2.5)); uv.append(Vector2.ZERO)
+		for j in n - 1: for i in n - 1:
+			var a: int = j * n + i; idx.append_array([a, a + 1, a + n, a + 1, a + n + 1, a + n])
+		var ring := []
+		for i in n - 1: ring.append(i)
+		for j in n - 1: ring.append(j * n + n - 1)
+		for i in range(n - 1, 0, -1): ring.append((n - 1) * n + i)
+		for j in range(n - 1, 0, -1): ring.append(j * n)
+		var base := pos.size()
+		for r in ring: pos.append(pos[r]); uv.append(Vector2(1, 0))
+		for k in ring.size():
+			var q := (k + 1) % ring.size()
+			idx.append_array([ring[k], base + k, ring[q], ring[q], base + k, base + q, ring[k], ring[q], base + k, ring[q], base + q, base + k])
+		lods.append(surface(pos, idx, uv))
+	mats.ground = ground_mat("terrain", 20)
+	for cz in 36: for cx in 36:
+		var o := instance(lods[4], mats.ground); var h := b[cz * 36 + cx]
+		o.position = Vector3(cx * 80 - 1440, 0, cz * 80 - 1440); o.custom_aabb = AABB(Vector3(0, h.x - 6, 0), Vector3(80, h.y - h.x + 6.5, 80))
+		chunks.append(o); level.append(4)
+
+func build_patch() -> void:
+	var axis := PackedFloat32Array(); var u := -48.0
+	while u < 48.0:
+		axis.append(u); var r := absf(u + .125); u += .25 if r < 14 else .5 if r < 30 else 1.0
+	axis.append(48.0)
+	var n := axis.size(); var pos := PackedVector3Array(); var idx := PackedInt32Array()
+	for j in n: for i in n: pos.append(Vector3(axis[i], 0, axis[j]))
+	for j in n - 1: for i in n - 1:
+		var a := j * n + i; idx.append_array([a, a + 1, a + n, a + 1, a + n + 1, a + n])
+	mats.patch = ground_mat("patch", 19); mats.patch.set_shader_parameter("parallax", Quality.current().parallax)
+	patch = instance(surface(pos, idx), mats.patch); patch.custom_aabb = AABB(Vector3(-48, -500, -48), Vector3(96, 1500, 96))
+
+func build_roads() -> void:
+	var d: Dictionary = (load("res://world/lines.res") as Pack).data; var by := {}
+	for r in d.ribbons:
+		var p := int(r.order * 100.0) - 100 # ribbons keep the web game's stacking: dirt first, asphalt last
+		p = clampi(p / 16 - 6, -7, 7)
+		if not by.has(p): by[p] = ground_mat("road", p)
+		var mid := surface(r.mid.pos, r.mid.idx, r.mid.uv, r.mid.nor, r.mid.mix); var o := instance(mid, by[p])
+		var box := mid.get_aabb().grow(.6)
+		o.custom_aabb = box; ribbons.append({node = o, lods = [null, mid, surface(r.far.pos, r.far.idx, r.far.uv, r.far.nor, r.far.mix)], src = r.mid, c = box.get_center(), r = box.size.length() * .5, lod = 1})
+	mats.roads = by.values()
+	for l in d.lamps:
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = l.mesh; mm.instance_count = l.at.size() / 16
+		for i in mm.instance_count:
+			var e: PackedFloat32Array = l.at.slice(i * 16, i * 16 + 16)
+			mm.set_instance_transform(i, Transform3D(Basis(Vector3(e[0], e[1], e[2]), Vector3(e[4], e[5], e[6]), Vector3(e[8], e[9], e[10])), Vector3(e[12], e[13], e[14])))
+		if l.mat.transparent or l.mat.color[0] >= .031: continue # light pools and bulbs: Effects
+		var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = plain(l.mat); add_child(o)
+
+func plain(m: Dictionary) -> ShaderMaterial:
+	var s := ShaderMaterial.new(); s.shader = load("res://shaders/scenery_two.gdshader"); s.set_shader_parameter("color", Vector3(m.color[0], m.color[1], m.color[2]))
+	s.set_shader_parameter("band", Vector4(-2, -1, 5000, 6000)); s.set_shader_parameter("single", true); return s
+
+func build_lines(infra: Dictionary) -> void:
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = infra.cables; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, a)
+	var wire := ShaderMaterial.new(); wire.shader = load("res://shaders/wire.gdshader"); instance(m, wire)
+	for k in infra:
+		if k == "cables": continue
+		var s := plain({color = [1, 1, 1] if k == "sign-faces" else [.266, .292, .305]})
+		if k == "sign-faces": s.set_shader_parameter("albedo", load("res://textures/town_signs.webp"))
+		instance(infra[k], s, true)
+
+func build_grass() -> void:
+	var rng := RandomNumberGenerator.new(); rng.seed = 11; var cells := []
+	var side := int(67 * sqrt(Quality.current().grass)); var count := side * side
+	for i in count: cells.append(i)
+	for i in range(count - 1, 0, -1):
+		var j := rng.randi_range(0, i); var t = cells[i]; cells[i] = cells[j]; cells[j] = t
+	for share in [1.0, .75, .55, .4, .28, .2]:
+		var pos := PackedVector3Array(); var uv := PackedVector2Array(); var idx := PackedInt32Array()
+		for i in int(count * share):
+			for b in 5: for k in 3:
+				idx.append(pos.size()); pos.append(Vector3(cells[i] % side, k, cells[i] / side)); uv.append(Vector2(float(i) / count, b))
+		grass_lods.append(surface(pos, idx, uv))
+	mats.grass = ground_mat("grass", 5); mats.grass.set_shader_parameter("cover", World.maps.grass); mats.grass.set_shader_parameter("step_", 20.0 / side); mats.grass.set_shader_parameter("thin_", .8 if Quality.current().grass <= 1.0 else .78)
+
+## The near ribbon is the middle one cut finer (50 cm rows, 24 across), so ruts can bend it.
+func fine(src: Dictionary) -> ArrayMesh:
+	var uv: PackedVector2Array = src.uv; var across := 1
+	while across < uv.size() and uv[across].x > uv[across - 1].x: across += 1
+	var rows := uv.size() / across; var a2 := (across - 1) * 3 + 1; var pos := PackedVector3Array(); var nor := PackedVector3Array(); var u2 := PackedVector2Array(); var mix := PackedFloat32Array(); var idx := PackedInt32Array()
+	for j in rows:
+		for q in (4 if j < rows - 1 else 1):
+			var o := j * across; var o2 := mini(j + 1, rows - 1) * across; var f := q / 4.0
+			for i in a2:
+				var k := mini(i / 3, across - 2); var g := (i - k * 3) / 3.0
+				pos.append((src.pos[o + k] as Vector3).lerp(src.pos[o + k + 1], g).lerp((src.pos[o2 + k] as Vector3).lerp(src.pos[o2 + k + 1], g), f))
+				u2.append(uv[o + k].lerp(uv[o + k + 1], g).lerp(uv[o2 + k].lerp(uv[o2 + k + 1], g), f)); nor.append(src.nor[o])
+				for c in 4: mix.append(src.mix[o * 4 + c])
+	var n2 := pos.size() / a2
+	for j in n2 - 1: for i in a2 - 1:
+		var a := j * a2 + i; idx.append_array([a, a + 1, a + a2, a + 1, a + a2 + 1, a + a2])
+	return surface(pos, idx, u2, nor, mix)
+
+## Presses the drawn ground where the tyres did.
+func press(ruts: Ruts) -> void:
+	var all := corner != painted
+	if not all and ruts.dirty.is_empty(): return
+	painted = corner
+	if ruts.paint(rut_image, Vector2i(roundi((corner.x - 96) * 4), roundi((corner.y - 96) * 4)), all): rut_tex.update(rut_image)
+
+func update(eye: Vector3, focus: Vector3) -> void:
+	var far: float = Quality.current().far
+	for i in chunks.size():
+		var c := chunks[i]; var d := Vector2(c.position.x + 40 - eye.x, c.position.z + 40 - eye.z).length()
+		c.visible = d < far + 60
+		var l := 0
+		while l < 4 and d > RANGES[l]: l += 1
+		if l != level[i]: level[i] = l; c.mesh = lods[l]
+	for r in ribbons:
+		var d := maxf(0.0, r.c.distance_to(eye) - r.r); r.node.visible = d < far
+		var l := 0 if d < 70 and r.src.mix[0] > 1.5 else 1 if d < 220 else 2
+		if l != r.lod:
+			if l == 0 and r.lods[0] == null: r.lods[0] = fine(r.src)
+			r.lod = l; r.node.mesh = r.lods[l]
+	var at := Vector2(roundf(focus.x / 8) * 8, roundf(focus.z / 8) * 8)
+	if at != corner:
+		corner = at; patch.position = Vector3(at.x, 0, at.y)
+		RenderingServer.global_shader_parameter_set("uPatch", Vector4(at.x - 48, at.y - 48, at.x + 48, at.y + 48))
+		RenderingServer.global_shader_parameter_set("uRutWin", Vector4(at.x - 96.125, at.y - 96.125, 192, 0))
+	var here := Vector2i(floori(eye.x / 20), floori(eye.z / 20)); var want := {}
+	for i in range(-4, 5): for j in range(-4, 5):
+		var k := here + Vector2i(i, j); var d := Vector2(k.x * 20 + 10 - eye.x, k.y * 20 + 10 - eye.z).length() - 14.2
+		if d < 56: want[k] = clampi(int((1.0 - (1.0 - .72 * clampf((maxf(d, 0) - 14) / 44, 0, 1))) / .15), 0, 5)
+	for k in grass_chunks.keys():
+		if not want.has(k): grass_chunks[k].queue_free(); grass_chunks.erase(k)
+	for k in want:
+		if not grass_chunks.has(k):
+			var o := instance(grass_lods[want[k]], mats.grass); var h := World.height(k.x * 20 + 10, k.y * 20 + 10)
+			o.position = Vector3(k.x * 20, 0, k.y * 20); o.custom_aabb = AABB(Vector3(-1, h - 25, -1), Vector3(22, 50, 22)); grass_chunks[k] = o
+		elif grass_chunks[k].mesh != grass_lods[want[k]]: grass_chunks[k].mesh = grass_lods[want[k]]

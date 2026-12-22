@@ -14,8 +14,8 @@ import {procedural} from './procedural.ts'
 // switch distance are collapsed in the vertex shader, so nothing is rebuilt as the camera
 // moves.
 
-const SPECIES=['pine_tree','tall_pine','oak_tree','birch_tree'] as const
-const COL=256,ROW=512
+const SPECIES=['spruce','fir','scots_pine','larch','birch','birch_bent','oak'] as const
+const COL=192,ROW=256
 
 async function capture(renderer:T.WebGLRenderer){
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
@@ -27,7 +27,7 @@ async function capture(renderer:T.WebGLRenderer){
  const prevViewport=renderer.getViewport(new T.Vector4()),prevScissor=renderer.getScissor(new T.Vector4()),prevTest=renderer.getScissorTest()
  renderer.setRenderTarget(target)
  // Clear to a foliage colour with zero alpha so filtered card edges never darken.
- renderer.setClearColor(0x4a5a34,0);renderer.clear()
+ renderer.setClearColor(0x46522f,0);renderer.clear()
  renderer.setScissorTest(true)
  const disposables:{dispose():void}[]=[]
  for(const [i,id] of SPECIES.entries()){
@@ -145,7 +145,7 @@ varying float vFarFade;`)
 // Dithered hand-over from the mesh trees; base of the crown a little darker.
 float wtDither=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
 if(vFarFade<wtDither)discard;
-diffuseColor.rgb*=mix(.45,.8,smoothstep(0.,.55,vMapUv.y));`)
+diffuseColor.rgb*=mix(.62,.95,smoothstep(0.,.55,vMapUv.y));`)
   }
   mat.customProgramCacheKey=()=>'wildter-far-forest'
   ;(inst.material as T.Material).dispose()

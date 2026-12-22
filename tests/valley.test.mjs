@@ -2,9 +2,13 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {createHash} from 'node:crypto'
-import {useValley,distances,riverZ,snowAt,lots,inLot} from '../src/valley.ts'
+import {useValley,distances,riverZ,snowAt,lots,inLot,TREES} from '../src/valley.ts'
 import {PROP_SIZE,MODEL_SIZE} from '../src/valleyProps.ts'
 import {BUILDINGS} from '../src/townPlans.ts'
+import {COVER} from '../src/cover.ts'
+import '../src/client/procedural.ts'
+import {flora} from '../src/client/flora.ts'
+import {houses} from '../src/client/houses.ts'
 import {height,buildWorld,surfaceAt,roadX} from '../src/world.ts'
 import {layout,generate} from '../src/client/tiles.ts'
 import {Game} from '../src/simulation/game.ts'
@@ -17,8 +21,8 @@ test('village asset integrity, deterministic clearances',()=>{
  const report=JSON.parse(fs.readFileSync('reports/valley.json'))
  const ids=new Set(a.sites.map(s=>s.id))
  console.log('sites',a.sites.length,'blocks',a.blocks.length,ids.size)
- // Procedural props (valleyProps.ts) are built in code; every other id is a shipped GLB.
- const glb=[...ids].filter(id=>!(id in PROP_SIZE)||fs.existsSync('public/valley/'+id+'.glb'))
+ // Procedural props (valleyProps.ts) and houses (houses.ts) are built in code; every other id is a shipped GLB.
+ const glb=[...new Set([...ids,...COVER])].filter(id=>!(id in PROP_SIZE)&&!(id in houses)&&!(id in flora)||fs.existsSync('public/valley/'+id+'.glb'))
  for(const id of [...Object.keys(BUILDINGS),...Object.keys(MODEL_SIZE)])assert(ids.has(id),'placed '+id)
  assert.deepEqual(glb.sort(),Object.keys(report).sort())
  assert(Object.keys(PROP_SIZE).every(id=>ids.has(id)),'every prop placed')
@@ -35,11 +39,11 @@ test('village asset integrity, deterministic clearances',()=>{
  }
  const stations=a.blocks.filter(b=>b.kind==='station').length
  const trees=a.sites.filter(s=>s.solid?.kind==='tree')
- const treeTints=new Set(trees.map(s=>s.tint).filter(v=>v!==undefined))
- console.log('stations',stations,'trees',trees.length,'treeVariants',treeTints.size)
+ const species=new Set(trees.map(s=>s.id))
+ console.log('stations',stations,'trees',trees.length,'species',species.size)
  assert(stations>=75,'expanded towns stations '+stations)
  assert(trees.length>=20000,'dense forest trees '+trees.length)
- assert(treeTints.size>=10,'multi-species tree variety '+treeTints.size)
+ assert.deepEqual([...species].sort(),Object.keys(TREES).sort())
  // Shops are at market doors and taps, racks and boards stand on dry ground off the road.
  assert.equal(a.services.filter(s=>s.kind==='market').length,lots.filter(l=>l.id==='market').length)
  for(const s of a.services)assert(distances(s.x,s.z).edge>.5&&surfaceAt(s.x,s.z)!=='water','service '+JSON.stringify(s))
@@ -71,8 +75,8 @@ test('the repair shop door is open and its walls are solid',()=>{
   g.step({});g.step({})
   const y=height(l.x,l.z)+1,dir={x:-Math.sin(l.yaw),y:0,z:-Math.cos(l.yaw)}
   const cast=u=>{const [x,z]=inLot(l,u,l.d/2+3);return g.world.castRay(new R.Ray({x,y,z},dir),30,true)?.timeOfImpact??99}
-  assert(cast(-.9)>10,'drive in '+cast(-.9))
-  assert(cast(4)<5,'front wall '+cast(4))
+  assert(cast(.8)>10,'drive in '+cast(.8))
+  assert(cast(5)<5,'front wall '+cast(5))
  }finally{g.dispose()}
 })
 test('real chassis through village, reset and building collision',()=>{

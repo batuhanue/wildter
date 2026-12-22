@@ -1,5 +1,6 @@
 import {LiveAxle,unsprungKg} from './liveAxle.ts'
 import {SoilMesh} from './soilMesh.ts'
+import {rockHull} from './rockHull.ts'
 import {valley} from '../valley.ts'
 import {Ignition} from './ignition.ts'
 import {dynamics} from './telemetry.ts'
@@ -75,13 +76,18 @@ export class Game {
    if(!list){this.activeCells.set(k,[]);continue}
    const cols:R.Collider[]=[]
    for(const b of list){
-    const t=b.turn,desc=R.ColliderDesc.cuboid((t?.w??b.w)/2,b.h/2,(t?.d??b.d)/2).setTranslation(b.x,b.y,b.z)
+    const t=b.turn,w=t?.w??b.w,d=t?.d??b.d
+    // Natural boulders have shoulders; the block is a little narrower than the stone.
+    const hull=b.kind==='rock'?R.ColliderDesc.convexHull(rockHull(w/.9,b.h,d/.9)):null
+    const desc=hull?hull.setTranslation(b.x,b.y-b.h/2,b.z):R.ColliderDesc.cuboid(w/2,b.h/2,d/2).setTranslation(b.x,b.y,b.z)
     if(t)desc.setRotation({x:0,y:Math.sin(t.yaw/2),z:0,w:Math.cos(t.yaw/2)})
     cols.push(this.world.createCollider(desc))
    }
    this.activeCells.set(k,cols)
   }
  }
+ /** How hard leaves are brushing the body, for the ear (client/brush.ts). */
+ brushed=0
  constructor(){
   const w=this.world
   w.timestep=FIXED_DT

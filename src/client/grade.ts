@@ -9,9 +9,14 @@ export function installGrade(){
  if(any(isnan(color))||any(isinf(color)))color=vec3(.01);
  color=clamp(color,0.,64.);
  float l=dot(color,vec3(.2126,.7152,.0722));
- color=max(mix(vec3(l),color,1.12),0.);
- color*=mix(vec3(.96,1.,1.05),vec3(1.04,1.,.94),clamp(l*1.6,0.,1.));
- return ACESFilmicToneMapping(color);
+ // Shade is close to grey-olive, sunlit paint keeps most of its colour.
+ color=max(mix(vec3(l),color,mix(.74,.92,smoothstep(.015,.3,l))),0.);
+ color*=mix(vec3(1.02,1.,.98),vec3(1.08,1.,.9),clamp(l*2.4,0.,1.)*(1.-smoothstep(.3,.7,l))*(1.-smoothstep(0.,.12,color.b-color.r)));
+ color=color*toneMappingExposure+vec3(.0022,.0024,.002);
+ // Mid colours stay as painted, only highlights roll off. (Neutral's toe would eat the small blue
+ // share of every shaded green and leave it glowing.)
+ float peak=max(color.r,max(color.g,color.b)),top=1.-.0576/(peak-.52);
+ return peak<.76?color:mix(color*top/peak,vec3(top),1.-1./(.15*(peak-top)+1.));
 }`)
  return T.CustomToneMapping
 }

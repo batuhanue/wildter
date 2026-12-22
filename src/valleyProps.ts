@@ -1,4 +1,4 @@
-import {roads,bridges,townAt,fbm,distances,valleyHeight,valleySurface,waterLevel,lakes,riverLevel,forestAt,lots,inLot,natural,type Lot,type Road,type Site} from './valley.ts'
+import {roads,bridges,townAt,fbm,distances,valleyHeight,valleySurface,waterLevel,lakes,riverLevel,forestAt,lots,inLot,natural,TREES,type Lot,type Road,type Site} from './valley.ts'
 import {towns,campgrounds,BUILDINGS,PARTS,type Service} from './townPlans.ts'
 import {townMaps,mapped,frame,areas,areaAt,inPolygon} from './townMaps.ts'
 import type {Block} from './world.ts'
@@ -29,10 +29,19 @@ export const PROP_SIZE={
  dumpster:[1.8,1.2,1.12],
  picnic_table:[1.8,.78,1.6],
  fire_pit:[1.55,.42,1.55],
+ ridge_tent:[4.03,2.18,3.87],
+ backpack:[0.65,0.79,0.43],
+ camp_fire:[1.74,1.71,1.71],
+ log_seat:[1.95,0.61,0.61],
+ log_stack:[1.5,0.66,1.07],
+ chop_block:[0.9,0.94,0.74],
+ reindeer:[.8,2,1.77],
+ reindeer_graze:[.8,1.3,2.5],
+ wire_fence:[3.09,1.23,.18],
  trailer:[2.1,1.1,3.55],
  cone:[.4,.7,.4],
  flagpole:[.6,7.5,.6],
- shed:[3.5,2.8,2.9],
+ shed:[3.81,2.89,3.05],
  greenhouse:[5,2.6,3],
  stall:[3,2.75,2.3],
  stall_green:[3,2.75,2.3],
@@ -55,7 +64,7 @@ export const PROP_SIZE={
  tractor:[1.98,2.62,3.3],
  log_truck:[2.35,2.75,8.3],
  boathouse:[5.7,5.65,6.8],
- water_wheel:[1.7,5.1,5.1],
+ watermill:[10.3,9.5,10.3],
  stone_bridge:[6.5,3.4,22],
  wood_bridge:[4,2,9]
 } as const satisfies Record<string,readonly [number,number,number]>
@@ -193,6 +202,30 @@ export function placeProps(api:PropApi){
   }
  }
 
+ // --- Posts and wire where a road runs beside running water, on the water's side. -------------
+ for(const id of ['nehir-yolu','nehir-gecidi','nk-alt','nk-dis','dg-dere','dg-bag','ck-dongu','ck-sol','yy-bati'])for(const side of [-1,1]){
+  const r=road(id),off=r.width/2+1.7
+  for(let s=3;s<r.length-3;s+=3){
+   const p=at(r,s),x=p.x+p.nx*off*side,z=p.z+p.nz*off*side
+   if(![5,9,13,18].some(o=>wet(x+p.nx*o*side,z+p.nz*o*side))||wet(x,z)||distances(x,z).edge<1.1||slopeAt(x,z)>.5||!api.clear(x,z,.7))continue
+   put('wire_fence',x,z,alongX(p.tx,p.tz),undefined,.03)
+  }
+ }
+ // --- Reindeer: small herds in the open, always within sight of a quiet road. ----------------
+ for(const id of ['nehir-gecidi','kuzey-patika','dg-dere','nk-alt','yayla-koy','kuzey-yolu','bati-yolu','ova-kuzey','golbasi']){
+  const r=road(id);if(!r)continue
+  for(let s=40,herds=0;s<r.length-20&&herds<3;s+=35){
+   const p=at(r,s),side=herds%2?1:-1,cx=p.x+p.nx*side*24,cz=p.z+p.nz*side*24
+   if(forestAt(cx,cz)>.62||wet(cx,cz)||areaAt(cx,cz)||slopeAt(cx,cz,6)>.3)continue
+   let n=0;for(let i=0;i<9&&n<4;i++){
+    const a=i*2.4+s,q=2+i*1.25,x=cx+Math.cos(a)*q,z=cz+Math.sin(a)*q
+    if(distances(x,z).edge<7||wet(x,z)||areaAt(x,z)||!api.clear(x,z,1.5))continue
+    put(n%2?'reindeer_graze':'reindeer',x,z,a*1.7,'rock',.02,[0xffffff,0xeee2d2,0xd9cdbf][i%3],.92+.14*((i*7%5)/5));n++
+   }
+   if(n){herds++;s+=170}
+  }
+ }
+
  // --- Yards: what each building needs for its work, in the building's own frame. ------------
  // u runs along the front, v toward the road; h = half width, f = half depth.
  const set=(l:Lot,id:PropId,u:number,v:number,turn=0,solid=true,tint?:number)=>{
@@ -220,7 +253,23 @@ export function placeProps(api:PropApi){
   for(const [id,px,py,face=0,tint] of m.props){
    let [x,z]=f.at(px,py)
    const [w,h,d]=size(id as PropId),yaw=f.yaw(face),level=waterLevel(x,z)
-   if(id==='dock'||id==='rowboat'&&level>-1e8||id==='boathouse'||id==='water_wheel'){
+   if(id==='watermill'){
+    // The drawing marks the wheel, which stands in the stream; the mill is on the higher, free bank.
+    const water=lakeLevel(m.name,x,z),spots=[]
+    for(let along=-14;along<=14;along+=1)for(let across=-44;across<=44;across+=2)for(const t of [0,Q,2*Q,3*Q]){
+     const wx=x+Math.sin(yaw)*along+Math.cos(yaw)*across,wz=z+Math.cos(yaw)*along-Math.sin(yaw)*across
+     const at={x:wx-Math.cos(yaw+t)*2.95,z:wz+Math.sin(yaw+t)*2.95,yaw:yaw+t}
+     const ground=[[-4,-4.4],[-4,4.4],[0,-4.4],[0,4.4],[-2,0]].map(([u,v])=>inLot(at,u,v))
+     if(!wet(...inLot(at,3.6,0))||ground.some(([a,b])=>wet(a,b)||distances(a,b).edge<2.5||!api.clear(a,b,1.2)))continue
+     spots.push({at,score:-Math.abs(along)*.5-Math.abs(across)})
+    }
+    const bank=spots.sort((p,q)=>q.score-p.score)[0]
+    if(!bank){missed.push(m.name+' watermill');continue}
+    const l=bank.at,Y=Math.max(water-.5,valleyHeight(...inLot(l,-3,0))-.25)
+    api.site({id,...l,y:Y,w,h,d,solid:api.wall(l,-w*.41,w*.19,-d*.44,d*.42,Y,h*.85)})
+    continue
+   }
+   if(id==='dock'||id==='rowboat'&&level>-1e8||id==='boathouse'){
     const water=lakeLevel(m.name,x,z)
     const y=id==='dock'?water+.42-h:id==='rowboat'?water-.28:id==='boathouse'?water-.75:water-.9
     api.site({id,x,y,z,w,h,d,yaw,...id==='boathouse'?{solid:api.wall({x,z,yaw},-w/2,w/2,-d/2,d/2,y,h*.8)}:{}})
@@ -265,11 +314,11 @@ export function placeProps(api:PropApi){
   for(const e of m.trees.split(' ')){
    const [px,py]=e.slice(1).split(',').map(Number),[x,z]=f.at(px,py),k=e[0],rock=k==='r'
    if(distances(x,z).edge<(rock?1.6:1)||wet(x,z)||!api.clear(x,z,rock?.8:.6))continue
-   if(rock){const h=Math.min(1.3+rng()*rng()*3.2,(distances(x,z).edge-.3)/1.25);add(rng()<.5?'flat_rock':'mossy_rock',x,z,h*1.8,h,h*1.6,rng()*TAU,'rock',.35)}
-   else if(k==='p'){const h=8+rng()*5,w=h*.48;add(rng()<.4?'tall_pine':'pine_tree',x,z,w,h,w,rng()*TAU,'tree',.3,rng()<.5?0xc2d4be:0xcfdcc4)}
+   if(rock){const h=Math.min(1.3+rng()*rng()*3.2,(distances(x,z).edge-.3)/1.25);add('mossy_rock',x,z,h*1.6,h,h*1.6,rng()*TAU,'rock',.35)}
+   else if(k==='p'){const h=8+rng()*5,id=rng()<.7?'spruce':'scots_pine',[tw,td]=TREES[id];add(id,x,z,h*tw,h,h*td,rng()*TAU,'tree',.3,rng()<.5?0xffffff:0xeef0e0)}
    else{
     const h=k==='t'?5.4+rng()*2.2:3.6+rng()*.7,w=h*(k==='t'?.85:1)
-    add('oak_tree',x,z,w,h,w,rng()*TAU,'tree',.15,k==='b'?0xffe9ee:k==='a'?0xd9e3a8:0xcfe0b4)
+    add('oak',x,z,w,h,w,rng()*TAU,'tree',.15,k==='b'?0xfff0ee:k==='a'?0xf3f0cc:0xffffff)
     if(k==='a')services.push({kind:'fruit',x,z})
    }
   }
@@ -285,8 +334,8 @@ export function placeProps(api:PropApi){
    if(roll>m.woods[0]*(rim>.72?1:fbm(x/26,z/26,2)>.5?.8:.1))continue
    if(yards.some(a=>inPolygon(x,z,a.pts)))continue
    if(gap(x,z)<4.5||distances(x,z).edge<3||wet(x,z)||!api.clear(x,z,2.4)||campgrounds.some(c=>Math.hypot(c[1]-x,c[2]-z)<22))continue
-   if(leaf){const h=5.6+size*2.6;add('oak_tree',x,z,h*.85,h,h*.85,turn,'tree',.15,size<.5?0xcfe0b4:0xc0d6a2)}
-   else{const h=8.5+size*5.5;add(size>.6?'tall_pine':'pine_tree',x,z,h*.48,h,h*.48,turn,'tree',.3,size<.5?0xc2d4be:0xcfdcc4)}
+   if(leaf){const h=6+size*3,id=size<.45?'birch':size<.6?'birch_bent':'oak',[tw,td]=TREES[id];add(id,x,z,h*tw,h,h*td,turn,'tree',.15,size<.5?0xffffff:0xf0f2e2)}
+   else{const h=8.5+size*5.5;const id=size>.75?'scots_pine':'spruce',[tw,td]=TREES[id];add(id,x,z,h*tw,h,h*td,turn,'tree',.3,size<.5?0xffffff:0xeef0e0)}
   }
  }
  // Standing crops, row by row across each field.
@@ -351,7 +400,7 @@ export function placeProps(api:PropApi){
    const [x,z]=inLot(l,u,v-l.d/2)
    if(distances(x,z).edge<2.5||wet(x,z)||slopeAt(x,z)>.45||!api.clear(x,z,2))continue
    const h=4.2+rng()*.6
-   api.add('oak_tree',x,z,4.2,h,4.2,rng()*TAU,'tree',.1,0xcfe0b4)
+   api.add('oak',x,z,4.2,h,4.2,rng()*TAU,'tree',.1,0xf3f0cc)
    services.push({kind:'fruit',x,z})
   }
  })
@@ -359,13 +408,22 @@ export function placeProps(api:PropApi){
  for(const [,cx,cz,yaw] of campgrounds){
   const l={x:cx,z:cz,yaw} as Lot
   const dry=(u:number,v:number)=>{const [x,z]=inLot(l,u,v);return !wet(x,z)&&slopeAt(x,z)<.4}
-  const camp=(id:PropId,u:number,v:number,turn=0,solid=true)=>dry(u,v)&&set(l,id,u,v,turn,solid)
-  camp('fire_pit',0,0,0,false)
-  camp('camp_tent',-4.6,-2.6,.75);camp('camp_tent',4.6,-2.6,-.75);camp('camp_tent',0,-6,0)
-  camp('camp_chair',-1.7,.5,Q-.2,false);camp('camp_chair',1.7,.4,-Q+.2,false);camp('camp_chair',-.6,1.8,Math.PI-.2,false)
-  camp('picnic_table',6,3.4,.2);camp('oil_lantern',-2.4,1.3,0,false)
-  if(camp('water_tank',-6.8,3.2,.3))serve(l,'water',-6.6,4)
-  if(camp('wood_rack',-7.6,-.4,Q))serve(l,'wood',-6.9,-.4)
+  const camp=(id:PropId,u:number,v:number,turn=0,solid=true,tint?:number)=>dry(u,v)&&set(l,id,u,v,turn,solid,tint)
+  // The open tent on one side, wood on the other, the fire between them and the view kept free.
+  const SAND=0xe2e4ea
+  camp('camp_fire',0,0,.3);camp('ridge_tent',4,1.5,-2.25);camp('backpack',3.55,-1.55,-2.5)
+  camp('log_seat',1.5,-2.1,.25);camp('chop_block',-1.95,1.5,.4);camp('log_stack',-3.6,.7,-.35)
+  camp('camp_tent',6.6,-4.6,-.95,true,SAND);camp('camp_tent',-6.6,-4.9,.9,true,SAND)
+  camp('camp_chair',-1.5,-1.5,.8,false);camp('oil_lantern',-2.2,-1.35,0,false);camp('picnic_table',-5.6,5.4,.2)
+  // Granite at the rim and tall spruces behind the tent, as in the design picture.
+  for(const [u,v,h] of [[4.9,-3,.95],[2.6,-4.6,.6],[-2.9,3.5,.95],[-4.6,2.7,.6],[.9,5.4,.7],[6.9,1.3,.8]]){
+   const [x,z]=inLot(l,u,v);if(dry(u,v)&&distances(x,z).edge>1.5&&api.clear(x,z,h*.6))add('mossy_rock',x,z,h*1.6,h,h*1.35,rng()*TAU,'rock',.3)
+  }
+  for(const [u,v,h] of [[7.9,3.2,14],[4.7,5.4,16],[9.4,-.6,13],[10.6,2.2,11],[8.3,6.6,10]]){
+   const [x,z]=inLot(l,u,v),[tw,td]=TREES.spruce;if(dry(u,v)&&distances(x,z).edge>2&&api.clear(x,z,1))add('spruce',x,z,h*tw,h,h*td,rng()*TAU,'tree',.3)
+  }
+  if(camp('water_tank',-8.6,2.2,.3))serve(l,'water',-8.4,3)
+  if(camp('wood_rack',-9,-1.6,Q))serve(l,'wood',-8.3,-1.6)
  }
 
  const yards:Stop[]=[],depots:Stop[]=[]

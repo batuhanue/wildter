@@ -3,6 +3,9 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {PROP_SIZE} from '../valleyProps.ts'
 import {seedRandom} from '../world.ts'
 import {townModels} from './townModels.ts'
+import {houses} from './houses.ts'
+import {flora} from './flora.ts'
+import {campModels} from './campModels.ts'
 
 // Procedural models for the valley props, built in code so they cost no download and match
 // their placement boxes exactly. Each model returns its parts already normalised to the unit
@@ -62,6 +65,12 @@ const models:Record<string,()=>Part[][]>={
   const p:Part[]=[]
   for(const x of [-1.44,1.44])p.push(box(.13,1.15,.13,x,.575,0,OLD_WOOD,.1))
   for(const y of [.42,.82])p.push(box(3,.13,.045,0,y,.05,OLD_WOOD,.12))
+  return [p]
+ },
+ // Split posts with two strands of wire: one post and the three metres after it.
+ wire_fence(){
+  const p:Part[]=[cyl(.075,.09,1.22,6,0x6f5a45,.12).rotateZ(.035).translate(-1.5,.58,0),cyl(.05,.078,.05,6,0xa48a68,.05).translate(-1.53,1.2,0)]
+  for(const y of [.55,.98]){const m=V(0,y-.07,.07);p.push(beam(V(-1.5,y,.07),m,.02,0x6d6a62),beam(m,V(1.5,y,.07),.02,0x6d6a62))}
   return [p]
  },
  guardrail(){
@@ -241,8 +250,7 @@ const models:Record<string,()=>Part[][]>={
  flagpole(){
   const p:Part[]=[cyl(.04,.07,7.4,8,0xe4e5e2,.02).translate(0,3.7,0),cyl(.09,.09,.09,8,0xd9b64a,.02).translate(0,7.44,0),box(.6,.3,.6,0,.15,0,0x9b978d,.04)]
   return [p]
- },
- oak_tree:broadleaf
+ }
 }
 
 // Leaf cluster card: drawn once per page into a canvas, alpha cut-out.
@@ -264,51 +272,14 @@ function leaves(){
  leafTex.colorSpace=T.SRGBColorSpace;leafTex.anisotropy=4
  return leafTex
 }
-// A round-crowned broadleaf: tapered trunk, five limbs and ~110 leaf cards whose normals
-// point out of the crown, so the canopy shades like one soft mass rather than flat cards.
-function broadleaf():Part[][]{
- const rng=seedRandom(7),bark:Part[]=[],crown:Part[]=[]
- bark.push(cyl(.3,.48,4.2,10,0x5b4838,.1).translate(0,2.1,0))
- const limbs:T.Vector3[]=[]
- for(let i=0;i<6;i++){
-  const a=i*1.047+rng()*.5,out=2.2+rng()*1.3,y0=3.1+rng()*.9
-  const end=V(Math.cos(a)*out,y0+2.1+rng()*1.2,Math.sin(a)*out)
-  bark.push(beam(V(0,y0,0),end,.26-.02*i,0x58473a))
-  limbs.push(end)
- }
- limbs.push(V(0,8.4,0))
- const centre=V(0,6.6,0)
- for(let i=0;i<120;i++){
-  const hub=limbs[i%limbs.length]
-  const p=V((rng()-.5)*3.4,(rng()-.5)*2.6,(rng()-.5)*3.4).add(hub)
-  p.y=Math.max(p.y,4.2)
-  const s=2+rng()*.9
-  const g=new T.PlaneGeometry(s,s)
-  g.rotateX(rng()*Math.PI);g.rotateY(rng()*Math.PI*2);g.rotateZ((rng()-.5)*1.2)
-  g.translate(p.x,p.y,p.z)
-  const pos=g.attributes.position,nor=g.attributes.normal,c=new Float32Array(pos.count*3)
-  for(let k=0;k<pos.count;k++){
-   const v=V(pos.getX(k),pos.getY(k),pos.getZ(k))
-   const n=v.clone().sub(centre).multiply(V(1,1.25,1)).normalize()
-   nor.setXYZ(k,n.x,n.y,n.z)
-   // Inner and lower leaves sit in the crown's own shade.
-   const ao=Math.min(1,.55+.45*Math.min(1,v.clone().sub(centre).length()/4.2))*(.8+.2*Math.min(1,(v.y-3.5)/5))
-   c[k*3]=c[k*3+1]=c[k*3+2]=ao
-  }
-  g.setAttribute('color',new T.BufferAttribute(c,3))
-  crown.push(g)
- }
- return [bark,crown]
-}
-
 export const procedural:Record<string,()=>T.Mesh[]>={}
-for(const [id,build] of Object.entries({...models,...townModels})){
+for(const [id,build] of Object.entries({...models,...townModels,...houses,...flora,...campModels})){
  procedural[id]=()=>{
   seed=1
   const size=(PROP_SIZE as Record<string,readonly [number,number,number]>)[id]??[1,1,1]
   const geos=normalise(build(),size)
   return geos.map((g,i)=>{
-   if((id==='oak_tree'||id==='hedge')&&i===1){
+   if(id==='hedge'&&i===1){
     const m=new T.MeshStandardMaterial({map:leaves(),vertexColors:true,alphaTest:.5,side:T.DoubleSide,roughness:.9})
     return new T.Mesh(g,m)
    }

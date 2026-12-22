@@ -6,6 +6,9 @@ import {Profiler} from './profiler.ts'
 import {infrastructure} from './infrastructure.ts'
 import {createTerrainMaterial} from './terrainMaterial.ts'
 import {createSky} from './sky.ts'
+import {hands} from './hands.ts'
+import {roofLoad} from './roofLoad.ts'
+import {vista} from './vista.ts'
 import {createCampView} from './campView.ts'
 import {createLandView} from './landView.ts'
 import {createFreightView} from './freightView.ts'
@@ -31,7 +34,8 @@ import {installGrade} from './grade.ts'
 import {townGround} from './townGround.ts'
 import {streetLights} from './streetLights.ts'
 import {chimneySmoke} from './chimneySmoke.ts'
-import {coverage} from './fade.ts'
+import {coverage,truck} from './fade.ts'
+import {brush} from './brush.ts'
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z)
 const material=(color:number)=>new THREE.MeshStandardMaterial({color,flatShading:true})
 export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',streaming=true){
@@ -50,7 +54,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const cable=new THREE.Line(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(17*3),3)),new THREE.LineBasicMaterial({color:0x1c1c1c}));cable.frustumCulled=false;cable.visible=false;scene.add(cable);scene.background=new THREE.Color(0xb4cfd3);scene.fog=new THREE.FogExp2(0xb9cfd1,.0045);
  // GTA San Andreas-style atmospheric distance fog: keeps dense nearby scenery crisp while veiling distant horizon.
  let density=valley?current().fog:profile.startsWith('fog-') ? .025 : .0045
- scene.fog.color.setHex(valley?0xc9d8d6:0xb9cfd1)
+ scene.fog.color.setHex(valley?0xa3b8ce:0xb9cfd1)
  scene.fog.density=density
  // Match the horizon to the fog colour so distant dissolved scenery blends seamlessly.
  if(valley||profile.startsWith('fog-'))scene.background.copy(scene.fog.color)
@@ -58,22 +62,23 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const detailed=valley&&renderer instanceof THREE.WebGLRenderer
  const sunOffset=valley?V(42,34,88):V(-45,70,-30)
  const sky=detailed?createSky(scene,sunOffset,scene.fog.color,420):null
- const skyLight=new THREE.HemisphereLight(valley?0xbcd8ff:0xf4f5df,valley?0x70664c:0x7c8467,valley?1.15:2.1);scene.add(skyLight);
- const sun=new THREE.DirectionalLight(valley?0xffdf9e:0xffe4b5,valley?3.65:3.0);sun.position.copy(sunOffset);sun.castShadow=true;
+ const far=detailed&&valley?vista(scene):null
+ const skyLight=new THREE.HemisphereLight(valley?0xc6d2e2:0xf4f5df,valley?0x8f8a66:0x7c8467,valley?2:2.1);scene.add(skyLight);
+ const sun=new THREE.DirectionalLight(valley?0xffe6c2:0xffe4b5,valley?3.65:3.0);sun.position.copy(sunOffset);sun.castShadow=true;
  const shadowMap=detailed?current().shadowMap:1024,shadowSpan=detailed?26:36;
  sun.shadow.mapSize.set(shadowMap,shadowMap);sun.shadow.camera.left=-shadowSpan;sun.shadow.camera.right=shadowSpan;sun.shadow.camera.top=shadowSpan;sun.shadow.camera.bottom=-shadowSpan;sun.shadow.camera.near=1;sun.shadow.camera.far=detailed?150:155;sun.shadow.camera.updateProjectionMatrix();sun.shadow.camera.layers.enable(1);sun.shadow.bias=-.0002;sun.shadow.normalBias=.018;scene.add(sun,sun.target);
  const shadowRight=new THREE.Vector3(),shadowUp=new THREE.Vector3(),shadowFocus=new THREE.Vector3(1e6,0,0),shadowStep=new THREE.Vector3(),worldUp=new THREE.Vector3(0,1,0)
 
  // Day-night colour palettes (smoothly interpolated from game.time.state())
- const dayFog=new THREE.Color(valley?0xc9d8d6:0xb9cfd1)
+ const dayFog=new THREE.Color(valley?0xa3b8ce:0xb9cfd1)
  const duskFog=new THREE.Color(0xc98b66)
- const nightFog=new THREE.Color(0x0b1322)
- const daySky=new THREE.Color(valley?0xbcd8ff:0xf4f5df)
+ const nightFog=new THREE.Color(valley?0x16233c:0x0b1322)
+ const daySky=new THREE.Color(valley?0xc6d2e2:0xf4f5df)
  const duskSky=new THREE.Color(0xdc9a76)
- const nightSky=new THREE.Color(0x283a5e)
- const dayGround=new THREE.Color(valley?0x70664c:0x7c8467)
- const nightGround=new THREE.Color(0x101621)
- const daySunCol=new THREE.Color(valley?0xffdf9e:0xffe4b5)
+ const nightSky=new THREE.Color(valley?0x5b7196:0x283a5e)
+ const dayGround=new THREE.Color(valley?0x8f8a66:0x7c8467)
+ const nightGround=new THREE.Color(valley?0x3a4148:0x101621)
+ const daySunCol=new THREE.Color(valley?0xffe6c2:0xffe4b5)
  const duskSunCol=new THREE.Color(0xff924c)
  const moonCol=new THREE.Color(0x88a8dc)
  const lightDir=new THREE.Vector3()
@@ -153,7 +158,9 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const forest=detailed&&valley&&renderer instanceof THREE.WebGLRenderer?farForest(scene,renderer,game.terrain.sites):null
  forest?.add()
  const infra=detailed&&valley?infrastructure(scene,game.terrain):null
- const lamps=detailed&&valley?streetLights(scene):null
+ // The walker's own gloved hands ride with the camera.
+ const arms=new THREE.Mesh(hands(),new THREE.MeshLambertMaterial({vertexColors:true}));arms.visible=false;arms.frustumCulled=false;cam.add(arms);scene.add(cam)
+ const lamps=detailed&&valley?streetLights(scene,game.terrain.sites):null
  const smoke=detailed&&valley?chimneySmoke(scene,game.terrain.sites):null
  const trees=blocks.filter(b=>!detailed&&b.kind==='tree')
  const trunk=new THREE.InstancedMesh(new THREE.BoxGeometry(),material(0x515958),trees.length)
@@ -221,6 +228,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const groundContact=createGroundContact(scene)
  // Thrown mud, dirt, grass and water; fewer bits on the low preset.
  const spray=wheelSpray(scene,{low:.4,medium:.7,high:1,ultra:1.2}[quality.name])
+ const undergrowth=landscape?brush(game,landscape.near,spray.leaves):null
  const exhaust=createExhaust(scene,car)
  const nightStalker=detailed?createNightStalker(scene,game.terrain.sites):null
  let disposed=false
@@ -235,6 +243,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    skin=model
    car.add(model.scene)
    look=vehicleLook(webgl,model.scene)
+   const cargo=new THREE.Mesh(roofLoad(),new THREE.MeshLambertMaterial({vertexColors:true}));cargo.castShadow=cargo.receiveShadow=true;model.scene.add(cargo)
    for(const part of [...shell,...wheels])part.visible=false
    webgl.domElement.dataset.skin='offroad'
   }).catch(error=>{
@@ -256,11 +265,12 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const driverEye=V(.34,.85,.05)
  const focus=V()
  // First-person views sit centimetres from the dashboard, so they need a closer near plane.
- function lens(firstPerson:boolean){
-  if(firstPerson===lensFps)return
+ function lens(firstPerson:boolean,chase=false){
+  const fov=firstPerson?70:chase?54:63
+  if(firstPerson===lensFps&&cam.fov===fov)return
   lensFps=firstPerson
   cam.near=firstPerson?.04:.15
-  cam.fov=firstPerson?70:63
+  cam.fov=fov
   cam.updateProjectionMatrix()
  }
  const profiler=new Profiler(renderer instanceof THREE.WebGLRenderer?renderer:null)
@@ -274,6 +284,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const axlePoses=game.drive.axles.map(()=>({last:pose(),next:pose()}))
  const spins=game.drive.wheels.map(()=>({angle:0,rotation:0,length:0}))
  const eyeLast=V(),eyeNext=V()
+ let trail=0,rise=0,pull=0
  let poseTick=-1,poseReset=-1,eyeKnown=false
  const read=(b:{translation():{x:number,y:number,z:number},rotation():{x:number,y:number,z:number,w:number}},o:Pose)=>{
   const p=b.translation(),q=b.rotation();o.p.set(p.x,p.y,p.z);o.q.set(q.x,q.y,q.z,q.w)
@@ -352,20 +363,28 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    cam.position.copy(driverEye).applyQuaternion(car.quaternion).add(car.position)
    cam.quaternion.copy(car.quaternion).multiply(turn.setFromAxisAngle(Y,pov.yaw+Math.PI)).multiply(tilt.setFromAxisAngle(X,pov.pitch))
   }else{
-   const offset=mode===0?V(0,4.25,-8.6):mode===3?V(0,2.35,-5.4):V(0,7.1,-13.5)
-   const goal=target.clone().add(offset.applyAxisAngle(Y,yaw))
+   const offset=mode===0?V(0,2,-5.7):mode===3?V(0,2.35,-4.6):V(0,7.1,-13.5)
    const snap=lastReset!==game.resets||lastMode!==mode||lastWalk
-   cam.position.lerp(goal,snap?1:1-Math.exp(-dt*5.5))
+   // It swings behind the truck and floats over the bumps, but never drops back with speed.
+   if(snap){trail=yaw;rise=target.y;pull=0}
+   trail+=Math.atan2(Math.sin(yaw-trail),Math.cos(yaw-trail))*(1-Math.exp(-dt*5))
+   rise+=(target.y-rise)*(1-Math.exp(-dt*11))
+   pull+=(Math.min(.75,Math.abs(game.drive.speed)*.03)-pull)*(1-Math.exp(-dt*2))
+   offset.z-=pull
+   const held=V(target.x,rise,target.z)
+   cam.position.copy(held).add(offset.applyAxisAngle(Y,trail))
    cam.position.y=Math.max(cam.position.y,height(cam.position.x,cam.position.z)+.65)
    const dir=cam.position.clone().sub(origin),distance=dir.length()
    const hit=game.world.castRay(new R.Ray(origin,dir.normalize()),distance,true,undefined,undefined,undefined,game.chassis)
    if(hit)cam.position.copy(origin).addScaledVector(dir,Math.max(.1,hit.timeOfImpact-.35))
-   cam.lookAt(target.clone().add(V(0,.85,mode===3?1.2:4).applyAxisAngle(Y,yaw)))
+   cam.lookAt(held.add(V(0,mode===0?.42:.85,mode===3?1.2:4).applyAxisAngle(Y,yaw)))
   }
   // Fixed camera for screenshots and spot checks (dev console / test scripts).
+  arms.visible=!!walker&&!shot
+  if(arms.visible){const w=walker!,k=Math.sin(stride*.5)*Math.min(1,w.speed/3);arms.position.set(k*.012,-Math.abs(k)*.012-Math.max(0,pov.pitch)*.05,0);arms.rotation.z=k*.02}
   if(shot){cam.position.copy(shot[0]);cam.lookAt(shot[1])}
   lastReset=game.resets;lastMode=mode;lastWalk=!!walker
-  lens(!!walker||cabin)
+  lens(!!walker||cabin,mode===0)
   // Without the textured skin the graybox cab would block the driver's view.
   car.visible=walker?true:cabin?!!skin:cam.position.distanceTo(origin)>2
   const nowSec=performance.now()/1000
@@ -396,16 +415,16 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   ;(scene.background as THREE.Color).copy(fogCol)
   skyLight.color.copy(nightSky).lerp(daySky,cycle.daylight).lerp(duskSky,cycle.twilight*.55)
   skyLight.groundColor.copy(nightGround).lerp(dayGround,cycle.daylight)
-  const dayHemi=valley?1.15:2.1
-  skyLight.intensity=THREE.MathUtils.lerp(.28,dayHemi,cycle.daylight)+cycle.twilight*.2
+  const dayHemi=valley?2:2.1
+  skyLight.intensity=THREE.MathUtils.lerp(valley?.85:.28,dayHemi,cycle.daylight)+cycle.twilight*.2
   if(cycle.sunElevation>=-.02){
    lightDir.set(cycle.sunDir.x,Math.max(.08,cycle.sunDir.y),cycle.sunDir.z).normalize()
    sun.color.copy(daySunCol).lerp(duskSunCol,cycle.twilight*.85)
-   sun.intensity=THREE.MathUtils.lerp(.45,valley?3.65:3.0,cycle.daylight)
+   sun.intensity=THREE.MathUtils.lerp(.45,valley?3.35:3.0,cycle.daylight)
   }else{
    lightDir.set(cycle.moonDir.x,Math.max(.14,cycle.moonDir.y),cycle.moonDir.z).normalize()
    sun.color.copy(moonCol)
-   sun.intensity=.52*THREE.MathUtils.clamp((cycle.moonDir.y+.1)/.4,0,1)+.14
+   sun.intensity=(valley?1.3:.52)*THREE.MathUtils.clamp((cycle.moonDir.y+.1)/.4,0,1)+.14
   }
   // The shadow camera follows in whole shadow-map texels, counted from where it already is.
   // Counting from the world origin fails here: the sun turns all day, and a kilometre from the
@@ -426,7 +445,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   sun.target.position.copy(shadowFocus)
   sun.position.copy(shadowFocus).addScaledVector(lightDir,105)
   if(renderer instanceof THREE.WebGLRenderer){
-   renderer.toneMappingExposure=THREE.MathUtils.lerp(valley?.92:1.0,valley?1.08:1.22,cycle.daylight)
+   renderer.toneMappingExposure=THREE.MathUtils.lerp(valley?1.08:1.0,valley?1:1.22,cycle.daylight)
   }
   const lampPower=cycle.night>.28?(cycle.night-.28)/.72*(game.ignition.phase==='RUNNING'?26:9):0
   // Never toggle visibility: a changed light count recompiles every shader at dusk.
@@ -438,8 +457,11 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    rain.material.opacity=.12+.15*cycle.daylight
   }
   sky?.update(cam,nowSec,cycle,fogCol)
+  far?.update(nowSec,lightDir,sun,skyLight,fogCol)
   if(seas&&sky){seas.sky.value.copy(sky.mid);seas.horizon.value.copy(fogCol);seas.sun.value.copy(lightDir);seas.glint.value.copy(sun.color).multiplyScalar(cycle.sunElevation>=-.02?1.6*cycle.daylight:.35)}
+  truck.at.value.copy(car.position);truck.way.value.set(Math.sin(yaw),Math.cos(yaw))
   landscape?.update(cam)
+  undergrowth?.update()
   forest?.update(cam,density)
   infra?.update(nowSec,cycle.night)
   meadow?.update(cam,car.position,nowSec)
@@ -501,6 +523,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   yards?.dispose()
   patch?.dispose()
   sky?.dispose()
+  far?.dispose()
   terrainSurface?.dispose()
   scene.traverse(o=>{
    if(o instanceof THREE.InstancedMesh)o.dispose()
