@@ -69,12 +69,12 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  // Day-night colour palettes (smoothly interpolated from game.time.state())
  const dayFog=new THREE.Color(valley?0xb9cddb:0xb9cfd1)
  const duskFog=new THREE.Color(0xc98b66)
- const nightFog=new THREE.Color(0x0b1322)
+ const nightFog=new THREE.Color(valley?0x16233c:0x0b1322)
  const daySky=new THREE.Color(valley?0xc3d6ee:0xf4f5df)
  const duskSky=new THREE.Color(0xdc9a76)
- const nightSky=new THREE.Color(0x283a5e)
+ const nightSky=new THREE.Color(valley?0x5b7196:0x283a5e)
  const dayGround=new THREE.Color(valley?0x8f8a66:0x7c8467)
- const nightGround=new THREE.Color(0x101621)
+ const nightGround=new THREE.Color(valley?0x3a4148:0x101621)
  const daySunCol=new THREE.Color(valley?0xfff0d8:0xffe4b5)
  const duskSunCol=new THREE.Color(0xff924c)
  const moonCol=new THREE.Color(0x88a8dc)
@@ -399,7 +399,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   skyLight.color.copy(nightSky).lerp(daySky,cycle.daylight).lerp(duskSky,cycle.twilight*.55)
   skyLight.groundColor.copy(nightGround).lerp(dayGround,cycle.daylight)
   const dayHemi=valley?2:2.1
-  skyLight.intensity=THREE.MathUtils.lerp(.28,dayHemi,cycle.daylight)+cycle.twilight*.2
+  skyLight.intensity=THREE.MathUtils.lerp(valley?.85:.28,dayHemi,cycle.daylight)+cycle.twilight*.2
   if(cycle.sunElevation>=-.02){
    lightDir.set(cycle.sunDir.x,Math.max(.08,cycle.sunDir.y),cycle.sunDir.z).normalize()
    sun.color.copy(daySunCol).lerp(duskSunCol,cycle.twilight*.85)
@@ -407,7 +407,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   }else{
    lightDir.set(cycle.moonDir.x,Math.max(.14,cycle.moonDir.y),cycle.moonDir.z).normalize()
    sun.color.copy(moonCol)
-   sun.intensity=.52*THREE.MathUtils.clamp((cycle.moonDir.y+.1)/.4,0,1)+.14
+   sun.intensity=(valley?1.3:.52)*THREE.MathUtils.clamp((cycle.moonDir.y+.1)/.4,0,1)+.14
   }
   // The shadow camera follows in whole shadow-map texels, counted from where it already is.
   // Counting from the world origin fails here: the sun turns all day, and a kilometre from the
@@ -428,7 +428,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   sun.target.position.copy(shadowFocus)
   sun.position.copy(shadowFocus).addScaledVector(lightDir,105)
   if(renderer instanceof THREE.WebGLRenderer){
-   renderer.toneMappingExposure=THREE.MathUtils.lerp(valley?.92:1.0,valley?1:1.22,cycle.daylight)
+   renderer.toneMappingExposure=THREE.MathUtils.lerp(valley?1.08:1.0,valley?1:1.22,cycle.daylight)
   }
   const lampPower=cycle.night>.28?(cycle.night-.28)/.72*(game.ignition.phase==='RUNNING'?26:9):0
   // Never toggle visibility: a changed light count recompiles every shader at dusk.

@@ -1,11 +1,15 @@
-// One metre maps for the Godot build: surface kind and meadow cover, on all cores.
+// One metre maps for the Godot build (surface kind and meadow cover) and the undergrowth, on all cores.
+// node tools/godot/maps.mjs [out] [ground|cover]
 import {Worker,isMainThread,workerData,parentPort} from 'node:worker_threads'
 import fs from 'node:fs'
-const parts=4
+const parts=4,what=process.argv[3]
 if(isMainThread){
  const out=process.argv[2]??'.cache/godot-bake';fs.mkdirSync(out,{recursive:true})
- const res=await Promise.all(Array.from({length:parts},(_,k)=>new Promise((ok,no)=>new Worker(new URL(import.meta.url),{workerData:k}).on('message',ok).on('error',no))))
- for(const k of ['surface','grass'])fs.writeFileSync(out+'/'+k+'.bin',Buffer.concat(res.map(r=>Buffer.from(r[k]))))
+ const res=await Promise.all(Array.from({length:parts},(_,k)=>new Promise((ok,no)=>new Worker(new URL(import.meta.url),{workerData:k,argv:process.argv.slice(2)}).on('message',ok).on('error',no))))
+ // Undergrowth: how many plants each 32 m cell has, then two bytes a plant (cover.ts).
+ if(what!=='ground')fs.writeFileSync(out+'/cover.bin',Buffer.concat([...res.map(r=>Buffer.from(r.counts.buffer)),...res.map(r=>Buffer.from(r.plants.buffer))]))
+ console.log('plants',res.reduce((a,r)=>a+r.plants.length,0))
+ if(what!=='cover')for(const k of ['surface','grass'])fs.writeFileSync(out+'/'+k+'.bin',Buffer.concat(res.map(r=>Buffer.from(r[k]))))
  console.log('maps',res[0].n)
 }else{
  const v=await import('../../src/valley.ts');v.useValley(true)
@@ -21,10 +25,15 @@ if(isMainThread){
  const S=['asphalt','gravel','dirt','mud','rock','grass','water'],a=Math.floor(n*workerData/parts),b=Math.floor(n*(workerData+1)/parts)
  const {soilAt}=await import('../../src/simulation/ruts.ts')
  const surface=new Uint8Array(n*(b-a)),grass=new Uint8Array(n*(b-a))
- for(let j=a;j<b;j++)for(let i=0;i<n;i++){
+ if(what!=='cover')for(let j=a;j<b;j++)for(let i=0;i<n;i++){
   const x=i+.5-n/2,z=j+.5-n/2,k=S.indexOf(v.valleySurface(x,z)),o=(j-a)*n+i
   // Wet sand along the shores and snow on the peaks drive differently from the meadow.
   const soil=k===5?soilAt(x,z,'grass'):'';surface[o]=soil==='sand'?7:soil==='snow'?8:k;if(k===5&&!blocked(x,z))grass[o]=Math.round(grassAt(x,z)*255)
  }
- parentPort.postMessage({surface,grass,n})
+ const {plantCell,COVER_CELL}=await import('../../src/cover.ts'),side=n/COVER_CELL,counts=[],plants=[]
+ for(let j=Math.floor(side*workerData/parts);what!=='ground'&&j<Math.floor(side*(workerData+1)/parts);j++)for(let i=0;i<side;i++){
+  const row=[],it=plantCell(i-side/2,j-side/2,row);while(!it.next().done);
+  counts.push(row.length);for(const v of row)plants.push(v)
+ }
+ parentPort.postMessage({surface,grass,n,counts:Uint16Array.from(counts),plants:Uint16Array.from(plants)})
 }

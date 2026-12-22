@@ -12,14 +12,14 @@ const flowers=[0xdcc774,0xe6e0cc,0xa98bb0].map(c=>new T.Color(c))
 
 export function grassAt(x:number,z:number){
  const w=waterDist(x,z)
- if(valleySurface(x,z)!=='grass'||w<1.18||areaAt(x,z)?.kind==='hay')return 0
+ if(valleySurface(x,z)!=='grass'||w<1.045||areaAt(x,z)?.kind==='hay')return 0
  const road=distances(x,z).min
  if(road<4.2)return 0
  const edge=Math.max(Math.abs(x),Math.abs(z)),rim=SIZE/2-24
  if(edge>rim)return 0
  // Lush meadow cover: thick grass with subtle natural variation, feathered along roads, water & snow.
  const n=Math.sin(x*.093+Math.cos(z*.061)*2.1)+Math.sin(z*.117-x*.043)+.5*Math.sin((x+z)*.29)
- const shoreFade=Math.min(1,(w-1.03)/.14),rimFade=Math.min(1,(rim-edge)/16),snowFade=Math.max(0,1-snowAt(x,z)*1.6)
+ const shoreFade=Math.min(1,(w-1.03)/.05),rimFade=Math.min(1,(rim-edge)/16),snowFade=Math.max(0,1-snowAt(x,z)*1.6)
  return Math.min(1,Math.max(0,.84+.22*n))*Math.min(1,(road-4.2)/2.4)*shoreFade*rimFade*snowFade
 }
 

@@ -23,7 +23,7 @@ const TRIES=1300
 const field=(x:number,z:number,size:number,seed:number)=>fbm(x/size+seed,z/size-seed*.7,2)
 
 /** One cell, a slice at a time, so planting never holds up a frame. */
-export function* plantCell(cx:number,cz:number):Generator<void,Site[]>{
+export function* plantCell(cx:number,cz:number,trace?:number[]):Generator<void,Site[]>{
  const rng=seedRandom((cx*83492791^cz*29765729)>>>0),out:Site[]=[],half=SIZE/2-28
  const taken:[number,number,number][]=[]
  const near=lots.filter(l=>Math.abs(l.x-(cx+.5)*COVER_CELL)<COVER_CELL+16&&Math.abs(l.z-(cz+.5)*COVER_CELL)<COVER_CELL+16)
@@ -43,17 +43,21 @@ export function* plantCell(cx:number,cz:number):Generator<void,Site[]>{
   if(w<1.03||snowAt(x,z)>.35)continue
   if(near.some(l=>{const dx=x-l.x,dz=z-l.z,c=Math.cos(l.yaw),s=Math.sin(l.yaw);return Math.abs(dx*c-dz*s)<l.w/2+.7&&Math.abs(dx*s+dz*c)<l.d/2+.7}))continue
   const f=forestAt(x,z)
-  let id:string,h:number
+  let id:string,h:number,open=false
   if(pick>.95||stone){id='pebble';h=.1+.3*grow*grow}
   else if(heath>.56&&f<.75&&pick<.85){id=pick<.7?'bell_spikes':'heather';h=id==='heather'?.42+.3*grow:.4+.4*grow}
   else if(w<1.35&&pick<.6){id='tall_grass';h=.45+.4*grow}
   else if(lush>.53&&f>.3){id=pick<.62?'fern_plant':'berry_bush';h=id==='fern_plant'?.45+.4*grow:.6+.5*grow}
   else if(bloom>.58&&f<.6){id='daisies';h=.34+.24*grow}
-  else{id=pick<.6?'turf':pick<.72?'grass_clump':pick<.76?'tall_grass':f>.4?'fern_plant':'turf';h=id==='turf'?.2+.22*grow*grow:id==='grass_clump'?.2+.16*grow:id==='tall_grass'?.3+.22*grow:.4+.3*grow}
-  if(id!=='pebble'&&road<2.2&&h>.45)h=.45
+  else{open=true;id=pick<.6?'turf':pick<.72?'grass_clump':pick<.76?'tall_grass':f>.4?'fern_plant':'turf';h=id==='turf'?.2+.22*grow*grow:id==='grass_clump'?.2+.16*grow:id==='tall_grass'?.3+.22*grow:.4+.3*grow}
+  const low=id!=='pebble'&&road<2.2&&h>.45
+  if(low)h=.45
   const [sw,sd]=SHAPE[id],R=h*sw*(id==='heather'||id==='bell_spikes'?.27:.24)
   if(taken.some(t=>(t[0]-x)**2+(t[1]-z)**2<(t[2]+R)**2))continue
   taken.push([x,z,R])
+  // The phone build stores only which tries took root; the rest follows from the same random row.
+  // Codes past the list are the shorter fern and grass of open ground.
+  trace?.push(i|(open&&id==='fern_plant'?COVER.length:open&&id==='tall_grass'?COVER.length+1:COVER.indexOf(id))<<11|(low?1:0)<<15)
   out.push({id,x,y:valleyHeight(x,z)-(id==='pebble'?h*.3:.04),z,w:h*sw*(.9+.2*tone),h,d:h*sd*(1.1-.2*tone),yaw:turn,tint:id==='pebble'?0xffffff:(id==='grass_clump'||id==='tall_grass'?GRASS:TINT)[Math.floor(tone*5)]})
  }
  return out

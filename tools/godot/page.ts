@@ -16,6 +16,8 @@ import {streetLights} from '../../src/client/streetLights.ts'
 import {chimneySmoke} from '../../src/client/chimneySmoke.ts'
 import {infrastructure} from '../../src/client/infrastructure.ts'
 import {procedural} from '../../src/client/procedural.ts'
+import {COVER,COVER_CELL} from '../../src/cover.ts'
+import {vista} from '../../src/client/vista.ts'
 import {noiseTexture} from '../../src/client/noiseTexture.ts'
 import {grassAt} from '../../src/client/grass.ts'
 import {loadSkin} from '../../src/client/vehicleSkin.ts'
@@ -125,16 +127,18 @@ export async function bake(url:string){
     mx=new T.Matrix4().makeScale(1/s.x,1/s.y,1/s.z).multiply(new T.Matrix4().makeTranslation(-c.x,-g.boundingBox!.min.y,-c.z))}
    const mt=m.material as T.MeshStandardMaterial
    if(!normalise&&mt.map)await png(id+'_'+i+'.png',mt.map)
-   parts.push({...geometry(m.geometry,mx),mat:look(mt),lod:normalise?i:0,proc:!normalise})
+   parts.push({...geometry(m.geometry,mx),mat:look(mt),lod:normalise||COVER.includes(id)?i:0,proc:!normalise})
   }
   models[id]=parts
  }
- for(const id of ids){
+ for(const id of [...ids,...COVER]){
   const proc=procedural[id]
   if(proc){await dump(id,proc(),false);continue}
   const gltf=await loader.loadAsync('/valley/'+id+'.glb'),list:T.Mesh[]=[];gltf.scene.traverse(o=>{if(o instanceof T.Mesh)list.push(o)})
   await dump(id,list,true)
  }
+ meta.cover={ids:COVER,cell:COVER_CELL}
+ const far=new T.Scene();vista(far);meta.vista=far.children.map(o=>({name:o.name,...geometry((o as T.Mesh).geometry)}))
  // Camp, cargo and marker pieces from kit.ts.
  const pieces:Record<string,unknown>={}
  for(const k of ['woodBundle','scrapMetal','crate','roofLoad','cargoTray','matchbox','trunkLog','trunkBar','fireRing','tent','roofLogs'] as const){

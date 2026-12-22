@@ -16,6 +16,12 @@ await Promise.all([MeshoptEncoder.ready,MeshoptSimplifier.ready])
 const sharp=createRequire(import.meta.resolve('ndarray-pixels'))('sharp')
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.encoder':MeshoptEncoder})
 
+// Holes in the source houses, measured on orthographic views (units of the model's height).
+// pane: glass with a cross in an empty frame; gable: missing boards under the roof, in the colours of
+// the wall below; core: a dark inside, so nothing shows through the gaps between the boards.
+const CABIN=[{pane:['-z',.058,.244,.248,.415]},{pane:['-z',-.24,-.079,.248,.415]},{pane:['-z',-.047,.051,.588,.695]},{core:[.36,.40,.1,.52,.84],dark:[45,30,22]}]
+const GARAGE=[{gable:['-x',.55,.644,.955]},{slat:['+x',-.075,-.035,.215,.42]}]
+const MILL=[{core:[.27,.42,.03,.66,.93,-.107],dark:[44,34,27]}]
 // part of the file name, id, kind, near and distant triangle budgets, texture size, extras
 const list=[
  ['Norway_Spruce','spruce','tree',2800,760,512],['Pine_Tree','fir','tree',2800,760,512],
@@ -28,12 +34,12 @@ const list=[
  ['Reed_Grass','cattail_reeds','plant',460,120,256],
  ['Boulder','mossy_rock','rock',620,140,512,{tone:'rock'}],['Boulder','pebble','rock',90,30,128,{tone:'rock'}],['Birch_Log','fallen_log','rock',320,80,512],
  ['Tent','camp_tent','build',1500,440,512],
- ['Nordic_Cabin','red_cabin','build',3000,1000,1024],['Nordic_Cabin','green_cabin','build',3000,1000,1024,{paint:[.40,.47,.33]}],
- ['Nordic_Cabin','wooden_cabin','build',3000,1000,1024,{paint:[.60,.43,.26]}],
- ['Nordic_Cabin','stone_house','build',3000,1000,1024,{paint:[.86,.79,.66]}],
+ ['Nordic_Cabin','red_cabin','build',3000,1000,1024,{mend:CABIN}],['Nordic_Cabin','green_cabin','build',3000,1000,1024,{mend:CABIN,paint:[.40,.47,.33]}],
+ ['Nordic_Cabin','wooden_cabin','build',3000,1000,1024,{mend:CABIN,paint:[.60,.43,.26]}],
+ ['Nordic_Cabin','stone_house','build',3000,1000,1024,{mend:CABIN,paint:[.86,.79,.66]}],
  ['Village_Shop','market','build',4200,1500,1024],['Gas_Station','fuel_station','build',4000,1040,1024],
- ['Workshop_Garage','repair_shop','build',3400,1300,1024,{open:[-.118,.332,.515,.4,.6]}],['Workshop_Garage','workshop','build',3400,1300,1024,{paint:[.36,.45,.50]}],
- ['Open_Timber_Shed','lumber_mill','build',3600,1700,1024],['Watermill','watermill','build',4600,1900,1024]
+ ['Workshop_Garage','repair_shop','build',3400,1300,1024,{mend:GARAGE,open:[-.118,.332,.515,.4,.6]}],['Workshop_Garage','workshop','build',3400,1300,1024,{mend:GARAGE,paint:[.36,.45,.50]}],
+ ['Open_Timber_Shed','lumber_mill','build',3600,1700,1024],['Watermill','watermill','build',4600,1900,1024,{mend:MILL}]
 ]
 
 // --- Reading ----------------------------------------------------------------------------------
@@ -142,6 +148,60 @@ const shade=(kind,size)=>(x,y,z)=>{
  if(kind==='rock')return .74+.26*clamp(y*2.6)
  return .80+.20*clamp(y*5)
 }
+// --- Mending ----------------------------------------------------------------------------------
+/** The outermost wall at a point of one side: how far out it stands and its spot on the texture. */
+function wallAt(m,side,a,y){
+ const ax=side[1]==='x'?0:2,ha=2-ax,sg=side[0]==='-'?-1:1,P=m.pos;let best=null
+ for(let t=0;t<m.idx.length;t+=3){
+  const v=[0,1,2].map(k=>m.idx[t+k]),[A,B,C]=v.map(i=>[P[i*3+ha],P[i*3+1],P[i*3+ax]])
+  const d=(B[0]-A[0])*(C[1]-A[1])-(C[0]-A[0])*(B[1]-A[1]);if(Math.abs(d)<1e-9)continue
+  const u=((a-A[0])*(C[1]-A[1])-(C[0]-A[0])*(y-A[1]))/d,w=((B[0]-A[0])*(y-A[1])-(a-A[0])*(B[1]-A[1]))/d
+  if(u<0||w<0||u+w>1)continue
+  const out=(A[2]*(1-u-w)+B[2]*u+C[2]*w)*sg
+  if(!best||out>best.out)best={out,uv:[0,1].map(k=>m.uv[v[0]*2+k]*(1-u-w)+m.uv[v[1]*2+k]*u+m.uv[v[2]*2+k]*w)}
+ }
+ return best
+}
+/** The spot of the texture that holds one colour most evenly. */
+async function spotOf(image,rgb){
+ const n=256,d=await sharp(image).removeAlpha().resize(n,n,{fit:'fill'}).raw().toBuffer();let best=1e9,at=[0,0]
+ for(let y=3;y<n-3;y++)for(let x=3;x<n-3;x++){let e=0;for(const [i,j] of [[0,0],[2,0],[-2,0],[0,2],[0,-2]])for(let c=0;c<3;c++)e+=(d[((y+j)*n+x+i)*3+c]-rgb[c])**2
+  if(e<best){best=e;at=[(x+.5)/n,(y+.5)/n]}}
+ return at
+}
+async function mending(src,list){
+ const faces=[],glass=await spotOf(src.image,[42,58,72]),white=await spotOf(src.image,[205,196,180])
+ const on=(side,out)=>(a,y)=>side[1]==='x'?[side[0]==='-'?-out:out,y,a]:[a,y,side[0]==='-'?-out:out]
+ const normal=side=>side[1]==='x'?[side[0]==='-'?-1:1,0,0]:[0,0,side[0]==='-'?-1:1]
+ for(const q of list){
+  if(q.pane){
+   const [side,a0,a1,y0,y1]=q.pane,ca=(a0+a1)/2,cy=(y0+y1)/2,out=Math.max(...[.2,.5,.8].map(k=>wallAt(src,side,a0+(a1-a0)*k,cy+.02)?.out??0)),n=normal(side)
+   const rect=(o,b0,b1,z0,z1,uv)=>{const f=on(side,out+o);faces.push({p:[f(b0,z0),f(b1,z0),f(b1,z1),f(b0,z1)],n,uv})}
+   rect(.004,a0,a1,y0,y1,glass);rect(.008,ca-.007,ca+.007,y0,y1,white);rect(.009,a0,a1,cy-.007,cy+.007,white)
+  }
+  if(q.slat){const [side,a0,a1,y0,y1]=q.slat,f=on(side,wallAt(src,side,a0-.06,y0+.06).out);faces.push({p:[f(a0,y0),f(a1,y0),f(a1,y1),f(a0,y1)],n:normal(side),uv:white})}
+  if(q.gable){
+   const [side,half,base,top]=q.gable,N=14,f=on(side,Math.max(wallAt(src,side,.2,base-.05).out,wallAt(src,side,.2,base+.05)?.out??0)+.003),line=a=>base+(top-base)*(1-Math.abs(a)/half)
+   for(let i=0;i<N;i++){const a0=-half+2*half*i/N,a1=a0+2*half/N;faces.push({p:[f(a0,base),f(a1,base),f(a1,line(a1)),f(a0,line(a0))],n:normal(side),uv:wallAt(src,side,(a0+a1)/2*.85,base-.06).uv})}
+  }
+  if(q.core){
+   const [x,z,y0,y1,top,cx=0]=q.core,uv=await spotOf(src.image,q.dark)
+   for(const s of [-1,1]){
+    faces.push({p:[[cx+s*x,y0,-z],[cx+s*x,y0,z],[cx+s*x,y1,z],[cx+s*x,y1,-z]],n:[s,0,0],uv},{p:[[cx-x,y0,s*z],[cx+x,y0,s*z],[cx+x,y1,s*z],[cx-x,y1,s*z]],n:[0,0,s],uv},{p:[[cx-x,y1,s*z],[cx+x,y1,s*z],[cx,top,s*z]],n:[0,0,s],uv})
+   }
+  }
+ }
+ return faces
+}
+function mend(m,faces){
+ const idx=[...m.idx],pos=[...m.pos],nor=[...m.nor],uv=[...m.uv]
+ for(const f of faces){
+  const b=pos.length/3;for(const p of f.p){pos.push(...p);nor.push(...f.n);uv.push(...f.uv)}
+  const g=faceNormal(pos,b,b+1,b+2),turn=g[0]*f.n[0]+g[1]*f.n[1]+g[2]*f.n[2]<0
+  for(let i=1;i+1<f.p.length;i++)turn?idx.push(b,b+i+1,b+i):idx.push(b,b+i,b+i+1)
+ }
+ return {pos,nor,uv,idx:Uint32Array.from(idx)}
+}
 // --- Writing ----------------------------------------------------------------------------------
 const only=new Set(process.argv.slice(3)),folder=process.argv[2],files=fs.readdirSync(folder)
 const manifest=JSON.parse(fs.readFileSync('reports/valley.json','utf8'))
@@ -162,6 +222,7 @@ for(const [part,id,kind,near,far,side,extra={}] of list){
   }
   console.log('  door:',src.idx.length/3-keep.length/3,'triangles out');src.idx=Uint32Array.from(keep)
  }
+ const faces=extra.mend?await mending(src,extra.mend):[]
  const ao=shade(kind,size)
  const doc=new Document(),buffer=doc.createBuffer(),scene=doc.createScene()
  doc.createExtension(EXTTextureWebP).setRequired(true)
@@ -180,7 +241,7 @@ for(const [part,id,kind,near,far,side,extra={}] of list){
  const tex=doc.createTexture('paint').setImage(await sharp(src.image).resize(side,side,{kernel:'lanczos3'}).webp({quality:84}).toBuffer()).setMimeType('image/webp')
  const mat=doc.createMaterial(kind).setRoughnessFactor(1).setMetallicFactor(0).setDoubleSided(kind!=='rock').setBaseColorTexture(tex)
  const tris=[[near,'near',[.01,.03,.08,.2]],[far,'distant',[.05,.15,.4,.9]]].map(([budget,name,errors])=>{
-  const m=simplify(src,budget,errors)
+  const m=mend(simplify(src,budget,errors),faces)
   if(kind!=='build')m.nor=smoothNormals(m)
   if(kind==='tree'||kind==='plant')crown(m,size,kind==='tree'?.6:.7)
   return put(name,m,mat)
