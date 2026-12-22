@@ -495,6 +495,7 @@ export class Drive {
    c.park=this.handbrake
    c.tcs=this.tc
    s.e=t.omegaE
+   const parked=[...s.angle]
    advance(s,c,inputs)
    t.omegaE=running?s.e:Math.max(0,s.e-FIXED_DT*40)
    t.engineNm=s.et;t.turbineNm=s.ct;t.clutch=c.gear?s.engagement:0;t.converterSlip=s.cs
@@ -503,6 +504,8 @@ export class Drive {
    this.rpm=t.rpm;this.engineTorqueNm=Math.max(0,t.engineNm)
    this.tcActive=s.cut<c.gas/100-.001
    this.tcCut=c.gas>0?s.cut*100/c.gas:1
+   // Held at rest: idle creep torque must not inch the wheels round under a standing truck.
+   if(hold&&this.wheels.every(w=>w.contact)&&Math.hypot(vel.x,vel.z)<.04)parked.forEach((v,i)=>{s.angle[i]=v;s.w[i]=0})
    output.forEach(apply=>apply())
   }
   // All four wheels read the same pre-traction body velocities.

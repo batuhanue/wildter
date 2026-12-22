@@ -216,7 +216,14 @@ export function createGroundContact(scene:THREE.Scene){
   for(const p of lastStamp)p.set(1e9,1e9,1e9)
  }
 
- function update(game:Game,car:THREE.Object3D,dt:number,daylight:number){
+ // Contact shadows hang from the drawn wheels, not from the physics contact point: that point
+ // hops between the triangles of a rutted track, and the shadows trembled with it.
+ const wheelNormal=Array.from({length:4},()=>new THREE.Vector3(0,1,0))
+ const wheelFoot=Array.from({length:4},()=>new THREE.Vector3())
+ const wheelShade=[0,0,0,0]
+ let chassisShade=0
+ function update(game:Game,car:THREE.Object3D,dt:number,daylight:number,hubs:THREE.Object3D[]){
+  const settle=dt<=0||game.resets!==lastResets?1:1-Math.exp(-dt*9)
   if(game.resets!==lastResets){
    lastResets=game.resets
    clearMarks()
@@ -236,27 +243,30 @@ export function createGroundContact(scene:THREE.Scene){
    const w=game.drive.wheels[i]
    const ws=wheelShadows[i]
    const wm=wheelMats[i]
+   const foot=wheelFoot[i],n=wheelNormal[i]
+   if(w.contact&&w.terrain)n.lerp(nrm.set(w.terrain.normal.x,w.terrain.normal.y,w.terrain.normal.z),settle).normalize()
+   foot.copy(hubs[i].position).applyQuaternion(car.quaternion).add(car.position).addScaledVector(n,-config.car.radius)
+   wheelShade[i]+=((w.contact?1:0)-wheelShade[i])*settle
+   ws.visible=wheelShade[i]>.02
    if(!w.contact){
-    ws.visible=false
+    wm.opacity*=1-settle
+    ws.position.copy(foot).addScaledVector(n,LIFT)
     lastStamp[i].set(1e9,1e9,1e9)
     continue
    }
    grounded++
    if(w.terrain)nrm.set(w.terrain.normal.x,w.terrain.normal.y,w.terrain.normal.z).normalize()
    else nrm.copy(up)
-   avgNrm.add(nrm)
-   avgPt.x+=w.point.x;avgPt.y+=w.point.y;avgPt.z+=w.point.z
 
    // Wheel heading in world space (includes front steering angle).
    const wheelFwd=posVec.set(Math.sin(w.angle),0,Math.cos(w.angle)).applyQuaternion(car.quaternion)
-   alignToNormalAndForward(nrm,wheelFwd,qAlign)
+   alignToNormalAndForward(n,wheelFwd,qAlign)
 
-   ws.visible=true
-   ws.position.set(w.point.x+nrm.x*LIFT,w.point.y+nrm.y*LIFT,w.point.z+nrm.z*LIFT)
+   ws.position.copy(foot).addScaledVector(n,LIFT)
    ws.quaternion.copy(qAlign)
    const loadFactor=Math.min(1.25,Math.max(0.25,w.load/4200))
-   wm.opacity=Math.min(0.78,(0.36+0.34*loadFactor)*shadowLight)
-   ws.scale.set(config.car.width*(1.55+0.25*loadFactor),1,config.car.radius*(1.65+0.25*loadFactor))
+   wm.opacity+=(Math.min(0.78,(0.36+0.34*loadFactor)*shadowLight)*wheelShade[i]-wm.opacity)*settle
+   ws.scale.set(config.car.width*1.8,1,config.car.radius*1.9)
 
    // Stamp tire track / skid mark when moving along the ground.
    const kind=w.terrain?.kind??'dirt'
@@ -332,9 +342,13 @@ export function createGroundContact(scene:THREE.Scene){
   }
 
   // Position under-chassis ambient occlusion shadow.
-  if(grounded>=2){
-   avgNrm.normalize()
-   avgPt.multiplyScalar(1/grounded)
+  chassisShade+=((grounded>=2?.42+.07*grounded:0)-chassisShade)*settle
+  if(chassisShade>.02){
+   // The plane through the four wheels: diagonals of the footprint.
+   const [a,b,c,d]=wheelFoot
+   avgPt.copy(a).add(b).add(c).add(d).multiplyScalar(.25)
+   avgNrm.crossVectors(right.subVectors(d,a),fwd.subVectors(c,b)).normalize()
+   if(avgNrm.y<0)avgNrm.negate()
    alignToNormalAndForward(avgNrm,carFwd,qAlign)
    chassisShadow.visible=true
    chassisShadow.position.set(
@@ -343,7 +357,7 @@ export function createGroundContact(scene:THREE.Scene){
     avgPt.z+avgNrm.z*LIFT
    )
    chassisShadow.quaternion.copy(qAlign)
-   chassisMat.opacity=(0.42+0.07*grounded)*shadowLight
+   chassisMat.opacity=chassisShade*shadowLight
   }else{
    chassisShadow.visible=false
   }

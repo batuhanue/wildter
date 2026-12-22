@@ -48,7 +48,7 @@ function gearbox(g:Game,code:string,say:(text:string,seconds?:number)=>void){
  else if(code==='KeyH'){const r=['2H','4H','4L'];g.drive.range=r[(r.indexOf(g.drive.range)+1)%3] as typeof g.drive.range}
  else if(code==='KeyB'){if(g.winch.attached)g.winch.release();else if(!g.winch.attach(g.world,g.chassis))say('Vinç: 28 m içinde bağlanacak ağaç ya da kaya yok',2.5)}
  else if(code==='KeyP'){g.drive.handbrake=!g.drive.handbrake;say(g.drive.handbrake?'El freni çekildi (P)':'El freni indirildi',1.8)}
- else if(code==='KeyX')g.drive.tc=!g.drive.tc
+ else if(code==='KeyX'){g.drive.tc=!g.drive.tc;say(g.drive.tc?'Çekiş kontrolü açık (X)':'Çekiş kontrolü kapalı (X)',1.8)}
  else if(code==='KeyL'){const s=(+t.lockRear+ +t.lockFront+1)%3;t.lockRear=s>0;t.lockFront=s>1}
 }
 let stop=()=>{}
@@ -887,6 +887,7 @@ async function start(){
       }
      }
      const t=performance.now()
+     v.capture()
      g.step(command)
      physics+=performance.now()-t
      if(!!g.walker!==walking){
@@ -953,7 +954,7 @@ async function start(){
      const p=g.walker?.feet()??g.chassis.translation()
      streamSoil(p.x,p.z,now)
     }
-    v.draw(dt,mode,pov)
+    v.draw(dt,mode,pov,Math.min(1,clock.remainder*60))
     drawTrain(g,now);if(!g.walker)drawIcons(g,dt);tuning?.draw(now)
     {const actor=g.walker?g.walker.feet():g.chassis.translation()
      const heading=g.walker?{x:0,y:Math.sin(pov.yaw/2),z:0,w:Math.cos(pov.yaw/2)}:g.chassis.rotation()
