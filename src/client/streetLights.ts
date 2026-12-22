@@ -7,7 +7,7 @@ import {height} from '../world.ts'
 // each lamp, and the few lamps nearest the camera get real lights so the truck and the
 // player are lit as they pass. All lights stay in the scene (intensity 0 by day): adding or
 // removing lights recompiles every shader.
-const REAL=4
+const REAL=2
 
 export function streetLights(scene:T.Scene){
  const spots:{x:number,y:number,z:number,yaw:number}[]=[]

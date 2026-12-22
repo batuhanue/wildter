@@ -96,7 +96,7 @@ export function farForest(scene:T.Scene,renderer:T.WebGLRenderer,sites:Site[]){
  const ready=capture(renderer).then(rt=>{
   if(closed){rt.dispose();return}
   target=rt
-  const mat=new T.MeshLambertMaterial({map:rt.texture,alphaTest:.5,side:T.DoubleSide})
+  const mat=new T.MeshLambertMaterial({map:rt.texture,alphaTest:.38,side:T.DoubleSide})
   mat.onBeforeCompile=sh=>{
    sh.uniforms.uNear=uNear;sh.uniforms.uBlend=uBlend
    sh.vertexShader=sh.vertexShader
@@ -127,7 +127,7 @@ varying float vFarFade;`)
 // Dithered hand-over from the mesh trees; base of the crown a little darker.
 float wtDither=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
 if(vFarFade<wtDither)discard;
-diffuseColor.rgb*=mix(.62,1.,smoothstep(0.,.55,vMapUv.y));`)
+diffuseColor.rgb*=mix(.45,.8,smoothstep(0.,.55,vMapUv.y));`)
   }
   mat.customProgramCacheKey=()=>'wildter-far-forest'
   ;(inst.material as T.Material).dispose()

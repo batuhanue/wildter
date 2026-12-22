@@ -2,6 +2,7 @@ import * as T from 'three'
 import {SIZE,GRID} from '../world.ts'
 import {Ruts,RUT} from '../simulation/ruts.ts'
 import {RUT_PX} from './terrainMaterial.ts'
+import {noiseTexture} from './noiseTexture.ts'
 import {roads,lakes,riverZ,riverLevel,RIVER,valleyHeight,forestAt,fbm,waterLevel,type Road} from '../valley.ts'
 
 // Terrain for the 2 km valley: 32 x 32 quad chunks cut straight from the physics grid,
@@ -196,39 +197,58 @@ export function roadRibbons(scene:T.Scene,material:T.Material,canvas?:HTMLCanvas
  }
 }
 
-// Water: one flat plane per lake and a ribbon that steps down the river.
+// Water: one flat disc per lake and a ribbon that steps down the river. aShore runs from 0 in
+// the middle to 1 at the bank, which gives the depth tint, the soft shoreline and the foam.
+// Ripples come from two scrolling reads of the shared noise; the sky is mixed in by Fresnel.
 export function water(scene:T.Scene,time:{value:number}){
- const mat=new T.MeshStandardMaterial({color:0x35717a,roughness:.12,metalness:.05,transparent:true,opacity:.86})
+ const sky={value:new T.Color(0x78b1db)},horizon={value:new T.Color(0xc9d8d6)},sun={value:new T.Vector3(0,1,0)},glint={value:new T.Color(1,1,1)}
+ const mat=new T.MeshLambertMaterial({color:0x2c5a57,transparent:true,depthWrite:false})
  mat.onBeforeCompile=shader=>{
-  shader.uniforms.uLakeTime=time
+  Object.assign(shader.uniforms,{uLakeTime:time,uNoise:{value:noiseTexture()},uSky:sky,uHorizon:horizon,uSunDir:sun,uGlint:glint})
   shader.vertexShader=shader.vertexShader
-   .replace('#include <common>','#include <common>\nvarying vec3 vLakeWorld;')
-   .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvLakeWorld=(modelMatrix*vec4(transformed,1.0)).xyz;')
+   .replace('#include <common>','#include <common>\nattribute float aShore;varying float vShore;varying vec3 vLakeWorld;')
+   .replace('#include <project_vertex>','#include <project_vertex>\nvLakeWorld=(modelMatrix*vec4(transformed,1.0)).xyz;vShore=aShore;')
   shader.fragmentShader=shader.fragmentShader
-   .replace('#include <common>','#include <common>\nuniform float uLakeTime;\nvarying vec3 vLakeWorld;')
-   .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
-float w1=sin(vLakeWorld.x*1.7+uLakeTime*1.4)*cos(vLakeWorld.z*1.5-uLakeTime*1.1);
-float w2=sin(vLakeWorld.x*3.3-uLakeTime*1.9+vLakeWorld.z*2.6);
-normal=normalize(normal+(viewMatrix*vec4((w1+w2*.5)*.04,0.0,(w1-w2*.5)*.04,0.0)).xyz);`)
+   .replace('#include <common>',`#include <common>
+uniform float uLakeTime;uniform sampler2D uNoise;uniform vec3 uSky,uHorizon,uSunDir,uGlint;
+varying float vShore;varying vec3 vLakeWorld;
+float ripple(vec2 p){return texture2D(uNoise,p*.021+uLakeTime*vec2(.0031,.0017)).r+.6*texture2D(uNoise,p.yx*.047-uLakeTime*vec2(.0042,.0026)).r;}`)
+   .replace('#include <color_fragment>',`#include <color_fragment>
+vec3 toEye=cameraPosition-vLakeWorld;float eyeDist=length(toEye);toEye/=eyeDist;
+vec2 wp=vLakeWorld.xz;const float e=.35;
+float r0=ripple(wp);
+vec2 grad=vec2(ripple(wp+vec2(e,0.))-r0,ripple(wp+vec2(0.,e))-r0)/e;
+vec3 wN=normalize(vec3(-grad.x*mix(.16,.03,smoothstep(8.,140.,eyeDist)),1.,-grad.y*mix(.16,.03,smoothstep(8.,140.,eyeDist))));
+float depth=clamp(1.-vShore*vShore,0.,1.);
+diffuseColor.rgb=mix(vec3(.16,.19,.11),diffuseColor.rgb*.55,smoothstep(.05,.6,depth));
+float foam=smoothstep(.92,.98,vShore+(r0-.8)*.12)*(1.-smoothstep(.97,1.,vShore));
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.66,.6),foam*.35);`)
+   .replace('#include <opaque_fragment>',`float fres=.03+.97*pow(1.-max(dot(wN,toEye),0.),5.);
+vec3 refl=reflect(-toEye,wN);
+outgoingLight=mix(outgoingLight,mix(uHorizon,uSky,smoothstep(0.,.45,refl.y)),clamp(fres,0.,.85));
+outgoingLight+=uGlint*pow(max(dot(refl,uSunDir),0.),220.)*2.;
+diffuseColor.a=smoothstep(1.,.93,vShore)*clamp(.55+depth*.9+fres,0.,.97);
+#include <opaque_fragment>`)
  }
- const out:T.Mesh[]=[]
  for(const l of lakes){
   const g=new T.CircleGeometry(1,96);g.rotateX(-Math.PI/2)
+  g.setAttribute('aShore',new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1).map((_,i)=>i?1:0),1))
   const m=new T.Mesh(g,mat);m.scale.set(l.rx*1.06,1,l.rz*1.06);m.position.set(l.x,l.level,l.z)
-  m.name='water';scene.add(m);out.push(m)
+  m.name='water';m.renderOrder=3;scene.add(m)
  }
- const pos:number[]=[],idx:number[]=[],half=RIVER.half+2.5
+ const pos:number[]=[],idx:number[]=[],shore:number[]=[],half=RIVER.half+2.5
  let k=0
  for(let x=-SIZE/2;x<=SIZE/2;x+=4,k++){
   const z=riverZ(x),dz=(riverZ(x+.5)-riverZ(x-.5)),l=Math.hypot(1,dz),y=riverLevel(x)
-  pos.push(x+dz/l*half,y,z-half/l,x-dz/l*half,y,z+half/l)
-  if(k)idx.push(2*k-2,2*k-1,2*k,2*k-1,2*k+1,2*k)
+  pos.push(x+dz/l*half,y,z-half/l,x,y,z,x-dz/l*half,y,z+half/l);shore.push(1,0,1)
+  if(k)for(const s of [0,1])idx.push(3*k-3+s,3*k-2+s,3*k+s,3*k-2+s,3*k+1+s,3*k+s)
  }
  const rg=new T.BufferGeometry()
  rg.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ rg.setAttribute('aShore',new T.Float32BufferAttribute(shore,1))
  rg.setIndex(idx);rg.computeVertexNormals()
- const river=new T.Mesh(rg,mat);river.name='water';scene.add(river);out.push(river)
- return out
+ const river=new T.Mesh(rg,mat);river.name='water';river.renderOrder=3;scene.add(river)
+ return {sky,horizon,sun,glint}
 }
 
 // Concentric resolution bands share one grid so neighbouring LODs have no cracks.
@@ -239,7 +259,7 @@ export function groundPatch(scene:T.Scene,verts:Float32Array,material:T.Material
  for(let u=-48;u<48;){
   axis.push(u)
   const r=Math.abs(u+.125)
-  u+=r<24?.25:r<36?.5:1
+  u+=r<14?.25:r<30?.5:1
  }
  const seg=axis.length,side=seg+1
  axis.push(48)

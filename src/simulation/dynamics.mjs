@@ -65,13 +65,17 @@ function physics(s,c,dt=P.dt,settle=false){
  // Throttle opening is not torque: at low engine speed a part-open throttle already fills the
  // cylinders, so the live truck pulls from idle like an engine rather than a linear dimmer.
  if(live&&gas>0)gas=1-Math.pow(1-gas,1+2.5*clamp(1-rpm/5700,0,1))
- if(c.tcs){let mx=Math.max(0,...s.tele.filter((o,i)=>cv[i]&&N[i]>0).map(o=>o.slip)),th=yielding ? .48:.18;gas*=1-.68*clamp((mx-th)/.55,0,1)
+ // Traction control, same in both directions. A floored pedal in mud is the driver asking for
+ // wheelspin, so it lets go there; elsewhere it trims the throttle and brakes the loose wheel.
+ const way=G<0?-1:1,free=live&&c.gas>85&&data.some((o,i)=>N[i]>0&&o.kind==='mud')
+ const excess=(k,th,span)=>free?0:clamp((k*way-th)/span,0,1)
+ if(c.tcs){let mx=Math.max(0,...s.tele.map((o,i)=>cv[i]&&N[i]>0?excess(o.slip,yielding ? .48:.18,.55):0));gas*=1-.68*mx
  }
  if(live)s.cut=gas
  let combustion=c.off?0:(gas*engine(rpm)+clamp((850-rpm)/400,0,1)*100)*clamp((5700-rpm)/350,0,1),et=combustion-(16+.014*rpm+.000001*rpm*rpm);s.e=Math.max(0,s.e+et/P.Ie*dt);
  let mag=Math.hypot(s.vx,s.vy);if(mag>.001){s.vx-=.46*mag*s.vx/P.m*dt;s.vy-=.46*mag*s.vy/P.m*dt}
  let J=[0,0,0,0],BJ=[0,0,0,0],LJ=[0,0,0],CJ=0,closs=0,dloss=0,bloss=0,bearingloss=0;
- for(let i=0;i<4;i++){let w=s.w[i],k=slip(w,localV(i).u),tc=c.tcs&&cv[i]?clamp((k-(yielding ? .45:.16))/.45,0,1)*750:0,abs=c.abs?1-.82*clamp((-k-.17)/.55,0,1):1,cap=((c.park&&i>=2?2800:0)+1700*c.brake/100*abs*(i<2?1:.78)+tc)*dt,b=clamp(-w*P.Iw,-cap,cap);BJ[i]=b;s.w[i]+=b/P.Iw;bloss+=Math.abs(b*w);let bd=clamp(-s.w[i]*P.Iw,-(4+.12*Math.abs(s.w[i]))*dt,(4+.12*Math.abs(s.w[i]))*dt);bearingloss+=Math.abs(bd*s.w[i]);s.w[i]+=bd/P.Iw}
+ for(let i=0;i<4;i++){let w=s.w[i],k=slip(w,localV(i).u),tc=c.tcs&&cv[i]?excess(k,yielding ? .45:.16,.45)*750:0,abs=c.abs?1-.82*clamp((-k-.17)/.55,0,1):1,cap=((c.park&&i>=2?2800:0)+1700*c.brake/100*abs*(i<2?1:.78)+tc)*dt,b=clamp(-w*P.Iw,-cap,cap);BJ[i]=b;s.w[i]+=b/P.Iw;bloss+=Math.abs(b*w);let bd=clamp(-s.w[i]*P.Iw,-(4+.12*Math.abs(s.w[i]))*dt,(4+.12*Math.abs(s.w[i]))*dt);bearingloss+=Math.abs(bd*s.w[i]);s.w[i]+=bd/P.Iw}
  let engagement=c.clutch==='manual'?c.engage/100:clamp((rpm-560)/420,0,1)*(c.gas>1?.95:clamp((rpm-800)/350,0,1)),cap=440*engagement*dt;
  // Torque converter: pump torque grows with the square of engine speed (K factor, stall near
  // 2300 rpm at full throttle) and fades as the turbine catches up; it locks up once coupled.
@@ -91,6 +95,8 @@ function physics(s,c,dt=P.dt,settle=false){
   // Combined slip (live): a wheel spinning or locked past its peak loses side grip, so power
   // oversteer, handbrake turns and locked-wheel slides happen instead of the tyre holding its line.
   let o=data[i],a=localV(i),j=3+ax[i]*2,pos=worldXY(s,o.ct.p[0],o.ct.p[1]),mat=live?o.kind:terrainMat(s,...pos),sf=surfaces[mat],m=ground(sf,N[i],c.psi,s.sink[i]),ow=s.w[i],k=slip(ow,a.u),target=sf.soft&&N[i]>0?clamp(m.sink*(1+Math.abs(k)*.65),0,.32):0;s.sink[i]+=clamp((target-s.sink[i])*dt*3,-dt*.16,dt*.16);
+  // Mud tyres clear their tread by throwing the mud out: wheel speed buys grip back.
+  if(live&&mat==='mud')m.peak*=1+.7*clamp((Math.abs(ow)*P.R-2.5)/8,0,1)
   if(live){m.peak*=o.scale;o.limit=m.peak;if(sf.soft)m.rr=sf.rr*Math.min(1,Math.abs(a.u)/2)+.65*o.rut}
   let n=o.ct.n,forward=norm(sub([a.cs,a.ss,0],mul(n,dot([a.cs,a.ss,0],n)))),lateral=norm(cross(n,forward)),bx=c.guide?0:a.x*a.ss-a.y*a.cs,by=c.guide?0:a.x*a.cs+a.y*a.ss,invX=bench?0:1/P.m+bx*bx/P.Iz,invY=bench?0:1/P.m+by*by/P.Iz,lat=live&&!sf.soft?m.peak*clamp(1-Math.max(0,Math.abs(slip(s.w[i],a.u))-sf.peak)/.5,.3,1):m.peak,fy=clamp(-a.v/Math.max(.7,Math.abs(a.u))*lat*5.5,-lat,lat)/(1+dt*invY*lat*5.5/Math.max(.7,Math.abs(a.u))),bound=Math.sqrt(Math.max(0,m.peak*m.peak-fy*fy)),lo=-bound,hi=bound;
   for(let j=0;j<14;j++){let f=(lo+hi)/2,kk=slip(s.w[i]-P.R*f*dt/P.Iw,a.u+f*dt*invX),pred=clamp(tire(sf,m,kk),-bound,bound);if(f>pred)hi=f;else lo=f}

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {noiseTexture} from './noiseTexture.ts'
 import type {DayState} from '../simulation/time.ts'
 
 // Atmospheric dynamic sky dome with HDR solar disc, lunar disc, twinkling night stars,
@@ -14,7 +15,8 @@ export function createSky(scene:T.Scene,sunOffset:T.Vector3,fogColor:T.Color,rad
   uHorizon:{value:fogColor.clone()},
   uSunColor:{value:new T.Color(0xffe6b3)},
   uNight:{value:0},
-  uTime:{value:0}
+  uTime:{value:0},
+  uNoise:{value:noiseTexture()}
  }
  const mat=new T.ShaderMaterial({
   uniforms,
@@ -27,6 +29,8 @@ varying vec3 vDir;
 void main(){
  vDir=position;
  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
+ // Pinned to the far plane and drawn last: only pixels nothing else covered pay for clouds.
+ gl_Position.z=gl_Position.w*.99999;
 }`,
   fragmentShader:`
 uniform vec3 uSunDir;
@@ -40,13 +44,12 @@ uniform float uTime;
 varying vec3 vDir;
 
 float skyHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float skyNoise(vec2 p){
- vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
- return mix(mix(skyHash(i),skyHash(i+vec2(1.0,0.0)),f.x),
-            mix(skyHash(i+vec2(0.0,1.0)),skyHash(i+vec2(1.0,1.0)),f.x),f.y);
-}
+uniform sampler2D uNoise;
 float skyClouds(vec2 p){
- return skyNoise(p)*.55+skyNoise(p*2.17+vec2(9.2,4.7))*.3+skyNoise(p*4.31)*.15;
+ // A slow warp folds the noise into streaks instead of round blobs.
+ vec2 w=vec2(textureLod(uNoise,p*.006+.3,0.).r,textureLod(uNoise,p*.006+.7,0.).r)-.5;
+ vec2 q=(p+w*7.)*vec2(.7,1.25);
+ return textureLod(uNoise,q*.0125,0.).r*.62+textureLod(uNoise,q*.041+.4,0.).r*.26+textureLod(uNoise,q*.12,0.).r*.12;
 }
 
 void main(){
@@ -87,12 +90,18 @@ void main(){
   col+=vec3(.76,.85,1.0)*(moonGlow+moonDisc)*moonAbove*uNight;
 
   if(h>.06){
-   vec2 grid=floor(vec2(atan(dir.z,dir.x)*95.0,asin(clamp(dir.y,-1.0,1.0))*95.0));
+   // Stars live on a cube map of cells, each a round point a couple of pixels wide.
+   vec3 ad=abs(dir);
+   vec2 face=ad.y>ad.x&&ad.y>ad.z?dir.xz/ad.y+4.:ad.x>ad.z?dir.zy/ad.x+vec2(sign(dir.x)*9.,0.):dir.xy/ad.z+vec2(sign(dir.z)*17.,0.);
+   vec2 sp=face*150.0,grid=floor(sp);
    float starSeed=skyHash(grid);
-   if(starSeed>.984){
+   if(starSeed>.985){
+    vec2 at=.25+.5*vec2(skyHash(grid+7.),skyHash(grid+19.));
+    float px=max(fwidth(sp.x),fwidth(sp.y));
+    float pt=1.-smoothstep(.0,clamp(px*1.3,.07,.25),length(fract(sp)-at));
     float twinkle=.65+.35*sin(uTime*(1.6+fract(starSeed*37.0)*2.8)+starSeed*60.0);
     float starMask=smoothstep(.06,.32,h)*smoothstep(.15,.85,uNight);
-    col+=vec3(.88,.93,1.0)*((starSeed-.984)*62.5)*twinkle*starMask*1.35;
+    col+=mix(vec3(1.,.86,.7),vec3(.78,.88,1.),fract(starSeed*913.))*(.25+(starSeed-.985)*66.)*twinkle*starMask*pt*1.5;
    }
   }
  }
@@ -106,7 +115,7 @@ void main(){
  const mesh=new T.Mesh(geo,mat)
  mesh.name='sky-dome'
  mesh.frustumCulled=false
- mesh.renderOrder=-1000
+ mesh.renderOrder=1000
  scene.add(mesh)
 
  const cDayZenith=new T.Color(0x2f6eb8)
@@ -122,6 +131,7 @@ void main(){
  const tmpSun=new T.Color()
 
  return {
+  mid:uniforms.uMid.value,
   update(cam:T.Camera,time:number,cycle?:DayState,horizon?:T.Color){
    mesh.position.copy(cam.position)
    uniforms.uTime.value=time
