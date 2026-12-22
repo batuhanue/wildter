@@ -14,6 +14,7 @@ var brush := Brush.new()
 var sound := Sound.new()
 var herds := Herds.new(); var crows := Crows.new(); var life := LifeSound.new()
 var trail := 0.0; var rise := 0.0; var pull := 0.0 ## chase camera: heading, height and stretch it has caught up with
+var low := PackedFloat64Array([0, 0, 0, 0]); var squash_was := PackedFloat64Array([0, 0, 0, 0]); var squash_now := squash_was ## tyre squash as drawn, and a tick ago
 var drawn: Array[Transform3D] = [] ## truck and axles as drawn this frame
 var walker: Walker
 var scenery: Scenery
@@ -139,7 +140,7 @@ func look(d: Vector2, k: float) -> void:
 	else: yaw = clampf(yaw, -2.1, 2.1); pitch = clampf(pitch, -.9, .7)
 
 func _capture() -> void:
-	last = next; next = [truck.global_transform, truck.axles[0].global_transform, truck.axles[1].global_transform]
+	squash_was = squash_now; squash_now = truck.tyre.squash.duplicate(); last = next; next = [truck.global_transform, truck.axles[0].global_transform, truck.axles[1].global_transform]
 	if last.is_empty(): last = next
 	if walker: eye_last = eye_next; eye_next = walker.eye()
 	else:
@@ -199,6 +200,9 @@ func _physics_process(dt: float) -> void:
 func pose(dt: float) -> void:
 	var k := clampf(Engine.get_physics_interpolation_fraction(), 0, 1); var t: Array[Transform3D] = []
 	for i in 3: t.append(next[i] if last[i].origin.distance_squared_to(next[i].origin) > 4 else last[i].interpolate_with(next[i], k))
+	# The pressed tyres carry each axle that much lower (soft_tyre.gd).
+	for i in 4: low[i] = lerpf(squash_was[i], squash_now[i], k)
+	for a in 2: t[a + 1] = Transform3D(Basis(t[0].basis.z.normalized(), (low[a * 2] - low[a * 2 + 1]) / 1.62) * t[a + 1].basis, t[a + 1].origin - t[0].basis.y * (low[a * 2] + low[a * 2 + 1]) / 2)
 	drawn = t; view.global_transform = t[0]; door = maxf(0, door - dt); var inside := not walker and mode == 1
 	var at := t[0].origin; var heading := atan2(t[0].basis.z.x, t[0].basis.z.z); var origin := at + Vector3(0, .85, 0)
 	if walker:
@@ -230,7 +234,7 @@ func pose(dt: float) -> void:
 	if not walker and not frozen: var m := .4 if inside else 1.0; kick.pose(dt, truck.speed); cam.basis = cam.basis * Basis(Vector3.UP, kick.yaw * m) * Basis(Vector3.RIGHT, kick.pitch * m) * Basis(Vector3.BACK, kick.roll * m); cam.position += cam.basis.x * kick.x * m - cam.basis.z * (0.0 if inside else kick.z) + Vector3(0, kick.y * (.25 if inside else 1.0), 0)
 	snap = false; var first := inside or walker != null; cam.near = .04 if first else .15; cam.fov = (70.0 if first else 54.0 if mode == 0 else 63.0) + (0.0 if walker else kick.fov * (.4 if inside else 1.0))
 	view.visible = first or cam.position.distance_to(origin) > 2
-	view.pose(cam.position, truck.hubs(t[0], [t[1], t[2]]), inside, sin(PI * door / .65) * .82 if door > 0 else 0.0, smoothstep(0, 1, tail) * 1.75, truck.handwheel, [t[0].affine_inverse() * t[1], t[0].affine_inverse() * t[2]])
+	view.soften(low, truck.normal, truck.tyre.twist, dt); view.pose(cam.position, truck.hubs(t[0], [t[1], t[2]]), inside, sin(PI * door / .65) * .82 if door > 0 else 0.0, smoothstep(0, 1, tail) * 1.75, truck.handwheel, [t[0].affine_inverse() * t[1], t[0].affine_inverse() * t[2]])
 	view.lights(maxf(day.state.night, .5) if lamps == 1 else 0.0 if lamps == 0 else day.state.night, phase == "RUNNING")
 	RenderingServer.global_shader_parameter_set("w_car", at); RenderingServer.global_shader_parameter_set("w_car_way", Vector3(sin(heading), 0, cos(heading)))
 	fx.town(cam.position, day.state.night, dt)

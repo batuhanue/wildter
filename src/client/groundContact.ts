@@ -266,7 +266,7 @@ export function createGroundContact(scene:THREE.Scene){
    const wm=wheelMats[i]
    const foot=wheelFoot[i],n=wheelNormal[i]
    if(w.contact&&w.terrain)n.lerp(nrm.set(w.terrain.normal.x,w.terrain.normal.y,w.terrain.normal.z),settle).normalize()
-   foot.copy(hubs[i].position).applyQuaternion(car.quaternion).add(car.position).addScaledVector(n,-config.car.radius)
+   foot.copy(hubs[i].position).applyQuaternion(car.quaternion).add(car.position).addScaledVector(n,game.drive.soft.squash[i]-config.car.radius)
    wheelShade[i]+=((w.contact?1:0)-wheelShade[i])*settle
    ws.visible=wheelShade[i]>.02
    if(!w.contact){

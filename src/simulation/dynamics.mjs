@@ -94,10 +94,10 @@ function physics(s,c,dt=P.dt,settle=false){
  for(let i=0;i<4;i++){
   // Combined slip (live): a wheel spinning or locked past its peak loses side grip, so power
   // oversteer, handbrake turns and locked-wheel slides happen instead of the tyre holding its line.
-  let o=data[i],a=localV(i),j=3+ax[i]*2,pos=worldXY(s,o.ct.p[0],o.ct.p[1]),mat=live?o.kind:terrainMat(s,...pos),sf=surfaces[mat],m=ground(sf,N[i],c.psi,s.sink[i]),ow=s.w[i],k=slip(ow,a.u),target=sf.soft&&N[i]>0?clamp(m.sink*(1+Math.abs(k)*.65),0,.32):0;s.sink[i]+=clamp((target-s.sink[i])*dt*3,-dt*.16,dt*.16);
+  let o=data[i],a=localV(i),j=3+ax[i]*2,pos=worldXY(s,o.ct.p[0],o.ct.p[1]),mat=live?o.kind:terrainMat(s,...pos),sf=surfaces[mat],m=ground(sf,N[i],o.psi||c.psi,s.sink[i]),ow=s.w[i],k=slip(ow,a.u),target=sf.soft&&N[i]>0?clamp(m.sink*(1+Math.abs(k)*.65),0,.32):0;s.sink[i]+=clamp((target-s.sink[i])*dt*3,-dt*.16,dt*.16);
   // Mud tyres clear their tread by throwing the mud out: wheel speed buys grip back.
   if(live&&mat==='mud')m.peak*=1+.7*clamp((Math.abs(ow)*P.R-2.5)/8,0,1)
-  if(live){m.peak*=o.scale;o.limit=m.peak;if(sf.soft)m.rr=sf.rr*Math.min(1,Math.abs(a.u)/2)+.65*o.rut}
+  if(live){m.peak*=o.scale;o.limit=m.peak;if(!sf.soft)m.rr*=o.roll??1;if(sf.soft)m.rr=sf.rr*Math.min(1,Math.abs(a.u)/2)+.65*o.rut}
   let n=o.ct.n,forward=norm(sub([a.cs,a.ss,0],mul(n,dot([a.cs,a.ss,0],n)))),lateral=norm(cross(n,forward)),bx=c.guide?0:a.x*a.ss-a.y*a.cs,by=c.guide?0:a.x*a.cs+a.y*a.ss,invX=bench?0:1/P.m+bx*bx/P.Iz,invY=bench?0:1/P.m+by*by/P.Iz,lat=live&&!sf.soft?m.peak*clamp(1-Math.max(0,Math.abs(slip(s.w[i],a.u))-sf.peak)/.5,.3,1):m.peak,fy=clamp(-a.v/Math.max(.7,Math.abs(a.u))*lat*5.5,-lat,lat)/(1+dt*invY*lat*5.5/Math.max(.7,Math.abs(a.u))),bound=Math.sqrt(Math.max(0,m.peak*m.peak-fy*fy)),lo=-bound,hi=bound;
   for(let j=0;j<14;j++){let f=(lo+hi)/2,kk=slip(s.w[i]-P.R*f*dt/P.Iw,a.u+f*dt*invX),pred=clamp(tire(sf,m,kk),-bound,bound);if(f>pred)hi=f;else lo=f}
   let fx=(lo+hi)/2,rr=-Math.sign(a.u)*Math.min(N[i]*m.rr,Math.abs(a.u)/Math.max(dt*invX,1e-6)),ft=add(mul(forward,fx+rr),mul(lateral,fy)),nf=mul(n,N[i]);s.w[i]-=P.R*fx*dt/P.Iw;

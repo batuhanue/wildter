@@ -6,6 +6,7 @@ var mats := {}
 var near := true
 var under := Undercarriage.new()
 var lamps: Array[SpotLight3D] = []
+var low := PackedFloat64Array([0, 0, 0, 0]); var ground := [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]; var twist := 0.0 ## tyre squash, the ground under each, frame twist
 var rim := MeshInstance3D.new() ## the lit edge of the driver's door while it can be opened
 ## Door edge and window in the door's own frame: (forward, up), then how far out the panel stands.
 const EDGE := [[-.036, .71], [-.29, 1.24], [-.31, 1.256], [-.80, 1.256], [-.829, 1.23], [-.857, .70], [-.857, .326], [-.73, .03], [-.70, .02], [-.07, .02], [-.036, .05]]
@@ -22,10 +23,13 @@ func _ready() -> void:
 			m.set_shader_parameter("normal_scale", Vector2(s.normalScale[0], s.normalScale[1]))
 		else: m.set_shader_parameter("shine", .5)
 		mats[k] = m
+	# The road wheels share the spare's picture; only they are pressed.
+	for p in data.parts:
+		if p.part.begins_with("hub") and not mats.has("tyre " + p.mat): var m: ShaderMaterial = mats[p.mat].duplicate(); m.shader = load("res://shaders/tyre.gdshader"); mats["tyre " + p.mat] = m
 	for k in data.pivots:
 		var n := Node3D.new(); n.transform = data.pivots[k]; add_child(n); parts[k] = n
 	for p in data.parts:
-		var o := MeshInstance3D.new(); o.mesh = p.mesh; o.material_override = mats[p.mat]; o.layers = 1
+		var o := MeshInstance3D.new(); o.mesh = p.mesh; o.material_override = mats["tyre " + p.mat if p.part.begins_with("hub") else p.mat]; o.layers = 1
 		if p.mat == "tinted_glass": o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parts[p.part].add_child(o)
 	# What rides on the roof rack, and the plate.
@@ -54,6 +58,10 @@ func level(full: bool) -> void:
 	near = full
 	for k in parts: parts[k].visible = (k.contains("0") if not k.begins_with("hub") else k.begins_with("hub0")) == full
 
+func soften(squash: PackedFloat64Array, normal: Array, bent: float, dt: float) -> void:
+	low = squash; var k := 1 - exp(-minf(.1, dt) * 45); twist += (bent - twist) * k
+	for i in 4: ground[i] = ground[i].lerp(normal[i], k).normalized()
+
 ## hubs: four transforms in the truck's frame.
 func pose(eye: Vector3, hubs: Array, inside := false, door := 0.0, trunk := 0.0, wheel := 0.0, axles := []) -> void:
 	var d := eye.distance_to(global_position)
@@ -66,5 +74,10 @@ func pose(eye: Vector3, hubs: Array, inside := false, door := 0.0, trunk := 0.0,
 		if parts.has("trunk%d" % i): parts["trunk%d" % i].transform = data.pivots["trunk%d" % i] * Transform3D(Basis(Vector3.UP, -trunk), Vector3.ZERO)
 		parts["steering%d" % i].transform = data.pivots["steering%d" % i] * Transform3D(Basis(Vector3.BACK, -wheel), Vector3.ZERO)
 		for j in hubs.size(): parts["hub%d_%d" % [i, j]].transform = hubs[j]
-	for k in mats: mats[k].set_shader_parameter("car_pos", global_position); mats[k].set_shader_parameter("car_up", global_basis.y)
+	var at := PackedVector4Array(); var feet := PackedVector3Array(); var shafts := PackedVector3Array()
+	for i in 4: var h: Transform3D = global_transform * hubs[i]; at.append(Vector4(h.origin.x, h.origin.y, h.origin.z, low[i])); feet.append(ground[i]); shafts.append(h.basis.x)
+	for k in mats:
+		var m: ShaderMaterial = mats[k]; m.set_shader_parameter("car_pos", global_position); m.set_shader_parameter("car_up", global_basis.y)
+		if k.begins_with("tyre "): m.set_shader_parameter("hubs", at); m.set_shader_parameter("feet", feet); m.set_shader_parameter("shafts", shafts)
+		else: m.set_shader_parameter("car_fwd", global_basis.z); m.set_shader_parameter("twist", twist)
 	mats.tinted_glass.set_shader_parameter("opacity", .1 if inside else .4)

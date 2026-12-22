@@ -116,7 +116,7 @@ func _setup() -> void:
 func _process(_dt: float) -> void:
 	if not visible or not live or Engine.get_process_frames() % 6: return
 	var t := game.truck; var l := []
-	for i in [1, 0, 3, 2]: l.append("%s   yük %.1f kN   kayma %%%d   yay %d mm" % [["Ön sağ", "Ön sol", "Arka sağ", "Arka sol"][i], t.load_[i] / 1000, roundi(absf(t.lab.slip[i ^ 1]) * 100), roundi(t.length[i] * 1000)])
+	for i in [1, 0, 3, 2]: l.append("%s   %.1f psi   %d °C   ezilme %d mm   yük %.1f kN   kayma %%%d" % [["Ön sağ", "Ön sol", "Arka sağ", "Arka sol"][i], t.tyre.psi[i], roundi(t.tyre.heat[i]), roundi(t.tyre.squash[i] * 1000), t.load_[i] / 1000, roundi(absf(t.lab.slip[i ^ 1]) * 100)])
 	live.text = "\n".join(l)
 
 static func part(h: float) -> Array:

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back,ambient_light_disabled;
+render_mode world_vertex_coords,cull_back,ambient_light_disabled;
 #include "truck.gdshaderinc"
 void fragment() {
 	vec3 base = texture(albedo, UV).rgb * color, m = texture(orm, UV).rgb;

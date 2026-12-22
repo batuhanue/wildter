@@ -123,7 +123,7 @@ func _wheels(game: Game, t: Truck, body: Transform3D, v: Vector3, light: float, 
 	for i in 4:
 		var on := t.touch[i]; var kind := t.under[i]; var n: Vector3 = t.normal[i]
 		if on: normal[i] = normal[i].lerp(n, settle).normalized()
-		var up: Vector3 = normal[i]; foot.append(body * hubs[i].origin - up * Truck.RADIUS)
+		var up: Vector3 = normal[i]; foot.append(body * hubs[i].origin - up * (Truck.RADIUS - game.low[i]))
 		var head := (body.basis * Vector3(sin(t.angle[i]), 0, cos(t.angle[i])))
 		dark[i] += ((minf(.78, (.36 + .34 * clampf(t.load_[i] / 4200, .25, 1.25)) * dim) if on else 0.0) - dark[i]) * settle
 		shade.mm.set_instance_transform(i, Transform3D(lay(up, head) * Basis.from_scale(Vector3(.26 * 1.8, 1, Truck.RADIUS * 1.9)), foot[i] + up * .085)); shade.mm.set_instance_custom_data(i, Color(dark[i], 0, 0, 0))

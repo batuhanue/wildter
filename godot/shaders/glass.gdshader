@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_mix,cull_disabled,depth_draw_never,ambient_light_disabled,shadows_disabled;
+render_mode world_vertex_coords,blend_mix,cull_disabled,depth_draw_never,ambient_light_disabled,shadows_disabled;
 #include "truck.gdshaderinc"
 void fragment() {
 	vMetal = 0.0; vBase = color;

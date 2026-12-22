@@ -12,6 +12,7 @@ import {valley} from '../valley.ts'
 import {Ruts,soilAt} from './ruts.ts'
 import {Drivetrain,RPM} from './drivetrain.ts'
 import {hull} from './impact.ts'
+import {SoftTyres,type Soil} from './softTyre.ts'
 
 export const ranges=['2H','4H','4L'] as const
 export type Range=typeof ranges[number]
@@ -94,6 +95,9 @@ export class Drive {
  ruts=new Ruts()
  /** Current sink of each wheel into its rut, metres. */
  sink=car.axles.map(()=>0)
+ /** The tyres' squash, air, heat and what the ground does to them, and the frame's twist. */
+ soft=new SoftTyres()
+ private soils:Soil[]=car.axles.map(()=>'grass')
  ratio=1
  rpm=850
  gear='N'
@@ -105,7 +109,7 @@ export class Drive {
   this.valid=this.interlock=false
   this.sleepBrake=0
   this.settled=0
-  this.sink.fill(0)
+  this.sink.fill(0);this.soft.reset()
   this.handwheelRad=this.steeringInput=this.brakeInput=this.engineTorqueNm=0
   this.ratio=1
   this.rpm=850
@@ -287,7 +291,9 @@ export class Drive {
     this.settled=0
    }
   }
-  const ends=this.axles.flatMap(a=>a.step(world,b,this.wheels,hold,this.setup))
+  const ends=this.axles.flatMap(a=>a.step(world,b,this.wheels,hold,this.setup,this.soft))
+  if(physical)this.soft.step(FIXED_DT,this.setup.psi,this.wheels.map((w,i)=>({load:ends[i].press,contact:!!ends[i].patch,kind:this.soils[i],
+   speed:w.longitudinalMps??0,slipW:hold?0:Math.abs(w.force*(w.omega*car.radius-(w.longitudinalMps??0)))})))
   if(!custom&&!physical)this.wheels.forEach((w,i)=>{
    const rate=live?wheelRates(w.contact?w.length:car.rest,w.compressionSpeedMps??0,w.oilC,b.mass()):null
    v.setWheelSuspensionStiffness(i,rate?.k??car.stiffness)
@@ -363,7 +369,7 @@ export class Drive {
     }
     w.load=w.normalLoadN??0
     if(hitGround&&terrain){
-     const soil=soilAt(h.x,h.z,terrain.kind)
+     const soil=this.soils[i]=soilAt(h.x,h.z,terrain.kind)
      const depth=this.sink[i]=Math.max(0,this.ruts.depth(h.x,h.z))
      const wet=terrain.wetness
      const pool=Math.min(.08,depth*.65)*wet
@@ -377,7 +383,7 @@ export class Drive {
      const spin=Math.min(1,Math.max(0,Math.abs(w.slip)-.15)*1.5)*clamp((Math.abs(w.omega)*car.radius-1.2)/3,0,1)
      if(continuous&&(absSpeed>.65||Math.abs(gas)>.05&&(absSpeed>.2||spin>.06))){
       const f=new Vector3(Math.sin(w.angle),0,Math.cos(w.angle)).applyQuaternion(rot)
-      this.ruts.stamp(h.x,h.z,f.x,f.z,car.width+.02,w.load/((physical?hull.kg:car.mass)*9.81/4),spin,absSpeed,wet,soil)
+      this.ruts.stamp(h.x,h.z,f.x,f.z,car.width+.02,physical?this.soft.press[i]:w.load/(car.mass*9.81/4),spin,absSpeed,wet,soil)
      }
     }
    }else{
@@ -416,7 +422,7 @@ export class Drive {
     const kind=!valid?'air':w.surface==='Kum'?'sand':w.surface==='Kar'?'ice':material==='mud'||material==='water'?'mud':material==='rock'&&this.scenario==='wet'?'wet':
      material==='asphalt'||material==='rock'?material:'gravel'
     const [x,,z]=car.axles[i]
-    const o:Contact={kind,rut:this.sink[i],normal:valid?w.load:0,scale:w.grip>0?w.appliedGrip/w.grip:0,
+    const o:Contact={kind,rut:this.sink[i]*this.soft.plough[i],normal:valid?w.load:0,scale:w.grip>0?w.appliedGrip/w.grip*this.soft.grip[i]:0,psi:this.soft.psi[i],roll:this.soft.roll[i],
      power:w.powerW,steer:w.angle,du:vx,dv:vy,ct:{w:[z,x,0],p:[z,x,0],n:[0,0,1]},
      ix:0,iy:0,limit:0,drive:0,brake:0,slip:0,Fx:0,Fy:0,RR:0}
     const k=i^1

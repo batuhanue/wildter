@@ -32,8 +32,8 @@ func stamp(x: float, z: float, fx: float, fz: float, press: float, dig: float, s
 	var s: float = DEPTH[kind]; var l := sqrt(fx * fx + fz * fz)
 	if s == 0.0 or press <= 0 or l == 0: return
 	dig = clampf(dig, 0, 1); var pace := clampf(absf(speed) / 3, 0, 1)
-	var target := minf(.3, s * sqrt(minf(1.65, press)) * (1 + WET[kind] * wet) / (1 + .025 * absf(speed)) * (1 + .5 * dig))
-	fx /= l; fz /= l; var cx := roundi(x / RES); var cz := roundi(z / RES); var rate := .17 * pace + .022 * dig; var lip: float = LIP[kind]
+	var target := minf(.3, s * sqrt(minf(4, press)) * (1 + WET[kind] * wet) / (1 + .025 * absf(speed)) * (1 + .5 * dig))
+	fx /= l; fz /= l; var cx := roundi(x / RES); var cz := roundi(z / RES); var rate := minf(.8, .17 * pace + .022 * dig + .3 * maxf(0, press - 1.65)); var lip: float = LIP[kind]
 	for gz in range(cz - 3, cz + 4): for gx in range(cx - 3, cx + 4):
 		var px := gx * RES - x; var pz := gz * RES - z; var along := absf(px * fx + pz * fz); var across := absf(px * fz - pz * fx)
 		if along >= .46 or across >= .46: continue

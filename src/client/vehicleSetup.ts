@@ -59,10 +59,10 @@ export function vehicleSetup(g:Game,canvas:HTMLElement,signal:AbortSignal){
   last=now
   const p=d.lab.power
   panel.querySelector('pre')!.textContent=[
-   'TEKER    KAYMA    YÜK     STROK',
+   'TEKER    PSI   °C  EZİLME   YÜK  KAYMA',
    ...[1,0,3,2].map((i,j)=>{
     const w=d.wheels[i]
-    return ['ÖN SOL','ÖN SAĞ','AR SOL','AR SAĞ'][j]+' '+(w.contact?Math.round(w.slip*100)+'%':'—').padStart(6)+'  '+(w.load/1000).toFixed(1)+' kN  '+Math.round(w.length*1000)+' mm'
+    return ['ÖN SOL','ÖN SAĞ','AR SOL','AR SAĞ'][j]+' '+d.soft.psi[i].toFixed(1).padStart(5)+String(Math.round(d.soft.heat[i])).padStart(5)+(Math.round(d.soft.squash[i]*1000)+' mm').padStart(8)+(w.load/1000).toFixed(1).padStart(6)+(w.contact?Math.round(w.slip*100)+'%':'—').padStart(7)
    }),
    'Ön / arka  '+Math.round(d.lab.frontT||0)+' / '+Math.round(d.lab.rearT||0)+' Nm',
    'Kayma kaybı  '+((p.slip||0)/1000).toFixed(2)+' kW'
