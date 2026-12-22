@@ -107,7 +107,7 @@ func _ready() -> void:
 	for id in ["axe", "firewood"]: shapes[id] = _plain(models[id][0])
 	for s in World.t.sites:
 		var parts: Array = models[s.id]; var tall: bool = s.high > 5 or s.id in TREES; var end: float = (260 if s.station else 215 if tall else 135 if s.high > 1 else 85) * k
-		var lod: bool = not parts[0].proc and parts.size() > 1; var split := (44.0 if s.id in TREES else 52.0 if s.high > 1 else 38.0) if lod else end; var fade := end * .82
+		var lod: bool = parts.size() > 1; var split := (44.0 if s.id in TREES else 52.0 if s.high > 1 else 38.0) if lod else end; var fade := end * .82
 		var casts: bool = s.station or s.high > 3 or s.id in CAMP
 		for i in parts.size():
 			var p: Dictionary = parts[i]; var far := lod and i > 0; var m := ShaderMaterial.new()

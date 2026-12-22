@@ -111,7 +111,7 @@ func build_lines(infra: Dictionary) -> void:
 	var wire := ShaderMaterial.new(); wire.shader = load("res://shaders/wire.gdshader"); instance(m, wire)
 	for k in infra:
 		if k == "cables" or k == "sway": continue
-		var s := plain({color = [1, 1, 1] if k == "sign-faces" else [.266, .292, .305]})
+		var s := plain({color = [1, 1, 1]}); s.set_shader_parameter("painted", k != "sign-faces")
 		if k == "sign-faces": s.set_shader_parameter("albedo", load("res://textures/town_signs.webp"))
 		instance(infra[k], s, true)
 
