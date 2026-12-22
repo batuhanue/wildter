@@ -18,14 +18,22 @@ uniform bool invert = false;
 // Wind in the upper part of a plant, and the share of each facet's own plane in its light (below 0: none).
 uniform float sway = 0.0;
 uniform float facet = -1.0;
+// 1: panes marked in the uv channel, 2: panes told by their colour, 3: loose cloth (fade.ts).
+uniform int life = 0;
+global uniform vec2 w_homes;
 global uniform vec3 w_car;
 global uniform vec3 w_car_way;
-varying flat vec2 vFade;
+varying flat vec4 vFade; // z: a pane, w: whose
 varying vec3 vTint;
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	float dist = distance(origin.xz, w_eye.xz);
-	vFade = vec2(smoothstep(band.x, band.y, dist), 1.0 - smoothstep(band.z, band.w, dist));
+	vFade = vec4(smoothstep(band.x, band.y, dist), 1.0 - smoothstep(band.z, band.w, dist), 0.0, 0.0);
+	if (life == 1 || life == 2) {
+		vFade.w = fract(sin(dot(floor(origin.xz * 4.0), vec2(12.9898, 78.233))) * 43758.5453);
+		if (life == 2) vFade.z = abs(NORMAL.y) < 0.3 ? 1.0 : 0.0;
+		else if (UV.x >= 2.0 && UV.x < 3.5) { vFade.z = 1.0; vFade.w = fract(vFade.w + fract(UV.x) * 2.0); }
+	}
 	mat3 m = mat3(MODEL_MATRIX);
 	vec3 s2 = vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2]));
 	vTint = color * INSTANCE_TINT;
@@ -47,6 +55,7 @@ void vertex() {
 			}
 		}
 	}
+	if (life == 3 && UV.x >= 4.0) at += vec3(0.8, 0.1, 0.45) * (sin(w_time * 2.1 + at.x * 1.3 + at.z * 0.9) + 0.5 * sin(w_time * 5.3 + at.x * 3.1 - at.y * 2.0)) * (UV.x - 4.0) * 0.14;
 	VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz;
 	NORMAL = normalize(mat3(VIEW_MATRIX) * (m * (NORMAL / s2)));
 #ifdef BUMP
@@ -80,6 +89,10 @@ void fragment() {
 	}
 	ALBEDO = c; ROUGHNESS = 1.0; SPECULAR = 0.0;
 	EMISSION = c * w_hemi(normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
+	if (vFade.z > 0.5 && w_homes.y > 0.0) { // each home and each window goes dark at its own hour
+		float pane = life == 1 ? 1.0 : smoothstep(1.38, 1.5, tx.b / max(tx.r, 0.004)) * smoothstep(1.03, 1.1, tx.b / max(tx.g, 0.004)) * smoothstep(0.018, 0.024, tx.b) * (1.0 - smoothstep(0.13, 0.17, tx.b));
+		EMISSION += vec3(1.0, 0.52, 0.17) * pane * w_homes.y * w_gain * (1.0 - smoothstep(w_homes.x - 0.02, w_homes.x + 0.02, vFade.w)) * (0.75 + 0.5 * fract(vFade.w * 7.0));
+	}
 	FOG = w_haze(-VERTEX.z);
 }
 void light() {

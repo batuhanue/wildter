@@ -45,6 +45,8 @@ export function terrainUV(g:T.BufferGeometry){
  for(let i=0;i<p.count;i++){uv[i*2]=p.getX(i)/SIZE+.5;uv[i*2+1]=p.getZ(i)/SIZE+.5}
  g.setAttribute('uv',new T.BufferAttribute(uv,2))
 }
+// Models with loose cloth, and packed houses whose panes are told by colour (fade.ts).
+const CLOTH=new Set(['stall','stall_green','stall_yellow','parasol','flagpole','clothesline']),GLAZED=new Set(['green_cabin','wooden_cabin','stone_house','market','repair_shop'])
 export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,missing:(id:string,x:number,z:number)=>boolean=()=>false){
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
  const batches:Batch[]=[],grids=new Map<string,Map<number,Site[]>>()
@@ -112,7 +114,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,miss
     const lods=(!proc||!!under)&&meshes.length>1
     const split=lods?(under?17:tree?44:high>1?52:38):end
     const fadeFrom=end*(1-reach.fade),b=under?3:reach.blend
-    const look:Look=tree?{sway:.011,facet:.3}:STONE.has(id)?{facet:.75}:under||id==='cattail_reeds'?{sway:.06,facet:.25}:{}
+    const look:Look=tree?{sway:.011,facet:.3}:STONE.has(id)?{facet:.75}:under||id==='cattail_reeds'?{sway:.06,facet:.25}:CLOTH.has(id)?{cloth:true}:building&&procedural[id]?{panes:'mark'}:GLAZED.has(id)?{panes:'map'}:{}
     const hasTint=!!under||items.some(s=>s.tint!==undefined)
     let full:T.InstancedMesh|undefined,fullBand:Band|undefined
     for(const [i,m] of meshes.entries()){

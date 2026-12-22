@@ -76,6 +76,7 @@ func tick(dt: float, eye: Vector3) -> void:
 	rs.global_shader_parameter_set("w_fog", v3(fog)); rs.global_shader_parameter_set("w_fog_density", q.fog + c.twilight * .0012 + c.night * .0016 + (.002 if wet else 0.0))
 	rs.global_shader_parameter_set("w_hemi_sky", v3(up) * power); rs.global_shader_parameter_set("w_hemi_ground", v3(down) * power)
 	rs.global_shader_parameter_set("w_night", c.night); rs.global_shader_parameter_set("w_gain", gain)
+	var h: float = c.hours; rs.global_shader_parameter_set("w_homes", Vector2(.1 if h < 4.5 else .1 + (h - 4.5) * .2 if h < 7 else maxf(.1, .78 - (h - 22) * .42) if h > 22 else .78, clampf((c.night - .2) / .3, 0, 1) * 1.05))
 	dome.position = eye
 	var mid: Color = lin(0x0e192d).lerp(lin(0x7299c4), c.daylight).lerp(lin(0xc97352), c.twilight * .82)
 	for p in [["uSunDir", c.sun], ["uMoonDir", c.moon], ["uNight", c.night], ["uHorizon", v3(fog) / gain], ["uMid", v3(mid)],

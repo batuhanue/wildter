@@ -14,6 +14,8 @@ import {water,roadRibbons} from '../../src/client/bigTerrain.ts'
 import {farForest} from '../../src/client/impostors.ts'
 import {streetLights} from '../../src/client/streetLights.ts'
 import {chimneySmoke} from '../../src/client/chimneySmoke.ts'
+import {beasts,crow,JOINT} from '../../src/client/animalModels.ts'
+import {parties} from '../../src/client/herdView.ts'
 import {infrastructure} from '../../src/client/infrastructure.ts'
 import {procedural} from '../../src/client/procedural.ts'
 import {COVER,COVER_CELL} from '../../src/cover.ts'
@@ -158,6 +160,9 @@ export async function bake(url:string){
  for(const [id,g] of [['pickup_wood',flat(kit.woodBundle())],['pickup_metal',flat(kit.scrapMetal())],['pickup_pallet',pallet],['axe',join(axeModel()).rotateY(Math.PI).translate(.62,0,0)],['firewood',join([firewood()])]] as [string,T.BufferGeometry][])await dump(id,[new T.Mesh(g,paint)],false)
  await dump('chop_block_bare',procedural.chop_block_bare(),false)
  meta.pickups=new CampSystem({} as never,world.blocks,world.services,world.sites).pickups.map(p=>[p.kind,p.x,p.z,p.yaw])
+ // Animals at grass, crows on the wires and over the towns.
+ meta.herds=world.herds;meta.joints=JOINT;meta.beasts=Object.fromEntries(Object.entries({...beasts,crow}).map(([k,f])=>[k,geometry(f())]))
+ meta.crows=parties(world.lines,towns).map(p=>p.birds.map(b=>[b.x,b.y,b.z,b.yaw,b.weight,b.phase]))
  meta.cover={ids:COVER,cell:COVER_CELL}
  meta.load=geometry(roofLoad())
  const far=new T.Scene();vista(far);meta.vista=far.children.map(o=>({name:o.name,...geometry((o as T.Mesh).geometry)}))

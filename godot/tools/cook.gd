@@ -131,7 +131,7 @@ func _init() -> void:
 		var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); water.append(m)
 	var infra := {}
 	for g in w.infra:
-		if g.name == "power-cables": infra.cables = arr(g.pos, "v3")
+		if g.name == "power-cables": infra.cables = arr(g.pos, "v3"); infra.sway = arr(g.uv, "v2")
 		else: infra[g.name] = mesh(g, {flip = g.name == "sign-faces"})
 	var vista := []
 	for g in w.vista: vista.append({name = g.name, mesh = mesh(g)})
@@ -175,6 +175,9 @@ func _init() -> void:
 				color = mt.color, cut = mt.alphaTest, two = mt.side == 2, tint = mt.vertexColors, proc = proc})
 		models[id] = parts
 	keep("models", models)
+	var beasts := {}
+	for k in w.beasts: beasts[k] = mesh(w.beasts[k])
+	keep("life", {herds = w.herds, joints = w.joints, crows = w.crows, beasts = beasts})
 	var kit := {}
 	for id in w.kit:
 		var parts := []

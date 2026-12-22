@@ -82,7 +82,33 @@ export const eye={value:new T.Vector3(1e5,0,1e5)}
 export const gust={value:0}
 // The truck for the undergrowth: where it is and which way it points.
 export const truck={at:{value:new T.Vector3(1e5,0,1e5)},way:{value:new T.Vector2(0,1)}}
-export type Look={sway?:number,facet?:number}
+/** How many homes have a light on, 0..1, and how strongly the panes glow. */
+export const homes={value:new T.Vector2(0,0)}
+export function homeLight(hours:number,night:number){
+ const on=Math.max(0,Math.min(1,(night-.2)/.3)),late=hours<4.5?.1:hours<7?.1+(hours-4.5)*.2:hours>22?Math.max(.1,.78-(hours-22)*.42):.78
+ homes.value.set(late,on*1.05)
+}
+// Marks in the uv channel of the models built in code: 2 and up a window pane (its number behind the comma),
+// 4 and up loose cloth. The packed models show their glass by its colour.
+const cloth=`
+if(uv.x>=4.){
+ vec3 at=(instanceMatrix*vec4(position,1.)).xyz;
+ vec3 push=vec3(.8,.1,.45)*(sin(uGust*2.1+at.x*1.3+at.z*.9)+.5*sin(uGust*5.3+at.x*3.1-at.y*2.))*(uv.x-4.)*.14;
+ transformed+=vec3(dot(instanceMatrix[0].xyz,push)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),push.y/length(instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,push)/dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz));
+}`
+const paneVertex=`
+vHome=fract(sin(dot(floor(instanceMatrix[3].xz*4.),vec2(12.9898,78.233)))*43758.5453);
+vPane=uv.x>=2.&&uv.x<3.5?1.+fract(uv.x):0.;`
+// The packed houses: only what stands upright, so no dark roof can pass for glass.
+const wallVertex=paneVertex.replace(/vPane=.*;/,'vPane=abs(normal.y)<.3?1.:0.;')
+const glow=(map:boolean)=>`
+{
+ ${map?'vec3 q=sampledDiffuseColor.rgb;float pane=vPane*smoothstep(1.38,1.5,q.b/max(q.r,.004))*smoothstep(1.03,1.1,q.b/max(q.g,.004))*smoothstep(.018,.024,q.b)*(1.-smoothstep(.13,.17,q.b)),who=vHome;'
+  :'float pane=step(.5,vPane),who=fract(vHome+(vPane-1.)*2.);'}
+ // Each home and each window goes dark at its own hour.
+ totalEmissiveRadiance+=vec3(1.,.52,.17)*pane*uHomes.y*(1.-smoothstep(uHomes.x-.02,uHomes.x+.02,who))*(.75+.5*fract(who*7.));
+}`
+export type Look={sway?:number,facet?:number,panes?:'map'|'mark',cloth?:boolean}
 export const coverage={enabled:true}
 
 export function dissolve<M extends T.Material>(material:M,band:Band,look:Look={}){
@@ -92,6 +118,7 @@ export function dissolve<M extends T.Material>(material:M,band:Band,look:Look={}
   uEye:eye,
   uGust:gust,
   uTruck:truck.at,
+  uHomes:homes,
   uWay:truck.way,
   uBand:{value:new T.Vector4(band.inFrom,band.inTo,band.outFrom,band.outTo)},
   uInvert:{value:band.invert?1:0},
@@ -100,16 +127,17 @@ export function dissolve<M extends T.Material>(material:M,band:Band,look:Look={}
  material.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms)
   shader.vertexShader=shader.vertexShader
-   .replace('#include <common>','#include <common>'+header)
-   .replace('#include <begin_vertex>','#include <begin_vertex>'+vertex+(look.sway?sway(look.sway):''))
+   .replace('#include <common>','#include <common>'+header+(look.panes?'\nvarying float vHome;varying float vPane;':''))
+   .replace('#include <begin_vertex>','#include <begin_vertex>'+vertex+(look.sway?sway(look.sway):'')+(look.cloth?cloth:'')+(look.panes==='map'?wallVertex:look.panes?paneVertex:''))
   shader.fragmentShader=shader.fragmentShader
-   .replace('#include <common>','#include <common>'+fragmentHeader)
+   .replace('#include <common>','#include <common>'+fragmentHeader+(look.panes?'\nuniform vec2 uHomes;varying float vHome;varying float vPane;':''))
    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>'+fragment(smooth))
+  if(look.panes)shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>'+glow(look.panes==='map'))
   if(look.facet!==undefined)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',leafNormal(look.facet))
   if(smooth)shader.fragmentShader=shader.fragmentShader
    .replace('#include <alphatest_fragment>','#include <alphatest_fragment>\ndiffuseColor.a*=vFadeOut;')
  }
- material.customProgramCacheKey=()=>'wildter-dissolve'+(smooth?'-a2c':'')+'-'+(look.sway??0)+'-'+(look.facet??'')
+ material.customProgramCacheKey=()=>'wildter-dissolve'+(smooth?'-a2c':'')+'-'+(look.sway??0)+'-'+(look.facet??'')+(look.panes??'')+(look.cloth?'c':'')
  return material
 }
 
@@ -119,5 +147,5 @@ export function dissolveDepth(band:Band,source?:T.Material,look:Look={}){
  const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
  const m=source as T.MeshStandardMaterial|undefined
  if(m?.map&&m.alphaTest>0){depth.map=m.map;depth.alphaTest=m.alphaTest}
- return dissolve(depth,band,{sway:look.sway})
+ return dissolve(depth,band,{sway:look.sway,cloth:look.cloth})
 }

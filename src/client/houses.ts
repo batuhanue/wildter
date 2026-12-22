@@ -56,8 +56,10 @@ function footing(w:number,d:number,h:number,x=0,z=0):Part[]{
  }
  return out
 }
+// A pane that can light up: 2 and its own number in the uv channel (fade.ts).
+const pane=(g:Part)=>{const n=g.attributes.position.count,k=2+rng()*.99,uv=new Float32Array(n*2);for(let i=0;i<n;i++)uv[i*2]=k;g.setAttribute('uv',new T.BufferAttribute(uv,2));return g}
 function win(f:Face,turn:number,u:number,y:number,w=1,h=1.25):Part[]{
- const o:Part[]=[slab(f,turn,u,y,.02,w,h,.05,GLASS,.12,0),slab(f,turn,u,y+h/2+.06,.06,w+.3,.13,.1,TRIM,.05,0),slab(f,turn,u,y-h/2-.06,.08,w+.34,.12,.14,TRIM,.05,0)]
+ const o:Part[]=[pane(slab(f,turn,u,y,.02,w,h,.05,GLASS,.12,0)),slab(f,turn,u,y+h/2+.06,.06,w+.3,.13,.1,TRIM,.05,0),slab(f,turn,u,y-h/2-.06,.08,w+.34,.12,.14,TRIM,.05,0)]
  for(const s of [-1,1])o.push(slab(f,turn,u+s*(w/2+.05),y,.05,.12,h,.08,TRIM,.05,0))
  o.push(slab(f,turn,u,y,.045,.05,h,.05,TRIM,.05,0),slab(f,turn,u,y+h*.12,.045,w,.05,.05,TRIM,.05,0))
  return o

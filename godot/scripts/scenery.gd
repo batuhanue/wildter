@@ -14,6 +14,9 @@ var last_dir := Vector3.ZERO
 const TREES := ["spruce", "fir", "scots_pine", "larch", "birch", "birch_bent", "oak"]
 const CAMP := ["camp_tent", "tent_gear", "backpack", "camp_fire", "log_seat", "log_stack", "chop_block"]
 const STONES := ["mossy_rock", "pebble", "boulder", "fallen_log", "tree_stump"]
+const CLOTH := ["stall", "stall_green", "stall_yellow", "parasol", "flagpole", "clothesline"]
+const GLAZED := ["green_cabin", "wooden_cabin", "stone_house", "market", "repair_shop"]
+const HOUSES := ["barn", "red_cabin", "two_story_house", "balcony_townhouse", "church", "shed"]
 var cover := Cover.new()
 var by := {} ## id -> its table entry
 var extra := {} ## things put down since: id -> {cell: buffer}
@@ -74,6 +77,9 @@ func loose(id: String, tint := [1.0, 1.0, 1.0]) -> Node3D:
 func look(id: String, m: ShaderMaterial) -> void: # landscape.ts
 	if id in TREES: m.set_shader_parameter("sway", .011); m.set_shader_parameter("facet", .3)
 	elif id in STONES: m.set_shader_parameter("facet", .75)
+	elif id in CLOTH: m.set_shader_parameter("life", 3)
+	elif id in GLAZED: m.set_shader_parameter("life", 2)
+	elif id in HOUSES: m.set_shader_parameter("life", 1)
 	elif id == "cattail_reeds" or id in cover.ids: m.set_shader_parameter("sway", .06); m.set_shader_parameter("facet", .25)
 
 ## A second batch for the cells wholly inside the band draws without discard (`clear`: from, to).

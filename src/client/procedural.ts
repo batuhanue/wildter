@@ -38,6 +38,15 @@ export function beam(a:T.Vector3,b:T.Vector3,t:number,hex:number){
  g.translate((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2)
  return paint(g,hex,.05,seed++)
 }
+/** Cloth that the wind moves (fade.ts): seen from both sides, `k` says how far a point swings. */
+export function loose(g:Part,hex:number,k:(x:number,y:number,z:number)=>number,dye:(g:Part)=>Part=g=>paint(g,hex,.05,4)){
+ g=g.index?g.toNonIndexed():g
+ const p=g.attributes.position,uv=new Float32Array(p.count*4),q=g.clone(),n=p.count
+ for(const a of ['position','normal','uv'])for(let i=0;i<n;i+=3){const t=q.attributes[a] as T.BufferAttribute,s=t.itemSize;for(let j=0;j<s;j++){const x=t.array[(i+1)*s+j];t.array[(i+1)*s+j]=t.array[(i+2)*s+j];t.array[(i+2)*s+j]=x}}
+ const m=q.attributes.normal;for(let i=0;i<n;i++)m.setXYZ(i,-m.getX(i),-m.getY(i),-m.getZ(i))
+ const out=mergeGeometries([g,q])!,o=out.attributes.position;for(let i=0;i<n*2;i++)uv[i*2]=4+Math.max(0,k(o.getX(i),o.getY(i),o.getZ(i)))
+ const d=dye(out);d.setAttribute('uv',new T.BufferAttribute(uv,2));return d
+}
 export const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z)
 
 // Shared materials: wood/steel/paint all come from vertex colours.
@@ -248,7 +257,7 @@ const models:Record<string,()=>Part[][]>={
   return [p]
  },
  flagpole(){
-  const p:Part[]=[cyl(.04,.07,7.4,8,0xe4e5e2,.02).translate(0,3.7,0),cyl(.09,.09,.09,8,0xd9b64a,.02).translate(0,7.44,0),box(.6,.3,.6,0,.15,0,0x9b978d,.04)]
+  const p:Part[]=[loose(new T.PlaneGeometry(1.5,.95,6,1).translate(.79,6.75,0),0xb8463a,x=>x/1.5*3.2,g=>paint(g,0xb8463a,.05,3)),cyl(.04,.07,7.4,8,0xe4e5e2,.02).translate(0,3.7,0),cyl(.09,.09,.09,8,0xd9b64a,.02).translate(0,7.44,0),box(.6,.3,.6,0,.15,0,0x9b978d,.04)]
   return [p]
  }
 }

@@ -59,32 +59,7 @@ function pack(w:number,h:number,d:number,cut:number,hex:number,seed:number){
  f.quad(L[3][0],L[3][3],L[3][2],L[3][1],hex);return f.done()
 }
 
-/** Reindeer: planes for flank, neck and head, thin legs, branching antlers. */
-function reindeer(graze:boolean):G[]{
- const f=new Facets(graze?77:78),COAT=0x8d7c68,PALE=0xcdc3b0,DARK=0x54473b,HORN=0xa08a6c
- // A body part as six-sided rings; the underside is pale.
- const tube=(r:[number,number,number,number,number][],top:number,under:number)=>{
-  const at=(k:number,i:number):P=>{const a=(i%6)/6*Math.PI*2+.52,[x,y,z,w,h]=r[k];return [x+Math.cos(a)*w,y+Math.sin(a)*h,z]}
-  for(let k=0;k+1<r.length;k++)for(let i=0;i<6;i++)f.quad(at(k,i),at(k,i+1),at(k+1,i+1),at(k+1,i),i>=3&&i<5?under:top,.09)
-  for(const [k,o] of [[0,1],[r.length-1,0]] as const)for(let i=1;i<5;i++)o?f.tri(at(k,0),at(k,i+1),at(k,i),top,.06):f.tri(at(k,0),at(k,i),at(k,i+1),top,.06)
- }
- tube([[0,1.02,-.78,.1,.13],[0,1,-.66,.21,.25],[0,.98,-.25,.25,.29],[0,.98,.2,.24,.3],[0,1.05,.52,.17,.24]],COAT,PALE)
- const n:[number,number,number]=graze?[0,.3,1.16]:[0,1.5,.92]
- tube(graze?[[0,1.06,.42,.13,.2],[0,.8,.8,.1,.15],[0,.46,1.02,.085,.12]]:[[0,1.08,.4,.14,.2],[0,1.3,.68,.11,.16],[0,1.48,.84,.09,.12]],PALE,PALE)
- tube(graze?[[0,.5,.98,.085,.1],[0,.3,1.14,.075,.08],[0,.1,1.24,.045,.05]]:[[0,1.53,.78,.085,.1],[0,1.5,.98,.075,.08],[0,1.4,1.2,.045,.05]],DARK,DARK)
- const g:G[]=[]
- for(const [x,z] of [[-.13,.42],[.13,.36],[-.13,-.56],[.13,-.62]])g.push(beam(V(x,.86,z),V(x*1.05,.42,z-(z<0?.09:0)),.1,COAT),beam(V(x*1.05,.42,z-(z<0?.09:0)),V(x*1.05,0,z),.055,DARK))
- g.push(beam(V(0,1.12,-.76),V(0,.98,-.86),.09,PALE))
- for(const s of [-1,1]){
-  const o=V(s*.05,n[1]+.1,n[2]-.12),turn=(x:number,y:number,z:number)=>graze?V(o.x+s*x,o.y+y*.55+z*.2,o.z+y*.65-z*.5):V(o.x+s*x,o.y+y,o.z+z)
-  const a=turn(.16,.22,-.16),b=turn(.27,.5,-.12),c1=turn(.2,.76,.05)
-  g.push(beam(o,a,.035,HORN),beam(a,b,.03,HORN),beam(b,c1,.026,HORN),beam(a,turn(.1,.3,.12),.024,HORN),beam(b,turn(.32,.66,-.26),.022,HORN),beam(b,turn(.34,.6,.06),.02,HORN),beam(turn(.02,.04,-.02),turn(.03,.12,.22),.026,HORN),beam(turn(.04,-.02,-.02),turn(.16,.03,-.05),.04,COAT))
- }
- return [f.done(),...g]
-}
 export const campModels:Record<string,()=>G[][]>={
- reindeer:()=>[reindeer(false)],
- reindeer_graze:()=>[reindeer(true)],
  // What lies in the open tent (the tent itself is the packed model camp_tent).
  tent_gear(){
   const p:G[]=[box(2,.04,2.7,0,.02,0,0x7a644a,.06)],H=2.12
