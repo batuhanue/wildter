@@ -65,7 +65,7 @@ export class Ruts{
   if(old===next)return
   t.set(o,next);this.changed(Ruts.key(i,j))
   if(local){
-   const id=(gz+4096)*8192+gx+4096
+   const id=(gz+8192)*16384+gx+8192
    this.outgoing.set(id,next)
    if(this.outgoing.size>256)this.outgoing.delete(this.outgoing.keys().next().value!)
   }

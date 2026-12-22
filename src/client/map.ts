@@ -7,6 +7,7 @@ import {roadX,surfaceAt,height,SIZE} from '../world.ts'
 import type {CampSystem} from '../simulation/camp.ts'
 import type {Freight} from '../simulation/freight.ts'
 import {RoadGraph} from './route.ts'
+import {towns,campgrounds} from '../townPlans.ts'
 
 const TILT=52*Math.PI/180,PERSPECTIVE=520
 const PINK='#ff4fa3'
@@ -124,7 +125,20 @@ export function createMap(el:(id:string)=>HTMLElement,sites:Site[]=[],camp?:Camp
    else for(const o of freight.offers)dot(o.from.x,o.from.z,'#f2994a',7)
   }
   if(camp?.land)for(const pl of camp.land.plots)dot(pl.x,pl.z,pl.state.owned?'#7fd18b':'#e9e2c8',pl.state.owned?7:4)
-  if(camp){camp.fountains.forEach(f=>dot(f.x,f.z,'#4fa3e0',5));camp.shops.forEach(sh=>dot(sh.x,sh.z,'#c58cff',6));camp.tents.forEach(t=>dot(t.x,t.z,'#9fc3e6',4));camp.fires.forEach(f=>dot(f.x,f.z,f.lit?'#ff8a3d':'#9a8a7a',4))}
+  if(camp){camp.fountains.forEach(f=>dot(f.x,f.z,'#4fa3e0',3));camp.shops.forEach(sh=>dot(sh.x,sh.z,'#c58cff',6));camp.tents.forEach(t=>dot(t.x,t.z,'#9fc3e6',4));camp.fires.forEach(f=>dot(f.x,f.z,f.lit?'#ff8a3d':'#9a8a7a',4))}
+  // Names above their places; camps in a lighter weight.
+  if(valley){
+   bctx.textAlign='center';bctx.lineJoin='round';bctx.strokeStyle='#14201bcc';bctx.lineWidth=3*r
+   const name=(t:string,x:number,z:number,px:number,weight:number)=>{
+    const [a,b]=P(x,z);bctx.font=`${weight} ${px*r}px system-ui`
+    // Keep names off the map's rim.
+    const half=bctx.measureText(t).width/2+4*r,X=Math.max(half,Math.min(side*r-half,a))
+    bctx.strokeText(t,X,b-11*r);bctx.fillText(t,X,b-11*r)
+   }
+   const size=side<520?10:13
+   bctx.fillStyle='#e6ecd9';for(const [t,x,z] of campgrounds)if(t!=='Çamlıgöl Kampı')name(t,x,z,size-2,500)
+   bctx.fillStyle='#fff';for(const t of towns)name(t.name,t.x,t.z,size,700)
+  }
   // Player: an arrow along the heading.
   const [a,b]=P(p.x,p.z)
   bctx.save();bctx.translate(a,b);bctx.rotate(yaw)

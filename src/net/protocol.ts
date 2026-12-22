@@ -5,7 +5,7 @@
 // checks every report (shape, map bounds, speed, distance since the last accepted report)
 // and relays accepted states to the others. Server-run physics for every truck is a later
 // milestone (see docs/network/M1.md).
-export const PROTOCOL=1
+export const PROTOCOL=2
 export const RATE={send:15,broadcast:15}
 export const LIMITS={half:1100,minY:-80,maxY:600,speed:75,interest:700,players:24,name:24}
 
@@ -41,16 +41,16 @@ export type ServerMessage=
 const num=(x:unknown,lo:number,hi:number)=>typeof x==='number'&&Number.isFinite(x)&&x>=lo&&x<=hi
 const vec=(x:unknown,n:number,lo:number,hi:number)=>Array.isArray(x)&&x.length===n&&x.every(v=>num(v,lo,hi))
 
-// 13 bits per signed axis (bias 4096), 9 bits of signed millimetres.
-// Use arithmetic instead of JS bit shifts for this 35-bit integer.
+// 14 bits per signed axis (bias 8192), 9 bits of signed millimetres.
+// Use arithmetic instead of JS bit shifts for this 37-bit integer.
 export function unpackSoil(n:number){
  const id=Math.floor(n/512)
- return {id,x:(id%8192-4096)/4,z:(Math.floor(id/8192)-4096)/4,mm:n%512-120}
+ return {id,x:(id%16384-8192)/4,z:(Math.floor(id/16384)-8192)/4,mm:n%512-120}
 }
 export function validSoil(n:number,x:number,z:number){
- if(!Number.isSafeInteger(n)||n<0||n>=2**35)return false
+ if(!Number.isSafeInteger(n)||n<0||n>=2**37)return false
  const node=unpackSoil(n)
- return node.mm!==0&&node.mm<=300&&Math.abs(node.x)<=1000&&Math.abs(node.z)<=1000&&
+ return node.mm!==0&&node.mm<=300&&Math.abs(node.x)<=1440&&Math.abs(node.z)<=1440&&
   (node.x-x)**2+(node.z-z)**2<=25
 }
 

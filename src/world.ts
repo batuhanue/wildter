@@ -50,17 +50,18 @@ export type Block={kind:'tree'|'rock'|'fixture'|'station'|'sign',x:number,y:numb
  // Turned walls: the real box. w and d above are then the box round it, square to the world.
  turn?:{w:number,d:number,yaw:number}}
 export function buildWorld(){
- const n=GRID,verts:number[]=[],idx:number[]=[],blocks:Block[]=[]
+ const n=GRID,verts=new Float32Array((n+1)**2*3),idx=new Uint32Array(n*n*6),blocks:Block[]=[]
+ let v=0,q=0
  for(let iz=0;iz<=n;iz++)for(let ix=0;ix<=n;ix++){
   const x=(ix/n-.5)*SIZE,z=(iz/n-.5)*SIZE
-  verts.push(x,height(x,z),z)
+  verts[v++]=x;verts[v++]=height(x,z);verts[v++]=z
  }
  for(let iz=0;iz<n;iz++)for(let ix=0;ix<n;ix++){
   const a=iz*(n+1)+ix,b=a+1,c=a+n+1,d=c+1
-  idx.push(a,c,b,b,c,d)
+  idx[q++]=a;idx[q++]=c;idx[q++]=b;idx[q++]=b;idx[q++]=c;idx[q++]=d
  }
  const rng=seedRandom(config.seed)
- if(valley)return {verts:new Float32Array(verts),idx:new Uint32Array(idx),...populate(rng)}
+ if(valley)return {verts,idx,...populate(rng)}
  function place(kind:Block['kind'],x:number,z:number,w:number,h:number,d:number){
   if(blocks.some(b=>Math.abs(b.x-x)<(b.w+w)/2+.5&&Math.abs(b.z-z)<(b.d+d)/2+.5))return false
   blocks.push({kind,x,z,w,h,d,y:height(x,z)+h/2-.15})
@@ -94,6 +95,6 @@ export function buildWorld(){
   blocks.push({kind:'fixture',x:laneX(11)+Math.sin(j),y:h/2,z:-117+3*j,w:1.5,h,d:1.4})
  }
  blocks.push({kind:'fixture',x:laneX(12),y:1,z:-116,w:5,h:2,d:.5})
- return {verts:new Float32Array(verts),idx:new Uint32Array(idx),blocks,sites:[] as Site[],lines:[] as Pole[][],signs:[] as TownSign[],beacons:[] as Beacon[],yards:[] as Stop[],depots:[] as Stop[],services:[] as Service[]}
+ return {verts,idx,blocks,sites:[] as Site[],lines:[] as Pole[][],signs:[] as TownSign[],beacons:[] as Beacon[],yards:[] as Stop[],depots:[] as Stop[],services:[] as Service[]}
 }
 
