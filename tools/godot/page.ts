@@ -125,7 +125,7 @@ export async function bake(url:string){
     mx=new T.Matrix4().makeScale(1/s.x,1/s.y,1/s.z).multiply(new T.Matrix4().makeTranslation(-c.x,-g.boundingBox!.min.y,-c.z))}
    const mt=m.material as T.MeshStandardMaterial
    if(!normalise&&mt.map)await png(id+'_'+i+'.png',mt.map)
-   parts.push({...geometry(m.geometry,mx),mat:look(mt),lod:normalise?i:0})
+   parts.push({...geometry(m.geometry,mx),mat:look(mt),lod:normalise?i:0,proc:!normalise})
   }
   models[id]=parts
  }

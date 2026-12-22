@@ -11,6 +11,8 @@ uniform sampler2D bump : hint_normal, filter_linear_mipmap_anisotropic, repeat_e
 uniform vec3 color = vec3(1.0);
 uniform float cut = 0.5;
 uniform bool painted = false;
+// A mesh on its own carries no per-instance tint.
+uniform bool single = false;
 uniform vec4 band = vec4(-2.0, -1.0, 100.0, 120.0);
 uniform bool invert = false;
 varying flat vec2 vFade;

@@ -7,8 +7,9 @@ render_mode cull_disabled,ambient_light_disabled,skip_vertex_transform,specular_
 uniform sampler2D cover : filter_nearest, repeat_disable;
 uniform sampler2D uRut : filter_linear, repeat_disable;
 global uniform vec4 uRutWin;
+global uniform vec4 uPatch;
 global uniform vec3 w_car;
-uniform vec2 fade = vec2(42.0, 62.0);
+uniform vec2 reach = vec2(42.0, 62.0);
 float rutSample(vec2 p){
  vec2 uv=(p-uRutWin.xy)/uRutWin.z;
  if(any(lessThan(uv,vec2(0.0)))||any(greaterThan(uv,vec2(1.0))))return 0.0;
@@ -37,7 +38,7 @@ void vertex() {
 	float corner = VERTEX.y, rank = UV.x;
 	float away = distance(root, w_eye.xz);
 	float keep = 1.0 - 0.72 * clamp((away - 14.0) / 44.0, 0.0, 1.0);
-	if (a.z >= cov || rank > keep || away > fade.y) {
+	if (a.z >= cov || rank > keep || away > reach.y) {
 		POSITION = vec4(3.0, 3.0, 0.5, 1.0); VERTEX = vec3(0.0); vCol = vec3(0.0);
 	} else {
 		vec4 b = hash4(id, 2u), c = hash4(id, 10u + uint(UV.y)), d = hash4(id, 20u + uint(UV.y));
@@ -57,7 +58,7 @@ void vertex() {
 			}
 		}
 		float y = groundAt(root) - 0.03;
-		float shown = (1.0 - smoothstep(fade.x, fade.y, away)) * (1.0 - smoothstep(keep * 0.8, keep, rank) * step(keep, 0.999));
+		float shown = (1.0 - smoothstep(reach.x, reach.y, away)) * (1.0 - smoothstep(keep * 0.8, keep, rank) * step(keep, 0.999));
 		if (corner < 1.5) p += vec2(cos(face), sin(face)) * w * (corner * 2.0 - 1.0) * min(2.2, 1.0 / sqrt(keep)) * step(0.001, shown);
 		vec2 off = p - w_car.xz;
 		float press = smoothstep(1.4, 2.7, length(off)), rut = rutDepth(p);
@@ -72,6 +73,7 @@ void vertex() {
 	NORMAL = mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0);
 }
 void fragment() {
+	NORMAL = mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0); // both faces are lit like the ground
 	ALBEDO = vCol; ROUGHNESS = 1.0; SPECULAR = 0.0;
 	EMISSION = vCol * w_hemi_sky / W_PI;
 	FOG = w_haze(-VERTEX.z);

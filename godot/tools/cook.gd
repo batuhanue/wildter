@@ -24,6 +24,10 @@ func mesh(p: Dictionary, o := {}) -> ArrayMesh:
 	a[Mesh.ARRAY_VERTEX] = arr(p.pos, "v3")
 	a[Mesh.ARRAY_NORMAL] = arr(p.nor, "v3")
 	if p.get("uv") != null: a[Mesh.ARRAY_TEX_UV] = arr(p.uv, "v2")
+	if o.get("flip", false): # pictures drawn on a canvas run bottom up in the web game
+		var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+		for i in uv.size(): uv[i].y = 1.0 - uv[i].y
+		a[Mesh.ARRAY_TEX_UV] = uv
 	var n: int = a[Mesh.ARRAY_VERTEX].size()
 	if p.get("col") != null:
 		# Vertex colours are linear in the web game. Eight bits keep their darks only in sRGB.
@@ -124,7 +128,7 @@ func _init() -> void:
 	var infra := {}
 	for g in w.infra:
 		if g.name == "power-cables": infra.cables = arr(g.pos, "v3")
-		else: infra[g.name] = mesh(g)
+		else: infra[g.name] = mesh(g, {flip = g.name == "sign-faces"})
 	keep("scene", {ground = ground, water = water, infra = infra})
 	var ribbons := []
 	for r in w.ribbons:
@@ -158,10 +162,10 @@ func _init() -> void:
 		var parts := []
 		for i in w.models[id].size():
 			var p: Dictionary = w.models[id][i]; var mt: Dictionary = p.mat
-			var proc := not ResourceLoader.exists("res://textures/%s_albedo.webp" % id)
+			var proc: bool = p.proc
 			var alb: Texture2D = (picture("%s_%d" % [id, i]) if proc else picture(id + "_albedo")) if mt.map else null
 			var nrm: Texture2D = picture(id + "_normal") if mt.normalMap else null
-			parts.append({mesh = mesh(p, {tangents = nrm != null}), lod = int(p.lod), albedo = alb, normal = nrm, emissive = picture(id + "_emissive") if mt.emissiveMap else null,
+			parts.append({mesh = mesh(p, {tangents = nrm != null, flip = proc and alb != null}), lod = int(p.lod), albedo = alb, normal = nrm, emissive = picture(id + "_emissive") if mt.emissiveMap else null,
 				color = mt.color, cut = mt.alphaTest, two = mt.side == 2, tint = mt.vertexColors, proc = proc})
 		models[id] = parts
 	keep("models", models)

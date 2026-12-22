@@ -1,0 +1,91 @@
+class_name Scenery extends Node3D
+## 124 thousand placed models. A worker thread packs the visible 32 m cells into MultiMesh buffers;
+## the shader dissolves each instance by its own distance (landscape.ts, fade.ts).
+const CELL := 32.0
+var batches := []
+var forest := {}
+var forest_mm := MultiMesh.new()
+var forest_mat := ShaderMaterial.new()
+var task := -1
+var out := []
+var last_eye := Vector3(1e9, 0, 0)
+var last_dir := Vector3.ZERO
+
+func batch(mesh: Mesh, site: Dictionary, near: float, far: float, mat: Material, shadow: bool) -> void:
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = mesh
+	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = mat; o.custom_aabb = AABB(Vector3.ONE * -5000, Vector3.ONE * 10000)
+	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(o); batches.append({mm = mm, cells = site.cells, buffer = site.buffer, near = near, far = far, big = site.big, shadow = shadow, node = o})
+
+func _ready() -> void:
+	var models: Dictionary = (load("res://world/models.res") as Pack).data; var k: float = Quality.current().reach
+	for s in World.t.sites:
+		var parts: Array = models[s.id]; var tall: bool = s.high > 5; var end: float = (260 if s.station else 215 if tall else 135 if s.high > 1 else 85) * k
+		var lod: bool = not parts[0].proc and parts.size() > 1; var split := (56.0 if tall else 52.0 if s.high > 1 else 38.0) if lod else end; var fade := end * .82
+		var casts: bool = s.station or s.high > 3
+		for i in parts.size():
+			var p: Dictionary = parts[i]; var far := lod and i > 0; var m := ShaderMaterial.new()
+			m.shader = load("res://shaders/%s.gdshader" % ("scenery_cut" if p.cut > 0 else "building" if s.station and p.normal else "scenery_two" if p.two else "scenery"))
+			for q in [["albedo", p.albedo], ["bump", p.normal]]: if q[1]: m.set_shader_parameter(q[0], q[1])
+			m.set_shader_parameter("color", Vector3(p.color[0], p.color[1], p.color[2])); m.set_shader_parameter("cut", p.cut); m.set_shader_parameter("painted", p.tint)
+			m.set_shader_parameter("band", Vector4(split - 8, split + 8, fade, end) if far else Vector4(-2, -1, split - 8 if lod else fade, split + 8 if lod else end)); m.set_shader_parameter("invert", far)
+			batch(p.mesh, s, split - 10 if far else 0.0, end + 2 if far or not lod else split + 10, m, false)
+			# Near shadows only, cast by the light model: a shadow shows no more than the outline.
+			if casts and (not lod or i == 1 or s.station):
+				var sm := m.duplicate(); sm.set_shader_parameter("band", Vector4(-2, -1, 900, 1000)); batch(p.mesh, s, 0.0, 75.0, sm, true)
+	var f: Dictionary = (load("res://world/forest.res") as Pack).data; forest = f.cells
+	var q := QuadMesh.new(); q.center_offset = Vector3(0, .5, 0)
+	forest_mat.shader = load("res://shaders/forest.gdshader"); forest_mat.set_shader_parameter("card", f.card); forest_mat.set_shader_parameter("near", Vector2(215 * k * .91, 215 * k * .09))
+	forest_mm.transform_format = MultiMesh.TRANSFORM_3D; forest_mm.use_custom_data = true; forest_mm.mesh = q
+	var o := MultiMeshInstance3D.new(); o.multimesh = forest_mm; o.material_override = forest_mat; o.custom_aabb = AABB(Vector3.ONE * -5000, Vector3.ONE * 10000); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(o)
+
+func seen(planes: Array[Plane], p: Vector3, r: float) -> bool:
+	for q in planes: if q.distance_to(p) > r: return false
+	return true
+
+func pack(eye: Vector3, focus: Vector3, planes: Array[Plane]) -> void:
+	var res := []; var view := {}; var reach := 1.0
+	for b in batches: reach = maxf(reach, b.far)
+	var n := ceili(reach / CELL) + 1; var ex := floori(eye.x / CELL); var ez := floori(eye.z / CELL); var list := []
+	for i in range(-n, n + 1): for j in range(-n, n + 1):
+		var c := Vector3((ex + i + .5) * CELL, 0, (ez + j + .5) * CELL); var d := Vector2(c.x - eye.x, c.z - eye.z).length()
+		if d > reach + 23: continue
+		c.y = World.height(c.x, c.z) + 6
+		list.append([d, Vector2i(ex + i, ez + j), d < 45 or seen(planes, c, 40.0), Vector2(c.x - focus.x, c.z - focus.z).length()])
+	list.sort_custom(func(a, b): return a[0] < b[0])
+	for b in batches:
+		var buf := PackedFloat32Array()
+		for e in list:
+			if e[0] - 23 > b.far: break
+			if (e[3] > b.far) if b.shadow else (not e[2] or e[0] + 23 < b.near): continue
+			var r = b.cells.get(e[1])
+			if r != null: buf.append_array(b.buffer.slice(r.x * 16, (r.x + r.y) * 16))
+		res.append(buf)
+	var far := PackedFloat32Array(); var limit := minf(Quality.current().far, 2.302 / Quality.current().fog)
+	for k in forest:
+		var c := Vector3(k.x * 128 + 64, 0, k.y * 128 + 64); var d := Vector2(c.x - eye.x, c.z - eye.z).length(); c.y = World.height(clampf(c.x, -1439, 1439), clampf(c.z, -1439, 1439))
+		if d - 91 < limit and seen(planes, c, 130.0): far.append_array(forest[k])
+	res.append(far); out = res
+
+func apply() -> void:
+	for i in out.size():
+		var mm: MultiMesh = batches[i].mm if i < batches.size() else forest_mm; var buf: PackedFloat32Array = out[i]; var n := buf.size() / 16
+		if n > mm.instance_count or n < mm.instance_count / 4: mm.instance_count = ceili(n * 1.3)
+		if i < batches.size(): batches[i].node.visible = n > 0
+		if n: buf.resize(mm.instance_count * 16); mm.buffer = buf
+		mm.visible_instance_count = n
+	out = []
+
+func update(cam: Camera3D, focus: Vector3, now := false) -> void:
+	if task >= 0:
+		if not WorkerThreadPool.is_task_completed(task): return
+		WorkerThreadPool.wait_for_task_completion(task); task = -1; apply()
+	var eye := cam.global_position; var dir := -cam.global_basis.z
+	if not now and eye.distance_squared_to(last_eye) < 9 and dir.dot(last_dir) > .992: return
+	last_eye = eye; last_dir = dir; var planes := cam.get_frustum()
+	if now: pack(eye, focus, planes); apply()
+	else: task = WorkerThreadPool.add_task(pack.bind(eye, focus, planes))
+
+func _exit_tree() -> void:
+	if task >= 0: WorkerThreadPool.wait_for_task_completion(task)

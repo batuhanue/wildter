@@ -24,8 +24,8 @@ struct WtSample {
 WtSample sampleArea(int layer,vec2 xz,float scale,float macroNoise){
  vec2 uvA=xz/scale;
  // 37-degree rotation + golden-ratio scale so the two octaves never align into a visible grid.
- const mat2 rot=mat2(.7986355,-.6018150,.6018150,.7986355);
- const mat2 rotInv=mat2(.7986355,.6018150,-.6018150,.7986355);
+ const mat2 rot=mat2(vec2(.7986355,-.6018150),vec2(.6018150,.7986355));
+ const mat2 rotInv=mat2(vec2(.7986355,.6018150),vec2(-.6018150,.7986355));
  vec2 uvB=(rot*xz)/(scale*1.618034)+vec2(.37,.71);
  float fl=float(layer);
  // Past ~70 m the fine octave is below a pixel: one lookup is enough.
@@ -63,8 +63,9 @@ WtSample sampleArea(int layer,vec2 xz,float scale,float macroNoise){
 WtSample sampleRibbon(int layer,float u,float s,vec2 dUdx,vec2 dUdy,vec2 right,vec2 tang){
  vec3 p=vec3(u,s,float(layer));
  WtSample o;
- o.col=textureGrad(uTerrainAlbedo,p,dUdx,dUdy).rgb;
- vec4 pbr=textureGrad(uTerrainPbr,p,dUdx,dUdy);
+ // u and s run on without a seam here, so the sampler's own gradients (and its anisotropy) apply.
+ o.col=texture(uTerrainAlbedo,p).rgb;
+ vec4 pbr=texture(uTerrainPbr,p);
  vec2 ln=pbr.xy*2.0-1.0;
  o.nxz=right*ln.x+tang*ln.y;
  o.h=pbr.z;

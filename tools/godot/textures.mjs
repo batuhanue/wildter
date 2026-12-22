@@ -19,9 +19,11 @@ jobs.push((async()=>{
  await sharp(o,{raw:{width:p.info.width,height:p.info.height,channels:4}}).png().toFile(dst+'/terrain_pbr.png')
  for(const f of ['terrain_albedo.webp','terrain_pbr.png'])settings(dst+'/'+f,{'compress/mode':2,'compress/high_quality':true,'compress/channel_pack':1,'mipmaps/generate':true,'slices/horizontal':5,'slices/vertical':3},'2d_array_texture','CompressedTexture2DArray')
 })())
-// Models keep their original webp pictures.
+// Models keep their original webp pictures; files the world does not use stay out.
+const world=JSON.parse(fs.readFileSync(src+'/world.json'))
 for(const f of fs.readdirSync('public/valley')){
  const b=fs.readFileSync('public/valley/'+f),n=b.readUInt32LE(12),j=JSON.parse(b.subarray(20,20+n)),bin=28+n,id=f.replace('.glb','')
+ if(!world.models[id]||world.models[id][0].proc)continue
  const slots={}
  for(const m of j.materials??[]){const p=m.pbrMetallicRoughness??{};for(const [k,t] of [['albedo',p.baseColorTexture],['normal',m.normalTexture],['emissive',m.emissiveTexture]])if(t)slots[k]=t.index}
  for(const [k,i] of Object.entries(slots)){
@@ -32,7 +34,8 @@ for(const f of fs.readdirSync('public/valley')){
 }
 for(const f of fs.readdirSync(src).filter(f=>f.endsWith('.png'))){
  const o=dst+'/'+f.replace('.png','.webp')
- jobs.push(sharp(src+'/'+f).webp({quality:f.includes('normal')?96:94,alphaQuality:100,effort:5}).toFile(o).then(()=>settings(o,vram(f.includes('_normal')?{'compress/normal_map':1}:{}))))
+ // The truck's unpacked KTX2 pictures come out of WebGL bottom up.
+ jobs.push(sharp(src+'/'+f).flip(f.startsWith('truck_')).webp({quality:f.includes('normal')?96:94,alphaQuality:100,effort:5}).toFile(o).then(()=>settings(o,vram(f.includes('_normal')?{'compress/normal_map':1}:{}))))
 }
 await Promise.all(jobs)
 console.log(fs.readdirSync(dst).filter(f=>!f.endsWith('.import')).length,'textures',fs.readdirSync(dst).reduce((a,f)=>a+fs.statSync(dst+'/'+f).size,0)/1e6)
