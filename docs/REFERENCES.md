@@ -67,3 +67,26 @@ three.js 0.180 `WebGLRenderer` + Rapier kullanır; motor değiştirme planı yok
 
 - Ön ayarlar (pine, aspen, oak, ash, bush) dal seviyesi, açı ve yaprak sayısıyla tanımlıdır.
   Çalışma anında üretmek yerine derleme anında GLB'ye çevirip LOD zincirimize sokmak daha ucuz.
+
+## Motor mimarisi raporundan alınanlar
+
+Kullanıcının verdiği "World Engine Architecture" raporundan oyuna uygulananlar ve sıradakiler.
+
+Uygulandı:
+- **Zemin en son çizilir** (`renderOrder` 900/901). three.js opak nesneleri malzeme numarasına göre
+  sıralar; en pahalı gölgelendirici ilk çizilip üstü kapanıyordu. Tek başına %24 kazanç.
+- **Katman ağırlıkları önce hesaplanır**, üstü tamamen kapanan doku hiç okunmaz (`terrainMaterial.ts`).
+- **Uzak orman 128 m hücrelere bölündü**; bakış dışındaki ve sisin arkasındaki ağaçlar hiç gönderilmez.
+- **Nesne sınırı dolarsa en uzaktakiler düşer**, rastgele hücreler değil. Hızlı dönüşte liste beklemez.
+- **Ot mesafeyle seyrelir**, kalanlar genişler; geometri kare başına 1,5 ms'lik dilimlerle hazırlanır.
+- **İşlemci ve ekran kartı süresi ayrı ölçülür** (`profiler.ts`). Ekran kartı boştaysa çözünürlük düşürülmez.
+- **Gölgelendiriciler yükleme ekranında derlenir** (`view.warm`).
+
+Kurallar:
+- Önce ölç: `renderer.info` üçgen sayısı ile kare süresi aynı şey değildir. Ot ve gölge ucuz, zemin pahalı çıktı.
+- Yazılımsal çizimle ölçülen sayı yalnızca oran verir, gerçek FPS değildir.
+- Kesilen ağaç gibi durum değişiklikleri nesne kimliğine bağlıdır; çizim listesi yenilenince geri gelmemeli.
+- Three, fizik ve çizim hattı aynı anda yükseltilmez.
+
+Sırada: bina ve ağaçlarda KTX2 denemesi, ekran hatasına göre arazi LOD'u (yalnızca ölçüm gerektirirse).
+Gerek yok: WebGPU'ya geçiş, Jolt'a geçiş, voxel arazi.

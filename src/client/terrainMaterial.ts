@@ -51,16 +51,25 @@ WtSample sampleArea(int layer,vec2 xz,float scale,float macroNoise){
   vec4 pF=texture(uTerrainPbr,vec3(uvB,fl));
   return WtSample(texture(uTerrainAlbedo,vec3(uvB,fl)).rgb,rotInv*(pF.xy*2.0-1.0)*.6,pF.z,pF.w);
  }
+ // The octaves interlock in a narrow band; on either side of it one lookup pair is enough.
+ if(macroNoise<.36&&far<=0.0){
+  vec4 p1=texture(uTerrainPbr,vec3(uvA,fl));
+  return WtSample(texture(uTerrainAlbedo,vec3(uvA,fl)).rgb,p1.xy*2.0-1.0,p1.z,p1.w);
+ }
+ if(macroNoise>.64){
+  vec4 p2=texture(uTerrainPbr,vec3(uvB,fl));
+  return WtSample(texture(uTerrainAlbedo,vec3(uvB,fl)).rgb,rotInv*(p2.xy*2.0-1.0)*mix(1.0,.6,far),p2.z,p2.w);
+ }
  vec3 cA=texture(uTerrainAlbedo,vec3(uvA,fl)).rgb;
  vec4 pA=texture(uTerrainPbr,vec3(uvA,fl));
  vec3 cB=texture(uTerrainAlbedo,vec3(uvB,fl)).rgb;
  vec4 pB=texture(uTerrainPbr,vec3(uvB,fl));
  vec2 nA=pA.xy*2.0-1.0;
  vec2 nB=rotInv*(pB.xy*2.0-1.0);
- float k=mix(smoothstep(.24,.76,macroNoise+.32*(pB.z-pA.z)),1.0,far);
+ float k=mix(clamp(smoothstep(.36,.64,macroNoise)+(pB.z-pA.z)*.9*smoothstep(.36,.42,macroNoise)*(1.0-smoothstep(.58,.64,macroNoise)),0.0,1.0),1.0,far);
  WtSample s;
  s.col=mix(cA,cB,k);
- s.nxz=mix(nA,nB,k);
+ s.nxz=mix(nA,nB,k)*mix(1.0,.6,far);
  s.h=mix(pA.z,pB.z,k);
  s.rough=mix(pA.w,pB.w,k);
  return s;
@@ -167,9 +176,12 @@ const DEFORM_BEGIN=`{
 }`
 const rutFragment=(grad:string)=>`{
  vec2 xz=vTerrainWorld.xz;
- float r=rutSample(xz);
  const float e=.2;
- vec2 g=vec2(rutSample(xz+vec2(e,0.0))-rutSample(xz-vec2(e,0.0)),rutSample(xz+vec2(0.0,e))-rutSample(xz-vec2(0.0,e)))/(2.0*e);
+ // Four of the five lookups are only needed inside the window that holds tracks.
+ bool tracked=all(lessThan(abs(xz-uRutWin.xy-uRutWin.z*.5),vec2(uRutWin.z*.5)));
+ float r=tracked?rutSample(xz):0.0;
+ vec2 g=vec2(0.0);
+ if(tracked)g=vec2(rutSample(xz+vec2(e,0.0))-rutSample(xz-vec2(e,0.0)),rutSample(xz+vec2(0.0,e))-rutSample(xz-vec2(0.0,e)))/(2.0*e);
  vec2 slope=${grad}-g;
  wtWorldN=normalize(vec3(wtWorldN.x-slope.x,wtWorldN.y,wtWorldN.z-slope.y));
  // Pressed soil is darker and wetter; the pushed-up lips are drier.
@@ -381,28 +393,26 @@ WtSample evaluateWildterTerrain(vec2 xz,out vec3 worldN){
  float nEdge=(wtFbm(xz*.23)-.5);
 
  // --- 1) 2D Area Biome Base (Meadow -> Forest / Autumn / Courtyard / Wetland / Mountain Rock) ---
- WtSample ground=sampleArea(9,xz,5.6,nMacro); // grass_meadow
+ // Every weight comes first, so a layer hidden under a full one is never fetched.
+ float road=textureLod(uRoadMask,worldUV,0.0).r;
+ float kForest=smoothstep(.04,.72,ctx.g+nEdge*.18)*step(.02,ctx.g);
+ float kAutumn=smoothstep(.05,.74,ctx.b+nEdge*.18)*step(.02,ctx.b);
+ float kYard=smoothstep(.08,.78,ctx.a+nEdge*.16)*step(.02,ctx.a);
+ float kPlaza=smoothstep(.06,.75,ctx.r+nEdge*.14)*step(.02,ctx.r);
+ // Under a road ribbon only the plain base shows, if anything does.
+ if(road>.995){kForest=kAutumn=kYard=kPlaza=0.0;}
+ WtSample ground;
+ int base=kPlaza>=.999?14:kYard>=.999?2:kAutumn>=.999?13:kForest>=.999?12:9;
+ ground=sampleArea(base,xz,base==14?4.6:base==2?5.4:base==13?5.0:base==12?5.2:5.6,nMacro);
  // Subtle macro meadow tint variation so wide pastures feel sun-dappled, never flat
- ground.col*=mix(.92,1.07,nMacro);
-
- if(ctx.g>.02){
-  WtSample forest=sampleArea(12,xz,5.2,nMacro);
-  ground=heightMix(ground,forest,smoothstep(.04,.72,ctx.g+nEdge*.18),1.1);
- }
- if(ctx.b>.02){
-  WtSample autumn=sampleArea(13,xz,5.0,nMacro);
-  ground=heightMix(ground,autumn,smoothstep(.05,.74,ctx.b+nEdge*.18),1.15);
- }
- if(ctx.a>.02){
-  // Rural cabin & barn yards: compacted gravel/earth
-  WtSample yard=sampleArea(2,xz,5.4,nMacro);
-  ground=heightMix(ground,yard,smoothstep(.08,.78,ctx.a+nEdge*.16),1.0);
- }
- if(ctx.r>.02){
-  // Village stone paver courtyards & gas-station/garage aprons
-  WtSample plaza=sampleArea(14,xz,4.6,nMacro);
-  ground=heightMix(ground,plaza,smoothstep(.06,.75,ctx.r+nEdge*.14),1.35);
- }
+ if(base==9)ground.col*=mix(.92,1.07,nMacro);
+ if(road>.995)return ground;
+ if(kForest>.004&&base==9)ground=heightMix(ground,sampleArea(12,xz,5.2,nMacro),kForest,1.1);
+ if(kAutumn>.004&&(base==9||base==12))ground=heightMix(ground,sampleArea(13,xz,5.0,nMacro),kAutumn,1.15);
+ // Rural cabin & barn yards: compacted gravel/earth
+ if(kYard>.004&&base!=2&&base!=14)ground=heightMix(ground,sampleArea(2,xz,5.4,nMacro),kYard,1.0);
+ // Village stone paver courtyards & gas-station/garage aprons
+ if(kPlaza>.004&&base!=14)ground=heightMix(ground,sampleArea(14,xz,4.6,nMacro),kPlaza,1.35);
 
  // Wet ground: lake shores, the river banks and the swamp basin.
  float wet=nTex.a;
@@ -491,7 +501,7 @@ vec3 nonPerturbedNormal=normal;
 `)
  }
  material.onBeforeCompile=shader=>compile(shader)
- material.customProgramCacheKey=()=>'wildter-meshy-terrain-v4'+(patch?'-patch':'')
+ material.customProgramCacheKey=()=>'wildter-meshy-terrain-v5'+(patch?'-patch':'')
  return material
  }
  const material=terrainMat(false),patchMaterial=terrainMat(true)

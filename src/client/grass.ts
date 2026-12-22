@@ -5,7 +5,7 @@ import {seedRandom,SIZE} from '../world.ts'
 
 // Meadow grass: tufts of tapered blades baked per 16 m chunk around the camera.
 // Purely visual: no colliders, no effect on the simulation or the sampled terrain.
-export const meadow={chunk:20,spacing:.62,radius:66,fadeFrom:42,blades:5,perFrame:1,budgetMs:1.5}
+export const meadow={chunk:20,spacing:.62,radius:66,fadeFrom:42,blades:5,budgetMs:1.5}
 const flowers=[0xe3c84f,0xe8e4d6,0x9277c2,0xd98a4c].map(c=>new T.Color(c))
 
 export function grassAt(x:number,z:number){
@@ -21,15 +21,31 @@ export function grassAt(x:number,z:number){
  return Math.min(1,Math.max(0,.84+.22*n))*Math.min(1,(road-4.2)/2.4)*shoreFade*rimFade*snowFade
 }
 
-function chunkGeometry(cx:number,cz:number,blocked:(x:number,z:number)=>boolean){
+// Share of tufts drawn at a distance. Tufts carry a stable random rank, so a field thins out
+// blade by blade; the ones that stay grow wider and keep the ground covered.
+export const thin=(d:number)=>1-.72*Math.min(1,Math.max(0,(d-14)/44))
+
+/** Builds one chunk row by row, so the caller can spread the work over several frames. */
+function* buildChunk(cx:number,cz:number,blocked:(x:number,z:number)=>boolean):Generator<void,T.BufferGeometry>{
  const rng=seedRandom((cx*73856093^cz*19349663)>>>0)
- const pos:number[]=[],col:number[]=[],nor:number[]=[],lift:number[]=[]
  const base=new T.Color(),tip=new T.Color()
- const n=Math.round(meadow.chunk/meadow.spacing)
- for(let i=0;i<n;i++)for(let j=0;j<n;j++){
-  const x=cx*meadow.chunk+(i+rng())*meadow.spacing,z=cz*meadow.chunk+(j+rng())*meadow.spacing
-  const cover=grassAt(x,z)
-  if(rng()>cover||blocked(x,z))continue
+ const n=Math.round(meadow.chunk/meadow.spacing),V=meadow.blades*3
+ const spots:[number,number,number][]=[]
+ for(let i=0;i<n;i++){
+  for(let j=0;j<n;j++){
+   const x=cx*meadow.chunk+(i+rng())*meadow.spacing,z=cz*meadow.chunk+(j+rng())*meadow.spacing
+   const cover=grassAt(x,z)
+   if(rng()>cover||blocked(x,z))continue
+   spots.push([x,z,cover])
+  }
+  yield
+ }
+ for(let i=spots.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[spots[i],spots[j]]=[spots[j],spots[i]]}
+ const total=spots.length*V
+ const pos=new Float32Array(total*3),col=new Float32Array(total*3),side=new Float32Array(total*2),lift=new Float32Array(total),rank=new Float32Array(total)
+ let v=0
+ for(const [i,[x,z,cover]] of spots.entries()){
+  if(i%40===39)yield
   const y=valleyHeight(x,z)-.03,h=(.28+.48*rng())*(.78+.44*cover)
   // sRGB values matched to Meshy Grass_Meadow_Tile (#719d40); drier tufts lean towards warm straw.
   const dry=rng()**2,shade=.86+.28*rng()
@@ -41,19 +57,21 @@ function chunkGeometry(cx:number,cz:number,blocked:(x:number,z:number)=>boolean)
    const bx=x+Math.cos(a)*r,bz=z+Math.sin(a)*r,face=rng()*Math.PI
    const lean=(.12+.28*rng())*h,la=a+(rng()-.5)
    const height=h*(.65+.45*rng()),dx=Math.cos(face)*w,dz=Math.sin(face)*w
-   pos.push(bx-dx,y,bz-dz, bx+dx,y,bz+dz, bx+Math.cos(la)*lean,y+height,bz+Math.sin(la)*lean)
+   pos.set([bx,y,bz, bx,y,bz, bx+Math.cos(la)*lean,y+height,bz+Math.sin(la)*lean],v*3)
+   side.set([-dx,-dz,dx,dz,0,0],v*2)
    const top=flower&&b<3?flower:tip
-   col.push(base.r,base.g,base.b, base.r,base.g,base.b, top.r,top.g,top.b)
-   // Up-facing normals light the blades like the ground they grow from.
-   for(let k=0;k<3;k++)nor.push(0,1,0)
-   lift.push(0,0,height)
+   col.set([base.r,base.g,base.b, base.r,base.g,base.b, top.r,top.g,top.b],v*3)
+   lift[v+2]=height
+   rank.fill(i/spots.length,v,v+3)
+   v+=3
   }
  }
  const g=new T.BufferGeometry()
- g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
- g.setAttribute('normal',new T.Float32BufferAttribute(nor,3))
- g.setAttribute('color',new T.Float32BufferAttribute(col,3))
- g.setAttribute('lift',new T.Float32BufferAttribute(lift,1))
+ g.setAttribute('position',new T.BufferAttribute(pos,3))
+ g.setAttribute('color',new T.BufferAttribute(col,3))
+ g.setAttribute('side',new T.BufferAttribute(side,2))
+ g.setAttribute('lift',new T.BufferAttribute(lift,1))
+ g.setAttribute('rank',new T.BufferAttribute(rank,1))
  g.computeBoundingSphere()
  return g
 }
@@ -78,14 +96,19 @@ export function grass(scene:T.Scene,sites:Site[],canvas?:HTMLCanvasElement,soil?
   Object.assign(shader.uniforms,uniforms,soil)
   shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
 ${soil?RUT_GLSL:'float rutDepth(vec2 p){return 0.;}'}
-attribute float lift;
+attribute float lift,rank;
+attribute vec2 side;
 uniform float uTime;
 uniform vec3 uCar;
-uniform vec2 uFade;`).replace('#include <begin_vertex>',`#include <begin_vertex>
+uniform vec2 uFade;`).replace('#include <beginnormal_vertex>',`// Up-facing normals light the blades like the ground they grow from.
+vec3 objectNormal=vec3(0.,1.,0.);`).replace('#include <begin_vertex>',`#include <begin_vertex>
 {
  vec2 p=transformed.xz;
  // Blades shrink into the ground before the chunk edge, so chunks never pop.
- float fade=1.0-smoothstep(uFade.x,uFade.y,distance(p,cameraPosition.xz));
+ float away=distance(p,cameraPosition.xz);
+ float keep=1.-.72*clamp((away-14.)/44.,0.,1.);
+ float fade=(1.0-smoothstep(uFade.x,uFade.y,away))*(1.-smoothstep(keep*.8,keep,rank)*step(keep,.999));
+ transformed.xz+=side*min(2.2,1./sqrt(keep))*step(.001,fade);
  vec2 fromCar=p-uCar.xz;
  float press=smoothstep(1.4,2.7,length(fromCar));
  float rut=rutDepth(p);
@@ -101,6 +124,7 @@ uniform vec2 uFade;`).replace('#include <begin_vertex>',`#include <begin_vertex>
  }
  const chunks=new Map<string,T.Mesh>()
  let tufts=0
+ let job:{i:number,j:number,it:ReturnType<typeof buildChunk>}|null=null
  const key=(x:number,z:number)=>x+','+z
  return {
   update(cam:T.Camera,car:T.Vector3,time:number){
@@ -113,16 +137,31 @@ uniform vec2 uFade;`).replace('#include <begin_vertex>',`#include <begin_vertex>
     if(d<r&&!chunks.has(key(i,j))&&Math.abs((i+.5)*c)<SIZE/2&&Math.abs((j+.5)*c)<SIZE/2)wanted.push([d,i,j])
    }
    wanted.sort((a,b)=>a[0]-b[0])
-   const initial=chunks.size===0
-   const limit=initial?Math.min(wanted.length,18):meadow.perFrame
-   const t0=performance.now()
-   for(let idx=0;idx<limit&&idx<wanted.length;idx++){
-    if(!initial&&idx>0&&performance.now()-t0>meadow.budgetMs)break
-    const [,i,j]=wanted[idx]
-    const g=chunkGeometry(i,j,blocked),m=new T.Mesh(g,material)
+   const finish=(i:number,j:number,g:T.BufferGeometry)=>{
+    const m=new T.Mesh(g,material)
     m.name='grass';m.receiveShadow=false;m.matrixAutoUpdate=false
     tufts+=g.getAttribute('position').count/(3*meadow.blades)
     chunks.set(key(i,j),m);scene.add(m)
+   }
+   if(chunks.size===0&&!job){
+    // First frame, behind the loading screen: fill the whole meadow at once.
+    for(const [,i,j] of wanted){
+     const it=buildChunk(i,j,blocked);let s=it.next()
+     while(!s.done)s=it.next()
+     finish(i,j,s.value)
+    }
+   }else{
+    // One chunk is always in the making, a slice per frame, so driving never waits for grass.
+    const t0=performance.now()
+    while(performance.now()-t0<meadow.budgetMs){
+     if(!job){
+      const w=wanted.find(([,i,j])=>!chunks.has(key(i,j)))
+      if(!w)break
+      job={i:w[1],j:w[2],it:buildChunk(w[1],w[2],blocked)}
+     }
+     const s=job.it.next()
+     if(s.done){finish(job.i,job.j,s.value);job=null}
+    }
    }
    const drop2=(r+2*c)**2
    for(const [k,m] of chunks){
@@ -131,7 +170,12 @@ uniform vec2 uFade;`).replace('#include <begin_vertex>',`#include <begin_vertex>
     if(dx*dx+dz*dz>drop2){
      tufts-=m.geometry.getAttribute('position').count/(3*meadow.blades)
      m.removeFromParent();m.geometry.dispose();chunks.delete(k)
+     continue
     }
+    // Ranks are sorted, so the tail that is thinned away at the nearest corner is not drawn at all.
+    const near=Math.max(0,Math.sqrt(dx*dx+dz*dz)-c*.71),count=m.geometry.getAttribute('position').count,V=meadow.blades*3
+    m.visible=near<meadow.radius
+    m.geometry.setDrawRange(0,Math.ceil(count/V*thin(near))*V)
    }
    if(canvas)canvas.dataset.grass=String(tufts)
   },

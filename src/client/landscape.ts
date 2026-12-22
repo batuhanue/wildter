@@ -14,6 +14,10 @@ export const reachBase={building:260,tall:215,medium:135,small:85}
 // Live values: view.ts scales the base distances by the quality preset before scenery() runs.
 export const reach={...reachBase,fade:.18,blend:8}
 const CELL=64
+// Cell offsets ordered by the closest any point of the cell can be to the camera.
+const cells:[number,number,number][]=[]
+for(let x=-10;x<=10;x++)for(let z=-10;z<=10;z++)cells.push([x,z,CELL*Math.hypot(Math.max(0,Math.abs(x)-1),Math.max(0,Math.abs(z)-1))])
+cells.sort((a,b)=>a[2]-b[2])
 const cellKey=(cx:number,cz:number)=>(cx+512)*1024+(cz+512)
 
 type Batch={
@@ -120,8 +124,9 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
    eye.value.copy(cam.position)
    const now=performance.now()
    if(!dirty){
-    if(now-last<140)return
     cam.getWorldDirection(camDir)
+    // A fast turn refreshes at once, so scenery never lags behind the view.
+    if(now-last<140&&camDir.dot(lastCamDir)>.97)return
     if(cam.position.distanceToSquared(lastCamPos)<9&&camDir.dot(lastCamDir)>.992)return
    }else{
     cam.getWorldDirection(camDir)
@@ -135,10 +140,11 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
     let n=0
     const colored=!!model.instanceColor
     const min2=Math.max(0,from-2)**2,max2=(to+2)**2
-    const span=Math.ceil((to+2)/CELL)
-    outer: for(let gx=baseCx-span;gx<=baseCx+span;gx++){
-     for(let gz=baseCz-span;gz<=baseCz+span;gz++){
-      const cell=grid.get(cellKey(gx,gz))
+    // Nearest cells first: when the instance cap is reached, only the farthest props drop out.
+    outer: for(const [ox,oz,near] of cells){
+     if(near>to+2)break
+     {
+      const cell=grid.get(cellKey(baseCx+ox,baseCz+oz))
       if(!cell)continue
       for(let k=0;k<cell.length;k++){
        const s=cell[k]
@@ -152,7 +158,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
        obj.position.set(s.x,s.y,s.z);obj.rotation.y=s.yaw;obj.scale.set(s.w,s.h,s.d)
        obj.updateMatrix();model.setMatrixAt(n,obj.matrix)
        if(colored)model.setColorAt(n,tint.setHex(s.tint??0xffffff))
-       if(++n>=maxCap)break outer
+       if(++n>=maxCap){canvas.dataset.capped=model.name;break outer}
       }
      }
     }

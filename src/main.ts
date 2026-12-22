@@ -1000,7 +1000,7 @@ async function start(){
      const m={rms:Math.sqrt(squared/frames),roll:g.telemetry().roll,lane:g.lane,mass:g.chassis.mass(),mode:v.mode,tick:clock.tick,active,frames,steps,render,physics,elapsed:now-last,
        x:p.x,z:p.z,speed,throttle,dropped:clock.dropped,backlog:clock.peakBacklog,resets:g.resets,foot:!!g.walker}
      el('stats').dataset.sample=JSON.stringify(m)
-     if(!el('telemetry').hidden)el('stats').textContent=lab.format(m)
+     if(!el('telemetry').hidden)el('stats').textContent=v.profiler.text()+'\n'+lab.format(m)
      squared=frames=steps=physics=render=0
      last=now
     }
@@ -1013,6 +1013,10 @@ async function start(){
    // Hold the loading screen until terrain, scenery and truck textures are in, so a slow
    // connection does not start the run on placeholder colours.
    await Promise.race([v.ready,new Promise(r=>setTimeout(r,45000))])
+   if(disposed)return
+   v.draw(0,mode,pov)
+   progress(.85,'Işık ve gölgeler hazırlanıyor.')
+   await Promise.race([v.warm(),new Promise(r=>setTimeout(r,20000))])
    if(disposed)return
   }
   v.draw(0,mode,pov)
