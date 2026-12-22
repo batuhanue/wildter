@@ -1,0 +1,240 @@
+// Ported line by line from src/client/terrainMaterial.ts.
+uniform sampler2DArray uTerrainAlbedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray uTerrainPbr : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D uWorldNormal : filter_linear, repeat_disable;
+uniform sampler2D uWorldContext : filter_linear, repeat_disable;
+uniform float uWorldSize;
+uniform vec2 uNormalFit;
+uniform sampler2D uRoadMask : filter_linear, repeat_disable;
+uniform sampler2D uRut : filter_linear, repeat_disable;
+global uniform vec4 uRutWin;
+global uniform vec4 uPatch;
+
+uniform sampler2D uNoise : filter_linear_mipmap, repeat_enable;
+float wtFbm(vec2 p){return textureLod(uNoise,p/64.0,0.0).r;}
+
+struct WtSample {
+ vec3 col;
+ vec2 nxz;
+ float h;
+ float rough;
+};
+
+// Aperiodic dual-scale rotated sampling for 2D isotropic biome surfaces: zero grid repetition, continuous derivatives.
+WtSample sampleArea(int layer,vec2 xz,float scale,float macroNoise){
+ vec2 uvA=xz/scale;
+ // 37-degree rotation + golden-ratio scale so the two octaves never align into a visible grid.
+ const mat2 rot=mat2(.7986355,-.6018150,.6018150,.7986355);
+ const mat2 rotInv=mat2(.7986355,.6018150,-.6018150,.7986355);
+ vec2 uvB=(rot*xz)/(scale*1.618034)+vec2(.37,.71);
+ float fl=float(layer);
+ // Past ~70 m the fine octave is below a pixel: one lookup is enough.
+ float far=smoothstep(42.0,70.0,distance(vTerrainWorld,w_eye));
+ if(far>=1.0){
+  vec4 pF=texture(uTerrainPbr,vec3(uvB,fl));
+  return WtSample(texture(uTerrainAlbedo,vec3(uvB,fl)).rgb,rotInv*(pF.xy*2.0-1.0)*.6,pF.z,pF.w);
+ }
+ // The octaves interlock in a narrow band; on either side of it one lookup pair is enough.
+ if(macroNoise<.36&&far<=0.0){
+  vec4 p1=texture(uTerrainPbr,vec3(uvA,fl));
+  return WtSample(texture(uTerrainAlbedo,vec3(uvA,fl)).rgb,p1.xy*2.0-1.0,p1.z,p1.w);
+ }
+ if(macroNoise>.64){
+  vec4 p2=texture(uTerrainPbr,vec3(uvB,fl));
+  return WtSample(texture(uTerrainAlbedo,vec3(uvB,fl)).rgb,rotInv*(p2.xy*2.0-1.0)*mix(1.0,.6,far),p2.z,p2.w);
+ }
+ vec3 cA=texture(uTerrainAlbedo,vec3(uvA,fl)).rgb;
+ vec4 pA=texture(uTerrainPbr,vec3(uvA,fl));
+ vec3 cB=texture(uTerrainAlbedo,vec3(uvB,fl)).rgb;
+ vec4 pB=texture(uTerrainPbr,vec3(uvB,fl));
+ vec2 nA=pA.xy*2.0-1.0;
+ vec2 nB=rotInv*(pB.xy*2.0-1.0);
+ float k=mix(clamp(smoothstep(.36,.64,macroNoise)+(pB.z-pA.z)*.9*smoothstep(.36,.42,macroNoise)*(1.0-smoothstep(.58,.64,macroNoise)),0.0,1.0),1.0,far);
+ WtSample s;
+ s.col=mix(cA,cB,k);
+ s.nxz=mix(nA,nB,k)*mix(1.0,.6,far);
+ s.h=mix(pA.z,pB.z,k);
+ s.rough=mix(pA.w,pB.w,k);
+ return s;
+}
+
+// Curvilinear ribbon sample with explicit wrapped gradients (eliminates atan2 branch-cut mipmap seams)
+// and rotates the tile's sculpted normal (nx, nz) along the local road tangent!
+WtSample sampleRibbon(int layer,float u,float s,vec2 dUdx,vec2 dUdy,vec2 right,vec2 tang){
+ vec3 p=vec3(u,s,float(layer));
+ WtSample o;
+ o.col=textureGrad(uTerrainAlbedo,p,dUdx,dUdy).rgb;
+ vec4 pbr=textureGrad(uTerrainPbr,p,dUdx,dUdy);
+ vec2 ln=pbr.xy*2.0-1.0;
+ o.nxz=right*ln.x+tang*ln.y;
+ o.h=pbr.z;
+ o.rough=pbr.w;
+ return o;
+}
+
+// Single dedicated alpine snow region in the NW mountain peaks (-360, 680). Strictly 0 everywhere else.
+float alpineSnowMask(vec2 xz,float y,float slope,float nMacro,float nEdge){
+ float r=length((xz-vec2(-360.0,680.0))/vec2(380.0,265.0));
+ if(r>=1.06)return 0.0;
+ float elev=smoothstep(16.0,38.0,y+nEdge*6.0);
+ float region=1.0-smoothstep(.56,.99,r+(nMacro-.5)*.22+nEdge*.08);
+ // Steep rock cliffs shed snow naturally so dark mountain stone peeks through.
+ float cliffShed=1.0-smoothstep(.44,.74,slope);
+ return clamp(region*(.35+.65*elev)*cliffShed,0.0,1.0);
+}
+
+WtSample sampleSnow(vec2 xz,float nMacro){
+ float d1=wtFbm(xz*.42),d2=wtFbm(xz*1.35+vec2(11.4,5.7));
+ float h=clamp(.42+d1*.38+d2*.2,0.0,1.0);
+ const float eps=.28;
+ float hx=wtFbm((xz+vec2(eps,0.0))*.42)-d1;
+ float hz=wtFbm((xz+vec2(0.0,eps))*.42)-d1;
+ WtSample s;
+ // Natural cool-white alpine snow (never blown-out #fff) so golden sunlight & blue sky shadows read clearly.
+ s.col=mix(vec3(.78,.84,.91),vec3(.93,.95,.98),clamp(.35+h*.65+(nMacro-.5)*.12,0.0,1.0));
+ s.nxz=vec2(-hx,-hz)*1.35;
+ s.h=h;
+ s.rough=mix(.64,.48,d2);
+ return s;
+}
+
+// Height-modulated blend between two surface samples: stones, pavers, roots & ruts interlock instead of ghosting.
+WtSample heightMix(WtSample a,WtSample b,float t,float sharpness){
+ float bias=(b.h-a.h)*sharpness*t*(1.0-t);
+ float k=clamp(smoothstep(.0,.999,t)+bias,0.0,1.0);
+ if(t<=.001)k=0.0;
+ if(t>=.999)k=1.0;
+ WtSample o;
+ o.col=mix(a.col,b.col,k);
+ o.nxz=mix(a.nxz,b.nxz,k);
+ o.h=mix(a.h,b.h,k);
+ o.rough=mix(a.rough,b.rough,k);
+ return o;
+}
+
+
+float rutSample(vec2 p){
+ vec2 uv=(p-uRutWin.xy)/uRutWin.z;
+ if(any(lessThan(uv,vec2(0.0)))||any(greaterThan(uv,vec2(1.0))))return 0.0;
+ float fade=1.-smoothstep(.43,.5,max(abs(uv.x-.5),abs(uv.y-.5)));
+ return (textureLod(uRut,uv,0.0).r*.5-.16)*fade;
+}
+float rutDepth(vec2 p){
+ float e=min(min(p.x-uPatch.x,uPatch.z-p.x),min(p.y-uPatch.y,uPatch.w-p.y));
+ return rutSample(p)*smoothstep(0.,6.,e);
+}
+WtSample evaluateWildterTerrain(vec2 xz,out vec3 worldN){
+ vec2 worldUV=clamp(xz/uWorldSize+.5,.001,.999);
+ vec4 nTex=texture(uWorldNormal,worldUV*uNormalFit.x+uNormalFit.y);
+ vec2 tnxz=nTex.xy*2.0-1.0;
+ float slope=nTex.z;
+ worldN=normalize(vec3(tnxz.x,sqrt(max(.05,1.0-dot(tnxz,tnxz))),tnxz.y));
+ vec4 ctx=texture(uWorldContext,worldUV);
+
+ float nMacro=wtFbm(xz*.055);
+ float nEdge=(wtFbm(xz*.23)-.5);
+
+ // --- 1) 2D Area Biome Base (Meadow -> Forest / Autumn / Courtyard / Wetland / Mountain Rock) ---
+ // Every weight comes first, so a layer hidden under a full one is never fetched.
+ float road=textureLod(uRoadMask,worldUV,0.0).r;
+ float kForest=smoothstep(.04,.72,ctx.g+nEdge*.18)*step(.02,ctx.g);
+ float kAutumn=smoothstep(.05,.74,ctx.b+nEdge*.18)*step(.02,ctx.b);
+ float kYard=smoothstep(.08,.78,ctx.a+nEdge*.16)*step(.02,ctx.a);
+ float kPlaza=smoothstep(.06,.75,ctx.r+nEdge*.14)*step(.02,ctx.r);
+ // Under a road ribbon only the plain base shows, if anything does.
+ if(road>.995){kForest=kAutumn=kYard=kPlaza=0.0;}
+ WtSample ground;
+ int base=kPlaza>=.999?14:kYard>=.999?2:kAutumn>=.999?13:kForest>=.999?12:9;
+ ground=sampleArea(base,xz,base==14?4.6:base==2?5.4:base==13?5.0:base==12?5.2:5.6,nMacro);
+ // Subtle macro meadow tint variation so wide pastures feel sun-dappled, never flat
+ if(base==9)ground.col*=mix(.92,1.07,nMacro);
+ if(road>.995)return ground;
+ if(kForest>.004&&base==9)ground=heightMix(ground,sampleArea(12,xz,5.2,nMacro),kForest,1.1);
+ if(kAutumn>.004&&(base==9||base==12))ground=heightMix(ground,sampleArea(13,xz,5.0,nMacro),kAutumn,1.15);
+ // Rural cabin & barn yards: compacted gravel/earth
+ if(kYard>.004&&base!=2&&base!=14)ground=heightMix(ground,sampleArea(2,xz,5.4,nMacro),kYard,1.0);
+ // Village stone paver courtyards & gas-station/garage aprons
+ if(kPlaza>.004&&base!=14)ground=heightMix(ground,sampleArea(14,xz,4.6,nMacro),kPlaza,1.35);
+
+ // Wet ground: lake shores, the river banks and the swamp basin.
+ float wet=nTex.a;
+ if(wet>.02){
+  WtSample marsh=sampleArea(11,xz,5.0,nMacro);
+  ground=heightMix(ground,marsh,smoothstep(.1,.7,wet+nEdge*.25),1.2);
+  float sub=smoothstep(.75,.98,wet);
+  ground.col=mix(ground.col,ground.col*vec3(.55,.62,.6),sub);
+  ground.rough=mix(ground.rough,.2,sub);
+ }
+
+ // Rock: steep faces, the high ridges, the quarry bowl and the outer rim.
+ float edgeRim=smoothstep(1370.0,1415.0,max(abs(xz.x),abs(xz.y))+nEdge*30.0);
+ float high=smoothstep(58.0,72.0,vTerrainWorld.y+nEdge*10.0);
+ float quarry=1.0-smoothstep(80.0,100.0,length(xz-vec2(600.0,600.0))+nEdge*14.0);
+ float steepRock=smoothstep(.3,.62,slope+nEdge*.14);
+ float rockMask=clamp(max(max(edgeRim,high),max(quarry,steepRock)),0.0,1.0);
+ if(rockMask>.01){
+  // Triplanar on cliffs (as in EthanHermsey/Nature): faces steeper than ~35 degrees also
+  // take the rock tile projected on the vertical planes, so it never smears downhill.
+  WtSample rock=sampleArea(10,xz,6.2,nMacro);
+  vec3 tw=pow(abs(worldN),vec3(4.0));tw/=tw.x+tw.y+tw.z;
+  if(tw.y<.97){
+   vec3 p=vTerrainWorld/6.2;
+   vec3 cx=texture(uTerrainAlbedo,vec3(p.zy,10.0)).rgb,cz=texture(uTerrainAlbedo,vec3(p.xy+.37,10.0)).rgb;
+   vec4 px=texture(uTerrainPbr,vec3(p.zy,10.0)),pz=texture(uTerrainPbr,vec3(p.xy+.37,10.0));
+   rock.col=rock.col*tw.y+cx*tw.x+cz*tw.z;
+   rock.h=rock.h*tw.y+px.z*tw.x+pz.z*tw.z;
+   rock.rough=rock.rough*tw.y+px.w*tw.x+pz.w*tw.z;
+   // Side projections bend the normal across the face rather than along it.
+   rock.nxz=rock.nxz*tw.y+vec2(0.0,(pz.y*2.0-1.0))*tw.z*.8+vec2((px.x*2.0-1.0),0.0)*tw.x*.8;
+  }
+  ground=heightMix(ground,rock,rockMask,1.45);
+ }
+
+ // Snow ONLY inside the single NW alpine mountain region; 0 everywhere else on the map.
+ float snowMask=alpineSnowMask(xz,vTerrainWorld.y,slope,nMacro,nEdge)*(1.0-smoothstep(.55,.92,wet));
+ if(snowMask>.01){
+  WtSample snow=sampleSnow(xz,nMacro);
+  ground=heightMix(ground,snow,snowMask,1.25);
+ }
+
+ return ground;
+}
+float reliefAt(vec2 p){
+ vec2 w=clamp(p/uWorldSize+.5,.001,.999);
+ vec4 n=textureLod(uWorldNormal,w*uNormalFit.x+uNormalFit.y,0.0);
+ float rock=smoothstep(.3,.62,n.b),wet=smoothstep(.1,.7,n.a);
+ float d=(textureLod(uTerrainPbr,vec3(p/5.6,9.0),0.0).z-.5)*.07;
+ d=mix(d,(textureLod(uTerrainPbr,vec3(p/5.0,11.0),0.0).z-.5)*.18,wet);
+ d=mix(d,(textureLod(uTerrainPbr,vec3(p/6.2,10.0),0.0).z-.5)*.36,rock);
+ d*=1.0-textureLod(uRoadMask,w,0.0).r;
+ float e=min(min(p.x-uPatch.x,uPatch.z-p.x),min(p.y-uPatch.y,uPatch.w-p.y));
+ return d*smoothstep(0.0,4.0,e);
+}
+void rutShade(inout WtSample wtSurf,inout vec3 wtWorldN,vec2 xz0,vec2 grad){
+ vec2 xz=xz0;
+ const float e=.2;
+ // Four of the five lookups are only needed inside the window that holds tracks.
+ bool tracked=all(lessThan(abs(xz-uRutWin.xy-uRutWin.z*.5),vec2(uRutWin.z*.5)));
+ float r=tracked?rutSample(xz):0.0;
+ vec2 g=vec2(0.0);
+ if(tracked)g=vec2(rutSample(xz+vec2(e,0.0))-rutSample(xz-vec2(e,0.0)),rutSample(xz+vec2(0.0,e))-rutSample(xz-vec2(0.0,e)))/(2.0*e);
+ vec2 slope=grad-g;
+ wtWorldN=normalize(vec3(wtWorldN.x-slope.x,wtWorldN.y,wtWorldN.z-slope.y));
+ // Pressed soil is darker and wetter; the pushed-up lips are drier.
+ float pressed=smoothstep(.008,.09,r),lip=smoothstep(0.0,.03,-r);
+ wtSurf.col*=mix(1.0,.5,pressed)*mix(1.0,1.1,lip);
+ float pool=w_rain*smoothstep(.018,.07,r)*smoothstep(.76,.99,wtWorldN.y);
+ wtSurf.col=mix(wtSurf.col,wtSurf.col*vec3(.58,.70,.84),pool);
+ wtSurf.col*=mix(1.0,.77,w_rain);
+ wtSurf.rough=mix(mix(wtSurf.rough,.43,pressed*.8),.32,w_rain*.68);
+ wtSurf.rough=mix(wtSurf.rough,.115,pool);
+ wtSurf.nxz*=1.0-.94*pool;
+ wtWorldN=normalize(mix(wtWorldN,vec3(0.,1.,0.),pool*.85));
+}
+
+vec3 wtBaseNormal(vec2 xz,out vec4 nTex){
+ nTex=texture(uWorldNormal,clamp(xz/uWorldSize+.5,.001,.999)*uNormalFit.x+uNormalFit.y);
+ vec2 tnxz=nTex.xy*2.0-1.0;
+ return normalize(vec3(tnxz.x,sqrt(max(.05,1.0-dot(tnxz,tnxz))),tnxz.y));
+}
+vec3 wtNormal(vec3 n,WtSample s){return normalize(vec3(n.x+s.nxz.x*.72,n.y,n.z+s.nxz.y*.72));}

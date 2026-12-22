@@ -1,0 +1,30 @@
+shader_type spatial;
+render_mode blend_mix,depth_draw_never,cull_back,ambient_light_disabled,specular_disabled,shadows_disabled;
+#include "common.gdshaderinc"
+uniform sampler2D uNoise : filter_linear_mipmap, repeat_enable;
+uniform vec3 uSky;uniform vec3 uHorizon;uniform vec3 uSunDir;uniform vec3 uGlint;
+varying vec3 vLakeWorld;
+float ripple(vec2 p){return texture(uNoise,p*.021+w_time*vec2(.0031,.0017)).r+.6*texture(uNoise,p.yx*.047-w_time*vec2(.0042,.0026)).r;}
+void vertex() { vLakeWorld = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; NORMAL = vec3(0.0, 1.0, 0.0); }
+void fragment() {
+float vShore=UV.x;
+vec3 c=vec3(.02518686,.10224173,.09530747);
+vec3 toEye=w_eye-vLakeWorld;float eyeDist=length(toEye);toEye/=eyeDist;
+vec2 wp=vLakeWorld.xz;const float e=.35;
+float r0=ripple(wp);
+vec2 grad=vec2(ripple(wp+vec2(e,0.))-r0,ripple(wp+vec2(0.,e))-r0)/e;
+vec3 wN=normalize(vec3(-grad.x*mix(.16,.03,smoothstep(8.,140.,eyeDist)),1.,-grad.y*mix(.16,.03,smoothstep(8.,140.,eyeDist))));
+float depth=clamp(1.-vShore*vShore,0.,1.);
+c=mix(vec3(.16,.19,.11),c*.55,smoothstep(.05,.6,depth));
+float foam=smoothstep(.92,.98,vShore+(r0-.8)*.12)*(1.-smoothstep(.97,1.,vShore));
+c=mix(c,vec3(.62,.66,.6),foam*.35);
+float fres=.03+.97*pow(1.-max(dot(wN,toEye),0.),5.);
+vec3 refl=reflect(-toEye,wN);
+
+vec3 seen=mix(uHorizon,uSky,smoothstep(0.,.45,refl.y));float mirror=clamp(fres,0.,.85);
+ALBEDO=c*(1.-mirror);ROUGHNESS=1.;SPECULAR=0.;
+EMISSION=c*(1.-mirror)*w_hemi(vec3(0.,1.,0.))+seen*mirror+uGlint*pow(max(dot(refl,uSunDir),0.),220.)*2.;
+ALPHA=smoothstep(1.,.93,vShore)*clamp(.55+depth*.9+fres,0.,.97);
+FOG=w_haze(-VERTEX.z);
+}
+void light() { DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / W_PI; }

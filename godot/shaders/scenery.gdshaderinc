@@ -1,0 +1,57 @@
+// Scenery of the web game's landscape.ts and fade.ts: instanced models that dissolve by distance.
+#include "common.gdshaderinc"
+#ifdef CUTOUT
+uniform sampler2D albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+#else
+uniform sampler2D albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
+#endif
+#ifdef BUMP
+uniform sampler2D bump : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+#endif
+uniform vec3 color = vec3(1.0);
+uniform float cut = 0.5;
+uniform bool painted = false;
+uniform vec4 band = vec4(-2.0, -1.0, 100.0, 120.0);
+uniform bool invert = false;
+varying flat vec2 vFade;
+varying vec3 vTint;
+void vertex() {
+	vec3 origin = MODEL_MATRIX[3].xyz;
+	float dist = distance(origin.xz, w_eye.xz);
+	vFade = vec2(smoothstep(band.x, band.y, dist), 1.0 - smoothstep(band.z, band.w, dist));
+	mat3 m = mat3(MODEL_MATRIX);
+	vec3 s2 = vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2]));
+	vTint = color * INSTANCE_TINT;
+	if (painted) vTint *= w_linear(COLOR.rgb);
+	VERTEX = (VIEW_MATRIX * (MODEL_MATRIX * vec4(VERTEX, 1.0))).xyz;
+	NORMAL = normalize(mat3(VIEW_MATRIX) * (m * (NORMAL / s2)));
+#ifdef BUMP
+	TANGENT = normalize(mat3(VIEW_MATRIX) * (m * TANGENT));
+	BINORMAL = normalize(mat3(VIEW_MATRIX) * (m * BINORMAL));
+#endif
+	if (vFade.x * vFade.y <= 0.001) POSITION = vec4(3.0, 3.0, 0.5, 1.0);
+	else POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
+}
+void fragment() {
+	float dithered = vFade.x * vFade.y;
+	if (dithered < 0.999) {
+		float t = w_dither(FRAGCOORD.xy);
+		if (invert ? dithered <= 1.0 - t : dithered <= t) discard;
+	}
+	vec4 tx = texture(albedo, UV);
+#ifdef CUTOUT
+	if (tx.a < cut) discard;
+#endif
+	vec3 c = tx.rgb * vTint;
+#ifdef BUMP
+	vec3 b = texture(bump, UV).xyz * 2.0 - 1.0;
+	b.z = sqrt(max(0.0, 1.0 - dot(b.xy, b.xy)));
+	NORMAL = normalize(TANGENT * b.x + BINORMAL * b.y + NORMAL * b.z);
+#endif
+	ALBEDO = c; ROUGHNESS = 1.0; SPECULAR = 0.0;
+	EMISSION = c * w_hemi(normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
+	FOG = w_haze(-VERTEX.z);
+}
+void light() {
+	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / W_PI;
+}
