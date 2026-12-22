@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled,depth_draw_never,fog_disabled,shadows_disabled,skip_vertex_transform;
+global uniform float w_gain;
 global uniform float w_time;
 uniform sampler2D uNoise : filter_linear_mipmap, repeat_enable;
 varying vec3 vDir;
@@ -83,5 +84,5 @@ void fragment(){
   }
  }
 
- ALBEDO=col;
+ ALBEDO=col*w_gain;
 }

@@ -9,6 +9,7 @@ var dome := MeshInstance3D.new()
 var sky := ShaderMaterial.new()
 var sea: ShaderMaterial
 var state := {}
+static var gain := 1.0
 var wet := false
 
 func lin(hex: int) -> Color: return Color.hex((hex << 8) | 255).srgb_to_linear()
@@ -21,7 +22,7 @@ func _ready() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_white = 1000.0
 	env.adjustment_enabled = true
-	env.adjustment_color_correction = Grade.lut()
+	env.adjustment_color_correction = Grade.texture()
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -57,20 +58,23 @@ func tick(dt: float, eye: Vector3) -> void:
 	else:
 		dir = Vector3(c.moon.x, maxf(.14, c.moon.y), c.moon.z).normalized()
 		col = lin(0x88a8dc); force = .52 * clampf((c.moon.y + .1) / .4, 0.0, 1.0) + .14
+	# The phone renderer keeps 10 bits a channel. Night light would fall below its smallest step,
+	# so it is stored up to 2.5 times brighter and the exposure takes that back.
+	gain = 1.0 + 1.5 * c.night; power *= gain; force *= gain
 	sun.basis = Basis.looking_at(-dir, Vector3.UP)
 	sun.light_color = col.linear_to_srgb(); sun.light_energy = force / PI
 	# three.js divides the exposure by .6 inside its ACES curve, Godot multiplies by 1.8.
-	env.tonemap_exposure = lerpf(.92, 1.08, c.daylight) / .6 / 1.8
-	env.background_color = fog.linear_to_srgb()
+	env.tonemap_exposure = lerpf(.92, 1.08, c.daylight) / .6 / 1.8 / gain
+	fog = Color(fog.r * gain, fog.g * gain, fog.b * gain); env.background_color = fog.linear_to_srgb()
 	var rs := RenderingServer
 	rs.global_shader_parameter_set("w_eye", eye); rs.global_shader_parameter_set("w_time", fmod(Time.get_ticks_msec() / 1000.0, 3600.0))
 	rs.global_shader_parameter_set("w_fog", v3(fog)); rs.global_shader_parameter_set("w_fog_density", q.fog + c.twilight * .0012 + c.night * .0016 + (.002 if wet else 0.0))
 	rs.global_shader_parameter_set("w_hemi_sky", v3(up) * power); rs.global_shader_parameter_set("w_hemi_ground", v3(down) * power)
-	rs.global_shader_parameter_set("w_night", c.night)
+	rs.global_shader_parameter_set("w_night", c.night); rs.global_shader_parameter_set("w_gain", gain)
 	dome.position = eye
 	var mid: Color = lin(0x0e192d).lerp(lin(0x78b1db), c.daylight).lerp(lin(0xc97352), c.twilight * .82)
-	for p in [["uSunDir", c.sun], ["uMoonDir", c.moon], ["uNight", c.night], ["uHorizon", v3(fog)], ["uMid", v3(mid)],
+	for p in [["uSunDir", c.sun], ["uMoonDir", c.moon], ["uNight", c.night], ["uHorizon", v3(fog) / gain], ["uMid", v3(mid)],
 		["uZenith", v3(lin(0x060b18).lerp(lin(0x2f6eb8), c.daylight).lerp(lin(0x26355e), c.twilight * .75))], ["uSunColor", v3(lin(0xffe6b3).lerp(lin(0xff8c48), c.twilight))]]: sky.set_shader_parameter(p[0], p[1])
 	if sea:
-		sea.set_shader_parameter("uSky", v3(mid)); sea.set_shader_parameter("uHorizon", v3(fog)); sea.set_shader_parameter("uSunDir", dir)
-		sea.set_shader_parameter("uGlint", v3(col) * (1.6 * c.daylight if c.elevation >= -.02 else .35))
+		sea.set_shader_parameter("uSky", v3(mid) * gain); sea.set_shader_parameter("uHorizon", v3(fog)); sea.set_shader_parameter("uSunDir", dir)
+		sea.set_shader_parameter("uGlint", v3(col) * (1.6 * c.daylight if c.elevation >= -.02 else .35) * gain)

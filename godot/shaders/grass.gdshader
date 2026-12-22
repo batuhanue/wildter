@@ -78,4 +78,4 @@ void fragment() {
 	EMISSION = vCol * w_hemi_sky / W_PI;
 	FOG = w_haze(-VERTEX.z);
 }
-void light() { DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * LIGHT_COLOR / W_PI; }
+void light() { DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * (LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION) * LIGHT_COLOR / W_PI; } // takes no sun shadow

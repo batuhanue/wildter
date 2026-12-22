@@ -13,6 +13,8 @@ var clock: Label; var speed: Label; var unit: Label; var gear: Label; var tip: L
 var train: TrainHud
 var bold: SystemFont
 var walking := false
+signal menu
+signal chart
 
 class Pad extends Control:
 	var tex: Texture2D; var text := ""; var font: Font; var ink := Hud.LIGHT; var art := 26.0 * Hud.K; var down := false; var on := false; var live := Hud.LIVE
@@ -113,7 +115,10 @@ func _holds() -> void:
 
 func _steer() -> void: var a := maxf(0, absf(rad_to_deg(turn)) - 2) / 448; game.wheel = -signf(turn) * a
 
+func let_go() -> void: fingers.clear(); _holds(); game.wheel = NAN; game.stick = Vector2.ZERO
+
 func _input(e: InputEvent) -> void:
+	if not visible: return
 	if e is InputEventScreenTouch:
 		if e.pressed:
 			var hit := ""; var best := INF
@@ -123,13 +128,16 @@ func _input(e: InputEvent) -> void:
 			if hit == "" and walking and Rect2(knob.position, knob.size).grow(24).has_point(e.position) and not fingers.values().has("stick"): hit = "stick"
 			if hit == "" and not walking and e.position.distance_to(wheel.position + wheel.size * .5) < wheel.size.x * .53 and not fingers.values().has("wheel"):
 				hit = "wheel"; var d: Vector2 = e.position - wheel.position - wheel.size * .5; slide = d.length() < wheel.size.x * .23; grip = d.angle(); from = e.position; turn = 0; _steer()
+			if hit == "" and Rect2(map.position, map.size).has_point(e.position): chart.emit(); return
 			fingers[e.index] = hit if hit else "look"; _holds()
 			if hit == "stick": _move(e.position)
 		else:
 			var was: String = fingers.get(e.index, ""); fingers.erase(e.index); _holds()
 			if was == "wheel": game.wheel = NAN
 			elif was == "stick": game.stick = Vector2.ZERO; knob.queue_redraw()
-			elif icons.has(was) and not e.canceled and (icons[was] as Pad).area().has_point(e.position): game.press(was)
+			elif icons.has(was) and not e.canceled and (icons[was] as Pad).area().has_point(e.position):
+				if was == "pause": menu.emit()
+				else: game.press(was)
 	elif e is InputEventScreenDrag:
 		match fingers.get(e.index, ""):
 			"look": game.look(e.relative / K, .0045)

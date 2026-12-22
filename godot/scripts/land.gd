@@ -15,6 +15,7 @@ var grass_chunks := {}
 var grass_lods: Array[ArrayMesh] = []
 var rut_image: Image
 var rut_tex: ImageTexture
+var painted := Vector2(1e9, 1e9)
 
 func ground_mat(file: String, priority := 0) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % file); m.render_priority = priority
@@ -98,7 +99,7 @@ func build_roads() -> void:
 		for i in mm.instance_count:
 			var e: PackedFloat32Array = l.at.slice(i * 16, i * 16 + 16)
 			mm.set_instance_transform(i, Transform3D(Basis(Vector3(e[0], e[1], e[2]), Vector3(e[4], e[5], e[6]), Vector3(e[8], e[9], e[10])), Vector3(e[12], e[13], e[14])))
-		if l.mat.transparent: continue # the pools of light arrive with the night pass
+		if l.mat.transparent or l.mat.color[0] >= .031: continue # light pools and bulbs: Effects
 		var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = plain(l.mat); add_child(o)
 
 func plain(m: Dictionary) -> ShaderMaterial:
@@ -144,6 +145,13 @@ func fine(src: Dictionary) -> ArrayMesh:
 	for j in n2 - 1: for i in a2 - 1:
 		var a := j * a2 + i; idx.append_array([a, a + 1, a + a2, a + 1, a + a2 + 1, a + a2])
 	return surface(pos, idx, u2, nor, mix)
+
+## Presses the drawn ground where the tyres did.
+func press(ruts: Ruts) -> void:
+	var all := corner != painted
+	if not all and ruts.dirty.is_empty(): return
+	painted = corner
+	if ruts.paint(rut_image, Vector2i(roundi((corner.x - 96) * 4), roundi((corner.y - 96) * 4)), all): rut_tex.update(rut_image)
 
 func update(eye: Vector3, focus: Vector3) -> void:
 	var far: float = Quality.current().far

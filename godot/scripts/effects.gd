@@ -1,0 +1,150 @@
+class_name Effects extends Node3D
+## Street lamps, smoke, skid marks, contact shadows and what the tyres throw. Particles are written
+## once into ring buffers; the shaders fly them, so a quiet frame costs nothing here.
+const DUST := {1: [0xaba498, 1.15], 2: [0x9b8466, 1.35], 3: [0x5b4631, 1.25], 5: [0x7d7458, .75], 6: [0xd4ecf2, 1.6], 7: [0xc8cacd, .15], 8: [0xc8cacd, .15]}
+const SPRAY := { ## rate, roll, size, throw, colours, blade
+	3: [30.0, 2.2, .05, .11, 1.0, [0x3d2814, 0x4d3218, 0x2e1f10, 0x5a3c1e], false], 2: [18.0, 1.1, .03, .07, .9, [0x7a5a36, 0x8a6a42, 0x634a2e], false],
+	5: [16.0, .9, .04, .09, .8, [0x4f7a22, 0x64902c, 0x3e641c, 0x5c4426], true], 1: [8.0, .35, .018, .035, .75, [0x8d887d, 0x76726a, 0xa29d90], false], 6: [45.0, 4.0, .025, .055, 1.2, [0xbcd0d6, 0xd8e6ea, 0xa9bfc6], false]}
+const DIRT := {0: [-.0015, 0x5c574c], 1: [.01, 0x77705f], 2: [.018, 0x6a5840], 3: [.07, 0x3a2c1f], 4: [.002, 0x6d675c], 5: [.006, 0x4b4630], 6: [-.12, 0x4a4636]}
+class Ring:
+	var mm := MultiMesh.new()
+	var node := MultiMeshInstance3D.new()
+	var at := 0
+	var last := 0.0
+	func add(t: Transform3D, c: Color, u: Color) -> void: mm.set_instance_transform(at, t); mm.set_instance_color(at, c); mm.set_instance_custom_data(at, u); at = (at + 1) % mm.instance_count
+var smoke: Ring; var bits: Ring; var drops: Ring; var skids: Ring; var shade: Ring
+var clock := 0.0
+var heads := PackedVector3Array(); var lights: Array[OmniLight3D] = []; var pool: ShaderMaterial; var bulb: ShaderMaterial; var masts: Array[MeshInstance3D] = []; var mast: ShaderMaterial; var pick := 0.0; var chimneys: MeshInstance3D
+var phase := ""; var since := 99.0; var warmth := 0.0; var throttle := 0.0; var acc := 0.0; var dust := [0.0, 0.0, 0.0, 0.0]; var carry := [0.0, 0.0, 0.0, 0.0]; var stamp := [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
+var normal := [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]; var dark := [0.0, 0.0, 0.0, 0.0]; var under := 0.0
+var dirt := .22; var dirt_color := Color.hex(0x6a5840ff).srgb_to_linear()
+
+func mat(file: String, order := 0) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % file); m.render_priority = order; return m
+func lin(hex: int) -> Color: return Color.hex((hex << 8) | 255).srgb_to_linear()
+func ring(mesh: Mesh, m: Material, n: int) -> Ring:
+	var r := Ring.new(); r.mm.transform_format = MultiMesh.TRANSFORM_3D; r.mm.use_colors = true; r.mm.use_custom_data = true; r.mm.mesh = mesh; r.mm.instance_count = n
+	var none := Transform3D(Basis(Vector3.ZERO, Vector3(-1e6, 1, 0), Vector3.ZERO), Vector3.ZERO)
+	for i in n: r.mm.set_instance_transform(i, none)
+	r.node.multimesh = r.mm; r.node.material_override = m; r.node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; r.node.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5); r.node.visible = false; add_child(r.node); return r
+
+func _ready() -> void:
+	var k: float = {low = .4, medium = .7, high = 1.0, ultra = 1.2}[Quality.name_]
+	var quad := QuadMesh.new(); var flat := PlaneMesh.new(); flat.size = Vector2.ONE; var clod := SphereMesh.new(); clod.radius = 1; clod.height = 2; clod.radial_segments = 5; clod.rings = 2
+	var noise := FastNoiseLite.new(); noise.noise_type = FastNoiseLite.TYPE_VALUE; noise.frequency = 1.0 / 16; noise.fractal_octaves = 3; noise.fractal_lacunarity = 2.1; var nt := NoiseTexture2D.new(); nt.width = 128; nt.height = 128; nt.seamless = true; nt.noise = noise
+	smoke = ring(quad, mat("smoke", 14), 560); smoke.node.material_override.set_shader_parameter("uNoise", nt)
+	bits = ring(clod, mat("bit"), int(420 * k)); drops = ring(clod, mat("drop", 13), int(260 * k)); drops.node.material_override.set_shader_parameter("uDrag", .9)
+	skids = ring(flat, mat("skid", 9), 180); shade = ring(flat, mat("contact", 9), 5)
+	for i in 180: skids.mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+	var d: Dictionary = (load("res://world/lines.res") as Pack).data
+	bulb = mat("bulb"); pool = mat("glow", 9); pool.set_shader_parameter("color", Vector3(.93, .76, .47))
+	for l in d.lamps:
+		var glows: bool = l.mat.transparent; var e: PackedFloat32Array = l.at
+		if not glows and l.mat.color[0] < .031: continue # iron parts are drawn by the land
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = l.mesh; mm.instance_count = e.size() / 16
+		for i in mm.instance_count:
+			var o := i * 16; var t := Transform3D(Vector3(e[o], e[o + 1], e[o + 2]), Vector3(e[o + 4], e[o + 5], e[o + 6]), Vector3(e[o + 8], e[o + 9], e[o + 10]), Vector3(e[o + 12], e[o + 13], e[o + 14])); mm.set_instance_transform(i, t)
+			if glows: heads.append(t * Vector3(0, 4.75, 1.25))
+		var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.material_override = pool if glows else bulb; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
+	for i in 2: var o := OmniLight3D.new(); o.light_color = Color("ffc68a"); o.omni_range = 26; o.omni_attenuation = 1.6; o.visible = false; add_child(o); lights.append(o)
+	mast = mat("glow", 15); mast.set_shader_parameter("color", Vector3(1, .235, .157)); mast.set_shader_parameter("mast", true)
+	for b in World.t.beacons: var o := MeshInstance3D.new(); o.mesh = quad; o.material_override = mast; o.position = Vector3(b.x, b.y, b.z); o.extra_cull_margin = 10; add_child(o); masts.append(o)
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = d.smoke; a[Mesh.ARRAY_TEX_UV] = d.puff; var pm := ArrayMesh.new(); pm.add_surface_from_arrays(Mesh.PRIMITIVE_POINTS, a)
+	chimneys = MeshInstance3D.new(); chimneys.mesh = pm; chimneys.material_override = mat("chimney", 13); chimneys.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(chimneys)
+
+## Lamps, mast and chimneys: everything that needs no truck.
+func town(eye: Vector3, night: float, dt: float) -> void:
+	var on := clampf((night - .25) / .35, 0, 1); bulb.set_shader_parameter("power", on * 3.2); pool.set_shader_parameter("power", on * .32)
+	pick -= dt
+	if pick <= 0 and on > 0:
+		pick = .3; var a := -1; var b := -1; var da := INF; var db := INF
+		for i in heads.size():
+			var d := heads[i].distance_squared_to(eye)
+			if d < da: b = a; db = da; a = i; da = d
+			elif d < db: b = i; db = d
+		if b >= 0: lights[0].position = heads[a]; lights[1].position = heads[b]
+	for l in lights: l.visible = on > 0; l.light_energy = on * 30 / PI * Day.gain
+	var lit := fmod(Time.get_ticks_msec() / 1000.0, 1.5) < .5; mast.set_shader_parameter("power", .35 + .65 * night)
+	for m in masts: m.visible = lit; m.scale = Vector3.ONE * (4 + 10 * night)
+
+func drive(game: Game, dt: float) -> void:
+	dt = minf(dt, .1); clock += dt; RenderingServer.global_shader_parameter_set("w_fx", clock)
+	var light: float = game.day.state.daylight; var t := game.truck; var body := game.view.global_transform; var v := t.linear_velocity
+	for r in [smoke, bits, drops]: r.node.material_override.set_shader_parameter("uDay", light); r.node.visible = r.last > clock
+	_exhaust(game, t, body, v, dt); _wheels(game, t, body, v, light, dt)
+
+func _puff(n: int, tip: Vector3, dir: Vector3, vel: Vector3, dt: float, o: Array) -> void: # speed, shade, alpha, size, grow, life, spread
+	for i in n:
+		var w: Vector3 = dir * o[0] * randf_range(.75, 1.25) + vel + Vector3(randf() - .5, randf() - .5, randf() - .5) * o[6]; var early := randf() * dt; var life: float = o[5] * randf_range(.75, 1.25)
+		smoke.add(Transform3D(Basis(w, Vector3(clock - early, life, o[3] * randf_range(.8, 1.2)), Vector3(o[4] * randf_range(.75, 1.25), o[2] * randf_range(.8, 1.2), clampf(o[1] + (randf() - .5) * .08, 0, 1))), tip), Color.WHITE, Color(randf(), 0, 0, 0)); smoke.last = maxf(smoke.last, clock + life)
+
+func _exhaust(game: Game, t: Truck, body: Transform3D, v: Vector3, dt: float) -> void:
+	if game.phase != phase:
+		if game.phase == "CATCHING": since = 0
+		phase = game.phase
+	since += dt; var on := phase == "RUNNING" or phase == "CATCHING"; warmth = minf(1, warmth + dt / 120) if on else maxf(0, warmth - dt / 600); var gas := absf(t.throttle)
+	if on:
+		var tip := body * Vector3(-.58, -.2, -2.02); var dir := (body.basis * Vector3(-.12, -.08, -1)).normalized(); var r := t.rpm / 1000; var cold := 1 - warmth; var heavy := gas * clampf(t.lab.et / 265, 0, 1); var rate := 7 + r * 4 + heavy * 26
+		var o := [2.2 + r * 1.3, .72 - .5 * heavy + .18 * cold, .07 + .22 * heavy + .07 * cold, .1, .5 + .2 * r, 2.2 + cold, .35]
+		if since < 3.2:
+			var k := pow(1 - since / 3.2, .7); o = [o[0] + 1.4 * k, o[1] * (1 - k) + .02 * k, o[2] * (1 - k) + .7 * k, .1, o[4] + .35 * k, o[5] + 1.1 * k, .7]; rate += 90 * k
+		acc += dt * rate; var n := int(acc); acc -= n; _puff(n, tip, dir, v, dt, o)
+		var stab := (gas - throttle) / maxf(dt, 1e-3)
+		if stab > 2.5 and phase == "RUNNING": _puff(mini(10, roundi(stab * 1.2)), tip, dir, v, dt, [3.4, .1, .42, .16, 1.25, 2.4, .5])
+	throttle = gas
+
+static func lay(n: Vector3, f: Vector3) -> Basis:
+	f = f.slide(n); f = f.normalized() if f.length_squared() > 1e-5 else n.cross(Vector3.RIGHT).normalized(); return Basis(n.cross(f), n, f)
+
+func _wheels(game: Game, t: Truck, body: Transform3D, v: Vector3, light: float, dt: float) -> void:
+	var fast := absf(t.speed); var fw := body.basis.z; var settle := 1 - exp(-dt * 9); var foot := []; var dim := .32 + .68 * light; var down := 0; var rate := 0.0; var seen := 0; var goal := dirt_color; var hubs := t.hubs(body, [game.axle(0), game.axle(1)])
+	shade.node.visible = true
+	for i in 4:
+		var on := t.touch[i]; var kind := t.under[i]; var n: Vector3 = t.normal[i]
+		if on: normal[i] = normal[i].lerp(n, settle).normalized()
+		var up: Vector3 = normal[i]; foot.append(body * hubs[i].origin - up * Truck.RADIUS)
+		var head := (body.basis * Vector3(sin(t.angle[i]), 0, cos(t.angle[i])))
+		dark[i] += ((minf(.78, (.36 + .34 * clampf(t.load_[i] / 4200, .25, 1.25)) * dim) if on else 0.0) - dark[i]) * settle
+		shade.mm.set_instance_transform(i, Transform3D(lay(up, head) * Basis.from_scale(Vector3(.26 * 1.8, 1, Truck.RADIUS * 1.9)), foot[i] + up * .085)); shade.mm.set_instance_custom_data(i, Color(dark[i], 0, 0, 0))
+		if not on: stamp[i] = Vector3.INF; carry[i] = 0.0; continue
+		down += 1; var p: Vector3 = t.point[i]; var k := i ^ 1; var slip := absf(t.lab.slip[k]); var side := rad_to_deg(atan2(absf(t.lab.dv[k]), maxf(1, absf(t.lab.du[k])))); var hard := kind == 0 or kind == 4
+		if DIRT.has(kind):
+			var r: float = DIRT[kind][0]; rate += r * (minf(fast, 18) / 1.5 + minf(3, slip * 12)) if r > 0 else r * (1 + fast * .4); seen += 1
+			if r > 0: goal = lin(DIRT[kind][1])
+		var skid := slip > .22 or side > 11 and fast > 1 or t.handbrake and fast > 1.2
+		if not hard or not skid: stamp[i] = Vector3.INF
+		elif stamp[i] == Vector3.INF: stamp[i] = p
+		else:
+			var gap: Vector3 = p - stamp[i]
+			if gap.length_squared() > .18:
+				if gap.length_squared() < 16: skids.add(Transform3D(lay(n, gap) * Basis.from_scale(Vector3(.26 * 1.12, 1, clampf(gap.length() * 1.18, .48, 1.05))), (p + stamp[i]) * .5 + n * .073), Color(lin(0x141517), 1) * .72, Color()); skids.node.visible = true
+				stamp[i] = p
+		var much: float = (minf(1.5, slip * 2.2 + side * .04) if skid and fast > 2.2 else 0.0) if hard else (maxf(0, fast - 2.2) * .075 + maxf(0, slip - .14) * 1.9) * DUST[kind][1]
+		if much > .06:
+			dust[i] += minf(dt, .05) * much * 16
+			while dust[i] >= 1:
+				dust[i] -= 1; var kick := minf(3.2, .5 + fast * .18 + slip * 1.8); var w := Vector3(-fw.x * kick * .45 + (randf() - .5) * .9, .45 + randf() * .65 + (.7 if kind == 6 else 0.0), -fw.z * kick * .45 + (randf() - .5) * .9)
+				var life := (.45 if kind == 6 else .65) + randf() * .4; var size := (.65 + minf(1.2, much * .55)) * randf_range(.8, 1.2); var thrown := kind == 3 or kind == 6
+				if thrown: w = Vector3(w.x * 1.65, randf_range(1.1, 2.4), w.z * 1.65); life = 2 * w.y / 9.81; size *= .18
+				var c := lin(0xadc0c2 if kind == 6 else 0xc8cacd if hard else DUST[kind][0]) * (.38 + .62 * light)
+				smoke.add(Transform3D(Basis(w, Vector3(clock, life, size), Vector3.ZERO), p + Vector3((randf() - .5) * .14 - fw.x * .22, .09 + randf() * .06, (randf() - .5) * .14 - fw.z * .22)), c, Color(randf(), 2 if thrown else 1, 0, 0)); smoke.last = maxf(smoke.last, clock + life)
+		else: dust[i] = maxf(0, dust[i] - dt * 2)
+		if not SPRAY.has(kind) or game.walker: carry[i] = 0.0; continue
+		var s: Array = SPRAY[kind]; var tread := t.lab.w[k] * Truck.RADIUS; var gap2 := absf(tread - t.lab.du[k]); var wet := kind == 6; var depth := 1.0
+		carry[i] += (s[0] * maxf(0, gap2 - .3) + s[1] * maxf(0, absf(t.lab.du[k]) - 1.2)) * depth * minf(dt, .05); var count := mini(12, int(carry[i])); carry[i] -= count
+		if count: _throw(count, s, wet, p, head, tread, v, gap2)
+	if seen:
+		dirt = clampf(dirt + rate / 4 * dt * .12, 0, 1); dirt_color = dirt_color.lerp(goal, dt * .4)
+		for m in game.view.mats.values(): m.set_shader_parameter("dirt", dirt); m.set_shader_parameter("dirt_color", Vector3(dirt_color.r, dirt_color.g, dirt_color.b))
+	under += ((.42 + .07 * down if down >= 2 else 0.0) - under) * settle; var up := ((foot[3] - foot[0]) as Vector3).cross(foot[2] - foot[1]).normalized()
+	if up.y < 0: up = -up
+	shade.mm.set_instance_transform(4, Transform3D(lay(up, fw) * Basis.from_scale(Vector3(2.45, 1, 4.75)), (foot[0] + foot[1] + foot[2] + foot[3]) * .25 + up * .085)); shade.mm.set_instance_custom_data(4, Color(under * dim, 1, 0, 0))
+
+func _throw(count: int, s: Array, wet: bool, p: Vector3, f: Vector3, tread: float, v: Vector3, spin: float) -> void:
+	var r := drops if wet else bits; var side := Vector3(f.z, 0, -f.x); var dir := signf(tread) if tread != 0 else 1.0; var k := .9 if wet else .45
+	for i in count:
+		var out: float = minf(14, absf(tread)) * randf_range(.25, .8) * s[4]; var lat := (randf() - .5) * (1.4 + absf(tread) * .15); var size := randf_range(s[2], s[3])
+		var w := Vector3(-f.x * dir * out + side.x * lat + v.x * .55, (randf_range(.8, 2.4) + minf(3, spin * .4)) * s[4] + v.y * .3, -f.z * dir * out + side.z * lat + v.z * .55); var h := randf_range(.04, .12)
+		var land := (w.y + sqrt(maxf(0, w.y * w.y + 19.62 * (h - size * .3)))) / 9.81
+		for j in 3: var e := exp(-k * land); land -= (h - size * .3 + (w.y + 9.81 / k) * (1 - e) / k - 9.81 * land / k) / ((w.y + 9.81 / k) * e - 9.81 / k)
+		var life := minf(land, randf_range(.5, 1)) if wet else minf(randf_range(1.2, 2.1), land + 1.4)
+		r.add(Transform3D(Basis(w, Vector3(clock, life, land), Vector3(-size if s[6] and randf() < .7 else size, randf() * 6.3, randf() * 6.3)), p + Vector3(-f.x * dir * .24, h, -f.z * dir * .24) + side * (randf() - .5) * .2), lin(s[5].pick_random()), Color((randf() - .5) * 18, 0, 0, 0)); r.last = maxf(r.last, clock + life)

@@ -4,6 +4,7 @@ var data: Dictionary
 var parts := {}
 var mats := {}
 var near := true
+var lamps: Array[SpotLight3D] = []
 
 func _ready() -> void:
 	data = (load("res://world/truck.res") as Pack).data
@@ -14,6 +15,7 @@ func _ready() -> void:
 		if not glass:
 			m.set_shader_parameter("albedo", s.albedo); m.set_shader_parameter("normal_map", s.normal); m.set_shader_parameter("orm", s.orm)
 			m.set_shader_parameter("normal_scale", Vector2(s.normalScale[0], s.normalScale[1]))
+		else: m.set_shader_parameter("shine", 1.4)
 		mats[k] = m
 	for k in data.pivots:
 		var n := Node3D.new(); n.transform = data.pivots[k]; add_child(n); parts[k] = n
@@ -21,7 +23,14 @@ func _ready() -> void:
 		var o := MeshInstance3D.new(); o.mesh = p.mesh; o.material_override = mats[p.mat]; o.layers = 1
 		if p.mat == "tinted_glass": o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parts[p.part].add_child(o)
+	for x in [0.0]: # one wide beam stands in for the pair, as on the web
+		var l := SpotLight3D.new(); l.light_color = Color("fff1d0"); l.spot_range = 62; l.spot_angle = rad_to_deg(.7); l.spot_attenuation = 1.2; l.spot_angle_attenuation = .8; l.visible = false
+		add_child(l); l.transform = Transform3D(Basis.looking_at(Vector3(0, -.77, 12.08)), Vector3(x, .32, 1.92)); lamps.append(l)
 	level(true)
+
+func lights(night: float, engine: bool) -> void:
+	var p := (night - .28) / .72 * (26 if engine else 9) if night > .28 else 0.0
+	for l in lamps: l.visible = p > 0; l.light_energy = p * 5.5 / PI * Day.gain
 
 func level(full: bool) -> void:
 	near = full

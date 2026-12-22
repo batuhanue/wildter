@@ -7,9 +7,10 @@ const RANGES := ["2H", "4H", "4L"]
 var ground := Ground.new()
 var truck := Truck.new()
 var view := TruckView.new()
+var fx := Effects.new()
+var drawn: Array[Transform3D] = [] ## truck and axles as drawn this frame
 var walker: Walker
 var cam: Camera3D
-var lamps: Array[SpotLight3D] = []
 var day: Day
 var phase := "RUNNING"; var clock := 0.0 ## ignition
 var mode := 0 ## camera: 0 chase, 1 cabin, 2 far, 3 close
@@ -23,10 +24,7 @@ var wheel := NAN ## touch steering, -1..1, left positive
 var stick := Vector2.ZERO; var ramp := 0.0
 
 func _ready() -> void:
-	add_child(ground); truck.ruts = ground.ruts; add_child(truck); add_child(view)
-	for x in [-.62, .62]:
-		var l := SpotLight3D.new(); l.position = Vector3(x, .32, 1.92); l.light_color = Color("fff1d0"); l.spot_range = 62; l.spot_angle = rad_to_deg(.7); l.spot_attenuation = 1.2; l.spot_angle_attenuation = .8; l.shadow_enabled = false; l.visible = false
-		view.add_child(l); l.look_at_from_position(l.position, Vector3(x, -.45, 14)); lamps.append(l)
+	add_child(ground); truck.ruts = ground.ruts; add_child(truck); add_child(view); add_child(fx)
 	reset(Vector3(NAN, 0, 0))
 
 ## Puts the truck on its wheels at a place, or at the start by Çamlıgöl.
@@ -110,7 +108,7 @@ func _physics_process(dt: float) -> void:
 func pose(dt: float) -> void:
 	var k := clampf(Engine.get_physics_interpolation_fraction(), 0, 1); var t: Array[Transform3D] = []
 	for i in 3: t.append(next[i] if last[i].origin.distance_squared_to(next[i].origin) > 4 else last[i].interpolate_with(next[i], k))
-	view.global_transform = t[0]; door = maxf(0, door - dt); var inside := not walker and mode == 1
+	drawn = t; view.global_transform = t[0]; door = maxf(0, door - dt); var inside := not walker and mode == 1
 	var at := t[0].origin; var heading := atan2(t[0].basis.z.x, t[0].basis.z.z); var origin := at + Vector3(0, .85, 0)
 	if walker:
 		var e := eye_last.lerp(eye_next, k)
@@ -130,6 +128,9 @@ func pose(dt: float) -> void:
 	snap = false; var first := inside or walker != null; cam.near = .04 if first else .15; cam.fov = 70 if first else 63
 	view.visible = first or cam.position.distance_to(origin) > 2
 	view.pose(cam.position, truck.hubs(t[0], [t[1], t[2]]), inside, sin(PI * door / .65) * .82 if door > 0 else 0.0, 0.0, truck.handwheel)
-	var night: float = day.state.night; var power := (night - .28) / .72 * (26 if phase == "RUNNING" else 9) if night > .28 else 0.0
-	for l in lamps: l.visible = power > 0; l.light_energy = power * 5.5 / PI
+	view.lights(day.state.night, phase == "RUNNING")
 	RenderingServer.global_shader_parameter_set("w_car", at)
+	fx.town(cam.position, day.state.night, dt)
+	if not frozen: fx.drive(self, dt)
+
+func axle(i: int) -> Transform3D: return drawn[i + 1]

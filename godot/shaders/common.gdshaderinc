@@ -7,6 +7,7 @@ global uniform float w_fog_density;
 global uniform vec3 w_hemi_sky;
 global uniform vec3 w_hemi_ground;
 global uniform float w_rain;
+global uniform float w_gain; // night radiance is stored brighter and exposed back: see day.gd
 
 const float W_PI = 3.14159265;
 vec4 w_haze(float depth) {

@@ -11,6 +11,8 @@ uniform float dirt = 0.22;
 uniform vec3 dirt_color = vec3(0.1441, 0.0976, 0.0513);
 uniform vec3 car_pos;
 uniform vec3 car_up = vec3(0.0, 1.0, 0.0);
+global uniform float w_night;
+uniform float shine = 1.0; // glass reflects more
 varying vec3 vWorld;
 varying float vMetal;
 varying vec3 vBase;
@@ -36,7 +38,8 @@ void shade(vec3 base, float rough, float metal, vec3 n, vec3 view, mat4 inv_view
 	vec3 f0 = mix(vec3(0.04), base, metal), diff = base * (1.0 - metal);
 	vec2 ab = dfg(clamp(dot(n, view), 0.0, 1.0), rough);
 	vec3 single = f0 * ab.x + ab.y;
-	glow = diff * (w_hemi(wn) + env(wn, 1.0) * (1.0 - max(single.r, max(single.g, single.b)))) + env(reflect(-wv, wn), rough) * single;
+	float day = (0.12 + 0.4 * (1.0 - w_night)) * shine * w_gain;
+	glow = diff * (w_hemi(wn) + day * env(wn, 1.0) * (1.0 - max(single.r, max(single.g, single.b)))) + day * env(reflect(-wv, wn), rough) * single;
 }
 void light() {
 	vec3 e = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR;

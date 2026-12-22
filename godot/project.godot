@@ -1,4 +1,11 @@
-; Wildter, Android ve masaustu icin yerel surum. Web oyunuyla ayni dunya: tools/godot/README.md
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
 config_version=5
 
 [application]
@@ -8,7 +15,6 @@ run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/bg_color=Color(0.07, 0.09, 0.08, 1)
 boot_splash/show_image=false
-run/low_processor_mode=false
 
 [autoload]
 
@@ -17,7 +23,6 @@ Quality="*res://scripts/quality.gd"
 
 [debug]
 
-gdscript/warnings/untyped_declaration=0
 gdscript/warnings/integer_division=0
 gdscript/warnings/narrowing_conversion=0
 
@@ -29,31 +34,21 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=4
 
-[input_devices]
-
-pointing/emulate_touch_from_mouse=false
-pointing/android/enable_long_press_as_right_click=false
-
 [physics]
 
-common/physics_ticks_per_second=60
 common/max_physics_steps_per_frame=6
-common/physics_interpolation=false
 3d/physics_engine="Jolt Physics"
 
 [rendering]
 
 renderer/rendering_method="mobile"
-renderer/rendering_method.mobile="mobile"
-textures/vram_compression/import_etc2_astc=true
 textures/vram_compression/import_s3tc_bptc=true
-textures/default_filters/anisotropic_filtering_level=4
-lights_and_shadows/directional_shadow/size=4096
+textures/vram_compression/import_etc2_astc=true
 lights_and_shadows/directional_shadow/size.mobile=4096
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=3
 lights_and_shadows/directional_shadow/16_bits=false
+textures/default_filters/anisotropic_filtering_level=4
 anti_aliasing/quality/msaa_3d=2
-occlusion_culling/use_occlusion_culling=false
 limits/global_shader_variables/buffer_size=16384
 
 [shader_globals]
@@ -97,6 +92,14 @@ uPatch={
 w_car={
 "type": "vec3",
 "value": Vector3(10000, 0, 10000)
+}
+w_fx={
+"type": "float",
+"value": 0.0
+}
+w_gain={
+"type": "float",
+"value": 1.0
 }
 w_night={
 "type": "float",
