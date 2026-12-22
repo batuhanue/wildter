@@ -171,7 +171,7 @@ var camps: PackedVector2Array = []
 func _camp(p: Vector3, h: float) -> Vector2:
 	if camps.is_empty():
 		for s in World.t.sites:
-			if s.id == "ridge_tent": for i in s.buffer.size() / 16: camps.append(Vector2(s.buffer[i * 16 + 3], s.buffer[i * 16 + 11]))
+			if s.id == "tent_gear": for i in s.buffer.size() / 16: camps.append(Vector2(s.buffer[i * 16 + 3], s.buffer[i * 16 + 11]))
 	var best := Vector2.INF
 	for q in camps: var d := Vector2(p.x - q.x, p.z - q.y) / 1.15; if d.length() < best.length(): best = d
 	return best if best == Vector2.INF else best.rotated(h)

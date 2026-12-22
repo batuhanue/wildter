@@ -23,6 +23,8 @@ func button(menu: Menu, text: String) -> void:
 func _ready() -> void:
 	Prefs.file = ConfigFile.new() # start from defaults, whatever this machine has saved
 	main = load("res://main.tscn").instantiate(); add_child(main); hud = main.hud; game = main.game; await wait(60)
+	check("kampta yaya başlar", game.walker != null and game.phase == "OFF" and game.near_truck()); await tap("enter"); await wait(130); check("binince motor çalışır", game.walker == null and game.phase == "RUNNING")
+	game.reset(Vector3(-17.3, 0, -93)); await wait(60)
 	for size in [Vector2(1600, 720), Vector2(1280, 720), Vector2(1707, 720)]:
 		get_window().content_scale_size = size; await wait(2); var screen := Rect2(Vector2.ZERO, hud.get_viewport_rect().size); var seen := hud.pads.values().filter(func(p: Control) -> bool: return p.visible)
 		for p: Hud.Pad in seen:

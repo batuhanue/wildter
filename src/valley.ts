@@ -692,6 +692,22 @@ export function populate(rng:()=>number){
   if(!clear(x,z,w))continue
   add('mossy_rock',x,z,w,h,w*.9,rng()*6.28,'rock',.3)
  }
+ // Big angular blocks close to the gravel, in twos and threes, as in the design picture. Own dice.
+ {
+  let seed=40127
+  const dice=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+  for(const r of roads)for(let i=5,next=5;i<r.x.length-5;i++){
+   if(i<next)continue
+   const dx=r.x[i+1]-r.x[i],dz=r.z[i+1]-r.z[i],l=Math.hypot(dx,dz)||1;next=i+Math.max(1,Math.round((7+dice()*15)/l))
+   const side=dice()<.5?-1:1,first=dice()
+   for(let k=0,n=1+Math.floor(dice()*2.6);k<n;k++){
+    const h=(k?.45:.75)+dice()*dice()*(k?.6:1.3),w=h*(1.25+dice()*.4),off=5.5+first*4+k*1.2+dice()
+    const x=r.x[i]-dz/l*side*off+dx/l*k*1.7,z=r.z[i]+dx/l*side*off+dz/l*k*1.7,e=distances(x,z).edge
+    if(e<w*.6+1||e>7||wet(x,z)||yard(x,z,3)||townAt(x,z)>.2||areaAt(x,z)||PLOT_SPOTS.some(p=>Math.abs(p[0]-x)<13&&Math.abs(p[1]-z)<13)||!clear(x,z,w))continue
+    add('mossy_rock',x,z,w,h,w*(.8+dice()*.3),dice()*6.28,'rock',.3)
+   }
+  }
+ }
  // Reeds round every still water and along the river.
  for(const l of [{name:'',x:55,z:46,rx:33,rz:38},...lakes.filter(l=>l.name!=='Çamlıgöl')]){
   const n=Math.round((l.rx+l.rz)*(l.name==='Kayalı gölü'?.5:1.45))

@@ -54,8 +54,8 @@ func tick(dt: float, eye: Vector3) -> void:
 	var c := calc(); state = c; var q := Quality.current()
 	var fog := lin(0x16233c).lerp(lin(0xa3b8ce), c.daylight).lerp(lin(0xc98b66), c.twilight * .72)
 	var up: Color = lin(0x5b7196).lerp(lin(0xc6d2e2), c.daylight).lerp(lin(0xdc9a76), c.twilight * .55)
-	var down: Color = lin(0x3a4148).lerp(lin(0x8f8a66), c.daylight)
-	var power: float = lerpf(.85, 1.6, c.daylight) + c.twilight * .2
+	var down: Color = lin(0x3a4148).lerp(lin(0x9f9c68), c.daylight)
+	var power: float = lerpf(.85, 1.84, c.daylight) + c.twilight * .2
 	var dir: Vector3; var col: Color; var force: float
 	if c.elevation >= -.02:
 		dir = Vector3(c.sun.x, maxf(.08, c.sun.y), c.sun.z).normalized()

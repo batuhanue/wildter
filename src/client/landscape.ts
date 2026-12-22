@@ -1,5 +1,6 @@
 import {retry} from './retry.ts'
 import * as T from 'three'
+import {tone} from './tone.ts'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {SIZE} from '../world.ts'
@@ -24,7 +25,7 @@ const ring=(cell:number,n:number)=>{
 const cells=ring(CELL,10),coverCells=ring(COVER_CELL,6)
 const TREE=new Set(['spruce','fir','scots_pine','larch','birch','birch_bent','oak'])
 // Low things that still need their shadow: the camp is looked at from close by.
-const CAMP=new Set(['camp_tent','ridge_tent','backpack','camp_fire','log_seat','log_stack','chop_block'])
+const CAMP=new Set(['camp_tent','tent_gear','backpack','camp_fire','log_seat','log_stack','chop_block'])
 const STONE=new Set(['mossy_rock','pebble','boulder','fallen_log','tree_stump'])
 const cellKey=(cx:number,cz:number)=>(cx+512)*1024+(cz+512)
 
@@ -106,7 +107,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
     const lods=(!proc||!!under)&&meshes.length>1
     const split=lods?(under?17:tree?44:items[0].h>1?52:38):end
     const fadeFrom=end*(1-reach.fade),b=under?3:reach.blend
-    const look:Look=tree?{sway:.011,facet:.3}:under&&id!=='pebble'||id==='cattail_reeds'?{sway:.06,facet:.25}:STONE.has(id)?{facet:.75}:{}
+    const look:Look=tree?{sway:.011,facet:.3}:STONE.has(id)?{facet:.75}:under||id==='cattail_reeds'?{sway:.06,facet:.25}:{}
     const hasTint=!!under||items.some(s=>s.tint!==undefined)
     let full:T.InstancedMesh|undefined,fullBand:Band|undefined
     for(const [i,m] of meshes.entries()){
@@ -118,7 +119,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
       ?{inFrom:split-b,inTo:split+b,outFrom:fadeFrom,outTo:end,invert:true,final:true}
       :{inFrom:-2,inTo:-1,outFrom:lods?split-b:fadeFrom,outTo:lods?split+b:end,invert:false,final:!lods}
      // Lambert instead of PBR: foliage is mostly overdraw, and its gloss is invisible.
-     const lit=new T.MeshLambertMaterial({map:source.map,color:source.color,vertexColors:source.vertexColors,
+     const lit=new T.MeshLambertMaterial({map:source.map,color:tone(id,source.color),vertexColors:source.vertexColors,
       side:source.side,alphaTest:source.alphaTest,transparent:source.transparent,flatShading:source.flatShading,
       emissive:source.emissive,emissiveMap:source.emissiveMap,emissiveIntensity:source.emissiveIntensity,
       normalMap:building?source.normalMap:null})

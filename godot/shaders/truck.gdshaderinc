@@ -7,7 +7,7 @@ uniform sampler2D orm : filter_linear_mipmap_anisotropic;
 uniform vec3 color = vec3(1.0);
 uniform vec2 normal_scale = vec2(1.0);
 uniform float opacity = 0.4;
-uniform float dirt = 0.22;
+uniform float dirt = 0.36;
 uniform vec3 dirt_color = vec3(0.1441, 0.0976, 0.0513);
 uniform vec3 car_pos;
 uniform vec3 car_up = vec3(0.0, 1.0, 0.0);

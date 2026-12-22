@@ -18,6 +18,7 @@ import {infrastructure} from '../../src/client/infrastructure.ts'
 import {procedural} from '../../src/client/procedural.ts'
 import {COVER,COVER_CELL} from '../../src/cover.ts'
 import {hands} from '../../src/client/hands.ts'
+import {tone} from '../../src/client/tone.ts'
 import {roofLoad} from '../../src/client/roofLoad.ts'
 import {vista} from '../../src/client/vista.ts'
 import {noiseTexture} from '../../src/client/noiseTexture.ts'
@@ -129,6 +130,7 @@ export async function bake(url:string){
     mx=new T.Matrix4().makeScale(1/s.x,1/s.y,1/s.z).multiply(new T.Matrix4().makeTranslation(-c.x,-g.boundingBox!.min.y,-c.z))}
    const mt=m.material as T.MeshStandardMaterial
    if(!normalise&&mt.map)await png(id+'_'+i+'.png',mt.map)
+   if(mt.color)tone(id,mt.color)
    parts.push({...geometry(m.geometry,mx),mat:look(mt),lod:normalise||COVER.includes(id)?i:0,proc:!normalise})
   }
   models[id]=parts

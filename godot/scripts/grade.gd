@@ -31,7 +31,7 @@ static func bake() -> PackedByteArray:
 			var h := ia * Vector3(unfit(clampf(r.x, 0.0, .9999)), unfit(clampf(r.y, 0.0, .9999)), unfit(clampf(r.z, 0.0, .9999))) / ex
 			h = h.max(Vector3.ZERO)
 			var l := h.dot(Vector3(.2126, .7152, .0722))
-			h = (Vector3.ONE * l).lerp(h, lerpf(.74, .92, smoothstep(.015, .3, l))).max(Vector3.ZERO)
+			h = (Vector3.ONE * l).lerp(h, lerpf(.84, 1.02, smoothstep(.015, .3, l))).max(Vector3.ZERO)
 			h *= Vector3(1.02, 1.0, .98).lerp(Vector3(1.08, 1.0, .9), clampf(l * 2.4, 0.0, 1.0) * (1.0 - smoothstep(.3, .7, l)) * (1.0 - smoothstep(0.0, .12, h.z - h.x)))
 			var o := shoulder(h + Vector3(.0022, .0024, .002)).clamp(Vector3.ZERO, Vector3.ONE)
 			im.set_pixel(x, y, Color(o.x, o.y, o.z).linear_to_srgb())

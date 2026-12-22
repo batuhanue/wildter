@@ -63,7 +63,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const sunOffset=valley?V(42,34,88):V(-45,70,-30)
  const sky=detailed?createSky(scene,sunOffset,scene.fog.color,420):null
  const far=detailed&&valley?vista(scene):null
- const skyLight=new THREE.HemisphereLight(valley?0xc6d2e2:0xf4f5df,valley?0x8f8a66:0x7c8467,valley?2:2.1);scene.add(skyLight);
+ const skyLight=new THREE.HemisphereLight(valley?0xc6d2e2:0xf4f5df,valley?0x9f9c68:0x7c8467,valley?2.3:2.1);scene.add(skyLight);
  const sun=new THREE.DirectionalLight(valley?0xffe6c2:0xffe4b5,valley?3.65:3.0);sun.position.copy(sunOffset);sun.castShadow=true;
  const shadowMap=detailed?current().shadowMap:1024,shadowSpan=detailed?26:36;
  sun.shadow.mapSize.set(shadowMap,shadowMap);sun.shadow.camera.left=-shadowSpan;sun.shadow.camera.right=shadowSpan;sun.shadow.camera.top=shadowSpan;sun.shadow.camera.bottom=-shadowSpan;sun.shadow.camera.near=1;sun.shadow.camera.far=detailed?150:155;sun.shadow.camera.updateProjectionMatrix();sun.shadow.camera.layers.enable(1);sun.shadow.bias=-.0002;sun.shadow.normalBias=.018;scene.add(sun,sun.target);
@@ -76,7 +76,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const daySky=new THREE.Color(valley?0xc6d2e2:0xf4f5df)
  const duskSky=new THREE.Color(0xdc9a76)
  const nightSky=new THREE.Color(valley?0x5b7196:0x283a5e)
- const dayGround=new THREE.Color(valley?0x8f8a66:0x7c8467)
+ const dayGround=new THREE.Color(valley?0x9f9c68:0x7c8467)
  const nightGround=new THREE.Color(valley?0x3a4148:0x101621)
  const daySunCol=new THREE.Color(valley?0xffe6c2:0xffe4b5)
  const duskSunCol=new THREE.Color(0xff924c)
@@ -415,7 +415,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   ;(scene.background as THREE.Color).copy(fogCol)
   skyLight.color.copy(nightSky).lerp(daySky,cycle.daylight).lerp(duskSky,cycle.twilight*.55)
   skyLight.groundColor.copy(nightGround).lerp(dayGround,cycle.daylight)
-  const dayHemi=valley?2:2.1
+  const dayHemi=valley?2.3:2.1
   skyLight.intensity=THREE.MathUtils.lerp(valley?.85:.28,dayHemi,cycle.daylight)+cycle.twilight*.2
   if(cycle.sunElevation>=-.02){
    lightDir.set(cycle.sunDir.x,Math.max(.08,cycle.sunDir.y),cycle.sunDir.z).normalize()

@@ -29,7 +29,7 @@ function environment(renderer:T.WebGLRenderer){
 
 export function vehicleLook(renderer:T.WebGLRenderer,root:T.Object3D){
  const env=environment(renderer)
- const uniforms={uDirt:{value:.22},uDirtColor:{value:new T.Color(DIRT_COLOR.dirt)},
+ const uniforms={uDirt:{value:.36},uDirtColor:{value:new T.Color(DIRT_COLOR.dirt)},
   uCarPos:{value:new T.Vector3()},uCarUp:{value:new T.Vector3(0,1,0)}}
  const materials=new Set<T.MeshStandardMaterial>()
  root.traverse(o=>{
@@ -54,6 +54,9 @@ vec3 pd=vDirtWorld*vec3(7.3,9.1,6.7);
 float nDirt=.5+.25*sin(pd.x+sin(pd.z*1.7))*sin(pd.z+pd.y*1.3)+.25*sin(pd.y*2.1+pd.x*.7);
 float line=mix(-.75,.55,uDirt);
 float dirtMix=clamp(smoothstep(line,line-.5,hDirt+(nDirt-.5)*.35)*(.45+.55*nDirt)*min(1.,uDirt*2.2),0.,.92);
+// Lamp lenses are painted a washed pink: give them the deep red of a real one.
+float lens=smoothstep(3.,4.2,diffuseColor.r/max(.02,max(diffuseColor.g,diffuseColor.b)));
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.7,.03,.015)*(.55+.9*diffuseColor.r),lens);
 diffuseColor.rgb=mix(diffuseColor.rgb,uDirtColor*(.8+.4*nDirt),dirtMix);`)
      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.96,dirtMix);')
      .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor*=1.-dirtMix;')

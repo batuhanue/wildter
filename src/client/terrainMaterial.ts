@@ -82,6 +82,11 @@ WtSample sampleRibbon(int layer,float u,float s,vec2 dUdx,vec2 dUdy,vec2 right,v
  vec3 p=vec3(u,s,float(layer));
  WtSample o;
  o.col=textureGrad(uTerrainAlbedo,p,dUdx,dUdy).rgb;
+ if(layer==2){ // finer stones of the same tile between the large ones, so gravel stays crisp at the player's feet
+  vec2 k=vec2(1.9,3.1);float t=abs(fract(u*k.x)*2.0-1.0);
+  vec3 g=textureGrad(uTerrainAlbedo,vec3(.2+.6*t,s*k.y,2.0),vec2(1.2*k.x,k.y)*dUdx,vec2(1.2*k.x,k.y)*dUdy).rgb;
+  o.col=mix(o.col,vec3(0.311,0.264,0.238),.4)*mix(vec3(1.0),g/vec3(0.311,0.264,0.238),.8)*vec3(1.03,1.0,.98);
+ }
  vec4 pbr=textureGrad(uTerrainPbr,p,dUdx,dUdy);
  vec2 ln=pbr.xy*2.0-1.0;
  o.nxz=right*ln.x+tang*ln.y;

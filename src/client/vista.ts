@@ -10,35 +10,49 @@ const DEPTH=`
  gl_Position.z=gl_Position.w*(.99986+.00012*min(1.,length(world-cameraPosition)/9000.));`
 
 function mountains(){
- const A=250,R=[1850,2050,2260,2480,2720,2980,3280,3620,4000,4500],pos:number[]=[],nor:number[]=[],col:number[]=[]
+ const A=620,pos:number[]=[],nor:number[]=[],col:number[]=[],R:number[]=[]
+ // Rings close together where the slopes are near, wider apart towards the back.
+ for(let r=1840;r<4500;r+=52+(r-1840)*.045)R.push(r)
  const rng=seedRandom(4711),jit=Array.from({length:A*R.length},()=>[rng()-.5,rng()-.5])
- // Broad massifs behind a belt of wooded hills; between them the sky comes down to the valley.
+ const clamp=(v:number)=>Math.min(1,Math.max(0,v))
+ // Broad worn massifs behind a belt of wooded hills; between them the sky comes down to the valley.
  const lift=(x:number,z:number,r:number)=>{
-  const belt=Math.min(1,Math.max(0,(r-1800)/420)),far=Math.min(1,Math.max(0,(r-2300)/1000)),back=1-Math.min(1,Math.max(0,(r-3700)/800))
-  const hills=belt*(60+210*fbm(x/520+3,z/520-8,2)),mass=Math.max(0,fbm(x/1500+30,z/1500+11,2)-.3)/.5
-  const ridge=1-Math.abs(2*fbm(x/900-5,z/900+2,2)-1)
-  return -40+hills*(.55+.45*back)+far*back*(140+mass*(400+400*ridge*ridge)+45*(fbm(x/300,z/300,2)-.5))
+  const belt=clamp((r-1800)/420),far=clamp((r-2250)/900),back=1-clamp((r-3700)/800)
+  const hills=belt*(45+190*fbm(x/560+3,z/560-8,3)),mass=Math.max(0,fbm(x/1500+30,z/1500+11,2)-.3)/.5
+  // Ridges and the gullies between them, at two sizes.
+  const ridge=1-Math.abs(2*fbm(x/900-5,z/900+2,2)-1),rib=1-Math.abs(2*fbm(x/330+9,z/330-4,2)-1)
+  return -40+hills*(.55+.45*back)+far*back*(90+mass*(260+250*ridge*ridge+105*rib)+50*(fbm(x/150,z/150,2)-.5))
  }
  const at=(i:number,j:number)=>{
-  const k=i%A,[ja,jr]=jit[j*A+k],a=(k+ja*.6)/A*Math.PI*2,r=R[j]+jr*130,x=Math.sin(a)*r,z=Math.cos(a)*r
+  const k=i%A,[ja,jr]=jit[j*A+k],a=(k+ja*.5)/A*Math.PI*2,r=R[j]+jr*30,x=Math.sin(a)*r,z=Math.cos(a)*r
   return new T.Vector3(x,lift(x,z,r),z)
  }
- const rock=[0x4d5563,0x444c59,0x59606b].map(c=>new T.Color(c)),snow=new T.Color(0xe4e9ee),wood=[0x4c5a38,0x445233,0x576440].map(c=>new T.Color(c)),bush=[0x33422b,0x3a4a2f,0x2d3b28].map(c=>new T.Color(c))
+ const rock=[0x6b7078,0x636871,0x747981,0x7b7e82].map(c=>new T.Color(c)),snow=new T.Color(0xe4e9ee),wood=[0x5d6a41,0x55623c,0x68734a].map(c=>new T.Color(c)),heath=[0x7c7f5e,0x747758,0x868566].map(c=>new T.Color(c)),bush=[0x3f4d31,0x475736,0x38482d].map(c=>new T.Color(c))
  const n=new T.Vector3(),e1=new T.Vector3(),e2=new T.Vector3(),c=new T.Color()
  const put=(p:T.Vector3,q:T.Vector3,r:T.Vector3)=>{for(const v of [p,q,r]){pos.push(v.x,v.y,v.z);nor.push(n.x,n.y,n.z);col.push(c.r,c.g,c.b)}}
- const face=(p:T.Vector3,q:T.Vector3,r:T.Vector3)=>{
-  n.crossVectors(e1.subVectors(q,p),e2.subVectors(r,p)).normalize();if(n.y<0){n.negate();[q,r]=[r,q]}
-  const y=(p.y+q.y+r.y)/3,x=(p.x+q.x+r.x)/3,z=(p.z+q.z+r.z)/3,u=rng(),drift=fbm(x/260+60,z/260-21,2)
-  // Woods climb the lower slopes; snow lies in drifts, more of it the higher it gets.
-  if(y>330&&drift>.68-(y-330)/2600&&n.y>.42)c.copy(snow)
-  else if(y<235+u*70&&n.y>.6)c.copy(wood[Math.floor(rng()*3)])
-  else c.copy(rock[Math.floor(rng()*3)])
-  c.multiplyScalar(.93+.14*rng());put(p,q,r)
- }
  const grid=R.map((_,j)=>Array.from({length:A},(_,i)=>at(i,j)))
+ // The slope each corner stands on: facets keep a third of their own lean, so a mountain reads as
+ // one body with planes on it instead of a heap of loose triangles.
+ const lean=grid.map((row,j)=>row.map((_,i)=>{
+  const a=grid[j][(i+A-1)%A],b=grid[j][(i+1)%A],d=grid[Math.max(0,j-1)][i],e=grid[Math.min(R.length-1,j+1)][i],v=new T.Vector3().crossVectors(e1.subVectors(e,d),e2.subVectors(b,a)).normalize()
+  return v.y<0?v.negate():v
+ }))
+ const face=(ks:[number,number][])=>{
+  let [p,q,r]=ks.map(([i,j])=>grid[j][i%A])
+  n.crossVectors(e1.subVectors(q,p),e2.subVectors(r,p)).normalize();if(n.y<0){n.negate();[q,r]=[r,q]}
+  const steep=n.y,y=(p.y+q.y+r.y)/3,x=(p.x+q.x+r.x)/3,z=(p.z+q.z+r.z)/3,u=rng(),drift=fbm(x/210+60,z/210-21,3),k=Math.floor(rng()*3)
+  n.multiplyScalar(.5);for(const [i,j] of ks)n.addScaledVector(lean[j][i%A],1/3);n.normalize()
+  // Woods climb the lower slopes, heath above them, then bare rock; snow lies in the hollows.
+  const line=y+110*(fbm(x/170-7,z/170+15,2)-.5)
+  if(y>300&&drift>.63-(y-300)/2300&&steep>.5)c.copy(snow)
+  else if(line<170+u*40&&steep>.5)c.copy(wood[k])
+  else if(line<300+u*60&&steep>.62)c.copy(heath[k])
+  else c.copy(rock[Math.floor(u*4)])
+  c.multiplyScalar(.96+.08*rng());put(p,q,r)
+ }
  for(let j=0;j<R.length-1;j++)for(let i=0;i<A;i++){
-  const a=grid[j][i],b=grid[j][(i+1)%A],d=grid[j+1][i],e=grid[j+1][(i+1)%A]
-  if((i+j)%2){face(a,b,d);face(b,e,d)}else{face(a,b,e);face(a,e,d)}
+  const a:[number,number]=[i,j],b:[number,number]=[i+1,j],d:[number,number]=[i,j+1],e:[number,number]=[i+1,j+1]
+  if((i+j)%2){face([a,b,d]);face([b,e,d])}else{face([a,b,e]);face([a,e,d])}
  }
  // Spruces on the belt, three facets each: only the sides that look into the valley.
  for(let i=0;i<26000;i++){
@@ -51,9 +65,9 @@ function mountains(){
   n.set(ix+px,.5,iz+pz).normalize();put(l,m,top);n.set(ix-px,.5,iz-pz).normalize();put(m,q,top)
  }
  // Escarpments at the head of the valley, each with a fall coming over its lip into the woods.
- const wall=[0x6b7079,0x5d636d,0x787b80,0x535a64].map(c=>new T.Color(c)),foam=[0xf4f8fb,0xdde8ef,0xeaf1f5].map(c=>new T.Color(c))
- for(const [a0,H,wide] of [[-1.72,340,.24],[-.55,310,.2],[.42,350,.24],[1.25,320,.22],[2.35,340,.23],[3.35,325,.22]]){
-  const N=30,prof=[[-30,0],[.2,22],[.44,40],[.7,50],[.93,62],[1,92],[.9,300]]
+ const wall=[0x7a7e84,0x70757c,0x868789,0x696e76].map(c=>new T.Color(c)),foam=[0xf4f8fb,0xdde8ef,0xeaf1f5].map(c=>new T.Color(c))
+ for(const [a0,H,wide] of [[-1.72,265,.24],[-.55,240,.2],[.42,270,.24],[1.25,250,.22],[2.35,262,.23],[3.35,250,.22]]){
+  const N=56,prof=[[-30,0],[.2,22],[.44,40],[.7,50],[.93,62],[1,92],[.9,300]]
   const pt=(i:number,k:number)=>{
    const u=i/N*2-1,h=H*(1-Math.abs(u)**2.6)*(.82+.36*fbm(i*.42+a0*9,3.7,2))-(Math.abs(i-N/2)<1?H*.07:0)
    const a=a0+u*wide+(k&&k<6?(rng()-.5)*.006:0),r=1835+prof[k][1]+110*(1-u*u)+(k>1&&k<6?(rng()-.5)*26:0),y=k?h*prof[k][0]*(k<5?.94+.12*rng():1):-30

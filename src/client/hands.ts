@@ -4,7 +4,7 @@ import {Facets} from './campModels.ts'
 // The walker's own forearms in fingerless gloves, in the camera's frame (metres, -Z ahead).
 // Flat facets like the rest of the world: tapered six-sided limbs along the bones.
 type P=[number,number,number]
-const SLEEVE=0x5d6138,FOLD=0x4c5030,GLOVE=0x33322f,STRAP=0x45433d,SKIN=0xb98058
+const SLEEVE=0x5d6138,FOLD=0x4c5030,GLOVE=0x212122,STRAP=0x2f2e2c,SKIN=0xb98058
 interface Ring{at:T.Vector3,side:T.Vector3,up:T.Vector3,w:number,h:number}
 function limb(f:Facets,rings:Ring[],colours:number[],flip:number,sides=7){
  const pt=(r:Ring,i:number):P=>{const a=i/sides*Math.PI*2,c=Math.cos(a)*r.w,s=Math.sin(a)*r.h;return [flip*(r.at.x+r.side.x*c+r.up.x*s),r.at.y+r.side.y*c+r.up.y*s,r.at.z+r.side.z*c+r.up.z*s]}

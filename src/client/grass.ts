@@ -55,8 +55,8 @@ function* buildChunk(cx:number,cz:number,blocked:(x:number,z:number)=>boolean):G
   const y=valleyHeight(x,z)-.03,h=(.07+.07*rng()+.24*tall*rng())*(.7+.3*cover)
   // The colours of the painted meadow (#87914C), a shade deeper at the root and lighter at the tip.
   const wash=Math.min(1,Math.max(0,(noiseAt(x*.021+7,z*.021+3)-.5)/.22)),dry=.55*wash+.35*rng()**2,shade=(.86+.22*noiseAt(x*.055,z*.055))*(.76+.36*rng())
-  base.setRGB((.37+.07*dry)*shade,(.42+.01*dry)*shade,(.2+.01*dry)*shade,T.SRGBColorSpace)
-  tip.setRGB((.53+.12*dry)*shade,(.575+.01*dry)*shade,(.29+.03*dry)*shade,T.SRGBColorSpace)
+  base.setRGB((.37+.07*dry)*shade,(.42+.01*dry)*shade,(.155+.01*dry)*shade,T.SRGBColorSpace)
+  tip.setRGB((.53+.12*dry)*shade,(.575+.01*dry)*shade,(.225+.03*dry)*shade,T.SRGBColorSpace)
   const flower=rng()<.03?flowers[Math.floor(rng()*flowers.length)]:null
   for(let b=0;b<meadow.blades;b++){
    const a=rng()*Math.PI*2,r=.19*Math.sqrt(rng()),w=.012+.013*rng()

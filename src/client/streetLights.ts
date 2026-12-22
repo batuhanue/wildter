@@ -51,7 +51,7 @@ export function streetLights(scene:T.Scene,sites:Site[]=[]){
  // Bulb world positions for the real lights.
  const heads=spots.map(s=>new T.Vector3(s.x+Math.sin(s.yaw)*1.25,s.y+4.75,s.z+Math.cos(s.yaw)*1.25))
  // The lantern in the door of a camp's open tent lights up with the street.
- const tents=sites.filter(s=>s.id==='ridge_tent').map(s=>new T.Vector3(s.x+Math.sin(s.yaw)*1.36,s.y+1.595,s.z+Math.cos(s.yaw)*1.36))
+ const tents=sites.filter(s=>s.id==='tent_gear').map(s=>new T.Vector3(s.x+Math.sin(s.yaw)*1.22,s.y+1.665,s.z+Math.cos(s.yaw)*1.22))
  if(tents.length){
   const flame=new T.InstancedMesh(new T.CylinderGeometry(.07,.07,.165,8),glass,tents.length)
   tents.forEach((h,i)=>flame.setMatrixAt(i,m.makeTranslation(h)));flame.computeBoundingSphere();scene.add(flame)
