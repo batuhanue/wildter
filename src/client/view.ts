@@ -61,7 +61,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const sun=new THREE.DirectionalLight(valley?0xffdf9e:0xffe4b5,valley?3.65:3.0);sun.position.copy(sunOffset);sun.castShadow=true;
  const shadowMap=detailed?current().shadowMap:1024,shadowSpan=detailed?26:36;
  sun.shadow.mapSize.set(shadowMap,shadowMap);sun.shadow.camera.left=-shadowSpan;sun.shadow.camera.right=shadowSpan;sun.shadow.camera.top=shadowSpan;sun.shadow.camera.bottom=-shadowSpan;sun.shadow.camera.near=1;sun.shadow.camera.far=detailed?150:155;sun.shadow.camera.updateProjectionMatrix();sun.shadow.camera.layers.enable(1);sun.shadow.bias=-.0002;sun.shadow.normalBias=.018;scene.add(sun,sun.target);
- const shadowRight=new THREE.Vector3(),shadowUp=new THREE.Vector3(),shadowFocus=new THREE.Vector3(),worldUp=new THREE.Vector3(0,1,0)
+ const shadowRight=new THREE.Vector3(),shadowUp=new THREE.Vector3(),shadowFocus=new THREE.Vector3(1e6,0,0),shadowStep=new THREE.Vector3(),worldUp=new THREE.Vector3(0,1,0)
 
  // Day-night colour palettes (smoothly interpolated from game.time.state())
  const dayFog=new THREE.Color(valley?0xc9d8d6:0xb9cfd1)
@@ -264,7 +264,28 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const profiler=new Profiler(renderer instanceof THREE.WebGLRenderer?renderer:null)
  let shot:[THREE.Vector3,THREE.Vector3]|null=null
  function setShot(eye?:number[],at?:number[]){shot=eye&&at?[new THREE.Vector3(...eye),new THREE.Vector3(...at)]:null}
- function draw(dt:number,mode:number,pov={yaw:0,pitch:0}){
+ // Physics runs at a fixed 60 Hz while frames land in between. The last two physics poses are
+ // kept and blended, so the truck, its wheels and its shadow glide instead of stepping.
+ type Pose={p:THREE.Vector3,q:THREE.Quaternion}
+ const pose=():Pose=>({p:V(),q:new THREE.Quaternion()})
+ const poses=new Map([...nodes.keys()].map(id=>[id,{last:pose(),next:pose()}] as const))
+ const axlePoses=game.drive.axles.map(()=>({last:pose(),next:pose()}))
+ const spins=game.drive.wheels.map(()=>({angle:0,rotation:0,length:0}))
+ const eyeLast=V(),eyeNext=V()
+ let poseTick=-1,poseReset=-1,eyeKnown=false
+ const read=(b:{translation():{x:number,y:number,z:number},rotation():{x:number,y:number,z:number,w:number}},o:Pose)=>{
+  const p=b.translation(),q=b.rotation();o.p.set(p.x,p.y,p.z);o.q.set(q.x,q.y,q.z,q.w)
+ }
+ // Called just before each physics step.
+ function capture(){
+  for(const [id,o] of poses)read(game.world.getRigidBody(game.registry.entries.get(id)!.handle),o.last)
+  axlePoses.forEach((o,i)=>read(game.drive.axles[i].body,o.last))
+  game.drive.wheels.forEach((w,i)=>{spins[i].angle=w.angle;spins[i].rotation=w.rotation;spins[i].length=w.length})
+  eyeKnown=!!game.walker
+  if(game.walker){const e=game.walker.eye();eyeLast.set(e.x,e.y,e.z)}
+  poseTick=game.tick;poseReset=game.resets
+ }
+ function draw(dt:number,mode:number,pov={yaw:0,pitch:0},alpha=1){
   // Hold the frame time the cap asks for: at 30 fps a 60 fps target would sink the resolution.
   governor.target=1000/frameCap.fps
   if(detailed&&dt>0&&governor.sample(dt,current().minScale,profiler.gpu))renderer.setPixelRatio(pixelRatio())
@@ -272,37 +293,43 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   // drop one preset (shadows, fog distance, pixel ratio) rather than stutter all session.
   if(detailed&&quality.auto&&governor.struggle>8&&stepDown()){governor.struggle=0;applyQuality()}
   for(const [id,node] of nodes){
-   const b=game.world.getRigidBody(game.registry.entries.get(id)!.handle)
-   const p=b.translation(),q=b.rotation()
-   node.position.set(p.x,p.y,p.z)
-   node.quaternion.set(q.x,q.y,q.z,q.w)
+   const o=poses.get(id)!
+   read(game.world.getRigidBody(game.registry.entries.get(id)!.handle),o.next)
+   // A recovery or a respawned crate jumps; everything else is blended.
+   const k=poseTick<0||poseReset!==game.resets||o.last.p.distanceToSquared(o.next.p)>4?1:alpha
+   node.position.lerpVectors(o.last.p,o.next.p,k)
+   node.quaternion.slerpQuaternions(o.last.q,o.next.q,k)
   }
+  const blend=poseTick<0||poseReset!==game.resets?1:alpha
   roof.visible=!!game.roof
   invCar.copy(car.quaternion).invert()
   for(const [j,node] of beams.entries()){
-   const a=game.drive.axles[j].body,p=a.translation(),q=a.rotation()
-   node.position.set(p.x,p.y,p.z).sub(car.position).applyQuaternion(invCar)
-   node.quaternion.copy(invCar).multiply(beamQ.set(q.x,q.y,q.z,q.w))
+   const o=axlePoses[j]
+   read(game.drive.axles[j].body,o.next)
+   const k=o.last.p.distanceToSquared(o.next.p)>4?1:blend
+   node.position.lerpVectors(o.last.p,o.next.p,k).sub(car.position).applyQuaternion(invCar)
+   node.quaternion.copy(invCar).multiply(beamQ.slerpQuaternions(o.last.q,o.next.q,k))
   }
   config.car.axles.forEach(([x,y,z],i)=>{
    // Rapier already measures the deformed surface.
    const w=game.drive.wheels[i]
-   const axle=beams[i>>1]
+   const axle=beams[i>>1],s=spins[i]
+   const steer=s.angle+(w.angle-s.angle)*blend,roll=s.rotation+(w.rotation-s.rotation)*blend
    if(axle){
     wheels[i].position.set(x,0,0).applyQuaternion(axle.quaternion).add(axle.position)
-    wheels[i].rotation.set(0,w.angle,0)
+    wheels[i].rotation.set(0,steer,0)
     wheels[i].quaternion.premultiply(axle.quaternion)
     const shock=shocks[i],mount=shock.position
     mount.set(x*.69,0,0).applyQuaternion(axle.quaternion).add(axle.position)
     shock.scale.y=Math.max(.02,y-mount.y)
     mount.y+=shock.scale.y*.5
-    wheels[i].children[0].rotation.x=w.rotation
+    wheels[i].children[0].rotation.x=roll
     return
    }
    const squish=w.contact?Math.min(.028,(w.load/4500)*.02):0
-   wheels[i].position.set(x,y-squish-(w.length),z)
-   wheels[i].rotation.set(0,w.angle,w.axleRoll,'ZXY')
-   wheels[i].children[0].rotation.x=game.drive.wheels[i].rotation
+   wheels[i].position.set(x,y-squish-(s.length+(w.length-s.length)*blend),z)
+   wheels[i].rotation.set(0,steer,w.axleRoll,'ZXY')
+   wheels[i].children[0].rotation.x=roll
   })
   const f=V(0,0,1).applyQuaternion(car.quaternion),yaw=Math.atan2(f.x,f.z)
   const target=car.position.clone(),origin=target.clone().add(V(0,.85,0))
@@ -311,7 +338,9 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   doorClock=Math.max(0,doorClock-dt)
   const doorAngle=doorClock>0?Math.sin(Math.PI*doorClock/.65)*.82:0
   if(walker){
-   const e=walker.eye()
+   const at=walker.eye()
+   eyeNext.set(at.x,at.y,at.z)
+   const e=eyeKnown&&eyeLast.distanceToSquared(eyeNext)<4?eyeLast.lerp(eyeNext,blend):eyeNext
    if(walker.grounded&&walker.speed>.2)stride+=dt*walker.speed*2.6
    const bob=walker.grounded?Math.sin(stride)*Math.min(1,walker.speed/3)*.024:0
    cam.position.set(e.x,e.y+bob,e.z)
@@ -344,10 +373,11 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   landView.update(cam,cycle.night)
   hardware(cam.position.distanceTo(target),game.drive.steer)
   skin?.sync(cam.position.distanceTo(target),wheels,cabin,doorAngle,trunkAngle,game.drive.handwheelRad)
-  if(walker){const p=walker.feet();focus.set(p.x,p.y,p.z)}else focus.copy(target)
+  if(walker){focus.copy(cam.position);focus.y-=1.62}else focus.copy(target)
   // Winch cable: a thin dark line from the bumper hook to the anchor, sagging when slack.
   if(game.winch.attached){
-   const h=game.winch.hook(game.chassis),a=game.winch.anchor!
+   const h=game.winch.hook(game.chassis),a=game.winch.anchor!,body=game.chassis.translation()
+   h.x+=car.position.x-body.x;h.y+=car.position.y-body.y;h.z+=car.position.z-body.z
    const span=Math.hypot(a.x-h.x,a.y-h.y,a.z-h.z)
    const sag=Math.max(0,game.winch.length-span)*.5+(game.winch.tension>0?0:.05)
    const pos=cable.geometry.attributes.position as THREE.BufferAttribute
@@ -375,16 +405,21 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    sun.color.copy(moonCol)
    sun.intensity=.52*THREE.MathUtils.clamp((cycle.moonDir.y+.1)/.4,0,1)+.14
   }
-  // Snap the shadow camera to whole shadow-map texels in light space. Following the truck by
-  // fractions of a texel re-rasterises every shadow edge each frame, which shows as crawling,
-  // flickering shadows around the vehicle while driving.
+  // The shadow camera follows in whole shadow-map texels, counted from where it already is.
+  // Counting from the world origin fails here: the sun turns all day, and a kilometre from the
+  // origin even a thousandth of a degree slides the whole grid by several texels a frame, which
+  // shows as trembling shadow edges around the truck.
   {
    const cam=sun.shadow.camera,texel=(cam.right-cam.left)/sun.shadow.mapSize.x
    shadowRight.crossVectors(worldUp,lightDir)
    if(shadowRight.lengthSq()<1e-6)shadowRight.set(1,0,0)
    shadowRight.normalize();shadowUp.crossVectors(lightDir,shadowRight).normalize()
-   const r=focus.dot(shadowRight),u=focus.dot(shadowUp)
-   shadowFocus.copy(focus).addScaledVector(shadowRight,Math.round(r/texel)*texel-r).addScaledVector(shadowUp,Math.round(u/texel)*texel-u)
+   shadowStep.subVectors(focus,shadowFocus)
+   if(shadowStep.lengthSq()>2500)shadowFocus.copy(focus)
+   else{
+    const r=shadowStep.dot(shadowRight),u=shadowStep.dot(shadowUp),d=shadowStep.dot(lightDir)
+    shadowFocus.addScaledVector(shadowRight,Math.round(r/texel)*texel).addScaledVector(shadowUp,Math.round(u/texel)*texel).addScaledVector(lightDir,d)
+   }
   }
   sun.target.position.copy(shadowFocus)
   sun.position.copy(shadowFocus).addScaledVector(lightDir,105)
@@ -412,7 +447,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   if(terrainSurface)terrainSurface.uniforms.uRain.value=game.drive.scenario==='wet'?1:game.drive.scenario==='damp'?.5:0
   patch?.update(focus)
   stream?.update(cam,focus,walker?{x:0,z:0}:game.chassis.linvel())
-  groundContact.update(game,car,dt,cycle.daylight)
+  groundContact.update(game,car,dt,cycle.daylight,wheels)
   look?.update(game,car,dt,cycle.daylight)
   spray.update(game,car,dt,cycle.daylight)
   exhaust.update(game,dt,cycle.daylight,renderer.domElement.height,cam.fov)
@@ -477,5 +512,5 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   if(renderer instanceof THREE.WebGLRenderer)renderer.dispose()
   renderer.domElement.remove()
  }
- return {cam,scene,ready,warm,terrainTex:terrainSurface?[terrainSurface.uniforms.uTerrainAlbedo.value,terrainSurface.uniforms.uTerrainPbr.value]:[],profiler,setShot,governor,applyQuality,stream:stream?.stats,chunks:chunks?.stats,roads:roadNet?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
+ return {cam,scene,ready,capture,warm,terrainTex:terrainSurface?[terrainSurface.uniforms.uTerrainAlbedo.value,terrainSurface.uniforms.uTerrainPbr.value]:[],profiler,setShot,governor,applyQuality,stream:stream?.stats,chunks:chunks?.stats,roads:roadNet?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
 }

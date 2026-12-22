@@ -430,9 +430,6 @@ header{text-shadow:0 1px 3px #000a,0 0 10px #0006}
 #parkIcon .l{transform:translateX(-1.4px)}#parkIcon .r{transform:translateX(1.4px)}
 #parkIcon[data-state=on]{color:#ff8f7a}
 #parkIcon[data-state=on] .l{transform:translateX(1.3px)}#parkIcon[data-state=on] .r{transform:translateX(-1.3px)}
-#slideIcon[data-state=on] svg{animation:slide .32s ease-in-out infinite alternate}
-#slideIcon[data-state=on]{color:#ffd36a}
-@keyframes slide{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
 #surface{font-size:11px;letter-spacing:0;color:#eef1e8;transition:opacity .8s}
 #surface.quiet{opacity:0}
 body.mobile-ui #truckIcons{display:none}
@@ -449,9 +446,14 @@ body.mobile-ui .vTruck{justify-content:center}
 body[data-menu] header,body[data-menu] .vhud,body[data-menu] .map,body[data-menu] #vitals,body[data-menu] #jobHud,body[data-menu] #campHud,body[data-menu] #prompt,body[data-menu] #crosshair,body[data-menu] #mobileUi,body[data-menu] #telemetry{visibility:hidden!important}
 #menu{position:absolute;inset:0;z-index:10;color:#f6f3e7;background:linear-gradient(90deg,#0b120ef0 0,#0b120eb8 38%,#0b120e26 78%)}
 #menu[hidden],#menu [hidden]{display:none}
-body[data-menu=main] #menu,body[data-menu=loading] #menu,body[data-menu=error] #menu{background:linear-gradient(90deg,#0b120ed9 0,#0b120e66 45%,#0b120e00 80%),url(/menu.webp) center/cover #17231b}
+/* The cover keeps its middle clear: name in the sky, choices on the grass, so nothing hides the camp. */
+body[data-menu=main] #menu,body[data-menu=loading] #menu,body[data-menu=error] #menu{background:linear-gradient(0deg,#070c0ae6 0,#070c0a80 17%,#070c0a00 38%),url(/menu.webp) center/cover #17231b}
 #menu .page{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:26px;
  padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(7vw,env(safe-area-inset-left),24px)}
+#menu .main,#menu .loading,#menu .error{justify-content:flex-end;align-items:center;gap:16px;padding-left:max(24px,env(safe-area-inset-left));text-align:center}
+#menu .main h1{margin:clamp(14px,5vh,56px) 0 auto;text-shadow:0 2px 26px #0a1330a0}
+#menu .main nav{display:flex;flex-wrap:wrap;justify-content:center;gap:2px clamp(28px,4vw,64px)}
+#menu .main nav button:hover,#menu .main nav button:focus{transform:none}
 #menu h1{margin:0;font-size:clamp(46px,8.5vw,104px);font-weight:800;letter-spacing:-.045em;line-height:.9}
 #menu h2{margin:0;font-size:clamp(26px,3.4vw,40px);font-weight:750;letter-spacing:-.025em}
 #menu p{margin:0;font-size:15px;color:#dfe4d8}
@@ -494,4 +496,4 @@ body.mobile-ui #openMenu{top:0;width:44px;height:44px;opacity:1}
 @media(max-width:675px){body.mobile-ui .clock{left:calc(var(--mw) + 10px);top:6px}}
 @media(max-width:675px) and (min-height:441px){body.mobile-ui .mQuickBar{gap:0}}
 @media(max-height:440px){body.mobile-ui .clock{left:0;top:calc(var(--mh) + 4px)}}
-@media(prefers-reduced-motion:reduce){#campHud .flame,#campHud .flap,#slideIcon svg{animation:none!important}#menu button{transition:none!important}}
+@media(prefers-reduced-motion:reduce){#campHud .flame,#campHud .flap{animation:none!important}#menu button{transition:none!important}}

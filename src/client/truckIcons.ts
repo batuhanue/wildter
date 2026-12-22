@@ -1,13 +1,12 @@
 import type {Game} from '../simulation/game.ts'
 
-// Two or three tiny icons beside the drivetrain say what the truck is doing, without text.
+// Tiny icons beside the drivetrain say what the truck is doing, without text.
 // Key: rides on the engine. Each firing stroke kicks a sprung mass, so cranking shakes it in
 // slow lumps, the catch throws it, and a running engine settles it to rest.
 // Parking brake: the shoes close on the drum when it is pulled.
 const svg=(body:string)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`
 const KEY=svg('<circle cx="12" cy="7" r="4"/><path d="M12 11v10M12 20h3.2M12 16.5h2.4"/>')
 const PARK=svg('<circle cx="12" cy="12" r="6"/><path d="M10.6 15V9.2h1.8a1.8 1.8 0 0 1 0 3.6h-1.8"/><path class="shoe l" d="M5.6 5.2a9.4 9.4 0 0 0 0 13.6"/><path class="shoe r" d="M18.4 5.2a9.4 9.4 0 0 1 0 13.6"/>')
-const SLIDE=svg('<path d="M7 11 8.4 6.5h7.2L17 11M6 11h12v4.5H6zM8 15.5v1.8M16 15.5v1.8"/><path d="M8.5 19c-1.6.8 1 1.6-.6 2.6M15.5 19c1.6.8-1 1.6.6 2.6"/>')
 const HOOK=svg('<path d="M12 3v6M9.5 9h5v3h-5zM12 12v2.5a3.4 3.4 0 1 1-3.4 3.4"/>')
 
 export function truckIcons(host:HTMLElement,act:{ignition:()=>void,park:()=>void}){
@@ -19,8 +18,8 @@ export function truckIcons(host:HTMLElement,act:{ignition:()=>void,park:()=>void
   return b
  }
  const key=make('keyIcon',KEY,'Kontak (I)',act.ignition),park=make('parkIcon',PARK,'El freni (P)',act.park)
- const slide=make('slideIcon',SLIDE,'Çekiş kontrolü (X)'),hook=make('hookIcon',HOOK,'Vinç (B)')
- host.replaceChildren(key,park,slide,hook)
+ const hook=make('hookIcon',HOOK,'Vinç (B)')
+ host.replaceChildren(key,park,hook)
  const art=key.firstElementChild as SVGElement
  // Key position in degrees, its spring state, and the crank angle in firing strokes.
  let turn=0,x=0,v=0,stroke=0,last=''
@@ -42,8 +41,6 @@ export function truckIcons(host:HTMLElement,act:{ignition:()=>void,park:()=>void
   art.style.transform=`rotate(${(turn+x*2.2).toFixed(1)}deg) translateX(${live?(x*.16).toFixed(2):0}px)`
   set(key,cranking?'crank':ph==='CATCHING'||ph==='RUNNING'?'on':ph==='FAILED'?'fail':'off')
   set(park,g.drive.handbrake?'on':'off')
-  set(slide,!g.drive.tc?'fail':g.drive.tcActive?'on':'off')
-  slide.hidden=g.drive.tc&&!g.drive.tcActive
   hook.hidden=!g.winch.attached
  }
 }

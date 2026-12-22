@@ -50,3 +50,19 @@ test('front wheels reach opposite Ackermann locks at rest',async()=>{
   }
  }finally{g.dispose();useValley(false)}
 })
+
+test('a truck left running on soft ground stands still: no wheel turns, creeps or hops',()=>{
+ useValley(true)
+ const g=new Game()
+ try{
+  g.reset();g.ignition.change('RUNNING');g.drive.scenario='wet'
+  for(let i=0;i<120;i++)g.step({throttle:.7})
+  for(let i=0;i<150;i++)g.step({brake:1})
+  assert.equal(g.leave(),true)
+  for(let i=0;i<200;i++)g.step({})
+  const read=()=>[...g.drive.wheels.flatMap(w=>[w.rotation,w.angle,w.length]),...Object.values(g.chassis.translation())]
+  const from=read();let worst=0
+  for(let i=0;i<300;i++){g.step({});read().forEach((v,k)=>{worst=Math.max(worst,Math.abs(v-from[k]))})}
+  assert.ok(worst<5e-4,'moved '+worst)
+ }finally{g.dispose();useValley(false)}
+})
