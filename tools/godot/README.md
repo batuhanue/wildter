@@ -9,6 +9,7 @@ Geliştirme sunucusu 5199 portunda açıkken, depo kökünden sırayla:
 3. `node tools/godot/textures.mjs` (dokular ve içe aktarma ayarları)
 4. `godot --headless --path godot --import`
 5. `godot --headless --path godot --script res://tools/cook.gd -- "$PWD/.cache/godot-bake"`
+   and `godot --headless --path godot --script res://tools/sound.gd` (recordings and synthesised noises into `world/audio.res`)
    ve `godot --headless --path godot --script res://tools/grade.gd` (renk tablosu)
 
 ## Arayüz, sınama ve APK

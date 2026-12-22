@@ -16,6 +16,8 @@ const header=`
 uniform vec3 uEye;
 uniform vec4 uBand;
 uniform float uGust;
+uniform vec3 uTruck;
+uniform vec2 uWay;
 varying float vFadeIn;
 varying float vFadeOut;`
 const vertex=`
@@ -38,6 +40,16 @@ const sway=(amount:number)=>`
  float gust=sin(uGust*1.1+at.x*.13+at.z*.09)+.4*sin(uGust*2.7+at.x*.7+position.x*3.);
  vec3 push=vec3(.8,0.,.45)*gust*position.y*position.y*tall*${amount.toFixed(4)};
  transformed+=vec3(dot(instanceMatrix[0].xyz,push)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),0.,dot(instanceMatrix[2].xyz,push)/dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz));
+${amount>.03?`// Undergrowth gives way to the truck: it lies down under it and leans off its sides.
+ vec2 off=at.xz-uTruck.xz,p=vec2(off.x*uWay.y-off.y*uWay.x,dot(off,uWay));
+ float press=1.-smoothstep(0.,.75,length(p-clamp(p,vec2(-.92,-2.05),vec2(.92,2.05))));
+ if(press>0.){
+  float lift=max(0.,transformed.y*tall);
+  vec2 lean=(vec2(uWay.y,-uWay.x)*(p.x<0.?-.75:.75)+uWay*.35)*lift*press;
+  transformed.y*=1.-.74*press;
+  transformed.x+=dot(instanceMatrix[0].xz,lean)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz);
+  transformed.z+=dot(instanceMatrix[2].xz,lean)/dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz);
+ }`:''}
 }
 #endif`
 // Foliage is lit as one soft volume with a share of each facet's own plane, the same on both faces.
@@ -68,6 +80,8 @@ const fragment=(smooth:boolean)=>`
 
 export const eye={value:new T.Vector3(1e5,0,1e5)}
 export const gust={value:0}
+// The truck for the undergrowth: where it is and which way it points.
+export const truck={at:{value:new T.Vector3(1e5,0,1e5)},way:{value:new T.Vector2(0,1)}}
 export type Look={sway?:number,facet?:number}
 export const coverage={enabled:true}
 
@@ -77,6 +91,8 @@ export function dissolve<M extends T.Material>(material:M,band:Band,look:Look={}
  const uniforms={
   uEye:eye,
   uGust:gust,
+  uTruck:truck.at,
+  uWay:truck.way,
   uBand:{value:new T.Vector4(band.inFrom,band.inTo,band.outFrom,band.outTo)},
   uInvert:{value:band.invert?1:0},
   uFinal:{value:band.final?1:0}

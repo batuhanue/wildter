@@ -53,6 +53,25 @@ func plant(k: Vector2i) -> Array:
 		bed[id].append_array(PackedFloat32Array([c * a, 0, sn * d, x, 0, h, 0, World.height(x, z) - (h * .3 if id == "pebble" else h * .26 if id == "boulder" else .04), -sn * a, 0, c * d, z, t.r, t.g, t.b, 1]))
 	return out
 
+## Only what a truck can feel in a cell: 8 m bed -> {stones: [x, z, w, h, d, yaw], bushes: [x, z, h, id]}.
+func low(k: Vector2i) -> Dictionary:
+	var out := {}; var j := (k.y + side / 2) * side + k.x + side / 2
+	if k.x < -side / 2 or k.y < -side / 2 or k.x >= side / 2 or k.y >= side / 2: return out
+	var seed_ := ((k.x * 83492791) ^ (k.y * 29765729)) & M; var n := ids.size()
+	for q in range(start[j], start[j + 1]):
+		var v := plants.decode_u16(q * 2); var code := (v >> 11) & 15; var id: String = ids[code] if code < n else "fern_plant" if code == n else "tall_grass"
+		if id == "turf" or id == "pebble": continue
+		var o := (v & 2047) * DRAWS + 1; var grow := ((mul[o + 4] * seed_ + add[o + 4]) & M) / 4294967296.0; var h := .45 if v >> 15 else size(id, code >= n, grow); var stone := id == "boulder"
+		if h < .2: continue
+		var x := (k.x + ((mul[o] * seed_ + add[o]) & M) / 4294967296.0) * CELL; var z := (k.y + ((mul[o + 1] * seed_ + add[o + 1]) & M) / 4294967296.0) * CELL; var bed := Vector2i(floori(x / BED), floori(z / BED)); var kind := "stones" if stone else "bushes"
+		if not out.has(bed): out[bed] = {}
+		if not out[bed].has(kind): out[bed][kind] = []
+		if stone:
+			var turn := ((mul[o + 5] * seed_ + add[o + 5]) & M) / 4294967296.0 * 6.283; var tone := ((mul[o + 6] * seed_ + add[o + 6]) & M) / 4294967296.0
+			out[bed][kind].append([x, z, h * SHAPE[id][0] * (.9 + .2 * tone), h, h * SHAPE[id][1] * (1.1 - .2 * tone), turn])
+		else: out[bed][kind].append([x, z, h, id])
+	return out
+
 ## The 8 m beds in reach and in view, nearest first: [distance, plants].
 func beds(eye: Vector3, list: Array, planes: Array[Plane], view: Scenery) -> Array:
 	var res := []; var reach := REACH * float(Quality.current().cover)

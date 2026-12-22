@@ -4,6 +4,7 @@ var data: Dictionary
 var parts := {}
 var mats := {}
 var near := true
+var under := Undercarriage.new()
 var lamps: Array[SpotLight3D] = []
 var rim := MeshInstance3D.new() ## the lit edge of the driver's door while it can be opened
 ## Door edge and window in the door's own frame: (forward, up), then how far out the panel stands.
@@ -43,7 +44,7 @@ func _ready() -> void:
 			for k in [0, 1, 2, 0, 2, 3]: st.add_vertex(q[k])
 	var glow := StandardMaterial3D.new(); glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; glow.cull_mode = BaseMaterial3D.CULL_DISABLED; glow.albedo_color = Color("ffe6ae")
 	rim.mesh = st.commit(); rim.material_override = glow; rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; rim.visible = false; parts.door0.add_child(rim)
-	level(true)
+	add_child(under); level(true)
 
 func lights(night: float, engine: bool) -> void:
 	var p := (night - .28) / .72 * (26 if engine else 9) if night > .28 else 0.0
@@ -54,10 +55,12 @@ func level(full: bool) -> void:
 	for k in parts: parts[k].visible = (k.contains("0") if not k.begins_with("hub") else k.begins_with("hub0")) == full
 
 ## hubs: four transforms in the truck's frame.
-func pose(eye: Vector3, hubs: Array, inside := false, door := 0.0, trunk := 0.0, wheel := 0.0) -> void:
+func pose(eye: Vector3, hubs: Array, inside := false, door := 0.0, trunk := 0.0, wheel := 0.0, axles := []) -> void:
 	var d := eye.distance_to(global_position)
 	if near and d > 14.0 and not inside: level(false)
 	elif not near and (d < 12.0 or inside): level(true)
+	under.visible = d < 18 and not inside and axles.size() == 2
+	if under.visible: under.pose(axles, wheel * .06)
 	for i in 2:
 		if parts.has("door%d" % i): parts["door%d" % i].transform = data.pivots["door%d" % i] * Transform3D(Basis(Vector3.UP, -door), Vector3.ZERO)
 		if parts.has("trunk%d" % i): parts["trunk%d" % i].transform = data.pivots["trunk%d" % i] * Transform3D(Basis(Vector3.UP, -trunk), Vector3.ZERO)

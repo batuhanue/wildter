@@ -97,6 +97,10 @@ w_car={
 "type": "vec3",
 "value": Vector3(10000, 0, 10000)
 }
+w_car_way={
+"type": "vec3",
+"value": Vector3(0, 0, 1)
+}
 w_fx={
 "type": "float",
 "value": 0.0

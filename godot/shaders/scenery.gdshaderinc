@@ -18,6 +18,8 @@ uniform bool invert = false;
 // Wind in the upper part of a plant, and the share of each facet's own plane in its light (below 0: none).
 uniform float sway = 0.0;
 uniform float facet = -1.0;
+global uniform vec3 w_car;
+global uniform vec3 w_car_way;
 varying flat vec2 vFade;
 varying vec3 vTint;
 void vertex() {
@@ -32,6 +34,18 @@ void vertex() {
 	if (sway > 0.0) {
 		float gust = sin(w_time * 1.1 + origin.x * 0.13 + origin.z * 0.09) + 0.4 * sin(w_time * 2.7 + origin.x * 0.7 + VERTEX.x * 3.0);
 		at += vec3(0.8, 0.0, 0.45) * gust * VERTEX.y * VERTEX.y * sqrt(s2.y) * sway;
+		if (sway > 0.03) { // undergrowth gives way to the truck: it lies down under it and leans off its sides
+			vec2 off = origin.xz - w_car.xz, way = w_car_way.xz;
+			vec2 p = vec2(off.x * way.y - off.y * way.x, dot(off, way));
+			vec2 out_ = p - clamp(p, vec2(-0.92, -2.05), vec2(0.92, 2.05));
+			float press = 1.0 - smoothstep(0.0, 0.75, length(out_));
+			if (press > 0.0) {
+				float lift = max(0.0, at.y - origin.y);
+				float side = p.x < 0.0 ? -1.0 : 1.0;
+				at.y -= lift * 0.74 * press;
+				at.xz += (vec2(way.y, -way.x) * side * 0.75 + way * 0.35) * lift * press;
+			}
+		}
 	}
 	VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz;
 	NORMAL = normalize(mat3(VIEW_MATRIX) * (m * (NORMAL / s2)));

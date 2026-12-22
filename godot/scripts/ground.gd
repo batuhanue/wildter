@@ -48,10 +48,20 @@ func tile(k: Vector2i) -> StaticBody3D:
 	var s := ConcavePolygonShape3D.new(); s.set_faces(faces(k)); var o := StaticBody3D.new(); o.physics_material_override = soil; o.collision_layer = 1; o.set_meta("ground", true)
 	var cs := CollisionShape3D.new(); cs.shape = s; o.add_child(cs); add_child(o); return o
 
+## A boulder w, h, d with its foot at the origin: a wheel climbs its shoulder instead of a box's wall.
+static func rock(s: Vector3, at: Transform3D) -> CollisionShape3D:
+	var p := PackedVector3Array()
+	for r in [[.47, .22], [.37, .62], [.16, .93]]: for i in 8: p.append(Vector3(cos(i * PI / 4) * r[0] * s.x, r[1] * s.y, sin(i * PI / 4) * r[0] * s.z))
+	var h := ConvexPolygonShape3D.new(); h.points = p; h.margin = .01; var c := CollisionShape3D.new(); c.shape = h; c.transform = at; return c
+
 func cell(k: Vector2i) -> StaticBody3D:
-	var o := StaticBody3D.new(); o.physics_material_override = solid; var b: PackedFloat32Array = World.t.blocks
+	var o := StaticBody3D.new(); o.physics_material_override = solid; var b: PackedFloat32Array = World.t.blocks; var rocks: StaticBody3D
 	for i in index.get(k, PackedInt32Array()):
-		var q: int = i * 8; var s := BoxShape3D.new(); s.size = Vector3(b[q + 4], b[q + 5], b[q + 6]).max(Vector3.ONE * .02); s.margin = minf(.01, minf(s.size.x, minf(s.size.y, s.size.z)) * .2)
+		var q: int = i * 8
+		if b[q] == 1: # natural boulders have shoulders; the block is a little narrower than the stone
+			if not rocks: rocks = StaticBody3D.new(); rocks.physics_material_override = solid; rocks.set_meta("stone", true); o.add_child(rocks)
+			rocks.add_child(rock(Vector3(b[q + 4] / .9, b[q + 5], b[q + 6] / .9), Transform3D(Basis(Vector3.UP, b[q + 7]), Vector3(b[q + 1], b[q + 2] - b[q + 5] * .5, b[q + 3])))); continue
+		var s := BoxShape3D.new(); s.size = Vector3(b[q + 4], b[q + 5], b[q + 6]).max(Vector3.ONE * .02); s.margin = minf(.01, minf(s.size.x, minf(s.size.y, s.size.z)) * .2)
 		var c := CollisionShape3D.new(); c.shape = s; c.transform = Transform3D(Basis(Vector3.UP, b[q + 7]), Vector3(b[q + 1], b[q + 2], b[q + 3])); o.add_child(c)
 	add_child(o); return o
 

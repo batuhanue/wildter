@@ -10,6 +10,8 @@ const Z := [1.25, -1.25]
 const GRIP_KIND := ["asphalt", "gravel", "gravel", "mud", "rock", "gravel", "mud", "sand", "ice"]
 const LAX := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, .6, .3867] ## predicted / dry grip on the dry map
 var axles: Array[RigidBody3D] = []
+var push := PackedFloat64Array([0, 0, 0, 0]); var was_v := [Vector3.ZERO, Vector3.ZERO]; var was_w := [Vector3.ZERO, Vector3.ZERO] ## last tick, for the true wheel load
+var jolt := 0.0; var stone := 0.0; var on_stone := [false, false, false, false] ## for the ear: hardest spring hit, speed over a stone
 var ruts: Ruts ## shared with the ground
 var lab := Dynamics.new()
 var box := Gearbox.new()
@@ -35,14 +37,14 @@ func _ready() -> void:
 	mass = sum; com /= mass; center_of_mass_mode = CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = com; inertia = _inertia(parts, com)
 	linear_damp_mode = DAMP_MODE_REPLACE; angular_damp_mode = DAMP_MODE_REPLACE; linear_damp = .04; angular_damp = .45; can_sleep = false; continuous_cd = true
 	physics_material_override = PhysicsMaterial.new(); physics_material_override.friction = .5
-	contact_monitor = true; max_contacts_reported = 4
+	collision_mask = 3; contact_monitor = true; max_contacts_reported = 4
 	for k in 2:
 		var a := RigidBody3D.new(); var ball := SphereShape3D.new(); ball.radius = RADIUS; var bm := 66.0 if k else 54.0
 		_shape(a, _box(Vector3(1.44, .13, .13)), Vector3.ZERO); _shape(a, ball, Vector3(-.81, 0, 0)); _shape(a, ball, Vector3(.81, 0, 0))
 		a.mass = bm + 72.0; var s := .4 * 36 * RADIUS * RADIUS * 2
 		a.center_of_mass_mode = CENTER_OF_MASS_MODE_CUSTOM; a.center_of_mass = Vector3.ZERO
 		a.inertia = _inertia([[bm, Vector3(1.44, .13, .13), Vector3.ZERO]], Vector3.ZERO) + Vector3(s, s + 72 * .81 * .81, s + 72 * .81 * .81)
-		a.linear_damp_mode = DAMP_MODE_REPLACE; a.angular_damp_mode = DAMP_MODE_REPLACE; a.linear_damp = 0; a.angular_damp = 0; a.can_sleep = false; a.continuous_cd = true
+		a.linear_damp_mode = DAMP_MODE_REPLACE; a.angular_damp_mode = DAMP_MODE_REPLACE; a.linear_damp = 0; a.angular_damp = 0; a.collision_mask = 3; a.can_sleep = false; a.continuous_cd = true
 		a.contact_monitor = true; a.max_contacts_reported = 12; a.physics_material_override = PhysicsMaterial.new(); a.physics_material_override.friction = 0
 		a.top_level = true; add_child(a); a.global_transform = global_transform * Transform3D(Basis(), Vector3(0, -.13, Z[k])); axles.append(a)
 		var j := Generic6DOFJoint3D.new(); j.position = Vector3(0, -.13, Z[k]); add_child(j)
@@ -51,7 +53,7 @@ func _ready() -> void:
 
 func place(t: Transform3D) -> void:
 	for b in [self] + axles: b.linear_velocity = Vector3.ZERO; b.angular_velocity = Vector3.ZERO
-	global_transform = t
+	global_transform = t; push.fill(0); was_v.fill(Vector3.ZERO); was_w.fill(Vector3.ZERO)
 	for k in 2: axles[k].global_transform = t * Transform3D(Basis(), Vector3(0, -.13 - REST, Z[k]))
 	lab.w.fill(0); lab.e = 850.0 * TAU / 60.0; steer = 0; handwheel = 0; box.gear = 0; box.target = 0
 
@@ -62,7 +64,12 @@ static func stop_force(l: float, v: float) -> float:
 func _suspend(up: Vector3, st: PhysicsDirectBodyState3D, hold: float) -> void:
 	for k in 2:
 		var a := axles[k]; var as_ := PhysicsServer3D.body_get_direct_state(a.get_rid()); a.physics_material_override.friction = hold
-		var best := [0.0, 0.0]; var hub := []; var anchor := []; var v := [0.0, 0.0]
+		# Jolt only estimates contact impulses. The axle's own motion gives the exact wheel load:
+		# ground = mass * (acceleration + g) + what the springs pushed down last tick.
+		var lift: float = a.mass * ((as_.linear_velocity - was_v[k]) / DT + Vector3(0, 9.81, 0)).dot(up); var twist: float = a.inertia.z * (as_.angular_velocity - was_w[k]).dot(global_basis.z) / DT / .81
+		was_v[k] = as_.linear_velocity; was_w[k] = as_.angular_velocity
+		var real := [push[k * 2] + (lift - twist) * .5, push[k * 2 + 1] + (lift + twist) * .5]
+		var best := [-1.0, -1.0]; var hub := []; var anchor := []; var v := [0.0, 0.0]
 		for j in 2:
 			var i := k * 2 + j; var x := .81 if j else -.81; touch[i] = false
 			hub.append(a.global_transform * Vector3(x, 0, 0)); anchor.append(global_transform * Vector3(x, -.13, Z[k])); length[i] = (anchor[j] - hub[j]).dot(up)
@@ -71,9 +78,11 @@ func _suspend(up: Vector3, st: PhysicsDirectBodyState3D, hold: float) -> void:
 			var j := as_.get_contact_local_shape(c) - 1
 			if j < 0: continue
 			var n := as_.get_contact_local_normal(c); var f := absf(as_.get_contact_impulse(c).dot(n)) / DT
-			if n.dot(up) < .18 or f <= best[j]: continue
-			var i := k * 2 + j; best[j] = f; touch[i] = true; normal[i] = n; point[i] = as_.get_contact_collider_position(c); load_[i] = minf(LIMIT, f)
-			under[i] = World.kind(point[i].x, point[i].z)
+			if n.dot(up) < .18 or f <= best[j] or real[j] <= 0: continue
+			var i := k * 2 + j; best[j] = f; touch[i] = true; normal[i] = n; point[i] = as_.get_contact_collider_position(c); load_[i] = minf(LIMIT, real[j] / n.dot(up))
+			var rock: bool = as_.get_contact_collider_object(c).has_meta("stone"); under[i] = 4 if rock else World.kind(point[i].x, point[i].z)
+			if rock and not on_stone[i]: stone = maxf(stone, minf(8, absf(speed)))
+			on_stone[i] = rock
 		for j in 2:
 			var i := k * 2 + j; var l := length[i]; var s: float = v[j]; var x := REST - l
 			var xc := clampf(x, 0, .26); var end := maxf(0, (xc - .205) / .055); var motion := .904 + .06 * maxf(0, xc - .12) / .14; var ratio := (motion / .904) * (motion / .904)
@@ -82,7 +91,7 @@ func _suspend(up: Vector3, st: PhysicsDirectBodyState3D, hold: float) -> void:
 			var damp := 6820 * c * (1 + .65 * end * end) if s > 0 else 7750 * c * (1 + .32 * maxf(0, 1 - xc / .055))
 			var damper := s * (minf(damp, 670) if x < 0 else damp / (1 + damp * DT / 55))
 			var bar := (length[k * 2 + 1 - j] - l) * (2200 if k else 3600)
-			var f := up * clampf(rate * maxf(0, x) + stop_force(l, s) + damper + bar, -6500, LIMIT * 1.6)
+			var was := push[i]; push[i] = clampf(rate * maxf(0, x) + stop_force(l, s) + damper + bar, -6500, LIMIT * 1.6); var f := up * push[i]; jolt = maxf(jolt, absf(push[i] - was))
 			apply_force(f, anchor[j] - global_position); a.apply_force(-f, hub[j] - a.global_position)
 			oil[i] = clampf(oil[i] + DT * (maxf(0, damper * s) / 2100 - (oil[i] - 24) / 220), 20, 200)
 			if not touch[i]: load_[i] = 0

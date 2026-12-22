@@ -34,7 +34,8 @@ import {installGrade} from './grade.ts'
 import {townGround} from './townGround.ts'
 import {streetLights} from './streetLights.ts'
 import {chimneySmoke} from './chimneySmoke.ts'
-import {coverage} from './fade.ts'
+import {coverage,truck} from './fade.ts'
+import {brush} from './brush.ts'
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z)
 const material=(color:number)=>new THREE.MeshStandardMaterial({color,flatShading:true})
 export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',streaming=true){
@@ -227,6 +228,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const groundContact=createGroundContact(scene)
  // Thrown mud, dirt, grass and water; fewer bits on the low preset.
  const spray=wheelSpray(scene,{low:.4,medium:.7,high:1,ultra:1.2}[quality.name])
+ const undergrowth=landscape?brush(game,landscape.near,spray.leaves):null
  const exhaust=createExhaust(scene,car)
  const nightStalker=detailed?createNightStalker(scene,game.terrain.sites):null
  let disposed=false
@@ -282,6 +284,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const axlePoses=game.drive.axles.map(()=>({last:pose(),next:pose()}))
  const spins=game.drive.wheels.map(()=>({angle:0,rotation:0,length:0}))
  const eyeLast=V(),eyeNext=V()
+ let trail=0,rise=0,pull=0
  let poseTick=-1,poseReset=-1,eyeKnown=false
  const read=(b:{translation():{x:number,y:number,z:number},rotation():{x:number,y:number,z:number,w:number}},o:Pose)=>{
   const p=b.translation(),q=b.rotation();o.p.set(p.x,p.y,p.z);o.q.set(q.x,q.y,q.z,q.w)
@@ -360,15 +363,21 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    cam.position.copy(driverEye).applyQuaternion(car.quaternion).add(car.position)
    cam.quaternion.copy(car.quaternion).multiply(turn.setFromAxisAngle(Y,pov.yaw+Math.PI)).multiply(tilt.setFromAxisAngle(X,pov.pitch))
   }else{
-   const offset=mode===0?V(0,1.75,-6.7):mode===3?V(0,2.35,-5.4):V(0,7.1,-13.5)
-   const goal=target.clone().add(offset.applyAxisAngle(Y,yaw))
+   const offset=mode===0?V(0,2,-5.7):mode===3?V(0,2.35,-4.6):V(0,7.1,-13.5)
    const snap=lastReset!==game.resets||lastMode!==mode||lastWalk
-   cam.position.lerp(goal,snap?1:1-Math.exp(-dt*5.5))
+   // It swings behind the truck and floats over the bumps, but never drops back with speed.
+   if(snap){trail=yaw;rise=target.y;pull=0}
+   trail+=Math.atan2(Math.sin(yaw-trail),Math.cos(yaw-trail))*(1-Math.exp(-dt*5))
+   rise+=(target.y-rise)*(1-Math.exp(-dt*11))
+   pull+=(Math.min(.75,Math.abs(game.drive.speed)*.03)-pull)*(1-Math.exp(-dt*2))
+   offset.z-=pull
+   const held=V(target.x,rise,target.z)
+   cam.position.copy(held).add(offset.applyAxisAngle(Y,trail))
    cam.position.y=Math.max(cam.position.y,height(cam.position.x,cam.position.z)+.65)
    const dir=cam.position.clone().sub(origin),distance=dir.length()
    const hit=game.world.castRay(new R.Ray(origin,dir.normalize()),distance,true,undefined,undefined,undefined,game.chassis)
    if(hit)cam.position.copy(origin).addScaledVector(dir,Math.max(.1,hit.timeOfImpact-.35))
-   cam.lookAt(target.clone().add(V(0,mode===0?.6:.85,mode===3?1.2:4).applyAxisAngle(Y,yaw)))
+   cam.lookAt(held.add(V(0,mode===0?.42:.85,mode===3?1.2:4).applyAxisAngle(Y,yaw)))
   }
   // Fixed camera for screenshots and spot checks (dev console / test scripts).
   arms.visible=!!walker&&!shot
@@ -450,7 +459,9 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   sky?.update(cam,nowSec,cycle,fogCol)
   far?.update(nowSec,lightDir,sun,skyLight,fogCol)
   if(seas&&sky){seas.sky.value.copy(sky.mid);seas.horizon.value.copy(fogCol);seas.sun.value.copy(lightDir);seas.glint.value.copy(sun.color).multiplyScalar(cycle.sunElevation>=-.02?1.6*cycle.daylight:.35)}
+  truck.at.value.copy(car.position);truck.way.value.set(Math.sin(yaw),Math.cos(yaw))
   landscape?.update(cam)
+  undergrowth?.update()
   forest?.update(cam,density)
   infra?.update(nowSec,cycle.night)
   meadow?.update(cam,car.position,nowSec)

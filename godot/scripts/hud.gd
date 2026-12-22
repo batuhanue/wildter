@@ -18,7 +18,7 @@ signal menu
 signal chart
 
 class Pad extends Control:
-	var name_ := ""; var kind := "box"; var art := 30.0; var text := ""; var down := false; var on := false; var room := 8.0
+	var name_ := ""; var kind := "box"; var art := 30.0; var text := ""; var down := false; var on := false; var room := 8.0; var level := 0.0
 	func area() -> Rect2: return Rect2(position, size).grow(room)
 	func set_state(d: bool, o: bool) -> void:
 		if d != down or o != on: down = d; on = o; queue_redraw()
@@ -37,7 +37,11 @@ class Pad extends Control:
 			"main": draw_circle(c, c.x - 3, Color("23271cd8") if not down else Color("4a4326e8"), true, -1, true); draw_arc(c, c.x - 3, 0, TAU, 96, Ui.AMBER, 4, true); pic(c - Vector2(0, 16), Ui.INK); Ui.write(self, c + Vector2(0, 34), text, 23)
 			"pedal":
 				var push := .95 if down else 1.0; draw_set_transform(c * (1 - push), 0, Vector2(push, push))
-				draw_texture_rect((GAS if name_ == "gas" else BRAKE), Rect2(Vector2.ZERO, size), false, Color(1.15, 1.1, .95) if down else Color.WHITE); Ui.write(self, Vector2(size.x * .44, size.y - 28 * size.x / 150), text, int(23 * size.x / 150), Ui.INK, 5)
+				draw_texture_rect((GAS if name_ == "gas" else BRAKE), Rect2(Vector2.ZERO, size), false, Color.WHITE)
+				if down: # lit up to where the finger holds it
+					var art_: Texture2D = GAS if name_ == "gas" else BRAKE; var cut := 1 - level; var px := art_.get_size()
+					draw_texture_rect_region(art_, Rect2(0, size.y * cut, size.x, size.y * level), Rect2(0, px.y * cut, px.x, px.y * level), Color(1.75, 1.45, .85))
+				Ui.write(self, Vector2(size.x * .44, size.y - 28 * size.x / 150), text, int(23 * size.x / 150), Ui.INK, 5)
 
 class Marks extends Control:
 	## Upright markers over the turning map: north, the parked truck, the player.
@@ -213,7 +217,11 @@ func _on(n: String) -> bool:
 
 func _holds() -> void:
 	game.held.clear()
-	for f in fingers.values(): if f in ["gas", "brake", "jump"]: game.held["back" if f == "gas" and game.reverse else f] = true
+	for f in fingers.values(): if f in ["gas", "brake", "jump"]: game.held["back" if f == "gas" and game.reverse else f] = pads[f].level if f != "jump" else 1.0
+
+## How far a pedal is down: low on the pad is a little, near its top is all of it.
+func _press(n: String, y: float) -> void:
+	var p: Pad = pads[n]; p.level = clampf((p.position.y + p.size.y * .94 - y) / (p.size.y * .74), .12, 1); p.queue_redraw(); _holds()
 
 func _steer() -> void: var a := maxf(0, absf(rad_to_deg(turn)) - 2) / 448 * float(Prefs.read("sense")); game.wheel = -signf(turn) * minf(1, a)
 
@@ -234,6 +242,7 @@ func _input(e: InputEvent) -> void:
 			if hit == "" and Rect2(map.position, map.size).has_point(e.position): chart.emit(); return
 			fingers[e.index] = hit if hit else "look"; _holds()
 			if hit == "stick": _move(e.position)
+			elif hit in ["gas", "brake"]: _press(hit, e.position.y)
 		else:
 			var was: String = fingers.get(e.index, ""); fingers.erase(e.index); _holds()
 			if was == "wheel": game.wheel = NAN
@@ -245,6 +254,8 @@ func _input(e: InputEvent) -> void:
 		match fingers.get(e.index, ""):
 			"look": game.look(e.relative / 1.75, .0045)
 			"stick": _move(e.position)
+			"gas": _press("gas", e.position.y)
+			"brake": _press("brake", e.position.y)
 			"wheel":
 				var d: Vector2 = e.position - wheel.position - wheel.size * .5
 				if slide: turn += (e.position.x - from.x) * deg_to_rad(450) / (wheel.size.x * .5); from = e.position

@@ -1,0 +1,120 @@
+class_name Sound extends Node
+## The web game's sound (audioMix, audioVoice, audioLocal, worldMix, audioWorld): engine recordings pitched
+## between fixed rpm anchors, tyres by surface and speed, wheel spin, birds and crickets; and the noises of
+## leaves, stones, bumps, doors and steps.
+const COVER := ["asphalt", "gravel", "dirt", "mud", "rock", "grass", "mud", "dirt", "snow"] ## by World.KINDS
+const SOFT := {asphalt = 0.0, gravel = .6, dirt = .75, mud = 1.0, rock = .25, grass = .65, snow = .6}
+const FIRM := [0, 4]
+const BOOST := 2.2 ## phone speakers are small; the limiter on the master holds the peaks
+var game: Game
+var clips := {}; var anchors := []; var tires := {}
+var live := {} ## id -> [player, gain now, gain wanted, rate wanted, quiet, time constant]
+var event: AudioStreamPlayer; var shots: Array[AudioStreamPlayer] = []; var turn := 0
+var rpm := 0.0; var load_ := 0.0; var warm := 1.0; var settling := 0.0; var phase := "RUNNING"
+var share := {}; var slip := 0.0; var leaves := 0.0
+var volume := .8; var tone := {}; var pans := {}; var door := 0.0; var stride := 0; var heavy := 0.0
+
+func _ready() -> void:
+	var d: Dictionary = (load("res://world/audio.res") as Pack).data; clips = d.clips; anchors = d.anchors
+	for t in d.tires: if not tires.has(t[1]): tires[t[1]] = []
+	for t in d.tires: tires[t[1]].append([t[0], float(t[2])])
+	for k in tires: tires[k].sort_custom(func(a: Array, b: Array) -> bool: return a[1] < b[1])
+	for b in ["Engine", "Tyres", "Bed"]:
+		if AudioServer.get_bus_index(b) >= 0: continue
+		var i := AudioServer.bus_count; AudioServer.add_bus(i); AudioServer.set_bus_name(i, b); AudioServer.set_bus_send(i, "Master")
+		AudioServer.add_bus_effect(i, AudioEffectLowPassFilter.new()); if b != "Bed": AudioServer.add_bus_effect(i, AudioEffectPanner.new())
+	if AudioServer.get_bus_effect_count(0) == 0: var l := AudioEffectHardLimiter.new(); l.ceiling_db = -1; AudioServer.add_bus_effect(0, l)
+	event = _player("Engine"); for i in 5: shots.append(_player("Tyres"))
+	recall()
+
+func recall() -> void: volume = Prefs.read("volume")
+func _player(bus: String) -> AudioStreamPlayer: var p := AudioStreamPlayer.new(); p.bus = bus; add_child(p); return p
+static func _near(now: float, goal: float, dt: float, t: float) -> float: return goal + (now - goal) * exp(-dt / t)
+
+func _want(id: String, gain: float, rate: float, bus: String, t := .04) -> void:
+	if gain < .001 or not clips.has(id): return
+	if not live.has(id):
+		var p := _player(bus); p.stream = clips[id]; p.pitch_scale = maxf(.01, rate); p.volume_db = -80; p.play(randf() * p.stream.get_length()); live[id] = [p, 0.0, 0.0, rate, 0.0, t]
+	var v: Array = live[id]; v[2] = gain; v[3] = rate; v[4] = 0.0; v[5] = t
+
+## One short noise. The tyres' bus places it at the truck.
+func shot(id: String, gain: float, rate := 1.0, bus := "Tyres") -> void:
+	if gain < .02 or game.frozen: return
+	var p := shots[turn]; turn = (turn + 1) % shots.size(); p.bus = bus; p.stream = clips[id]; p.pitch_scale = rate; p.volume_db = linear_to_db(minf(gain, 1.2)); p.play()
+
+func _bus(name_: String, gain: float, cut: float, pan: float, dt: float) -> void:
+	var i := AudioServer.get_bus_index(name_); tone[name_] = _near(tone.get(name_, cut), cut, dt, .16); (AudioServer.get_bus_effect(i, 0) as AudioEffectLowPassFilter).cutoff_hz = tone[name_]; AudioServer.set_bus_volume_db(i, linear_to_db(maxf(1e-4, gain)))
+	if name_ != "Bed": pans[name_] = _near(pans.get(name_, pan), pan, dt, .08); (AudioServer.get_bus_effect(i, 1) as AudioEffectPanner).pan = pans[name_]
+
+func _process(dt: float) -> void:
+	dt = minf(dt, .1); var quiet := game.frozen or volume <= .001; var t := game.truck
+	var master := AudioServer.get_bus_volume_linear(0); AudioServer.set_bus_volume_linear(0, _near(master, 0.0 if quiet else volume * BOOST, dt, .06))
+	for v in live.values(): v[2] = 0.0
+	if not quiet:
+		var cabin := not game.walker and game.mode == 1; var d := t.global_position - game.cam.global_position; var far := 5 / maxf(5, d.length()); var pan := clampf(d.normalized().dot(game.cam.global_basis.x), -1, 1) * .7 * (1 - far * .6) if d.length() > .1 else 0.0
+		_bus("Engine", far * (.72 if cabin else 1.0), 1100 if cabin else 19000, pan, dt); _bus("Tyres", far * (.8 if cabin else 1.0), 2200 if cabin else 16000, pan, dt); _bus("Bed", .4 if cabin else 1.0, 1400 if cabin else 16000, 0, dt)
+		_engine(t, dt); _tyres(t, dt); _place(t, cabin, dt)
+	for id in live.keys():
+		var v: Array = live[id]; var p: AudioStreamPlayer = v[0]; v[1] = _near(v[1], v[2], dt, v[5]); p.volume_db = linear_to_db(maxf(1e-4, v[1])); p.pitch_scale = maxf(.01, _near(p.pitch_scale, v[3], dt, .03))
+		if v[2] == 0: v[4] += dt; if v[4] > .8 and v[1] < .004: p.queue_free(); live.erase(id)
+
+func _engine(t: Truck, dt: float) -> void:
+	var gas := absf(t.throttle)
+	if game.phase != phase:
+		# One recording runs from the solenoid through the catch into idle; the loops take over from it.
+		if game.phase == "CRANKING" or game.phase == "STOPPING": event.stream = clips.start if game.phase == "CRANKING" else clips.shutdown; event.volume_db = 0; event.play()
+		if game.phase == "RUNNING": settling = 1.5 if phase == "CATCHING" else 0.0
+		phase = game.phase
+	if phase != "RUNNING": warm = 0; rpm = 0; return
+	if settling > 0: settling = 0.0 if gas > 0 else maxf(0, settling - dt)
+	else:
+		warm = minf(1, warm + dt / (.25 if gas > 0 else .5))
+		if event.playing: event.volume_db = linear_to_db(maxf(1e-4, 1 - warm)); if warm >= 1: event.stop()
+	# The lift of converter slip at standstill, then a glide so shifts do not click.
+	var pull := clampf(absf(t.lab.et) / 265, 0, 1); var launch := gas * 650 * clampf(1 - absf(t.speed) / 4, 0, 1) if pull > 0 else 0.0; var n := anchors.size()
+	var goal := clampf(maxf(t.rpm, 850 + launch), anchors[0], anchors[n - 1]); var push := gas if pull > 0 else 0.0
+	rpm = goal if rpm == 0 else _near(rpm, goal, dt, .05); load_ = _near(load_, push, dt, .07 if push > load_ else .18)
+	var i := 0
+	while i < n - 2 and rpm > anchors[i + 1]: i += 1
+	var x := clampf(log(rpm / anchors[i]) / log(anchors[i + 1] / anchors[i]), 0, 1)
+	for k in 2: for on in 2:
+		var g := (sin(x * PI / 2) if k else cos(x * PI / 2)) * (sin(load_ * PI / 2) if on else cos(load_ * PI / 2) * 1.5); _want("%s_%04d" % ["on" if on else "off", int(anchors[i + k])], g * warm, rpm / anchors[i + k], "Engine", .03)
+	if t.box.gear < 0: _want("whine", minf(1, absf(t.speed) / 2.5) * (.012 + .03 * load_) * warm, rpm / 60 * 17 / 441, "Engine", .08)
+
+func _tyres(t: Truck, dt: float) -> void:
+	var here := {}; var spin := 0.0; var on := "dirt"; var v := absf(t.speed)
+	for i in 4:
+		if not t.touch[i]: continue
+		var s: String = COVER[t.under[i]]; here[s] = here.get(s, 0.0) + .25; var more := absf(t.lab.w[i ^ 1]) * Truck.RADIUS - v
+		if more > spin: spin = more; on = s
+	for s in here: if not share.has(s): share[s] = 0.0
+	for s in share.keys():
+		share[s] = _near(share[s], here.get(s, 0.0), dt, .12)
+		if share[s] < 1e-3 and not here.has(s): share.erase(s)
+	slip = _near(slip, spin, dt, .06 if spin > slip else .25)
+	for s in share:
+		if v < .15 or not tires.has(s): continue
+		var row: Array = tires[s]; var w := .55 * sqrt(share[s]); var a: Array = row[0]; var z: Array = row[-1]
+		if v <= a[1]: var g := clampf((v - .15) / (a[1] * .9), 0, 1); _want(a[0], g * (2 - g) * w, .78 + .22 * v / a[1], "Tyres", .08)
+		elif v >= z[1]: _want(z[0], clampf(pow(v / z[1], .45), 1, 1.7) * w, clampf(pow(v / z[1], .28), 1, 1.3), "Tyres", .08)
+		else:
+			var i := 0
+			while v > row[i + 1][1]: i += 1
+			var x := clampf(log(v / row[i][1]) / log(row[i + 1][1] / row[i][1]), 0, 1); _want(row[i][0], cos(x * PI / 2) * w, clampf(pow(v / row[i][1], .2), 1, 1.2), "Tyres", .08); _want(row[i + 1][0], sin(x * PI / 2) * w, clampf(pow(v / row[i + 1][1], .2), .85, 1), "Tyres", .08)
+	_want("spin_mud", clampf((slip - .7) / 4, 0, 1) * SOFT[on] * .5, .9 + .3 * clampf(slip / 22, 0, 1), "Tyres", .08)
+	leaves = _near(leaves, 0, dt, .22); _want("rustle", minf(.6, leaves), .85 + minf(.4, v * .02), "Tyres", .03)
+	heavy = _near(heavy, 0, dt, .12); var hit := t.jolt; t.jolt = 0
+	if hit > 5200 and hit > heavy * 1.3: heavy = hit; shot("thump", clampf((hit - 5200) / 12000, .06, .8), randf_range(.88, 1.1))
+	if t.stone > 0: shot("knock", clampf(t.stone * .07, .08, .55), randf_range(.8, 1.2)); t.stone = 0
+
+func _place(t: Truck, cabin: bool, dt: float) -> void:
+	var s: Dictionary = game.day.state; var x := clampf(1 - s.daylight + s.get("twilight", 0.0) * .6, 0, 1); _want("amb_meadow_day", cos(x * PI / 2) * .55, 1, "Bed", .6); _want("amb_dusk_meadow", sin(x * PI / 2) * .55, 1, "Bed", .6)
+	var v := 0.0 if game.walker else absf(t.speed); _want("wind", .05 + minf(.5, v * v / 900), .8 + minf(.6, v * .018), "Bed", .3)
+	if game.door > door: shot("door", .5, randf_range(.95, 1.05), "Tyres")
+	door = game.door
+	if game.walker and game.walker.grounded and game.walker.speed > .4:
+		var n := int(game.stride / PI)
+		if n != stride: stride = n; shot("step", .1 + .04 * game.walker.speed, randf_range(.85, 1.15) * (1.15 if World.kind(game.walker.global_position.x, game.walker.global_position.z) in FIRM else .9), "Bed")
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_RESUMED: AudioServer.set_bus_mute(0, what == NOTIFICATION_APPLICATION_PAUSED)

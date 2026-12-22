@@ -39,6 +39,15 @@ class Loops{
  dispose(){for(const v of this.live.values())v.sound.stop(.05);this.live.clear()}
 }
 
+// Leaves brushing the body: thin noise in short gusts (godot/tools/sound.gd makes the same).
+function rustle(c:BaseAudioContext){
+ const n=c.sampleRate*2,over=Math.floor(c.sampleRate/5),x=new Float32Array(n+over),k=22050/c.sampleRate
+ let a=0,b=0
+ for(let i=0;i<x.length;i++){const t=i/c.sampleRate,w=Math.random()*2-1;a+=(w-a)*.55*k;b+=(w-b)*.16*k;x[i]=(a-b)*(.45+.3*Math.sin(t*Math.PI*11)+.25*Math.sin(t*Math.PI*17+1.3))*.7}
+ const out=c.createBuffer(1,n,c.sampleRate),y=out.getChannelData(0)
+ for(let i=0;i<n;i++)y[i]=i<over?x[i]*Math.sqrt(i/over)+x[n+i]*Math.sqrt(1-i/over):x[i]
+ return out
+}
 export class WorldSound{
  private buffers=new Map<string,AudioBuffer>()
  private abort=new AbortController()
@@ -52,6 +61,7 @@ export class WorldSound{
  private bed:Loops
  private mix:Record<string,number>={}
  private slip=0
+ private leaves=0
  constructor(private bus:AudioBus,report:(id:string)=>void,prefix='/audio/world/'){
   const c=bus.ctx
   this.tyrePan=spatial(bus)
@@ -60,6 +70,7 @@ export class WorldSound{
   this.bedTone=c.createBiquadFilter();this.bedLevel=c.createGain()
   this.bedTone.connect(this.bedLevel).connect(bus.master)
   const get=(id:string)=>this.buffers.get(id)
+  this.buffers.set('rustle',rustle(c))
   this.tyres=new Loops(bus,this.tyreTone,get)
   this.spin=new Loops(bus,this.tyreTone,get)
   this.bed=new Loops(bus,this.bedTone,get)
@@ -100,7 +111,10 @@ export class WorldSound{
     roll[id]={gain:Math.sqrt((prev?.gain??0)**2+(gain*Math.sqrt(weight))**2),rate}
    }
   this.tyres.apply(roll,LEVEL.tire,dt)
-  this.spin.apply(spinMix(clips,soundSurface(spinOn),this.slip),LEVEL.spin,dt)
+  this.leaves=Math.max(this.leaves*Math.exp(-dt/.22),game.brushed);game.brushed=0
+  const loose=spinMix(clips,soundSurface(spinOn),this.slip)
+  if(this.leaves>.002)loose.rustle={gain:Math.min(1.2,this.leaves*2),rate:.85+Math.min(.4,Math.abs(d.speed)*.02)}
+  this.spin.apply(loose,LEVEL.spin,dt)
   const day=game.time.state()
   this.bed.apply(ambienceMix(clips,day.daylight,day.twilight),LEVEL.ambience,dt,.6)
  }

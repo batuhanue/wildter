@@ -162,6 +162,13 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
  const ready=Promise.all(Array.from({length:4},worker)).then(()=>{if(!closed)canvas.dataset.scenery=errors?'partial':'ready'})
  return {
   ready,
+  /** Undergrowth within r of a place, as planted so far. */
+  near(x:number,z:number,r:number){
+   const out:Site[]=[]
+   for(let i=Math.floor((x-r)/COVER_CELL);i<=Math.floor((x+r)/COVER_CELL);i++)for(let j=Math.floor((z-r)/COVER_CELL);j<=Math.floor((z+r)/COVER_CELL);j++)
+    for(const g of cover.values())for(const s of g.get(cellKey(i,j))??[])if((s.x-x)**2+(s.z-z)**2<r*r)out.push(s)
+   return out
+  },
   update(cam:T.PerspectiveCamera){
    // The dissolve shader reads the eye every frame; instance lists refresh only when camera moves/turns.
    eye.value.copy(cam.position)

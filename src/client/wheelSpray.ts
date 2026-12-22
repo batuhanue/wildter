@@ -99,6 +99,16 @@ export function wheelSpray(scene:T.Scene,budget=1){
  }
 
  return {
+  /** Leaves and petals off a bush the truck runs through. */
+  leaves(s:{x:number,y:number,z:number,h:number},tints:number[],vel:{x:number,y:number,z:number}){
+   const n=Math.floor(3+s.h*14*Math.min(1,Math.hypot(vel.x,vel.z)/6))
+   for(let i=0;i<n&&pools.solid.length<solid.instanceMatrix.count;i++){
+    const k=.15+rand()*.35
+    pools.solid.push({life:0,max:.9+rand()*1.2,x:s.x+(rand()-.5)*s.h,y:s.y+rand()*s.h,z:s.z+(rand()-.5)*s.h,
+     vx:vel.x*k+(rand()-.5)*1.7,vy:.8+rand()*1.7,vz:vel.z*k+(rand()-.5)*1.7,ground:s.y,size:.02+rand()*.025,blade:true,landed:false,rx:rand()*6.3,ry:rand()*6.3,spin:(rand()-.5)*14})
+    colors.solid.push(new T.Color(tints[Math.floor(rand()*tints.length)]))
+   }
+  },
   update(game:Game,car:T.Object3D,dt:number,daylight:number){
    const h=Math.min(.05,Math.max(0,dt))
    if(game.resets!==lastResets){lastResets=game.resets;pools.solid.length=pools.water.length=colors.solid.length=colors.water.length=0}
