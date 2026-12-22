@@ -28,6 +28,8 @@ export const flora:Record<string,()=>Part[][]>={
   // Near: three tiers to a spike. Far: fewer, thicker spikes of one tier.
   return [[spikes(11,13,3)],[spikes(4,8,1)]]
  },
+ arnica:()=>[[arnica(8,11)],[arnica(3,6)]],
+ sapling:()=>[[sapling(5,7)],[sapling(3,5)]],
  boulder:()=>[[boulder(1)],[boulder(0)]],
  turf:()=>[[tufts(34,.55)],[tufts(12,1.1)]]
 }
@@ -49,6 +51,34 @@ function spikes(leaves:number,stems:number,tiers:number){
    }
   }
   return mesh(pos,col)
+}
+/** Mountain arnica: a low rosette and muted golden heads, each a shallow cup of five facets. */
+function arnica(leaves:number,stems:number){
+ const rng=seedRandom(47),pos:number[]=[],col:number[]=[],gold=[0xd2ab4c,0xc79a3e,0xddbd6b,0xbf8f3f].map(hex),stem=hex(0x66733c)
+ for(let i=0;i<leaves;i++)blade(pos,col,i*2.4+rng(),.03+.1*rng(),.16+.16*rng(),.05,.2+.16*rng(),hex(0x4c5a2c),hex(0x84924c))
+ for(let i=0;i<stems;i++){
+  const a=i*2.4+rng(),r=.06+.3*Math.sqrt(rng()),x=Math.cos(a)*r,z=Math.sin(a)*r,h=.62+.38*rng(),X=x+Math.cos(a)*.1,Z=z+Math.sin(a)*.1,R=stems<8?.11:.082,turn=rng()*6,c=gold[Math.floor(rng()*4)]
+  pos.push(x-.009,0,z,x+.009,0,z,X,h-.02,Z);for(let k=0;k<3;k++)col.push(stem.r,stem.g,stem.b)
+  for(let k=0;k<5;k++){
+   const p=(k:number)=>[X+Math.cos(turn+k*1.2566)*R,h+.02+.03*Math.sin(turn+k*1.2566),Z+Math.sin(turn+k*1.2566)*R]
+   pos.push(X,h-.03,Z,...p(k+1),...p(k));for(let v=0;v<3;v++){const d=(v?1:.62)*(k%2?.93:1);col.push(c.r*d,c.g*d,c.b*d)}
+  }
+ }
+ return mesh(pos,col)
+}
+/** A young spruce: crooked tiers of drooping boughs, paler at the tips where this year's shoots are. */
+function sapling(tiers:number,spokes:number){
+ const rng=seedRandom(83),pos:number[]=[],col:number[]=[],deep=hex(0x3f4d2a),mid=hex(0x5a6938),tip=hex(0x8a964e),bark=hex(0x5c4a36)
+ pos.push(-.02,0,0,.02,0,0,0,.6,0, 0,0,-.02,0,0,.02,0,.6,0);for(let k=0;k<6;k++)col.push(bark.r,bark.g,bark.b)
+ for(let t=0;t<tiers;t++){
+  const f=t/tiers,y=.1+f*.74,R=.5*(1-f)**.85+.05,top=y+(tiers<4?.36:.25)*(1-f*.4),turn=rng()*6
+  for(let k=0;k<spokes;k++){
+   const a=turn+k*6.2832/spokes,b=3.1416/spokes,s=R*(.78+.32*rng()),q=[Math.cos(a)*s,y-.06*rng(),Math.sin(a)*s],l=[Math.cos(a-b)*R*.45,y+.07,Math.sin(a-b)*R*.45],r=[Math.cos(a+b)*R*.45,y+.07,Math.sin(a+b)*R*.45]
+   pos.push(0,top,0,...q,...l,0,top,0,...r,...q)
+   for(const [c,d] of [[mid,.86],[tip,1],[deep,.9],[mid,1],[deep,1],[tip,1.05]] as [T.Color,number][])col.push(c.r*d,c.g*d,c.b*d)
+  }
+ }
+ return mesh(pos,col)
 }
 /** A split-off block of pale granite: flat facets, darker and a little green at the foot. */
 function boulder(detail:number){

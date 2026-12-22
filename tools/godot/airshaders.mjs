@@ -1,7 +1,9 @@
-// Writes the lens and mote shaders of the phone build from the web's own GLSL, so both stay one text.
+// Writes the wind, mist, sunbeam, lens and mote shaders of the phone build from the web's own GLSL, so both stay one text.
 import {writeFileSync} from 'node:fs'
 import {SPLAT} from '../../src/client/lensSplat.ts'
 import {MOTE_VERTEX} from '../../src/client/motes.ts'
+import {AIR_GLSL,LEAF_GLSL,WIND_GLSL} from '../../src/client/air.ts'
+import {BEAM_GLSL} from '../../src/client/beams.ts'
 const gd=s=>s.replace(/(?<![\w.])(\d+)\.(?!\d)/g,'$1.0').replace(/(?<![\w\d])\.(\d)/g,'0.$1')
 const note='// Written by tools/godot/airshaders.mjs from the web game; do not edit here.\n'
 writeFileSync('godot/shaders/mote.gdshader',`shader_type spatial;
@@ -35,4 +37,17 @@ void vertex() {
 	POSITION = vK >= 1.0 || age < 0.0 ? vec4(3.0, 3.0, 0.5, 1.0) : vec4(c.x + q.x / aspect, (c.y + q.y) * sign(PROJECTION_MATRIX[1][1]), 0.5, 1.0);
 }
 void fragment() { vec4 c = splat(vP, vHow.y, vHow.z, vTint, vK, u_day); ALBEDO = w_raw(c.rgb); ALPHA = c.a; }
+`)
+writeFileSync('godot/shaders/air.gdshaderinc',note+gd(WIND_GLSL+AIR_GLSL+LEAF_GLSL)+'\n')
+writeFileSync('godot/shaders/sunbeam.gdshader',`shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, skip_vertex_transform;
+${note}#include "fx.gdshaderinc"
+uniform float power = 0.0; uniform vec3 tint; uniform vec3 u_sun = vec3(0.0, 1.0, 0.0);
+varying vec3 vP;${gd(BEAM_GLSL)}
+void vertex() {
+	vec4 foot = vec4(MODEL_MATRIX[3].xyz, MODEL_MATRIX[0].x); vec3 at; float a;
+	beam(VERTEX.xy, foot.xyz, foot.w, w_eye, u_sun, w_time, power, at, a); a *= cloudShade(foot.xz, w_time, min(1.0, w_sunny.w * 2.5));
+	vP = vec3(VERTEX.xy, a); VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz; if (a < 0.006) POSITION = vec4(3.0, 3.0, 0.5, 1.0); else POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
+}
+void fragment() { ALBEDO = tint * w_gain; ALPHA = vP.z * beamShape(vP.xy); }
 `)

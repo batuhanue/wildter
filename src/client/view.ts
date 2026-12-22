@@ -1,6 +1,6 @@
 import {axleHardware} from './axleHardware.ts'
-import {valley} from '../valley.ts'
-import {scenery} from './landscape.ts'
+import {valley,valleyHeight,waterDist,waterLevel} from '../valley.ts'
+import {scenery,TREE} from './landscape.ts'
 import {farForest} from './impostors.ts'
 import {Profiler} from './profiler.ts'
 import {infrastructure} from './infrastructure.ts'
@@ -20,9 +20,10 @@ import {wheelSpray} from './wheelSpray.ts'
 import {createExhaust} from './exhaust.ts'
 import {lensSplat} from './lensSplat.ts'
 import {motes} from './motes.ts'
+import {beamPower,beams as sunbeams} from './beams.ts'
 import {Kick} from '../simulation/kick.ts'
 import {createNightStalker} from './nightStalker.ts'
-import {grass} from './grass.ts'
+import {grass,meadow as meadowRule} from './grass.ts'
 import {streamTerrain} from './stream.ts'
 import {terrainChunks,roadRibbons,water,groundPatch} from './bigTerrain.ts'
 import {foliage,type Profile} from './visibility.ts'
@@ -35,6 +36,7 @@ import {config} from '../simulation/core.ts'
 import type {Game} from '../simulation/game.ts'
 import {SoftwareRenderer} from '../software.ts'
 import {installGrade} from './grade.ts'
+import {airTick,installAir,mistAt} from './air.ts'
 import {townGround} from './townGround.ts'
 import {herdView,crows,parties,type Party} from './herdView.ts'
 import {streetLights} from './streetLights.ts'
@@ -59,6 +61,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const scene=new THREE.Scene();
  const cable=new THREE.Line(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(17*3),3)),new THREE.LineBasicMaterial({color:0x1c1c1c}));cable.frustumCulled=false;cable.visible=false;scene.add(cable);scene.background=new THREE.Color(0xb4cfd3);scene.fog=new THREE.FogExp2(0xb9cfd1,.0045);
  // GTA San Andreas-style atmospheric distance fog: keeps dense nearby scenery crisp while veiling distant horizon.
+ if(valley)installAir()
  let density=valley?current().fog:profile.startsWith('fog-') ? .025 : .0045
  scene.fog.color.setHex(valley?0xa3b8ce:0xb9cfd1)
  scene.fog.density=density
@@ -88,7 +91,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const duskSunCol=new THREE.Color(0xff924c)
  const moonCol=new THREE.Color(0x88a8dc)
  const lightDir=new THREE.Vector3()
- const fogCol=new THREE.Color()
+ const fogCol=new THREE.Color(),shine=new THREE.Color()
 
  const {verts,idx,blocks}=game.terrain
  const colors:number[]=[]
@@ -161,6 +164,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const model=(parent:THREE.Object3D,mesh:THREE.Mesh,x:number,y:number,z:number)=>{mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh}
  const things=game.camp.things,landscape=detailed?scenery(scene,game.terrain.sites,renderer.domElement,(id,x,z)=>things.missing(id,x,z)):null
  if(landscape){things.loose=landscape.near;things.view=landscape.change;things.replant=landscape.replant}
+ meadowRule.blades={low:4,medium:5,high:6,ultra:8}[quality.name]
  const meadow=detailed?grass(scene,game.terrain.sites,renderer.domElement,terrainSurface?.uniforms):null
  const forest=detailed&&valley&&renderer instanceof THREE.WebGLRenderer?farForest(scene,renderer,game.terrain.sites):null
  forest?.add()
@@ -244,6 +248,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const exhaust=createExhaust(scene,car)
  // The setting is remembered; someone who asked the system for less motion starts low.
  const kick=new Kick();{const s=localStorage.getItem('wildter.shake');kick.amount=s!==null&&+s>=0&&+s<=1?+s:matchMedia('(prefers-reduced-motion: reduce)').matches?.3:1}
+ const shafts=detailed&&quality.name!=='low'?sunbeams(scene,game.terrain.sites,TREE):null
  const lens3=detailed?lensSplat(scene):null,air=detailed?motes(scene,{low:120,medium:220,high:320,ultra:460}[quality.name]):null
  const nightStalker=detailed?createNightStalker(scene,game.terrain.sites):null
  let disposed=false
@@ -477,6 +482,14 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   for(const beam of headlights)beam.intensity=lampPower*5.5
 
   lakeTime.value=nowSec
+  if(valley){
+   const x=cam.position.x,z=cam.position.z,up=cycle.sunElevation>=-.02
+   // Haze towards the sun takes its colour, as the sky does there.
+   shine.copy(up?sun.color:moonCol).convertLinearToSRGB();shafts?.tint.copy(shine);shine.multiplyScalar(up?.34*cycle.daylight+.3*cycle.twilight:.1)
+   const haze=mistAt(cycle.hours,cycle.night,game.drive.scenario==='wet'),shade=.36*cycle.daylight
+   airTick(nowSec,dt,waterDist(x,z)<1?waterLevel(x,z):valleyHeight(x,z),haze,lightDir,shade,shine)
+   shafts?.update(cam.position,nowSec,lightDir,up?beamPower(lightDir.y,cycle.daylight,haze):0,shade)
+  }
   if(rain){
    rain.visible=game.drive.scenario==='wet'
    rain.material.opacity=.12+.15*cycle.daylight
@@ -548,7 +561,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   landscape?.dispose()
   forest?.dispose()
   infra?.dispose()
-  meadow?.dispose()
+  meadow?.dispose();shafts?.dispose()
   skin?.dispose()
   stream?.dispose()
   chunks?.dispose()

@@ -17,15 +17,15 @@
   "source": 15144,
   "triangles": [
    637,
-   138
+   84
   ],
   "size": [
    1.275,
    1,
    0.774
   ],
-  "bytes": 60596,
-  "sha256": "fbd7b8b0a5b8556403a24fea6e08605e23492d5c27ce9eeef8238c84039ed7e1"
+  "bytes": 55932,
+  "sha256": "38834e7912af6243ecb38ccef43d17b3cf78e0771f1a6571f2b5da0094510473"
  },
  "cattail_reeds": {
   "source": 14981,
@@ -59,15 +59,15 @@
   "source": 15712,
   "triangles": [
    473,
-   120
+   50
   ],
   "size": [
    1.452,
    1,
    1.378
   ],
-  "bytes": 47424,
-  "sha256": "f5c594b2c2272a8aed4e6a2b11bc8ff0c994f5ce6dd0819ac305313c625bbe7b"
+  "bytes": 43204,
+  "sha256": "f63478fa04c44d04047574c2adcb891fd1dac59dd229dcf3ed5f7e067b2c2b6f"
  },
  "mossy_rock": {
   "source": 15753,
@@ -444,57 +444,57 @@
   "source": 14015,
   "triangles": [
    995,
-   225
+   120
   ],
   "size": [
    1.479,
    1,
    0.439
   ],
-  "bytes": 128712,
-  "sha256": "1fb6b5ff6eccf13dfc777ca7995f723c2036c493cf5b7320f0f5f54f9a7cc834"
+  "bytes": 119072,
+  "sha256": "46de474b4b5570b7ea5580722cd52339dbca3076b85a0b09ae0b62a41f18309e"
  },
  "daisies": {
   "source": 15296,
   "triangles": [
    440,
-   129
+   75
   ],
   "size": [
    0.649,
    1,
    0.506
   ],
-  "bytes": 60648,
-  "sha256": "0dc9838b04cfb4717b51651142e920ec5802dc029c545c185ec38b511d3df772"
+  "bytes": 55224,
+  "sha256": "8ebfa3c298c95a3282f8fac26c6aa3fd16e0616b713d9a0544b5b5faddf4a9ac"
  },
  "grass_clump": {
   "source": 12578,
   "triangles": [
    412,
-   99
+   53
   ],
   "size": [
    2.219,
    1,
    2.234
   ],
-  "bytes": 41176,
-  "sha256": "39012493353979de2b9ad090184d98cb9185950a7a029cd9900415d6fd69b69d"
+  "bytes": 37920,
+  "sha256": "55267107e09e3572900e65321aa541c033a82d3ccf8de2d72af021aea0cca544"
  },
  "tall_grass": {
   "source": 14935,
   "triangles": [
    419,
-   109
+   53
   ],
   "size": [
    1.004,
    1,
    0.881
   ],
-  "bytes": 39984,
-  "sha256": "f0a5294010f2c34797275d6270cace52a36924412f7f5f91ff40b1a35d900268"
+  "bytes": 35128,
+  "sha256": "df702e096c58652bbad610302bd0f3cfdac204d116b8ddc6325edabb7097163c"
  },
  "watermill": {
   "source": 15347,

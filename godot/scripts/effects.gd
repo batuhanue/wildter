@@ -95,7 +95,7 @@ func _exhaust(game: Game, t: Truck, body: Transform3D, v: Vector3, dt: float) ->
 		var tip := body * Vector3(-.58, -.2, -2.02); var dir := (body.basis * Vector3(-.12, -.08, -1)).normalized(); var r := t.rpm / 1000; var cold := 1 - warmth; var heavy := gas * clampf(t.lab.et / 265, 0, 1); var rate := 7 + r * 4 + heavy * 26
 		var o := [2.2 + r * 1.3, .72 - .5 * heavy + .18 * cold, .07 + .22 * heavy + .07 * cold, .1, .5 + .2 * r, 2.2 + cold, .35]
 		if since < 3.2:
-			var k := pow(1 - since / 3.2, .7); o = [o[0] + 1.4 * k, o[1] * (1 - k) + .02 * k, o[2] * (1 - k) + .7 * k, .1, o[4] + .35 * k, o[5] + 1.1 * k, .7]; rate += 90 * k
+			var k := pow(1 - since / 3.2, .7); o = [o[0] + 1.4 * k, o[1] * (1 - k) + .24 * k, o[2] * (1 - k) + .24 * k, .1, o[4] + .35 * k, o[5] + 1.1 * k, .7]; rate += 50 * k
 		acc += dt * rate; var n := int(acc); acc -= n; _puff(n, tip, dir, v, dt, o)
 		var stab := (gas - throttle) / maxf(dt, 1e-3)
 		if stab > 2.5 and phase == "RUNNING": _puff(mini(10, roundi(stab * 1.2)), tip, dir, v, dt, [3.4, .1, .42, .16, 1.25, 2.4, .5])

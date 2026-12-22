@@ -43,7 +43,7 @@ void fragment() {
 		float cover = smoothstep(1.0, 0.6, d) * smoothstep(vLook.w * 0.75 - 0.1, vLook.w * 0.75 + 0.25, n);
 		vec3 N = normalize(vec3(p * 2.0 + (vec2(texture(uNoise, q + 0.16).r, texture(uNoise, q + 0.89).r) - 0.5) * 1.1, sqrt(max(0.05, 1.0 - dot(p, p) * 4.0))));
 		float lit = 0.48 + 0.62 * clamp(dot(N, normalize(vec3(0.25, 0.85, 0.45))), 0.0, 1.0), l = 0.25 + 0.75 * uDay;
-		ALBEDO = w_raw(mix(vec3(0.05 + 0.04 * (1.0 - l)), vec3(0.86, 0.86, 0.84) * l, vLook.y) * lit * (0.85 + 0.3 * n));
+		ALBEDO = w_raw(mix(mix(vec3(0.05), vec3(0.16, 0.155, 0.15), l), vec3(0.86, 0.86, 0.84) * l, vLook.y) * lit * (0.85 + 0.3 * n));
 		ALPHA = vLook.x * cover;
 	}
 }

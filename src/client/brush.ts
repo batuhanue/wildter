@@ -8,7 +8,7 @@ import type {Site} from '../valley.ts'
 // bushes and flowers brush the body, drag a little and shed leaves. Same rules as godot/scripts/brush.gd.
 export const LEAF:Record<string,number[]>={
  heather:[0x8a7291,0x6d6f4a],berry_bush:[0x59683c,0x6f7d46],fern_plant:[0x66793f,0x7d8a4b],tall_grass:[0x9a9a5c,0xb3aa6e],
- bell_spikes:[0x8d7ba0,0x6f7a48],daisies:[0xddd8c2,0x7c8848],grass_clump:[0x8d9457,0xa3a262]
+ bell_spikes:[0x8d7ba0,0x6f7a48],daisies:[0xddd8c2,0x7c8848],arnica:[0xcba24a,0x7c8848],sapling:[0x5a6938,0x8a964e],grass_clump:[0x8d9457,0xa3a262]
 }
 const REACH=14
 export function brush(game:Game,near:(x:number,z:number,r:number)=>Site[],leaves:(s:Site,colors:number[],v:R.Vector)=>void){

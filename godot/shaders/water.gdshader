@@ -29,6 +29,6 @@ vec3 seen=mix(uHorizon*vec3(.44,.56,.62),uSky*.62,smoothstep(0.,.3,refl.y));floa
 ALBEDO=c*(1.-mirror);ROUGHNESS=1.;SPECULAR=0.;
 EMISSION=c*(1.-mirror)*w_hemi(vec3(0.,1.,0.))+seen*mirror+uGlint*pow(max(dot(refl,uSunDir),0.),220.)*2.;
 ALPHA=smoothstep(1.,.93,wShore)*clamp(.55+depth*.9+fres,0.,.97);
-FOG=w_haze(-VERTEX.z);
+W_AIR
 }
-void light() { DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / W_PI; }
+void light() { DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * W_SUN / W_PI; }

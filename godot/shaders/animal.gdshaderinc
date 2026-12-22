@@ -13,8 +13,8 @@ vec3 wire_sway(float phase, float t) {
 void fragment() {
 	ALBEDO = vTint; ROUGHNESS = 1.0; SPECULAR = 0.0;
 	EMISSION = vTint * w_hemi(normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
-	FOG = w_haze(-VERTEX.z);
+	W_AIR
 }
 void light() {
-	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / W_PI;
+	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * W_SUN / W_PI;
 }

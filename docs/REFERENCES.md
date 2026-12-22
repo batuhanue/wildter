@@ -63,6 +63,18 @@ three.js 0.180 `WebGLRenderer` + Rapier kullanır; motor değiştirme planı yok
 - Sıra: `dedup` → `weld` → `simplify` → `reorder` → `quantize` → meshopt; dokular WebP/KTX2.
 - Aynı malzemeli küçük parçalar `palette` + `join` ile tek çizime iner.
 
+## Hava ve rüzgâr (`src/client/air.ts`)
+
+- Tek rüzgâr: `WIND_GLSL` içindeki esinti cepheleri ot, çalı, ağaç, kumaş, uzak ağaç kartı ve zemindeki
+  açık bandı birlikte hareket ettirir. Aynı esintinin işlemci kopyası (`windAt`, Godot'ta `Day.wind`) rüzgâr
+  sesini sürer; biri değişirse öteki de değişmeli.
+- Sis katmanlıdır (alçakta yoğun), gün saatine bağlıdır. Bulut gölgesi güneş ışığını böler, `clouds` ile ayarlanır.
+- Yaprak arkadan ışık alınca parlar (`LEAF_GLSL`). Güneş huzmeleri (`beams.ts`) en az 6 ağaçlı hücrelerde
+  toplamalı düzlemlerdir, düşük ayarda yoktur.
+- Godot metni elle yazılmaz: GLSL değişince `node tools/godot/airshaders.mjs`.
+- Bitki örtüsü sıklığı artarsa üçgeni sıklıktan değil uzak modelden kıs: `node tools/valley-lod.mjs id=üçgen`.
+  Örtü veya model değişince Godot dünyası yeniden pişirilir.
+
 ## Ağaç (ez-tree)
 
 - Ön ayarlar (pine, aspen, oak, ash, bush) dal seviyesi, açı ve yaprak sayısıyla tanımlıdır.

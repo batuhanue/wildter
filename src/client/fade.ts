@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {LEAF_GLSL,WIND_GLSL} from './air.ts'
 
 // Distance fade for instanced scenery. Opaque, no sorting, no pop.
 // Distance is measured from the instance origin to the *view* camera (uEye), so the shadow
@@ -37,9 +38,8 @@ const sway=(amount:number)=>`
 {
  vec3 at=instanceMatrix[3].xyz;
  float tall=length(instanceMatrix[1].xyz);
- float gust=sin(uGust*1.1+at.x*.13+at.z*.09)+.4*sin(uGust*2.7+at.x*.7+position.x*3.);
- vec3 push=vec3(.8,0.,.45)*gust*position.y*position.y*tall*${amount.toFixed(4)};
- transformed+=vec3(dot(instanceMatrix[0].xyz,push)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),0.,dot(instanceMatrix[2].xyz,push)/dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz));
+ vec3 push=${amount>.03?'windLean':'windTree'}(position,at,tall,uGust,${amount.toFixed(4)});
+ transformed+=vec3(dot(instanceMatrix[0].xyz,push)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),push.y/tall,dot(instanceMatrix[2].xyz,push)/dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz));
 ${amount>.03?`// Undergrowth gives way to the truck: it lies down under it and leans off its sides.
  vec2 off=at.xz-uTruck.xz,p=vec2(off.x*uWay.y-off.y*uWay.x,dot(off,uWay));
  float press=1.-smoothstep(0.,.75,length(p-clamp(p,vec2(-.92,-2.05),vec2(.92,2.05))));
@@ -93,7 +93,7 @@ export function homeLight(hours:number,night:number){
 const cloth=`
 if(uv.x>=4.){
  vec3 at=(instanceMatrix*vec4(position,1.)).xyz;
- vec3 push=vec3(.8,.1,.45)*(sin(uGust*2.1+at.x*1.3+at.z*.9)+.5*sin(uGust*5.3+at.x*3.1-at.y*2.))*(uv.x-4.)*.14;
+ vec3 push=vec3(.8,.1,.45)*(sin(uGust*2.1+at.x*1.3+at.z*.9)+.5*sin(uGust*5.3+at.x*3.1-at.y*2.))*(uv.x-4.)*(.07+.16*windGust(at.xz,uGust));
  transformed+=vec3(dot(instanceMatrix[0].xyz,push)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),push.y/length(instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,push)/dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz));
 }`
 const paneVertex=`
@@ -113,6 +113,8 @@ const own=`
 #if defined(USE_INSTANCING_COLOR)&&defined(USE_COLOR)
 if(uv.y>=2.)vColor.rgb=color.rgb;
 #endif`
+export const leafLight=LEAF_GLSL+T.ShaderChunk.lights_lambert_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
+ 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor )+directLight.color*leafThrough(material.diffuseColor,geometryViewDir,directLight.direction)*RECIPROCAL_PI;')
 export type Look={sway?:number,facet?:number,panes?:'map'|'mark',cloth?:boolean,paint?:boolean}
 export const coverage={enabled:true}
 
@@ -132,13 +134,15 @@ export function dissolve<M extends T.Material>(material:M,band:Band,look:Look={}
  material.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms)
   shader.vertexShader=shader.vertexShader
-   .replace('#include <common>','#include <common>'+header+(look.panes?'\nvarying float vHome;varying float vPane;':''))
+   .replace('#include <common>','#include <common>'+header+(look.sway||look.cloth?WIND_GLSL:'')+(look.panes?'\nvarying float vHome;varying float vPane;':''))
    .replace('#include <begin_vertex>','#include <begin_vertex>'+vertex+(look.sway?sway(look.sway):'')+(look.cloth?cloth:'')+(look.paint?own:'')+(look.panes==='map'?wallVertex:look.panes?paneVertex:''))
   shader.fragmentShader=shader.fragmentShader
    .replace('#include <common>','#include <common>'+fragmentHeader+(look.panes?'\nuniform vec2 uHomes;varying float vHome;varying float vPane;':''))
    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>'+fragment(smooth))
   if(look.panes)shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>'+glow(look.panes==='map'))
   if(look.facet!==undefined)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',leafNormal(look.facet))
+  // Leaves let the sun through: a crown or a fern between the eye and the light glows at its edge.
+  if(look.sway)shader.fragmentShader=shader.fragmentShader.replace('#include <lights_lambert_pars_fragment>',leafLight)
   if(smooth)shader.fragmentShader=shader.fragmentShader
    .replace('#include <alphatest_fragment>','#include <alphatest_fragment>\ndiffuseColor.a*=vFadeOut;')
  }

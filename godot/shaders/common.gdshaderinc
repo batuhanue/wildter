@@ -9,11 +9,20 @@ global uniform vec3 w_hemi_ground;
 global uniform float w_rain;
 global uniform float w_gain; // night radiance is stored brighter and exposed back: see day.gd
 
+global uniform vec4 w_mist; // strength, height of its floor, depth of the layer, time
+global uniform vec4 w_sunny; // to the light, how dark the clouds' shade is
+global uniform vec3 w_glow; // what the haze gains towards the sun
+
 const float W_PI = 3.14159265;
-vec4 w_haze(float depth) {
+#include "air.gdshaderinc"
+varying float w_shade;
+vec4 w_haze(float depth, vec3 ray) {
 	float d = w_fog_density * depth;
-	return vec4(w_fog, 1.0 - exp(-d * d));
+	return vec4(w_fog + w_glow * airGlow(ray, w_sunny.xyz), 1.0 - exp(-d * d) * (1.0 - airMist(w_eye, ray, w_mist)));
 }
+// The last line of every fragment(): haze, mist, and the clouds' shade for light() to use.
+#define W_AIR { vec3 w_ray = mat3(INV_VIEW_MATRIX) * VERTEX; FOG = w_haze(-VERTEX.z, w_ray); w_shade = cloudShade(w_eye.xz + w_ray.xz, w_mist.w, w_sunny.w); }
+#define W_SUN (LIGHT_IS_DIRECTIONAL ? LIGHT_COLOR * w_shade : LIGHT_COLOR)
 vec3 w_hemi(vec3 world_normal) {
 	return mix(w_hemi_ground, w_hemi_sky, world_normal.y * 0.5 + 0.5) / W_PI;
 }

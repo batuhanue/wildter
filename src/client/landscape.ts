@@ -24,7 +24,7 @@ const ring=(cell:number,n:number)=>{
  return out.sort((a,b)=>a[2]-b[2])
 }
 const cells=ring(CELL,10),coverCells=ring(COVER_CELL,6)
-const TREE=new Set(['spruce','fir','scots_pine','larch','birch','birch_bent','oak'])
+export const TREE=new Set(['spruce','fir','scots_pine','larch','birch','birch_bent','oak'])
 // Low things that still need their shadow: the camp is looked at from close by.
 const CAMP=new Set(['camp_tent','tent_gear','backpack','camp_fire','log_seat','log_stack','chop_block'])
 const STONE=new Set(['mossy_rock','pebble','boulder','fallen_log','tree_stump'])
@@ -47,6 +47,8 @@ export function terrainUV(g:T.BufferGeometry){
 }
 // Models with loose cloth, and packed houses whose panes are told by colour (fade.ts).
 const PAINTED=new Set(['parked_car','tractor','container','shed']),CLOTH=new Set(['stall','stall_green','stall_yellow','parasol','flagpole','clothesline']),GLAZED=new Set(['green_cabin','wooden_cabin','stone_house','market','repair_shop'])
+// How far a plant bows: grass and flowers with every gust, woody bushes hardly.
+const LIMP:Record<string,number>={heather:.13,berry_bush:.13,fern_plant:.26,tall_grass:.4,grass_clump:.32,cattail_reeds:.22,sapling:.1}
 export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,missing:(id:string,x:number,z:number)=>boolean=()=>false){
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
  const batches:Batch[]=[],grids=new Map<string,Map<number,Site[]>>()
@@ -110,11 +112,11 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,miss
      list.push(s)
     }
     const building=items[0]?.solid?.kind==='station'
-    const end=under?coverReach*(id==='turf'?.5:id==='bell_spikes'||id==='berry_bush'?1:.8):building?reach.building:tree?reach.tall:high>5?reach.tall:high>1?reach.medium:reach.small
+    const end=under?coverReach*(id==='turf'?.5:id==='bell_spikes'||id==='berry_bush'||id==='sapling'||id==='arnica'?1:.8):building?reach.building:tree?reach.tall:high>5?reach.tall:high>1?reach.medium:reach.small
     const lods=meshes.length>1
     const split=lods?(under?17:tree?44:high>1?52:38):end
     const fadeFrom=end*(1-reach.fade),b=under?3:reach.blend
-    const look:Look=tree?{sway:.011,facet:.3}:STONE.has(id)?{facet:.75}:under||id==='cattail_reeds'?{sway:.06,facet:.25}:CLOTH.has(id)?{cloth:true}:building&&procedural[id]?{panes:'mark'}:GLAZED.has(id)?{panes:'map'}:PAINTED.has(id)?{paint:true}:{}
+    const look:Look=tree?{sway:.017,facet:.3}:STONE.has(id)?{facet:.75}:under||id==='cattail_reeds'?{sway:LIMP[id]??.24,facet:.25}:CLOTH.has(id)?{cloth:true}:building&&procedural[id]?{panes:'mark'}:GLAZED.has(id)?{panes:'map'}:PAINTED.has(id)?{paint:true}:{}
     const hasTint=!!under||items.some(s=>s.tint!==undefined)
     let full:T.InstancedMesh|undefined,fullBand:Band|undefined
     for(const [i,m] of meshes.entries()){
@@ -215,7 +217,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,miss
    // The dissolve shader reads the eye every frame; instance lists refresh only when camera moves/turns.
    eye.value.copy(cam.position)
    const now=performance.now()
-   gust.value=now/1000
+   gust.value=now/1000%3600
    // First frame, and after a jump: plant everything in reach at once. While moving, a slice a frame.
    const ux=Math.floor(cam.position.x/COVER_CELL),uz=Math.floor(cam.position.z/COVER_CELL),fresh=!planted.has(cellKey(ux,uz))
    if(fresh)sowing=null

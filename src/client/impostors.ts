@@ -1,5 +1,7 @@
 import {retry} from './retry.ts'
 import * as T from 'three'
+import {WIND_GLSL} from './air.ts'
+import {gust,leafLight} from './fade.ts'
 import {tone} from './tone.ts'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
@@ -117,11 +119,12 @@ export function farForest(scene:T.Scene,renderer:T.WebGLRenderer,sites:Site[]){
   target=rt
   const mat=new T.MeshLambertMaterial({map:rt.texture,alphaTest:.38,side:T.DoubleSide})
   mat.onBeforeCompile=sh=>{
-   sh.uniforms.uNear=uNear;sh.uniforms.uBlend=uBlend
+   sh.uniforms.uGust=gust;sh.uniforms.uNear=uNear;sh.uniforms.uBlend=uBlend
    sh.vertexShader=sh.vertexShader
     .replace('#include <common>',`#include <common>
 attribute float aSpecies;
-uniform float uNear,uBlend;
+uniform float uNear,uBlend,uGust;
+${WIND_GLSL}
 varying float vFarFade;
 varying vec2 vScreenSeed;`)
     // Lit like a soft crown: the normal leans to the camera and up.
@@ -134,12 +137,14 @@ vMapUv.x=(vMapUv.x+aSpecies)*${(1/SPECIES.length).toFixed(4)};`)
     .replace('#include <project_vertex>',`vec3 wtRight=vec3(wtToCam.z,0.,-wtToCam.x);
 float wtW=length(instanceMatrix[0].xyz),wtH=length(instanceMatrix[1].xyz);
 vec3 wtPos=wtCenter+wtRight*position.x*wtW+vec3(0.,position.y*wtH,0.);
+// Whole hillsides bow as a gust passes: a little more than the near trees, or it would not show.
+wtPos.xz+=vec2(.872,.49)*position.y*position.y*wtH*.03*(.1+windGust(wtCenter.xz,uGust));
 vFarFade=smoothstep(uNear-uBlend,uNear+uBlend,wtDist);
 vec4 mvPosition=viewMatrix*vec4(wtPos,1.);
 gl_Position=projectionMatrix*mvPosition;
 // Mesh trees cover the near range: collapse those cards entirely.
 if(wtDist<uNear-uBlend)gl_Position=vec4(2.,2.,2.,1.);`)
-   sh.fragmentShader=sh.fragmentShader
+   sh.fragmentShader=sh.fragmentShader.replace('#include <lights_lambert_pars_fragment>',leafLight)
     .replace('#include <common>',`#include <common>
 varying float vFarFade;`)
     .replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
