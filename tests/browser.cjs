@@ -41,9 +41,11 @@ async function exercise(url,cpu){
   assert.equal((await sample()).tick,held)
   await p.keyboard.press('Escape')
   await p.waitForSelector('#menu',{state:'hidden'})
+  // M opens the full map over the game and closes it again; the small one stays.
   await p.keyboard.press('m')
-  await p.waitForSelector('#minimap',{state:'hidden'})
+  await p.waitForSelector('#bigMap canvas',{state:'visible'})
   await p.keyboard.press('m')
+  await p.waitForSelector('#bigMap',{state:'hidden'})
   await p.waitForSelector('#minimap')
   const map=()=>p.evaluate(()=>document.querySelector('#map').toDataURL())
   const initialMap=await map()
