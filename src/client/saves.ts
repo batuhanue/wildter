@@ -3,7 +3,7 @@
 // Signing in loads the account's save if it is newer than what is on screen; an account
 // with no save yet takes the current game (a guest's progress carries over on first sign-in).
 import type {Game} from '../simulation/game.ts'
-import {saveGame,loadGame,parseSave,type SaveData} from '../simulation/save.ts'
+import {saveGame,loadGame,parseSave,settle,type SaveData} from '../simulation/save.ts'
 import {saved,serverUrl,loadSave,storeSave,type Session} from '../net/auth.ts'
 
 const GUEST='wildter.save',OLD='wildter.freight'
@@ -50,7 +50,7 @@ export function saves(g:Game,say:(text:string,seconds?:number)=>void){
     // (its last upload did not get through). No save yet: the current game becomes it.
     const own=origin?.account===s.profile.id
     if(remote&&(!own||remote.at>origin!.at)){
-     loadGame(g,remote)
+     loadGame(g,remote);settle(g)
      origin={account:s.profile.id,at:remote.at}
      write(key(s),remote)
      session=s

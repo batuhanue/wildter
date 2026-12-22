@@ -72,3 +72,15 @@ export function loadGame(g:Game,raw:unknown){
  g.drive.handbrake=!!d.truck.handbrake
  return true
 }
+
+// Lets a truck that was just set down come to rest on its springs, so the player never sees it
+// drop. Runs the fixed simulation until it is still (at most two seconds of game time).
+export function settle(g:Game,park=true){
+ g.drive.handbrake=park
+ let still=0
+ for(let i=0;i<120&&still<6;i++){
+  g.step({tick:g.tick,throttle:0,steer:0,brake:1,actions:0})
+  const v=g.chassis.linvel()
+  still=i>10&&Math.hypot(v.x,v.y,v.z)<.02?still+1:0
+ }
+}

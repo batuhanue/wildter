@@ -24,7 +24,7 @@ async function run(){
     document.body.dataset.pov=walk?'walk':'drive'
     controls.clear();controls.sync(game,'test')
    }
-   for(const id of ['loading','jobHud','prompt','campHud'])document.getElementById(id).hidden=true
+   for(const id of ['menu','jobHud','prompt','campHud'])document.getElementById(id).hidden=true
    window.mode(false)
    document.getElementById('drivetrain').style.cssText='width:104px;height:150px'
   `})
@@ -37,7 +37,7 @@ async function run(){
    for(const walk of [false,true]){
     const result=await page.evaluate(walk=>{
      window.mode(walk)
-     const names=['#minimap','.clock','.mQuickBar','#openSettings',...(walk?['#mStick','.mWalkBtns']:['.vhud','#mSteerPad','.mPedalCluster'])]
+     const names=['#minimap','.clock','.mQuickBar','#openMenu',...(walk?['#mStick','.mWalkBtns']:['.vhud','#mSteerPad','.mPedalCluster'])]
      const boxes=names.map(n=>document.querySelector(n).getBoundingClientRect())
      const issues=[]
      boxes.forEach((a,i)=>{

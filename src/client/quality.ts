@@ -38,7 +38,7 @@ export const quality={name:stored()??(coarse?'medium':'high'),auto:stored()===nu
 const FPS='wildter.fps'
 function storedFps(){try{const v=Number(localStorage.getItem(FPS));if(v===30||v===60)return v}catch{}return null}
 export const frameCap={fps:storedFps()??(coarse?30:60)}
-export function cycleFps(){frameCap.fps=frameCap.fps===30?60:30;try{localStorage.setItem(FPS,String(frameCap.fps))}catch{}return frameCap.fps}
+export function setFps(fps:number){frameCap.fps=fps===30?30:60;try{localStorage.setItem(FPS,String(frameCap.fps))}catch{}}
 export const current=()=>presets[quality.name]
 // One preset lower, for a device that misses its frame time even at the lowest resolution.
 export function stepDown(){
@@ -47,12 +47,13 @@ export function stepDown(){
  quality.name=order[i-1]
  return true
 }
-export function cycle(){
+export function choose(name:PresetName){
  quality.auto=false
- quality.name=order[(order.indexOf(quality.name)+1)%order.length]
- try{localStorage.setItem(KEY,quality.name)}catch{}
+ quality.name=name
+ try{localStorage.setItem(KEY,name)}catch{}
  return current()
 }
+export const cycle=()=>choose(order[(order.indexOf(quality.name)+1)%order.length])
 
 // Dynamic resolution. Frame times are smoothed; the scale steps down fast when frames run
 // long and creeps up slowly while they keep up. A scale that just failed is locked out for a

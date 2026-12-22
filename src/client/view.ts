@@ -203,7 +203,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const headlights:THREE.SpotLight[]=[]
  // One wide beam stands in for the pair: every light costs a pass over every lit pixel.
  for(const side of [0]){
-  const beam=new THREE.SpotLight(0xfff1d0,0,52,.62,.6,1.35)
+  const beam=new THREE.SpotLight(0xfff1d0,0,62,.7,1,1.2)
   beam.position.set(side,.32,1.92)
   const aim=new THREE.Object3D()
   aim.position.set(side*.7,-.45,14)
@@ -391,7 +391,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   }
   const lampPower=cycle.night>.28?(cycle.night-.28)/.72*(game.ignition.phase==='RUNNING'?26:9):0
   // Never toggle visibility: a changed light count recompiles every shader at dusk.
-  for(const beam of headlights)beam.intensity=lampPower*9
+  for(const beam of headlights)beam.intensity=lampPower*5.5
 
   lakeTime.value=nowSec
   if(rain){
