@@ -118,3 +118,21 @@ su `#526F7C`, kanvas `#D4C7AB`.
   ve haritaya girmez. Aynı hücre her zaman aynı çıkar.
 - Uzak dağlar ve bulutlar: `src/client/vista.ts`, ikisi birer çizim çağrısı.
 - Işık: Khronos Neutral ton eşleme, hafif doygunluk düşüşü (`src/client/grade.ts`).
+
+## Çarpışma ve iniş
+
+Kaynak: kullanıcının `WILDTER World Physics Lab v2` dosyası. Kod: `src/simulation/impact.ts`, `src/simulation/kick.ts`;
+aynı formüller Godot'ta `godot/scripts/impact.gd` ve `kick.gd`. Biri değişirse öteki de değişir.
+
+- **Ağırlık:** 1800 kg, ağırlık merkezi 0,83 m, dönme direnci 2950 / 3250 / 990 kg·m². Akslar ayrı cisim olduğu için
+  gövde 1536 kg'dır. Yük binince ikisi de artar.
+- **İniş sertliği** = zemine dik hız × √(ağırlık / 1800) × zeminin yumuşaklığı. Yokuş aşağı iniş yumuşak, düz yola iniş
+  serttir; çamur ve kar bir kısmını yutar.
+- **Çarpışma:** lastiklerin, yer çekiminin ve vincin açıklamadığı ani yatay hız değişimi. 150 ms izlenir.
+- **Gövde sürtünmesi** lastiğinkinin %65'i, sekmesi sert zeminde 0,08, yumuşakta 0,03; yağışta düşer.
+- **Havada** gaz burnu kaldırır, fren indirir (teker başına 2,4 kg·m²).
+- **Zemin ağı `FIX_INTERNAL_EDGES` ile kurulur.** Yoksa düz yolda bile lastik, iki üçgenin görünmeyen kenarına takılıp
+  488 kN'luk yan darbe alıyor ve araç takla atıyordu. Ek maliyet sayfa başına 0,14 ms.
+- **Kamera:** uçuşta çatının üstüne yatar ve inilecek yeri gösterir, konunca ufka döner. Sarsıntı gerçek darbeden gelir.
+- Alınmadı: labın viraj çubuğu sertliği (arazide aks çaprazını öldürüyor), hareket bulanıklığı (telefonda pahalı).
+- Testler: `tests/landing.test.mjs`, `tests/kick.test.mjs`, `godot/tests/kick_test.gd`.

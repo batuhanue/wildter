@@ -1,5 +1,6 @@
 import {Herds,type Threat} from './herds.ts'
 import {LiveAxle,unsprungKg} from './liveAxle.ts'
+import {Impact,bodyOn,sprung} from './impact.ts'
 import {SoilMesh} from './soilMesh.ts'
 import {rockHull} from './rockHull.ts'
 import {valley,type Site} from '../valley.ts'
@@ -16,7 +17,9 @@ import {LandSystem} from './land.ts'
 import {DayCycle} from './time.ts'
 import {Freight,FREIGHT} from './freight.ts'
 import {ThermalSystem} from './thermal.ts'
-import {buildWorld,height,roadX,laneX,lanes,SIZE,type Block} from '../world.ts'
+import {buildWorld,height,roadX,laneX,lanes,SIZE,surfaceAt,type Block} from '../world.ts'
+import {soilAt} from './ruts.ts'
+import {Quaternion,Vector3} from 'three'
 import {Action,config,EntityRegistry,FIXED_DT,GRAVITY,sanitize,type InputFrame,type Snapshot} from './core.ts'
 
 const {car,crate}=config
@@ -54,6 +57,19 @@ export class Game {
  walker?:Walker
  seatPending=false
  walk:WalkInput={forward:0,strafe:0,run:false,jump:false,yaw:0}
+ /** What crashes and landings did to the truck, for the camera, the ear and the hands. */
+ impact=new Impact()
+ private shell:R.Collider[]=[]
+ private skinned=''
+ private speed0:R.Vector={x:0,y:0,z:0}
+ // The body scrapes and bounces by what it lies on: dry tarmac bites, mud and snow let it slide.
+ private skin(){
+  const p=this.chassis.translation(),kind=this.ground(p.x,p.z),wet=this.drive.scenario==='wet'?1:this.drive.scenario==='damp'?.5:0
+  if(kind+wet===this.skinned)return
+  this.skinned=kind+wet;const {grip,bounce}=bodyOn(kind,wet)
+  for(const c of this.shell){c.setFriction(grip);c.setRestitution(bounce)}
+ }
+ private ground(x:number,z:number){const kind=surfaceAt(x,z),soil=soilAt(x,z,kind);return soil==='sand'||soil==='snow'?soil:kind}
  // Driver's door side (left-hand drive, +X is the truck's left) and exit limits.
  static seat={exitSpeed:1.6,reach:3.2,door:[[1.55,.05],[-1.55,.05],[1.6,-1.2],[-1.6,-1.2],[0,-3.1],[0,3.1]] as const}
  get steer(){return this.drive.steer}
@@ -142,9 +158,16 @@ export class Game {
    this.registry.add({id:'crate-'+i,kind:'crate',handle:b.handle})
   }
   const b=this.chassis=w.createRigidBody(R.RigidBodyDesc.dynamic().setLinearDamping(car.linear).setAngularDamping(car.angular).setCcdEnabled(true))
-  w.createCollider(R.ColliderDesc.cuboid(...car.half).setMass(car.mass-250-(valley?unsprungKg:0)).setFriction(.5),b)
-  w.createCollider(R.ColliderDesc.cuboid(.83,.45,1).setTranslation(0,.77,-.45).setMass(200),b)
-  for(const z of [-1.91,1.91])w.createCollider(R.ColliderDesc.cuboid(.91,.14,.11).setTranslation(0,0,z).setMass(25),b)
+  const shell=[
+   R.ColliderDesc.cuboid(...car.half).setMass(valley?0:car.mass-250),
+   R.ColliderDesc.cuboid(.83,.45,1).setTranslation(0,.77,-.45).setMass(valley?0:200),
+   ...[-1.91,1.91].map(z=>R.ColliderDesc.cuboid(.91,.14,.11).setTranslation(0,0,z).setMass(valley?0:25))]
+  shell[0].setFriction(.5)
+  // On the ground the body slides on its own friction, whatever the ground's is (see `skin`).
+  if(valley)for(const c of shell)c.setFriction(.5).setFrictionCombineRule(R.CoefficientCombineRule.Min).setRestitutionCombineRule(R.CoefficientCombineRule.Max)
+  this.shell=shell.map(c=>w.createCollider(c,b))
+  if(valley)b.setAdditionalMassProperties(sprung.kg,{x:0,y:sprung.y,z:sprung.z},{x:sprung.pitch,y:sprung.yaw,z:sprung.roll},identity,true)
+  b.recomputeMassPropertiesFromColliders()
   this.registry.add({id:'trail-01',kind:'vehicle',handle:b.handle})
   const v=this.vehicle=w.createVehicleController(b)
   v.indexUpAxis=1
@@ -239,7 +262,7 @@ export class Game {
   b.resetForces(true)
   this.syncColliders(p.x,p.z)
   for(const a of this.drive.axles)a.reset(b)
-  this.drive.reset();this.winch.release()
+  this.drive.reset();this.winch.release();this.impact.reset();this.speed0=zero
   this.camp.trunkOpen=false;this.camp.trunkTarget=0
   this.resets++
   this.board()
@@ -345,7 +368,17 @@ export class Game {
   // Update before broad-phase so the next wheel query sees the same ground as bodies.
   this.soil?.approach(focusPos.x,focusPos.z,b.translation(),this.crates)
   if(this.soil&&this.tick%6===0)this.soil.sync(focusPos.x,focusPos.z,b.translation())
+  const m=b.mass(),v0=b.linvel(),F=b.userForce()
   this.world.step()
+  if(valley){
+   if(this.tick%6===0)this.skin()
+   const v=b.linvel(),q=b.rotation(),rot=new Quaternion(q.x,q.y,q.z,q.w),on=this.drive.wheels.find(w=>w.contact&&w.terrain)?.terrain
+   this.impact.step(FIXED_DT,{v,turn:b.angvel(),kg:m+unsprungKg,down:this.drive.wheels.map(w=>w.contact),
+    known:{x:v0.x-this.speed0.x+F.x/m*FIXED_DT,y:v0.y-this.speed0.y+(F.y/m-9.81)*FIXED_DT,z:v0.z-this.speed0.z+F.z/m*FIXED_DT},
+    left:new Vector3(1,0,0).applyQuaternion(rot),up:new Vector3(0,1,0).applyQuaternion(rot),fwd:new Vector3(0,0,1).applyQuaternion(rot),
+    ground:on?.normal??null,kind:on?this.ground(b.translation().x,b.translation().z):'grass'})
+   this.speed0=v
+  }
   b.resetForces(false)
   b.resetTorques(false)
   if(invalid(b.translation()))this.reset()

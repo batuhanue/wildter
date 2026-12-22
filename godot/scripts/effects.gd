@@ -86,6 +86,19 @@ func _puff(n: int, tip: Vector3, dir: Vector3, vel: Vector3, dt: float, o: Array
 		var w: Vector3 = dir * o[0] * randf_range(.75, 1.25) + vel + Vector3(randf() - .5, randf() - .5, randf() - .5) * o[6]; var early := randf() * dt; var life: float = o[5] * randf_range(.75, 1.25)
 		smoke.add(Transform3D(Basis(w, Vector3(clock - early, life, o[3] * randf_range(.8, 1.2)), Vector3(o[4] * randf_range(.75, 1.25), o[2] * randf_range(.8, 1.2), clampf(o[1] + (randf() - .5) * .08, 0, 1))), tip), Color.WHITE, Color(randf(), 0, 0, 0)); smoke.last = maxf(smoke.last, clock + life)
 
+## A hard hit throws up what it lands on: outwards from every tyre that touched, or from the bumper that struck,
+## more of it the harder the hit and the looser the ground (groundContact.ts, burst).
+func burst(game: Game, i: Impact) -> void:
+	var t := game.truck; var part := minf(1, i.force / 7); var v := t.linear_velocity; var spots := []; var light: float = game.day.state.daylight
+	if i.crashed: spots.append(t.global_transform * Vector3(i.crash.from.x * .9, -.35, i.crash.from.z * 1.95))
+	else: for w in 4: if t.touch[w]: spots.append(t.point[w])
+	for at in spots:
+		var kind := World.kind(at.x, at.z); var some: Array = DUST.get(kind, [0xc8cacd, .15]); var n := roundi((14 if i.crashed else 9) * part * minf(1.2, .25 + some[1] * .75))
+		for q in n:
+			var a := (q + randf()) / n * TAU; var out := (1.2 + 2.6 * randf()) * (.5 + part); var life := .7 + randf() * .7; var size := (.9 + randf() * .8) * (.7 + part * .7); var w := Vector3(cos(a) * out + v.x * .3, (.5 + randf() * 1.3) * (.5 + part), sin(a) * out + v.z * .3); var thrown := (kind == 3 or kind == 6) and q % 3 > 0
+			if thrown: w = Vector3(w.x * 1.3, 1.6 + randf() * 2.4 * part, w.z * 1.3); life = 2 * w.y / 9.81; size *= .2
+			smoke.add(Transform3D(Basis(w, Vector3(clock, life, size), Vector3.ZERO), at + Vector3(cos(a) * .3, .08 + randf() * .12, sin(a) * .3)), lin(some[0]) * (.38 + .62 * light), Color(randf(), 2 if thrown else 1, 0, 0)); smoke.last = maxf(smoke.last, clock + life)
+
 func _exhaust(game: Game, t: Truck, body: Transform3D, v: Vector3, dt: float) -> void:
 	if game.phase != phase:
 		if game.phase == "CATCHING": since = 0

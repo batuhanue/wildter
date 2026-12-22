@@ -10,6 +10,7 @@ const zero={x:0,y:0,z:0}
 const bound=(x:number,a:number,b:number)=>Math.min(b,Math.max(a,x))
 export const droop=.46
 export const unsprungKg=264
+const heldBump=3000,heldRebound=4300
 // Suspension Lab: unilateral progressive buffers and dissipative end zones.
 // Adapt the extension buffer to the 30 mm preceding the physical limit.
 export function stopForce(length:number,speed:number){
@@ -110,8 +111,16 @@ export class LiveAxle {
    const stopN=lab?.stopN??stopForce(length,speed)
    const c=speed>0?rates.bump:rates.rebound
    // Limit explicit damping to the reduced mass per fixed tick.
-   const damperN=lab?.damperN??speed*(x<0?Math.min(c,670):c/(1+c*FIXED_DT/55))
+   const free=lab?.damperN??speed*(x<0?Math.min(c,670):c/(1+c*FIXED_DT/55))
    const barN=(ends[1-j].length-length)*(tune?.labSpring?tune.sway*240:this.index?2200:3600)
+   // A tyre pressed to the ground is held by it: there the shock works against the body, not the
+   // light axle, and can give the lab's full 3000 / 4300 N·s/m. It can never pull the tyre off.
+   let damperN=free
+   if(patch&&!lab){
+    // Coming off the bump stop the shock swallows what the rubber gives back.
+    const k=(speed>0?heldBump:heldRebound*(1+1.4*smooth((.15-length)/.09)))*bound(1-(wheel.oilC-85)/150*.3,.7,1),held=speed*Math.max(c/(1+c*FIXED_DT/55),k/(1+k*FIXED_DT/380)),rest=springN+stopN+barN
+    damperN=speed>0?held:Math.max(held,Math.min(free,-rest))
+   }
    const force=bound(springN+stopN+damperN+barN,-6500,car.limit*1.6)
    const f=up.clone().multiplyScalar(force)
    if(!a.isSleeping()||!b.isSleeping()){

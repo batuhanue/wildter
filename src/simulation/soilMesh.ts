@@ -5,6 +5,9 @@ import {RUT,Ruts} from './ruts.ts'
 // 40 m Rapier pages. Retriangulate only 2.5 m squares with changed nodes.
 // Page boundaries share the same samples. A changed edge marks both neighbours.
 const PAGE=40,CELLS=16,SUB=10,STEP=PAGE/CELLS,AHEAD=3
+// Without this a tyre pressed into flat ground catches on the unseen edge between two triangles and is
+// thrown sideways: hard landings on a level road rolled the truck over.
+const SMOOTH=R.TriMeshFlags.FIX_INTERNAL_EDGES
 export class SoilMesh{
  private pages=new Map<string,R.Collider>()
  private active=new Set<string>()
@@ -22,7 +25,7 @@ export class SoilMesh{
   const key=Ruts.key(i,j)
   if(this.pages.has(key)||Math.abs(i+.5)>SIZE/2/PAGE||Math.abs(j+.5)>SIZE/2/PAGE)return false
   const [v,t]=this.geometry(i,j)
-  const page=this.world.createCollider(R.ColliderDesc.trimesh(v,t).setFriction(.9))
+  const page=this.world.createCollider(R.ColliderDesc.trimesh(v,t,SMOOTH).setFriction(.9))
   this.pages.set(key,page);this.ruts.ground.add(page.handle)
   return true
  }
@@ -109,7 +112,7 @@ export class SoilMesh{
    const [i,j]=key.split(',').map(Number)
    const cells=next.has(key)?this.squares(i,j):undefined
    if(!cells?.size&&!this.refined.has(key))continue
-   page.setShape(new R.TriMesh(...this.geometry(i,j,cells)))
+   page.setShape(new R.TriMesh(...this.geometry(i,j,cells),SMOOTH))
    if(cells?.size)this.refined.add(key)
    else this.refined.delete(key)
    this.rebuilds++

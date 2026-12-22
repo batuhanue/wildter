@@ -316,7 +316,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   game.drive.wheels.forEach((w,i)=>{spins[i].angle=w.angle;spins[i].rotation=w.rotation;spins[i].length=w.length})
   eyeKnown=!!game.walker
   if(game.walker){const e=game.walker.eye();eyeLast.set(e.x,e.y,e.z);kick.reset()}
-  else{if(poseReset!==game.resets)kick.reset();kick.step(1/60,game.chassis.linvel(),game.drive.wheels.reduce((n,w)=>n+ +w.contact,0))}
+  else{if(poseReset!==game.resets)kick.reset();kick.step(1/60,game.impact)}
   poseTick=game.tick;poseReset=game.resets
  }
  function draw(dt:number,mode:number,pov={yaw:0,pitch:0},alpha=1){
@@ -392,23 +392,26 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    const snap=lastReset!==game.resets||lastMode!==mode||lastWalk
    // It swings behind the truck and floats over the bumps, but never drops back with speed.
    if(snap){trail=yaw;rise=target.y;pull=0}
-   trail+=Math.atan2(Math.sin(yaw-trail),Math.cos(yaw-trail))*(1-Math.exp(-dt*5))
+   // In flight it follows where the truck is going, not where it is turning.
+   const off=Math.atan2(Math.sin(kick.way-yaw),Math.cos(kick.way-yaw)),head=yaw+(Math.abs(off)<1.2?off*kick.fly:0),lean=kick.dive*kick.amount
+   trail+=Math.atan2(Math.sin(head-trail),Math.cos(head-trail))*(1-Math.exp(-dt*5))
    rise+=(target.y-rise)*(1-Math.exp(-dt*11))
    pull+=(Math.min(.75,Math.abs(game.drive.speed)*.03)-pull)*(1-Math.exp(-dt*2))
    offset.z-=pull
+   offset.applyAxisAngle(X,lean)
    const held=V(target.x,rise,target.z)
    cam.position.copy(held).add(offset.applyAxisAngle(Y,trail))
    cam.position.y=Math.max(cam.position.y,height(cam.position.x,cam.position.z)+.65)
    const dir=cam.position.clone().sub(origin),distance=dir.length()
    const hit=game.world.castRay(new R.Ray(origin,dir.normalize()),distance,true,undefined,undefined,undefined,game.chassis)
    if(hit)cam.position.copy(origin).addScaledVector(dir,Math.max(.1,hit.timeOfImpact-.35))
-   cam.lookAt(held.add(V(0,mode===0?.42:.85,mode===3?1.2:4).applyAxisAngle(Y,yaw)))
+   cam.lookAt(held.add(V(0,mode===0?.42:.85,mode===3?1.2:4).applyAxisAngle(X,lean).applyAxisAngle(Y,head)))
   }
   // The truck's knocks reach the camera; the driver's own head feels less of them.
   if(!walker){
    kick.pose(dt,game.drive.speed);const m=cabin?.4:1
    cam.quaternion.multiply(turn.setFromAxisAngle(Y,kick.yaw*m)).multiply(tilt.setFromAxisAngle(X,kick.pitch*m)).multiply(tilt.setFromAxisAngle(Z,kick.roll*m))
-   cam.position.addScaledVector(turn2.set(1,0,0).applyQuaternion(cam.quaternion),kick.x*m);cam.position.y+=kick.y*(cabin?.25:1)
+   cam.position.addScaledVector(turn2.set(1,0,0).applyQuaternion(cam.quaternion),kick.x*m);if(!cabin)cam.position.addScaledVector(turn2.set(0,0,-1).applyQuaternion(cam.quaternion),kick.z);cam.position.y+=kick.y*(cabin?.25:1)
   }
   // Fixed camera for screenshots and spot checks (dev console / test scripts).
   if(shot){cam.position.copy(shot[0]);cam.lookAt(shot[1])}

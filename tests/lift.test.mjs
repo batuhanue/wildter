@@ -20,7 +20,7 @@ test('chassis hoist: unload, droop, strap, asymmetric hit, lower, reset',async()
  try{
   const b=g.chassis,axles=g.drive.axles,w=g.drive.wheels
   assert.equal(axles.length,2)
-  assert.ok(Math.abs(g.telemetry().mass-1550)<.1)
+  assert.ok(Math.abs(g.telemetry().mass-1800)<.1)
   const floor=height(0,-93)+4
   g.world.createCollider(R.ColliderDesc.cuboid(5,.1,5).setTranslation(0,floor-.1,-93))
   b.setTranslation({x:0,y:floor+1.2,z:-93},true)
@@ -40,7 +40,7 @@ test('chassis hoist: unload, droop, strap, asymmetric hit, lower, reset',async()
    hoist(mm)
    assert.ok(w.every(t=>t.powerW>=0&&Number.isFinite(t.oilC)&&Number.isFinite(t.stopN)))
    if(mm===150){
-    assert.ok(w.every(t=>t.contact&&t.load<1400&&t.length>.34))
+    assert.ok(w.every(t=>t.contact&&t.load<1400&&t.length>.33))
     console.log('LIFT partial',avg(),w.map(t=>Math.round(t.load)))
    }
    if(!firstAir&&w.every(t=>!t.contact))firstAir=mm

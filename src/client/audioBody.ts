@@ -40,10 +40,24 @@ export function timber(rate:number){
  }
  return x
 }
+/** The truck coming down, or into something: the ground, the frame ringing, everything loose inside; a crash adds sheet metal. */
+export function slam(rate:number,crash:boolean){
+ const x=new Float32Array(Math.round(rate*(crash?.95:.7)));let a=0,b=0,s=crash?417:233
+ for(let i=0;i<x.length;i++){
+  const t=i/rate;s=(Math.imul(s,1664525)+1013904223)>>>0
+  const w=s/2147483648-1;a+=(w-a)*Math.min(1,.42*22050/rate);b+=(w-b)*Math.min(1,.06*22050/rate)
+  const boom=Math.sin(2*Math.PI*(38*t+1.9*(1-Math.exp(-t/.05))))*Math.exp(-t/.13)
+  const loose=(a-b)*(Math.exp(-(((t-.07)/.03)**2))*.5+Math.exp(-(((t-.19)/.045)**2))*.28+Math.exp(-(((t-.33)/.05)**2))*.12)
+  const metal=crash?(a-b)*Math.exp(-t/.11)*1.1+(Math.sin(2*Math.PI*311*t)+Math.sin(2*Math.PI*523*t+w*.6)*.7)*Math.exp(-t/.09)*.16:0
+  x[i]=boom*.95+b*Math.exp(-t/.05)*1.6+loose+metal
+ }
+ return x
+}
 export class BodySound{
  private made=new Map<string,AudioBuffer>()
  private strokes=0
  private trees=0
+ private hits=-1
  private bus:AudioBus
  constructor(bus:AudioBus){this.bus=bus}
  private play(id:string,make:(rate:number)=>Float32Array,gain:number,rate:number){
@@ -57,6 +71,9 @@ export class BodySound{
    const f=w.feet(),kind=snowAt(f.x,f.z)>.5?'snow':surfaceAt(f.x,f.z),run=Math.min(1,w.speed/5.5)
    this.play('step-'+kind+n,r=>footstep(r,kind,n),.32+.4*run,.94+Math.random()*.1+run*.05)
   }
+  const i=game.impact
+  if(this.hits>=0&&i.hits>this.hits){const part=Math.min(1,i.force/8);this.play(i.crashed?'crash':'slam',r=>slam(r,i.crashed),.2+1.1*part,1.12-.24*part+Math.random()*.06)}
+  this.hits=i.hits
   const s=camp.work?camp.work.hits:0
   if(s>this.strokes)this.play('chop'+n,r=>chop(r,n),1.25,.95+Math.random()*.1)
   this.strokes=s
