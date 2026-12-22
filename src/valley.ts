@@ -395,8 +395,45 @@ function wear(n:Near,x:number,z:number){
  const pit=Math.max(0,fbm(x*.07-11,z*.07+5,2)-.48)*4*hole
  return (b-pit)*inside
 }
+// Villages along a single road stand on its level: the land beside it is filled or cut to the
+// carriageway as deep as the yards reach, then falls back to the hillside.
+const SHELF=27,rows=towns.filter(t=>!mapped.has(t.name)).map(t=>{
+ const r=roads.find(r=>r.id===t.road)!,along=t.plan.map(p=>p[1]);let m=0,best=1e9
+ for(let i=0;i<r.x.length;i++){const d=Math.hypot(r.x[i]-t.x,r.z[i]-t.z);if(d<best){best=d;m=i}}
+ let a=m,b=m;while(a>0&&r.s[a]>r.s[m]+Math.min(...along)-9)a--;while(b<r.x.length-1&&r.s[b]<r.s[m]+Math.max(...along)+9)b++
+ return {x:t.x,z:t.z,r,a,b,reach:Math.max(r.s[m]-r.s[a],r.s[b]-r.s[m])+SHELF+34}
+})
+/** Distance to the village's stretch of road, and the road's height there. */
+function beside(t:typeof rows[number],x:number,z:number):[number,number]|undefined{
+ const ex=x-t.x,ez=z-t.z;if(ex*ex+ez*ez>t.reach*t.reach)return
+ const {x:X,z:Z,h:H}=t.r;let d2=1e9,h=0
+ for(let i=t.a;i<t.b;i++){
+  const dx=X[i+1]-X[i],dz=Z[i+1]-Z[i],k=clamp(((x-X[i])*dx+(z-Z[i])*dz)/(dx*dx+dz*dz||1)),q=(x-X[i]-dx*k)**2+(z-Z[i]-dz*k)**2
+  if(q<d2){d2=q;h=H[i]+(H[i+1]-H[i])*k}
+ }
+ return [Math.sqrt(d2),h]
+}
+// Side roads leave the village on its level and ramp down, or up, from its edge.
+for(const t of rows)for(const q of roads){
+ if(q===t.r||bridged.has(q.id))continue
+ const on=[...q.x.keys()].filter(i=>(beside(t,q.x[i],q.z[i])?.[0]??1e9)<SHELF);if(!on.length)continue
+ for(const i of on)q.h[i]=beside(t,q.x[i],q.z[i])![1]
+ for(const [from,step] of [[on[0],-1],[end(on),1]])for(let i=from+step;i>=0&&i<q.h.length;i+=step){
+  const g=.17*Math.abs(q.s[i]-q.s[i-step]),h=clamp(q.h[i],q.h[i-step]-g,q.h[i-step]+g)
+  if(h===q.h[i])break
+  q.h[i]=h
+ }
+}
+function shelf(x:number,z:number,ground:number){
+ for(const t of rows){
+  const at=beside(t,x,z);if(!at)continue
+  const [d,h]=at,w=1-smooth((d-SHELF)/clamp(Math.abs(h-ground)*2.6,12,30))
+  if(w>0&&waterLevel(x,z)<-1e8)ground=mix(ground,h-.12,w)
+ }
+ return ground
+}
 export function valleyHeight(x:number,z:number){
- const ground=natural(x,z)
+ const ground=shelf(x,z,natural(x,z))
  let h=ground
  // Roads: cut and fill to the smoothed profile; banks ease back over 9 m, more where the cut is deep.
  let wsum=0,hsum=0,wmax=0

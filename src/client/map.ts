@@ -3,6 +3,7 @@
 import {valley,roads,type Site} from '../valley.ts'
 import {SIZE} from '../world.ts'
 import type {Game} from '../simulation/game.ts'
+import {FUEL} from '../simulation/fuel.ts'
 import {RoadGraph} from './route.ts'
 import {createMapView,heading,toScreen,toWorld,mx,my,type Eye,type Mark} from './mapView.ts'
 import {campgrounds} from '../townPlans.ts'
@@ -36,6 +37,8 @@ export function createMap(el:(id:string)=>HTMLElement,_sites:Site[],game:Game,ho
   for(const k of camp.racks)out.push({x:k.x,z:k.z,kind:'wood'})
   for(const d of freight.depots)out.push({x:d.x,z:d.z,kind:'depot'})
   for(const s of camp.shops)out.push({x:s.x,z:s.z,kind:'shop'})
+  // Low on diesel: the nearest pump stays on the small map's edge.
+  {const low=game.fuel.tank<FUEL.reserve,far=(s:P)=>Math.hypot(s.x-me.x,s.z-me.z),l=[...camp.pumps].sort((a,b)=>far(a)-far(b));l.forEach((s,i)=>out.push({x:s.x,z:s.z,kind:'fuel',edge:low&&!i}))}
   let near='',nd=1e9
   for(const p of camp.land?.plots??[])if(!p.state.owned){const d=Math.hypot(p.x-me.x,p.z-me.z);if(d<nd){nd=d;near=p.id}}
   for(const p of camp.land?.plots??[])out.push({x:p.x,z:p.z,kind:p.state.owned?'home':'sale',edge:p.state.owned||p.id===near})

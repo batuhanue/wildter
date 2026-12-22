@@ -366,6 +366,8 @@ export function placeProps(api:PropApi){
    if(set(l,'water_tank',-h-1.3,-f+2.4,-Q))serve(l,'water',-h-2,-f+2.4)
   }
   if(l.id==='fuel_station'){
+   // Diesel hangs on the bare side of the left pump, between the two.
+   serve(l,'fuel',-.76,5.93);services.at(-1)!.yaw=l.yaw
    for(const [u,v] of [[h-.6,1.3],[h-1.3,1.1]])set(l,'oil_drum',u,v,j())
    set(l,'tyre_stack',h-2.6,1.2)
    set(l,'dumpster',h-2.6,-f-1,Math.PI)

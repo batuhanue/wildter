@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {seedRandom} from '../world.ts'
 
 // The tools the code-built models are made with: boxes with broken, worn edges, turned and swept
@@ -160,3 +161,5 @@ export function twin(list:G[],fine=.15):G[][]{
  const t=new T.Vector3()
  return [list,list.filter(g=>{g.computeBoundingBox();g.boundingBox!.getSize(t);const d=[t.x,t.y,t.z].sort((a,b)=>a-b);return d[1]>fine||d[2]>1.2&&d[1]>.055}).map(g=>g.clone())]
 }
+/** One geometry of a finished model: places, facets and colours, nothing else. */
+export const bare=(list:T.BufferGeometry[])=>mergeGeometries(list.map(x=>{const q=x.index?x.toNonIndexed():x;for(const k of Object.keys(q.attributes))if(!['position','normal','color'].includes(k))q.deleteAttribute(k);return q}))!

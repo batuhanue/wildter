@@ -8,6 +8,7 @@ import {createTerrainMaterial} from './terrainMaterial.ts'
 import {createSky} from './sky.ts'
 import {createHandView} from './handView.ts'
 import {createGearView} from './gearView.ts'
+import {createFuelView} from './fuelView.ts'
 import {Gait} from '../simulation/gait.ts'
 import {roofLoad} from './roofLoad.ts'
 import {vista} from './vista.ts'
@@ -244,7 +245,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  // Thrown mud, dirt, grass and water; fewer bits on the low preset.
  const spray=wheelSpray(scene,{low:.4,medium:.7,high:1,ultra:1.2}[quality.name])
  const hand=createHandView(scene,car,game,(id,n)=>landscape?.single(id,n)??null,spray.leaves)
- const gear=detailed&&valley?createGearView(scene,car,game):null
+ const gear=detailed&&valley?createGearView(scene,car,game):null,diesel=detailed&&valley?createFuelView(scene,car,game):null
  const gait=new Gait(),sitting=V();let settle=1,wasSeat=false,foot=0
  const undergrowth=landscape?brush(game,landscape.near,spray.leaves):null
  const exhaust=createExhaust(scene,car)
@@ -427,7 +428,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   car.visible=walker?true:cabin?!!skin:cam.position.distanceTo(origin)>2
   const nowSec=performance.now()/1000
   const cycle=game.time.state()
-  hand.update(cam,dt,pov.yaw,gait,trunkLast,!!shot);gear?.update(cam,dt,gait,!!shot)
+  hand.update(cam,dt,pov.yaw,gait,trunkLast,!!shot);gear?.update(cam,dt,gait,!!shot);diesel?.update(cam,dt,gait,!!shot)
   const trunkAngle=trunkLast=campView.update(cam,dt,nowSec,!!skin,cycle.night,hand.lamp)
   freightView.update(cam,nowSec)
   landView.update(cam,cycle.night)
@@ -564,7 +565,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   lens3?.dispose();air?.dispose()
   exhaust.dispose()
   campView.dispose()
-  hand.dispose();gear?.dispose()
+  hand.dispose();gear?.dispose();diesel?.dispose()
   freightView.dispose()
   landView.dispose()
   landscape?.dispose()
