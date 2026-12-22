@@ -3,7 +3,7 @@ import {SIZE,GRID} from '../world.ts'
 import {Ruts,RUT} from '../simulation/ruts.ts'
 import {RUT_PX} from './terrainMaterial.ts'
 import {noiseTexture} from './noiseTexture.ts'
-import {roads,lakes,riverZ,riverLevel,RIVER,valleyHeight,forestAt,fbm,waterLevel,type Road} from '../valley.ts'
+import {roads,lakes,riverZ,riverLevel,RIVER,townAt,bridges,streams,valleyHeight,forestAt,fbm,waterLevel,type Road} from '../valley.ts'
 
 // Terrain for the 2 km valley: 32 x 32 quad chunks cut straight from the physics grid,
 // each with four index buffers (every 1st, 2nd, 4th, 8th vertex) and skirts that hide
@@ -106,6 +106,8 @@ function layersAt(r:Road,x:number,z:number):[number,number,number]{
  const f=forestAt(x,z),wet=waterLevel(x,z)>-1e8||Math.hypot((x+650)/300,(z+780)/210)<1
  const n=fbm(x/60,z/60,2)
  const k=(a:number)=>Math.min(1,Math.max(0,a))
+ // Village streets are kept up: no weeds, no leaf drift.
+ if(townAt(x,z)>.15&&r.kind!=='mud')return [{asphalt:0,cobble:1,gravel:2,dirt:3,rock:7}[r.kind],2,0]
  switch(r.kind){
   case 'asphalt':return [0,2,k((n-.62)*3)]
   case 'cobble':return [1,0,0]
@@ -118,14 +120,21 @@ function layersAt(r:Road,x:number,z:number):[number,number,number]{
 // Road ribbons are cut into ~64 m segments, each with three detail levels, so only the
 // stretch around the camera carries the dense rut-ready strip; the rest of the 11 km
 // network costs a few triangles per metre and segments past the far plane are skipped.
+// Height of the terrain mesh itself: between its 2.5 m corners it can stand above the true profile.
+const corner=new Map<number,number>()
+function gridHeight(x:number,z:number){
+ const c=SIZE/GRID,fx=(x+SIZE/2)/c,fz=(z+SIZE/2)/c,i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j
+ const H=(a:number,b:number)=>{const k=b*(GRID+1)+a;let h=corner.get(k);if(h===undefined)corner.set(k,h=valleyHeight(a*c-SIZE/2,b*c-SIZE/2));return h}
+ return u+v<=1?H(i,j)+(H(i+1,j)-H(i,j))*u+(H(i,j+1)-H(i,j))*v:H(i+1,j+1)+(H(i,j+1)-H(i+1,j+1))*(1-u)+(H(i+1,j)-H(i+1,j+1))*(1-v)
+}
 const SEG=32,ROAD_LODS=[70,220]
 export function roadRibbons(scene:T.Scene,material:T.Material,canvas?:HTMLCanvasElement){
  const order={dirt:0,mud:1,rock:2,gravel:3,cobble:4,asphalt:5}
  const segments:{mesh:T.Mesh,lods:T.BufferGeometry[],center:T.Vector3,radius:number,lod:number}[]=[]
  let tris=0
- const sorted=[...roads].sort((a,b)=>order[a.kind]-order[b.kind])
+ const sorted=[...roads].reverse().sort((a,b)=>order[a.kind]-order[b.kind])
  const strip=(r:Road,from:number,to:number,across:number,sub:number,stride:number)=>{
-  const width=r.width*1.42
+  const spans=bridges.filter(b=>b.road===r.id)
   // One tile repeat every ~7.6 m keeps the baked ruts at their modelled scale.
   const period=r.kind==='asphalt'?7.8:7.4
   const pos:number[]=[],uv:number[]=[],right:number[]=[],mix:number[]=[],idx:number[]=[]
@@ -139,11 +148,12 @@ export function roadRibbons(scene:T.Scene,material:T.Material,canvas?:HTMLCanvas
    const cx=r.x[i]+(r.x[j]-r.x[i])*f,cz=r.z[i]+(r.z[j]-r.z[i])*f,cs=r.s[i]+(r.s[j]-r.s[i])*f
    const a=Math.max(0,i-1),b=Math.min(last,i+1)
    let tx=r.x[b]-r.x[a],tz=r.z[b]-r.z[a];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l
-   const rx=tz,rz=-tx
+   const rx=tz,rz=-tx,deck=spans.find(b=>cs>b.s0-.3&&cs<b.s1+.3),width=deck?deck.w-1.1:r.width*1.42
    const L=layersAt(r,cx,cz)
    for(let k=0;k<=across;k++){
     const t=k/across,o=(t-.5)*width,x=cx+rx*o,z=cz+rz*o
-    pos.push(x,valleyHeight(x,z)+.05,z)
+    // Over a bridge the ribbon lies on the stone deck; plank decks carry none.
+    pos.push(x,deck?deck.style==='stone'?deck.y+.07:deck.bed-1:Math.max(valleyHeight(x,z),gridHeight(x,z))+.05,z)
     uv.push(t,cs/period)
     right.push(rx,rz)
     mix.push(...L)
@@ -178,6 +188,7 @@ export function roadRibbons(scene:T.Scene,material:T.Material,canvas?:HTMLCanvas
    scene.add(m);segments.push({mesh:m,lods,center:sphere.center.clone(),radius:sphere.radius,lod:1})
   }
  })
+ corner.clear()
  if(canvas)canvas.dataset.roads=String(tris)
  const stats={segments:segments.length,triangles:0}
  return {
@@ -249,6 +260,20 @@ diffuseColor.a=smoothstep(1.,.93,vShore)*clamp(.55+depth*.9+fres,0.,.97);
  rg.setAttribute('aShore',new T.Float32BufferAttribute(shore,1))
  rg.setIndex(idx);rg.computeVertexNormals()
  const river=new T.Mesh(rg,mat);river.name='water';river.renderOrder=3;scene.add(river)
+ for(const st of streams){
+  const pos:number[]=[],shore:number[]=[],idx:number[]=[],n=st.x.length,w=st.half+.7
+  for(let i=0;i<n;i++){
+   const a=Math.max(0,i-1),b=Math.min(n-1,i+1),dx=st.x[b]-st.x[a],dz=st.z[b]-st.z[a],l=Math.hypot(dx,dz)||1
+   for(const s of [-1,0,1]){pos.push(st.x[i]-s*dz/l*w,st.level[i],st.z[i]+s*dx/l*w);shore.push(Math.abs(s))}
+   if(i)for(const s of [0,1])idx.push(3*i-3+s,3*i-2+s,3*i+s,3*i-2+s,3*i+1+s,3*i+s)
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('aShore',new T.Float32BufferAttribute(shore,1))
+  g.setIndex(idx);g.computeVertexNormals()
+  // Winding depends on the way the stream runs; the surface always faces up.
+  if(g.attributes.normal.getY(0)<0){for(let i=0;i<idx.length;i+=3)[idx[i],idx[i+1]]=[idx[i+1],idx[i]];g.setIndex(idx);g.computeVertexNormals()}
+  const m=new T.Mesh(g,mat);m.name='water';m.renderOrder=3;scene.add(m)
+ }
  return {sky,horizon,sun,glint}
 }
 

@@ -2,7 +2,8 @@ import {retry} from './retry.ts'
 import * as T from 'three'
 import {SIZE,GRID} from '../world.ts'
 import {noiseTexture} from './noiseTexture.ts'
-import {aprons,waterLevel,fbm,roads,type Site} from '../valley.ts'
+import {townAt,aprons,waterLevel,fbm,roads,type Site} from '../valley.ts'
+import {areas,inPolygon} from '../townMaps.ts'
 const smooth=(t:number)=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
 
 // Seamless WebGL2 PBR terrain material built from the 15 baked Meshy 3D tile layers:
@@ -200,6 +201,11 @@ const DEFORM_FRAGMENT=rutFragment('vPatchGrad')
 // Road footprint (two metres a texel): the patch keeps its relief off the ribbons.
 function buildRoadMask(){
  const c=Math.round(SIZE/1.96),data=new Uint8Array(c*c),cell=SIZE/c
+ for(const a of areas){
+  if(a.kind==='paint'||a.kind==='lawn'||a.kind==='hay')continue
+  for(let j=Math.floor(a.z0/cell+c/2);j<=Math.ceil(a.z1/cell+c/2);j++)for(let k=Math.floor(a.x0/cell+c/2);k<=Math.ceil(a.x1/cell+c/2);k++)
+   if(inPolygon((k+.5-c/2)*cell,(j+.5-c/2)*cell,a.pts))data[j*c+k]=250
+ }
  for(const r of roads){
   const half=r.width*.71
   for(let i=0;i<r.x.length;i++){
@@ -264,14 +270,14 @@ function buildWorldMaps(sites:Site[],verts:Float32Array){
    splat(s.x,s.z,autumn?2:1,autumn?9:10,autumn?.42:.4)
   }
   else if(s.solid?.kind==='station'){
-   // Paving in the stone town, compacted earth and gravel everywhere else.
-   const village=Math.hypot(s.x-610,s.z+305)<140
-   splat(s.x,s.z,village?0:3,Math.max(s.w,s.d)*.58+2.2,1.45)
+   // Compacted earth and gravel round the walls.
+   // A planned town draws its own yards, so only the strip along the walls is worn here.
+   splat(s.x,s.z,3,Math.max(s.w,s.d)*.58+(townAt(s.x,s.z)>.2?0:2.2),1.45)
   }
  }
  for(const a of aprons){
   // Rows of small splats over the forecourt; the map's four-metre texels round its corners.
-  const cs=Math.cos(a.yaw),sn=Math.sin(a.yaw),ch=Math.hypot(a.x-610,a.z+305)<140?0:3
+  const cs=Math.cos(a.yaw),sn=Math.sin(a.yaw),ch=3
   const nu=Math.max(1,Math.round(a.w/3.5)),nv=Math.max(1,Math.round(a.d/3.5))
   for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){
    const u=((i+.5)/nu-.5)*a.w,v=((j+.5)/nv-.5)*a.d
@@ -434,14 +440,6 @@ WtSample evaluateWildterTerrain(vec2 xz,out vec3 worldN){
   ground.rough=mix(ground.rough,.2,sub);
  }
 
- // Sandy crescent on the old lake's dry bank, transitioning into the meadow.
- float shore=length((xz-vec2(55.,46.))/vec2(33.,38.));
- float beach=smoothstep(1.025,1.075,shore)*(1.-smoothstep(1.17,1.235,shore+nEdge*.025));
- if(beach>.01){
-  WtSample sand=sampleArea(2,xz,3.8,nMacro);
-  sand.col*=vec3(1.28,1.17,.93);
-  ground=heightMix(ground,sand,beach,1.15);
- }
  // Rock: steep faces, the high ridges, the quarry bowl and the outer rim.
  float edgeRim=smoothstep(1370.0,1415.0,max(abs(xz.x),abs(xz.y))+nEdge*30.0);
  float high=smoothstep(58.0,72.0,vTerrainWorld.y+nEdge*10.0);
@@ -511,7 +509,7 @@ vec3 nonPerturbedNormal=normal;
 `)
  }
  material.onBeforeCompile=shader=>compile(shader)
- material.customProgramCacheKey=()=>'wildter-meshy-terrain-v5'+(patch?'-patch':'')
+ material.customProgramCacheKey=()=>'wildter-meshy-terrain-v6'+(patch?'-patch':'')
  return material
  }
  const material=terrainMat(false),patchMaterial=terrainMat(true)
@@ -581,10 +579,59 @@ vec3 nonPerturbedNormal=normal;
  }
  roadMaterial.customProgramCacheKey=()=>'wildter-road-ribbon-v1'
 
+ // Yards, squares and fields of the planned towns (townGround.ts).
+ const areaMaterial=new T.MeshStandardMaterial({roughness:.9,metalness:0,transparent:true,depthWrite:false,vertexColors:true,
+  polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-3})
+ areaMaterial.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,uniforms)
+  shader.vertexShader=shader.vertexShader
+   .replace('#include <common>',`#include <common>
+attribute vec3 aSurf;
+varying vec3 vTerrainWorld;varying vec3 vSurf;
+${RUT_GLSL}`)
+   .replace('#include <begin_vertex>',`#include <begin_vertex>
+transformed.y-=rutDepth(position.xz);
+vTerrainWorld=position;vSurf=aSurf;`)
+  shader.fragmentShader=shader.fragmentShader
+   .replace('#include <common>',`#include <common>
+${COMMON}
+varying vec3 vSurf;`)
+   .replace('#include <map_fragment>',`
+vec2 xz=vTerrainWorld.xz;
+vec2 nuv=clamp(xz/uWorldSize+.5,.001,.999)*uNormalFit.x+uNormalFit.y;
+vec2 tnxz=texture(uWorldNormal,nuv).xy*2.0-1.0;
+vec3 wtWorldN=normalize(vec3(tnxz.x,sqrt(max(.05,1.0-dot(tnxz,tnxz))),tnxz.y));
+float nMacro=wtFbm(xz*.055);
+int layer=int(floor(vSurf.x+.5));
+WtSample wtSurf=sampleArea(layer<0?2:layer,xz,layer==14?4.6:layer==-1?2.6:layer==9?5.6:5.4,nMacro);
+if(layer<0){
+ // Plain ground: only the grain of the gravel tile, in the area's own colour.
+ float grain=dot(wtSurf.col,vec3(.3,.6,.1))/.21;
+ wtSurf.col=vec3(mix(1.0,clamp(grain,.45,1.7),.55)*mix(.88,1.1,nMacro));
+ wtSurf.nxz*=.55;
+}
+if(layer==-2){
+ float row=sin(dot(xz,vec2(.31,.95))*8.4);
+ wtSurf.col*=.82+.26*row;wtSurf.nxz+=vec2(.31,.95)*cos(dot(xz,vec2(.31,.95))*8.4)*.5;
+}
+${rutFragment('vec2(0.0)')}
+diffuseColor.rgb*=wtSurf.col;
+if(vSurf.z>.01)diffuseColor.a*=smoothstep(.05,1.,(vSurf.y+(wtFbm(xz*.45)-.5)*1.4*min(1.,vSurf.y*2.))/vSurf.z+(wtSurf.h-.5)*.3);
+`)
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=wtSurf.rough;')
+   .replace('#include <normal_fragment_begin>',`
+vec3 wtPerturbedWorldN=normalize(vec3(wtWorldN.x+wtSurf.nxz.x*.72,wtWorldN.y,wtWorldN.z+wtSurf.nxz.y*.72));
+vec3 normal=normalize((viewMatrix*vec4(wtPerturbedWorldN,0.0)).xyz);
+vec3 nonPerturbedNormal=normal;
+`)
+ }
+ areaMaterial.customProgramCacheKey=()=>'wildter-town-ground-v1'
+
  return {
   material,
   patchMaterial,
   roadMaterial,
+  areaMaterial,
   uniforms,
   ready,
   dispose(){
@@ -598,6 +645,7 @@ vec3 nonPerturbedNormal=normal;
    roadMask.dispose()
    rutTex.dispose()
    roadMaterial.dispose()
+   areaMaterial.dispose()
   }
  }
 }

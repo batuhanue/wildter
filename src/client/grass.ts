@@ -1,5 +1,6 @@
 import {RUT_GLSL} from './terrainMaterial.ts'
 import * as T from 'three'
+import {areaAt} from '../townMaps.ts'
 import {aprons,distances,lots,snowAt,valleyHeight,valleySurface,waterDist,type Site} from '../valley.ts'
 import {seedRandom,SIZE} from '../world.ts'
 
@@ -10,7 +11,7 @@ const flowers=[0xe3c84f,0xe8e4d6,0x9277c2,0xd98a4c].map(c=>new T.Color(c))
 
 export function grassAt(x:number,z:number){
  const w=waterDist(x,z)
- if(valleySurface(x,z)!=='grass'||w<1.18)return 0
+ if(valleySurface(x,z)!=='grass'||w<1.18||areaAt(x,z)?.kind==='hay')return 0
  const road=distances(x,z).min
  if(road<4.2)return 0
  const edge=Math.max(Math.abs(x),Math.abs(z)),rim=SIZE/2-24

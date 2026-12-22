@@ -28,6 +28,7 @@ import {config} from '../simulation/core.ts'
 import type {Game} from '../simulation/game.ts'
 import {SoftwareRenderer} from '../software.ts'
 import {installGrade} from './grade.ts'
+import {townGround} from './townGround.ts'
 import {streetLights} from './streetLights.ts'
 import {chimneySmoke} from './chimneySmoke.ts'
 import {coverage} from './fade.ts'
@@ -86,6 +87,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const terrainSurface=detailed?createTerrainMaterial(game.terrain.sites,verts,gpu.anisotropy,quality.name==='ultra'):null
  // The 2 km valley draws LOD chunks; the small map keeps its flat-shaded mesh and tile stream.
  const chunks=terrainSurface?terrainChunks(scene,verts,terrainSurface.material):null
+ const yards=terrainSurface?townGround(scene,terrainSurface.areaMaterial):null
  const roadNet=terrainSurface?roadRibbons(scene,terrainSurface.roadMaterial,renderer.domElement):null
  const patch=terrainSurface?groundPatch(scene,verts,terrainSurface.patchMaterial,terrainSurface.uniforms,game.drive.ruts):null
  let terrain:THREE.Mesh
@@ -444,6 +446,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   visibility?.update(cam,sun,density)
   chunks?.update(cam)
   roadNet?.update(cam)
+  yards?.update(cam)
   if(terrainSurface)terrainSurface.uniforms.uRain.value=game.drive.scenario==='wet'?1:game.drive.scenario==='damp'?.5:0
   patch?.update(focus)
   stream?.update(cam,focus,walker?{x:0,z:0}:game.chassis.linvel())
@@ -495,6 +498,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   stream?.dispose()
   chunks?.dispose()
   roadNet?.dispose()
+  yards?.dispose()
   patch?.dispose()
   sky?.dispose()
   terrainSurface?.dispose()
@@ -512,5 +516,5 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   if(renderer instanceof THREE.WebGLRenderer)renderer.dispose()
   renderer.domElement.remove()
  }
- return {cam,scene,ready,capture,warm,terrainTex:terrainSurface?[terrainSurface.uniforms.uTerrainAlbedo.value,terrainSurface.uniforms.uTerrainPbr.value]:[],profiler,setShot,governor,applyQuality,stream:stream?.stats,chunks:chunks?.stats,roads:roadNet?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
+ return {cam,scene,ready,capture,warm,terrainTex:terrainSurface?[terrainSurface.uniforms.uTerrainAlbedo.value,terrainSurface.uniforms.uTerrainPbr.value]:[],profiler,setShot,governor,applyQuality,stream:stream?.stats,chunks:chunks?.stats,roads:roadNet?.stats,yards:yards?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
 }
