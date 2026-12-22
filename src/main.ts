@@ -1,3 +1,4 @@
+import {FUEL} from './simulation/fuel.ts'
 import type {Party} from './client/herdView.ts'
 import {vehicleSetup} from './client/vehicleSetup.ts'
 import {soilStore} from './client/soilStore.ts'
@@ -997,6 +998,7 @@ async function start(){
      g.world.forEachActiveRigidBody(()=>active++)
      el('speed').textContent=String(Math.round(g.walker?g.walker.speed*3.6:speed))
      el('gear').textContent=(g.drive.train.mode==='manual'?'M ':'')+g.gear+(g.gear==='D'?g.drive.ratio:'')
+     {const t=g.fuel.tank/FUEL.size;(el('fuelBar') as HTMLElement).style.width=(100*t).toFixed(1)+'%';el('fuel').classList.toggle('low',g.fuel.tank<FUEL.reserve)}
      ;(el('rpmBar') as HTMLElement).style.width=Math.min(100,g.drive.rpm/50)+'%'
      // The ground is named when it changes, then the line fades away.
      if(surface.label!==ground){ground=surface.label;el('surface').textContent=ground;groundShown=now}

@@ -54,7 +54,7 @@ func update(dt: float) -> void:
 	# In the hands.
 	if hand != shown:
 		shown = hand; lift = 0; for o in held.get_children(): o.queue_free()
-		if hand: held.add_child(game.scenery.loose(hand.id, hand.tint))
+		if hand and hand.id != "jerrycan": held.add_child(game.scenery.loose(hand.id, hand.tint)) # the can is fuel_view.gd's
 	held.visible = not hand.is_empty(); lift = minf(1, lift + dt * 3.4); var up := 1 - pow(1 - lift, 3); var g := game.gait
 	if hand:
 		var stone := Things.kind(hand) == "stone"; var size := Vector3(hand.w, hand.h, hand.d)

@@ -9,6 +9,7 @@ import type {DayCycle,SleepResult} from './time.ts'
 import {CABIN,FINISHED,PLOT_REACH,type LandSystem,type Plot} from './land.ts'
 import {Needs} from './needs.ts'
 import {HUBS,WHERE,lie,type Gear} from './gear.ts'
+import {FILLER,ISLAND,type Fuel,type Held,type Pump} from './fuel.ts'
 
 // Authoritative on-foot trunk, inventory storage, foraging, campfire (with burn timer & stoking) and tent state.
 // Every mutable world item carries a stable ID so future multiplayer replication
@@ -58,6 +59,7 @@ export type FocusTarget=
  |{kind:'hand',label:string}
  |{kind:'wheel',wheel:number,side:number,label:string}
  |{kind:'boards',label:string}
+ |{kind:'fuel',what:'pump'|'filler'|'can',i:number,label:string}
 
 export const CAMP_COST={wood:3,metal:3} as const
 export const CAMP_REACH={trunk:2.55,pickup:2.65,fire:2.75,tent:3.1} as const
@@ -86,10 +88,12 @@ export class CampSystem {
  layBoards?:(wheel:number,side:number)=>void
  /** Compressor, plugs and recovery boards of the truck, wired by the game. */
  gear?:Gear
+ fuel?:Fuel
  needs=new Needs()
  fountains:Fountain[]=[]
  fruitTrees:FruitTree[]=[]
  shops:Shop[]=[]
+ pumps:Pump[]=[]
  racks:Rack[]=[]
  boards:Shop[]=[]
  // Game minutes since day 1 00:00, set by the game each step (fruit regrowth, chop cooldowns).
@@ -163,7 +167,7 @@ export class CampSystem {
   this.backpack.add('flashlight',1)
   this.backpack.add('battery',2)
   this.torchOn=false;this.torchCharge=100
-  this.needs.reset();this.gear?.reset()
+  this.needs.reset();this.gear?.reset();this.fuel?.reset()
   this.fishing=0
   this.hand=null;this.roofWood=0;this.work=null;this.swing=0;this.falls=[];this.seated=null;this.rounds.clear()
   for(const t of this.fruitTrees)t.readyAt=0
@@ -204,6 +208,7 @@ export class CampSystem {
   this.fountains=at('water','fountain')
   this.shops=at('market','shop')
   this.boards=at('board','board')
+  this.pumps=list.filter(q=>q.kind==='fuel').map(q=>({x:q.x,y:height(q.x,q.z)+ISLAND.h,z:q.z,yaw:q.yaw??0}))
   const stands=this.things.all('rack')
   this.racks=at('wood','rack').map(k=>({...k,left:RACK.full,at:0,site:stands.find(s=>Math.hypot(s.x-k.x,s.z-k.z)<2.5)}))
   this.fruitTrees=valley?at('fruit','apple').map(t=>({...t,r:1.5,readyAt:0}))
@@ -347,7 +352,7 @@ export class CampSystem {
    consider(q.x,q.y+1.15,q.z,ROOF.reach,.35,()=>({kind:'roof',label:`Tavan · ${this.roofWood}/${ROOF.max} odun`+(this.backpack.count('wood')&&this.roofWood<ROOF.max?' · [E] Odunları bağla':'')+(this.roofWood?' · [X] İndir':'')}))
   }
 
-  this.findGear(eye,chassis,consider)
+  this.findGear(eye,chassis,consider);this.findFuel(eye,chassis,consider,(x,y,z)=>((x-eye.x)*fx+(y-eye.y)*fy+(z-eye.z)*fz)/(Math.hypot(x-eye.x,y-eye.y,z-eye.z)||1))
 
   // 2) Placed campfires (burn timer, stoking with wood, lighting/extinguishing)
   for(const fire of this.fires){
@@ -462,7 +467,7 @@ export class CampSystem {
   if(!best&&this.hand){
    const h=this.hand
    point=null
-   best={kind:'hand',label:h.id==='boards'?'[E] Levhaları yere koy':h.id==='oil_lantern'?`Gaz lambası · [X] Yere bırak · [L] ${h.lit?'Söndür':'Yak'}`:h.id==='camp_chair'?'[E] Sandalyeyi buraya kur':stoneKg(h)<LIFT.hand?'[E] Taşı bırak':'[E] Kayayı bırak'}
+   best={kind:'hand',label:h.id==='boards'?'[E] Levhaları yere koy':h.id==='jerrycan'?`Bidon · ${this.fuel?.can.toFixed(0)} L · [E] Yere koy`:h.id==='nozzle'?'Mazot tabancası · depoya, bidona ya da yerine tak':h.id==='oil_lantern'?`Gaz lambası · [X] Yere bırak · [L] ${h.lit?'Söndür':'Yak'}`:h.id==='camp_chair'?'[E] Sandalyeyi buraya kur':stoneKg(h)<LIFT.hand?'[E] Taşı bırak':'[E] Kayayı bırak'}
   }
   this.focusPoint=best?point:null
   return best
@@ -488,6 +493,19 @@ export class CampSystem {
   if(!this.hand)for(const b of g.boards)if(Math.abs(b.x-eye.x)<3&&Math.abs(b.z-eye.z)<3)consider(b.x,lie(b).y+.05,b.z,2.4,.5,()=>({kind:'boards',label:'[E] Levhaları al'}))
  }
 
+ // The diesel pump, the filler and the can beside it on the left rear panel.
+ private findFuel(eye:{x:number,z:number},chassis:R.RigidBody,consider:(x:number,y:number,z:number,reach:number,dot:number,make:()=>FocusTarget)=>void,towards:(x:number,y:number,z:number)=>number){
+  const f=this.fuel,id=this.hand?.id;if(!f||id&&id!=='nozzle'&&id!=='jerrycan')return
+  const held=(id??null) as Held,p=chassis.translation(),take=(what:'pump'|'filler'|'can',i=0)=>():FocusTarget=>({kind:'fuel',what,i,label:f.label(what,held)})
+  if(id!=='jerrycan')f.pumps.forEach((q,i)=>{if(Math.abs(q.x-eye.x)<4&&Math.abs(q.z-eye.z)<4&&(!f.nozzle||f.nozzle.pump===i))consider(q.x,q.y+1.2,q.z,2.7,.45,take('pump',i))})
+  if(Math.hypot(p.x-eye.x,p.z-eye.z)<4.5){
+   // The neck and the shelf above it are a hand apart: the one the eye points at, not the nearer.
+   const q=this.beside(chassis,.95,FILLER[2]),a=q.y+FILLER[1],b=q.y+.78,shelf=(f.at==='truck'||id==='jerrycan')&&towards(q.x,b,q.z)>towards(q.x,a,q.z)
+   consider(q.x,shelf?b:a,q.z,2.1,.72,take(shelf?'can':'filler'))
+  }
+  if(!id&&typeof f.at==='object'){const a=f.at;if(Math.abs(a.x-eye.x)<3&&Math.abs(a.z-eye.z)<3)consider(a.x,height(a.x,a.z)+.25,a.z,2.4,.45,take('can'))}
+ }
+
  // Execute [E] interaction on the current target; returns a feedback message for the HUD.
  interact(target:FocusTarget|null,timeSec:number):string{
   if(!target)return ''
@@ -508,6 +526,11 @@ export class CampSystem {
    const g=this.gear!
    if(this.hand){this.layBoards?.(target.wheel,target.side);this.hand=null;return 'Levhalar yerinde · yavaşça gaz ver'}
    return g.mending?'':g.hole[target.wheel]?g.mend(target.wheel):g.turn(target.wheel,false)
+  }
+  if(target.kind==='fuel'){
+   const [held,say]=this.fuel!.use(target.what,target.i,(this.hand?.id??null) as Held)
+   if(held!==(this.hand?.id??null))this.hand=held?{id:held,x:0,y:0,z:0,yaw:0,w:1,h:1,d:1}:null
+   return say
   }
   if(target.kind==='boards'){
    const g=this.gear!
@@ -768,6 +791,8 @@ export class CampSystem {
  putDown(feet:{x:number,y:number,z:number},yaw:number):string{
   const h=this.hand;if(!h)return ''
   if(h.id==='boards'){this.gear!.drop(feet.x,feet.z,yaw);this.hand=null;return ''}
+  if(h.id==='nozzle')return 'Tabancayı pompadaki yerine as'
+  if(h.id==='jerrycan'){const x=feet.x+Math.sin(yaw)*.7,z=feet.z+Math.cos(yaw)*.7;this.fuel!.at={x,z,yaw};this.fuel!.pouring=false;this.hand=null;return ''}
   const r=.75+Math.max(h.w,h.d)/2,x=feet.x+Math.sin(yaw)*r,z=feet.z+Math.cos(yaw)*r
   if(Math.max(Math.abs(x),Math.abs(z))>SIZE/2-4)return 'Buraya bırakılmaz'
   if(this.blocks.some(b=>Math.abs(x-b.x)<b.w/2+h.w*.3&&Math.abs(z-b.z)<b.d/2+h.d*.3&&Math.abs(b.y-feet.y)<3))return 'Burada yer yok'
@@ -909,7 +934,7 @@ export class CampSystem {
    drops:this.pickups.filter(p=>p.dropped&&!p.collected).map(p=>[Math.round(p.x*100)/100,Math.round(p.z*100)/100]),
    axe:this.things.all('block').filter(s=>s.id==='chop_block_bare').map(s=>[s.x,s.z]),
    tents:this.tents.filter(t=>!t.fixed).map(t=>({x:t.x,z:t.z,yaw:t.yaw})),
-   needs:this.needs.snapshot(),gear:this.gear?.snapshot(),
+   needs:this.needs.snapshot(),gear:this.gear?.snapshot(),fuel:this.fuel?.snapshot(),
    torch:Math.round(this.torchCharge),
    fruit:this.fruitTrees.filter(t=>t.readyAt>this.clock).map(t=>[t.id,Math.round(t.readyAt-this.clock)])}
  }
@@ -929,7 +954,7 @@ export class CampSystem {
   }
   fill(this.backpack,d.backpack)
   fill(this.trunk,d.trunk)
-  this.needs.restore(d.needs);this.gear?.restore(d.gear,SIZE/2-4)
+  this.needs.restore(d.needs);this.gear?.restore(d.gear,SIZE/2-4);this.fuel?.restore(d.fuel,SIZE/2-4)
   if(num(d.torch))this.torchCharge=Math.max(0,Math.min(100,d.torch as number))
   // Saves from before the flashlight: hand one over with two spare batteries.
   else if(!this.backpack.count('flashlight')&&!this.trunk.count('flashlight')){

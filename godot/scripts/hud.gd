@@ -46,7 +46,7 @@ class Pad extends Control:
 
 class Marks extends Control:
 	## Upright markers over the turning map: north, the parked truck, the player.
-	var heading := 0.0; var truck := Vector2.INF; var camp := Vector2.INF; var pin := Vector2.INF; var route := PackedVector2Array(); var far := ""
+	var heading := 0.0; var truck := Vector2.INF; var camp := Vector2.INF; var pin := Vector2.INF; var pump := Vector2.INF; var route := PackedVector2Array(); var far := ""
 	func _draw() -> void:
 		var c := size * Vector2(.5, .58); var half := size * .5 - Vector2(17, 17); var n := Vector2(-sin(heading), -cos(heading)); var p := _edge(c, n, half)
 		if route.size() > 1:
@@ -54,6 +54,9 @@ class Marks extends Control:
 			if round_: for i in 28: hole.append(size * .5 + Vector2.from_angle(i * TAU / 28) * r.x)
 			else: hole = PackedVector2Array([Vector2(3, 3), Vector2(size.x - 3, 3), size - Vector2(3, 3), Vector2(3, size.y - 3)])
 			for q in Geometry2D.intersect_polyline_with_polygon(route, hole): draw_polyline(q, Color("7a1f4a"), 7, true); draw_polyline(q, BigMap.PINK, 4.4, true)
+		if pump != Vector2.INF: # the nearest diesel; low on it, held at the edge
+			var q := c + pump; if not Rect2(size * .5 - half, half * 2).has_point(q): q = _edge(c, pump.normalized(), half)
+			BigMap.sign_(self, "fuel", q, 9)
 		if pin != Vector2.INF:
 			var q := c + pin; if not Rect2(size * .5 - half, half * 2).has_point(q): q = _edge(c, pin.normalized(), half)
 			BigMap.sign_(self, "pin", q, 9)
@@ -71,11 +74,13 @@ class Marks extends Control:
 
 class Strip extends Control:
 	## Speed and gear beside the drivetrain.
-	var speed := -1; var gear := ""
+	var speed := -1; var gear := ""; var fuel := 80
 	func _draw() -> void:
 		for x in [0, 118]: draw_line(Vector2(x, 30), Vector2(x, 126), Ui.EDGE, 2)
 		Ui.write(self, Vector2(59, 62), str(speed), 60, Ui.INK, 6); Ui.write(self, Vector2(59, 108), "km/sa", 22, Ui.INK, 5)
-		Ui.write(self, Vector2(162, 42), "Vites", 20, Ui.INK, 5); Ui.write(self, Vector2(162, 88), gear, 46, Ui.AMBER, 6)
+		Ui.write(self, Vector2(162, 42), "Vites", 20, Ui.INK, 5); Ui.write(self, Vector2(162, 82), gear, 46, Ui.AMBER, 6)
+		var dry := fuel < Fuel.RESERVE; draw_texture_rect(Ui.icon("fuel", 36, 2.2), Rect2(126, 107, 20, 20), false, Ui.AMBER if dry else Ui.INK); draw_style_box(Ui.box(Color("00000070"), 3, Ui.EDGE, 0), Rect2(150, 114, 50, 6))
+		if fuel > 0: draw_style_box(Ui.box(Ui.AMBER if dry else Ui.INK, 3, Ui.EDGE, 0), Rect2(150, 114, maxf(3, 50 * fuel / Fuel.SIZE), 6))
 
 class Task extends Control:
 	## The haul in hand: where to, how far, the load's state and the time.
@@ -219,6 +224,10 @@ func camp_list() -> PackedVector2Array:
 		for s in World.t.sites:
 			if s.id == "tent_gear": for i in s.buffer.size() / 16: camps.append(Vector2(s.buffer[i * 16 + 3], s.buffer[i * 16 + 11]))
 	return camps
+func _pump(p: Vector3, h: float) -> Vector2:
+	var best := Vector2.INF; var f := game.camp.fuel
+	for q in f.pumps: var d := _small(p, h, q.at.x, q.at.z); if d.length() < best.length(): best = d
+	return best if f.tank < Fuel.RESERVE or best.length() < 150 and Rect2(-marks.size * .42, marks.size * .84).has_point(best) else Vector2.INF
 func _camp(p: Vector3, h: float) -> Vector2:
 	var best := Vector2.INF
 	for q in camp_list(): var d := Vector2(p.x - q.x, p.z - q.y) / 1.15; if d.length() < best.length(): best = d
@@ -238,7 +247,7 @@ func _process(dt: float) -> void:
 	if walking: var d := (game.truck.global_position - p) / 1.15; to = Vector2(-d.x, -d.z).rotated(h)
 	# Everything on the small map moves with the ground under it, so any step redraws the signs.
 	if p.distance_squared_to(seen) > .04 or absf(angle_difference(marks.heading, -h)) > .004 or (to == Vector2.INF) != (marks.truck == Vector2.INF) or game.goal() != marked:
-		seen = p; marks.heading = -h; marks.truck = to; marks.camp = _camp(p, h); marks.pin = Vector2.INF
+		seen = p; marks.heading = -h; marks.truck = to; marks.camp = _camp(p, h); marks.pump = _pump(p, h); marks.pin = Vector2.INF
 		var to_ := game.goal()
 		if to_ != Vector3.INF:
 			if to_ != marked or Time.get_ticks_msec() - routed > 1200: way = Route.net().route(p, to_); routed = Time.get_ticks_msec()
@@ -256,7 +265,7 @@ func _process(dt: float) -> void:
 			if bars.values[i] != v: bars.values[i] = v; bars.queue_redraw()
 		return
 	var v := roundi(absf(game.truck.speed) * 3.6); var g := game.truck.box.gear; var gt := "R" if g < 0 else "N" if g == 0 or game.phase != "RUNNING" else str(g)
-	if strip.speed != v or strip.gear != gt: strip.speed = v; strip.gear = gt; strip.queue_redraw()
+	var tank := ceili(game.camp.fuel.tank); if strip.speed != v or strip.gear != gt or strip.fuel != tank: strip.speed = v; strip.gear = gt; strip.fuel = tank; strip.queue_redraw()
 	match steer:
 		"arrows": var want := float(fingers.values().has("left")) - float(fingers.values().has("right")); game.wheel = move_toward(0.0 if is_nan(game.wheel) else game.wheel, want * minf(1, Prefs.read("sense")), dt * (2.2 if want else 5.0)); if want == 0 and game.wheel == 0: game.wheel = NAN
 		"tilt": var a := Input.get_accelerometer(); var k := 0.0 if a == Vector3.ZERO else -a.x / 9.8 * 1.7 * float(Prefs.read("sense")); k = signf(k) * maxf(0, absf(k) - .04); game.wheel = clampf(lerpf(0.0 if is_nan(game.wheel) else game.wheel, k, 1 - exp(-dt * 12)), -1, 1)

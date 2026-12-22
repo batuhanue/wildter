@@ -1,14 +1,12 @@
 import * as T from 'three'
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import type {Game} from '../simulation/game.ts'
 import {HUBS,PUMP,hose,lie,pumpAt} from '../simulation/gear.ts'
 import {height} from '../world.ts'
-import {pipe,type P} from './craft.ts'
+import {bare,pipe,type P} from './craft.ts'
 import {compressor,plugKit,plugTool,recoveryBoard} from './gearModels.ts'
 
 // The recovery kit where it is: boards on the roof rack, under the arm or in the mud, the compressor
 // with its four hoses, the plug tool in the tread. Nothing here is drawn while it is packed away.
-const bare=(list:T.BufferGeometry[])=>mergeGeometries(list.map(x=>{const q=x.index?x.toNonIndexed():x;for(const k of Object.keys(q.attributes))if(!['position','normal','color'].includes(k))q.deleteAttribute(k);return q}))!
 export function createGearView(scene:T.Scene,car:T.Group,game:Game){
  const kit=game.drive.kit,paint=new T.MeshLambertMaterial({vertexColors:true}),all:T.Mesh[]=[]
  const mesh=(make:()=>T.BufferGeometry[])=>{const o=new T.Mesh(bare(make()),paint);o.castShadow=o.receiveShadow=true;o.visible=false;scene.add(o);all.push(o);return o}

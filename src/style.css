@@ -191,6 +191,12 @@ body[data-pov="walk"] .vhud{display:none}
 .vSpeed span{font-size:32px;font-weight:600}
 .vTop strong{font-size:20px;font-weight:700;color:#f3e2b5}
 .vhud .vRpm{height:3px;background:#0008}
+.vFuel{display:flex;align-items:center;gap:6px;margin-top:5px}
+.vFuel svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+.vFuel b{flex:1;height:4px;border-radius:2px;background:#0008;overflow:hidden}
+.vFuel i{display:block;height:100%;background:#e9e2cd;border-radius:2px}
+.vFuel.low{color:#f0a53a}
+.vFuel.low i{background:#f0a53a}
 #drivetrain{align-self:flex-start;filter:drop-shadow(0 1px 2px #0008)}
 .vhud .vPedals i{height:3px;background:#0008}
 

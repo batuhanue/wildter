@@ -52,7 +52,7 @@ export const towns:Town[]=[
 ]
 
 // Places you can use. The camp system reads these instead of guessing from the buildings.
-export type Service={kind:'market'|'water'|'wood'|'board'|'fruit',x:number,z:number}
+export type Service={kind:'market'|'water'|'wood'|'board'|'fruit'|'fuel',x:number,z:number,yaw?:number}
 
 // Ready camp grounds beside the water: tents round a fire place, a tap, wood and parking.
 export const campgrounds:[string,number,number,number][]=[['Çamlıgöl Kampı',98,44,-Math.PI/2],['Dağ Gölü Kampı',24,618,-1.2],['Nehir Kampı',208,-520,0]]

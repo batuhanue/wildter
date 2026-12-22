@@ -2,8 +2,8 @@ class_name BigMap extends Control
 ## The whole valley, north up (src/client/map.ts): drag and pinch to look round, tap to put a mark down and the
 ## drive to it is drawn along the roads. Ground, roads and signs share one transform, so nothing can slide.
 const PINK := Color("ff4fa3")
-const FILL := {pin = "e8503f", truck = "3d4a3a", camp = "5d7a48", tent = "7f9a68", fire = "e2762f", water = "3f82b5", wood = "8a6340", job = "ff4fa3", offer = "f2a24a", depot = "8f7a55", shop = "8a5fb0", sale = "cfae5a", home = "4f8d4a"}
-const PIC := {truck = "truck", camp = "camp", tent = "tent", fire = "warmth", water = "water", wood = "wood", job = "log", offer = "log", depot = "log", shop = "shop", sale = "coin", home = "home"}
+const FILL := {pin = "e8503f", truck = "3d4a3a", camp = "5d7a48", tent = "7f9a68", fire = "e2762f", water = "3f82b5", wood = "8a6340", job = "ff4fa3", offer = "f2a24a", depot = "8f7a55", shop = "8a5fb0", fuel = "b5452f", sale = "cfae5a", home = "4f8d4a"}
+const PIC := {truck = "truck", camp = "camp", tent = "tent", fire = "warmth", water = "water", wood = "wood", job = "log", offer = "log", depot = "log", shop = "shop", fuel = "fuel", sale = "coin", home = "home"}
 const FROM := {water = .8, wood = 1.3, tent = .4, fire = .4, depot = .6, shop = .6, sale = .4}
 const MOST := 5.0
 var game: Game; var hud: Hud; var ground := Control.new(); var signs := Control.new(); var tools: Array[Button] = []; var foot := Label.new(); var clear: Button
@@ -53,6 +53,7 @@ func list() -> Array:
 	for f in c.fires: if f.lit: out.append(["fire", f.x, f.z])
 	for q in hud.camp_list(): out.append(["camp", q.x, q.y])
 	for f in c.shops: out.append(["shop", f.x, f.z])
+	for f in c.fuel.pumps: out.append(["fuel", f.at.x, f.at.z])
 	for p in game.plots.list: out.append(["home" if p.owned else "sale", p.x, p.z])
 	var j := game.freight.target(); for d in World.t.depots: if d != j: out.append(["depot", d.x, d.z])
 	if j: out.append(["job", j.x, j.z])

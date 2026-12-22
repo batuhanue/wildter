@@ -69,6 +69,30 @@ LIFE.hiss=r=>{
  const over=Math.round(r*.05);for(let i=0;i<over;i++){const k=i/over;x[i]=x[i]*k+x[n-over+i]*(1-k)}
  return x
 }
+/** Diesel through a nozzle: the station's motor humming in the cabinet, the stream hissing in the neck. Loops. */
+LIFE.flow=r=>{
+ const n=Math.round(r*2),x=new Float32Array(n),w=noise(53);let a=0,b=0
+ for(let i=0;i<n;i++){const t=i/r,v=w();a+=(v-a)*.3;b+=(a-b)*.05;x[i]=Math.sin(TAU*49*t)*.12+Math.sin(TAU*98*t+.6)*.1+Math.sin(TAU*147*t)*.035+(a-b)*(.3+.05*Math.sin(TAU*3*t))}
+ const over=Math.round(r*.05);for(let i=0;i<over;i++){const k=i/over;x[i]=x[i]*k+x[n-over+i]*(1-k)}
+ return x
+}
+/** A can emptying: it swallows air between the gulps. Loops. */
+LIFE.glug=r=>{
+ const n=Math.round(r*2.4),x=new Float32Array(n),w=noise(59);let a=0,b=0
+ for(let i=0;i<n;i++){a+=(w()-a)*.24;b+=(a-b)*.05;x[i]=(a-b)*.14}
+ for(let k=0;k<8;k++){
+  const at=Math.floor((k+.18*w())*.3*r),hz=118+w()*22
+  for(let j=0;j<r*.26;j++){const t=j/r;x[(at+j+n)%n]+=Math.sin(TAU*hz*t*(1+t*2.6))*Math.exp(-t/.07)*Math.min(1,t*90)*.55}
+  for(let q=0;q<3;q++){const o=at+Math.floor((.05+q*.045)*r),f=420+190*(w()+1);for(let j=0;j<r*.05;j++){const t=j/r;x[(o+j+n)%n]+=Math.sin(TAU*f*t*(1+t*7))*Math.exp(-t/.012)*.16}}
+ }
+ return x
+}
+/** The nozzle's valve snapping shut. */
+LIFE.click=r=>{
+ const x=new Float32Array(Math.round(r*.16)),w=noise(61)
+ for(let i=0;i<x.length;i++){const t=i/r;x[i]=(w()*Math.exp(-t/.0025)*.7+Math.sin(TAU*1850*t)*Math.exp(-t/.012)*.35+Math.sin(TAU*640*t)*Math.exp(-t/.03)*.3)*Math.min(1,(.16-t)*60)}
+ return x
+}
 /** A tyre letting go. */
 LIFE.burst=r=>{
  const x=new Float32Array(Math.round(r*1.1)),w=noise(47);let a=0,b=0
@@ -120,12 +144,13 @@ export class LifeSound{
    this.wait=s?(Math.random()<.7?.42+Math.random()*.1:3+Math.random()*6):4
    if(s)this.at('work'+q,s,.24*k,1,6)
   }
-  // The compressor, a valve let open, a tyre that has just been cut.
-  const kit=game.drive.kit,b=game.chassis.translation(),id=kit.blowing>0?'pump':kit.blowing<0||kit.hole.some((h,i)=>h&&kit.cold[i]>.5)?'hiss':''
+  // The compressor, a valve let open, a tyre that has just been cut; diesel from the pump or out of the can.
+  const kit=game.drive.kit,fuel=game.fuel,b=game.chassis.translation(),id=fuel.pouring?'glug':fuel.nozzle?.flow?'flow':kit.blowing>0?'pump':kit.blowing<0||kit.hole.some((h,i)=>h&&kit.cold[i]>.5)?'hiss':''
   for(const i of kit.pops.splice(0))this.at('burst',{x:b.x,y:b.y,z:b.z},.9,.95+i*.03,8)
+  if(fuel.clicks){fuel.clicks=0;this.at('click',b,.5*k,1,4)}
   if(this.air&&this.air.id!==id){this.air.sound.stop(.12);this.air=undefined}
   if(id&&!this.air){const pan=this.pan(b,2.5);this.air={id,pan,sound:this.bus.play(this.buffer(id),true,pan,()=>pan.disconnect())}}
-  if(this.air){this.air.pan.positionX.value=b.x;this.air.pan.positionY.value=b.y;this.air.pan.positionZ.value=b.z;this.air.sound.set((id==='pump'?.5:.34)*k,id==='pump'?1.04-.1*Math.min(1,kit.cold[kit.pump!.wheel]/28):1,.08)}
+  if(this.air){this.air.pan.positionX.value=b.x;this.air.pan.positionY.value=b.y;this.air.pan.positionZ.value=b.z;this.air.sound.set((id==='pump'?.5:id==='glug'?.55:.34)*k,id==='pump'?1.04-.1*Math.min(1,kit.cold[kit.pump!.wheel]/28):1,.08)}
   // The gust you hear is the one that runs through the grass around you.
   if(!this.breeze)this.breeze=this.bus.play(this.buffer('breeze'),true,this.bus.master,()=>{})
   const g=windAt(eye.x,eye.z,performance.now()/1000%3600);this.breeze.set((.1+.75*g)*k*k,.82+.3*g,.3)

@@ -4,7 +4,7 @@ import {valley,roads} from '../valley.ts'
 import {roadX,SIZE} from '../world.ts'
 import {towns,campgrounds} from '../townPlans.ts'
 
-export type Mark={x:number,z:number,kind:'job'|'offer'|'depot'|'pin'|'truck'|'camp'|'tent'|'fire'|'shop'|'water'|'wood'|'sale'|'home',edge?:boolean,name?:string}
+export type Mark={x:number,z:number,kind:'job'|'offer'|'depot'|'pin'|'truck'|'camp'|'tent'|'fire'|'shop'|'water'|'wood'|'sale'|'home'|'fuel',edge?:boolean,name?:string}
 export type Eye={x:number,z:number,/** pixels a metre */k:number,/** map turned by, radians */turn:number,/** where the eye is on the canvas */cx:number,cy:number,w:number,h:number}
 export const PINK='#ff4fa3'
 const mirror=valley?-1:1
@@ -19,7 +19,7 @@ export function toWorld(e:Eye,px:number,py:number):{x:number,z:number}{
  const a=(px-e.cx)/e.k,b=(py-e.cy)/e.k,c=Math.cos(e.turn),s=Math.sin(e.turn)
  return {x:e.x+mirror*(a*c+b*s),z:e.z-(b*c-a*s)}
 }
-const FILL:Record<Mark['kind'],string>={job:PINK,offer:'#f2a24a',depot:'#8f7a55',pin:'#e8503f',truck:'#3d4a3a',camp:'#5d7a48',tent:'#7f9a68',fire:'#e2762f',shop:'#8a5fb0',water:'#3f82b5',wood:'#8a6340',sale:'#cfae5a',home:'#4f8d4a'}
+const FILL:Record<Mark['kind'],string>={job:PINK,offer:'#f2a24a',depot:'#8f7a55',pin:'#e8503f',truck:'#3d4a3a',camp:'#5d7a48',tent:'#7f9a68',fire:'#e2762f',shop:'#8a5fb0',water:'#3f82b5',wood:'#8a6340',sale:'#cfae5a',home:'#4f8d4a',fuel:'#b5452f'}
 // Which marks are worth showing from how far out (pixels a metre).
 const FROM:Partial<Record<Mark['kind'],number>>={water:.8,wood:1.3,tent:.4,fire:.4,sale:.3,depot:.22}
 
@@ -57,6 +57,7 @@ export function createMapView(){
    case 'water':c.moveTo(0,-u*1.2);c.quadraticCurveTo(u*1.5,u*.5,0,u);c.quadraticCurveTo(-u*1.5,u*.5,0,-u*1.2);c.fill();break
    case 'fire':c.moveTo(0,-u*1.2);c.quadraticCurveTo(u*1.6,u*.2,u*.4,u);c.lineTo(-u*.4,u);c.quadraticCurveTo(-u*1.4,0,0,-u*1.2);c.fill();break
    case 'shop':c.rect(-u*.9,-u*.3,u*1.8,u*1.2);c.fill();c.beginPath();c.arc(0,-u*.3,u*.5,Math.PI,0);c.stroke();break
+   case 'fuel':c.rect(-u*.9,-u,u*1.15,u*1.9);c.fill();c.fillStyle=FILL.fuel;c.fillRect(-u*.62,-u*.7,u*.6,u*.55);c.beginPath();c.moveTo(u*.25,-u*.1);c.lineTo(u*.55,-u*.1);c.lineTo(u*.55,u*.6);c.lineTo(u,u*.6);c.lineTo(u,-u*.6);c.stroke();break
    case 'home':c.moveTo(0,-u*1.1);c.lineTo(u*1.1,0);c.lineTo(u*.75,0);c.lineTo(u*.75,u);c.lineTo(-u*.75,u);c.lineTo(-u*.75,0);c.lineTo(-u*1.1,0);c.closePath();c.fill();break
    case 'truck':c.rect(-u*.6,-u*1.1,u*1.2,u*2.2);c.fill();c.fillStyle=FILL.truck;c.fillRect(-u*.38,-u*.45,u*.76,u*.45);break
    case 'sale':c.font=`700 ${r*1.15}px system-ui`;c.textAlign='center';c.textBaseline='middle';c.fillText('₺',0,r*.06);break

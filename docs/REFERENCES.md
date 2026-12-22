@@ -156,6 +156,19 @@ Hesap her tikte, dört teker için, bütün sürüşte yapılır; iki sürümün
 - **Görüntü.** Yalnız köşe gölgelendiricisi: zeminin altında kalan taban düzleşir, yanak yana ve öne arkaya şişer. Çizim
   çağrısı ve üçgen eklemez, bir malzeme ekler.
 
+## Yakıt (`src/simulation/fuel.ts`, `godot/scripts/fuel.gd`)
+
+- Tüketim motorun yaptığı işten hesaplanır: rölantide 1,1 L/saat, üstüne kWh başına 0,3 L (dizel motorun
+  yaklaşık 250 g/kWh özgül tüketimi). Vadi küçük olduğu için bir saatlik sürüş 12 saatlik yakar (`pace`).
+  60 L ile rölantide 4–5 saat, 60 kW'ta 15 dakika kadar gidilir.
+- 0,4 L'nin altında gaz kesik kesik gelir, bitince motor durur ve marş boşa döner. Kurtarma en az 10 L bırakır.
+- Mazot üç benzinlikte satılır (4₺/L). Tabanca pompadan alınır, 7 m hortumu arkasından gelir, depo ağzına ya da
+  yan raftaki 20 L'lik bidona takılır; dolunca kendi atar. Araç kalkarsa tabanca yerine asılır.
+- Çizim: araçta raf ve ağız bir çizim, bidon bir çizim; pompadaki askı yalnız 45 m içindeki en yakın pompada,
+  tabanca ve hortum yalnız kullanılırken çizilir. Hortum yalnız ucu oynayınca yeniden kurulur.
+- Tek yol boyundaki köyler (`shelf`, `src/valley.ts`) yolun kendi yüksekliğine oturur. Önceden evler doğal
+  zemindeydi: Güneykaya'da benzinlik yolun 8 m altında kalıyordu.
+
 ## Kurtarma takımı (`src/simulation/gear.ts`, `godot/scripts/gear.gd`)
 
 Modeller `src/client/gearModels.ts` içinde koddan yapılır ve Android'e pişirmeyle geçer. Kompresör 2614, levha 968, tıkaç
