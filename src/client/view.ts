@@ -6,7 +6,8 @@ import {Profiler} from './profiler.ts'
 import {infrastructure} from './infrastructure.ts'
 import {createTerrainMaterial} from './terrainMaterial.ts'
 import {createSky} from './sky.ts'
-import {hands} from './hands.ts'
+import {createHandView} from './handView.ts'
+import {Gait} from '../simulation/gait.ts'
 import {roofLoad} from './roofLoad.ts'
 import {vista} from './vista.ts'
 import {createCampView} from './campView.ts'
@@ -73,12 +74,12 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const dayFog=new THREE.Color(valley?0xa3b8ce:0xb9cfd1)
  const duskFog=new THREE.Color(0xc98b66)
  const nightFog=new THREE.Color(valley?0x16233c:0x0b1322)
- const daySky=new THREE.Color(valley?0xc6d2e2:0xf4f5df)
+ const daySky=new THREE.Color(valley?0xcad2dc:0xf4f5df)
  const duskSky=new THREE.Color(0xdc9a76)
  const nightSky=new THREE.Color(valley?0x5b7196:0x283a5e)
  const dayGround=new THREE.Color(valley?0x9f9c68:0x7c8467)
  const nightGround=new THREE.Color(valley?0x3a4148:0x101621)
- const daySunCol=new THREE.Color(valley?0xffe6c2:0xffe4b5)
+ const daySunCol=new THREE.Color(valley?0xffe2b8:0xffe4b5)
  const duskSunCol=new THREE.Color(0xff924c)
  const moonCol=new THREE.Color(0x88a8dc)
  const lightDir=new THREE.Vector3()
@@ -153,13 +154,13 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   const box=(parent:THREE.Object3D,x:number,y:number,z:number,w:number,h:number,d:number,c:number)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(c));mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh}
 
  const model=(parent:THREE.Object3D,mesh:THREE.Mesh,x:number,y:number,z:number)=>{mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh}
- const landscape=detailed?scenery(scene,game.terrain.sites,renderer.domElement):null
+ const things=game.camp.things,landscape=detailed?scenery(scene,game.terrain.sites,renderer.domElement,(id,x,z)=>things.missing(id,x,z)):null
+ if(landscape){things.loose=landscape.near;things.view=landscape.change;things.replant=landscape.replant}
  const meadow=detailed?grass(scene,game.terrain.sites,renderer.domElement,terrainSurface?.uniforms):null
  const forest=detailed&&valley&&renderer instanceof THREE.WebGLRenderer?farForest(scene,renderer,game.terrain.sites):null
  forest?.add()
  const infra=detailed&&valley?infrastructure(scene,game.terrain):null
- // The walker's own gloved hands ride with the camera.
- const arms=new THREE.Mesh(hands(),new THREE.MeshLambertMaterial({vertexColors:true}));arms.visible=false;arms.frustumCulled=false;cam.add(arms);scene.add(cam)
+ scene.add(cam)
  const lamps=detailed&&valley?streetLights(scene,game.terrain.sites):null
  const smoke=detailed&&valley?chimneySmoke(scene,game.terrain.sites):null
  const trees=blocks.filter(b=>!detailed&&b.kind==='tree')
@@ -222,12 +223,14 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   beam.target=aim
   headlights.push(beam)
  }
- const campView=createCampView(scene,car,game.camp)
+ const campView=createCampView(scene,car,game.camp,detailed&&valley,lamps?.spare)
  const freightView=createFreightView(scene,car,game.freight)
  const landView=createLandView(scene,game.land)
  const groundContact=createGroundContact(scene)
  // Thrown mud, dirt, grass and water; fewer bits on the low preset.
  const spray=wheelSpray(scene,{low:.4,medium:.7,high:1,ultra:1.2}[quality.name])
+ const hand=createHandView(scene,car,game,(id,n)=>landscape?.single(id,n)??null,spray.leaves)
+ const gait=new Gait(),sitting=V();let settle=1,wasSeat=false,foot=0
  const undergrowth=landscape?brush(game,landscape.near,spray.leaves):null
  const exhaust=createExhaust(scene,car)
  const nightStalker=detailed?createNightStalker(scene,game.terrain.sites):null
@@ -259,8 +262,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   renderer.setPixelRatio(pixelRatio())
   renderer.setSize(w,h)
  }
- let lastReset=-1,lastMode=-1,lastWalk=false,lensFps=false,stride=0,doorClock=0
- const turn=new THREE.Quaternion(),tilt=new THREE.Quaternion(),Y=V(0,1,0),X=V(1,0,0)
+ let trunkLast=0,lastReset=-1,lastMode=-1,lastWalk=false,lensFps=false,doorClock=0
+ const turn=new THREE.Quaternion(),tilt=new THREE.Quaternion(),Y=V(0,1,0),X=V(1,0,0),Z=V(0,0,1)
  // Driver's eye in the truck frame: above the seat headrest (.685), below the roof (1.09), behind the wheel.
  const driverEye=V(.34,.85,.05)
  const focus=V()
@@ -354,10 +357,14 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    const at=walker.eye()
    eyeNext.set(at.x,at.y,at.z)
    const e=eyeKnown&&eyeLast.distanceToSquared(eyeNext)<4?eyeLast.lerp(eyeNext,blend):eyeNext
-   if(walker.grounded&&walker.speed>.2)stride+=dt*walker.speed*2.6
-   const bob=walker.grounded?Math.sin(stride)*Math.min(1,walker.speed/3)*.024:0
-   cam.position.set(e.x,e.y+bob,e.z)
-   cam.quaternion.multiplyQuaternions(turn.setFromAxisAngle(Y,pov.yaw+Math.PI),tilt.setFromAxisAngle(X,pov.pitch))
+   // Getting up and sitting down take half a second; the last eye is carried over.
+   if(!!walker.seat!==wasSeat){wasSeat=!!walker.seat;settle=0;sitting.copy(cam.position)}
+   settle=Math.min(1,settle+dt*2)
+   const sin=Math.sin(pov.yaw),cos=Math.cos(pov.yaw)
+   gait.step(dt,walker.vx*sin+walker.vz*cos,-walker.vx*cos+walker.vz*sin,walker.grounded||!!walker.seat,walker.vy);foot=foot||gait.foot
+   cam.position.set(e.x-cos*gait.x,e.y+gait.y,e.z+sin*gait.x)
+   if(settle<1&&sitting.distanceToSquared(cam.position)<16)cam.position.lerpVectors(sitting,cam.position,settle*settle*(3-2*settle))
+   cam.quaternion.multiplyQuaternions(turn.setFromAxisAngle(Y,pov.yaw+Math.PI),tilt.setFromAxisAngle(X,pov.pitch+gait.pitch-hand.kick)).multiply(tilt.setFromAxisAngle(Z,gait.roll))
   }else if(cabin){
    // Seated in the truck: the head rides with the body, the mouse only turns it.
    cam.position.copy(driverEye).applyQuaternion(car.quaternion).add(car.position)
@@ -380,8 +387,6 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    cam.lookAt(held.add(V(0,mode===0?.42:.85,mode===3?1.2:4).applyAxisAngle(Y,yaw)))
   }
   // Fixed camera for screenshots and spot checks (dev console / test scripts).
-  arms.visible=!!walker&&!shot
-  if(arms.visible){const w=walker!,k=Math.sin(stride*.5)*Math.min(1,w.speed/3);arms.position.set(k*.012,-Math.abs(k)*.012-Math.max(0,pov.pitch)*.05,0);arms.rotation.z=k*.02}
   if(shot){cam.position.copy(shot[0]);cam.lookAt(shot[1])}
   lastReset=game.resets;lastMode=mode;lastWalk=!!walker
   lens(!!walker||cabin,mode===0)
@@ -389,7 +394,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   car.visible=walker?true:cabin?!!skin:cam.position.distanceTo(origin)>2
   const nowSec=performance.now()/1000
   const cycle=game.time.state()
-  const trunkAngle=campView.update(cam,dt,nowSec,!!skin,cycle.night)
+  hand.update(cam,dt,pov.yaw,gait,trunkLast,!!shot)
+  const trunkAngle=trunkLast=campView.update(cam,dt,nowSec,!!skin,cycle.night,hand.lamp)
   freightView.update(cam,nowSec)
   landView.update(cam,cycle.night)
   hardware(cam.position.distanceTo(target),game.drive.steer)
@@ -510,6 +516,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   spray.dispose()
   exhaust.dispose()
   campView.dispose()
+  hand.dispose()
   freightView.dispose()
   landView.dispose()
   landscape?.dispose()
@@ -539,5 +546,5 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   if(renderer instanceof THREE.WebGLRenderer)renderer.dispose()
   renderer.domElement.remove()
  }
- return {cam,scene,ready,capture,warm,terrainTex:terrainSurface?[terrainSurface.uniforms.uTerrainAlbedo.value,terrainSurface.uniforms.uTerrainPbr.value]:[],profiler,setShot,governor,applyQuality,stream:stream?.stats,chunks:chunks?.stats,roads:roadNet?.stats,yards:yards?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
+ return {cam,scene,ready,step:()=>{const f=foot;foot=0;return f},capture,warm,terrainTex:terrainSurface?[terrainSurface.uniforms.uTerrainAlbedo.value,terrainSurface.uniforms.uTerrainPbr.value]:[],profiler,setShot,governor,applyQuality,stream:stream?.stats,chunks:chunks?.stats,roads:roadNet?.stats,yards:yards?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
 }

@@ -4,7 +4,9 @@ var bad := 0; var n := 0
 func check(what: String, ok: bool) -> void: n += 1; bad += int(not ok); if not ok: print("HATA ", what)
 func wait(k: int) -> void: for i in k: await get_tree().physics_frame
 func _ready() -> void:
-	var main: Node = load("res://main.tscn").instantiate(); add_child(main); await wait(5); var g: Game = main.game;
+	DirAccess.remove_absolute(SaveGame.FILE); var main: Node = load("res://main.tscn").instantiate(); add_child(main); await wait(5); var g: Game = main.game
+	for o in main.find_children("*", "", true, false): if o is Menu: o.close()
+	
 	g.leave_walk(); g.phase = "RUNNING"; var t := g.truck; var best := []
 	# The nearest good boulder to a few places: drive over it.
 	for c in [Vector2i(8, -17), Vector2i(10, -14), Vector2i(-6, -9), Vector2i(20, 12), Vector2i(-20, 15), Vector2i(12, 20), Vector2i(3, 18)]:

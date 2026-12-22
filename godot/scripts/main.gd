@@ -21,7 +21,7 @@ func _ready() -> void:
 	if shot and not shot.has("play"):
 		day.minutes = shot.minutes; cam.position = vec(shot.eye); cam.look_at(vec(shot.at)); focus = vec(shot.focus)
 	else:
-		game = Game.new(); game.cam = cam; game.day = day; remove_child(truck); truck.free(); add_child(game); hud = Hud.new(); hud.game = game; var layer := CanvasLayer.new(); layer.add_child(hud); add_child(layer); _screens(layer)
+		game = Game.new(); game.cam = cam; game.day = day; game.scenery = scenery; remove_child(truck); truck.free(); add_child(game); hud = Hud.new(); hud.game = game; var layer := CanvasLayer.new(); layer.add_child(hud); add_child(layer); _screens(layer)
 		if shot.has("at"): game.reset(Vector3(shot.at[0], 0, shot.at[1]), shot.at[2])
 		game.pose(0.0); focus = game.focus
 		if shot.has("play"): day.minutes = shot.get("minutes", 540)
@@ -38,8 +38,9 @@ func _ready() -> void:
 
 func _screens(layer: CanvasLayer) -> void:
 	var meter := Meter.new(); meter.position = Vector2(470, 70); layer.add_child(meter); meter.show_it(Prefs.read("meter"))
-	var chart := BigMap.new(); chart.game = game; chart.hud = hud; layer.add_child(chart); hud.chart.connect(chart.open)
+	var chart := BigMap.new(); chart.game = game; chart.hud = hud; layer.add_child(chart); var sheet := Sheet.new(); sheet.game = game; sheet.hud = hud; layer.add_child(sheet); game.asked.connect(sheet.open); hud.chart.connect(chart.open)
 	var menu := Menu.new(); menu.game = game; menu.hud = hud; menu.meter = meter; layer.add_child(menu); hud.menu.connect(menu.open)
+	if not shot: SaveGame.load_into(game); menu.start()
 	add_child(Governor.new()); Quality.changed.connect(_video); get_tree().quit_on_go_back = false
 
 ## Applies the preset to everything that can change while playing.
@@ -65,7 +66,7 @@ func _process(dt: float) -> void:
 	if game:
 		game.pose(dt); focus = game.focus
 		if frame % 4 == 0: land.press(game.ground.ruts)
-	day.tick(0.0 if shot else dt, cam.position)
+	day.tick(0.0 if shot or game and game.frozen else dt, cam.position)
 	if shot.has("play"):
 		_script(); return
 	if frame % 12 == 0: land.update(cam.position, focus)
@@ -86,7 +87,11 @@ func _script() -> void:
 		if int(s[0]) != frame: continue
 		match s[1]:
 			"press": game.press(s[2])
+			"stand": # feet x z, then what to look at: x z and how high
+				var p := Vector3(s[2], World.height(s[2], s[3]) + .05, s[3]); var d := Vector3(s[4], World.height(s[4], s[5]) + s[6], s[5]) - p - Vector3(0, 1.62, 0); game.leave_walk(); game.stand(p, atan2(d.x, d.z)); game.pitch = atan2(d.y, Vector2(d.x, d.z).length()); game.snap = true
+			"do": var x := Expression.new(); if x.parse(s[2]) == OK: x.execute([], game)
+			"menu": for o in find_children("*", "", true, false): if o is Menu: o.start()
 			"touch", "lift": var e := InputEventScreenTouch.new(); e.index = int(s[2]); e.position = Vector2(s[3], s[4]); e.pressed = s[1] == "touch"; _finger(e)
 			"drag": var e := InputEventScreenDrag.new(); e.index = int(s[2]); e.position = Vector2(s[3], s[4]); e.relative = Vector2(s[5], s[6]); _finger(e)
-			"shot": await RenderingServer.frame_post_draw; snap(s[2]); print("shot ", s[2], " ", game.truck.global_position, " km/h ", game.truck.speed * 3.6, " walk ", game.walker != null, " fps ", Engine.get_frames_per_second())
+			"shot": await RenderingServer.frame_post_draw; snap(s[2]); print("shot ", s[2], " ", game.truck.global_position, " km/h ", game.truck.speed * 3.6, " walk ", game.walker != null, " fps ", Engine.get_frames_per_second(), " cizim ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " ucgen ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 			"quit": get_tree().quit()

@@ -10,17 +10,26 @@ var beat := 0
 var tiles := {}
 var cells := {}
 var index := {}
+var blocks: PackedFloat32Array
 var corner := Vector2i(1 << 20, 0)
 var solid := PhysicsMaterial.new()
 var soil := PhysicsMaterial.new()
 
 func _ready() -> void:
 	solid.friction = .5; soil.friction = .9
-	var b: PackedFloat32Array = World.t.blocks
+	blocks = World.t.blocks.duplicate(); var b := blocks
 	for i in b.size() / 8:
 		var k := Vector2i(floori(b[i * 8 + 1] / CELL), floori(b[i * 8 + 3] / CELL))
 		if not index.has(k): index[k] = PackedInt32Array()
 		index[k].append(i)
+
+## Takes the solid at a place out of the world, or puts one in.
+func lift(x: float, z: float) -> void:
+	var k := Vector2i(floori(x / CELL), floori(z / CELL)); var l: PackedInt32Array = index.get(k, PackedInt32Array())
+	for j in range(l.size() - 1, -1, -1): if absf(blocks[l[j] * 8 + 1] - x) < .06 and absf(blocks[l[j] * 8 + 3] - z) < .06: l.remove_at(j); index[k] = l; _again(k); return
+func put(b: Array) -> void:
+	var k := Vector2i(floori(b[1] / CELL), floori(b[3] / CELL)); var l: PackedInt32Array = index.get(k, PackedInt32Array()); l.append(blocks.size() / 8); index[k] = l; blocks.append_array(PackedFloat32Array(b)); _again(k)
+func _again(k: Vector2i) -> void: if cells.has(k): cells[k].queue_free(); cells[k].process_mode = PROCESS_MODE_DISABLED; cells[k] = cell(k)
 
 func faces(k: Vector2i) -> PackedVector3Array:
 	var f := PackedVector3Array(); var i0 := k.x * 4 + World.GRID / 2; var j0 := k.y * 4 + World.GRID / 2; var h := World.heights
@@ -55,7 +64,7 @@ static func rock(s: Vector3, at: Transform3D) -> CollisionShape3D:
 	var h := ConvexPolygonShape3D.new(); h.points = p; h.margin = .01; var c := CollisionShape3D.new(); c.shape = h; c.transform = at; return c
 
 func cell(k: Vector2i) -> StaticBody3D:
-	var o := StaticBody3D.new(); o.physics_material_override = solid; var b: PackedFloat32Array = World.t.blocks; var rocks: StaticBody3D
+	var o := StaticBody3D.new(); o.physics_material_override = solid; var b := blocks; var rocks: StaticBody3D
 	for i in index.get(k, PackedInt32Array()):
 		var q: int = i * 8
 		if b[q] == 1: # natural boulders have shoulders; the block is a little narrower than the stone

@@ -123,16 +123,25 @@ export const campModels:Record<string,()=>G[][]>={
   ;[3,2].forEach((n,k)=>{for(let i=0;i<n;i++)p.push(log(r*(1+(s%3)*.04),1.35+.09*(s%2),s++,9).rotateX(s).translate((s%3-1)*.05,r+k*r*1.76,(i-(n-1)/2)*r*2.08))})
   return [p]
  },
- chop_block(){
-  const p:G[]=[log(.3,.58,41,11).rotateZ(Math.PI/2).translate(0,.29,0)]
-  // The axe, its bit sunk in the block.
-  const axe=[beam(V(0,0,0),V(.34,.05,0),.036,0x8d6238),beam(V(.34,.05,0),V(.62,.02,0),.034,0x9a6d40)]
-  const f=new Facets(9),h=.055,S=0x4b4d4c,E=0xa7aaa7
-  const a:P[]=[[-.05,.06,-.026],[.06,.06,-.026],[.06,.06,.026],[-.05,.06,.026]],b:P[]=[[-.05,-.05,-.022],[.05,-.05,-.022],[.05,-.05,.022],[-.05,-.05,.022]],e:P[]=[[-.085,-.2,-h*.06],[.075,-.2,-h*.06],[.075,-.2,h*.06],[-.085,-.2,h*.06]]
-  f.quad(a[3],a[2],a[1],a[0],S)
-  for(let i=0;i<4;i++){const j=(i+1)%4;f.quad(a[i],a[j],b[j],b[i],S);f.quad(b[i],b[j],e[j],e[i],i%2?S:E)}
-  axe.push(f.done());p.push(...axe.map(g=>g.rotateZ(.3).rotateY(-.5).translate(-.03,.72,.02)))
-  for(let i=0;i<5;i++){const t=i*1.7;p.push(box(.1,.02,.05,Math.cos(t)*.37,.012,Math.sin(t)*.36,0xb58c57,.12))}
-  return [p]
- }
+ chop_block:()=>[block(true)],
+ chop_block_bare:()=>[block(false)]
+}
+/** The axe: head at the origin, haft along +X, bit down. */
+export function axeModel():G[]{
+ const axe=[beam(V(0,0,0),V(.34,.05,0),.036,0x8d6238),beam(V(.34,.05,0),V(.62,.02,0),.034,0x9a6d40)]
+ const f=new Facets(9),h=.055,S=0x4b4d4c,E=0xa7aaa7
+ const a:P[]=[[-.05,.06,-.026],[.06,.06,-.026],[.06,.06,.026],[-.05,.06,.026]],b:P[]=[[-.05,-.05,-.022],[.05,-.05,-.022],[.05,-.05,.022],[-.05,-.05,.022]],e:P[]=[[-.085,-.2,-h*.06],[.075,-.2,-h*.06],[.075,-.2,h*.06],[-.085,-.2,h*.06]]
+ f.quad(a[3],a[2],a[1],a[0],S)
+ for(let i=0;i<4;i++){const j=(i+1)%4;f.quad(a[i],a[j],b[j],b[i],S);f.quad(b[i],b[j],e[j],e[i],i%2?S:E)}
+ axe.push(f.done())
+ return axe
+}
+/** A split log for the roof rack, along X. */
+export const firewood=()=>log(.062,.98,77,7)
+function block(withAxe:boolean):G[]{
+ const p:G[]=[log(.3,.58,41,11).rotateZ(Math.PI/2).translate(0,.29,0)]
+ // The axe, its bit sunk in the block.
+ if(withAxe)p.push(...axeModel().map(g=>g.rotateZ(.3).rotateY(-.5).translate(-.03,.72,.02)))
+ for(let i=0;i<5;i++){const t=i*1.7;p.push(box(.1,.02,.05,Math.cos(t)*.37,.012,Math.sin(t)*.36,0xb58c57,.12))}
+ return p
 }

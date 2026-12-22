@@ -12,7 +12,7 @@ var live := {} ## id -> [player, gain now, gain wanted, rate wanted, quiet, time
 var event: AudioStreamPlayer; var shots: Array[AudioStreamPlayer] = []; var turn := 0
 var rpm := 0.0; var load_ := 0.0; var warm := 1.0; var settling := 0.0; var phase := "RUNNING"
 var share := {}; var slip := 0.0; var leaves := 0.0
-var volume := .8; var tone := {}; var pans := {}; var door := 0.0; var stride := 0; var heavy := 0.0
+var volume := .8; var tone := {}; var pans := {}; var door := 0.0; var fire := 0.0; var heavy := 0.0
 
 func _ready() -> void:
 	var d: Dictionary = (load("res://world/audio.res") as Pack).data; clips = d.clips; anchors = d.anchors
@@ -110,11 +110,14 @@ func _tyres(t: Truck, dt: float) -> void:
 func _place(t: Truck, cabin: bool, dt: float) -> void:
 	var s: Dictionary = game.day.state; var x := clampf(1 - s.daylight + s.get("twilight", 0.0) * .6, 0, 1); _want("amb_meadow_day", cos(x * PI / 2) * .55, 1, "Bed", .6); _want("amb_dusk_meadow", sin(x * PI / 2) * .55, 1, "Bed", .6)
 	var v := 0.0 if game.walker else absf(t.speed); _want("wind", .05 + minf(.5, v * v / 900), .8 + minf(.6, v * .018), "Bed", .3)
+	_want("fire", fire * 1.6, 1, "Bed", .2)
 	if game.door > door: shot("door", .5, randf_range(.95, 1.05), "Tyres")
 	door = game.door
-	if game.walker and game.walker.grounded and game.walker.speed > .4:
-		var n := int(game.stride / PI)
-		if n != stride: stride = n; shot("step", .1 + .04 * game.walker.speed, randf_range(.85, 1.15) * (1.15 if World.kind(game.walker.global_position.x, game.walker.global_position.z) in FIRM else .9), "Bed")
+
+## A foot on whatever is under it.
+func foot(w: Walker) -> void:
+	var p := w.global_position; var on: String = ["asphalt", "gravel", "dirt", "mud", "rock", "grass", "water", "dirt", "snow"][World.kind(p.x, p.z)]; var run := minf(1, w.speed / 5.5)
+	shot("step_%s%d" % [on, randi() % 3], .3 + .4 * run, randf_range(.94, 1.04) + run * .05, "Bed")
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_RESUMED: AudioServer.set_bus_mute(0, what == NOTIFICATION_APPLICATION_PAUSED)

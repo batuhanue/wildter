@@ -21,8 +21,9 @@ func button(menu: Menu, text: String) -> void:
 	check("düğme yok: " + text, false)
 
 func _ready() -> void:
-	Prefs.file = ConfigFile.new() # start from defaults, whatever this machine has saved
-	main = load("res://main.tscn").instantiate(); add_child(main); hud = main.hud; game = main.game; await wait(60)
+	DirAccess.remove_absolute(SaveGame.FILE); Prefs.file = ConfigFile.new() # start from defaults, whatever this machine has saved
+	main = load("res://main.tscn").instantiate(); add_child(main); hud = main.hud; game = main.game; await wait(5); var first: Menu; for o in main.find_children("*", "", true, false): if o is Menu: first = o
+	check("ana menüyle açılır", first.visible and first.page == "main" and not hud.visible and game.frozen); await button(first, "Ayarlar"); first.back_key(); check("ayardan ana menüye döner", first.page == "main"); await button(first, "Oyuna başla"); await wait(60); check("oyun başlar", hud.visible and not game.frozen)
 	check("kampta yaya başlar", game.walker != null and game.phase == "OFF" and game.near_truck()); await tap("enter"); await wait(130); check("binince motor çalışır", game.walker == null and game.phase == "RUNNING")
 	game.reset(Vector3(-17.3, 0, -93)); await wait(60)
 	for size in [Vector2(1600, 720), Vector2(1280, 720), Vector2(1707, 720)]:
@@ -59,5 +60,10 @@ func _ready() -> void:
 	var g := hud.get_transform() * mid("gas"); finger(g, true); pull(g + Vector2(-90, -60), Vector2(-90, -60)); finger(g, false); await wait(2); await button(menu, "Uygula"); check("tuş yeri saklanır", (Prefs.read("spots") as Dictionary).has("gas")); check("ölçek geri döner", hud.scale == Vector2.ONE)
 	menu.back_key(); await wait(2); menu.back_key(); await wait(4); check("oyuna döner", not menu.visible and not game.frozen and hud.visible)
 	finger(mid("left"), true); await wait(20); check("sol ok", game.wheel > .3); finger(mid("left"), false); await wait(40); check("ok bırakılır", is_nan(game.wheel))
-	finger(hud.map.position + Vector2(90, 70), true); finger(hud.map.position + Vector2(90, 70), false); await wait(2); check("harita açılır", game.frozen); await get_tree().create_timer(.2).timeout; finger(Vector2(700, 300), true); await wait(3); finger(Vector2(700, 300), false); await wait(3); check("harita kapanır", not game.frozen)
+	finger(hud.map.position + Vector2(90, 70), true); finger(hud.map.position + Vector2(90, 70), false); await wait(2); var chart: BigMap; for o in main.find_children("*", "", true, false): if o is BigMap: chart = o
+	check("harita açılır", game.frozen and chart.visible); await get_tree().create_timer(.2).timeout
+	var spot := chart.on_map(Vector2(700, 300)); finger(Vector2(700, 300), true); await wait(2); finger(Vector2(700, 300), false); await wait(2); check("işaret konur", game.mark != Vector3.INF and Vector2(-game.mark.x, -game.mark.z).distance_to(spot) < 40); check("yol çizilir: " + chart.foot.text, chart.way.size() > 0 and chart.way.length > 20)
+	var there := chart.on_map(Vector2(800, 360)); finger(Vector2(800, 360), true); pull(Vector2(860, 390), Vector2(60, 30)); await wait(2); finger(Vector2(860, 390), false); check("sürüklenir", chart.on_map(Vector2(860, 390)).distance_to(there) < 1); var keep := game.mark
+	var pinch := chart.on_map(Vector2(800, 300)); var z := chart.zoom; finger(Vector2(700, 300), true, 0); finger(Vector2(900, 300), true, 1); pull(Vector2(600, 300), Vector2(-100, 0), 0); pull(Vector2(1000, 300), Vector2(100, 0), 1); await wait(2); finger(Vector2(600, 300), false, 0); finger(Vector2(1000, 300), false, 1); check("iki parmakla yakınlaşır %.2f" % (chart.zoom / z), chart.zoom / z > 1.8 and chart.on_map(Vector2(800, 300)).distance_to(pinch) < 1); check("işaret yerinde", game.mark == keep)
+	chart._mark(Vector3.INF); check("işaret kalkar", game.mark == Vector3.INF); chart.close(); await wait(3); check("harita kapanır", not game.frozen and hud.visible)
 	DirAccess.remove_absolute(Prefs.FILE); print("%d kontrol, %d hata" % [n, bad]); get_tree().quit(1 if bad else 0)

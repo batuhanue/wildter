@@ -7,6 +7,7 @@ import {telemetry} from './audioMix.ts'
 import {audioControl} from './audioControl.ts'
 import {Voice} from './audioVoice.ts'
 import {WorldSound} from './audioWorld.ts'
+import {BodySound} from './audioBody.ts'
 import type {Sound} from './audioBus.ts'
 // One recording per key turn: 'start' runs from the solenoid through cranking and the catch
 // into idle, 'failed' cranks without catching. The outcome is known when cranking begins.
@@ -14,7 +15,7 @@ const events=(phase:Phase,failing:boolean)=>phase==='CRANKING'?failing?'failed':
 export function localAudio(game:Game,cam:PerspectiveCamera,signal:AbortSignal){
  const ui=audioControl(signal)
  let panner:PannerNode|undefined
- let voice:Voice|undefined,world:WorldSound|undefined,last=game.ignition.phase,serial=0
+ let voice:Voice|undefined,world:WorldSound|undefined,body:BodySound|undefined,last=game.ignition.phase,serial=0
  let event:Sound|undefined
  // A key turn that lands before the audio context runs is played late, from where it would be.
  let queued:{id:string,at:number}|undefined,clock=0
@@ -45,7 +46,7 @@ export function localAudio(game:Game,cam:PerspectiveCamera,signal:AbortSignal){
  }
  let others:RemoteEngines|undefined
  signal.addEventListener('abort',()=>others?.dispose(),{once:true})
- const update=(mode:number,dt:number)=>{
+ const update=(mode:number,dt:number,foot=0)=>{
   const failing=game.ignition.failNext
   const s=telemetry(game.drive,game.ignition.phase,mode===1)
   const changed=s.phase!==last,from=last
@@ -71,6 +72,7 @@ export function localAudio(game:Game,cam:PerspectiveCamera,signal:AbortSignal){
   world??=new WorldSound(bus,ui.error)
   world.update(game,s.cabin,dt)
   if(bus.muted){cut();queued=undefined;return}
+  body??=new BodySound(bus);body.update(game,foot)
   const t=game.drive.train
   if(t.misfires!==misfires){misfires=t.misfires;if(Math.random()<.55)popDue=0}
   if(popDue>=0&&t.misfire<=0&&s.phase==='RUNNING'){

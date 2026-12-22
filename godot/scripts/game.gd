@@ -15,15 +15,23 @@ var sound := Sound.new()
 var trail := 0.0; var rise := 0.0; var pull := 0.0 ## chase camera: heading, height and stretch it has caught up with
 var drawn: Array[Transform3D] = [] ## truck and axles as drawn this frame
 var walker: Walker
-var arms := MeshInstance3D.new()
+var scenery: Scenery
+var gait := Gait.new()
+var camp: Camp; var works := CampView.new() ## what the player does by hand, and how it looks
+var aim := {} ## what the eye is on
+var mark := Vector3.INF ## place put on the map
 var cam: Camera3D
 var day: Day
 var phase := "RUNNING"; var clock := 0.0 ## ignition
 var mode := 0 ## camera: 0 chase, 1 cabin, 2 far, 3 close
 var yaw := 0.0; var pitch := 0.0; var idle := 0.0
-var stride := 0.0; var door := 0.0
+var settle := Vector3.ZERO; var tail := 0.0; var door := 0.0
 var last: Array[Transform3D] = []; var next: Array[Transform3D] = []; var eye_last := Vector3.ZERO; var eye_next := Vector3.ZERO
-var snap := true; var frozen := false
+var snap := true
+## Menus and the map hold the whole world still; the truck keeps its place on its springs.
+var frozen := false:
+	set(v):
+		frozen = v; PhysicsServer3D.set_active(not v)
 var focus := Vector3.ZERO
 var held := {} ## inputs held on the screen: gas, brake, back, jump
 var wheel := NAN ## touch steering, -1..1, left positive
@@ -33,8 +41,7 @@ var needs := Needs.new(); var quick := 1.0
 
 func _ready() -> void:
 	add_child(ground); truck.ruts = ground.ruts; add_child(truck); add_child(view); add_child(fx); add_child(brush); sound.game = self; add_child(sound)
-	var skin := StandardMaterial3D.new(); skin.vertex_color_use_as_albedo = true; skin.roughness = 1; skin.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	arms.mesh = (load("res://world/scene.res") as Pack).data.hands; arms.material_override = skin; arms.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; arms.visible = false; cam.add_child(arms)
+	var things := Things.new(); things.scenery = scenery; things.ground = ground; things.brush = brush; camp = Camp.new(things, needs, truck); works.game = self; add_child(works)
 	reset(Vector3(NAN, 0, 0)); go_home(); recall()
 
 func recall() -> void: quick = Prefs.read("pedal"); day.speed = Prefs.read("day_speed"); sound.recall()
@@ -66,12 +73,32 @@ func press(what: String) -> void:
 		"2H", "4H", "4L": truck.box.mode = what
 		"reverse": reverse = not reverse
 		"run": sprint = not sprint
+		"act": act()
+		"alt": var t := aim; if t: _told(camp.alt(t)); _aim()
+		"torch": _told(camp.toggle_torch())
 		"lights": lamps = 0 if lamps_on() else 1
 		"park": truck.handbrake = not truck.handbrake
 		"rescue": var p := truck.global_position; reset(p, truck.global_basis.get_euler().y); say("Araç kurtarıldı")
 
+signal asked(what: String, t: Dictionary) ## a window is wanted: "sleep" or "bag"
+func _told(s: String) -> void: if s: say(s)
+func act() -> void:
+	var t := aim
+	if t.get("kind", "") == "stand": walker.seat = Vector3.INF; aim = {}; return
+	if t.is_empty() or not t.e: return
+	match t.kind:
+		"seat": walker.seat = camp.sit(t.site, walker.global_position)
+		"tent": asked.emit("sleep", t)
+		"trunk": camp.trunk_open = true; asked.emit("bag", t)
+		_: _told(camp.use(t))
+	_aim()
+
+func _aim() -> void: aim = camp.target(eye_next, yaw, pitch) if walker and camp.work.is_empty() else {}; if walker and walker.seat != Vector3.INF and (aim.is_empty() or not aim.e): aim = {kind = "stand", name = "", icon = "chair", e = "Kalk", x = "", x_icon = ""}
+
 func toggle_seat() -> void:
 	if walker:
+		if walker.seat != Vector3.INF: walker.seat = Vector3.INF; return
+		if camp.hands_full(): say("Önce elindekini bırak"); return
 		if near_truck():
 			leave_walk()
 			if phase == "OFF": press("ignition")
@@ -88,7 +115,7 @@ func stand(p: Vector3, h: float) -> void:
 
 func leave_walk() -> void:
 	if not walker: return
-	walker.queue_free(); walker = null; yaw = 0; pitch = 0; door = .65; snap = true; held.clear(); stick = Vector2.ZERO
+	walker.queue_free(); walker = null; aim = {}; camp.work = {}; camp.trunk_open = false; camp.torch_on = false; yaw = 0; pitch = 0; door = .65; snap = true; held.clear(); stick = Vector2.ZERO
 
 func look(d: Vector2, k: float) -> void:
 	if not walker and mode != 1: return
@@ -105,17 +132,24 @@ func key(a: Key, b: Key) -> float: return float(Input.is_physical_key_pressed(a)
 
 func _physics_process(dt: float) -> void:
 	if frozen: return
-	_capture(); clock += dt
+	_capture(); clock += dt; camp.feet = place(); camp.step(dt, (day.day - 1) * 1440 + day.minutes, walker != null)
+	for m in camp.messages: say(m, 3)
+	camp.messages.clear(); if Engine.get_physics_frames() % 6 == 0: _aim()
+	if camp.roof: truck.apply_force(Vector3(0, -9.81 * Camp.ROOF.kg * camp.roof, 0), truck.global_basis * Vector3(0, 1.4, -.1))
+	if mark != Vector3.INF and Vector2(mark.x - place().x, mark.z - place().z).length() < 14: mark = Vector3.INF
 	match phase:
 		"STOPPING": if clock >= .32: phase = "OFF"
 		"CRANKING": if clock >= 1.35: phase = "CATCHING"; clock = 0; truck.lab.e = maxf(truck.lab.e, 1000 * TAU / 60)
 		"CATCHING": if clock >= .55: phase = "RUNNING"
 	truck.running = phase == "RUNNING"
-	needs.heat(dt, day, walker == null, truck.running)
+	needs.heat(dt, day, walker == null, truck.running, walker != null and camp.burning(place(), Camp.FIRE.warm))
 	var gas := key(KEY_W, KEY_UP) + float(held.get("gas", 0)) - key(KEY_S, KEY_DOWN) - float(held.get("back", 0)); gas = clampf(gas, -1, 1)
 	if walker:
 		walker.forward = gas if gas != 0 else -stick.y; walker.strafe = key(KEY_D, KEY_D) - key(KEY_A, KEY_A) + stick.x; walker.yaw = yaw
-		walker.run = (sprint or Input.is_physical_key_pressed(KEY_SHIFT)) and not needs.weak(); needs.step(day, walker.run and walker.speed > 3.5); walker.jump = held.has("jump") or Input.is_physical_key_pressed(KEY_SPACE); walker.step(dt)
+		walker.run = (sprint or Input.is_physical_key_pressed(KEY_SHIFT)) and not needs.weak(); needs.step(day, walker.run and walker.speed > 3.5); walker.jump = held.has("jump") or Input.is_physical_key_pressed(KEY_SPACE); needs.resting = walker.seat != Vector3.INF and camp.burning(place(), 6)
+		if walker.seat == Vector3.INF and camp.seated: camp.seated = {}
+		var load_ := Things.kg(camp.hand) if camp.hand and Things.kind(camp.hand) == "stone" else 0.0; if load_: walker.run = false
+		walker.step(dt, clampf(load_ / 60, 0, .72) if load_ else .1 if camp.hands_full() else 0.0)
 		truck.throttle = 0; reverse = false; truck.steer_in = 0; truck.brake_in = 1; ramp = 0
 	else:
 		needs.step(day)
@@ -139,9 +173,12 @@ func pose(dt: float) -> void:
 	var at := t[0].origin; var heading := atan2(t[0].basis.z.x, t[0].basis.z.z); var origin := at + Vector3(0, .85, 0)
 	if walker:
 		var e := eye_last.lerp(eye_next, k)
-		if walker.grounded and walker.speed > .2: stride += dt * walker.speed * 2.6
-		e.y += sin(stride) * minf(1, walker.speed / 3) * .024 if walker.grounded else 0.0
-		cam.position = e; cam.basis = Basis(Vector3.UP, yaw + PI) * Basis(Vector3.RIGHT, pitch); focus = e - Vector3(0, 1.62, 0)
+		if not is_nan(camp.face): yaw += angle_difference(yaw, camp.face); camp.face = NAN; pitch = -.08
+		# Sitting down and getting up take a moment.
+		settle = e if snap or settle.distance_to(e) > 3 else settle.lerp(e, 1 - exp(-dt * 7)) if walker.seat != Vector3.INF or settle.distance_to(e) > .12 and walker.speed < .5 else e
+		e = settle; focus = place(); var way := Vector2(sin(yaw), cos(yaw)); var v := Vector2(walker.vx, walker.vz)
+		if not frozen: gait.step(dt, v.dot(way), v.dot(Vector2(-way.y, way.x)), walker.grounded or walker.seat != Vector3.INF, walker.vy); if gait.foot: sound.foot(walker)
+		cam.basis = Basis(Vector3.UP, yaw + PI) * Basis(Vector3.RIGHT, pitch + gait.pitch + works.kick) * Basis(Vector3.BACK, gait.roll); cam.position = e + Vector3(0, gait.y, 0) + cam.basis.x * gait.x
 	elif inside:
 		cam.position = t[0] * Vector3(.34, .85, .05); cam.basis = t[0].basis * Basis(Vector3.UP, yaw + PI) * Basis(Vector3.RIGHT, pitch); focus = at
 		idle += dt
@@ -155,16 +192,15 @@ func pose(dt: float) -> void:
 		var q := PhysicsRayQueryParameters3D.create(origin, cam.position); q.collision_mask = 1; q.exclude = [truck.get_rid(), truck.axles[0].get_rid(), truck.axles[1].get_rid()]; var hit := get_world_3d().direct_space_state.intersect_ray(q)
 		if hit: var d := cam.position - origin; cam.position = origin + d.normalized() * maxf(.1, origin.distance_to(hit.position) - .35)
 		cam.look_at(Vector3(at.x, rise, at.z) + turn * Vector3(0, 0.42 if mode == 0 else .85, 1.2 if mode == 3 else 4.0)); focus = at
-	arms.visible = walker != null
-	if walker: # the arms hang a little behind the view and swing with the step
-		var swing := sin(stride * .5) * minf(1, walker.speed / 3); arms.position = Vector3(swing * .012, -absf(swing) * .012 - maxf(0, pitch) * .05, 0); arms.rotation.z = swing * .02
+	tail = move_toward(tail, 1.0 if camp.trunk_open else 0.0, dt * 1.6)
 	view.rim.visible = walker != null and near_truck()
 	snap = false; var first := inside or walker != null; cam.near = .04 if first else .15; cam.fov = 70 if first else 54 if mode == 0 else 63
 	view.visible = first or cam.position.distance_to(origin) > 2
-	view.pose(cam.position, truck.hubs(t[0], [t[1], t[2]]), inside, sin(PI * door / .65) * .82 if door > 0 else 0.0, 0.0, truck.handwheel, [t[0].affine_inverse() * t[1], t[0].affine_inverse() * t[2]])
+	view.pose(cam.position, truck.hubs(t[0], [t[1], t[2]]), inside, sin(PI * door / .65) * .82 if door > 0 else 0.0, smoothstep(0, 1, tail) * 1.75, truck.handwheel, [t[0].affine_inverse() * t[1], t[0].affine_inverse() * t[2]])
 	view.lights(maxf(day.state.night, .5) if lamps == 1 else 0.0 if lamps == 0 else day.state.night, phase == "RUNNING")
 	RenderingServer.global_shader_parameter_set("w_car", at); RenderingServer.global_shader_parameter_set("w_car_way", Vector3(sin(heading), 0, cos(heading)))
 	fx.town(cam.position, day.state.night, dt)
+	works.update(0.0 if frozen else dt)
 	if not frozen: fx.drive(self, dt)
 
 func axle(i: int) -> Transform3D: return drawn[i + 1]

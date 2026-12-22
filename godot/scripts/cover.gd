@@ -12,6 +12,7 @@ const GRASS := [0xc3c9a0, 0xb4bd92, 0xcfcda2, 0xa9b48c, 0xbcbf98]
 var ids: Array; var side: int; var start: PackedInt32Array; var plants: PackedByteArray
 var mul := PackedInt64Array(); var add := PackedInt64Array() ## the random row after n draws
 var tints := {}
+var lost := {} ## stones carried off (Things.spot)
 var cells := {} ## cell: 16 beds of 8 m, each {id: buffer}
 
 func _init() -> void:
@@ -46,7 +47,9 @@ func plant(k: Vector2i) -> Array:
 		var id: String = ids[code] if code < n else "fern_plant" if code == n else "tall_grass"
 		var u := ((mul[o] * seed_ + add[o]) & M) / 4294967296.0; var w := ((mul[o + 1] * seed_ + add[o + 1]) & M) / 4294967296.0
 		var grow := ((mul[o + 4] * seed_ + add[o + 4]) & M) / 4294967296.0; var turn := ((mul[o + 5] * seed_ + add[o + 5]) & M) / 4294967296.0 * 6.283; var tone := ((mul[o + 6] * seed_ + add[o + 6]) & M) / 4294967296.0
-		var h := .45 if v >> 15 else size(id, code >= n, grow); var x := (k.x + u) * CELL; var z := (k.y + w) * CELL; var s: Array = SHAPE[id]; var row: Array = tints[id]; var t: Color = row[int(tone * row.size())]
+		var h := .45 if v >> 15 else size(id, code >= n, grow); var x := (k.x + u) * CELL; var z := (k.y + w) * CELL; var s: Array = SHAPE[id]
+		if lost and id in ["pebble", "boulder"] and lost.has(Things.spot(x, z)): continue
+		var row: Array = tints[id]; var t: Color = row[int(tone * row.size())]
 		var c := cos(turn); var sn := sin(turn); var a: float = h * s[0] * (.9 + .2 * tone); var d: float = h * s[1] * (1.1 - .2 * tone)
 		var bed: Dictionary = out[int(w * 4) * 4 + int(u * 4)]
 		if not bed.has(id): bed[id] = PackedFloat32Array()
@@ -60,10 +63,11 @@ func low(k: Vector2i) -> Dictionary:
 	var seed_ := ((k.x * 83492791) ^ (k.y * 29765729)) & M; var n := ids.size()
 	for q in range(start[j], start[j + 1]):
 		var v := plants.decode_u16(q * 2); var code := (v >> 11) & 15; var id: String = ids[code] if code < n else "fern_plant" if code == n else "tall_grass"
-		if id == "turf" or id == "pebble": continue
-		var o := (v & 2047) * DRAWS + 1; var grow := ((mul[o + 4] * seed_ + add[o + 4]) & M) / 4294967296.0; var h := .45 if v >> 15 else size(id, code >= n, grow); var stone := id == "boulder"
-		if h < .2: continue
-		var x := (k.x + ((mul[o] * seed_ + add[o]) & M) / 4294967296.0) * CELL; var z := (k.y + ((mul[o + 1] * seed_ + add[o + 1]) & M) / 4294967296.0) * CELL; var bed := Vector2i(floori(x / BED), floori(z / BED)); var kind := "stones" if stone else "bushes"
+		if id == "turf": continue
+		var o := (v & 2047) * DRAWS + 1; var grow := ((mul[o + 4] * seed_ + add[o + 4]) & M) / 4294967296.0; var h := .45 if v >> 15 else size(id, code >= n, grow); var stone := id == "boulder" or id == "pebble"
+		if h < (.16 if stone else .2): continue
+		var x := (k.x + ((mul[o] * seed_ + add[o]) & M) / 4294967296.0) * CELL; var z := (k.y + ((mul[o + 1] * seed_ + add[o + 1]) & M) / 4294967296.0) * CELL; var bed := Vector2i(floori(x / BED), floori(z / BED)); var kind := "stones" if id == "boulder" else "pebbles" if stone else "bushes"
+		if stone and lost.has(Things.spot(x, z)): continue
 		if not out.has(bed): out[bed] = {}
 		if not out[bed].has(kind): out[bed][kind] = []
 		if stone:

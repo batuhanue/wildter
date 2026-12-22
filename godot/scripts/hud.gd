@@ -8,10 +8,10 @@ var pads := {} ## name -> Pad
 var fingers := {} ## touch index -> what it holds
 var wheel := TextureRect.new(); var turn := 0.0; var grip := 0.0; var slide := false; var from := Vector2.ZERO
 var knob := Control.new()
-var map := ColorRect.new(); var marks := Marks.new(); var strip := Strip.new(); var clock := Clock.new(); var plate := Panel.new(); var rail := Panel.new(); var bars := Bars.new(); var gauge := Panel.new(); var tag := Label.new()
+var map := ColorRect.new(); var marks := Marks.new(); var strip := Strip.new(); var clock := Clock.new(); var plate := Panel.new(); var rail := Panel.new(); var bars := Bars.new(); var gauge := Panel.new(); var what := Label.new() ## what the hand would take
 var tip := Label.new(); var tip_time := 0.0
 var train := TrainHud.new()
-var walking := false; var near := false
+var walking := false; var near := false; var acting := false
 var edit := false ## the control page moves things about
 var frame := Control.new(); var spots := {}; var grow := 1.0; var steer := "wheel"
 signal menu
@@ -34,7 +34,7 @@ class Pad extends Control:
 				if art > 0: pic(Vector2(30, c.y), ink); Ui.write(self, Vector2(size.x * .5 + 26, c.y), text, 20, ink, 5)
 				else: Ui.write(self, c, text, 23, ink, 5)
 			"round": draw_circle(c, c.x - 2, lit if down else Ui.GLASS, true, -1, true); draw_arc(c, c.x - 2, 0, TAU, 64, Ui.AMBER if on else Ui.EDGE, 2.4, true); pic(c - Vector2(0, 11), ink); Ui.write(self, c + Vector2(0, 22), text, 17)
-			"main": draw_circle(c, c.x - 3, Color("23271cd8") if not down else Color("4a4326e8"), true, -1, true); draw_arc(c, c.x - 3, 0, TAU, 96, Ui.AMBER, 4, true); pic(c - Vector2(0, 16), Ui.INK); Ui.write(self, c + Vector2(0, 34), text, 23)
+			"main": draw_circle(c, c.x - 3, Color("23271cd8") if not down else Color("4a4326e8"), true, -1, true); draw_arc(c, c.x - 3, 0, TAU, 96, Ui.AMBER, 4, true); pic(c - Vector2(0, 16), Ui.INK); Ui.write(self, c + Vector2(0, 34), text, mini(23, int(23 * 116 / maxf(1, Ui.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x))))
 			"pedal":
 				var push := .95 if down else 1.0; draw_set_transform(c * (1 - push), 0, Vector2(push, push))
 				draw_texture_rect((GAS if name_ == "gas" else BRAKE), Rect2(Vector2.ZERO, size), false, Color.WHITE)
@@ -45,10 +45,19 @@ class Pad extends Control:
 
 class Marks extends Control:
 	## Upright markers over the turning map: north, the parked truck, the player.
-	var heading := 0.0; var truck := Vector2.INF; var camp := Vector2.INF
+	var heading := 0.0; var truck := Vector2.INF; var camp := Vector2.INF; var pin := Vector2.INF; var route := PackedVector2Array(); var far := ""
 	func _draw() -> void:
 		var c := size * Vector2(.5, .58); var half := size * .5 - Vector2(17, 17); var n := Vector2(-sin(heading), -cos(heading)); var p := _edge(c, n, half)
-		Ui.write(self, p, "N", 19, Ui.INK, 5); var e := p - n * 17; var s := Vector2(-n.y, n.x); draw_colored_polygon(PackedVector2Array([e + n * 6, e + s * 5 - n * 5, e - n * 2, e - s * 5 - n * 5]), Ui.INK)
+		if route.size() > 1:
+			var hole := PackedVector2Array(); var r := size * .5 - Vector2(3, 3); var round_ := size.x == size.y
+			if round_: for i in 28: hole.append(size * .5 + Vector2.from_angle(i * TAU / 28) * r.x)
+			else: hole = PackedVector2Array([Vector2(3, 3), Vector2(size.x - 3, 3), size - Vector2(3, 3), Vector2(3, size.y - 3)])
+			for q in Geometry2D.intersect_polyline_with_polygon(route, hole): draw_polyline(q, Color("7a1f4a"), 7, true); draw_polyline(q, BigMap.PINK, 4.4, true)
+		if pin != Vector2.INF:
+			var q := c + pin; if not Rect2(size * .5 - half, half * 2).has_point(q): q = _edge(c, pin.normalized(), half)
+			BigMap.sign_(self, "pin", q, 9)
+		if far: Ui.write(self, Vector2(size.x * .5, size.y - 16), far, 17, Ui.INK, 6)
+		Ui.write(self, p, "K", 19, Ui.INK, 5); var e := p - n * 17; var s := Vector2(-n.y, n.x); draw_colored_polygon(PackedVector2Array([e + n * 6, e + s * 5 - n * 5, e - n * 2, e - s * 5 - n * 5]), Ui.INK)
 		if truck != Vector2.INF and truck.length() > 24:
 			var d := truck; var q := c + d
 			if not Rect2(size * .5 - half, half * 2).has_point(q): q = _edge(c, d.normalized(), half)
@@ -91,12 +100,12 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/minimap.gdshader"); m.set_shader_parameter("map", load("res://textures/ui/map.webp")); map.material = m; map.size = Vector2(176, 176)
 	map.add_child(marks); strip.size = Vector2(212, 150); clock.size = Vector2(240, 40); bars.size = Vector2(152, 162)
-	gauge.size = Vector2(330, 162); gauge.add_theme_stylebox_override("panel", Ui.box(Color("1c211766"), 18, Ui.EDGE, 0)); train.game = game; train.size = Vector2(84, 110); train.position = Vector2(12, 50); gauge.add_child(train)
-	tag = Ui.label("4H", 22, Ui.AMBER); tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tag.position = Vector2(20, 8); tag.size = Vector2(68, 36); tag.add_theme_stylebox_override("normal", Ui.box(Color("1c211799"), 9, Ui.AMBER, 3)); gauge.add_child(tag)
+	gauge.size = Vector2(330, 162); gauge.add_theme_stylebox_override("panel", Ui.box(Color("1c211766"), 18, Ui.EDGE, 0)); train.game = game; train.size = Vector2(104, 150); train.position = Vector2(8, 6); gauge.add_child(train)
 	plate.add_theme_stylebox_override("panel", Ui.box(Color("1c211766"), 18, Ui.INK, 0)); rail.add_theme_stylebox_override("panel", Ui.box(Color("1c211766"), 17, Ui.INK, 2)); wheel.texture = load("res://ui/wheel.svg"); wheel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tip = Ui.label("", 24); tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tip.add_theme_color_override("font_outline_color", Color(0, 0, 0, .5)); tip.add_theme_constant_override("outline_size", 7)
-	for c in [map, clock, bars, gauge, strip, plate, rail, wheel, knob, tip]: c.mouse_filter = MOUSE_FILTER_IGNORE; add_child(c)
-	for c in [marks, train, tag]: c.mouse_filter = MOUSE_FILTER_IGNORE
+	what = Ui.label("", 21); what.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; what.add_theme_color_override("font_outline_color", Color(0, 0, 0, .55)); what.add_theme_constant_override("outline_size", 7)
+	for c in [map, clock, bars, gauge, strip, plate, rail, wheel, knob, tip, what]: c.mouse_filter = MOUSE_FILTER_IGNORE; add_child(c)
+	for c in [marks, train]: c.mouse_filter = MOUSE_FILTER_IGNORE
 	for n in ["pause", "seat", "ignition", "cam", "lights"]: pad(n, "bare", Vector2(64, 56), 38)
 	pads.seat.name_ = "door"
 	for n in ["2H", "4H", "4L"]: pad(n, "stop", Vector2(112, 48), 0, n, 2)
@@ -104,6 +113,7 @@ func _ready() -> void:
 	pad("brake", "pedal", Vector2(150, 124), 0, "Fren", 14); pad("gas", "pedal", Vector2(150, 210), 0, "Gaz", 14)
 	for n in ["left", "right"]: pad(n, "box", Vector2(128, 128), 64, "", 6)
 	pad("enter", "main", Vector2(160, 160), 60, "Araca bin", 4); pads.enter.name_ = "door"; pad("run", "round", Vector2(92, 92), 38, "Koş", 6); pad("jump", "round", Vector2(92, 92), 38, "Zıpla", 6)
+	pad("act", "main", Vector2(160, 160), 56, "", 4); pad("alt", "round", Vector2(104, 104), 38, "", 5); pad("torch", "bare", Vector2(64, 56), 38); pad("bag", "bare", Vector2(64, 56), 38)
 	knob.draw.connect(_stick); frame.set_anchors_and_offsets_preset(PRESET_FULL_RECT); frame.mouse_filter = MOUSE_FILTER_IGNORE; frame.draw.connect(_frames); add_child(frame)
 	game.said.connect(func(t: String, s: float) -> void: tip.text = t; tip_time = s)
 	get_viewport().size_changed.connect(arrange); recall()
@@ -140,6 +150,7 @@ func arrange() -> void:
 	gauge.position = Vector2(l + 190, t); strip.position = gauge.position + Vector2(112, 6); bars.position = Vector2(l + 214, t); clock.position = Vector2(s.x * .5 - 120, t - 2)
 	var x := right - 64
 	for n in ["pause", "cam", "lights", "seat", "ignition"]: pads[n].position = Vector2(x, t); x -= 74
+	pads.torch.position = pads.cam.position; pads.bag.position = pads.lights.position
 	plate.size = Vector2(130, 172); plate.position = Vector2(right - 130, t + 84); rail.size = Vector2(34, 148); rail.position = plate.position + Vector2(15, 12); var y := plate.position.y + 10
 	for n in ["2H", "4H", "4L"]: pads[n].position = Vector2(plate.position.x + 6, y); y += 52
 	pads.park.position = Vector2(right - 150, t + 266); pads.reverse.position = Vector2(right - 240, t + 266)
@@ -148,7 +159,8 @@ func arrange() -> void:
 	var side := 262 * grow; wheel.size = Vector2(side, side); wheel.pivot_offset = wheel.size * .5; for n in ["left", "right"]: pads[n].size = Vector2(128, 128) * grow
 	var base := Vector2(l + 18, low - (side if steer == "wheel" else 128 * grow)) + _shift("steer", s); wheel.position = base; pads.left.position = base; pads.right.position = base + Vector2(148 * grow, 0)
 	knob.size = Vector2(184, 184) * grow; knob.position = Vector2(l + 30, low - 14 - knob.size.y)
-	pads.enter.position = Vector2(right - 270, low - 190); pads.jump.position = Vector2(right - 96, low - 98); pads.run.position = Vector2(right - 96, low - 208)
+	pads.act.position = Vector2(right - 276, low - 172); pads.alt.position = Vector2(right - 392, low - 116); what.size = Vector2(320, 34); what.position = Vector2(right - 356, low - 212)
+	pads.enter.position = Vector2(right - 270, low - 190) if not acting else Vector2(right - 276, low - 380); pads.jump.position = Vector2(right - 96, low - 98); pads.run.position = Vector2(right - 96, low - 208)
 	tip.size = Vector2(s.x * .4, 50); tip.position = Vector2(s.x * .3, low - 110); show_set(); frame.queue_redraw()
 
 func _shift(g: String, s: Vector2) -> Vector2: return (spots.get(g, Vector2.ZERO) as Vector2) * s
@@ -158,22 +170,35 @@ func _put(g: String, at: Vector2, s: Vector2) -> void: pads[g].position = (at + 
 func show_set() -> void:
 	var drive := not walking or edit
 	for n in pads: pads[n].visible = drive and not edit
-	for n in ["enter", "run", "jump"]: pads[n].visible = walking and not edit
-	pads.pause.visible = not edit; pads.enter.visible = walking and near and not edit
+	for n in ["enter", "run", "jump", "torch", "bag"]: pads[n].visible = walking and not edit
+	pads.pause.visible = not edit; pads.enter.visible = walking and near and not edit; pads.act.visible = walking and acting and pads.act.text != "" and not edit; pads.alt.visible = walking and acting and pads.alt.text != "" and not edit; what.visible = walking and acting and not edit
 	for n in ["brake", "gas"]: pads[n].visible = drive
 	for n in ["left", "right"]: pads[n].visible = drive and steer == "arrows"
 	wheel.visible = drive and steer == "wheel"; knob.visible = walking and not edit; bars.visible = knob.visible; map.visible = not edit; clock.visible = not edit
 	for c in [strip, gauge, plate, rail]: c.visible = drive and not edit
 	frame.visible = edit; tip.visible = tip.visible and not edit
 
+var seen := Vector3.INF; var marked := Vector3.INF; var routed := 0; var way := {}
+func _small(p: Vector3, h: float, x: float, z: float) -> Vector2: return Vector2((p.x - x) / 1.15, (p.z - z) / 1.15).rotated(h)
+
+## The two action buttons, for what the eye is on.
+func _offer() -> void:
+	var a := game.aim; var on := walking and not a.is_empty(); var e: String = a.get("e", ""); var x: String = a.get("x", ""); var title: String = a.get("name", "")
+	if on == acting and pads.act.text == e and pads.alt.text == x and what.text == title: return
+	acting = on; pads.act.text = e; pads.alt.text = x; what.text = title
+	if on: pads.act.name_ = a.icon; if x: pads.alt.name_ = a.x_icon
+	pads.act.queue_redraw(); pads.alt.queue_redraw(); arrange()
+
 ## The nearest pitched camp, in map pixels from the player.
 var camps: PackedVector2Array = []
-func _camp(p: Vector3, h: float) -> Vector2:
+func camp_list() -> PackedVector2Array:
 	if camps.is_empty():
 		for s in World.t.sites:
 			if s.id == "tent_gear": for i in s.buffer.size() / 16: camps.append(Vector2(s.buffer[i * 16 + 3], s.buffer[i * 16 + 11]))
+	return camps
+func _camp(p: Vector3, h: float) -> Vector2:
 	var best := Vector2.INF
-	for q in camps: var d := Vector2(p.x - q.x, p.z - q.y) / 1.15; if d.length() < best.length(): best = d
+	for q in camp_list(): var d := Vector2(p.x - q.x, p.z - q.y) / 1.15; if d.length() < best.length(): best = d
 	return best if best == Vector2.INF else best.rotated(h)
 
 func _process(dt: float) -> void:
@@ -181,11 +206,20 @@ func _process(dt: float) -> void:
 	var door := game.walker != null and game.near_truck()
 	if (game.walker != null) != walking or door != near: if (game.walker != null) != walking: let_go(); turn = 0
 	if (game.walker != null) != walking or door != near: walking = game.walker != null; near = door; arrange(); knob.queue_redraw()
+	_offer()
 	var mm := map.material as ShaderMaterial; var p := game.focus; var h := game.yaw if walking else game.truck.global_basis.get_euler().y
 	mm.set_shader_parameter("at", Vector2(.5 - p.x / 2880.0, .5 - p.z / 2880.0)); mm.set_shader_parameter("turn", -h)
 	var to := Vector2.INF
 	if walking: var d := (game.truck.global_position - p) / 1.15; to = Vector2(-d.x, -d.z).rotated(h)
-	if absf(angle_difference(marks.heading, -h)) > .01 or to != marks.truck and (to - marks.truck).length() > .5 or (to == Vector2.INF) != (marks.truck == Vector2.INF): marks.heading = -h; marks.truck = to; marks.camp = _camp(p, h); marks.queue_redraw()
+	# Everything on the small map moves with the ground under it, so any step redraws the signs.
+	if p.distance_squared_to(seen) > .04 or absf(angle_difference(marks.heading, -h)) > .004 or (to == Vector2.INF) != (marks.truck == Vector2.INF) or game.mark != marked:
+		seen = p; marks.heading = -h; marks.truck = to; marks.camp = _camp(p, h); marks.pin = Vector2.INF
+		if game.mark != Vector3.INF:
+			if game.mark != marked or Time.get_ticks_msec() - routed > 1200: way = Route.net().route(p, game.mark); routed = Time.get_ticks_msec()
+			marks.pin = _small(p, h, game.mark.x, game.mark.z); marks.far = Route.metres(way.length); marks.route.clear(); var c := marks.size * Vector2(.5, .58)
+			for q in way.points: if Vector2(q.x - p.x, q.y - p.z).length() < 420: marks.route.append(c + _small(p, h, q.x, q.y))
+		else: marks.route.clear(); marks.far = ""
+		marked = game.mark; marks.queue_redraw()
 	var c: String = "%02d:%02d" % [int(game.day.minutes) / 60, int(game.day.minutes) % 60]
 	if clock.text != c: clock.text = c; clock.night = game.day.state.night > .6; clock.queue_redraw()
 	tip_time -= dt; tip.visible = tip_time > 0
@@ -197,7 +231,6 @@ func _process(dt: float) -> void:
 		return
 	var v := roundi(absf(game.truck.speed) * 3.6); var g := game.truck.box.gear; var gt := "R" if g < 0 else "N" if g == 0 or game.phase != "RUNNING" else str(g)
 	if strip.speed != v or strip.gear != gt: strip.speed = v; strip.gear = gt; strip.queue_redraw()
-	if tag.text != game.truck.box.mode: tag.text = game.truck.box.mode
 	match steer:
 		"arrows": var want := float(fingers.values().has("left")) - float(fingers.values().has("right")); game.wheel = move_toward(0.0 if is_nan(game.wheel) else game.wheel, want * minf(1, Prefs.read("sense")), dt * (2.2 if want else 5.0)); if want == 0 and game.wheel == 0: game.wheel = NAN
 		"tilt": var a := Input.get_accelerometer(); var k := 0.0 if a == Vector3.ZERO else -a.x / 9.8 * 1.7 * float(Prefs.read("sense")); k = signf(k) * maxf(0, absf(k) - .04); game.wheel = clampf(lerpf(0.0 if is_nan(game.wheel) else game.wheel, k, 1 - exp(-dt * 12)), -1, 1)
@@ -213,6 +246,7 @@ func _on(n: String) -> bool:
 		"ignition": return game.phase != "OFF" and game.phase != "STOPPING"
 		"lights": return game.lamps_on()
 		"run": return game.sprint
+		"torch": return game.camp.torch_on or game.camp.hand.get("lit", false)
 	return false
 
 func _holds() -> void:
@@ -249,6 +283,7 @@ func _input(e: InputEvent) -> void:
 			elif was == "stick": game.stick = Vector2.ZERO; knob.queue_redraw()
 			elif pads.has(was) and not e.canceled and (pads[was] as Pad).area().has_point(e.position):
 				if was == "pause": menu.emit()
+				elif was == "bag": game.asked.emit("bag", {})
 				else: game.press("seat" if was == "enter" else was)
 	elif e is InputEventScreenDrag:
 		match fingers.get(e.index, ""):
@@ -263,7 +298,9 @@ func _input(e: InputEvent) -> void:
 				else: turn += 0.0 if is_nan(grip) else angle_difference(grip, d.angle()); grip = d.angle()
 				turn = clampf(turn, -deg_to_rad(450), deg_to_rad(450)); _steer()
 	elif e is InputEventKey and e.pressed and not e.echo:
-		var keys := {KEY_F: "seat", KEY_C: "cam", KEY_V: "close", KEY_H: "range", KEY_I: "ignition", KEY_P: "park", KEY_R: "rescue", KEY_L: "lights"}
+		if e.physical_keycode == KEY_M: chart.emit(); return
+		if e.physical_keycode == KEY_B: game.asked.emit("bag", {}); return
+		var keys := {KEY_F: "seat", KEY_E: "act", KEY_X: "alt", KEY_T: "torch", KEY_C: "cam", KEY_V: "close", KEY_H: "range", KEY_I: "ignition", KEY_P: "park", KEY_R: "rescue", KEY_L: "lights"}
 		if keys.has(e.physical_keycode): game.press(keys[e.physical_keycode])
 	elif e is InputEventMouseMotion and e.button_mask & 1 and not DisplayServer.is_touchscreen_available(): game.look(e.relative / 1.75, .0045)
 

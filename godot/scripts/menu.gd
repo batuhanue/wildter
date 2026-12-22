@@ -12,13 +12,33 @@ func _ready() -> void:
 	for c in [floor_, back, dim, body]: c.set_anchors_and_offsets_preset(PRESET_FULL_RECT); c.mouse_filter = MOUSE_FILTER_IGNORE; add_child(c)
 	for c in [back, dim]: c.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 
+## The first screen: the cover, the name and two choices, laid out like the web game's. The world draws a few
+## frames behind it, so its shaders are ready before anyone moves.
+func start() -> void:
+	hud.visible = false; game.frozen = true; visible = true; title = true; back.texture = load("res://ui/cover.webp"); back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; back.move_to_front(); body.move_to_front(); go("main")
+	if DisplayServer.get_name() == "headless": return
+	for i in 40: await get_tree().process_frame
+	if visible and title: get_viewport().disable_3d = true; Engine.max_fps = 30
+
+var title := false ## came from the first screen
+func _main() -> void:
+	var s := get_viewport_rect().size; var g := Gradient.new(); g.set_color(0, Color("070c0a00")); g.set_color(1, Color("070c0ae6")); g.add_point(.5, Color("070c0a70")); var t := GradientTexture2D.new(); t.gradient = g; t.width = 4; t.height = 128; t.fill_to = Vector2(0, 1); var shade := TextureRect.new(); shade.texture = t; shade.mouse_filter = MOUSE_FILTER_IGNORE; _put(shade, Vector2(0, s.y * .6), Vector2(s.x, s.y * .4))
+	var name_ := Ui.label("Wildter", 104); name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; name_.add_theme_color_override("font_shadow_color", Color("0a133080")); name_.add_theme_constant_override("shadow_outline_size", 14); _put(name_, Vector2(0, 34), Vector2(s.x, 130))
+	var x := s.x * .5 - 330
+	for r in [["Oyuna başla", close], ["Ayarlar", go.bind("settings")]]: _word(Vector2(x, s.y - 118), r[0], r[1]); x += 350
+
+func _word(at: Vector2, s: String, act: Callable) -> void:
+	var b := Ui.button(s, act, false, "", 32, Vector2(310, 72)); b.add_theme_color_override("font_pressed_color", Color("ffd98a")); for k in ["normal", "hover", "pressed", "hover_pressed"]: b.add_theme_stylebox_override(k, StyleBoxEmpty.new())
+	_put(b, at, Vector2(310, 72))
+
 func open() -> void:
 	if visible or game.frozen: return
 	hud.visible = false; game.frozen = true
 	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw; back.texture = ImageTexture.create_from_image(get_viewport().get_texture().get_image())
-	visible = true; get_viewport().disable_3d = true; Engine.max_fps = 30; go("")
+	SaveGame.store(game); visible = true; get_viewport().disable_3d = true; Engine.max_fps = 30; go("")
 
 func close() -> void:
+	if title: title = false; back.stretch_mode = TextureRect.STRETCH_SCALE; move_child(back, 1)
 	_edit(false); visible = false; back.texture = null; hud.visible = true; hud.let_go(); game.frozen = false; get_viewport().disable_3d = false; Engine.max_fps = Quality.fps
 
 func _edit(on: bool) -> void:
@@ -38,6 +58,7 @@ func go(p: String) -> void:
 	var left := maxf(76, hud.map.position.x + 40)
 	match p:
 		"": _pause(left)
+		"main": _main()
 		"settings": _settings(left)
 		"controls": _controls()
 
@@ -53,7 +74,7 @@ func _entry(at: Vector2, art: String, s: String, act: Callable, on := false, px 
 
 func _pause(l: float) -> void:
 	_put(Ui.label("Wildter", 46), Vector2(l, 64)); _put(Ui.label("%s · Gün %d" % [hud.clock.text, game.day.day], 22, Ui.FADED), Vector2(l + 2, 126)); var y := 208.0
-	for r in [["play", "Devam et", close], ["map", "Harita", func() -> void: close(); hud.chart.emit()], ["gear", "Ayarlar", go.bind("settings")], ["rescue", "Aracı kurtar", func() -> void: close(); game.press("rescue")]]: _entry(Vector2(l - 14, y), r[0], r[1], r[2], false, 32); y += 80
+	for r in [["play", "Devam et", close], ["map", "Harita", func() -> void: close(); hud.chart.emit()], ["gear", "Ayarlar", go.bind("settings")], ["rescue", "Aracı kurtar", func() -> void: close(); game.press("rescue")], ["back", "Ana menü", start]]: _entry(Vector2(l - 14, y), r[0], r[1], r[2], false, 32); y += 80
 
 func _value(k: String) -> Variant:
 	if draft.has(k): return draft[k]
@@ -77,6 +98,7 @@ func apply() -> void:
 	draft.clear(); game.recall()
 
 func _settings(l: float) -> void:
+	dim.visible = true; if title: move_child(dim, body.get_index() - 1)
 	_pic("gear", Vector2(l, 38), 48); _put(Ui.label("Ayarlar", 42), Vector2(l + 66, 32)); var y := 132.0
 	for r in [["video", "screen", "Görüntü"], ["game", "pad", "Oyun"], ["controls", "steer", "Kontroller"]]:
 		_entry(Vector2(l - 14, y), r[1], r[2], func() -> void: if r[0] == "controls": apply(); go("controls") else: tab = r[0]; go("settings"), tab == r[0]); y += 72
@@ -115,11 +137,13 @@ func _controls() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST: back_key()
-	elif what == NOTIFICATION_APPLICATION_PAUSED and hud and not visible and game: open()
+	elif what == NOTIFICATION_APPLICATION_PAUSED and hud and game: SaveGame.store(game); if not visible: open()
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST and game: SaveGame.store(game)
 func back_key() -> void:
 	if not visible: open()
 	elif page == "controls": draft.clear(); go("settings")
-	elif page: draft.clear(); go("")
+	elif page == "main": SaveGame.store(game); get_tree().quit()
+	elif page: draft.clear(); go("main" if title else "")
 	else: close()
 func _unhandled_key_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel"): back_key(); get_viewport().set_input_as_handled()

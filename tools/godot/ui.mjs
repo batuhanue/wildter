@@ -14,7 +14,14 @@ for(const [k,id] of Object.entries({seat:'mSeat',cam:'mCam',ignition:'mIgnition'
 }
 // Drawn for the touch interface only.
 Object.assign(out,{
- door:'<path d="M5 21V11l6-7h8v17zM5.500 11.500H19M15 15h2.500"/>',
+ door:'<path d="M5 21V11l6-7h8v17zM7.600 11.200H16.600V6.400H12zM14.300 15.200h2.800v-1.300h-2.800z" fill="#fff" fill-rule="evenodd" stroke-width=".8"/>',
+ heat:'<path d="M10 13.6V5.4a2 2 0 0 1 4 0v8.2a4.2 4.2 0 1 1-4 0z"/><path d="M12 9v7.4"/><circle cx="12" cy="17.2" r="1.4"/>',
+ camp:'<path d="M12 5 4 19h16z" fill="#fff"/><path d="M11 3l1.4 2.4L13.6 3M9.6 19l2.4-5 2.4 5z"/>',
+ hand:'<path d="M8 12.500V6a1.400 1.400 0 0 1 2.800 0v5M10.800 10.500V4.800a1.400 1.400 0 0 1 2.800 0v5.700M13.600 10.800V6a1.400 1.400 0 0 1 2.800 0v8.500c0 3.700-2 6-5 6-2.600 0-3.900-1.200-5-3.400l-1.900-3.700a1.400 1.400 0 0 1 2.400-1.400L8 14"/>',
+ stone:'<path d="m3.500 17 2-6.500L11 6l6.500 2 3.500 6-1.500 4.500h-14zM5.500 10.500l6 2.500 6-5M11.500 13l1 5.500"/>',
+ down:'<path d="M12 4v10M7.500 10 12 14.500 16.500 10M5 19.500h14"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',close:'<path d="M6 6l12 12M18 6 6 18"/>',
+ centre:'<circle cx="12" cy="12" r="6.500"/><circle cx="12" cy="12" r="1.500"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3"/>',
  truck:'<path d="M2.500 16.500v-5l3-1 2-4h13v10h-2M8.500 16.500h6M4.500 16.500h-2M7.500 7v3.500h13M13.500 6.500v4"/><circle cx="6.500" cy="17" r="2"/><circle cx="16.500" cy="17" r="2"/>',
  lights:'<path d="M12.500 5.500c5 0 8.500 2.500 8.500 6.500s-3.500 6.500-8.500 6.500c-1.500-4-1.500-9 0-13zM3 7h6M2.500 10.300h6M2.500 13.700h6M3 17h6"/>',
  horn:'<path d="M9 10.500 19 6.500v11L9 13.500zM9 10.500H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h1M7.500 14.500V17h4v-2.700M21.500 9.500v5"/>',
@@ -52,6 +59,9 @@ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
  const v=h(x,y)/8,away=Math.abs(v-Math.round(v))/Math.max(1e-4,Math.hypot(dx,dz)/16),line=s==='water'?0:Math.max(0,1.15-away)*Math.min(1,Math.hypot(dx,dz)*4)*.38
  for(let k=0;k<3;k++)img[(y*N+x)*3+k]=Math.min(255,c[k]*shade*(1-line)+[172,178,132][k]*line)
 }
+// Bare ground for the full map, whose roads are drawn as lines and stay sharp; the web game uses the same picture.
+const ground=await sharp(img,{raw:{width:N,height:N,channels:3}}).webp({quality:84}).toBuffer()
+fs.writeFileSync('public/map.webp',ground);fs.writeFileSync('godot/textures/ui/ground.webp',ground)
 const k=N/SIZE,paths=[0,1].map(pass=>roads.map(r=>{const w=(r.kind==='asphalt'?7:r.kind==='cobble'?5:4)*k;let d='';for(let i=0;i<r.x.length;i+=2)d+=(i?'L':'M')+((-r.x[i]+SIZE/2)*k).toFixed(1)+' '+((-r.z[i]+SIZE/2)*k).toFixed(1)
  return `<path d="${d}" stroke="${pass?(r.kind==='asphalt'?'#e39a3c':r.kind==='cobble'?'#d8cba6':'#c9b88c'):'#33392a'}" stroke-width="${pass?w:w+3*k}"/>`}).join('')).join('')
 await sharp(img,{raw:{width:N,height:N,channels:3}}).composite([{input:Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${N}" height="${N}" fill="none" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`)}]).webp({quality:88}).toFile('godot/textures/ui/map.webp')

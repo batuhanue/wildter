@@ -16,6 +16,22 @@ func _bed(k: Vector2i) -> Dictionary:
 		add_child(b); o.body = b
 	return o
 
+## Loose stones a hand can reach, as Things knows them.
+func loose(x: float, z: float, r: float) -> Array:
+	var out := []
+	for a in range(floori((x - r) / BED), floori((x + r) / BED) + 1): for b in range(floori((z - r) / BED), floori((z + r) / BED) + 1):
+		var k := Vector2i(a, b); var c := Vector2i(a >> 2, b >> 2)
+		if not cells.has(c): cells[c] = cover.low(c)
+		var d: Dictionary = cells[c].get(k, {})
+		for n in ["stones", "pebbles"]: for s in d.get(n, []):
+			if (s[0] - x) ** 2 + (s[1] - z) ** 2 < r * r: var id := "boulder" if n == "stones" else "pebble"; out.append({id = id, home = id, loose = true, x = s[0], y = World.height(s[0], s[1]) - s[3] * (.26 if n == "stones" else .3), z = s[1], yaw = s[5], w = s[2], h = s[3], d = s[4], tint = [1.0, 1.0, 1.0], lit = false})
+	return out
+
+func lose(at: Vector2i, c: Vector2i) -> void:
+	cover.lost[at] = true; cells.erase(c)
+	for k in beds.keys(): if Vector2i(k.x >> 2, k.y >> 2) == c: if beds[k].body: beds[k].body.process_mode = PROCESS_MODE_DISABLED; beds[k].body.queue_free()
+	for k in beds.keys(): if Vector2i(k.x >> 2, k.y >> 2) == c: beds.erase(k)
+
 ## Call before each physics step.
 func step(t: Truck, fx: Effects, sound: Sound, driving: bool, all := false) -> void:
 	beat += 1; var p := t.global_position; var here := Vector2i(floori(p.x / BED), floori(p.z / BED)); var ahead := t.linear_velocity * .5; var next := Vector2i(floori((p.x + ahead.x) / BED), floori((p.z + ahead.z) / BED)); var made := false

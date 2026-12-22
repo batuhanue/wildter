@@ -14,6 +14,7 @@ export type SaveData={
  time:{day:number,minutes:number},
  warmth:number,
  camp:unknown,
+ mark?:[number,number]|null,
  land?:unknown
 }
 const num=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)
@@ -29,6 +30,7 @@ export function saveGame(g:Game,now=Date.now()):SaveData{
   time:{day:g.time.day,minutes:round(g.time.minutes,1)},
   warmth:round(g.thermal.warmth,1),
   camp:g.camp.snapshot(),
+  mark:g.mark?[round(g.mark.x,1),round(g.mark.z,1)]:null,
   land:g.land.snapshot()}
 }
 const round=(v:number,d=2)=>Math.round(v*10**d)/10**d
@@ -53,7 +55,9 @@ export function loadGame(g:Game,raw:unknown){
  g.time.day=Math.max(1,Math.floor(d.time.day))
  g.time.minutes=Math.max(0,Math.min(1439.9,d.time.minutes))
  if(num(d.warmth))g.thermal.warmth=Math.max(5,Math.min(100,d.warmth))
+ g.camp.clock=(g.time.day-1)*1440+g.time.minutes
  g.camp.restore(d.camp)
+ g.mark=Array.isArray(d.mark)&&d.mark.every(v=>num(v)&&Math.abs(v)<SIZE/2)?{x:d.mark[0],z:d.mark[1]}:null
  g.land.restore(d.land)
  g.board()
  const {x,z,yaw}=d.truck

@@ -7,6 +7,7 @@ import {SIZE} from '../world.ts'
 import {type Site} from '../valley.ts'
 import {sharpen} from './quality.ts'
 import {COVER,COVER_CELL,plantCell} from '../cover.ts'
+import {RACKS,thinRack} from './rackLogs.ts'
 import {procedural} from './procedural.ts'
 import {dissolve,dissolveDepth,eye,gust,type Band,type Look} from './fade.ts'
 
@@ -33,6 +34,7 @@ type Batch={
  model:T.InstancedMesh
  grid:Map<number,Site[]>
  cover:boolean
+ id:string
  from:number
  to:number
  maxCap:number
@@ -43,9 +45,11 @@ export function terrainUV(g:T.BufferGeometry){
  for(let i=0;i<p.count;i++){uv[i*2]=p.getX(i)/SIZE+.5;uv[i*2+1]=p.getZ(i)/SIZE+.5}
  g.setAttribute('uv',new T.BufferAttribute(uv,2))
 }
-export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
+export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,missing:(id:string,x:number,z:number)=>boolean=()=>false){
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
- const batches:Batch[]=[]
+ const batches:Batch[]=[],grids=new Map<string,Map<number,Site[]>>()
+ // Stones of the undergrowth that were set down somewhere else: kept through replanting.
+ const extra=new Map<string,Site[]>()
  const byId=new Map<string,Site[]>()
  for(const s of sites){const l=byId.get(s.id);if(l)l.push(s);else byId.set(s.id,[s])}
  // Undergrowth cells, planted as the camera reaches them (cover.ts) and dropped far behind it.
@@ -61,7 +65,8 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
    if(s.done){
     const k=cellKey(sowing.cx,sowing.cz)
     planted.set(k,[sowing.cx,sowing.cz]);sowing=null
-    for(const p of s.value){const g=cover.get(p.id)!,l=g.get(k);if(l)l.push(p);else g.set(k,[p])}
+    for(const [id,l] of extra)for(const p of l)if(cellKey(Math.floor(p.x/COVER_CELL),Math.floor(p.z/COVER_CELL))===k){const g=cover.get(id)!,q=g.get(k);if(q)q.push(p);else g.set(k,[p])}
+    for(const p of s.value){if((p.id==='boulder'||p.id==='pebble')&&missing(p.id,p.x,p.z))continue;const g=cover.get(p.id)!,l=g.get(k);if(l)l.push(p);else g.set(k,[p])}
     return true
    }
    if(performance.now()-t0>budget)return false
@@ -89,13 +94,13 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
     const meshes:T.Mesh[]=[]
     if(proc)meshes.push(...proc())
     else{
-     const gltf=await retry(()=>loader.loadAsync('/valley/'+id+'.glb'))
+     const rack=RACKS.includes(id),gltf=await retry(()=>loader.loadAsync('/valley/'+(rack?'wood_rack':id)+'.glb'))
      sharpen(gltf.scene)
      gltf.scene.traverse(o=>{if(o instanceof T.Mesh)meshes.push(o)})
     }
     if(!meshes.length)throw Error('No mesh')
-    const under=cover.get(id),items=byId.get(id)??[],tree=TREE.has(id)
-    const grid=under??new Map<number,Site[]>()
+    const under=cover.get(id),items=byId.get(id)??[],tree=TREE.has(id),high=items[0]?.h??1.8
+    const grid=under??new Map<number,Site[]>();grids.set(id,grid)
     for(const s of items){
      const k=cellKey(Math.floor(s.x/CELL),Math.floor(s.z/CELL))
      let list=grid.get(k)
@@ -103,9 +108,9 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
      list.push(s)
     }
     const building=items[0]?.solid?.kind==='station'
-    const end=under?coverReach*(id==='turf'?.5:id==='bell_spikes'||id==='berry_bush'?1:.8):building?reach.building:tree?reach.tall:items[0].h>5?reach.tall:items[0].h>1?reach.medium:reach.small
+    const end=under?coverReach*(id==='turf'?.5:id==='bell_spikes'||id==='berry_bush'?1:.8):building?reach.building:tree?reach.tall:high>5?reach.tall:high>1?reach.medium:reach.small
     const lods=(!proc||!!under)&&meshes.length>1
-    const split=lods?(under?17:tree?44:items[0].h>1?52:38):end
+    const split=lods?(under?17:tree?44:high>1?52:38):end
     const fadeFrom=end*(1-reach.fade),b=under?3:reach.blend
     const look:Look=tree?{sway:.011,facet:.3}:STONE.has(id)?{facet:.75}:under||id==='cattail_reeds'?{sway:.06,facet:.25}:{}
     const hasTint=!!under||items.some(s=>s.tint!==undefined)
@@ -129,15 +134,17 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
      for(const t of [g,material,depth,...textures])dispose.add(t)
      if(!proc){
       g.computeBoundingBox()
+      const rack=RACKS.includes(id)
       const center=g.boundingBox!.getCenter(new T.Vector3()),size=g.boundingBox!.getSize(new T.Vector3())
-      g.translate(-center.x,-g.boundingBox!.min.y,-center.z)
+      if(rack)thinRack(g,Number(id.slice(10)))
+      g.translate(-center.x,-(center.y-size.y/2),-center.z)
       g.scale(1/size.x,1/size.y,1/size.z)
      }
      // Cap GPU instance buffer to local draw-radius budget instead of full 2km map count.
-     const maxCap=under?(far||!!proc?3600:900):Math.min(items.length,far?3200:building?140:1600)
+     const maxCap=under?(far||!!proc?3600:900):Math.min(items.length+64,far?3200:building?140:1600)
      const inst=new T.InstancedMesh(g,material,maxCap)
      inst.name=id+'-'+i;inst.count=0;inst.frustumCulled=false
-     inst.castShadow=!under&&(i===0||!!proc)&&(building||tree||items[0].h>3||CAMP.has(id))
+     inst.castShadow=!under&&(i===0||!!proc)&&(building||tree||high>3||CAMP.has(id))
      // A tree's shadow shows only its outline: near trees cast the light model instead of the full one.
      if(lods&&!building&&inst.castShadow){inst.castShadow=false;full=inst;fullBand=band}
      else if(far&&full&&i===1){
@@ -152,17 +159,49 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
      inst.customDepthMaterial=depth
      inst.receiveShadow=true;inst.instanceMatrix.setUsage(T.DynamicDrawUsage)
      if(hasTint){inst.setColorAt(0,tint.setHex(0xffffff));inst.instanceColor!.setUsage(T.DynamicDrawUsage)}
-     scene.add(inst);batches.push({model:inst,grid,cover:!!under,from:far?split-b:0,to:far||!lods?end:split+b,maxCap})
+     scene.add(inst);batches.push({model:inst,id,grid,cover:!!under,from:far?split-b:0,to:far||!lods?end:split+b,maxCap})
     }
     if(closed)return
+    for(const s of late.get(id)??[])push(grid,s,CELL)
+    late.delete(id)
     for(const s of items)placeholders.get(s)?.removeFromParent()
     canvas.dataset.models=String(++loaded);dirty=true
    }catch(e){errors++;console.warn('Valley model',id,e)}
   }
  }
+ // Things put down before their model was in.
+ const late=new Map<string,Site[]>()
+ const push=(g:Map<number,Site[]>,s:Site,size:number)=>{const k=cellKey(Math.floor(s.x/size),Math.floor(s.z/size)),l=g.get(k);if(l)l.push(s);else g.set(k,[s])}
+ const drop=(g:Map<number,Site[]>|undefined,s:Site,size:number)=>{const l=g?.get(cellKey(Math.floor(s.x/size),Math.floor(s.z/size))),i=l?.indexOf(s)??-1;if(i>=0)l!.splice(i,1)}
+ const wanted=new Set(ids)
  const ready=Promise.all(Array.from({length:4},worker)).then(()=>{if(!closed)canvas.dataset.scenery=errors?'partial':'ready'})
  return {
   ready,
+  /** A thing taken away or put down (simulation/things.ts). */
+  change(out:Site|null,into:Site|null){
+   dirty=true
+   if(out){
+    const l=byId.get(out.id),i=l?.indexOf(out)??-1;if(i>=0)l!.splice(i,1)
+    if(cover.has(out.id)){drop(cover.get(out.id),out,COVER_CELL);const e=extra.get(out.id),j=e?.indexOf(out)??-1;if(j>=0)e!.splice(j,1)}
+    else drop(grids.get(out.id),out,CELL)
+   }
+   if(into){
+    const id=into.id
+    if(cover.has(id)){const e=extra.get(id);if(e)e.push(into);else extra.set(id,[into]);if(planted.has(cellKey(Math.floor(into.x/COVER_CELL),Math.floor(into.z/COVER_CELL))))push(cover.get(id)!,into,COVER_CELL);return}
+    const g=grids.get(id);if(g){push(g,into,CELL);return}
+    if(wanted.has(id)&&byId.has(id)&&ids.includes(id)){byId.get(id)!.push(into);return}
+    const l=late.get(id);if(l)l.push(into);else late.set(id,[into])
+    if(!wanted.has(id)){wanted.add(id);ids.push(id);void worker()}
+   }
+  },
+  replant(){planted.clear();extra.clear();sowing=null;for(const g of cover.values())g.clear();dirty=true},
+  /** One loose copy of a model for the hands, the roof or a falling tree; null until it is loaded. */
+  single(id:string,count=1){
+   const b=batches.find(b=>b.id===id);if(!b){if(!wanted.has(id)){wanted.add(id);ids.push(id);void worker()};return null}
+   const m=new T.InstancedMesh(b.model.geometry,b.model.material,count);m.frustumCulled=false;m.receiveShadow=true;m.customDepthMaterial=b.model.customDepthMaterial
+   if(b.model.instanceColor)for(let i=0;i<count;i++)m.setColorAt(i,tint.setHex(0xffffff))
+   scene.add(m);return m
+  },
   /** Undergrowth within r of a place, as planted so far. */
   near(x:number,z:number,r:number){
    const out:Site[]=[]

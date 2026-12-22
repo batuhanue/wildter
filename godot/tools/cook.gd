@@ -98,7 +98,7 @@ func _init() -> void:
 	var sites := []
 	for s in w.sites: sites.append(pack(s))
 	var plain := {}
-	for k in ["SIZE", "GRID", "blockKinds", "lines", "signs", "beacons", "yards", "depots", "services", "lakes", "bridges", "river", "towns", "campgrounds", "plots", "lots", "aprons", "surfaces", "surfaceSpec"]: plain[k] = w[k]
+	for k in ["SIZE", "GRID", "blockKinds", "lines", "signs", "beacons", "yards", "depots", "services", "lakes", "bridges", "river", "towns", "campgrounds", "plots", "lots", "aprons", "pickups", "surfaces", "surfaceSpec"]: plain[k] = w[k]
 	keep("tables", plain.merged({roads = roads, sites = sites, blocks = arr(w.blocks), surface = FileAccess.get_file_as_bytes(dir + "/surface.bin")}))
 	var gn := int(w.GRID) + 1
 	var hs: PackedFloat32Array = arr(w.height); var bounds := PackedVector2Array()
@@ -135,7 +135,7 @@ func _init() -> void:
 		else: infra[g.name] = mesh(g, {flip = g.name == "sign-faces"})
 	var vista := []
 	for g in w.vista: vista.append({name = g.name, mesh = mesh(g)})
-	keep("scene", {ground = ground, water = water, infra = infra, vista = vista, hands = mesh(w.hands), load = mesh(w.load)})
+	keep("scene", {ground = ground, water = water, infra = infra, vista = vista, load = mesh(w.load)})
 	var ribbons := []
 	for r in w.ribbons:
 		var e := {road = r.road, order = r.order}
@@ -165,13 +165,13 @@ func _init() -> void:
 	# Models in their unit boxes.
 	var models := {}
 	for id in w.models:
-		var parts := []
+		var parts := []; var skin: String = "wood_rack" if id.begins_with("wood_rack") else id
 		for i in w.models[id].size():
 			var p: Dictionary = w.models[id][i]; var mt: Dictionary = p.mat
 			var proc: bool = p.proc
-			var alb: Texture2D = (picture("%s_%d" % [id, i]) if proc else picture(id + "_albedo")) if mt.map else null
-			var nrm: Texture2D = picture(id + "_normal") if mt.normalMap else null
-			parts.append({mesh = mesh(p, {tangents = nrm != null, flip = proc and alb != null}), lod = int(p.lod), albedo = alb, normal = nrm, emissive = picture(id + "_emissive") if mt.emissiveMap else null,
+			var alb: Texture2D = (picture("%s_%d" % [id, i]) if proc else picture(skin + "_albedo")) if mt.map else null
+			var nrm: Texture2D = picture(skin + "_normal") if mt.normalMap else null
+			parts.append({mesh = mesh(p, {tangents = nrm != null, flip = proc and alb != null}), lod = int(p.lod), albedo = alb, normal = nrm, emissive = picture(skin + "_emissive") if mt.emissiveMap else null,
 				color = mt.color, cut = mt.alphaTest, two = mt.side == 2, tint = mt.vertexColors, proc = proc})
 		models[id] = parts
 	keep("models", models)

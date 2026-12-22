@@ -15,6 +15,61 @@ const TREES := ["spruce", "fir", "scots_pine", "larch", "birch", "birch_bent", "
 const CAMP := ["camp_tent", "tent_gear", "backpack", "camp_fire", "log_seat", "log_stack", "chop_block"]
 const STONES := ["mossy_rock", "pebble", "boulder", "fallen_log", "tree_stump"]
 var cover := Cover.new()
+var by := {} ## id -> its table entry
+var extra := {} ## things put down since: id -> {cell: buffer}
+var shapes := {} ## id -> [mesh, material] pairs of the close-up look
+var edits: Array[Callable] = [] ## changes wait until the packing thread is idle
+
+## Where a thing is drawn, as MultiMesh wants it.
+static func row(s: Dictionary) -> PackedFloat32Array:
+	var c := cos(s.yaw); var n := sin(s.yaw); return PackedFloat32Array([c * s.w, 0, n * s.d, s.x, 0, s.h, 0, s.y, -n * s.w, 0, c * s.d, s.z, s.tint[0], s.tint[1], s.tint[2], 1])
+
+func edit(f: Callable) -> void:
+	edits.append(f); last_eye.x = 1e9
+
+func _write(s: Dictionary, r: PackedFloat32Array) -> void:
+	var b: PackedFloat32Array = by[s.home].buffer
+	for j in 16: b[s.i * 16 + j] = r[j]
+	by[s.home].buffer = b
+
+func _none(s: Dictionary) -> PackedFloat32Array: 
+	var r := row(s); r[7] = -500
+	for j in [0, 2, 5, 8, 10]: r[j] = 0
+	return r
+
+func show_thing(s: Dictionary) -> void:
+	if s.has("i") and s.id == s.home: edit(_write.bind(s, row(s))); return
+	var id: String = s.id; var r := row(s); var k := Vector2i(floori(s.x / CELL), floori(s.z / CELL))
+	edit(func() -> void:
+		if not extra.has(id): extra[id] = {}
+		var b: PackedFloat32Array = extra[id].get(k, PackedFloat32Array()); b.append_array(r); extra[id][k] = b)
+
+func hide_thing(s: Dictionary, brush: Brush) -> void:
+	if s.has("loose"):
+		var at := Things.spot(s.x, s.z); var k := Vector2i(floori(s.x / CELL), floori(s.z / CELL)); brush.lose(at, k); edit(func() -> void: cover.lost[at] = true; cover.cells.erase(k)); return
+	if s.has("i") and s.id == s.home:
+		edit(_write.bind(s, _none(s)))
+		if Things.KINDS[s.id] == "tree": edit(_card.bind(s.x, s.z))
+		return
+	var id: String = s.id; var x: float = s.x; var z: float = s.z; var k := Vector2i(floori(x / CELL), floori(z / CELL))
+	edit(func() -> void:
+		var b: PackedFloat32Array = extra.get(id, {}).get(k, PackedFloat32Array())
+		for i in b.size() / 16: if absf(b[i * 16 + 3] - x) < .002 and absf(b[i * 16 + 11] - z) < .002: extra[id][k] = b.slice(0, i * 16) + b.slice(i * 16 + 16); return)
+
+## A felled tree leaves the far forest too.
+func _card(x: float, z: float) -> void:
+	var k := Vector2i(floori(x / 128), floori(z / 128)); if not forest.has(k): return
+	var b: PackedFloat32Array = forest[k]
+	for i in b.size() / 16: if absf(b[i * 16 + 3] - x) < .01 and absf(b[i * 16 + 11] - z) < .01: b[i * 16] = 0; b[i * 16 + 5] = 0
+	forest[k] = b
+
+## One loose copy, for a hand, the truck or a tree on its way down.
+func loose(id: String, tint := [1.0, 1.0, 1.0]) -> Node3D:
+	var n := Node3D.new()
+	for p in shapes.get(id, []):
+		var o := MeshInstance3D.new(); o.mesh = p[0]; var m: ShaderMaterial = p[1].duplicate(); var c: Vector3 = m.get_shader_parameter("color"); m.set_shader_parameter("color", c * Vector3(tint[0], tint[1], tint[2])); m.set_shader_parameter("single", true); m.set_shader_parameter("band", Vector4(-2, -1, 900, 1000)); m.set_shader_parameter("sway", 0.0)
+		o.material_override = m; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; o.extra_cull_margin = 2; n.add_child(o)
+	return n
 
 func look(id: String, m: ShaderMaterial) -> void: # landscape.ts
 	if id in TREES: m.set_shader_parameter("sway", .011); m.set_shader_parameter("facet", .3)
@@ -32,10 +87,14 @@ func one(mesh: Mesh, site: Dictionary, near: float, far: float, mat: Material, s
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = mesh
 	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = mat; o.custom_aabb = AABB(Vector3.ONE * -5000, Vector3.ONE * 10000)
 	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(o); batches.append({mm = mm, cells = site.cells, buffer = site.buffer, near = near, far = far, big = site.big, shadow = shadow, node = o, id = site.id, clear = clear, solid = solid})
+	add_child(o); batches.append({mm = mm, site = site, near = near, far = far, big = site.big, shadow = shadow, node = o, id = site.id, clear = clear, solid = solid})
 
 func _ready() -> void:
 	var models: Dictionary = (load("res://world/models.res") as Pack).data; var k: float = Quality.current().reach
+	for s in World.t.sites: by[s.id] = s
+	for id in Things.KINDS.keys() + Things.RACKS + Things.FINDS:
+		if not by.has(id) and models.has(id): by[id] = {id = id, station = false, buffer = PackedFloat32Array(), cells = {}, high = 1.0, big = 1.0}; World.t.sites.append(by[id])
+	for id in ["axe", "firewood"]: shapes[id] = _plain(models[id][0])
 	for s in World.t.sites:
 		var parts: Array = models[s.id]; var tall: bool = s.high > 5 or s.id in TREES; var end: float = (260 if s.station else 215 if tall else 135 if s.high > 1 else 85) * k
 		var lod: bool = not parts[0].proc and parts.size() > 1; var split := (44.0 if s.id in TREES else 52.0 if s.high > 1 else 38.0) if lod else end; var fade := end * .82
@@ -46,6 +105,7 @@ func _ready() -> void:
 			for q in [["albedo", p.albedo], ["bump", p.normal]]: if q[1]: m.set_shader_parameter(q[0], q[1])
 			m.set_shader_parameter("color", Vector3(p.color[0], p.color[1], p.color[2])); m.set_shader_parameter("cut", p.cut); m.set_shader_parameter("painted", p.tint)
 			m.set_shader_parameter("band", Vector4(split - 8, split + 8, fade, end) if far else Vector4(-2, -1, split - 8 if lod else fade, split + 8 if lod else end)); m.set_shader_parameter("invert", far); look(s.id, m)
+			if not far and Things.KINDS.has(s.id): shapes[s.id] = shapes.get(s.id, []) + [[p.mesh, m]]
 			batch(p.mesh, s, split - 10 if far else 0.0, end + 2 if far or not lod else split + 10, m, false, Vector2(1, 0) if p.cut > 0 or lod and not far else Vector2(split + 8 if far else -100.0, fade))
 			# Near shadows only, cast by the light model: a shadow shows no more than the outline.
 			if casts and (not lod or i == 1 or s.station):
@@ -66,6 +126,9 @@ func _ready() -> void:
 	var o := MultiMeshInstance3D.new(); o.multimesh = forest_mm; o.material_override = forest_mat; o.custom_aabb = AABB(Vector3.ONE * -5000, Vector3.ONE * 10000); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(o)
 
+func _plain(p: Dictionary) -> Array:
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/scenery.gdshader"); m.set_shader_parameter("color", Vector3(p.color[0], p.color[1], p.color[2])); m.set_shader_parameter("painted", true); m.set_shader_parameter("facet", .5); return [[p.mesh, m]]
+
 func seen(planes: Array[Plane], p: Vector3, r: float) -> bool:
 	for q in planes: if q.distance_to(p) > r: return false
 	return true
@@ -82,8 +145,8 @@ func pack(eye: Vector3, focus: Vector3, planes: Array[Plane]) -> void:
 	list.sort_custom(func(a, b): return a[0] < b[0])
 	var beds := cover.beds(eye, list, planes, self)
 	for b in batches:
-		var buf := PackedFloat32Array()
-		if b.buffer == null:
+		var buf := PackedFloat32Array(); var more = extra.get(b.id)
+		if b.site.buffer == null:
 			for e in beds:
 				if e[0] - 6 > b.far: break
 				if e[0] + 6 >= b.near and e[1].has(b.id): buf.append_array(e[1][b.id])
@@ -92,8 +155,9 @@ func pack(eye: Vector3, focus: Vector3, planes: Array[Plane]) -> void:
 			if e[0] - 23 > b.far: break
 			if (e[3] > b.far) if b.shadow else (not e[2] or e[0] + 23 < b.near): continue
 			if not b.shadow and b.solid != (e[0] - 23 >= b.clear.x and e[0] + 23 <= b.clear.y): continue
-			var r = b.cells.get(e[1])
-			if r != null: buf.append_array(b.buffer.slice(r.x * 16, (r.x + r.y) * 16))
+			var r = b.site.cells.get(e[1])
+			if r != null: buf.append_array(b.site.buffer.slice(r.x * 16, (r.x + r.y) * 16))
+			if more and more.has(e[1]): buf.append_array(more[e[1]])
 		res.append(buf)
 	var far := PackedFloat32Array(); var limit := minf(Quality.current().far, 2.302 / Quality.current().fog)
 	for k in forest:
@@ -114,6 +178,8 @@ func update(cam: Camera3D, focus: Vector3, now := false) -> void:
 	if task >= 0:
 		if not WorkerThreadPool.is_task_completed(task): return
 		WorkerThreadPool.wait_for_task_completion(task); task = -1; apply()
+	for f in edits: f.call()
+	edits.clear()
 	var eye := cam.global_position; var dir := -cam.global_basis.z
 	if not now and eye.distance_squared_to(last_eye) < 9 and dir.dot(last_dir) > .992: return
 	last_eye = eye; last_dir = dir; var planes := cam.get_frustum()
