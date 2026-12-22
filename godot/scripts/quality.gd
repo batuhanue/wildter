@@ -13,13 +13,16 @@ const ORDER := ["low", "medium", "high", "ultra"]
 var name_: String = "ultra"
 var fps := 60
 var auto := true
+var own_scale := 0.0; var own_shade := -1 ## the player's own choice, or the preset's
+const SHADE := [[1024, 0], [2048, 1], [2048, 2], [4096, 3]]
 
 func current() -> Dictionary: return PRESETS[name_]
+func scale() -> float: return own_scale if own_scale > 0 else current().scale
+func shade() -> int: return own_shade if own_shade >= 0 else ORDER.find(name_)
 
 func _ready() -> void:
-	var c := ConfigFile.new()
-	if c.load("user://settings.cfg") == OK and c.has_section_key("video", "preset"):
-		name_ = c.get_value("video", "preset"); fps = c.get_value("video", "fps", 60); auto = false
+	if Prefs.read("preset", "video"):
+		name_ = Prefs.read("preset", "video"); fps = Prefs.read("fps", "video"); auto = false; own_scale = Prefs._open().get_value("video", "scale", 0.0); own_shade = Prefs._open().get_value("video", "shadow", -1)
 	elif OS.has_feature("mobile"): name_ = guess(RenderingServer.get_video_adapter_name())
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--quality="): name_ = a.trim_prefix("--quality=")
@@ -36,7 +39,7 @@ func guess(gpu: String) -> String:
 	if g.contains("mali"): return "medium" if n >= 610 or (n >= 76 and n < 100) else "low"
 	return "medium"
 
-func choose(k: String, f := fps) -> void:
-	name_ = k; fps = f; auto = false; Engine.max_fps = f
-	var c := ConfigFile.new(); c.set_value("video", "preset", k); c.set_value("video", "fps", f); c.save("user://settings.cfg")
+func choose(k: String, f := fps, size := 0.0, dark := -1) -> void:
+	name_ = k; fps = f; auto = false; own_scale = size; own_shade = dark; Engine.max_fps = f
+	for p in [["preset", k], ["fps", f], ["scale", size], ["shadow", dark]]: Prefs.write(p[0], p[1], "video")
 	changed.emit()

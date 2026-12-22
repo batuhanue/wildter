@@ -19,3 +19,4 @@ Geliştirme sunucusu 5199 portunda açıkken, depo kökünden sırayla:
 - `sh tools/godot/apk.sh`: imzalı `godot/build/wildter.apk`. Gölgelendiricileri de önceden derlemek için ekran gerekir:
   `GODOT_ARGS="--rendering-method mobile" xvfb-run -a sh tools/godot/apk.sh`.
 - Oyundaki "Ölçüm" satırı kare hızını, GPU/CPU süresini ve ısıyı yazar; 10 saniyede bir satır kaydeder, menüden kopyalanır.
+- `godot --headless --path godot res://tests/hud_test.tscn` puts a finger on every control and checks the game's answer.

@@ -13,8 +13,8 @@ var hud: Hud
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--shot="): shot = JSON.parse_string(a.trim_prefix("--shot="))
 	var q := Quality.current(); var v := get_viewport()
-	v.msaa_3d = q.msaa; v.scaling_3d_scale = q.scale
-	RenderingServer.directional_shadow_atlas_set_size(q.shadow, false); RenderingServer.directional_soft_shadow_filter_set_quality(q.soft)
+	v.msaa_3d = q.msaa; v.scaling_3d_scale = Quality.scale()
+	var dark: Array = Quality.SHADE[Quality.shade()]; RenderingServer.directional_shadow_atlas_set_size(dark[0], false); RenderingServer.directional_soft_shadow_filter_set_quality(dark[1])
 	v.anisotropic_filtering_level = int(shot.get("aniso", q.aniso)) as Viewport.AnisotropicFiltering
 	cam.fov = 63; cam.near = .15; cam.far = q.far
 	add_child(day); add_child(land); add_child(scenery); add_child(truck); add_child(cam); cam.make_current(); day.sea = land.mats.sea
@@ -37,15 +37,15 @@ func _ready() -> void:
 	land.update(cam.position, focus); scenery.update(cam, focus, true)
 
 func _screens(layer: CanvasLayer) -> void:
-	var meter := Meter.new(); meter.position = Vector2(470, 118); layer.add_child(meter)
+	var meter := Meter.new(); meter.position = Vector2(470, 70); layer.add_child(meter); meter.show_it(Prefs.read("meter"))
 	var chart := BigMap.new(); chart.game = game; chart.hud = hud; layer.add_child(chart); hud.chart.connect(chart.open)
 	var menu := Menu.new(); menu.game = game; menu.hud = hud; menu.meter = meter; layer.add_child(menu); hud.menu.connect(menu.open)
 	add_child(Governor.new()); Quality.changed.connect(_video); get_tree().quit_on_go_back = false
 
 ## Applies the preset to everything that can change while playing.
 func _video() -> void:
-	var q := Quality.current(); var v := get_viewport(); v.msaa_3d = q.msaa; v.scaling_3d_scale = q.scale; cam.far = q.far; land.mats.patch.set_shader_parameter("parallax", q.parallax); v.anisotropic_filtering_level = q.aniso as Viewport.AnisotropicFiltering
-	RenderingServer.directional_shadow_atlas_set_size(q.shadow, false); RenderingServer.directional_soft_shadow_filter_set_quality(q.soft)
+	var q := Quality.current(); var v := get_viewport(); v.msaa_3d = q.msaa; v.scaling_3d_scale = Quality.scale(); cam.far = q.far; land.mats.patch.set_shader_parameter("parallax", q.parallax); v.anisotropic_filtering_level = q.aniso as Viewport.AnisotropicFiltering
+	var dark: Array = Quality.SHADE[Quality.shade()]; RenderingServer.directional_shadow_atlas_set_size(dark[0], false); RenderingServer.directional_soft_shadow_filter_set_quality(dark[1])
 
 ## Sends a finger through the engine's own input, so menus are tested like on a phone.
 func _finger(e: InputEvent) -> void: Input.parse_input_event(e.xformed_by(get_viewport().get_final_transform()))
@@ -79,7 +79,7 @@ func _process(dt: float) -> void:
 ## Plays a scripted run for screenshots: play = [[frame, "press" | "touch" | "drag" | "lift" | "shot", ...]].
 func _script() -> void:
 	# Nothing is drawn in 3D between shots, so a long drive takes seconds on a software renderer.
-	get_viewport().disable_3d = not shot.play.any(func(s: Array) -> bool: return s[1] == "shot" and frame >= int(s[0]) - 2 and frame <= int(s[0]) + 1)
+	if not shot.has("full") and not game.frozen: get_viewport().disable_3d = not shot.play.any(func(s: Array) -> bool: return s[1] == "shot" and frame >= int(s[0]) - 2 and frame <= int(s[0]) + 1)
 	if frame % 6 == 0: land.update(cam.position, focus)
 	scenery.update(cam, focus)
 	for s in shot.play:

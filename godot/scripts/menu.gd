@@ -1,50 +1,125 @@
 class_name Menu extends Control
-## Pause screen. The world stands still behind one frozen picture, at 30 fps.
+## Pause, settings and control pages. The world stands still behind one frozen picture, at 30 fps.
+const SHADOWS := ["Düşük", "Orta", "Yüksek", "Ultra"]
 var game: Game; var hud: Hud; var meter: Meter
-var back := TextureRect.new(); var list := VBoxContainer.new(); var font: SystemFont; var page := ""
+var back := TextureRect.new(); var dim := TextureRect.new(); var body := Control.new(); var page := ""; var tab := "video"
+var draft := {} ## changes not applied yet
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT); visible = false; font = hud.bold
-	back.set_anchors_and_offsets_preset(PRESET_FULL_RECT); back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; add_child(back)
-	var dim := ColorRect.new(); dim.color = Color(.04, .07, .055, .74); dim.set_anchors_and_offsets_preset(PRESET_FULL_RECT); add_child(dim)
-	list.set_anchors_and_offsets_preset(PRESET_CENTER_LEFT); list.add_theme_constant_override("separation", 6); add_child(list)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); visible = false
+	var g := Gradient.new(); g.set_color(0, Color("12160ef0")); g.set_color(1, Color("12160ea0")); var t := GradientTexture2D.new(); t.gradient = g; t.width = 128; t.height = 4; dim.texture = t
+	var floor_ := ColorRect.new(); floor_.color = Color("12150e")
+	for c in [floor_, back, dim, body]: c.set_anchors_and_offsets_preset(PRESET_FULL_RECT); c.mouse_filter = MOUSE_FILTER_IGNORE; add_child(c)
+	for c in [back, dim]: c.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 
 func open() -> void:
 	if visible or game.frozen: return
-	hud.visible = false; game.frozen = true; await RenderingServer.frame_post_draw
-	back.texture = ImageTexture.create_from_image(get_viewport().get_texture().get_image()); visible = true; get_viewport().disable_3d = true; Engine.max_fps = 30; show_page("")
+	hud.visible = false; game.frozen = true
+	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw; back.texture = ImageTexture.create_from_image(get_viewport().get_texture().get_image())
+	visible = true; get_viewport().disable_3d = true; Engine.max_fps = 30; go("")
 
 func close() -> void:
-	visible = false; back.texture = null; hud.visible = true; hud.let_go(); game.frozen = false; get_viewport().disable_3d = false; Engine.max_fps = Quality.fps
+	_edit(false); visible = false; back.texture = null; hud.visible = true; hud.let_go(); game.frozen = false; get_viewport().disable_3d = false; Engine.max_fps = Quality.fps
 
-func row(text: String, act: Callable, on := false, big := false) -> void:
-	var b := Button.new(); b.text = text; b.flat = true; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.custom_minimum_size = Vector2(420, 84 if big else 68)
-	b.add_theme_font_override("font", font); b.add_theme_font_size_override("font_size", 38 if big else 28)
-	for c in ["font_color", "font_focus_color", "font_hover_color"]: b.add_theme_color_override(c, Hud.LIVE if on else Hud.LIGHT)
-	b.add_theme_color_override("font_pressed_color", Hud.LIVE); b.add_theme_stylebox_override("focus", StyleBoxEmpty.new()); b.pressed.connect(act); list.add_child(b)
+func _edit(on: bool) -> void:
+	# The control page shows the whole screen, smaller, beside the panel.
+	var s := get_viewport_rect().size; var wide := _side(); var k := (s.x - wide - 36) / s.x if on else 1.0; var at := Vector2(wide + 18, (s.y - s.y * k) * .5) if on else Vector2.ZERO
+	for c: Control in [hud, back]: c.scale = Vector2(k, k); c.position = at
+	hud.edit = on; hud.visible = on; dim.visible = not on; hud.fingers.clear(); hud.recall()
+	if on: move_to_front(); get_parent().move_child(hud, -1)
+	else: get_parent().move_child(hud, 0)
 
-func show_page(p: String) -> void:
+func _side() -> float: return maxf(24, hud.map.position.x) + 416
+
+func go(p: String) -> void:
+	if page == "controls" and p != page: _edit(false)
 	page = p
-	for c in list.get_children(): list.remove_child(c); c.queue_free()
+	for c in body.get_children(): body.remove_child(c); c.queue_free()
+	var left := maxf(76, hud.map.position.x + 40)
 	match p:
-		"":
-			row("Devam et", close, false, true); row("Grafik", show_page.bind("video"), false, true); row("Aracı kurtar", func() -> void: close(); game.press("rescue"), false, true)
-			row("Ölçüm: açık" if meter.visible else "Ölçüm: kapalı", func() -> void: meter.show_it(not meter.visible); show_page(""), meter.visible, true)
-			if meter.log.size(): row("Ölçümü kopyala (%d satır)" % meter.log.size(), func() -> void: meter.copy(); show_page("copied"))
-		"copied": row("Kopyalandı. Sohbete yapıştırabilirsin.", show_page.bind(""), true)
-		"video":
-			for k in Quality.ORDER: row(Quality.PRESETS[k].label, func() -> void: Quality.choose(k); show_page("video"), Quality.name_ == k)
-			var h := int(DisplayServer.screen_get_refresh_rate()); var rates := [30, 60] + ([120] if h >= 118 else [])
-			for f in rates: row("%d FPS" % f, func() -> void: Quality.choose(Quality.name_, f); Engine.max_fps = 30; show_page("video"), Quality.fps == f)
-			row("Geri", show_page.bind(""))
-	list.size = Vector2.ZERO; await get_tree().process_frame; list.position = Vector2(maxf(90, hud.map.position.x + 50), (get_viewport_rect().size.y - list.size.y) * .5)
+		"": _pause(left)
+		"settings": _settings(left)
+		"controls": _controls()
+
+func _put(c: Control, at: Vector2, size_ := Vector2.ZERO) -> Control: body.add_child(c); c.position = at; c.size = size_ if size_ else c.get_combined_minimum_size(); return c
+func _pic(name: String, at: Vector2, px: float, color := Ui.INK) -> void: var t := TextureRect.new(); t.texture = Ui.icon(name, int(px * 1.5)); t.modulate = color; t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.mouse_filter = MOUSE_FILTER_IGNORE; _put(t, at, Vector2(px, px))
+func _line(at: Vector2, size_: Vector2, c := Color("efe6cb50")) -> void: var r := ColorRect.new(); r.color = c; r.mouse_filter = MOUSE_FILTER_IGNORE; _put(r, at, size_)
+
+func _entry(at: Vector2, art: String, s: String, act: Callable, on := false, px := 28) -> void:
+	var b := Ui.button("      " + s, act, false, "", px, Vector2(330, 62)); b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	for k in ["normal", "hover", "pressed", "hover_pressed"]: var e := StyleBoxFlat.new(); e.bg_color = Color("ffffff14") if "pressed" in k else Color.TRANSPARENT; e.set_corner_radius_all(12); e.content_margin_left = 14; b.add_theme_stylebox_override(k, e)
+	_put(b, at, Vector2(330, 62)); _pic(art, at + Vector2(14, 13), 36, Ui.AMBER if on else Ui.INK)
+	if on: _line(at + Vector2(-8, 11), Vector2(5, 40), Ui.AMBER)
+
+func _pause(l: float) -> void:
+	_put(Ui.label("Wildter", 46), Vector2(l, 64)); _put(Ui.label("%s · Gün %d" % [hud.clock.text, game.day.day], 22, Ui.FADED), Vector2(l + 2, 126)); var y := 208.0
+	for r in [["play", "Devam et", close], ["map", "Harita", func() -> void: close(); hud.chart.emit()], ["gear", "Ayarlar", go.bind("settings")], ["rescue", "Aracı kurtar", func() -> void: close(); game.press("rescue")]]: _entry(Vector2(l - 14, y), r[0], r[1], r[2], false, 32); y += 80
+
+func _value(k: String) -> Variant:
+	if draft.has(k): return draft[k]
+	match k:
+		"quality": return Quality.name_
+		"fps": return Quality.fps
+		"scale": return Quality.scale()
+		"shadow": return Quality.shade()
+		"meter": return meter.visible
+	return Prefs.read(k)
+
+func _change(v: Variant, k: String, again := true) -> void:
+	draft[k] = v
+	if k == "quality": draft.scale = Quality.PRESETS[v].scale; draft.shadow = Quality.ORDER.find(v)
+	if again: go(page)
+
+func apply() -> void:
+	if draft.has("quality") or draft.has("fps") or draft.has("scale") or draft.has("shadow"): Quality.choose(_value("quality"), _value("fps"), _value("scale"), _value("shadow")); Engine.max_fps = 30
+	for k in ["steer", "sense", "pedal", "size", "day_speed"]: if draft.has(k): Prefs.write(k, draft[k])
+	if draft.has("meter"): Prefs.write("meter", draft.meter); meter.show_it(draft.meter)
+	draft.clear(); game.recall()
+
+func _settings(l: float) -> void:
+	_pic("gear", Vector2(l, 38), 48); _put(Ui.label("Ayarlar", 42), Vector2(l + 66, 32)); var y := 132.0
+	for r in [["video", "screen", "Görüntü"], ["game", "pad", "Oyun"], ["controls", "steer", "Kontroller"]]:
+		_entry(Vector2(l - 14, y), r[1], r[2], func() -> void: if r[0] == "controls": apply(); go("controls") else: tab = r[0]; go("settings"), tab == r[0]); y += 72
+	_line(Vector2(l + 310, 136), Vector2(2, 300)); var x := l + 356; y = 134
+	var sizes := []; if tab == "video":
+		var rates := [[30, "30"], [60, "60"]]; if DisplayServer.screen_get_refresh_rate() >= 118: rates.append([120, "120"])
+		sizes = [["Görüntü kalitesi", "quality", Quality.ORDER.map(func(k: String) -> Array: return [k, Quality.PRESETS[k].label])], ["Kare hızı", "fps", rates], ["Çözünürlük ölçeği", "scale", [.5, 1.0, .05]], ["Gölge kalitesi", "shadow", range(4).map(func(i: int) -> Array: return [i, SHADOWS[i]])]]
+	else: sizes = [["Bir günün süresi", "day_speed", [[.6, "40 dk"], [1.2, "20 dk"], [2.4, "10 dk"], [4.8, "5 dk"]]], ["Ölçüm satırı", "meter", [[false, "Kapalı"], [true, "Açık"]]]]
+	for r in sizes: _row(Vector2(x, y), r[0], r[1], r[2]); y += 80
+	if tab == "game" and meter.log.size(): _put(Ui.button("Ölçümü kopyala (%d satır)" % meter.log.size(), func() -> void: meter.copy(); game.say("Ölçüm kopyalandı")), Vector2(x, y + 12))
+	var s := get_viewport_rect().size; var ok := Ui.button("Uygula", func() -> void: apply(); go("settings"), true, "check", 26, Vector2(200, 62)); _put(ok, Vector2(s.x - 276, s.y - 100)); ok.disabled = draft.is_empty(); ok.modulate.a = .5 if draft.is_empty() else 1.0
+	_put(Ui.button("Geri", back_key, false, "back", 26, Vector2(170, 62)), Vector2(s.x - 464, s.y - 100))
+
+func _row(at: Vector2, title: String, key: String, options: Array) -> void:
+	_put(Ui.label(title, 26), at + Vector2(0, 11)); var now: Variant = _value(key); var x := at.x + 330
+	if options[0] is float:
+		var n := Ui.label("%%%d" % roundi(now * 100), 24); _put(n, Vector2(x + 548, at.y + 12)); _put(Ui.slider(now, options[0], options[1], options[2], func(v: float) -> void: _change(v, key, false); n.text = "%%%d" % roundi(v * 100), 524), Vector2(x, at.y))
+	else: for o in options: _put(Ui.button(o[1], _change.bind(o[0], key), is_same(o[0], now) or o[0] is float and is_equal_approx(o[0], now), "", 24, Vector2(142, 58)), Vector2(x, at.y)); x += 152
+	_line(at + Vector2(0, 68), Vector2(980, 1.5))
+
+func _controls() -> void:
+	_edit(true); hud.steer = _value("steer"); hud.grow = _value("size"); hud.arrange()
+	var side := Panel.new(); side.add_theme_stylebox_override("panel", Ui.box(Color("171a13f2"), 0, Ui.EDGE, 0)); var s := get_viewport_rect().size; var l := maxf(24, hud.map.position.x); _put(side, Vector2.ZERO, Vector2(_side(), s.y))
+	var bk := Ui.button("", back_key, false, "back", 30, Vector2(58, 54), true); _put(bk, Vector2(l, 20)); _put(Ui.label("Kontroller", 32), Vector2(l + 92, 24)); var x := l
+	for m in [["wheel", "steer", "Direksiyon"], ["arrows", "arrows", "Oklar"], ["tilt", "tilt", "Eğim"]]:
+		var on: bool = _value("steer") == m[0]; var b := Ui.button("", _change.bind(m[0], "steer"), false, "", 19, Vector2(124, 98), true); var f := Ui.box(Color("5a3d12b0") if on else Ui.GLASS, 12, Ui.AMBER if on else Color("efe6cb60"))
+		for k in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(k, f)
+		_put(b, Vector2(x, 100)); _pic(m[1], Vector2(x + 42, 110), 40, Ui.AMBER if on else Ui.INK); var t := Ui.label(m[2], 18, Ui.AMBER if on else Ui.INK); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; t.mouse_filter = MOUSE_FILTER_IGNORE; _put(t, Vector2(x, 158), Vector2(124, 30)); x += 132
+	var y := 222.0
+	for r in [["steer", "Direksiyon hassasiyeti", "sense", .5, 1.5], ["pedal", "Gaz tepkisi", "pedal", .5, 1.5], ["size", "Kontrol boyutu", "size", .8, 1.3]]:
+		_line(Vector2(l, y), Vector2(388, 1.5)); _pic(r[0], Vector2(l, y + 32), 34); _put(Ui.label(r[1], 21), Vector2(l + 52, y + 12)); var n := Ui.label("%%%d" % roundi(_value(r[2]) * 100), 21, Ui.AMBER); n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _put(n, Vector2(l + 308, y + 12), Vector2(80, 30))
+		_put(Ui.slider(_value(r[2]), r[3], r[4], .05, func(v: float) -> void: _change(v, r[2], false); n.text = "%%%d" % roundi(v * 100); if r[2] == "size": hud.grow = v; hud.arrange(), 336), Vector2(l + 52, y + 42)); y += 112
+	var note := Ui.label("Yerini değiştirmek için tuşları sürükle.", 18, Ui.FADED); _put(note, Vector2(l, y + 4))
+	_put(Ui.button("Sıfırla", func() -> void: draft = {steer = "wheel", sense = 1.0, pedal = 1.0, size = 1.0}; Prefs.write("spots", {}); go("controls"), false, "reset", 22, Vector2(186, 60), true), Vector2(l, s.y - 84))
+	_put(Ui.button("Uygula", func() -> void: Prefs.write("spots", hud.spots); apply(); go("settings"), true, "check", 22, Vector2(186, 60)), Vector2(l + 202, s.y - 84))
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST: back_key()
 	elif what == NOTIFICATION_APPLICATION_PAUSED and hud and not visible and game: open()
 func back_key() -> void:
 	if not visible: open()
-	elif page: show_page("")
+	elif page == "controls": draft.clear(); go("settings")
+	elif page: draft.clear(); go("")
 	else: close()
 func _unhandled_key_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel"): back_key(); get_viewport().set_input_as_handled()

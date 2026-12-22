@@ -21,6 +21,8 @@ boot_splash/show_image=false
 World="*res://scripts/world.gd"
 Quality="*res://scripts/quality.gd"
 
+[input_devices]
+sensors/enable_accelerometer=true
 [debug]
 
 gdscript/warnings/integer_division=0

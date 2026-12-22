@@ -1,6 +1,6 @@
 class_name Day extends Node3D
 ## Sun, moon, fog, sky and exposure. Numbers from time.ts, view.ts and sky.ts.
-const PER_SEC := 1.2
+var speed := 1.2
 var minutes := 9.0 * 60.0
 var day := 1
 var sun := DirectionalLight3D.new()
@@ -49,7 +49,7 @@ func calc() -> Dictionary:
 	return {hours = h, sun = d, moon = -d, elevation = e, daylight = light, twilight = smoothstep(-.18, .02, e) * (1.0 - smoothstep(.06, .30, e)), night = 1.0 - light}
 
 func tick(dt: float, eye: Vector3) -> void:
-	minutes += dt * PER_SEC
+	minutes += dt * speed
 	if minutes >= 1440.0: minutes -= 1440.0; day += 1
 	var c := calc(); state = c; var q := Quality.current()
 	var fog := lin(0x16233c).lerp(lin(0xb9cddb), c.daylight).lerp(lin(0xc98b66), c.twilight * .72)

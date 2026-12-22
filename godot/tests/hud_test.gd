@@ -1,0 +1,61 @@
+extends Node
+## Puts a finger on every control and checks what the game does:
+## godot --headless --path godot res://tests/hud_test.tscn
+var bad := 0; var n := 0
+var main: Node3D; var hud: Hud; var game: Game
+
+func check(what: String, ok: bool) -> void:
+	n += 1
+	if not ok: bad += 1; printerr("HATA: ", what)
+
+func finger(at: Vector2, down: bool, i := 0) -> void:
+	var e := InputEventScreenTouch.new(); e.index = i; e.position = at; e.pressed = down; Input.parse_input_event(e.xformed_by(get_viewport().get_final_transform())); Input.flush_buffered_events()
+func pull(at: Vector2, by: Vector2, i := 0) -> void:
+	var e := InputEventScreenDrag.new(); e.index = i; e.position = at; e.relative = by; Input.parse_input_event(e.xformed_by(get_viewport().get_final_transform())); Input.flush_buffered_events()
+func wait(frames := 3) -> void: for k in frames: await get_tree().physics_frame
+func mid(p: String) -> Vector2: return hud.pads[p].position + hud.pads[p].size * .5
+func tap(p: String) -> void: finger(mid(p), true); await wait(2); finger(mid(p), false); await wait(2)
+func button(menu: Menu, text: String) -> void:
+	for b in menu.body.find_children("*", "Button", true, false):
+		if b.text.strip_edges() == text: b.pressed.emit(); await wait(2); return
+	check("düğme yok: " + text, false)
+
+func _ready() -> void:
+	Prefs.file = ConfigFile.new() # start from defaults, whatever this machine has saved
+	main = load("res://main.tscn").instantiate(); add_child(main); hud = main.hud; game = main.game; await wait(60)
+	for size in [Vector2(1600, 720), Vector2(1280, 720), Vector2(1707, 720)]:
+		get_window().content_scale_size = size; await wait(2); var screen := Rect2(Vector2.ZERO, hud.get_viewport_rect().size); var seen := hud.pads.values().filter(func(p: Control) -> bool: return p.visible)
+		for p: Hud.Pad in seen:
+			check("%s ekran dışında" % p.name_, screen.encloses(p.get_rect()))
+			for q: Hud.Pad in seen: if p != q: check("%s ile %s çakışıyor" % [p.name_, q.name_], not p.get_rect().intersects(q.get_rect()))
+	get_window().content_scale_size = Vector2(1600, 720); await wait(2)
+	for m in ["2H", "4L", "4H"]: await tap(m); check("çekiş " + m, game.truck.box.mode == m)
+	await tap("cam"); check("kamera", game.mode == 1); await tap("cam"); await tap("cam"); check("kamera başa döner", game.mode == 0)
+	await tap("lights"); check("far", game.lamps_on()); await tap("lights"); check("far kapanır", not game.lamps_on())
+	var brake: bool = game.truck.handbrake; await tap("park"); check("el freni", game.truck.handbrake != brake)
+	if game.truck.handbrake: await tap("park")
+	finger(mid("gas"), true); await wait(150); check("gaz: %.1f" % game.truck.speed, game.truck.speed > 2); finger(mid("gas"), false)
+	finger(mid("brake"), true); await wait(150); check("fren: %.1f" % game.truck.speed, absf(game.truck.speed) < .3); finger(mid("brake"), false)
+	await tap("reverse"); finger(mid("gas"), true); await wait(150); check("geri: %.1f" % game.truck.speed, game.truck.speed < -.8); finger(mid("gas"), false); await tap("reverse")
+	finger(mid("brake"), true); await wait(150); finger(mid("brake"), false)
+	var c := hud.wheel.position + hud.wheel.size * .5; var r := hud.wheel.size.x * .42; finger(c + Vector2(0, -r), true); var was := c + Vector2(0, -r)
+	for k in 18: var p := c + Vector2.from_angle(-PI / 2 + (k + 1) * .15) * r; pull(p, p - was); was = p
+	await wait(2); check("direksiyon sağa: %.2f" % game.wheel, game.wheel < -.2); finger(was, false); await wait(2); check("direksiyon bırakılır", is_nan(game.wheel))
+	await tap("ignition"); await wait(40); check("kontak kapanır", game.phase == "OFF"); await tap("ignition"); await wait(130); check("motor çalışır", game.phase == "RUNNING")
+	await tap("seat"); await wait(5); check("araçtan iner", game.walker != null and hud.walking); check("araca bin düğmesi", hud.pads.enter.visible)
+	var from := game.walker.global_position; var k := hud.knob.position + hud.knob.size * .5; await tap("run"); check("koş", game.sprint)
+	finger(k, true); pull(k + Vector2(0, -70), Vector2(0, -70)); await wait(50); check("yürür: %.1f m" % from.distance_to(game.walker.global_position), from.distance_to(game.walker.global_position) > 1.5); finger(k, false)
+	var y := game.yaw; finger(Vector2(900, 300), true); pull(Vector2(960, 300), Vector2(60, 0)); await wait(2); check("bakar", game.yaw != y); finger(Vector2(960, 300), false)
+	finger(mid("jump"), true); await wait(5); check("zıplar", not game.walker.grounded); finger(mid("jump"), false); await wait(60)
+	game.walker.global_position = from; await wait(5); await tap("enter"); check("araca biner", game.walker == null)
+	await tap("pause"); await get_tree().create_timer(.3).timeout; var menu: Menu = main.find_children("*", "Menu", true, false)[0] if main.find_children("*", "Menu", true, false) else null
+	if not menu: for o in main.find_children("*", "", true, false): if o is Menu: menu = o
+	check("menü açılır", menu.visible and game.frozen)
+	await button(menu, "Ayarlar"); await button(menu, "Orta"); check("uygulanmadan değişmez", Quality.name_ != "medium" or menu.draft.quality == "medium"); await button(menu, "30"); await button(menu, "Uygula"); check("görüntü ayarı", Quality.name_ == "medium" and Quality.fps == 30 and Prefs.read("preset", "video") == "medium")
+	await button(menu, "Oyun"); await button(menu, "40 dk"); await button(menu, "Uygula"); check("gün süresi", is_equal_approx(game.day.speed, .6))
+	await button(menu, "Kontroller"); check("kontrol sayfası", hud.edit); menu._change("arrows", "steer"); await wait(2); check("oklar görünür", hud.pads.left.visible)
+	var g := hud.get_transform() * mid("gas"); finger(g, true); pull(g + Vector2(-90, -60), Vector2(-90, -60)); finger(g, false); await wait(2); await button(menu, "Uygula"); check("tuş yeri saklanır", (Prefs.read("spots") as Dictionary).has("gas")); check("ölçek geri döner", hud.scale == Vector2.ONE)
+	menu.back_key(); await wait(2); menu.back_key(); await wait(4); check("oyuna döner", not menu.visible and not game.frozen and hud.visible)
+	finger(mid("left"), true); await wait(20); check("sol ok", game.wheel > .3); finger(mid("left"), false); await wait(40); check("ok bırakılır", is_nan(game.wheel))
+	finger(hud.map.position + Vector2(90, 70), true); finger(hud.map.position + Vector2(90, 70), false); await wait(2); check("harita açılır", game.frozen); await get_tree().create_timer(.2).timeout; finger(Vector2(700, 300), true); await wait(3); finger(Vector2(700, 300), false); await wait(3); check("harita kapanır", not game.frozen)
+	DirAccess.remove_absolute(Prefs.FILE); print("%d kontrol, %d hata" % [n, bad]); get_tree().quit(1 if bad else 0)

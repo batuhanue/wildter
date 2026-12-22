@@ -22,10 +22,16 @@ var focus := Vector3.ZERO
 var held := {} ## inputs held on the screen: gas, brake, back, jump
 var wheel := NAN ## touch steering, -1..1, left positive
 var stick := Vector2.ZERO; var ramp := 0.0
+var reverse := false; var sprint := false; var lamps := -1 ## -1: on after dark
+var needs := Needs.new(); var quick := 1.0
 
 func _ready() -> void:
 	add_child(ground); truck.ruts = ground.ruts; add_child(truck); add_child(view); add_child(fx)
-	reset(Vector3(NAN, 0, 0))
+	reset(Vector3(NAN, 0, 0)); recall()
+
+func recall() -> void: quick = Prefs.read("pedal"); day.speed = Prefs.read("day_speed")
+func lamps_on() -> bool: return lamps == 1 or lamps < 0 and day.state.get("night", 0.0) > .28
+func near_truck() -> bool: var d := walker.global_position - truck.global_position; return Vector2(d.x, d.z).length() < 3.2 and absf(d.y) < 2.5
 
 ## Puts the truck on its wheels at a place, or at the start by Çamlıgöl.
 func reset(at: Vector3, heading := 0.0) -> void:
@@ -48,13 +54,16 @@ func press(what: String) -> void:
 		"ignition":
 			if phase == "RUNNING": phase = "STOPPING"; clock = 0
 			elif phase == "OFF": phase = "CRANKING"; clock = 0
+		"2H", "4H", "4L": truck.box.mode = what
+		"reverse": reverse = not reverse
+		"run": sprint = not sprint
+		"lights": lamps = 0 if lamps_on() else 1
 		"park": truck.handbrake = not truck.handbrake
 		"rescue": var p := truck.global_position; reset(p, truck.global_basis.get_euler().y); say("Araç kurtarıldı")
 
 func toggle_seat() -> void:
 	if walker:
-		var d := walker.global_position - truck.global_position
-		if Vector2(d.x, d.z).length() < 3.2 and absf(d.y) < 2.5: leave_walk()
+		if near_truck(): leave_walk()
 		return
 	if truck.linear_velocity.length() > 1.6: say("Önce dur"); return
 	var h := truck.global_basis.get_euler().y; var b := Basis(Vector3.UP, h)
@@ -91,14 +100,15 @@ func _physics_process(dt: float) -> void:
 	var gas := key(KEY_W, KEY_UP) + float(held.has("gas")) - key(KEY_S, KEY_DOWN) - float(held.has("back")); gas = clampf(gas, -1, 1)
 	if walker:
 		walker.forward = gas if gas != 0 else -stick.y; walker.strafe = key(KEY_D, KEY_D) - key(KEY_A, KEY_A) + stick.x; walker.yaw = yaw
-		walker.run = Input.is_physical_key_pressed(KEY_SHIFT) or stick.length() > .82 and stick.y < -.35; walker.jump = held.has("jump") or Input.is_physical_key_pressed(KEY_SPACE); walker.step(dt)
-		truck.throttle = 0; truck.steer_in = 0; truck.brake_in = 1; ramp = 0
+		walker.run = (sprint or Input.is_physical_key_pressed(KEY_SHIFT)) and not needs.weak(); needs.step(day, walker.run and walker.speed > 3.5); walker.jump = held.has("jump") or Input.is_physical_key_pressed(KEY_SPACE); walker.step(dt)
+		truck.throttle = 0; reverse = false; truck.steer_in = 0; truck.brake_in = 1; ramp = 0
 	else:
+		needs.step(day)
 		if gas == 0: ramp = move_toward(ramp, 0, dt * 5)
 		elif Input.is_physical_key_pressed(KEY_SHIFT): ramp = gas
 		else:
 			if signf(ramp) == -gas: ramp = 0
-			ramp = clampf(ramp + gas * dt * 1.25, -1, 1)
+			ramp = clampf(ramp + gas * dt * 1.25 * quick, -1, 1)
 		truck.throttle = ramp if truck.running else 0.0; truck.brake_in = 1.0 if held.has("brake") or Input.is_physical_key_pressed(KEY_SPACE) else 0.0
 		truck.steer_in = wheel if not is_nan(wheel) else key(KEY_A, KEY_LEFT) - key(KEY_D, KEY_RIGHT)
 	ground.update(place()); truck.drive()
@@ -128,7 +138,7 @@ func pose(dt: float) -> void:
 	snap = false; var first := inside or walker != null; cam.near = .04 if first else .15; cam.fov = 70 if first else 63
 	view.visible = first or cam.position.distance_to(origin) > 2
 	view.pose(cam.position, truck.hubs(t[0], [t[1], t[2]]), inside, sin(PI * door / .65) * .82 if door > 0 else 0.0, 0.0, truck.handwheel)
-	view.lights(day.state.night, phase == "RUNNING")
+	view.lights(maxf(day.state.night, .5) if lamps == 1 else 0.0 if lamps == 0 else day.state.night, phase == "RUNNING")
 	RenderingServer.global_shader_parameter_set("w_car", at)
 	fx.town(cam.position, day.state.night, dt)
 	if not frozen: fx.drive(self, dt)
