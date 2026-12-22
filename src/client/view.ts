@@ -2,6 +2,7 @@ import {axleHardware} from './axleHardware.ts'
 import {valley} from '../valley.ts'
 import {scenery} from './landscape.ts'
 import {farForest} from './impostors.ts'
+import {Profiler} from './profiler.ts'
 import {infrastructure} from './infrastructure.ts'
 import {createTerrainMaterial} from './terrainMaterial.ts'
 import {createSky} from './sky.ts'
@@ -237,7 +238,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    console.warn('Vehicle skin unavailable',error)
   })
  }
- const ready=Promise.all([landscape?.ready,terrainSurface?.ready,skinReady]).then(()=>{})
+ const ready=Promise.all([landscape?.ready,terrainSurface?.ready,forest?.ready,skinReady]).then(()=>{})
  const resize=()=>{
   const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight)
   cam.aspect=w/h
@@ -258,12 +259,13 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   cam.fov=firstPerson?70:63
   cam.updateProjectionMatrix()
  }
+ const profiler=new Profiler(renderer instanceof THREE.WebGLRenderer?renderer:null)
  let shot:[THREE.Vector3,THREE.Vector3]|null=null
  function setShot(eye?:number[],at?:number[]){shot=eye&&at?[new THREE.Vector3(...eye),new THREE.Vector3(...at)]:null}
  function draw(dt:number,mode:number,pov={yaw:0,pitch:0}){
   // Hold the frame time the cap asks for: at 30 fps a 60 fps target would sink the resolution.
   governor.target=1000/frameCap.fps
-  if(detailed&&dt>0&&governor.sample(dt,current().minScale))renderer.setPixelRatio(pixelRatio())
+  if(detailed&&dt>0&&governor.sample(dt,current().minScale,profiler.gpu))renderer.setPixelRatio(pixelRatio())
   // Untouched preset on a GPU that cannot hold the frame time even at the resolution floor:
   // drop one preset (shadows, fog distance, pixel ratio) rather than stutter all session.
   if(detailed&&quality.auto&&governor.struggle>8&&stepDown()){governor.struggle=0;applyQuality()}
@@ -389,7 +391,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   }
   const lampPower=cycle.night>.28?(cycle.night-.28)/.72*(game.ignition.phase==='RUNNING'?26:9):0
   // Never toggle visibility: a changed light count recompiles every shader at dusk.
-  for(const beam of headlights)beam.intensity=lampPower*1.8
+  for(const beam of headlights)beam.intensity=lampPower*9
 
   lakeTime.value=nowSec
   if(rain){
@@ -399,7 +401,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   sky?.update(cam,nowSec,cycle,fogCol)
   if(seas&&sky){seas.sky.value.copy(sky.mid);seas.horizon.value.copy(fogCol);seas.sun.value.copy(lightDir);seas.glint.value.copy(sun.color).multiplyScalar(cycle.sunElevation>=-.02?1.6*cycle.daylight:.35)}
   landscape?.update(cam)
-  forest?.update()
+  forest?.update(cam,density)
   infra?.update(nowSec,cycle.night)
   meadow?.update(cam,car.position,nowSec)
   visibility?.update(cam,sun,density)
@@ -414,7 +416,14 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   exhaust.update(game,dt,cycle.daylight,renderer.domElement.height,cam.fov)
   nightStalker?.update(cam,dt,cycle.hours,nowSec)
   lamps?.update(cam,cycle.night,dt)
+  profiler.begin()
   renderer.render(scene,cam)
+  profiler.end()
+ }
+ // Compile every material behind the loading screen, so nothing stalls the first drive.
+ async function warm(){
+  if(!(renderer instanceof THREE.WebGLRenderer))return
+  await renderer.compileAsync(scene,cam)
  }
  // Live part of a preset change; scenery draw distance follows on the next start.
  function applyQuality(){
@@ -456,7 +465,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    if(o instanceof THREE.Mesh){
     o.geometry.dispose()
     for(const m of [o.material].flat()){
-     if(m instanceof THREE.MeshStandardMaterial)m.map?.dispose()
+     if(m instanceof THREE.MeshStandardMaterial||m instanceof THREE.MeshLambertMaterial)m.map?.dispose()
      m.dispose()
     }
    }
@@ -465,5 +474,5 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   if(renderer instanceof THREE.WebGLRenderer)renderer.dispose()
   renderer.domElement.remove()
  }
- return {cam,scene,ready,setShot,governor,applyQuality,stream:stream?.stats,chunks:chunks?.stats,roads:roadNet?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
+ return {cam,scene,ready,warm,terrainTex:terrainSurface?[terrainSurface.uniforms.uTerrainAlbedo.value,terrainSurface.uniforms.uTerrainPbr.value]:[],profiler,setShot,governor,applyQuality,stream:stream?.stats,chunks:chunks?.stats,roads:roadNet?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
 }

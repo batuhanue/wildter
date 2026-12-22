@@ -75,7 +75,10 @@ async function capture(renderer:T.WebGLRenderer){
 }
 
 export function farForest(scene:T.Scene,renderer:T.WebGLRenderer,sites:Site[]){
- const trees=sites.filter(s=>(SPECIES as readonly string[]).includes(s.id)&&s.h>5)
+ const CELLS=128,order=(s:Site)=>Math.floor(s.x/CELLS)*4096+Math.floor(s.z/CELLS)
+ const trees=sites.filter(s=>(SPECIES as readonly string[]).includes(s.id)&&s.h>5).sort((a,b)=>order(a)-order(b))
+ const box=new T.Box3(),p=new T.Vector3()
+ let lastKey=NaN
  const geo=new T.PlaneGeometry(1,1).translate(0,.5,0)
  const n=trees.length
  const species=new Float32Array(n)
@@ -89,6 +92,21 @@ export function farForest(scene:T.Scene,renderer:T.WebGLRenderer,sites:Site[]){
   species[i]=SPECIES.indexOf(s.id as typeof SPECIES[number])
  })
  geo.setAttribute('aSpecies',new T.InstancedBufferAttribute(species,1))
+ // The full forest, sorted into cells. Each update packs the visible cells to the front of the
+ // instance buffers, so trees behind the camera or lost in the fog cost no vertices at all.
+ const cells:{start:number,count:number,sphere:T.Sphere}[]=[]
+ trees.forEach((s,i)=>{
+  const k=order(s)
+  if(k!==lastKey){lastKey=k;cells.push({start:i,count:0,sphere:new T.Sphere()});box.makeEmpty()}
+  const cell=cells[cells.length-1];cell.count++
+  box.expandByPoint(p.set(s.x-s.w,s.y,s.z-s.w)).expandByPoint(p.set(s.x+s.w,s.y+s.h,s.z+s.w)).getBoundingSphere(cell.sphere)
+ })
+ const allMatrix=inst.instanceMatrix.array.slice(),allColor=inst.instanceColor?.array.slice(),allSpecies=species.slice()
+ const speciesAttr=geo.getAttribute('aSpecies') as T.InstancedBufferAttribute
+ inst.instanceMatrix.setUsage(T.DynamicDrawUsage);inst.instanceColor?.setUsage(T.DynamicDrawUsage);speciesAttr.setUsage(T.DynamicDrawUsage)
+ const frustum=new T.Frustum(),projection=new T.Matrix4(),lastPos=new T.Vector3(1e9,0,0),lastDir=new T.Vector3(),dir=new T.Vector3()
+ let lastDensity=-1
+ const reachSphere=new T.Sphere()
  inst.frustumCulled=false;inst.castShadow=false;inst.receiveShadow=false
  inst.name='far-forest';inst.visible=false
  const uNear={value:0},uBlend={value:12}
@@ -136,10 +154,34 @@ diffuseColor.rgb*=mix(.45,.8,smoothstep(0.,.55,vMapUv.y));`)
  }).catch(e=>console.warn('Far forest unavailable',e))
  return {
   ready,
-  update(){
+  update(cam:T.PerspectiveCamera,density:number){
    // Hand over where the tall mesh trees start their own fade-out.
    uNear.value=reach.tall*(1-reach.fade*.5)
    uBlend.value=reach.tall*reach.fade*.5
+   cam.getWorldDirection(dir)
+   if(density===lastDensity&&cam.position.distanceToSquared(lastPos)<25&&dir.dot(lastDir)>.998)return
+   lastDensity=density;lastPos.copy(cam.position);lastDir.copy(dir)
+   cam.updateMatrixWorld()
+   frustum.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+   // Past this distance the fog lets less than half a percent through.
+   const cut=Math.min(cam.far,2.302/density),near=uNear.value-uBlend.value
+   let at=0
+   for(const c of cells){
+    const d=c.sphere.center.distanceTo(cam.position)
+    if(d-c.sphere.radius>cut||d+c.sphere.radius<near)continue
+    // Slack for the small turns and moves that do not trigger a repack.
+    reachSphere.center.copy(c.sphere.center);reachSphere.radius=c.sphere.radius+8+d*.065
+    if(!frustum.intersectsSphere(reachSphere))continue
+    const end=c.start+c.count
+    inst.instanceMatrix.array.set(allMatrix.subarray(c.start*16,end*16),at*16)
+    if(allColor)inst.instanceColor!.array.set(allColor.subarray(c.start*3,end*3),at*3)
+    species.set(allSpecies.subarray(c.start,end),at)
+    at+=c.count
+   }
+   inst.count=at
+   for(const [a,size] of [[inst.instanceMatrix,16],[inst.instanceColor,3],[speciesAttr,1]] as const)if(a&&at){
+    a.clearUpdateRanges();a.addUpdateRange(0,at*size);a.needsUpdate=true
+   }
   },
   dispose(){
    closed=true

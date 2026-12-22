@@ -67,8 +67,9 @@ export class Governor {
  private ceiling=1
  private lock=0
  constructor(public target=1000/60){}
- // dt in seconds; returns true when the scale changed.
- sample(dt:number,minScale:number){
+ // dt in seconds; returns true when the scale changed. gpuMs is the measured GPU time when
+ // known: a GPU with time to spare is not what makes the frame late, so pixels stay.
+ sample(dt:number,minScale:number,gpuMs:number|null=null){
   const ms=Math.min(100,dt*1000)
   this.avg+=(ms-this.avg)*.08
   this.clock+=dt
@@ -79,7 +80,9 @@ export class Governor {
   this.clock=0
   const before=this.scale
   // Above ~57 fps counts as holding 60 (vsync jitter); below ~54 is a real miss.
-  if(this.avg>this.target*1.1){
+  if(this.avg>this.target*1.1&&gpuMs!==null&&gpuMs<this.target*.6){
+   this.good=0
+  }else if(this.avg>this.target*1.1){
    this.ceiling=Math.max(minScale,this.scale-.02);this.lock=20
    this.scale=Math.max(minScale,this.scale-(this.avg>this.target*1.4?.15:.07))
    this.good=0

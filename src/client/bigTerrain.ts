@@ -72,7 +72,8 @@ export function terrainChunks(scene:T.Scene,verts:Float32Array,material:T.Materi
   g.setIndex(lods[0])
   g.computeBoundingBox();g.computeBoundingSphere()
   const mesh=new T.Mesh(g,material)
-  mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;mesh.name='terrain-chunk'
+  // The ground has the costliest shader, so it draws after everything opaque that covers it.
+  mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;mesh.name='terrain-chunk';mesh.renderOrder=901
   scene.add(mesh)
   chunks.push({mesh,lods,center:g.boundingSphere!.center.clone(),lod:0})
  }
@@ -283,7 +284,7 @@ export function groundPatch(scene:T.Scene,verts:Float32Array,material:T.Material
  g.setAttribute('normal',new T.BufferAttribute(new Float32Array(side*side*3).map((_,k)=>k%3===1?1:0),3))
  g.setIndex(new T.BufferAttribute(idx,1))
  const mesh=new T.Mesh(g,material)
- mesh.name='ground-patch';mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.visible=false
+ mesh.name='ground-patch';mesh.renderOrder=900;mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.visible=false
  scene.add(mesh)
  const px=RUT_PX,tile=RUT.tile/RUT.res,data=uniforms.uRut.value.image.data as Uint8Array
  // The 192 m texture continues beyond the displaced patch for normal-only marks.
