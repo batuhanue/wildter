@@ -44,12 +44,16 @@ try{
  await touch('touchEnd',[])
  await page.waitForFunction(()=>{const d=window.__wildter.game.drive;return !d.steeringInput&&!d.throttle})
  console.log('Touch drive centred')
- await page.tap('#openSettings',{timeout:90000})
- await page.tap('#toggleMap',{timeout:90000})
- await page.waitForFunction(()=>document.getElementById('minimap').hidden)
- await page.tap('#openSettings')
- await page.tap('#toggleMap')
- await page.waitForFunction(()=>!document.getElementById('minimap').hidden)
+ // Pause, hide the map in the settings, go back and drive on.
+ for(const want of [true,false]){
+  await page.tap('#openMenu',{timeout:90000})
+  await page.tap('#pauseSettings')
+  await page.tap('#menu .tabs button:nth-child(3)')
+  await page.locator('#menu .row',{hasText:'Küçük harita'}).locator('button').nth(want?1:0).tap()
+  await page.tap('#menu .back')
+  await page.tap('#resume')
+  await page.waitForFunction(h=>document.getElementById('minimap').hidden===h&&document.getElementById('menu').hidden,want)
+ }
  assert.deepEqual(errors,[])
  console.log('Mobile drive release and map toggle OK')
 }finally{await browser?.close();await server.close()}

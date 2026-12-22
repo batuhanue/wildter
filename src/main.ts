@@ -1,8 +1,15 @@
 import {vehicleSetup} from './client/vehicleSetup.ts'
 import {soilStore} from './client/soilStore.ts'
 import R from '@dimforge/rapier3d-compat'
+import {WebGLRenderer} from 'three'
 import {useValley,valley} from './valley.ts'
-import {cycle as cycleQuality,cycleFps,frameCap} from './client/quality.ts'
+import {choose,cycle as cycleQuality,frameCap,presets,quality as graphics,setFps,type PresetName} from './client/quality.ts'
+import {createMenu,type Tab} from './client/menu.ts'
+import {truckIcons} from './client/truckIcons.ts'
+import {loud,rest,setLoud} from './client/audioControl.ts'
+import {icons,itemIcons} from './client/icons.ts'
+import {settle} from './simulation/save.ts'
+import {saved,serverUrl} from './net/auth.ts'
 import {MISFIRE} from './simulation/drivetrain.ts'
 import {Game} from './simulation/game.ts'
 import {CAMP_COST} from './simulation/camp.ts'
@@ -26,9 +33,9 @@ if(valley){
 const el=(id:string)=>document.getElementById(id)!
 const labels=['Takip','Kabin','Uzak','Yakın']
 const look={mouse:.0022,drag:.0045,keys:2.2,cabinYaw:2.1,cabinUp:.7,cabinDown:-.9,walkPitch:1.45,recenter:1.6}
-const driveHelp='<b>I</b> Kontak <span>·</span> <b>W A S D</b> Sürüş <span>·</span> <b>SPACE</b> Fren <span>·</span> <b>P</b> El freni <span>·</span> <b>C</b> Kamera / FPS <span>·</span> <b>V</b> Yakın <span>·</span> <b>F</b> İn / Bin <span>·</span> <b>TAB</b> Çanta <span>·</span> <b>J</b> İşler <span>·</span> <b>R</b> Kurtar <span>·</span> <b>G</b> Oto/Manuel <span>·</span> <b>Q E</b> Vites <span>·</span> <b>H</b> 2H/4H/4L <span>·</span> <b>L</b> Kilit <span>·</span> <b>X</b> ATC <span>·</span> <b>B</b> Vinç <span>·</span> <b>Z</b> Sar <span>·</span> <b>K</b> Kalite <span>·</span> <b>Y</b> Zemin nemi'
-const padHelp='<b>RT</b> Gaz <span>·</span> <b>LT</b> Fren/Geri <span>·</span> <b>B</b> Fren <span>·</span> <b>LB RB</b> Vites <span>·</span> <b>Y</b> İn/Bin <span>·</span> <b>A X</b> Vinç sar/sal <span>·</span> <b>D-pad</b> ↑Kontak ↓Vinç ←Çekiş →Kilit <span>·</span> <b>L3</b> ATC <span>·</span> <b>R3</b> Yakın <span>·</span> <b>View</b> Kamera (basılı: kurtar) <span>·</span> <b>Menu</b> Oto/Man'
-const walkHelp='<b>FARE</b> Bakış <span>·</span> <b>W A S D</b> Yürü <span>·</span> <b>SHIFT</b> Koş <span>·</span> <b>E</b> Etkileşim / Uyu <span>·</span> <b>X</b> Odun At / Çadır Topla <span>·</span> <b>G</b> Bagaj Deposu <span>·</span> <b>TAB</b> Çanta <span>·</span> <b>J</b> İşler <span>·</span> <b>1</b> Ateş <span>·</span> <b>2</b> Çadır <span>·</span> <b>F</b> Araca bin'
+const driveKeys:[string,string][]=[['W A S D','Sürüş'],['Boşluk','Fren'],['P','El freni'],['I','Kontak'],['F','İn / bin'],['C','Kamera'],['V','Yakın kamera'],['G','Otomatik / manuel'],['Q E','Vites'],['H','2H / 4H / 4L'],['L','Diferansiyel kilidi'],['X','Çekiş kontrolü'],['B','Vinç bağla'],['Z','Vinç sar'],['R','Aracı kurtar'],['U','Araç ayarı'],['M','Harita'],['J','İşler'],['Tab','Çanta'],['Esc','Duraklat']]
+const walkKeys:[string,string][]=[['W A S D','Yürü'],['Shift','Koş'],['Boşluk','Zıpla'],['E','Etkileşim'],['X','İkinci işlem'],['G','Bagaj / yıkan'],['1','Ateş kur'],['2','Çadır kur'],['3','Ye'],['4','Su iç'],['L','El feneri']]
+const padKeys:[string,string][]=[['RT','Gaz'],['LT','Fren / geri'],['B','Fren'],['LB RB','Vites'],['Y','İn / bin'],['A X','Vinç sar / sal'],['↑ ↓','Kontak / vinç'],['← →','Çekiş / kilit'],['L3','Çekiş kontrolü'],['View','Kamera, basılı: kurtar'],['Menu','Duraklat']]
 const keys:Record<string,number>={KeyC:Action.camera,KeyM:Action.map,KeyR:Action.reset,KeyT:Action.debug}
 // Optional manual box: G toggles auto/manual, Q/E shift down/up, H cycles 2H/4H/4L,
 // L cycles diff locks (open → rear → both), X toggles traction control.
@@ -61,24 +68,16 @@ async function start(){
  const clock=new FixedClock(),input=new InputState()
  let frameId=0,prev=0,mode=3,paused=false,disposed=false
  let game:Game|undefined,view:ReturnType<typeof createView>|undefined
- const loading=el('loading'),retry=el('retry')
  const phase=(s:string)=>document.body.dataset.phase=s
  phase('loading')
- loading.hidden=false
- loading.classList.remove('ready')
- retry.hidden=true
- el('play').hidden=false;(el('play') as HTMLButtonElement).disabled=true;el('play').textContent='Yükleniyor…'
- el('loadText').textContent='Fizik motoru ve vadi hazırlanıyor.'
- const progress=(k:number,text:string)=>{(el('loadBar') as HTMLElement).style.width=Math.round(k*100)+'%';el('loadText').textContent=text}
- progress(.05,'Fizik motoru hazırlanıyor.')
- // Title screen: open until the player presses Oyna (skipped for automated test browsers).
+ // Main menu first; automated test browsers go straight in unless ?title=on.
  const titleParam=new URLSearchParams(location.search).get('title')
- let titleOpen=titleParam==='on'||!navigator.webdriver&&titleParam!=='off'
- el('settings').hidden=true
+ let wanted=false
+ let resumeGame=()=>{},startGame=()=>{wanted=true;menu.show('loading')}
+ const useMenu=titleParam==='on'||!navigator.webdriver&&titleParam!=='off'
  el('telemetry').hidden=true
  el('minimap').hidden=false
- el('toggleMap').setAttribute('aria-pressed','true')
- el('cameraName').textContent=labels[mode]
+ document.body.dataset.camera=labels[mode]
  el('crosshair').hidden=true
  el('crosshair').classList.remove('active')
  el('campHud').hidden=true
@@ -88,8 +87,27 @@ async function start(){
  el('sleepFade').classList.remove('active')
  el('prompt').hidden=true
  el('jobModal').hidden=true
- el('help').innerHTML=driveHelp
  document.body.dataset.pov='drive'
+ // Filled in once the game exists; the menu itself is up before anything is loaded.
+ let net:import('./client/account.ts').Account|undefined
+ let act={jobs:()=>{},recover:()=>{},leave:()=>{}}
+ const tabs:Tab[]=[]
+ const accountItem=(id:string)=>({id,text:()=>net?.name??'Giriş yap',act:()=>net?.open(),show:()=>!!net?.available})
+ const menu=createMenu(el('menu'),[
+  {id:'play',text:()=>'Oyuna başla',act:()=>startGame()},
+  {...accountItem('titleAccount'),show:()=>!!net?.available&&!net.name},
+  {id:'titleSettings',text:()=>'Ayarlar',act:()=>menu.push('settings')}
+ ],[
+  {id:'resume',text:()=>'Devam et',act:()=>resumeGame()},
+  {id:'openJobs',text:()=>'İşler ve arsalar',act:()=>act.jobs(),show:()=>!!game?.freight.yards.length},
+  {id:'recover',text:()=>'Aracı kurtar',act:()=>act.recover()},
+  {id:'pauseSettings',text:()=>'Ayarlar',act:()=>menu.push('settings')},
+  accountItem('account'),
+  {id:'toMain',text:()=>'Ana menü',act:()=>act.leave()}
+ ],tabs,()=>resumeGame(),events.signal)
+ const progress=(k:number,text:string)=>menu.progress(k,text)
+ progress(.05,'Fizik motoru')
+ menu.show(useMenu?'main':'loading')
  stop=()=>{
   if(disposed)return
   disposed=true
@@ -105,10 +123,7 @@ async function start(){
   console.error(e)
   stop()
   phase('error')
-  loading.hidden=false
-  el('play').hidden=true;el('loadText').textContent='Simülasyon durdu. Yeniden deneyin veya sayfayı yenileyin.'
-  retry.hidden=false
-  retry.onclick=()=>{retry.onclick=null;void start()}
+  menu.fail(()=>void start())
  }
  try{
   await ready
@@ -129,9 +144,15 @@ async function start(){
   // in progress does not (the load would be mid-air). ?at= keeps its spot for spot checks.
   const progressSave=saves(g,(text,seconds)=>prompt(text,seconds))
   if(at?.length===2&&at.every(Number.isFinite))g.reset({x:at[0],y:height(at[0],at[1])+1.35,z:at[1]})
-  // The lab world has no yards or depots: no freight work there.
-  el('jobHud').hidden=el('openJobs').hidden=!g.freight.yards.length
-  progress(.3,'Vadi ve araç yükleniyor.')
+  // Standing on its wheels before anyone sees it, parked with the brake pulled.
+  settle(g,!engineOn)
+  el('jobHud').hidden=!g.freight.yards.length
+  // A signed-in player's save is read while the valley loads, so the truck is in its place on entry.
+  let saveRead=()=>{}
+  const saveIn=new Promise<void>(done=>{saveRead=done;const s=serverUrl();if(!s||!saved(s))done()})
+  progress(.2,'Arazi')
+  await new Promise(done=>setTimeout(done,30))
+  if(disposed)return
   const v=view=createView(g,el('game'))
   // Dev builds expose the live game for spot checks from the console and test scripts.
   if(import.meta.env.DEV)Object.assign(window,{__wildter:{game:g,view:v}})
@@ -151,10 +172,10 @@ async function start(){
   }
   const syncClock=()=>{
    const st=g.time.state()
-   el('clockIcon').textContent=st.isNight?'☽':st.twilight>.35?'◐':'☀'
+   const glyph=st.isNight?'moon':st.twilight>.35?'dusk':'sun'
+   if(el('clockIcon').dataset.glyph!==glyph){el('clockIcon').dataset.glyph=glyph;el('clockIcon').innerHTML=icons[glyph]}
    el('clockTime').textContent=st.timeText
    el('clockMeta').textContent=`Gün ${st.day} · ${st.phase}`
-   el('clock').classList.toggle('night',st.isNight)
   }
   iconize(document.body)
   // The rings sit just above the minimap, wherever the layout puts it.
@@ -171,15 +192,6 @@ async function start(){
   const vitals=createVitals(el('vitals'))
   const syncThermal=()=>{
    const th=g.thermal.state()
-   const wEl=el('warmth')
-   const pct=Math.round(th.warmth)
-   el('warmthIcon').textContent=th.warming?'🔥':th.warmth<20?'❄':'🌡'
-   el('warmthVal').textContent=th.warming?`${pct}% ↑`:`${pct}%`
-   el('warmthTemp').textContent=`${th.ambientC}°C · ${th.status}`
-   ;(el('warmthFill') as HTMLElement).style.width=`${pct}%`
-   wEl.classList.toggle('warming',th.warming)
-   wEl.classList.toggle('cold',!th.warming&&th.warmth<45&&th.warmth>=20)
-   wEl.classList.toggle('freezing',!th.warming&&th.warmth<20)
    const n=g.camp.needs
    vitals({hunger:{value:n.hunger},thirst:{value:n.thirst},warmth:{value:th.warmth,rising:th.warming,cold:th.warmth<20},
     energy:{value:n.energy,rising:n.resting&&n.energy<99.5},hygiene:{value:n.hygiene}})
@@ -232,7 +244,7 @@ async function start(){
     if(slot){
      const def=ITEMS[slot.id]
      btn.title=trunkReady?`${def.name} (${slot.qty}/${def.maxStack}) · Tıkla: 1 bagaja koy · Shift+Tık: tümünü koy`:`${def.name} · ${def.desc}`
-     btn.innerHTML=`<span class="slotIcon">${def.icon}</span><span class="slotName">${def.short}</span><span class="slotQty">×${slot.qty}</span>`
+     btn.innerHTML=`<span class="slotIcon">${itemIcons[slot.id]}</span><span class="slotName">${def.short}</span><span class="slotQty">×${slot.qty}</span>`
      if(trunkReady){
       btn.addEventListener('click',e=>{
        const res=g.camp.storeSlotInTrunk(idx,e.shiftKey?undefined:1)
@@ -251,7 +263,7 @@ async function start(){
     if(slot){
      const def=ITEMS[slot.id]
      btn.title=trunkReady?`${def.name} (${slot.qty}/${def.maxStack}) · Tıkla: 1 çantaya al · Shift+Tık: tümünü al`:`${def.name} (Bagajda)`
-     btn.innerHTML=`<span class="slotIcon">${def.icon}</span><span class="slotName">${def.short}</span><span class="slotQty">×${slot.qty}</span>`
+     btn.innerHTML=`<span class="slotIcon">${itemIcons[slot.id]}</span><span class="slotName">${def.short}</span><span class="slotQty">×${slot.qty}</span>`
      if(trunkReady){
       btn.addEventListener('click',e=>{
        const res=g.camp.takeSlotFromTrunk(idx,e.shiftKey?undefined:1)
@@ -364,13 +376,13 @@ async function start(){
    }
   }
   const phaseForHour=(h:number)=>{
-   if(h<5||h>=21)return {label:'Gece',icon:'☽'}
-   if(h<7)return {label:'Şafak',icon:'◐'}
-   if(h<11.5)return {label:'Sabah',icon:'☀'}
-   if(h<16)return {label:'Öğle',icon:'☀'}
-   if(h<18.5)return {label:'Akşamüstü',icon:'☀'}
-   if(h<20.25)return {label:'Gün batımı',icon:'◐'}
-   return {label:'Alacakaranlık',icon:'◐'}
+   if(h<5||h>=21)return {label:'Gece',icon:'moon' as const}
+   if(h<7)return {label:'Şafak',icon:'dusk' as const}
+   if(h<11.5)return {label:'Sabah',icon:'sun' as const}
+   if(h<16)return {label:'Öğle',icon:'sun' as const}
+   if(h<18.5)return {label:'Akşamüstü',icon:'sun' as const}
+   if(h<20.25)return {label:'Gün batımı',icon:'dusk' as const}
+   return {label:'Alacakaranlık',icon:'dusk' as const}
   }
   const renderSleepPicker=()=>{
    const st=g.time.state()
@@ -390,7 +402,7 @@ async function start(){
    }
    const wh=Math.floor(wakeMin/60)%24,wm=Math.floor(wakeMin)%60
    const ph=phaseForHour(wakeMin/60)
-   el('sleepWakeIcon').textContent=ph.icon
+   el('sleepWakeIcon').innerHTML=icons[ph.icon]
    el('sleepWakeTime').textContent=`${String(wh).padStart(2,'0')}:${String(wm).padStart(2,'0')}`
    el('sleepWakeMeta').textContent=`Gün ${wakeDay} · ${ph.label} · ${hoursSlept} saat uyku`
    const slider=el('sleepHours') as HTMLInputElement
@@ -425,7 +437,6 @@ async function start(){
    const fade=el('sleepFade')
    const inCabin=tentId.startsWith('plot-')
    el('sleepText').textContent=inCabin?'Kulübede uyunuyor…':'Çadırda uyunuyor…'
-   el('sleepFade').querySelector('.sleepIcon')!.textContent=inCabin?'🛖':'⛺'
    el('sleepSub').textContent=plan.mode==='hours'?`${plan.hours} saat dinleniliyor`:`${String(plan.targetHour).padStart(2,'0')}:00'a kadar dinleniliyor`
    fade.hidden=false
    requestAnimationFrame(()=>fade.classList.add('active'))
@@ -518,7 +529,7 @@ async function start(){
    }
   }
   const firstPerson=()=>!!g.walker||mode===1
-  const label=()=>{el('cameraName').textContent=g.walker?'Yaya':labels[mode]}
+  const label=()=>{document.body.dataset.camera=g.walker?'Yaya':labels[mode]}
   const close=()=>{
    if(g.walker)return
    mode=mode===3?0:3
@@ -551,19 +562,19 @@ async function start(){
   //  A winch in (on foot: jump) · X winch out · Y get in/out · LB/RB shift down/up
   //  D-pad ↑ ignition ↓ winch hook ← range → diff lock · L3 ATC (on foot: run) · R3 near camera
   //  View: tap camera, hold 1 s recover · Menu auto/manual · Home map
-  const padMap:Record<number,string>={3:'KeyF',4:'KeyQ',5:'KeyE',9:'KeyG',10:'KeyX',11:'KeyV',12:'KeyI',13:'KeyB',14:'KeyH',15:'KeyL',16:'KeyM'}
+  const padMap:Record<number,string>={3:'KeyF',4:'KeyQ',5:'KeyE',10:'KeyX',11:'KeyV',12:'KeyI',13:'KeyB',14:'KeyH',15:'KeyL',16:'KeyM'}
   let viewHeld=-1,lastVy=0
   const gamepad=(tick:number)=>{
    const pad=input.pad
    if(!pad.connected||modalOpen()||sleeping)return
    for(const i of pad.pressed){
     if(i===8){viewHeld=0;continue}
+    if(i===9){openPause();continue}
     if(g.walker){
      if(i===2){onFootAct('KeyE');continue}
      if(i===4){onFootAct('Digit1');continue}
      if(i===5){onFootAct('Digit2');continue}
      if(i===10){onFootAct('KeyX');continue}
-     if(i===9){setInventoryOpen(!invOpen);continue}
      if([0,13,14,15].includes(i))continue
     }
     if(padMap[i])press(padMap[i])
@@ -583,14 +594,9 @@ async function start(){
   }
   window.addEventListener('gamepadconnected',e=>{
    prompt('Kumanda bağlandı · RT gaz · LT fren · Y in/bin · View basılı tut: kurtar',4)
-   el('help').innerHTML=padHelp
    void e
   },options)
-  window.addEventListener('gamepaddisconnected',()=>{prompt('Kumanda ayrıldı',2);el('help').innerHTML=g.walker?walkHelp:driveHelp},options)
-  el('ignition').addEventListener('click',toggle,options)
-  el('handbrake').addEventListener('click',toggleHandbrake,options)
-  el('closeCam').addEventListener('click',close,options)
-  el('seat').addEventListener('click',seat,options)
+  window.addEventListener('gamepaddisconnected',()=>prompt('Kumanda ayrıldı',2),options)
   el('buildFire').addEventListener('click',()=>onFootAct('Digit1'),options)
   el('buildTent').addEventListener('click',()=>onFootAct('Digit2'),options)
   el('torchBtn').addEventListener('click',()=>onFootAct('KeyL'),options)
@@ -598,7 +604,6 @@ async function start(){
   el('drinkBtn').addEventListener('click',()=>onFootAct('Digit4'),options)
   el('openInv').addEventListener('click',()=>setInventoryOpen(!invOpen),options)
   el('closeInv').addEventListener('click',()=>setInventoryOpen(false),options)
-  el('openJobs').addEventListener('click',()=>setJobsOpen(!jobsOpen),options)
   el('jobHud').addEventListener('click',()=>setJobsOpen(true),options)
   el('closeJobs').addEventListener('click',()=>setJobsOpen(false),options)
   el('jobModal').addEventListener('click',e=>{if(e.target===el('jobModal'))setJobsOpen(false)},options)
@@ -682,24 +687,14 @@ async function start(){
   const drawMap=createMap(el,g.terrain.sites,g.camp,g.freight)
   // Online: sign-in, other players' trucks and engines. Loaded after the valley so a
   // missing or slow server never holds up single-player.
-  let net:import('./client/account.ts').Account|undefined
   let others:ReturnType<typeof import('./client/remoteView.ts').remoteView>|undefined
-  const status=()=>net?.label()??'Yerel · '+v.mode
-  const showStatus=()=>{
-   if(!paused)el('status').textContent=status()
-   const t=el('titleAccount');t.hidden=!net?.available
-   t.textContent=net?.name?net.name+' · çevrimiçi':'Google ile giriş yap'
-  }
   Promise.all([import('./client/account.ts'),import('./client/remoteView.ts')]).then(([{account},{remoteView}])=>{
    if(disposed)return
-   net=account(showStatus,prompt,session=>void progressSave.session(session))
+   net=account(menu.refresh,prompt,session=>void progressSave.session(session).finally(saveRead))
    others=remoteView(v.scene,v.renderer)
-   const chip=el('status').parentElement!
-   chip.classList.add('account');chip.title='Hesap ve çevrimiçi oyun'
-   chip.addEventListener('click',()=>net?.open(),options)
    events.signal.addEventListener('abort',()=>{net?.dispose();others?.dispose()})
-   showStatus()
-  }).catch(console.warn)
+   menu.refresh()
+  }).catch(e=>{saveRead();console.warn(e)})
   function pause(){
    paused=true
    if(document.pointerLockElement)document.exitPointerLock()
@@ -707,16 +702,27 @@ async function start(){
    clock.pause()
    cancelAnimationFrame(frameId)
    phase('paused')
-   el('status').textContent='Duraklatıldı'
   }
   function resume(){
-   if(disposed||document.hidden)return
+   if(disposed||document.hidden||menu.open)return
    cancelAnimationFrame(frameId)
    prev=performance.now()
    paused=false
    phase('running')
-   el('status').textContent=status()
    frameId=requestAnimationFrame(frame)
+  }
+  // Paused: the last frame stays behind the menu and neither the CPU nor the GPU has work.
+  function openPause(){
+   if(menu.open||sleeping)return
+   progressSave.flush()
+   pause();rest(true)
+   menu.show('pause')
+  }
+  resumeGame=()=>{menu.show(null);rest(false);resume()}
+  act={
+   jobs:()=>{resumeGame();setJobsOpen(true)},
+   recover:()=>{input.actions|=Action.reset;resumeGame()},
+   leave:()=>{progressSave.flush();menu.show('main')}
   }
   events.signal.addEventListener('abort',()=>{for(const id of sleepTimers)clearTimeout(id)})
   window.addEventListener('blur',pause,options)
@@ -741,10 +747,9 @@ async function start(){
     if(!e.repeat)setJobsOpen(!jobsOpen)
     return
    }
-   if(titleOpen)return
    if(e.code==='Escape'&&!modalOpen()){
     e.preventDefault()
-    if(!e.repeat)setSettingsOpen(el('settings').hidden)
+    if(!e.repeat)openPause()
     return
    }
    if(e.code==='Escape'&&modalOpen()){
@@ -783,8 +788,6 @@ async function start(){
    if(!e.repeat)input.actions|=keys[e.code]??0
   },options)
   window.addEventListener('keyup',e=>input.keys.delete(e.code),options)
-  for(const [id,action] of Object.entries({toggleMap:Action.map,camera:Action.camera,reset:Action.reset,debug:Action.debug}))
-   el(id).addEventListener('click',()=>{input.actions|=action},options)
   for(const b of document.querySelectorAll<HTMLButtonElement>('[data-key]')){
    b.addEventListener('pointerdown',e=>{
     e.preventDefault()
@@ -795,7 +798,6 @@ async function start(){
     b.addEventListener(name,e=>input.pointers.delete(e.pointerId),options)
   }
   const lab=panel(g,options,()=>{input.clear();mobile?.clear()})
-  // Settings: the controls list and the less frequent actions, out of the driving view.
   const quality=()=>{
    const q=cycleQuality();v.applyQuality()
    prompt('Görüntü kalitesi: '+q.label+' · çözünürlük 60 FPS için otomatik · görüş mesafesi bir sonraki açılışta',3.5)
@@ -803,40 +805,40 @@ async function start(){
   // Day length, remembered on this device: game minutes per real second.
   const daySteps=[.6,1.2,2.4,4.8]
   try{const d=Number(localStorage.getItem('wildter.daySpeed'));if(daySteps.includes(d))g.time.minutesPerSec=d}catch{}
-  const dayLabel=()=>{el('daySpeed').firstElementChild!.textContent=`Gün · ${Math.round(24/g.time.minutesPerSec)} dk`}
-  dayLabel()
-  el('daySpeed').addEventListener('click',()=>{
-   const i=daySteps.indexOf(g.time.minutesPerSec)
-   g.time.minutesPerSec=daySteps[(i+1)%daySteps.length]
-   try{localStorage.setItem('wildter.daySpeed',String(g.time.minutesPerSec))}catch{}
-   dayLabel()
-   prompt(`Bir oyun günü artık ${Math.round(24/g.time.minutesPerSec)} gerçek dakika`,3)
-  },options)
-  const fpsLabel=()=>{el('fpsCap').firstElementChild!.textContent=`FPS sınırı · ${frameCap.fps}`}
-  fpsLabel()
-  el('atc').addEventListener('click',()=>{g.drive.tc=!g.drive.tc});
-  el('fpsCap').addEventListener('click',()=>{
-   const f=cycleFps();fpsLabel()
-   prompt(f===30?'30 FPS · pil tasarrufu, daha az ısınma':'60 FPS · daha akıcı, daha çok pil',3)
-  },options)
-  const setSettingsOpen=(open:boolean)=>{
-   el('settings').hidden=!open
-   if(open&&mobile?.active){input.clear();mobile.clear()}
-   if(open&&document.pointerLockElement)document.exitPointerLock()
+  const gpuName=()=>{
+   const gl=v.renderer instanceof WebGLRenderer?v.renderer.getContext():null
+   const ext=gl?.getExtension('WEBGL_debug_renderer_info')
+   const name=ext&&gl?String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)):v.mode
+   return name.replace(/^ANGLE \(([^,]+), /,'').replace(/ (Direct3D|OpenGL|Metal|Vulkan).*$/,'').replace(/ \(0x[^)]*\).*$/,'')
   }
-  if(mobile.active)el('settings').addEventListener('click',e=>{
-   if((e.target as Element).closest('.tools button'))setSettingsOpen(false)
-  },options)
-  el('openSettings').addEventListener('click',()=>setSettingsOpen(el('settings').hidden),options)
-  el('closeSettings').addEventListener('click',()=>setSettingsOpen(false),options)
-  el('quality').addEventListener('click',quality,options)
-  el('account').addEventListener('click',()=>net?.open(),options)
-  el('titleAccount').addEventListener('click',()=>net?.open(),options)
+  const onOff=():[string,string][]=>[['on','Açık'],['off','Kapalı']]
+  tabs.push(
+   {name:'Görüntü',rows:[
+    {kind:'choice',label:'Kalite',hint:'Görüş mesafesi bir sonraki açılışta değişir.',options:()=>Object.entries(presets).map(([k,p])=>[k,p.label]),get:()=>graphics.name,set:q=>{choose(q as PresetName);v.applyQuality()}},
+    {kind:'choice',label:'Kare hızı',hint:'30, pili ve fanı rahatlatır.',options:()=>[['30','30'],['60','60']],get:()=>String(frameCap.fps),set:f=>setFps(Number(f))},
+    {kind:'info',label:'Ekran kartı',text:gpuName}]},
+   {name:'Ses',rows:[
+    {kind:'level',label:'Genel',get:()=>loud.master,set:x=>setLoud('master',x)},
+    {kind:'level',label:'Motor',get:()=>loud.engine,set:x=>setLoud('engine',x)},
+    {kind:'level',label:'Çevre',get:()=>loud.world,set:x=>setLoud('world',x)}]},
+   {name:'Oyun',rows:[
+    {kind:'choice',label:'Bir günün süresi',options:()=>daySteps.map(d=>[String(d),Math.round(24/d)+' dk']),get:()=>String(g.time.minutesPerSec),set:d=>{
+     g.time.minutesPerSec=Number(d)
+     try{localStorage.setItem('wildter.daySpeed',d)}catch{}
+    }},
+    {kind:'choice',label:'Vites',options:()=>[['auto','Otomatik'],['manual','Manuel']],get:()=>g.drive.train.mode,set:m=>{if(m!==g.drive.train.mode)gearbox(g,'KeyG',prompt)}},
+    {kind:'choice',label:'Küçük harita',options:onOff,get:()=>el('minimap').hidden?'off':'on',set:x=>{el('minimap').hidden=x==='off'}},
+    {kind:'choice',label:'Fizik verileri',options:onOff,get:()=>el('telemetry').hidden?'off':'on',set:x=>{el('telemetry').hidden=x==='off'}}]},
+   {name:'Kontroller',rows:mobile.active
+    ?[{kind:'keys',title:'Dokunmatik',keys:[['Direksiyon','Çevir, bırakınca toplar'],['Sol çubuk','Yürü, sona iterek koş'],['Ekranı sürükle','Bak'],['Harita','Dokun, büyüsün'],['Şasi','Dokun, araç ayarı']]}]
+    :[{kind:'keys',title:'Araçta',keys:driveKeys},{kind:'keys',title:'Yaya',keys:walkKeys},{kind:'keys',title:'Kumanda',keys:padKeys}]})
+  el('openMenu').addEventListener('click',openPause,options)
+  const drawIcons=truckIcons(el('truckIcons'),{ignition:toggle,park:toggleHandbrake})
   const tuning=valley?vehicleSetup(g,el('drivetrain'),events.signal):null
   const drawTrain=drivetrainHud(el('drivetrain') as HTMLCanvasElement)
   syncClock();syncThermal()
   let squared=0,frames=0,last=performance.now(),physics=0,steps=0,render=0,throttle=0
-  let drawn=0,needsClock=0,needsWarned=''
+  let drawn=0,needsClock=0,needsWarned='',resets=g.resets,ground='',groundShown=0
   function frame(now:number){
    if(paused||disposed)return
    // Frame cap: skip whole frames (physics catches up on the next drawn one). Also halves a 120 Hz screen at 60.
@@ -860,7 +862,6 @@ async function start(){
      if(a&Action.map){
       const map=el('minimap')
       map.hidden=!map.hidden
-      el('toggleMap').setAttribute('aria-pressed',String(!map.hidden))
      }
      if(a&Action.debug)el('telemetry').hidden=!el('telemetry').hidden
      if(a&Action.reset){input.clear();mobile?.clear();command.throttle=command.steer=command.brake=0}
@@ -898,12 +899,13 @@ async function start(){
       el('crosshair').classList.remove('active')
       el('campHud').hidden=!walking
       if(walking)syncCampHud()
-      el('help').innerHTML=input.pad.connected?padHelp:walking?walkHelp:driveHelp
       label()
      }
      lab.record(command)
      steps++
     })
+    // Set down by a recovery: rest it on its springs before it is drawn.
+    if(g.resets!==resets){resets=g.resets;if(useMenu){settle(g);resets=g.resets}}
     for(const e of g.freight.events.splice(0))prompt(e.text,e.seconds)
     for(const m of g.camp.messages.splice(0)){prompt(m,2.6);syncCampHud()}
     // Needs: refresh the camp HUD now and then, and warn once when a meter runs low.
@@ -951,7 +953,7 @@ async function start(){
      streamSoil(p.x,p.z,now)
     }
     v.draw(dt,mode,pov)
-    drawTrain(g,now);tuning?.draw(now)
+    drawTrain(g,now);if(!g.walker)drawIcons(g,dt);tuning?.draw(now)
     {const actor=g.walker?g.walker.feet():g.chassis.translation()
      const heading=g.walker?{x:0,y:Math.sin(pov.yaw/2),z:0,w:Math.cos(pov.yaw/2)}:g.chassis.rotation()
      drawMap(actor,heading)}
@@ -964,7 +966,6 @@ async function start(){
      ;(el('pedalGas').firstElementChild as HTMLElement).style.height=Math.round(gas*100)+'%'
      ;(el('pedalBrake').firstElementChild as HTMLElement).style.height=Math.round(brk*100)+'%'
      el('pedalGas').classList.toggle('reverse',g.drive.throttle<0)
-     el('pedalPct').textContent=Math.round(gas*100)+'%'
     }
     if(now-last>=250){
      const p=g.chassis.translation(),q=g.chassis.rotation(),vel=g.chassis.linvel()
@@ -974,31 +975,17 @@ async function start(){
      const surface=surfaces[surfaceAt(actor.x,actor.z)]
      let active=0
      g.world.forEachActiveRigidBody(()=>active++)
-     const contacts=g.contacts()
-     contacts.forEach((c,i)=>el('wheels').children[i].classList.toggle('contact',c))
      el('speed').textContent=String(Math.round(g.walker?g.walker.speed*3.6:speed))
-     el('ignition').firstElementChild!.textContent=({RUNNING:'Motoru durdur',OFF:'Çalıştır',FAILED:'Marş başarısız',CRANKING:'Marş…',CATCHING:'Ateşleme…',STOPPING:'Duruyor…'})[g.ignition.phase]
-     el('gear').textContent=g.gear+(g.gear==='D'?g.drive.ratio:'')
-     const tr=g.drive.train
-     el('drive').textContent=(g.drive.range!=='2H'&&g.drive.center==='fwd'?'FWD':g.drive.range)+(tr.lockRear?tr.lockFront?' ⊕⊕':' ⊕':'')
-     el('rpm').textContent=String(Math.round(g.drive.rpm/50)*50)
+     el('gear').textContent=(g.drive.train.mode==='manual'?'M ':'')+g.gear+(g.gear==='D'?g.drive.ratio:'')
      ;(el('rpmBar') as HTMLElement).style.width=Math.min(100,g.drive.rpm/50)+'%'
-     const spin=Math.max(...g.drive.wheels.map(w=>w.contact?Math.abs(w.slip):0))
-     el('slip').textContent=String(Math.round(Math.min(1,spin)*100))
-     el('atc').textContent=g.drive.tc?g.drive.tcActive?'ATC ●':'ATC':'ATC KAPALI'
-     el('winch').textContent=g.winch.attached?Math.round(g.winch.tension/1000)+' kN':g.winch.broke?'KOPTU':'—'
-     el('hold').hidden=!g.drive.hillActive
-     el('pbrake').hidden=!g.drive.handbrake
-     el('handbrake').classList.toggle('active',g.drive.handbrake)
-     el('handbrake').firstElementChild!.textContent=g.drive.handbrake?'El freni: Çekili':'El freni'
-     el('box').textContent=tr.mode==='auto'?'OTO':'MAN'
-     el('surface').textContent=surface.label
-     el('seat').firstElementChild!.textContent=g.walker?'Araca bin':'Araçtan in'
+     // The ground is named when it changes, then the line fades away.
+     if(surface.label!==ground){ground=surface.label;el('surface').textContent=ground;groundShown=now}
+     el('surface').classList.toggle('quiet',now-groundShown>3500)
      syncClock();syncThermal()
      if(!g.walker&&notice<=0)prompt(g.ignition.phase==='OFF'?'Motor kapalı · çalıştırmak için I':'')
      {const h=heading;syncJobs(actor,2*(h.x*h.z+h.w*h.y),1-2*(h.x*h.x+h.y*h.y))}
      const m={rms:Math.sqrt(squared/frames),roll:g.telemetry().roll,lane:g.lane,mass:g.chassis.mass(),mode:v.mode,tick:clock.tick,active,frames,steps,render,physics,elapsed:now-last,
-       x:p.x,z:p.z,speed,throttle,dropped:clock.dropped,backlog:clock.peakBacklog,resets:g.resets,foot:!!g.walker}
+       x:p.x,z:p.z,speed,throttle,dropped:clock.dropped,backlog:clock.peakBacklog,resets:g.resets,foot:!!g.walker,contacts:g.contacts().filter(Boolean).length}
      el('stats').dataset.sample=JSON.stringify(m)
      if(!el('telemetry').hidden)el('stats').textContent=v.profiler.text()+'\n'+lab.format(m)
      squared=frames=steps=physics=render=0
@@ -1008,33 +995,26 @@ async function start(){
    }catch(e){fail(e)}
   }
   v.resize()
-  progress(.55,'Arazi, orman ve araç dokuları yükleniyor.')
+  progress(.45,'Orman, köy ve araç')
   if(valley){
    // Hold the loading screen until terrain, scenery and truck textures are in, so a slow
    // connection does not start the run on placeholder colours.
    await Promise.race([v.ready,new Promise(r=>setTimeout(r,45000))])
    if(disposed)return
    v.draw(0,mode,pov)
-   progress(.85,'Işık ve gölgeler hazırlanıyor.')
+   progress(.85,'Işık')
    await Promise.race([v.warm(),new Promise(r=>setTimeout(r,20000))])
    if(disposed)return
   }
   v.draw(0,mode,pov)
-  progress(1,'Hazır.')
-  const enter=()=>{
-   titleOpen=false
-   delete document.body.dataset.title
-   loading.hidden=true;loading.classList.remove('ready')
-   resume()
-  }
-  if(!titleOpen){enter();return}
-  // The valley is live behind the title screen; the drive starts on Oyna.
-  loading.classList.add('ready')
-  document.body.dataset.title='on'
-  const play=el('play') as HTMLButtonElement
-  play.disabled=false;play.textContent='Oyna';play.focus()
-  play.onclick=()=>{play.onclick=null;enter()}
-  resume()
+  if(useMenu)await Promise.race([saveIn,new Promise(done=>setTimeout(done,5000))])
+  if(disposed)return
+  resets=g.resets
+  v.draw(0,mode,pov)
+  progress(1,'Hazır')
+  startGame=resumeGame
+  // A start pressed during loading goes in as soon as the valley is complete.
+  if(!useMenu||wanted||menu.open==='loading')resumeGame()
  }catch(e){fail(e)}
 }
 void start()

@@ -1,5 +1,5 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"/><meta name="theme-color" content="#263729"/><title>Wild Terrain — Physics Lab</title></head><body><div id="game"></div>
-<header><div class="clock" id="clock" aria-label="Oyun saati"><span id="clockIcon">☀</span><strong id="clockTime">09:00</strong><small id="clockMeta">Gün 1 · Sabah</small></div><div class="warmth" id="warmth" aria-label="Vücut ısısı"><span id="warmthIcon">🌡</span><div class="warmthBody"><div class="warmthRow"><strong id="warmthVal">85%</strong><small id="warmthTemp">14°C</small></div><div class="warmthBar"><i id="warmthFill"></i></div></div></div><div class="headerRight"><div class="status"><i></i><span id="status">Fizik yükleniyor</span></div><button type="button" id="openSettings" class="gear" aria-label="Ayarlar" title="Ayarlar (Esc)">⚙</button></div></header>
+<!doctype html><html lang="tr"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"/><meta name="theme-color" content="#263729"/><title>Wildter</title></head><body><div id="game"></div>
+<header><div class="clock" id="clock" aria-label="Oyun saati"><i id="clockIcon"></i><strong id="clockTime">09:00</strong><small id="clockMeta">Gün 1</small></div><button type="button" id="openMenu" aria-label="Duraklat" title="Duraklat (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button></header>
 <section class="map" id="minimap" aria-label="Harita"><canvas id="map" width="180" height="180"></canvas></section>
 <div id="crosshair" hidden></div>
 <div id="prompt" hidden></div>
@@ -8,7 +8,7 @@
 <section id="jobModal" hidden role="dialog" aria-modal="true" aria-label="İş panosu">
  <div class="jobPanel">
   <div class="invHeader">
-   <div><strong>İŞ PANOSU · KERESTE TAŞIMA</strong><small id="jobStats">Kasa 0 ₺ · 0 teslimat</small></div>
+   <div><strong>İş panosu</strong><small id="jobStats">Kasa 0 ₺ · 0 teslimat</small></div>
    <button type="button" id="closeJobs" aria-label="Kapat">✕ <kbd>Esc</kbd></button>
   </div>
   <p class="jobHelp">Kesim alanına git ve ışık sütununun içinde dur, tomruklar tavan bagajına yüklenir. Sonra kereste deposuna götür ve yine dur. Sert darbeler yükü zedeler, devrilirsen ya da aracı kurtarırsan yük düşer.</p>
@@ -19,7 +19,7 @@
 <section id="invModal" hidden role="dialog" aria-modal="true" aria-label="Envanter ve Bagaj Deposu">
  <div class="invPanel">
   <div class="invHeader">
-   <div><strong>ENVANTER SİSTEMİ</strong><small id="invHint">Eşya aktarmak için bagaj açıkken yuvaya tıkla · Shift+Tık: tüm yığın</small></div>
+   <div><strong>Çanta</strong><small id="invHint">Eşya aktarmak için bagaj açıkken yuvaya tıkla · Shift+Tık: tüm yığın</small></div>
    <button type="button" id="closeInv" aria-label="Kapat">✕ <kbd>Esc</kbd></button>
   </div>
   <div class="invColumns">
@@ -27,8 +27,8 @@
     <div class="invBoxHead"><strong>Sırt Çantası</strong><span id="bagStats">0 / 6 yuva · 0 kg</span></div>
     <div class="invGrid" id="bagGrid"></div>
     <div class="invActions">
-     <button type="button" id="invCraftFire">🔥 Ateş Kur (3 Odun)</button>
-     <button type="button" id="invCraftTent">⛺ Çadır Kur (3 Metal)</button>
+     <button type="button" id="invCraftFire">Ateş kur (3 Odun)</button>
+     <button type="button" id="invCraftTent">Çadır kur (3 Metal)</button>
      <button type="button" id="invStoreAll" class="accent">Bagaja Aktar →</button>
     </div>
    </div>
@@ -51,17 +51,17 @@
    <button type="button" id="closeSleep" aria-label="Kapat">✕ <kbd>Esc</kbd></button>
   </div>
   <div class="sleepPreview">
-   <span id="sleepWakeIcon">☀</span>
+   <i id="sleepWakeIcon"></i>
    <div>
     <strong id="sleepWakeTime">07:00</strong>
     <small id="sleepWakeMeta">Gün 2 · Sabah · 8 saat uyku</small>
    </div>
   </div>
   <div class="sleepPresets">
-   <button type="button" data-wake="7">☀ Sabah 07:00</button>
-   <button type="button" data-wake="12">☀ Öğle 12:00</button>
-   <button type="button" data-wake="19">◐ Akşam 19:00</button>
-   <button type="button" data-wake="23">☽ Gece 23:00</button>
+   <button type="button" data-wake="7">Sabah 07:00</button>
+   <button type="button" data-wake="12">Öğle 12:00</button>
+   <button type="button" data-wake="19">Akşam 19:00</button>
+   <button type="button" data-wake="23">Gece 23:00</button>
   </div>
   <div class="sleepSliderRow">
    <label for="sleepHours">Uyku süresi</label>
@@ -70,27 +70,18 @@
   </div>
   <div class="sleepActions">
    <button type="button" id="cancelSleep">Vazgeç</button>
-   <button type="button" id="confirmSleep" class="accent">⛺ Uyu</button>
+   <button type="button" id="confirmSleep" class="accent">Uyu</button>
   </div>
  </div>
 </section>
-<div id="sleepFade" hidden><div><span class="sleepIcon">⛺</span><strong id="sleepText">Çadırda uyunuyor…</strong><small id="sleepSub">Dinleniliyor</small></div></div>
+<div id="sleepFade" hidden><div><i class="sleepIcon" data-icon="tent"></i><strong id="sleepText">Çadırda uyunuyor…</strong><small id="sleepSub">Dinleniliyor</small></div></div>
 <section class="vhud" aria-label="Araç göstergesi">
  <div class="vTop"><div class="vSpeed"><span id="speed">0</span><small>km/sa</small></div><strong id="gear">N</strong></div>
  <div class="vRpm"><i id="rpmBar"></i></div>
- <small class="vMeta"><span id="rpm">850</span> dev/dk · <span id="box">OTO</span> · <span id="drive">4H</span></small>
- <canvas id="drivetrain" width="104" height="150" aria-label="Şasi ve çekiş sistemi"></canvas>
- <div class="vPedals"><i id="pedalGas" title="Gaz"><b></b></i><i id="pedalBrake" title="Fren"><b></b></i><em id="pedalPct">0%</em></div>
- <small class="vMeta"><span id="atc">ATC</span> · patinaj <b id="slip">0</b>% · vinç <b id="winch">—</b><span id="hold" hidden> · HSA</span><span id="pbrake" hidden> · EL FRENİ</span></small>
- <small class="vMeta vSurface"><span class="pin">◆</span> <span id="surface">Toprak yol</span></small>
- <div id="wheels" hidden><i></i><i></i><i></i><i></i></div>
+ <div class="vTruck"><canvas id="drivetrain" width="104" height="150" aria-label="Şasi ve çekiş sistemi"></canvas><div id="truckIcons"></div></div>
+ <div class="vPedals"><i id="pedalGas" title="Gaz"><b></b></i><i id="pedalBrake" title="Fren"><b></b></i></div>
+ <small id="surface">Toprak yol</small>
 </section>
-<aside id="settings" hidden aria-label="Ayarlar"><div class="setHead"><strong>AYARLAR</strong><button type="button" id="closeSettings" aria-label="Kapat">✕ <kbd>Esc</kbd></button></div>
-<h3>Araç ve görünüm</h3>
-<div class="tools"><button id="ignition"><span>Motoru durdur</span><kbd>I</kbd></button><button id="handbrake" title="El freni çek / indir"><span>El freni</span><kbd>P</kbd></button><button id="seat"><span>Araçtan in</span><kbd>F</kbd></button><button id="closeCam">Yakın kamera <kbd>V</kbd></button><button id="toggleMap" aria-pressed="true">Harita <kbd>M</kbd></button><button id="openJobs" title="Kereste taşıma işleri">İşler <kbd>J</kbd></button><button id="camera" title="Kamera değiştir"><span>Kamera · <span id="cameraName">Yakın</span></span> <kbd>C</kbd></button><button id="reset" title="Aracı başlangıca getir">Kurtar <kbd>R</kbd></button><button id="debug" title="Fizik verileri">Fizik <kbd>T</kbd></button><button id="quality" title="Görüntü kalitesi">Kalite <kbd>K</kbd></button><button id="daySpeed" title="Bir oyun gününün gerçek süresi"><span>Gün · 20 dk</span></button><button id="fpsCap" title="Kare hızı sınırı: 30 pil dostu, 60 akıcı"><span>FPS sınırı · 60</span></button><button id="account" title="Hesap ve çevrimiçi oyun">Hesap</button></div>
-<h3>Tuşlar</h3>
-<div class="help" id="help"><b>W A S D</b> Sürüş</div>
-</aside>
 <div hidden id="mobileUi" aria-label="Mobil kontroller"><div class="mQuickBar">
   <button type="button" id="mSeat" aria-label="Araçtan in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21H4V3h8M10 12h11m-4-4 4 4-4 4"/></svg></button>
   <button type="button" id="mCam" aria-label="Kamera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 0-8 0 4 4 0 1 0 8 0"/></svg></button>
@@ -133,5 +124,5 @@
 </div><div class="lab"><label for="timePreset">Saat</label><select id="timePreset" aria-label="Günün saatini ayarla"><option value="-1">Doğal akış</option><option value="6.5">Şafak · 06:30</option><option value="9">Sabah · 09:00</option><option value="13">Öğle · 13:00</option><option value="19">Gün batımı · 19:00</option><option value="23">Gece · 23:00</option><option value="1">Gece yarısı · 01:00</option></select></div><div class="lab"><label for="tires">Lastik</label><select id="tires" title="Değişim aracı ve ölçüm kaydını sıfırlar"><option value="legacy-raycast">Standart · Rapier</option><option value="experimental-tire">Deneysel · Vehicle C</option></select></div>
 <div class="lab terrain"><label for="support">Temas</label><select id="support" title="Deneyler Vehicle C lastiğini açar ve aracı sıfırlar"><option value="controller">Rapier · Standart</option><option value="single">D · Tek ışın</option><option value="multi">D · Beş ışın</option><option value="sphere">D · Küre</option></select><label><input type="checkbox" id="bar">Denge çubuğu</label></div>
 <div class="lab"><label><input type="checkbox" id="diagnostics">Araç dinamikleri</label><span>≈ Tahmin · — Veri yok</span></div><pre id="stats"></pre></div>
-<div id="loading"><div class="title"><h1>WILD<span>TERRAIN</span></h1><p class="tag">Vadide yalnız değilsin.</p><div class="progress"><i id="loadBar"></i></div><p id="loadText">Fizik motoru ve vadi hazırlanıyor.</p><div class="menu"><button id="play" disabled>Yükleniyor…</button><button id="titleAccount" class="quiet" hidden>Giriş yap</button></div><button id="retry" hidden>Tekrar yükle</button></div></div>
+<div id="menu" hidden></div>
 <script type="module" src="/src/main.ts"></script></body></html>

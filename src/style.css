@@ -1,11 +1,11 @@
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b4c8c7;color:#f8f5e8;font:14px system-ui,sans-serif;user-select:none}#game, #game canvas{width:100%;height:100%;display:block;position:absolute;inset:0;touch-action:none}header{position:absolute;left:24px;right:24px;top:24px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;text-shadow:0 2px 8px #13241c80}.brand{display:flex;gap:12px;align-items:center}.mountain{font-size:31px;color:#f3e2b5}.brand strong{letter-spacing:.15em;font-size:17px}.brand small{display:block;letter-spacing:.13em;font-size:10px;margin-top:5px;font-weight:600;opacity:.8}.headerRight{display:flex;gap:10px;align-items:center}.clock{display:flex;gap:8px;align-items:center;background:#1a291dcf;border:1px solid #d9e7c42b;padding:7px 12px;border-radius:9px;font-size:12px;text-shadow:none;backdrop-filter:blur(8px)}.clock #clockIcon{font-size:14px;line-height:1}.clock strong{font-size:13px;font-variant-numeric:tabular-nums;color:#f8f5e8}.clock small{font-size:10px;color:#c7d3c0;letter-spacing:.04em}.clock.night{background:#111b2ad9;border-color:#8fb2e640}.clock.night #clockIcon{color:#b7d1ff}.status{display:flex;gap:7px;align-items:center;background:#1a291dcf;border:1px solid #d9e7c42b;padding:9px 12px;border-radius:9px;font-size:12px}.status i{width:7px;height:7px;border-radius:50%;background:#9fc97e}.map{position:absolute;left:24px;top:92px;width:142px;height:162px;background:#1b2a24c9;border:1px solid #ffffff35;border-radius:13px;padding:8px;box-shadow:0 6px 24px #1e302c30}.map canvas{width:124px;height:124px;border-radius:8px}.map span{display:block;font-size:10px;letter-spacing:.15em;text-align:center;margin-top:4px;color:#e4e8d6}.dashboard{position:absolute;bottom:35px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:24px;background:#16231fe0;border:1px solid #e1ebdd33;border-radius:16px;padding:13px 22px;box-shadow:0 8px 35px #0d1b2a44;backdrop-filter:blur(10px)}.dashboard small{display:block;color:#c0c9b9;font-size:10px;letter-spacing:.1em;white-space:nowrap;margin-bottom:5px}.dashboard strong{font-size:22px;font-weight:600}.speed{text-align:center;min-width:72px}.speed span{font-size:46px;font-weight:500;font-variant-numeric:tabular-nums;line-height:1}.speed small{margin:5px 0 0}.separator{width:1px;height:38px;background:#ffffff25}#wheels{display:grid;grid-template-columns:repeat(2,9px);gap:5px;justify-content:center;margin:5px}#wheels i{height:16px;border-radius:3px;background:#776b54}#wheels .contact{background:#b4d48b}.help{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:11px;white-space:nowrap;color:#f8f5e8;text-shadow:0 1px 3px #14201b}.help span{opacity:.6;margin:0 5px}.tools{position:absolute;right:24px;bottom:36px;display:grid;gap:6px}.tools button,.touch button{border:1px solid #ccd5c13b;background:#16231fd9;color:#f8f5e8;border-radius:9px;padding:9px 12px;font:inherit;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:14px}.tools button:hover:not(:disabled){background:#435a43}.tools button:disabled{opacity:.5;cursor:not-allowed}kbd{font:11px system-ui;background:#ffffff20;padding:2px 5px;border-radius:4px;color:#d8e1d3}#zone{position:absolute;left:24px;bottom:35px;text-shadow:0 2px 5px #15251d;font-size:14px;font-weight:600}.pin{color:#e9d5a5}#telemetry{position:absolute;right:24px;top:90px;padding:15px;background:#142323e8;border:1px solid #b9c9b34d;border-radius:10px;text-shadow:none}#telemetry strong{font-size:12px;letter-spacing:.12em;color:#b5cd9d}pre{margin:10px 0 0;font-size:12px;line-height:1.7}#loading{position:absolute;inset:0;display:grid;place-items:center;background:#26392e;color:#f5e8cf;text-align:center;z-index:10}#loading[hidden]{display:none}h1{font-weight:500;font-size:34px;letter-spacing:.06em;margin:15px 0 0}#loading p{color:#b6c7b9}.loader{width:32px;height:32px;margin:auto;border-radius:50%;border:2px solid #ffffff22;border-top-color:#d8e5c9;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.touch{display:none}#retry{background:#a5c595;border:0;padding:12px 18px;border-radius:6px;color:#203329;cursor:pointer}
-@media(pointer:coarse),(max-width:650px){header{left:12px;right:12px;top:12px}.brand strong{font-size:13px}.brand small{font-size:8px}.clock{padding:5px 8px;gap:5px}.clock small{display:none}.status{font-size:10px;padding:7px}.map{top:67px;left:12px;width:95px;height:116px}.map canvas{width:77px;height:77px}.map span{font-size:8px}.dashboard{bottom:103px;padding:8px 13px;gap:12px}.speed span{font-size:32px}.dashboard strong{font-size:17px}.dashboard small{font-size:8px}.help{display:none}.tools{right:12px;bottom:179px}.tools button{font-size:11px;padding:7px}.tools kbd{display:none}.touch{display:flex;justify-content:space-between;position:absolute;bottom:16px;left:12px;right:12px;pointer-events:none}.touch div{display:flex;gap:8px}.touch button{width:53px;height:56px;justify-content:center;font-size:25px;pointer-events:auto;touch-action:none}.touch button:active{background:#7b9c65}#zone{left:12px;bottom:178px;font-size:12px}#telemetry{right:12px;top:55px;padding:8px}pre{font-size:10px}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#b4c8c7;color:#f8f5e8;font:14px system-ui,sans-serif;user-select:none}#game, #game canvas{width:100%;height:100%;display:block;position:absolute;inset:0;touch-action:none}header{position:absolute;left:24px;right:24px;top:24px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;text-shadow:0 2px 8px #13241c80}.map{position:absolute;left:24px;top:92px;width:142px;height:162px;background:#1b2a24c9;border:1px solid #ffffff35;border-radius:13px;padding:8px;box-shadow:0 6px 24px #1e302c30}.map canvas{width:124px;height:124px;border-radius:8px}.map span{display:block;font-size:10px;letter-spacing:.15em;text-align:center;margin-top:4px;color:#e4e8d6}.speed{text-align:center;min-width:72px}.speed span{font-size:46px;font-weight:500;font-variant-numeric:tabular-nums;line-height:1}.speed small{margin:5px 0 0}.separator{width:1px;height:38px;background:#ffffff25}#wheels{display:grid;grid-template-columns:repeat(2,9px);gap:5px;justify-content:center;margin:5px}#wheels i{height:16px;border-radius:3px;background:#776b54}#wheels .contact{background:#b4d48b}kbd{font:11px system-ui;background:#ffffff20;padding:2px 5px;border-radius:4px;color:#d8e1d3}.pin{color:#e9d5a5}#telemetry{position:absolute;right:24px;top:90px;padding:15px;background:#142323e8;border:1px solid #b9c9b34d;border-radius:10px;text-shadow:none}#telemetry strong{font-size:12px;letter-spacing:.12em;color:#b5cd9d}pre{margin:10px 0 0;font-size:12px;line-height:1.7}h1{font-weight:500;font-size:34px;letter-spacing:.06em;margin:15px 0 0}.loader{width:32px;height:32px;margin:auto;border-radius:50%;border:2px solid #ffffff22;border-top-color:#d8e5c9;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+@media(pointer:coarse),(max-width:650px){header{left:12px;right:12px;top:12px}.map{top:67px;left:12px;width:95px;height:116px}.map canvas{width:77px;height:77px}.map span{font-size:8px}.speed span{font-size:32px}#telemetry{right:12px;top:55px;padding:8px}pre{font-size:10px}}
 
 [hidden]{display:none!important}
 #telemetry{pointer-events:none;max-height:70vh;overflow:hidden}
-.brand,#zone,.help{color:white;text-shadow:0 1px 4px #111,0 1px 9px #111}
+
 #cameraName{min-width:52px;text-align:left}
-@media(max-height:570px){.map{top:55px}.tools{bottom:12px}.dashboard{bottom:13px}.help{display:none}#telemetry{top:50px;max-height:85vh}pre{line-height:1.28}}
+@media(max-height:570px){.map{top:55px}#telemetry{top:50px;max-height:85vh}pre{line-height:1.28}}
 
 #telemetry{pointer-events:auto;top:75px;right:20px;max-height:calc(100vh - 285px);overflow:auto;padding:12px}
 #telemetry pre{font:11px/1.4 ui-monospace,monospace;font-variant-numeric:tabular-nums}
@@ -18,16 +18,13 @@
 #crosshair{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff8e6d9;box-shadow:0 0 0 1.5px #13221cb8;pointer-events:none;transition:transform .12s,background .12s}
 #crosshair.active{transform:scale(1.65);background:#ffbe5c;box-shadow:0 0 0 2px #16231fe6}
 #campHud{position:absolute;top:24px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#16231fe3;border:1px solid #e1ebdd38;border-radius:13px;padding:7px 12px;box-shadow:0 6px 24px #0d1b2a40;backdrop-filter:blur(8px);z-index:4}
-.campItem{padding:2px 8px;border-right:1px solid #ffffff1f;text-align:center;min-width:64px}
-.campItem small{display:block;font-size:9px;letter-spacing:.11em;color:#b8c4b2;margin-bottom:2px}
-.campItem strong{font-size:13px;font-weight:600;color:#e7e4d5;font-variant-numeric:tabular-nums}
-.campItem.ready strong{color:#b4dc88}
+
 #invMatches.ready strong{color:#ffca70}
 #campHud button{border:1px solid #ccd5c13b;background:#22342ed9;color:#f8f5e8;border-radius:8px;padding:6px 10px;font:12px system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px}
 #campHud button:hover{background:#435a43}
 #campHud button.ready{border-color:#b4dc8880;background:#2d4633e6}
 #prompt{position:absolute;left:50%;bottom:138px;z-index:5;transform:translateX(-50%);background:#16231fe6;border:1px solid #e1ebdd45;color:#f8f5e8;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:.03em;pointer-events:none;box-shadow:0 6px 20px #0d1b2a44;white-space:nowrap}
-@media(pointer:coarse),(max-width:650px){#prompt{bottom:188px;font-size:11px}#campHud{top:54px;gap:5px;padding:5px 8px;max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center}.campItem{min-width:50px;padding:1px 5px}.campItem strong{font-size:11px}#campHud button{padding:5px 7px;font-size:11px}}
+@media(pointer:coarse),(max-width:650px){#prompt{bottom:188px;font-size:11px}#campHud{top:54px;gap:5px;padding:5px 8px;max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center}#campHud button{padding:5px 7px;font-size:11px}}
 
 /* Inventory & Trunk Storage Modal */
 #invModal{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:#0a12109c;backdrop-filter:blur(6px);padding:16px}
@@ -50,7 +47,7 @@
 .invSlot.filled{background:#21342ee6;border-color:#c6d9bc3b}
 .invSlot.interactive{cursor:pointer}
 .invSlot.interactive:hover{background:#2e4838;border-color:#b4dc8899;transform:translateY(-1px)}
-.invSlot .slotIcon{font-size:21px;line-height:1}
+
 .invSlot .slotName{font-size:10px;color:#d8e2d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .invSlot .slotQty{position:absolute;right:6px;bottom:5px;font-size:11px;font-weight:700;color:#b4dc88;font-variant-numeric:tabular-nums}
 .invSlot.empty::after{content:'·';opacity:.25;font-size:18px}
@@ -64,28 +61,12 @@
 /* Tent Sleep Transition Overlay */
 #sleepFade{position:absolute;inset:0;z-index:9;display:grid;place-items:center;background:#080d14;color:#f5ebd6;text-align:center;opacity:0;pointer-events:none;transition:opacity .45s ease}
 #sleepFade.active{opacity:1;pointer-events:auto}
-#sleepFade .sleepIcon{display:block;font-size:38px;margin-bottom:10px}
+
 #sleepFade strong{display:block;font-size:19px;letter-spacing:.08em;font-weight:600}
 #sleepFade small{display:block;margin-top:6px;font-size:12px;color:#b8c7d4}
 
-/* Warmth & Cold Indicators */
-.warmth{display:flex;gap:8px;align-items:center;background:#1a291dcf;border:1px solid #d9e7c42b;padding:6px 11px;border-radius:9px;font-size:12px;text-shadow:none;backdrop-filter:blur(8px);min-width:112px;transition:background .25s,border-color .25s}
-.warmth #warmthIcon{font-size:14px;line-height:1}
-.warmthBody{flex:1;min-width:74px}
-.warmthRow{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
-.warmth strong{font-size:12px;font-variant-numeric:tabular-nums;color:#f8f5e8}
-.warmth small{font-size:10px;color:#c7d3c0;font-variant-numeric:tabular-nums}
-.warmthBar{height:4px;margin-top:4px;border-radius:99px;background:#ffffff24;overflow:hidden}
-.warmthBar i{display:block;height:100%;width:85%;border-radius:99px;background:#b4dc88;transition:width .25s linear,background .25s}
-.warmth.warming{background:#332215db;border-color:#ff9d4266}
-.warmth.warming .warmthBar i{background:#ff9f43}
-.warmth.cold{background:#122434db;border-color:#78c2ff55}
-.warmth.cold .warmthBar i{background:#6ec1ff}
-.warmth.freezing{background:#101c33eb;border-color:#9cd6ff99;animation:shiver 1.3s ease-in-out infinite}
-.warmth.freezing .warmthBar i{background:#a6dcff}
 @keyframes shiver{0%,100%{box-shadow:0 0 0 0 #8ccfff00}50%{box-shadow:0 0 14px 1px #8ccfff55}}
 #frostOverlay{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .35s ease;background:radial-gradient(ellipse at center,rgba(155,215,255,0) 48%,rgba(135,205,255,.32) 82%,rgba(195,235,255,.68) 100%)}
-@media(pointer:coarse),(max-width:650px){.warmth{padding:4px 8px;min-width:86px;gap:5px}.warmth strong{font-size:11px}.warmth small{display:none}}
 
 /* Sleep Time Picker Modal */
 #sleepModal{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:#0a12109c;backdrop-filter:blur(6px);padding:16px}
@@ -93,7 +74,7 @@
 #closeSleep{border:1px solid #ccd5c13b;background:#22342ee0;color:#f8f5e8;border-radius:8px;padding:6px 10px;font:12px system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px}
 #closeSleep:hover{background:#435a43}
 .sleepPreview{display:flex;align-items:center;gap:14px;background:#0f1916d0;border:1px solid #ffffff1c;border-radius:12px;padding:14px 16px;margin-bottom:14px}
-.sleepPreview #sleepWakeIcon{font-size:28px;line-height:1}
+
 .sleepPreview strong{display:block;font-size:26px;font-variant-numeric:tabular-nums;color:#f8f5e8;line-height:1.1}
 .sleepPreview small{display:block;font-size:12px;color:#b8c7b8;margin-top:3px}
 .sleepPresets{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}
@@ -151,7 +132,6 @@
 .jobSection{font-size:10px;letter-spacing:.14em;color:#c0c9b9;margin:14px 0 8px}
 @media(pointer:coarse),(max-width:650px){#jobHud{right:12px;top:52px;width:200px;padding:7px 9px}.jobBody strong{font-size:11px}#jobArrow{width:24px;height:24px}}
 
-.status.account{pointer-events:auto;cursor:pointer}.status.account:hover{background:#2c4232e0}
 dialog.account{max-width:min(380px,calc(100vw - 32px));border:1px solid #d9e7c433;border-radius:14px;background:#17251fef;color:#f8f5e8;padding:22px 22px 16px;box-shadow:0 18px 60px #0008;text-align:center;font:14px system-ui,sans-serif}
 dialog.account::backdrop{background:#0d1712a6;backdrop-filter:blur(3px)}
 dialog.account h2{margin:0 0 8px;font-weight:600;font-size:18px;letter-spacing:.04em}
@@ -159,7 +139,7 @@ dialog.account p{margin:0 0 16px;color:#c7d3c0;line-height:1.5}
 dialog.account .google{display:flex;justify-content:center;min-height:44px;align-items:center;margin-bottom:10px;color:#c7d3c0}
 dialog.account .error{color:#f0b58e;min-height:1em;margin:6px 0}
 dialog.account button{display:block;width:100%;margin-top:8px;padding:11px 14px;border-radius:22px;border:0;background:#a5c595;color:#1c2d22;font:600 14px system-ui,sans-serif;cursor:pointer}
-dialog.account button.quiet{background:transparent;border:1px solid #ccd5c14d;color:#e8ecdf}
+
 dialog.account button.googleNative{background:#fff;color:#1f1f1f}
 dialog.account .dev{display:flex;gap:8px;align-items:center;margin:6px 0}
 dialog.account .dev input{flex:1;padding:10px 12px;border-radius:20px;border:1px solid #ccd5c14d;background:#0e1814;color:#f8f5e8;font:inherit}
@@ -167,11 +147,7 @@ dialog.account .dev button{width:auto;margin:0;white-space:nowrap}
 
 /* ── Game UI ─────────────────────────────────────────────────────────── */
 header{left:24px;right:24px;top:18px;justify-content:center}
-header .clock{position:absolute;left:50%;top:0;transform:translateX(-50%);background:#0f1a15a8;border-color:#ffffff1f;border-radius:999px;padding:6px 14px}
-header .warmth{position:absolute;left:50%;top:38px;transform:translateX(-50%);background:transparent;border:0;box-shadow:none;padding:0;backdrop-filter:none}
-header .headerRight{position:absolute;right:0;top:0;pointer-events:auto}
-header .gear{width:36px;height:34px;border-radius:9px;border:1px solid #d9e7c42b;background:#1a291dcf;color:#f8f5e8;font-size:17px;cursor:pointer;backdrop-filter:blur(8px)}
-header .gear:hover{background:#2c4232e0}
+
 #campHud{top:84px}
 
 /* Vehicle HUD: vertical panel on the left */
@@ -193,8 +169,7 @@ header .gear:hover{background:#2c4232e0}
 .vPedals i b{position:absolute;left:0;top:0;bottom:0;width:0;background:#a9d98a}
 #pedalBrake b{background:#ff7a6a}
 .vPedals i.reverse b{background:#ffd36a}
-.vPedals em{font-style:normal;font-size:10px;color:#b8c4b4;min-width:28px;text-align:right}
-.vSurface{font-size:11px;color:#e8ecdf;border-top:1px solid #ffffff14;padding-top:7px}
+
 body[data-pov="walk"] .vhud{display:none}
 
 /* Mini-map: tilted 3D-style plane in a rounded glass panel */
@@ -224,55 +199,15 @@ body[data-pov="walk"] .vhud{display:none}
 /* Active job: compact card next to the map */
 #jobHud{right:auto;top:auto;left:336px;bottom:24px;width:236px}
 
-/* Settings panel */
-.tools{position:static;display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#settings{position:absolute;right:24px;top:64px;width:300px;max-height:calc(100vh - 90px);overflow:auto;z-index:8;padding:14px;background:#111c17f2;border:1px solid #ffffff26;border-radius:14px;box-shadow:0 14px 40px #0009;text-shadow:none}
-#settings[hidden]{display:none}
-.setHead{display:flex;justify-content:space-between;align-items:center}
-.setHead strong{letter-spacing:.14em;font-size:12px}
-.setHead button{background:none;border:0;color:#e8ecdf;cursor:pointer;font:inherit}
-#settings h3{font-size:10px;letter-spacing:.12em;color:#a9b8a6;margin:14px 0 8px;font-weight:600}
-#settings .help{position:static;transform:none;white-space:normal;font-size:12px;line-height:1.9;text-shadow:none;color:#e8ecdf}
-.status{pointer-events:auto}
-
-/* Title screen: loads in the background, the live valley shows through once ready */
-#loading{background:radial-gradient(120% 90% at 30% 20%,#2f4a39,#16241c 60%,#0c140f);transition:background .8s,backdrop-filter .8s}
-#loading.ready{background:linear-gradient(90deg,#0c140fe6 0%,#0c140fa0 45%,#0c140f10 100%);place-items:center start;padding-left:8vw}
-#loading .title{display:grid;gap:14px;justify-items:start;text-align:left;min-width:280px}
-#loading h1{margin:0;font-size:clamp(40px,7vw,78px);font-weight:800;letter-spacing:.08em;line-height:.9;color:#f3e2b5;text-shadow:0 6px 30px #0008}
-#loading h1 span{display:block;color:#f8f5e8;font-weight:300;letter-spacing:.32em;font-size:.48em;margin-top:8px}
-#loading .tag{margin:0;color:#c9d6c4;font-size:14px}
-#loading .progress{width:min(320px,70vw);height:4px;border-radius:2px;background:#ffffff1c;overflow:hidden}
-#loading .progress i{display:block;height:100%;width:0;background:#a5c595;transition:width .6s}
-#loading.ready .progress,#loading.ready #loadText{display:none}
-#loading #loadText{margin:0;font-size:12px}
-#loading .menu{display:grid;gap:8px;width:min(280px,70vw);margin-top:6px}
-#loading .menu button,#retry{padding:13px 18px;border-radius:12px;border:0;background:#f3e2b5;color:#1c2a20;font:700 15px system-ui;letter-spacing:.08em;cursor:pointer;text-align:left}
-#loading .menu button:disabled{background:#ffffff1f;color:#c9d6c4;cursor:wait}
-#loading .menu button.quiet{background:#ffffff14;color:#f8f5e8;border:1px solid #ffffff2a;font-weight:600;letter-spacing:.02em}
-#loading .menu button:not(:disabled):hover{filter:brightness(1.08)}
-#loading .menu [hidden]{display:none}
-
 @media(max-height:620px){.vhud{transform:translateY(-58%) scale(.85);transform-origin:left center}.map{width:240px;height:150px}#jobHud{left:276px}}
 
-
-
-
-
-
-
-
-body[data-title="on"] .vhud,body[data-title="on"] .map,body[data-title="on"] #jobHud,body[data-title="on"] header .warmth,body[data-title="on"] #prompt{visibility:hidden}
 .map{background:#1c241f66}
 .map canvas#map{opacity:1}
 .mapDist::before{flex:none}
-#settings .help{column-count:2;column-gap:14px;line-height:1.75}
-#settings .help span{display:block;height:0;overflow:hidden}
-#settings .help b{display:inline-block;min-width:22px;color:#f3e2b5}
 
 /* Compact vehicle HUD: no panel, outlined text over the scene */
 .vhud{width:118px;gap:4px;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;transform:translateY(-58%);text-shadow:0 1px 2px #000,0 0 6px #000a}
-.vhud small,.vMeta{font-size:9.5px;letter-spacing:.04em;color:#e6ebe0}
+.vhud small{font-size:9.5px;letter-spacing:.04em;color:#e6ebe0}
 .vTop{display:flex;align-items:flex-end;justify-content:space-between}
 .vSpeed{display:flex;align-items:baseline;gap:3px}
 .vSpeed span{font-size:32px;font-weight:600}
@@ -280,11 +215,9 @@ body[data-title="on"] .vhud,body[data-title="on"] .map,body[data-title="on"] #jo
 .vhud .vRpm{height:3px;background:#0008}
 #drivetrain{align-self:flex-start;filter:drop-shadow(0 1px 2px #0008)}
 .vhud .vPedals i{height:3px;background:#0008}
-.vhud .vPedals em{font-size:9px;color:#e6ebe0}
-.vhud .vSurface{border:0;padding:0}
+
 @media(max-height:620px){.vhud{transform:translateY(-55%) scale(.9)}}
 .vhud{width:136px}
-.vhud .vMeta{white-space:nowrap;font-size:9px}
 
 /* Touch HUD. Leave the centre of the windscreen free for the driving line. */
 body.mobile-ui{
@@ -295,17 +228,9 @@ body.mobile-ui{
 }
 #mobileUi{display:none}
 body.mobile-ui #mobileUi{display:block;position:fixed;inset:0;pointer-events:none;z-index:6;-webkit-touch-callout:none;user-select:none}
-body.mobile-ui[data-title="on"] #mobileUi,body.mobile-ui:has(#settings:not([hidden])) #mobileUi{visibility:hidden}
+
 body.mobile-ui header{left:var(--ml);right:var(--mr);top:var(--mt)}
-body.mobile-ui .status,body.mobile-ui .help,body.mobile-ui #settings h3:last-of-type,body.mobile-ui #settings kbd{display:none}
-body.mobile-ui #settings{top:calc(var(--mt) + 48px);right:var(--mr);width:min(310px,calc(100% - var(--ml) - var(--mr)));max-height:calc(100% - var(--mt) - var(--mb) - 48px)}
-body.mobile-ui #settings .tools{display:grid}
-body.mobile-ui #settings .tools button{padding:8px 5px;font-size:12px;justify-content:center}
-body.mobile-ui #settings button{min-height:42px}
-body.mobile-ui header .gear{width:44px;height:44px;background:var(--glass);border:var(--edge);border-radius:15px;font-size:21px}
-body.mobile-ui header .clock{left:0;top:calc(var(--mh) + 6px);transform:none;padding:4px 9px;gap:5px;background:var(--glass)}
-body.mobile-ui header .clock strong{font-size:11px}
-body.mobile-ui header .clock small,body.mobile-ui header .warmth{display:none}
+
 body.mobile-ui .map{left:var(--ml);top:var(--mt);bottom:auto;transform:none;width:var(--mw);height:var(--mh);padding:0;border-radius:16px;pointer-events:none}
 body.mobile-ui .map .mapDist{left:5px!important;top:4px!important;margin:0;font-size:10px;letter-spacing:0;background:#13211be0;padding:2px 5px;border-radius:6px;gap:4px}
 body.mobile-ui .mapDist::before{width:6px;height:6px;box-shadow:none}
@@ -325,8 +250,8 @@ body.mobile-ui .vhud{
 body.mobile-ui .vSpeed span{font-size:25px}
 body.mobile-ui .vSpeed small{font-size:9px}
 body.mobile-ui .vTop strong{font-size:17px}
-body.mobile-ui .vhud .vMeta{font-size:9px;letter-spacing:0;text-align:center}
-body.mobile-ui .vhud .vMeta:not(.vSurface),body.mobile-ui .vhud .vPedals{display:none}
+
+body.mobile-ui .vhud .vPedals{display:none}
 body.mobile-ui #drivetrain{align-self:center;width:clamp(52px,17vh,82px)!important;height:auto!important;aspect-ratio:104/150}
 body.mobile-ui #jobHud{top:calc(var(--mt) + 56px);left:50%;right:auto;bottom:auto;transform:translateX(-50%);width:min(226px,39vw);padding:6px 9px;cursor:pointer}
 body.mobile-ui #jobHud .jobTop{display:none}
@@ -369,7 +294,7 @@ body.mobile-ui[data-pov="drive"] .mDriveControls,body.mobile-ui[data-pov="walk"]
  body.mobile-ui{--mw:clamp(108px,31vw,136px);--mh:clamp(78px,22vw,94px);--wheel:clamp(126px,39vw,178px)}
  body.mobile-ui .mQuickBar{left:auto;right:var(--mr);top:calc(var(--mt) + 51px);transform:none}
  body.mobile-ui .mQuickBar button{width:clamp(36px,calc((100vw - var(--ml) - var(--mr) - var(--mw) - 14px) / 5),46px)}
- body.mobile-ui header .clock{left:calc(var(--mw) + 10px);top:6px}
+
  body.mobile-ui .vhud{top:calc(var(--mt) + 106px);width:94px}
  body.mobile-ui #drivetrain{width:70px!important}
  body.mobile-ui #jobHud{left:var(--ml);transform:none;top:calc(var(--mt) + 106px);width:calc(100% - var(--mr) - var(--ml) - 104px)}
@@ -387,7 +312,7 @@ body.mobile-ui[data-pov="drive"] .mDriveControls,body.mobile-ui[data-pov="walk"]
 }
 @media(max-height:440px){
  body.mobile-ui{--mt:max(6px,env(safe-area-inset-top));--mb:max(8px,env(safe-area-inset-bottom));--wheel:clamp(112px,42vh,176px);--mw:clamp(104px,18vw,146px);--mh:clamp(66px,22vh,92px)}
- body.mobile-ui header .clock{left:0;top:calc(var(--mh) + 4px)}
+
  body.mobile-ui .mQuickBar{left:50%;right:auto;top:var(--mt);transform:translateX(-50%)}
  body.mobile-ui .mQuickBar button{width:clamp(38px,7vw,45px);height:40px}
  body.mobile-ui .vhud{top:calc(var(--mt) + 50px);padding:5px 7px;gap:2px;width:94px}
@@ -400,7 +325,7 @@ body.mobile-ui[data-pov="drive"] .mDriveControls,body.mobile-ui[data-pov="walk"]
  .mPedalCluster{grid-template-columns:46px 54px 60px;grid-template-rows:44px 46px;gap:5px}
 }
 @media(max-height:335px){
- body.mobile-ui .vhud .vSurface{display:none}
+
  body.mobile-ui #drivetrain{width:46px!important}
 }
 @media(prefers-reduced-motion:reduce){#mRim{transition:none}}
@@ -411,12 +336,7 @@ body.mobile-ui .map{pointer-events:auto}
 #bigMap[hidden]{display:none}
 #bigMap canvas{border-radius:14px;border:1px solid #ffffff35;box-shadow:0 10px 40px #0008}
 #bigMap small{color:#d8e1d3;font-size:12px;letter-spacing:.05em}
-.campItem.need{min-width:50px}
-.campItem.need.low strong{color:#ff8f7a}
-.campItem.need.low small{color:#ffb4a5}
-#atc{pointer-events:auto;cursor:pointer;text-decoration:underline dotted}
-/* ---- Survival HUD: icon rings under the map, icon dock, key-cap prompts ---- */
-header .warmth{display:none!important}
+
 #vitals{position:absolute;z-index:4;display:flex;gap:7px;pointer-events:none;transition:opacity .6s}
 #vitals.calm{opacity:.55}
 .vital{position:relative;width:34px;height:34px;color:#f4f1e6;filter:drop-shadow(0 1px 3px #0009);transition:transform .3s,opacity .4s}
@@ -449,8 +369,8 @@ body.mobile-ui #prompt kbd,body.mobile-ui #campHud kbd{display:none}
 @media(pointer:coarse),(max-width:650px){.vital{width:28px;height:28px}.vital i{inset:7.5px}#vitals{gap:5px}#campHud button{width:34px;height:34px}#campHud .chip{height:30px;padding:0 5px}}
 body.mobile-ui #campHud{bottom:auto;top:calc(var(--mt) + 54px)!important}
 /* ---- Mobile: bare icons, no containers. Shapes stay as touch targets, only a soft shadow shows. ---- */
-body.mobile-ui #mobileUi button,body.mobile-ui header .gear,body.mobile-ui .mQuickBar{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
-body.mobile-ui #mobileUi button,body.mobile-ui header .gear{filter:drop-shadow(0 1px 2px #000c) drop-shadow(0 0 6px #0006)}
+body.mobile-ui #mobileUi button,body.mobile-ui .mQuickBar{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+body.mobile-ui #mobileUi button{filter:drop-shadow(0 1px 2px #000c) drop-shadow(0 0 6px #0006)}
 body.mobile-ui #mobileUi button svg{width:26px;height:26px;stroke-width:2}
 body.mobile-ui #mobileUi button.pressed,body.mobile-ui #mobileUi button.active{color:#c9f2a0!important;transform:scale(.9)}
 body.mobile-ui .mQuickBar{gap:4px}
@@ -480,3 +400,98 @@ body.mobile-ui .vhud{background:none!important;border:0!important;box-shadow:non
 body.mobile-ui #drivetrain{filter:drop-shadow(0 1px 3px #000c)}
 /* Soft leaf edges leave partial alpha in the canvas; black behind it keeps the page from shining through. */
 #game canvas{background:#000}
+
+/* ---- Clock: plain text over the sky ---- */
+header{text-shadow:0 1px 3px #000a,0 0 10px #0006}
+.clock{position:absolute;left:50%;top:0;transform:translateX(-50%);display:flex;align-items:center;gap:7px;white-space:nowrap}
+#clockIcon{width:17px;height:17px;filter:drop-shadow(0 1px 2px #000a)}
+#clockIcon svg,.slotIcon svg,.sleepIcon svg,#sleepWakeIcon svg{display:block;width:100%;height:100%}
+.clock strong{font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
+.clock small{font-size:12px;opacity:.85}
+#openMenu{position:absolute;right:0;top:-8px;width:40px;height:40px;padding:8px;border:0;background:none;color:#f8f5e8;pointer-events:auto;cursor:pointer;opacity:.75;transition:opacity .15s}
+#openMenu:hover,#openMenu:focus-visible{opacity:1}
+#openMenu svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;filter:drop-shadow(0 1px 2px #000c)}
+.slotIcon{width:26px;height:26px;margin:0 auto;display:block}
+.sleepIcon,#sleepWakeIcon{display:block;width:38px;height:38px}
+.sleepIcon{margin:0 auto 10px}
+
+/* ---- Truck: drivetrain with its tiny state icons ---- */
+.vTruck{display:flex;align-items:center;gap:4px}
+#truckIcons{display:grid;gap:7px;align-content:center}
+#truckIcons button{width:22px;height:22px;padding:0;border:0;background:none;color:#e9ede2;cursor:pointer;pointer-events:auto;opacity:.5;transition:color .25s,opacity .25s;filter:drop-shadow(0 1px 1.5px #000c)}
+#truckIcons button[hidden]{display:none}
+#truckIcons svg{display:block;width:100%;height:100%;transform-origin:50% 29%;overflow:visible}
+#truckIcons [data-state=crank],#truckIcons [data-state=on]{opacity:1}
+#keyIcon[data-state=crank]{color:#ffd36a}
+#keyIcon[data-state=on]{opacity:.8;color:#c3ea9d}
+#keyIcon[data-state=off]{color:#ffd36a;opacity:.85}
+#truckIcons [data-state=fail]{color:#ff7d66;opacity:1}
+#parkIcon .shoe{transition:transform .28s cubic-bezier(.3,1.7,.5,1)}
+#parkIcon .l{transform:translateX(-1.4px)}#parkIcon .r{transform:translateX(1.4px)}
+#parkIcon[data-state=on]{color:#ff8f7a}
+#parkIcon[data-state=on] .l{transform:translateX(1.3px)}#parkIcon[data-state=on] .r{transform:translateX(-1.3px)}
+#slideIcon[data-state=on] svg{animation:slide .32s ease-in-out infinite alternate}
+#slideIcon[data-state=on]{color:#ffd36a}
+@keyframes slide{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+#surface{font-size:11px;letter-spacing:0;color:#eef1e8;transition:opacity .8s}
+#surface.quiet{opacity:0}
+body.mobile-ui #truckIcons{display:none}
+body.mobile-ui .vPedals{display:none}
+body.mobile-ui .vTruck{justify-content:center}
+
+/* Camp icons move only when they can be used. */
+#campHud .ready .flame{transform-origin:50% 90%;animation:flame 1.5s ease-in-out infinite}
+#campHud .ready .flap{transform-origin:12px 11px;animation:flap 2.6s ease-in-out infinite}
+@keyframes flame{30%{transform:scale(.93,1.07) skewX(3deg)}65%{transform:scale(1.04,.95) skewX(-3deg)}}
+@keyframes flap{50%{transform:skewX(-9deg)}}
+
+/* ---- Menu, loading, pause, settings: text over the scene ---- */
+body[data-menu] header,body[data-menu] .vhud,body[data-menu] .map,body[data-menu] #vitals,body[data-menu] #jobHud,body[data-menu] #campHud,body[data-menu] #prompt,body[data-menu] #crosshair,body[data-menu] #mobileUi,body[data-menu] #telemetry{visibility:hidden!important}
+#menu{position:absolute;inset:0;z-index:10;color:#f6f3e7;background:linear-gradient(90deg,#0b120ef0 0,#0b120eb8 38%,#0b120e26 78%)}
+#menu[hidden],#menu [hidden]{display:none}
+body[data-menu=main] #menu,body[data-menu=loading] #menu,body[data-menu=error] #menu{background:linear-gradient(90deg,#0b120ed9 0,#0b120e66 45%,#0b120e00 80%),url(/menu.webp) center/cover #17231b}
+#menu .page{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:26px;
+ padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(7vw,env(safe-area-inset-left),24px)}
+#menu h1{margin:0;font-size:clamp(46px,8.5vw,104px);font-weight:800;letter-spacing:-.045em;line-height:.9}
+#menu h2{margin:0;font-size:clamp(26px,3.4vw,40px);font-weight:750;letter-spacing:-.025em}
+#menu p{margin:0;font-size:15px;color:#dfe4d8}
+#menu button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0;text-align:left}
+#menu nav{display:grid;gap:2px}
+#menu nav button,#menu .error button,#menu .back{position:relative;font-size:clamp(18px,1.7vw,23px);font-weight:600;letter-spacing:-.01em;min-height:44px;color:#dfe4d8;outline:0;transition:transform .16s,color .16s}
+#menu nav button:hover,#menu nav button:focus,#menu .back:hover,#menu .back:focus,#menu .error button:focus{color:#ffd98a;transform:translateX(10px)}
+#menu .bar{width:min(340px,70vw);height:3px;background:#ffffff2e}
+#menu .bar i{display:block;height:100%;width:0;background:#ffd98a;transition:width .5s}
+#menu .settings{justify-content:flex-start;gap:20px;padding-top:max(8vh,24px)}
+body[data-menu=settings] #menu{background:#0b120ee0}
+#menu .tabs{display:flex;gap:26px;flex:none}
+#menu .tabs button{font-size:17px;font-weight:600;color:#aeb9aa;min-height:44px;border-bottom:2px solid transparent;outline:0}
+#menu .tabs [aria-selected=true]{color:#f6f3e7;border-color:#ffd98a}
+#menu .tabs button:hover,#menu .tabs button:focus-visible{color:#ffd98a}
+#menu .rows{width:min(720px,100%);flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}
+#menu .row{display:grid;grid-template-columns:minmax(120px,1fr) minmax(0,1.6fr);align-items:center;gap:4px 18px;padding:9px 0;min-height:54px;font-size:16px}
+#menu .row em{font-style:normal;color:#cfd7c9;overflow-wrap:anywhere}
+#menu .row small{grid-column:2;font-size:13px;color:#aeb9aa}
+#menu .opts{display:flex;flex-wrap:wrap;gap:4px 20px}
+#menu .opts button{min-height:40px;color:#aeb9aa;outline:0}
+#menu .opts [aria-pressed=true]{color:#ffd98a;font-weight:650}
+#menu .opts button:hover{color:#fff}
+#menu .opts button:focus-visible{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+#menu .level{grid-template-columns:minmax(120px,1fr) minmax(0,1.35fr) 40px}
+#menu .level em{text-align:right;font-variant-numeric:tabular-nums}
+#menu input[type=range]{width:100%;height:32px;accent-color:#ffd98a}
+#menu .keys{display:block;padding:0 0 22px}
+#menu h3{margin:0 0 8px;font-size:15px;font-weight:650;color:#ffd98a}
+#menu dl{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:5px 28px}
+#menu dl div{display:flex;gap:12px;font-size:14px;line-height:1.7}
+#menu dt{min-width:76px;font-weight:650}#menu dd{margin:0;color:#cfd7c9}
+@media(max-width:560px){#menu .page{padding-left:24px}#menu .row:not(.keys):not(.level){grid-template-columns:1fr}#menu .row small{grid-column:1}#menu .tabs{gap:18px}#menu .tabs button{font-size:16px}}
+@media(max-height:440px){#menu .page{gap:12px}#menu h1{font-size:48px}#menu h2{font-size:24px}#menu nav button{min-height:40px;font-size:18px}#menu .settings{padding-top:12px;gap:8px}}
+/* Touch layout of the clock and the pause button. */
+body.mobile-ui .clock{left:0;top:calc(var(--mh) + 6px);transform:none;gap:5px}
+body.mobile-ui .clock strong{font-size:12px}
+body.mobile-ui .clock small{display:none}
+body.mobile-ui #openMenu{top:0;width:44px;height:44px;opacity:1}
+@media(max-width:675px){body.mobile-ui .clock{left:calc(var(--mw) + 10px);top:6px}}
+@media(max-width:675px) and (min-height:441px){body.mobile-ui .mQuickBar{gap:0}}
+@media(max-height:440px){body.mobile-ui .clock{left:0;top:calc(var(--mh) + 4px)}}
+@media(prefers-reduced-motion:reduce){#campHud .flame,#campHud .flap,#slideIcon svg{animation:none!important}#menu button{transition:none!important}}

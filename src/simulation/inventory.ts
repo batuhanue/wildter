@@ -6,7 +6,6 @@ export type ItemDef={
  id:InventoryItemId
  name:string
  short:string
- icon:string
  maxStack:number
  weight:number
  desc:string
@@ -17,7 +16,6 @@ export const ITEMS:Record<InventoryItemId,ItemDef>={
   id:'matches',
   name:'Kibrit Kutusu',
   short:'Kibrit',
-  icon:'🔥',
   maxStack:1,
   weight:.1,
   desc:'Kamp ateşini yakmak için kullanılır.'
@@ -26,7 +24,6 @@ export const ITEMS:Record<InventoryItemId,ItemDef>={
   id:'wood',
   name:'Odun',
   short:'Odun',
-  icon:'🪵',
   maxStack:6,
   weight:2,
   desc:'3 odun ile kamp ateşi kurulabilir.'
@@ -35,20 +32,19 @@ export const ITEMS:Record<InventoryItemId,ItemDef>={
   id:'metal',
   name:'Metal Parça',
   short:'Metal',
-  icon:'🔩',
   maxStack:6,
   weight:2.5,
   desc:'3 metal parça ile çadır kurulabilir.'
  },
- bottle:{id:'bottle',name:'Boş Matara',short:'Matara',icon:'🫙',maxStack:3,weight:.3,desc:'Çeşmede, gölde ya da derede doldurulur.'},
- water:{id:'water',name:'Dolu Matara',short:'Su',icon:'💧',maxStack:3,weight:1.2,desc:'İçince susuzluğu giderir; boş matara geri kalır.'},
- fruit:{id:'fruit',name:'Elma',short:'Elma',icon:'🍎',maxStack:6,weight:.2,desc:'Meyve ağaçlarından toplanır. Biraz doyurur, biraz da susuzluk giderir.'},
- fish:{id:'fish',name:'Çiğ Balık',short:'Balık',icon:'🐟',maxStack:4,weight:.6,desc:'Yanan kamp ateşinde pişirilmeli.'},
- cookedFish:{id:'cookedFish',name:'Pişmiş Balık',short:'Pişmiş',icon:'🍖',maxStack:4,weight:.5,desc:'İyice doyurur.'},
- rod:{id:'rod',name:'Olta',short:'Olta',icon:'🎣',maxStack:1,weight:1,desc:'Göl ve dere kıyısında balık tutmak için.'},
- axe:{id:'axe',name:'Balta',short:'Balta',icon:'🪓',maxStack:1,weight:1.6,desc:'Ağaçtan odun keser.'},
- flashlight:{id:'flashlight',name:'El Feneri',short:'Fener',icon:'🔦',maxStack:1,weight:.4,desc:'[L] ile aç/kapat. Bir pil yaklaşık 4 oyun saati yakar.'},
- battery:{id:'battery',name:'Yedek Pil',short:'Pil',icon:'🔋',maxStack:6,weight:.1,desc:'Fenerin pili bitince kendiliğinden takılır.'}
+ bottle:{id:'bottle',name:'Boş Matara',short:'Matara',maxStack:3,weight:.3,desc:'Çeşmede, gölde ya da derede doldurulur.'},
+ water:{id:'water',name:'Dolu Matara',short:'Su',maxStack:3,weight:1.2,desc:'İçince susuzluğu giderir; boş matara geri kalır.'},
+ fruit:{id:'fruit',name:'Elma',short:'Elma',maxStack:6,weight:.2,desc:'Meyve ağaçlarından toplanır. Biraz doyurur, biraz da susuzluk giderir.'},
+ fish:{id:'fish',name:'Çiğ Balık',short:'Balık',maxStack:4,weight:.6,desc:'Yanan kamp ateşinde pişirilmeli.'},
+ cookedFish:{id:'cookedFish',name:'Pişmiş Balık',short:'Pişmiş',maxStack:4,weight:.5,desc:'İyice doyurur.'},
+ rod:{id:'rod',name:'Olta',short:'Olta',maxStack:1,weight:1,desc:'Göl ve dere kıyısında balık tutmak için.'},
+ axe:{id:'axe',name:'Balta',short:'Balta',maxStack:1,weight:1.6,desc:'Ağaçtan odun keser.'},
+ flashlight:{id:'flashlight',name:'El Feneri',short:'Fener',maxStack:1,weight:.4,desc:'[L] ile aç/kapat. Bir pil yaklaşık 4 oyun saati yakar.'},
+ battery:{id:'battery',name:'Yedek Pil',short:'Pil',maxStack:6,weight:.1,desc:'Fenerin pili bitince kendiliğinden takılır.'}
 }
 
 export type InventorySlot={
