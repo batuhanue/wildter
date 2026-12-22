@@ -130,12 +130,12 @@ func pose(dt: float) -> void:
 		idle += dt
 		if idle > 1.6 and absf(truck.speed) > 2: yaw *= exp(-dt * 2.5); pitch *= exp(-dt * 2.5)
 	else:
-		var off := [Vector3(0, 4.25, -8.6), Vector3.ZERO, Vector3(0, 7.1, -13.5), Vector3(0, 2.35, -5.4)][mode] as Vector3; var turn := Basis(Vector3.UP, heading)
+		var off := [Vector3(0, 1.75, -6.7), Vector3.ZERO, Vector3(0, 7.1, -13.5), Vector3(0, 2.35, -5.4)][mode] as Vector3; var turn := Basis(Vector3.UP, heading)
 		cam.position = cam.position.lerp(at + turn * off, 1.0 if snap else 1 - exp(-dt * 5.5)); cam.position.y = maxf(cam.position.y, World.height(cam.position.x, cam.position.z) + .65)
 		var q := PhysicsRayQueryParameters3D.create(origin, cam.position); q.exclude = [truck.get_rid(), truck.axles[0].get_rid(), truck.axles[1].get_rid()]; var hit := get_world_3d().direct_space_state.intersect_ray(q)
 		if hit: var d := cam.position - origin; cam.position = origin + d.normalized() * maxf(.1, origin.distance_to(hit.position) - .35)
-		cam.look_at(at + turn * Vector3(0, .85, 1.2 if mode == 3 else 4.0)); focus = at
-	snap = false; var first := inside or walker != null; cam.near = .04 if first else .15; cam.fov = 70 if first else 63
+		cam.look_at(at + turn * Vector3(0, 0.6 if mode == 0 else .85, 1.2 if mode == 3 else 4.0)); focus = at
+	snap = false; var first := inside or walker != null; cam.near = .04 if first else .15; cam.fov = 70 if first else 54 if mode == 0 else 63
 	view.visible = first or cam.position.distance_to(origin) > 2
 	view.pose(cam.position, truck.hubs(t[0], [t[1], t[2]]), inside, sin(PI * door / .65) * .82 if door > 0 else 0.0, 0.0, truck.handwheel)
 	view.lights(maxf(day.state.night, .5) if lamps == 1 else 0.0 if lamps == 0 else day.state.night, phase == "RUNNING")

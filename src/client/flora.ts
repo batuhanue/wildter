@@ -28,7 +28,8 @@ export const flora:Record<string,()=>Part[][]>={
   // Near: three tiers to a spike. Far: fewer, thicker spikes of one tier.
   return [[spikes(11,13,3)],[spikes(4,8,1)]]
  },
- turf:()=>[[tufts(20)],[tufts(8,1.7)]]
+ boulder:()=>[[boulder(1)],[boulder(0)]],
+ turf:()=>[[tufts(34,.55)],[tufts(12,1.1)]]
 }
 function spikes(leaves:number,stems:number,tiers:number){
   const rng=seedRandom(61),pos:number[]=[],col:number[]=[],bells=[0x9d78ad,0xb18cbd,0xc3a0c8,0x8a669c].map(hex)
@@ -48,6 +49,20 @@ function spikes(leaves:number,stems:number,tiers:number){
    }
   }
   return mesh(pos,col)
+}
+/** A split-off block of pale granite: flat facets, darker and a little green at the foot. */
+function boulder(detail:number){
+  const g=new T.IcosahedronGeometry(1,detail),p=g.attributes.position,rng=seedRandom(29),seen=new Map<string,number>(),col:number[]=[],v=new T.Vector3()
+  for(let i=0;i<p.count;i++){
+   v.fromBufferAttribute(p,i);const id=[v.x,v.y,v.z].map(q=>q.toFixed(3)).join();let r=seen.get(id);if(r===undefined){r=.8+.3*rng();seen.set(id,r)}
+   // Cut planes make a few large faces out of the ball.
+   v.multiplyScalar(r);v.set(Math.max(-.72,Math.min(.8,v.x+.2*v.y)),Math.min(.78,v.y),Math.max(-.7,Math.min(.74,v.z-.15*v.x)))
+   p.setXYZ(i,v.x*.66,Math.max(-.05,v.y*.62+.44),v.z*.66)
+  }
+  g.computeVertexNormals();g.setAttribute('uv',new T.BufferAttribute(new Float32Array(p.count*2),2))
+  const n=g.attributes.normal,c=new T.Color(),grey=[0x8f8c83,0x9c988d,0x85837c,0xa5a094].map(hex),moss=hex(0x6d7150)
+  for(let i=0;i<p.count;i+=3){c.copy(grey[Math.floor(rng()*4)]).multiplyScalar(.86+.18*Math.max(0,n.getY(i)));const y=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3;if(y<.22)c.lerp(moss,.4);for(let k=0;k<3;k++)col.push(c.r,c.g,c.b)}
+  g.setAttribute('color',new T.Float32BufferAttribute(col,3));return g
 }
 function tufts(n:number,wide=1){
   const rng=seedRandom(17),pos:number[]=[],col:number[]=[]

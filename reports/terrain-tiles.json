@@ -54,9 +54,9 @@
       "id": "autumn_path",
       "source": "procedural",
       "kind": "ribbon",
-      "seamRms": 0.0455,
-      "innerRms": 0.0371,
-      "meanColor": "#8f6a3e"
+      "seamRms": 0.0335,
+      "innerRms": 0.0285,
+      "meanColor": "#8b6c45"
     },
     {
       "index": 6,
@@ -90,9 +90,9 @@
       "id": "grass_meadow",
       "source": "tools/terrain-paint.mjs",
       "kind": "area",
-      "seamRms": 0.0079,
-      "innerRms": 0.0104,
-      "meanColor": "#858f4a"
+      "seamRms": 0.0577,
+      "innerRms": 0.0517,
+      "meanColor": "#6c743d"
     },
     {
       "index": 10,
@@ -142,17 +142,17 @@
   ],
   "albedo": {
     "file": "public/terrain/albedo.webp",
-    "bytes": 732990,
-    "sha256": "e8b93a984f02059bed292bf7d34fea229e38c16b06b4ac8d90de69d48bd01301"
+    "bytes": 795190,
+    "sha256": "4157694ee8b30796e284b71b65e6c0b9658ef48758b67621523cb7833717b265"
   },
   "pbr": {
     "file": "public/terrain/pbr.webp",
-    "bytes": 5568406,
-    "sha256": "ac2da27415b15aa599cb1bafe94b3663a192929d7da68c0c5d59aed4a741bfc9"
+    "bytes": 5838734,
+    "sha256": "8177c6ca286e21cc347315a4574c1d572f0d5518db6ca4ae27946880283a8170"
   },
   "rough": {
     "file": "public/terrain/rough.webp",
-    "bytes": 389610,
-    "sha256": "d6c01acf5bdbde69bf31ca2e2959da1303382aa5c7de6bce7a1a093a3120b2ec"
+    "bytes": 387970,
+    "sha256": "29d9db06c9160145cac95259ed7b35c40fb402388af4ec9bff057781525d32d1"
   }
 }

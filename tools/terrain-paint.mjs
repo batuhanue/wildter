@@ -50,6 +50,24 @@ for(const [layer,L] of Object.entries(LAYERS)){
   if(rng()<.5){paint(a,b,c);paint(a,c,d)}else{paint(a,b,d);paint(b,c,d)}
  }
 }
+{
+ // The meadow is brushed: thousands of short pointed strokes over the facets, in tufts of one shade.
+ const rng=random(77123),ox=9%COLS*TILE,oy=TILE,ramp=[0x566030,0x646f38,0x737f42,0x818b4a,0x8f9552,0x9a9a5a].map(hex)
+ const wave=(x,y)=>{const u=x/TILE*2*Math.PI,v=y/TILE*2*Math.PI;return .5+.17*Math.sin(3*u+Math.cos(2*v)*1.4)+.17*Math.cos(3*v-2*u)+.12*Math.sin(5*u+4*v)+.08*Math.cos(7*v+3*u)}
+ for(let k=0;k<4200;k++){
+  const x=rng()*TILE,y=rng()*TILE,dir=rng()*6.283,t=Math.min(.999,Math.max(0,wave(x,y)+(rng()-.5)*.42))*(ramp.length-1),i=Math.floor(t),f=t-i,lift=k/4200
+  for(let b=0;b<3;b++){
+   const a=dir+(b-1)*.5+(rng()-.5)*.3,len=9+13*rng(),w=1.6+1.8*rng(),c=Math.cos(a),s=Math.sin(a),shade=(.8+.3*rng())*(.84+.16*lift)
+   const col=[0,1,2].map(q=>Math.min(255,(ramp[i][q]*(1-f)+ramp[i+1][q]*f)*shade)),R=Math.ceil(len)
+   for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){
+    const u=dx*c+dy*s,v=-dx*s+dy*c;if(u<0||u>len||Math.abs(v)>w*(1-u/len)+.3)continue
+    const o=((oy+((y+dy|0)%TILE+TILE)%TILE)*W+ox+((x+dx|0)%TILE+TILE)%TILE)*4,edge=v/w
+    for(let q=0;q<3;q++)alb.data[o+q]=col[q]*(.9+.1*u/len)
+    pbr.data[o]=(-s*edge*.16*.5+.5)*255;pbr.data[o+1]=(c*edge*.16*.5+.5)*255;pbr.data[o+2]=(.25+.6*lift)*255
+   }
+  }
+ }
+}
 // The autumn path keeps its leaves, but in the muted earth of the palette (once: the check is its own mean).
 {
  const L=5,each=f=>{for(let y=0;y<TILE;y++)for(let x=0;x<TILE;x++)f((((Math.floor(L/COLS)*TILE+y)*W+L%COLS*TILE+x)*4))},m=[0,0,0]

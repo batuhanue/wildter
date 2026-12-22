@@ -7,7 +7,7 @@ const PRESETS := {
 	low = {label = "Düşük", scale = .7, shadow = 1024, soft = 0, fog = .0042, far = 620.0, reach = .85, msaa = 0, grass = .5, cover = .6, parallax = false, aniso = 1},
 	medium = {label = "Orta", scale = .85, shadow = 2048, soft = 1, fog = .003, far = 820.0, reach = 1.0, msaa = 1, grass = .8, cover = .8, parallax = false, aniso = 2},
 	high = {label = "Yüksek", scale = 1.0, shadow = 2048, soft = 2, fog = .0022, far = 1050.0, reach = 1.25, msaa = 1, grass = 1.0, cover = 1.0, parallax = false, aniso = 3},
-	ultra = {label = "Ultra", scale = 1.0, shadow = 4096, soft = 3, fog = .0016, far = 1350.0, reach = 1.55, msaa = 2, grass = 1.0, cover = 1.0, parallax = true, aniso = 4},
+	ultra = {label = "Ultra", scale = 1.0, shadow = 4096, soft = 3, fog = .0016, far = 1350.0, reach = 1.55, msaa = 2, grass = 2.0, cover = 1.0, parallax = true, aniso = 4},
 }
 const ORDER := ["low", "medium", "high", "ultra"]
 var name_: String = "ultra"

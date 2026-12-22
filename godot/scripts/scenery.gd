@@ -12,7 +12,7 @@ var last_eye := Vector3(1e9, 0, 0)
 var last_dir := Vector3.ZERO
 
 const TREES := ["spruce", "fir", "scots_pine", "larch", "birch", "birch_bent", "oak"]
-const STONES := ["mossy_rock", "pebble", "fallen_log", "tree_stump"]
+const STONES := ["mossy_rock", "pebble", "boulder", "fallen_log", "tree_stump"]
 var cover := Cover.new()
 
 func look(id: String, m: ShaderMaterial) -> void: # landscape.ts
@@ -51,7 +51,7 @@ func _ready() -> void:
 				var sm := m.duplicate(); sm.set_shader_parameter("band", Vector4(-2, -1, 900, 1000)); batch(p.mesh, s, 0.0, 75.0, sm, true)
 	var under := Cover.REACH * float(Quality.current().cover)
 	for id in cover.ids:
-		var parts: Array = models[id]; var end := under * (.5 if id == "turf" else 1.0 if id in ["bell_spikes", "berry_bush"] else .8); var lod := parts.size() > 1
+		var parts: Array = models[id]; var end := under * (.5 if id == "turf" else 1.0 if id in ["bell_spikes", "berry_bush", "heather", "boulder"] else .8); var lod := parts.size() > 1
 		for i in parts.size():
 			var p: Dictionary = parts[i]; var far := i > 0; var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % ("scenery_two" if p.two else "scenery"))
 			if p.albedo: m.set_shader_parameter("albedo", p.albedo)

@@ -51,7 +51,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const cable=new THREE.Line(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(17*3),3)),new THREE.LineBasicMaterial({color:0x1c1c1c}));cable.frustumCulled=false;cable.visible=false;scene.add(cable);scene.background=new THREE.Color(0xb4cfd3);scene.fog=new THREE.FogExp2(0xb9cfd1,.0045);
  // GTA San Andreas-style atmospheric distance fog: keeps dense nearby scenery crisp while veiling distant horizon.
  let density=valley?current().fog:profile.startsWith('fog-') ? .025 : .0045
- scene.fog.color.setHex(valley?0xb9cddb:0xb9cfd1)
+ scene.fog.color.setHex(valley?0xa3b8ce:0xb9cfd1)
  scene.fog.density=density
  // Match the horizon to the fog colour so distant dissolved scenery blends seamlessly.
  if(valley||profile.startsWith('fog-'))scene.background.copy(scene.fog.color)
@@ -60,22 +60,22 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const sunOffset=valley?V(42,34,88):V(-45,70,-30)
  const sky=detailed?createSky(scene,sunOffset,scene.fog.color,420):null
  const far=detailed&&valley?vista(scene):null
- const skyLight=new THREE.HemisphereLight(valley?0xc3d6ee:0xf4f5df,valley?0x8f8a66:0x7c8467,valley?2:2.1);scene.add(skyLight);
- const sun=new THREE.DirectionalLight(valley?0xfff0d8:0xffe4b5,valley?3.65:3.0);sun.position.copy(sunOffset);sun.castShadow=true;
+ const skyLight=new THREE.HemisphereLight(valley?0xc6d2e2:0xf4f5df,valley?0x8f8a66:0x7c8467,valley?2:2.1);scene.add(skyLight);
+ const sun=new THREE.DirectionalLight(valley?0xffe6c2:0xffe4b5,valley?3.65:3.0);sun.position.copy(sunOffset);sun.castShadow=true;
  const shadowMap=detailed?current().shadowMap:1024,shadowSpan=detailed?26:36;
  sun.shadow.mapSize.set(shadowMap,shadowMap);sun.shadow.camera.left=-shadowSpan;sun.shadow.camera.right=shadowSpan;sun.shadow.camera.top=shadowSpan;sun.shadow.camera.bottom=-shadowSpan;sun.shadow.camera.near=1;sun.shadow.camera.far=detailed?150:155;sun.shadow.camera.updateProjectionMatrix();sun.shadow.camera.layers.enable(1);sun.shadow.bias=-.0002;sun.shadow.normalBias=.018;scene.add(sun,sun.target);
  const shadowRight=new THREE.Vector3(),shadowUp=new THREE.Vector3(),shadowFocus=new THREE.Vector3(1e6,0,0),shadowStep=new THREE.Vector3(),worldUp=new THREE.Vector3(0,1,0)
 
  // Day-night colour palettes (smoothly interpolated from game.time.state())
- const dayFog=new THREE.Color(valley?0xb9cddb:0xb9cfd1)
+ const dayFog=new THREE.Color(valley?0xa3b8ce:0xb9cfd1)
  const duskFog=new THREE.Color(0xc98b66)
  const nightFog=new THREE.Color(valley?0x16233c:0x0b1322)
- const daySky=new THREE.Color(valley?0xc3d6ee:0xf4f5df)
+ const daySky=new THREE.Color(valley?0xc6d2e2:0xf4f5df)
  const duskSky=new THREE.Color(0xdc9a76)
  const nightSky=new THREE.Color(valley?0x5b7196:0x283a5e)
  const dayGround=new THREE.Color(valley?0x8f8a66:0x7c8467)
  const nightGround=new THREE.Color(valley?0x3a4148:0x101621)
- const daySunCol=new THREE.Color(valley?0xfff0d8:0xffe4b5)
+ const daySunCol=new THREE.Color(valley?0xffe6c2:0xffe4b5)
  const duskSunCol=new THREE.Color(0xff924c)
  const moonCol=new THREE.Color(0x88a8dc)
  const lightDir=new THREE.Vector3()
@@ -258,11 +258,12 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const driverEye=V(.34,.85,.05)
  const focus=V()
  // First-person views sit centimetres from the dashboard, so they need a closer near plane.
- function lens(firstPerson:boolean){
-  if(firstPerson===lensFps)return
+ function lens(firstPerson:boolean,chase=false){
+  const fov=firstPerson?70:chase?54:63
+  if(firstPerson===lensFps&&cam.fov===fov)return
   lensFps=firstPerson
   cam.near=firstPerson?.04:.15
-  cam.fov=firstPerson?70:63
+  cam.fov=fov
   cam.updateProjectionMatrix()
  }
  const profiler=new Profiler(renderer instanceof THREE.WebGLRenderer?renderer:null)
@@ -354,7 +355,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    cam.position.copy(driverEye).applyQuaternion(car.quaternion).add(car.position)
    cam.quaternion.copy(car.quaternion).multiply(turn.setFromAxisAngle(Y,pov.yaw+Math.PI)).multiply(tilt.setFromAxisAngle(X,pov.pitch))
   }else{
-   const offset=mode===0?V(0,4.25,-8.6):mode===3?V(0,2.35,-5.4):V(0,7.1,-13.5)
+   const offset=mode===0?V(0,1.75,-6.7):mode===3?V(0,2.35,-5.4):V(0,7.1,-13.5)
    const goal=target.clone().add(offset.applyAxisAngle(Y,yaw))
    const snap=lastReset!==game.resets||lastMode!==mode||lastWalk
    cam.position.lerp(goal,snap?1:1-Math.exp(-dt*5.5))
@@ -362,12 +363,12 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    const dir=cam.position.clone().sub(origin),distance=dir.length()
    const hit=game.world.castRay(new R.Ray(origin,dir.normalize()),distance,true,undefined,undefined,undefined,game.chassis)
    if(hit)cam.position.copy(origin).addScaledVector(dir,Math.max(.1,hit.timeOfImpact-.35))
-   cam.lookAt(target.clone().add(V(0,.85,mode===3?1.2:4).applyAxisAngle(Y,yaw)))
+   cam.lookAt(target.clone().add(V(0,mode===0?.6:.85,mode===3?1.2:4).applyAxisAngle(Y,yaw)))
   }
   // Fixed camera for screenshots and spot checks (dev console / test scripts).
   if(shot){cam.position.copy(shot[0]);cam.lookAt(shot[1])}
   lastReset=game.resets;lastMode=mode;lastWalk=!!walker
-  lens(!!walker||cabin)
+  lens(!!walker||cabin,mode===0)
   // Without the textured skin the graybox cab would block the driver's view.
   car.visible=walker?true:cabin?!!skin:cam.position.distanceTo(origin)>2
   const nowSec=performance.now()/1000
@@ -403,7 +404,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   if(cycle.sunElevation>=-.02){
    lightDir.set(cycle.sunDir.x,Math.max(.08,cycle.sunDir.y),cycle.sunDir.z).normalize()
    sun.color.copy(daySunCol).lerp(duskSunCol,cycle.twilight*.85)
-   sun.intensity=THREE.MathUtils.lerp(.45,valley?2.75:3.0,cycle.daylight)
+   sun.intensity=THREE.MathUtils.lerp(.45,valley?3.35:3.0,cycle.daylight)
   }else{
    lightDir.set(cycle.moonDir.x,Math.max(.14,cycle.moonDir.y),cycle.moonDir.z).normalize()
    sun.color.copy(moonCol)

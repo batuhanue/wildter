@@ -10,8 +10,8 @@ export function createSky(scene:T.Scene,sunOffset:T.Vector3,fogColor:T.Color,rad
  const uniforms={
   uSunDir:{value:sunDir},
   uMoonDir:{value:moonDir},
-  uZenith:{value:new T.Color(0x4a80bd)},
-  uMid:{value:new T.Color(0x86b2d8)},
+  uZenith:{value:new T.Color(0x3c6ba6)},
+  uMid:{value:new T.Color(0x7299c4)},
   uHorizon:{value:fogColor.clone()},
   uSunColor:{value:new T.Color(0xffe6b3)},
   uNight:{value:0},
@@ -118,8 +118,8 @@ void main(){
  mesh.renderOrder=1000
  scene.add(mesh)
 
- const cDayZenith=new T.Color(0x4a80bd)
- const cDayMid=new T.Color(0x86b2d8)
+ const cDayZenith=new T.Color(0x3c6ba6)
+ const cDayMid=new T.Color(0x7299c4)
  const cDuskZenith=new T.Color(0x26355e)
  const cDuskMid=new T.Color(0xc97352)
  const cNightZenith=new T.Color(0x060b18)

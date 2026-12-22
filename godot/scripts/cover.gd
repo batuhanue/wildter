@@ -6,7 +6,7 @@ const CELL := 32.0
 const BED := 8.0
 const DRAWS := 7
 const M := 0xffffffff
-const SHAPE := {heather = [1.48, 1.05], daisies = [.65, .55], fern_plant = [1.45, 1.38], berry_bush = [1.27, 1.05], bell_spikes = [.95, .95], turf = [1.15, 1.15], grass_clump = [2.2, 2.2], tall_grass = [1.0, .88], pebble = [1.39, 1.23]}
+const SHAPE := {heather = [1.48, 1.05], daisies = [.65, .55], fern_plant = [1.45, 1.38], berry_bush = [1.27, 1.05], bell_spikes = [.95, .95], turf = [1.15, 1.15], grass_clump = [2.2, 2.2], tall_grass = [1.0, .88], pebble = [1.39, 1.23], boulder = [1.5, 1.3]}
 const TINT := [0xffffff, 0xf0f2e2, 0xe2e8cf, 0xf6eed8, 0xdde4d0]
 const GRASS := [0xc3c9a0, 0xb4bd92, 0xcfcda2, 0xa9b48c, 0xbcbf98]
 var ids: Array; var side: int; var start: PackedInt32Array; var plants: PackedByteArray
@@ -19,20 +19,21 @@ func _init() -> void:
 	var a := 1; var c := 0
 	for i in 1300 * DRAWS + 1: mul.append(a); add.append(c); c = (c * 1664525 + 1013904223) & M; a = (a * 1664525) & M
 	for id in ids:
-		var row := []; for h in (GRASS if id in ["grass_clump", "tall_grass"] else [0xffffff] if id == "pebble" else TINT): row.append(Color.hex((h << 8) | 255).srgb_to_linear())
+		var row := []; for h in (GRASS if id in ["grass_clump", "tall_grass"] else [0xffffff] if id in ["pebble", "boulder"] else TINT): row.append(Color.hex((h << 8) | 255).srgb_to_linear())
 		tints[id] = row
 
 static func size(id: String, open: bool, g: float) -> float:
 	match id:
 		"pebble": return .1 + .3 * g * g
+		"boulder": return .14 + .3 * g * g
 		"heather": return .42 + .3 * g
 		"bell_spikes": return .4 + .4 * g
-		"tall_grass": return .3 + .22 * g if open else .45 + .4 * g
-		"fern_plant": return .4 + .3 * g if open else .45 + .4 * g
-		"berry_bush": return .6 + .5 * g
+		"tall_grass": return .3 + .22 * g if open else .34 + .26 * g
+		"fern_plant": return .4 + .3 * g if open else .4 + .3 * g
+		"berry_bush": return .45 + .35 * g
 		"daisies": return .34 + .24 * g
 		"grass_clump": return .2 + .16 * g
-	return .2 + .22 * g * g
+	return .13 + .17 * g * g
 
 func plant(k: Vector2i) -> Array:
 	var out := []; for i in 16: out.append({})
@@ -49,7 +50,7 @@ func plant(k: Vector2i) -> Array:
 		var c := cos(turn); var sn := sin(turn); var a: float = h * s[0] * (.9 + .2 * tone); var d: float = h * s[1] * (1.1 - .2 * tone)
 		var bed: Dictionary = out[int(w * 4) * 4 + int(u * 4)]
 		if not bed.has(id): bed[id] = PackedFloat32Array()
-		bed[id].append_array(PackedFloat32Array([c * a, 0, sn * d, x, 0, h, 0, World.height(x, z) - (h * .3 if id == "pebble" else .04), -sn * a, 0, c * d, z, t.r, t.g, t.b, 1]))
+		bed[id].append_array(PackedFloat32Array([c * a, 0, sn * d, x, 0, h, 0, World.height(x, z) - (h * .3 if id == "pebble" else h * .26 if id == "boulder" else .04), -sn * a, 0, c * d, z, t.r, t.g, t.b, 1]))
 	return out
 
 ## The 8 m beds in reach and in view, nearest first: [distance, plants].

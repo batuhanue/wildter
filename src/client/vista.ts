@@ -10,31 +10,45 @@ const DEPTH=`
  gl_Position.z=gl_Position.w*(.99986+.00012*min(1.,length(world-cameraPosition)/9000.));`
 
 function mountains(){
- const A=230,R=[1900,2150,2400,2650,2900,3200,3550,3950,4400],pos:number[]=[],nor:number[]=[],col:number[]=[]
+ const A=250,R=[1850,2050,2260,2480,2720,2980,3280,3620,4000,4500],pos:number[]=[],nor:number[]=[],col:number[]=[]
  const rng=seedRandom(4711),jit=Array.from({length:A*R.length},()=>[rng()-.5,rng()-.5])
- const at=(i:number,j:number)=>{
-  const k=i%A,[ja,jr]=jit[j*A+k],a=(k+ja*.7)/A*Math.PI*2,r=R[j]+jr*150,x=Math.sin(a)*r,z=Math.cos(a)*r
-  // Ridges from folded noise; a few wide gaps let the sky come down to the valley.
-  const n=fbm(x/1250+30,z/1250+11,3),ridge=1-Math.abs(2*n-1)*1.7,wide=fbm(x/2600-7,z/2600+19,2)
-  const rise=[0,.12,.3,.52,.78,1,.94,.7,.2][j]
-  return new T.Vector3(x,-40+rise*(170+Math.max(0,ridge)*760*(.4+1.6*Math.max(0,wide-.24))+(fbm(x/330,z/330,2)-.5)*330),z)
+ // Broad massifs behind a belt of wooded hills; between them the sky comes down to the valley.
+ const lift=(x:number,z:number,r:number)=>{
+  const belt=Math.min(1,Math.max(0,(r-1800)/420)),far=Math.min(1,Math.max(0,(r-2300)/1000)),back=1-Math.min(1,Math.max(0,(r-3700)/800))
+  const hills=belt*(60+210*fbm(x/520+3,z/520-8,2)),mass=Math.max(0,fbm(x/1500+30,z/1500+11,2)-.3)/.5
+  const ridge=1-Math.abs(2*fbm(x/900-5,z/900+2,2)-1)
+  return -40+hills*(.55+.45*back)+far*back*(140+mass*(400+400*ridge*ridge)+45*(fbm(x/300,z/300,2)-.5))
  }
- const rock=[0x6d747c,0x5f676f,0x7d8286].map(c=>new T.Color(c)),snow=new T.Color(0xeef2f4),wood=[0x55633f,0x4c5a3b,0x616d47].map(c=>new T.Color(c))
+ const at=(i:number,j:number)=>{
+  const k=i%A,[ja,jr]=jit[j*A+k],a=(k+ja*.6)/A*Math.PI*2,r=R[j]+jr*130,x=Math.sin(a)*r,z=Math.cos(a)*r
+  return new T.Vector3(x,lift(x,z,r),z)
+ }
+ const rock=[0x4d5563,0x444c59,0x59606b].map(c=>new T.Color(c)),snow=new T.Color(0xe4e9ee),wood=[0x4c5a38,0x445233,0x576440].map(c=>new T.Color(c)),bush=[0x33422b,0x3a4a2f,0x2d3b28].map(c=>new T.Color(c))
  const n=new T.Vector3(),e1=new T.Vector3(),e2=new T.Vector3(),c=new T.Color()
+ const put=(p:T.Vector3,q:T.Vector3,r:T.Vector3)=>{for(const v of [p,q,r]){pos.push(v.x,v.y,v.z);nor.push(n.x,n.y,n.z);col.push(c.r,c.g,c.b)}}
  const face=(p:T.Vector3,q:T.Vector3,r:T.Vector3)=>{
   n.crossVectors(e1.subVectors(q,p),e2.subVectors(r,p)).normalize();if(n.y<0){n.negate();[q,r]=[r,q]}
-  const y=(p.y+q.y+r.y)/3,u=rng()
-  // Trees climb the lower slopes, snow lies where it is high and not too steep.
-  if(y>390+u*230&&n.y>.7-(y-390)/1500)c.copy(snow)
-  else if(y<210+u*110)c.copy(wood[Math.floor(rng()*3)])
+  const y=(p.y+q.y+r.y)/3,x=(p.x+q.x+r.x)/3,z=(p.z+q.z+r.z)/3,u=rng(),drift=fbm(x/260+60,z/260-21,2)
+  // Woods climb the lower slopes; snow lies in drifts, more of it the higher it gets.
+  if(y>330&&drift>.68-(y-330)/2600&&n.y>.42)c.copy(snow)
+  else if(y<235+u*70&&n.y>.6)c.copy(wood[Math.floor(rng()*3)])
   else c.copy(rock[Math.floor(rng()*3)])
-  c.multiplyScalar(.94+.12*rng())
-  for(const v of [p,q,r]){pos.push(v.x,v.y,v.z);nor.push(n.x,n.y,n.z);col.push(c.r,c.g,c.b)}
+  c.multiplyScalar(.93+.14*rng());put(p,q,r)
  }
  const grid=R.map((_,j)=>Array.from({length:A},(_,i)=>at(i,j)))
  for(let j=0;j<R.length-1;j++)for(let i=0;i<A;i++){
   const a=grid[j][i],b=grid[j][(i+1)%A],d=grid[j+1][i],e=grid[j+1][(i+1)%A]
   if((i+j)%2){face(a,b,d);face(b,e,d)}else{face(a,b,e);face(a,e,d)}
+ }
+ // Spruces on the belt, three facets each: only the sides that look into the valley.
+ for(let i=0;i<26000;i++){
+  const a=rng()*Math.PI*2,r=1880+rng()*820,x=Math.sin(a)*r,z=Math.cos(a)*r,u=rng(),s=rng(),v=rng()
+  if(fbm(x/240-11,z/240+44,2)<.36+.24*u)continue
+  const y=lift(x,z,r);if(y>270)continue
+  const h=20+18*s,w=h*.23,ix=-Math.sin(a),iz=-Math.cos(a),px=-iz,pz=ix,top=new T.Vector3(x,y+h,z)
+  const l=new T.Vector3(x+px*w,y-5,z+pz*w),m=new T.Vector3(x+ix*w,y-5,z+iz*w),q=new T.Vector3(x-px*w,y-5,z-pz*w)
+  c.copy(bush[Math.floor(v*3)])
+  n.set(ix+px,.5,iz+pz).normalize();put(l,m,top);n.set(ix-px,.5,iz-pz).normalize();put(m,q,top)
  }
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3))
@@ -82,7 +96,7 @@ void main(){
  vec3 toCam=world-cameraPosition;
  float up=toCam.y/length(toCam);
  // Air: bluer and paler with distance, thickest where the slopes sink into the valley's own fog.
- float air=${cloud?'.25+.6*(1.-smoothstep(.06,.3,up))':'mix(1.,.26,smoothstep(-.005,.085,up))'};
+ float air=${cloud?'.25+.6*(1.-smoothstep(.06,.3,up))':'mix(.6,.1,smoothstep(-.005,.05,up))'};
  vCol=mix(vCol,uHaze,air);
  gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);${DEPTH}
 }`,

@@ -1,4 +1,6 @@
 class_name Hud extends Control
+const GAS := preload("res://ui/gas.svg")
+const BRAKE := preload("res://ui/brake.svg")
 ## Touch HUD. Sizes are in the 1600 x 720 frame of the design pictures.
 const GROUPS := {steer = ["wheel", "left", "right"], brake = ["brake"], gas = ["gas"]}
 var game: Game
@@ -6,7 +8,7 @@ var pads := {} ## name -> Pad
 var fingers := {} ## touch index -> what it holds
 var wheel := TextureRect.new(); var turn := 0.0; var grip := 0.0; var slide := false; var from := Vector2.ZERO
 var knob := Control.new()
-var map := ColorRect.new(); var marks := Marks.new(); var strip := Strip.new(); var clock := Clock.new(); var plate := Panel.new(); var bars := Bars.new(); var gauge := Panel.new(); var tag := Label.new()
+var map := ColorRect.new(); var marks := Marks.new(); var strip := Strip.new(); var clock := Clock.new(); var plate := Panel.new(); var rail := Panel.new(); var bars := Bars.new(); var gauge := Panel.new(); var tag := Label.new()
 var tip := Label.new(); var tip_time := 0.0
 var train := TrainHud.new()
 var walking := false; var near := false
@@ -20,30 +22,28 @@ class Pad extends Control:
 	func area() -> Rect2: return Rect2(position, size).grow(room)
 	func set_state(d: bool, o: bool) -> void:
 		if d != down or o != on: down = d; on = o; queue_redraw()
-	func pic(at: Vector2, c: Color, k := 1.0) -> void: var s := art * k; draw_texture_rect(Ui.icon(name_, int(s * 1.5)), Rect2(at - Vector2(s, s) * .5, Vector2(s, s)), false, c)
+	func pic(at: Vector2, c: Color, k := 1.0) -> void: var s := art * k; draw_texture_rect(Ui.icon(name_, int(s * 1.5), 2.2 if kind in ["bare", "tag"] else 1.9), Rect2(at - Vector2(s, s) * .5, Vector2(s, s)), false, c)
 	func _draw() -> void:
 		var c := size * .5; var lit := Ui.GLASS.lightened(.22); var ink := Ui.AMBER if on else Ui.INK
 		match kind:
 			"box": draw_style_box(Ui.box(lit if down else Ui.GLASS, 14, Ui.AMBER if on else Ui.EDGE), Rect2(Vector2.ZERO, size)); pic(c, ink)
-			"seg":
-				if on or down: draw_style_box(Ui.box(Color("a86f1ecc") if on else lit, 9, Ui.AMBER, 2 if on else 0), Rect2(Vector2.ZERO, size))
-				if name_ == "park": draw_arc(c, 14, 0, TAU, 32, Ui.INK, 2.4, true); for s in [0.0, PI]: draw_arc(c, 20, s - .75, s + .75, 16, Ui.INK, 2.4, true)
-				Ui.write(self, c, text, 20 if name_ == "park" else 23)
+			"bare": pic(c, ink if not down else Ui.AMBER, 1.0 if not down else .92)
+			"stop": # one stop of the transfer lever: a dot on the rail and its name
+				draw_circle(Vector2(26, c.y), 14 if on else 6, Ui.AMBER if on else Ui.INK, true, -1, true); Ui.write(self, Vector2(78, c.y), text, 25, Ui.AMBER if on or down else Ui.INK, 5)
+			"tag":
+				if art > 0: pic(Vector2(30, c.y), ink); Ui.write(self, Vector2(size.x * .5 + 26, c.y), text, 20, ink, 5)
+				else: Ui.write(self, c, text, 23, ink, 5)
 			"round": draw_circle(c, c.x - 2, lit if down else Ui.GLASS, true, -1, true); draw_arc(c, c.x - 2, 0, TAU, 64, Ui.AMBER if on else Ui.EDGE, 2.4, true); pic(c - Vector2(0, 11), ink); Ui.write(self, c + Vector2(0, 22), text, 17)
 			"main": draw_circle(c, c.x - 3, Color("23271cd8") if not down else Color("4a4326e8"), true, -1, true); draw_arc(c, c.x - 3, 0, TAU, 96, Ui.AMBER, 4, true); pic(c - Vector2(0, 16), Ui.INK); Ui.write(self, c + Vector2(0, 34), text, 23)
 			"pedal":
-				var lean := .07 if name_ == "gas" else 0.0; var push := .965 if down else 1.0
-				draw_set_transform_matrix(Transform2D(Vector2(push, 0), Vector2(-lean, push), c * (1 - push) + Vector2(lean * c.y, 0)))
-				draw_style_box(Ui.box(Color("5b604bd0") if down else Color("30352798"), 20, Ui.EDGE, 3), Rect2(Vector2(2, 2), size - Vector2(4, 4)))
-				var a := size.x * .24; var y := size.y * .38
-				while y < size.y * .76: draw_line(Vector2(a, y), Vector2(size.x - a, y), Color(Ui.INK, .8), 4, true); y += size.y * .095
-				draw_texture_rect(Ui.icon("pedal" if name_ == "gas" else "brakelamp", 60), Rect2(c.x - 20, size.y * .1, 40, 40), false, Ui.INK); Ui.write(self, Vector2(c.x, size.y - 22), text, 19)
+				var push := .95 if down else 1.0; draw_set_transform(c * (1 - push), 0, Vector2(push, push))
+				draw_texture_rect((GAS if name_ == "gas" else BRAKE), Rect2(Vector2.ZERO, size), false, Color(1.15, 1.1, .95) if down else Color.WHITE); Ui.write(self, Vector2(size.x * .44, size.y - 28 * size.x / 150), text, int(23 * size.x / 150), Ui.INK, 5)
 
 class Marks extends Control:
 	## Upright markers over the turning map: north, the parked truck, the player.
 	var heading := 0.0; var truck := Vector2.INF
 	func _draw() -> void:
-		var c := size * Vector2(.5, .6); var half := size * .5 - Vector2(17, 17); var n := Vector2(-sin(heading), -cos(heading)); var p := _edge(c, n, half)
+		var c := size * Vector2(.5, .58); var half := size * .5 - Vector2(17, 17); var n := Vector2(-sin(heading), -cos(heading)); var p := _edge(c, n, half)
 		Ui.write(self, p, "N", 17, Ui.INK, 5)
 		if truck != Vector2.INF and truck.length() > 24:
 			var d := truck; var q := c + d
@@ -51,15 +51,16 @@ class Marks extends Control:
 			draw_circle(q, 14, Color("20251ad0"), true, -1, true); draw_texture_rect(Ui.icon("truck", 44), Rect2(q - Vector2(11, 11), Vector2(22, 22)), false, Ui.INK)
 		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -14), c + Vector2(10, 11), c + Vector2(0, 5), c + Vector2(-10, 11)]), Color("2a2f22")); draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(7, 8), c + Vector2(0, 3), c + Vector2(-7, 8)]), Color("fff8e6"))
 	func _edge(c: Vector2, n: Vector2, half: Vector2) -> Vector2:
+		if size.x == size.y: var q := c - size * .5; var b := q.dot(n); return c + n * (-b + sqrt(maxf(0, b * b - q.length_squared() + half.x * half.x)))
 		var m := size * .5; return c + n * minf((half.x + (c.x - m.x) * -signf(n.x)) / maxf(.001, absf(n.x)), (half.y + (c.y - m.y) * -signf(n.y)) / maxf(.001, absf(n.y)))
 
 class Strip extends Control:
-	## Speed and gear under the map.
+	## Speed and gear beside the drivetrain.
 	var speed := -1; var gear := ""
 	func _draw() -> void:
-		draw_style_box(Ui.box(), Rect2(Vector2.ZERO, size)); var f := Ui.font(); var s := str(speed); var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-		draw_string(f, Vector2(64 - w * .5, 34), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Ui.INK); draw_string(f, Vector2(68 + w * .5, 33), "km/sa", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Ui.FADED)
-		draw_line(Vector2(142, 11), Vector2(142, size.y - 11), Ui.EDGE, 2); Ui.write(self, Vector2(171, size.y * .5), gear, 25)
+		for x in [0, 118]: draw_line(Vector2(x, 30), Vector2(x, 126), Ui.EDGE, 2)
+		Ui.write(self, Vector2(59, 62), str(speed), 60, Ui.INK, 6); Ui.write(self, Vector2(59, 108), "km/sa", 22, Ui.INK, 5)
+		Ui.write(self, Vector2(162, 42), "Vites", 20, Ui.INK, 5); Ui.write(self, Vector2(162, 88), gear, 46, Ui.AMBER, 6)
 
 class Clock extends Control:
 	var text := ""; var night := false
@@ -83,21 +84,21 @@ func pad(name: String, kind: String, size: Vector2, art := 30.0, text := "", roo
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE
-	var m := ShaderMaterial.new(); m.shader = load("res://shaders/minimap.gdshader"); m.set_shader_parameter("map", load("res://textures/ui/map.webp")); map.material = m; map.size = Vector2(200, 146); m.set_shader_parameter("size", map.size)
-	marks.size = map.size; map.add_child(marks); strip.size = Vector2(200, 48); clock.size = Vector2(240, 40); bars.size = Vector2(152, 146)
-	gauge.size = Vector2(104, 200); gauge.add_theme_stylebox_override("panel", Ui.box()); train.game = game; train.size = Vector2(88, 116); train.position = Vector2(8, 10); gauge.add_child(train)
-	tag = Ui.label("4H", 21, Ui.INK); tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tag.position = Vector2(16, 144); tag.size = Vector2(72, 40); tag.add_theme_stylebox_override("normal", Ui.box(Color("a86f1ecc"), 9, Ui.AMBER)); gauge.add_child(tag)
-	plate.add_theme_stylebox_override("panel", Ui.box()); wheel.texture = load("res://ui/wheel.svg"); wheel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/minimap.gdshader"); m.set_shader_parameter("map", load("res://textures/ui/map.webp")); map.material = m; map.size = Vector2(176, 176)
+	map.add_child(marks); strip.size = Vector2(212, 150); clock.size = Vector2(240, 40); bars.size = Vector2(152, 150)
+	gauge.size = Vector2(330, 162); gauge.add_theme_stylebox_override("panel", Ui.box(Color("1c211766"), 18, Ui.EDGE, 0)); train.game = game; train.size = Vector2(84, 110); train.position = Vector2(12, 50); gauge.add_child(train)
+	tag = Ui.label("4H", 22, Ui.AMBER); tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tag.position = Vector2(20, 8); tag.size = Vector2(68, 36); tag.add_theme_stylebox_override("normal", Ui.box(Color("1c211799"), 9, Ui.AMBER, 3)); gauge.add_child(tag)
+	plate.add_theme_stylebox_override("panel", Ui.box(Color("1c211766"), 18, Ui.INK, 0)); rail.add_theme_stylebox_override("panel", Ui.box(Color("1c211766"), 17, Ui.INK, 2)); wheel.texture = load("res://ui/wheel.svg"); wheel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tip = Ui.label("", 24); tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tip.add_theme_color_override("font_outline_color", Color(0, 0, 0, .5)); tip.add_theme_constant_override("outline_size", 7)
-	for c in [map, strip, clock, bars, gauge, plate, wheel, knob, tip]: c.mouse_filter = MOUSE_FILTER_IGNORE; add_child(c)
+	for c in [map, clock, bars, gauge, strip, plate, rail, wheel, knob, tip]: c.mouse_filter = MOUSE_FILTER_IGNORE; add_child(c)
 	for c in [marks, train, tag]: c.mouse_filter = MOUSE_FILTER_IGNORE
-	for n in ["pause", "seat", "ignition", "cam", "lights"]: pad(n, "box", Vector2(68, 56), 34)
+	for n in ["pause", "seat", "ignition", "cam", "lights"]: pad(n, "bare", Vector2(64, 56), 38)
 	pads.seat.name_ = "door"
-	for n in ["2H", "4H", "4L"]: pad(n, "seg", Vector2(62, 46), 0, n, 4)
-	pad("reverse", "seg", Vector2(54, 46), 0, "R", 4); pad("park", "seg", Vector2(58, 46), 0, "P", 4)
-	pad("brake", "pedal", Vector2(116, 176), 0, "Fren", 14); pad("gas", "pedal", Vector2(124, 216), 0, "Gaz", 14)
+	for n in ["2H", "4H", "4L"]: pad(n, "stop", Vector2(112, 48), 0, n, 2)
+	pad("park", "tag", Vector2(150, 50), 38, "El Freni", 2); pads.park.name_ = "handbrake"; pad("reverse", "tag", Vector2(82, 50), 0, "Geri", 2)
+	pad("brake", "pedal", Vector2(150, 124), 0, "Fren", 14); pad("gas", "pedal", Vector2(150, 210), 0, "Gaz", 14)
 	for n in ["left", "right"]: pad(n, "box", Vector2(128, 128), 64, "", 6)
-	pad("enter", "main", Vector2(160, 160), 60, "Araca bin", 4); pads.enter.name_ = "truck"; pad("run", "round", Vector2(92, 92), 38, "Koş", 6); pad("jump", "round", Vector2(92, 92), 38, "Zıpla", 6)
+	pad("enter", "main", Vector2(160, 160), 60, "Araca bin", 4); pads.enter.name_ = "door"; pad("run", "round", Vector2(92, 92), 38, "Koş", 6); pad("jump", "round", Vector2(92, 92), 38, "Zıpla", 6)
 	knob.draw.connect(_stick); frame.set_anchors_and_offsets_preset(PRESET_FULL_RECT); frame.mouse_filter = MOUSE_FILTER_IGNORE; frame.draw.connect(_frames); add_child(frame)
 	game.said.connect(func(t: String, s: float) -> void: tip.text = t; tip_time = s)
 	get_viewport().size_changed.connect(arrange); recall()
@@ -129,13 +130,16 @@ func arrange() -> void:
 		var safe := Rect2(DisplayServer.get_display_safe_area()); var win := Vector2(DisplayServer.window_get_size())
 		if win.x > 0 and safe.has_area(): var u := s / win; l = maxf(l, safe.position.x * u.x + 6); r = maxf(r, (win.x - safe.end.x) * u.x + 6); t = maxf(t, safe.position.y * u.y); b = maxf(b, (win.y - safe.end.y) * u.y)
 	var right := s.x - r; var low := s.y - b
-	map.position = Vector2(l, t); strip.position = Vector2(l, t + 152); gauge.position = Vector2(l + 212, t); bars.position = gauge.position; clock.position = Vector2(s.x * .5 - 120, t - 2)
-	var x := right - 68
-	pads.pause.position = Vector2(x, t); pads.seat.position = Vector2(x - 80, t); pads.ignition.position = Vector2(x - 160, t); pads.cam.position = Vector2(x, t + 72); pads.lights.position = Vector2(x, t + 144)
-	plate.size = Vector2(330, 60); plate.position = Vector2(right - 330, t + 218); var at := plate.position + Vector2(7, 7)
-	for n in ["2H", "4H", "4L", "reverse", "park"]: pads[n].position = at; at.x += pads[n].size.x + (14 if n in ["4L"] else 4)
-	pads.gas.size = Vector2(124, 216) * grow; pads.brake.size = Vector2(116, 176) * grow
-	_put("gas", Vector2(right - 4, low) - pads.gas.size, s); _put("brake", Vector2(right - 32 - pads.gas.size.x - pads.brake.size.x, low - pads.brake.size.y), s)
+	var face := Vector2(200, 176) if walking and not edit else Vector2(178, 178); map.size = face; marks.size = face; map.position = Vector2(l, t)
+	var mm := map.material as ShaderMaterial; mm.set_shader_parameter("size", face); mm.set_shader_parameter("radius", 14.0 if walking else 89.0)
+	gauge.position = Vector2(l + 190, t); strip.position = gauge.position + Vector2(112, 6); bars.position = Vector2(l + 214, t); clock.position = Vector2(s.x * .5 - 120, t - 2)
+	var x := right - 64
+	for n in ["pause", "cam", "lights", "seat", "ignition"]: pads[n].position = Vector2(x, t); x -= 74
+	plate.size = Vector2(130, 172); plate.position = Vector2(right - 130, t + 84); rail.size = Vector2(34, 148); rail.position = plate.position + Vector2(15, 12); var y := plate.position.y + 10
+	for n in ["2H", "4H", "4L"]: pads[n].position = Vector2(plate.position.x + 6, y); y += 52
+	pads.park.position = Vector2(right - 150, t + 266); pads.reverse.position = Vector2(right - 240, t + 266)
+	pads.gas.size = Vector2(150, 210) * grow; pads.brake.size = Vector2(150, 124) * grow
+	_put("gas", Vector2(right, low) - pads.gas.size, s); _put("brake", Vector2(right - 24 - pads.gas.size.x - pads.brake.size.x, low - pads.brake.size.y), s)
 	var side := 262 * grow; wheel.size = Vector2(side, side); wheel.pivot_offset = wheel.size * .5; for n in ["left", "right"]: pads[n].size = Vector2(128, 128) * grow
 	var base := Vector2(l + 18, low - (side if steer == "wheel" else 128 * grow)) + _shift("steer", s); wheel.position = base; pads.left.position = base; pads.right.position = base + Vector2(148 * grow, 0)
 	knob.size = Vector2(184, 184) * grow; knob.position = Vector2(l + 30, low - 14 - knob.size.y)
@@ -154,14 +158,14 @@ func show_set() -> void:
 	for n in ["brake", "gas"]: pads[n].visible = drive
 	for n in ["left", "right"]: pads[n].visible = drive and steer == "arrows"
 	wheel.visible = drive and steer == "wheel"; knob.visible = walking and not edit; bars.visible = knob.visible; map.visible = not edit; clock.visible = not edit
-	for c in [strip, gauge, plate]: c.visible = drive and not edit
+	for c in [strip, gauge, plate, rail]: c.visible = drive and not edit
 	frame.visible = edit; tip.visible = tip.visible and not edit
 
 func _process(dt: float) -> void:
 	if edit: return
 	var door := game.walker != null and game.near_truck()
 	if (game.walker != null) != walking or door != near: if (game.walker != null) != walking: let_go(); turn = 0
-	if (game.walker != null) != walking or door != near: walking = game.walker != null; near = door; show_set(); knob.queue_redraw()
+	if (game.walker != null) != walking or door != near: walking = game.walker != null; near = door; arrange(); knob.queue_redraw()
 	var mm := map.material as ShaderMaterial; var p := game.focus; var h := game.yaw if walking else game.truck.global_basis.get_euler().y
 	mm.set_shader_parameter("at", Vector2(.5 - p.x / 2880.0, .5 - p.z / 2880.0)); mm.set_shader_parameter("turn", -h)
 	var to := Vector2.INF
@@ -176,7 +180,7 @@ func _process(dt: float) -> void:
 			var v := roundi(game.needs.get(Bars.ROWS[i][1]))
 			if bars.values[i] != v: bars.values[i] = v; bars.queue_redraw()
 		return
-	var v := roundi(absf(game.truck.speed) * 3.6); var g := game.truck.box.gear; var gt := "R" if g < 0 else "N" if g == 0 or game.phase != "RUNNING" else ("D%d" if game.truck.box.auto else "%d") % g
+	var v := roundi(absf(game.truck.speed) * 3.6); var g := game.truck.box.gear; var gt := "R" if g < 0 else "N" if g == 0 or game.phase != "RUNNING" else str(g)
 	if strip.speed != v or strip.gear != gt: strip.speed = v; strip.gear = gt; strip.queue_redraw()
 	if tag.text != game.truck.box.mode: tag.text = game.truck.box.mode
 	match steer:

@@ -52,14 +52,14 @@ func tick(dt: float, eye: Vector3) -> void:
 	minutes += dt * speed
 	if minutes >= 1440.0: minutes -= 1440.0; day += 1
 	var c := calc(); state = c; var q := Quality.current()
-	var fog := lin(0x16233c).lerp(lin(0xb9cddb), c.daylight).lerp(lin(0xc98b66), c.twilight * .72)
-	var up: Color = lin(0x5b7196).lerp(lin(0xc3d6ee), c.daylight).lerp(lin(0xdc9a76), c.twilight * .55)
+	var fog := lin(0x16233c).lerp(lin(0xa3b8ce), c.daylight).lerp(lin(0xc98b66), c.twilight * .72)
+	var up: Color = lin(0x5b7196).lerp(lin(0xc6d2e2), c.daylight).lerp(lin(0xdc9a76), c.twilight * .55)
 	var down: Color = lin(0x3a4148).lerp(lin(0x8f8a66), c.daylight)
-	var power: float = lerpf(.85, 2.0, c.daylight) + c.twilight * .2
+	var power: float = lerpf(.85, 1.6, c.daylight) + c.twilight * .2
 	var dir: Vector3; var col: Color; var force: float
 	if c.elevation >= -.02:
 		dir = Vector3(c.sun.x, maxf(.08, c.sun.y), c.sun.z).normalized()
-		col = lin(0xfff0d8).lerp(lin(0xff924c), c.twilight * .85); force = lerpf(.45, 2.75, c.daylight)
+		col = lin(0xffe6c2).lerp(lin(0xff924c), c.twilight * .85); force = lerpf(.45, 3.35, c.daylight)
 	else:
 		dir = Vector3(c.moon.x, maxf(.14, c.moon.y), c.moon.z).normalized()
 		col = lin(0x88a8dc); force = 1.3 * clampf((c.moon.y + .1) / .4, 0.0, 1.0) + .14
@@ -77,9 +77,9 @@ func tick(dt: float, eye: Vector3) -> void:
 	rs.global_shader_parameter_set("w_hemi_sky", v3(up) * power); rs.global_shader_parameter_set("w_hemi_ground", v3(down) * power)
 	rs.global_shader_parameter_set("w_night", c.night); rs.global_shader_parameter_set("w_gain", gain)
 	dome.position = eye
-	var mid: Color = lin(0x0e192d).lerp(lin(0x86b2d8), c.daylight).lerp(lin(0xc97352), c.twilight * .82)
+	var mid: Color = lin(0x0e192d).lerp(lin(0x7299c4), c.daylight).lerp(lin(0xc97352), c.twilight * .82)
 	for p in [["uSunDir", c.sun], ["uMoonDir", c.moon], ["uNight", c.night], ["uHorizon", v3(fog) / gain], ["uMid", v3(mid)],
-		["uZenith", v3(lin(0x060b18).lerp(lin(0x4a80bd), c.daylight).lerp(lin(0x26355e), c.twilight * .75))], ["uSunColor", v3(lin(0xffe6b3).lerp(lin(0xff8c48), c.twilight))]]: sky.set_shader_parameter(p[0], p[1])
+		["uZenith", v3(lin(0x060b18).lerp(lin(0x3c6ba6), c.daylight).lerp(lin(0x26355e), c.twilight * .75))], ["uSunColor", v3(lin(0xffe6b3).lerp(lin(0xff8c48), c.twilight))]]: sky.set_shader_parameter(p[0], p[1])
 	for m in vista:
 		m.set_shader_parameter("uSun", dir); m.set_shader_parameter("uLight", v3(col) * force / PI); m.set_shader_parameter("uSky", v3(up) * power / PI * 1.1)
 		if m.get_shader_parameter("cloud"): m.set_shader_parameter("drift", Time.get_ticks_msec() * .00000035)

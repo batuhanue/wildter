@@ -214,7 +214,7 @@ export function roadRibbons(scene:T.Scene,material:T.Material,canvas?:HTMLCanvas
 // Ripples come from two scrolling reads of the shared noise; the sky is mixed in by Fresnel.
 export function water(scene:T.Scene,time:{value:number}){
  const sky={value:new T.Color(0x78b1db)},horizon={value:new T.Color(0xc9d8d6)},sun={value:new T.Vector3(0,1,0)},glint={value:new T.Color(1,1,1)}
- const mat=new T.MeshLambertMaterial({color:0x466f88,transparent:true,depthWrite:false})
+ const mat=new T.MeshLambertMaterial({color:0x2f4c5c,transparent:true,depthWrite:false})
  mat.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,{uLakeTime:time,uNoise:{value:noiseTexture()},uSky:sky,uHorizon:horizon,uSunDir:sun,uGlint:glint})
   shader.vertexShader=shader.vertexShader
@@ -237,7 +237,7 @@ float foam=smoothstep(.92,.98,vShore+(r0-.8)*.12)*(1.-smoothstep(.97,1.,vShore))
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.66,.6),foam*.35);`)
    .replace('#include <opaque_fragment>',`float fres=.03+.97*pow(1.-max(dot(wN,toEye),0.),5.);
 vec3 refl=reflect(-toEye,wN);
-outgoingLight=mix(outgoingLight,mix(uHorizon*vec3(.62,.74,.84),uSky*.8,smoothstep(0.,.3,refl.y)),clamp(fres,0.,.72));
+outgoingLight=mix(outgoingLight,mix(uHorizon*vec3(.44,.56,.62),uSky*.62,smoothstep(0.,.3,refl.y)),clamp(fres,0.,.72));
 outgoingLight+=uGlint*pow(max(dot(refl,uSunDir),0.),220.)*2.;
 diffuseColor.a=smoothstep(1.,.93,vShore)*clamp(.55+depth*.9+fres,0.,.97);
 #include <opaque_fragment>`)

@@ -8,7 +8,7 @@ float ripple(vec2 p){return texture(uNoise,p*.021+w_time*vec2(.0031,.0017)).r+.6
 void vertex() { vLakeWorld = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; NORMAL = vec3(0.0, 1.0, 0.0); }
 void fragment() {
 float vShore=UV.x;
-vec3 c=vec3(.0612,.1590,.2462);
+vec3 c=vec3(.0284,.0723,.1070);
 vec3 toEye=w_eye-vLakeWorld;float eyeDist=length(toEye);toEye/=eyeDist;
 vec2 wp=vLakeWorld.xz;const float e=.35;
 float r0=ripple(wp);
@@ -21,7 +21,7 @@ c=mix(c,vec3(.62,.66,.6),foam*.35);
 float fres=.03+.97*pow(1.-max(dot(wN,toEye),0.),5.);
 vec3 refl=reflect(-toEye,wN);
 
-vec3 seen=mix(uHorizon*vec3(.62,.74,.84),uSky*.8,smoothstep(0.,.3,refl.y));float mirror=clamp(fres,0.,.72);
+vec3 seen=mix(uHorizon*vec3(.44,.56,.62),uSky*.62,smoothstep(0.,.3,refl.y));float mirror=clamp(fres,0.,.72);
 ALBEDO=c*(1.-mirror);ROUGHNESS=1.;SPECULAR=0.;
 EMISSION=c*(1.-mirror)*w_hemi(vec3(0.,1.,0.))+seen*mirror+uGlint*pow(max(dot(refl,uSunDir),0.),220.)*2.;
 ALPHA=smoothstep(1.,.93,vShore)*clamp(.55+depth*.9+fres,0.,.97);

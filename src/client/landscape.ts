@@ -23,7 +23,7 @@ const ring=(cell:number,n:number)=>{
 }
 const cells=ring(CELL,10),coverCells=ring(COVER_CELL,6)
 const TREE=new Set(['spruce','fir','scots_pine','larch','birch','birch_bent','oak'])
-const STONE=new Set(['mossy_rock','pebble','fallen_log','tree_stump'])
+const STONE=new Set(['mossy_rock','pebble','boulder','fallen_log','tree_stump'])
 const cellKey=(cx:number,cz:number)=>(cx+512)*1024+(cz+512)
 
 type Batch={

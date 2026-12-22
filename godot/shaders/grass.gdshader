@@ -10,7 +10,8 @@ global uniform vec4 uRutWin;
 global uniform vec4 uPatch;
 global uniform vec3 w_car;
 uniform vec2 reach = vec2(34.0, 56.0);
-uniform float step_ = 0.4166667;
+uniform float step_ = 0.2985;
+uniform float thin_ = 0.8;
 uniform sampler2D uNoise : filter_linear_mipmap, repeat_enable;
 float noise(vec2 p) { return textureLod(uNoise, p / 64.0, 0.0).r; }
 float rutSample(vec2 p){
@@ -34,32 +35,32 @@ vec4 hash4(uvec2 c, uint k) {
 void vertex() {
 	// VERTEX: lattice cell (x, z) and corner (y = 0, 1 for the foot, 2 for the tip). UV: rank, blade.
 	vec2 origin = MODEL_MATRIX[3].xz;
-	uvec2 id = uvec2(ivec2(round(origin / 20.0)) * 64 + ivec2(VERTEX.xz) + 65536);
+	uvec2 id = uvec2(ivec2(round(origin / 20.0)) * 128 + ivec2(VERTEX.xz) + 65536);
 	vec4 a = hash4(id, 1u);
 	vec2 root = origin + (VERTEX.xz + a.xy) * step_;
 	float cov = texture(cover, root / (CELL * float(GRID)) + 0.5).r;
 	// Worn earth, as painted by the ground shader, keeps only a few tufts.
-	float bare = clamp((noise(root * 0.16 + vec2(21.0, 4.0)) - 0.645) / 0.05, 0.0, 1.0);
+	float bare = clamp((noise(root * 0.16 + vec2(21.0, 4.0)) - 0.68) / 0.05, 0.0, 1.0);
 	float corner = VERTEX.y, rank = UV.x;
 	float away = distance(root, w_eye.xz);
-	float keep = 1.0 - 0.72 * clamp((away - 14.0) / 44.0, 0.0, 1.0);
+	float keep = 1.0 - thin_ * clamp((away - 9.0) / 34.0, 0.0, 1.0);
 	if (a.z >= cov * (1.0 - 0.88 * bare) || rank > keep || away > reach.y) {
 		POSITION = vec4(3.0, 3.0, 0.5, 1.0); VERTEX = vec3(0.0); vCol = vec3(0.0);
 	} else {
 		vec4 b = hash4(id, 2u), c = hash4(id, 10u + uint(UV.y)), d = hash4(id, 20u + uint(UV.y));
 		// Short turf with taller drifts through it, in the colours of the painted meadow.
 		float tall = clamp((noise(root * 0.09 + vec2(3.0, 40.0)) - 0.5) / 0.18, 0.0, 1.0);
-		float h = (0.16 + 0.14 * a.w + 0.22 * tall * b.w) * (0.7 + 0.3 * cov);
+		float h = (0.07 + 0.07 * a.w + 0.24 * tall * b.w) * (0.7 + 0.3 * cov);
 		float wash = clamp((noise(root * 0.021 + vec2(7.0, 3.0)) - 0.5) / 0.22, 0.0, 1.0);
 		float dry = 0.55 * wash + 0.35 * b.x * b.x, shade = (0.86 + 0.22 * noise(root * 0.055)) * (0.76 + 0.36 * b.y);
-		float ang = c.x * 6.2831853, r = 0.2 * sqrt(c.y), w = 0.028 + 0.03 * c.z, face = c.w * W_PI;
+		float ang = c.x * 6.2831853, r = 0.19 * sqrt(c.y), w = 0.012 + 0.013 * c.z, face = c.w * W_PI;
 		float lean = (0.15 + 0.45 * d.x) * h, la = ang + d.y - 0.5, lift = 0.0;
 		vec2 p = root + vec2(cos(ang), sin(ang)) * r;
-		vec3 col = vec3(0.32 + 0.07 * dry, 0.385 + 0.01 * dry, 0.165 + 0.01 * dry) * shade;
+		vec3 col = vec3(0.37 + 0.07 * dry, 0.42 + 0.01 * dry, 0.20 + 0.01 * dry) * shade;
 		if (corner > 1.5) {
 			lift = h * (0.65 + 0.45 * d.z);
 			p += vec2(cos(la), sin(la)) * lean;
-			col = vec3(0.55 + 0.12 * dry, 0.615, 0.285 + 0.03 * dry) * shade;
+			col = vec3(0.53 + 0.12 * dry, 0.575 + 0.01 * dry, 0.29 + 0.03 * dry) * shade;
 			if (b.z < 0.03 && UV.y < 1.5) {
 				int f = int(b.w * 3.0);
 				col = f == 0 ? vec3(0.863, 0.780, 0.455) : f == 1 ? vec3(0.902, 0.878, 0.800) : vec3(0.663, 0.545, 0.690);
@@ -67,7 +68,7 @@ void vertex() {
 		}
 		float y = groundAt(root) - 0.03;
 		float shown = (1.0 - smoothstep(reach.x, reach.y, away)) * (1.0 - smoothstep(keep * 0.8, keep, rank) * step(keep, 0.999));
-		if (corner < 1.5) p += vec2(cos(face), sin(face)) * w * (corner * 2.0 - 1.0) * min(2.2, 1.0 / sqrt(keep)) * step(0.001, shown);
+		if (corner < 1.5) p += vec2(cos(face), sin(face)) * w * (corner * 2.0 - 1.0) * min(3.0, 1.35 / keep) * step(0.001, shown);
 		vec2 off = p - w_car.xz;
 		float press = smoothstep(1.4, 2.7, length(off)), rut = rutDepth(p);
 		float k = shown * mix(0.2, 1.0, press) * (1.0 - 0.87 * smoothstep(0.004, 0.031, rut));
@@ -86,4 +87,4 @@ void fragment() {
 	EMISSION = vCol * w_hemi_sky / W_PI;
 	FOG = w_haze(-VERTEX.z);
 }
-void light() { DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * (LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION) * LIGHT_COLOR / W_PI; } // takes no sun shadow
+void light() { DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / W_PI; }

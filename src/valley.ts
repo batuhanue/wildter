@@ -623,21 +623,37 @@ export function populate(rng:()=>number){
   if(r<.8)return grown('oak',7,6.5,green)
   return grown(r<.93?'spruce':'fir',5,9,green)
  }
+ // Blocks of granite rolled aside when the roads were cut: they lie in the verge, singly and in heaps.
+ for(const r of roads){
+  for(let i=6,next=6;i<r.x.length-6;i++){
+   if(i<next)continue
+   const step=Math.hypot(r.x[i+1]-r.x[i],r.z[i+1]-r.z[i])||1;next=i+Math.max(1,Math.round((9+rng()*16)/step))
+   const side=rng()<.5?-1:1,tx=(r.x[i+1]-r.x[i])/step,tz=(r.z[i+1]-r.z[i])/step
+   for(let k=0,n=1+Math.floor(rng()*rng()*4);k<n;k++){
+    const h=(k?.4:.7)+rng()*rng()*(k?.7:1.5),w=h*(1.3+rng()*.4),off=9+rng()*9
+    let x=r.x[i]-tz*side*off+tx*k*1.9,z=r.z[i]+tx*side*off+tz*k*1.9
+    const e=distances(x,z).edge;if(e<w*.6+.9||e>9||wet(x,z)||yard(x,z,3)||townAt(x,z)>.2||areaAt(x,z)||PLOT_SPOTS.some(p=>Math.abs(p[0]-x)<13&&Math.abs(p[1]-z)<13)||!clear(x,z,w))continue
+    add('mossy_rock',x,z,w,h,w*(.8+rng()*.3),rng()*6.28,'rock',.3)
+   }
+  }
+ }
  // Dense multi-species forests across hills, valleys, and meadow clusters.
- for(let i=0;i<455000&&blocks.length<54000;i++){
+ for(let i=0;i<455000&&blocks.length<62000;i++){
   const x=(rng()*2-1)*half,z=(rng()*2-1)*half
   const f=forestAt(x,z)
-  if(rng()>f*.98+.16)continue
+  // The woods come down to the road in most places; a drive is a run through trees.
+  const verge=distances(x,z).edge
+  if(rng()>f*.98+(verge>3&&verge<30?.42:.16))continue
   // Inside a planned town only its own trees grow; its woods close in again at the edge.
   const town=townAt(x,z)
   if(town>0&&(town>.75||rng()<town||areaAt(x,z)))continue
   if(PLOT_SPOTS.some(p=>Math.abs(p[0]-x)<12&&Math.abs(p[1]-z)<12))continue
-  if(distances(x,z).edge<5||wet(x,z)||yard(x,z,4)||Math.hypot(x,z+20)<88&&rng()<.45)continue
+  const rock=rng()<.16
+  if(distances(x,z).edge<(rock?2.4:5)||wet(x,z)||yard(x,z,4)||Math.hypot(x,z+20)<88&&rng()<.45)continue
   const h0=valleyHeight(x,z)
   if(h0>78)continue
-  const rock=rng()<.07
   if(rock){
-   const id='mossy_rock',h=.5+rng()*1.4,w=h*(1.3+rng()*.5)
+   const id='mossy_rock',h=Math.min(.5+rng()*rng()*2.1,distances(x,z).edge*.5),w=h*(1.3+rng()*.5)
    if(!clear(x,z,w))continue
    add(id,x,z,w,h,w,rng()*6.28,'rock',.28)
   }else{

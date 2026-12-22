@@ -14,7 +14,7 @@ void vertex() {
 	vec3 to = world - w_eye;
 	float len = length(to), up = to.y / len;
 	// Air: bluer and paler with distance, thickest where the slopes sink into the valley's own fog.
-	float air = cloud ? 0.25 + 0.6 * (1.0 - smoothstep(0.06, 0.3, up)) : mix(1.0, 0.26, smoothstep(-0.005, 0.085, up));
+	float air = cloud ? 0.25 + 0.6 * (1.0 - smoothstep(0.06, 0.3, up)) : mix(0.6, 0.1, smoothstep(-0.005, 0.05, up));
 	vCol = mix(w_linear(COLOR.rgb) * light, w_fog, air);
 	VERTEX = (VIEW_MATRIX * vec4(world, 1.0)).xyz;
 	POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
