@@ -6,7 +6,8 @@ func line(m: float) -> Array:
 func _ready() -> void:
 	var minutes := 6.0
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--minutes="): minutes = float(a.trim_prefix("--minutes="))
-	var main: Node = load("res://main.tscn").instantiate(); add_child(main); for i in 5: await get_tree().physics_frame
+	DirAccess.remove_absolute(SaveGame.FILE); var main: Node = load("res://main.tscn").instantiate(); add_child(main); for i in 5: await get_tree().physics_frame
+	for o in main.find_children("*", "", true, false): if o is Menu: o.close()
 	g = main.game; g.leave_walk(); g.phase = "RUNNING"; var r := RandomNumberGenerator.new(); r.seed = 5; var first := []; var last := []; var tick := 0; var end := int(minutes * 3600); var bad := 0
 	print("dakika MB nesne dugum kaynak yetim ses yatak")
 	while tick < end:

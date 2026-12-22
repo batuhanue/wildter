@@ -53,13 +53,13 @@ func tick(dt: float, eye: Vector3) -> void:
 	if minutes >= 1440.0: minutes -= 1440.0; day += 1
 	var c := calc(); state = c; var q := Quality.current()
 	var fog := lin(0x16233c).lerp(lin(0xa3b8ce), c.daylight).lerp(lin(0xc98b66), c.twilight * .72)
-	var up: Color = lin(0x5b7196).lerp(lin(0xc6d2e2), c.daylight).lerp(lin(0xdc9a76), c.twilight * .55)
+	var up: Color = lin(0x5b7196).lerp(lin(0xcad2dc), c.daylight).lerp(lin(0xdc9a76), c.twilight * .55)
 	var down: Color = lin(0x3a4148).lerp(lin(0x9f9c68), c.daylight)
 	var power: float = lerpf(.85, 1.84, c.daylight) + c.twilight * .2
 	var dir: Vector3; var col: Color; var force: float
 	if c.elevation >= -.02:
 		dir = Vector3(c.sun.x, maxf(.08, c.sun.y), c.sun.z).normalized()
-		col = lin(0xffe6c2).lerp(lin(0xff924c), c.twilight * .85); force = lerpf(.45, 3.35, c.daylight)
+		col = lin(0xffe2b8).lerp(lin(0xff924c), c.twilight * .85); force = lerpf(.45, 3.35, c.daylight)
 	else:
 		dir = Vector3(c.moon.x, maxf(.14, c.moon.y), c.moon.z).normalized()
 		col = lin(0x88a8dc); force = 1.3 * clampf((c.moon.y + .1) / .4, 0.0, 1.0) + .14

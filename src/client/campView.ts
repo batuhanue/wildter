@@ -7,7 +7,7 @@ import * as kit from './kit.ts'
 // firewood bundles and scrap metal, campfires (stone ring, log teepee, shader flames, smoke) and
 // ridge tents. Models come from kit.ts.
 
-export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
+export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem,campsite=true,spare?:T.PointLight){
  const disposables:Array<{dispose():void}>=[]
  const track=<X extends {dispose():void}>(x:X)=>{disposables.push(x);return x}
  const mat=(color:number,extra:T.MeshStandardMaterialParameters={})=>
@@ -111,13 +111,16 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
  }
 
  const pickupNodes=new Map<string,T.Object3D>()
- for(const item of camp.pickups){
+ let known=camp.pickups.length
+ const place=(item:CampSystem['pickups'][number])=>{
+  if(pickupNodes.has(item.id))return
   const g=(item.kind==='wood'?woodModel:item.kind==='pallet'?palletModel:metalModel).clone()
   g.position.set(item.x,item.y,item.z)
   g.rotation.y=item.yaw
   pickupGroup.add(g)
   pickupNodes.set(item.id,g)
  }
+ camp.pickups.forEach(place)
 
  // --- 3) Campfires: stone ring + log teepee, shader flames, smoke puffs, embers ---
  type FireNode={
@@ -126,30 +129,32 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
   fire:ReturnType<typeof kit.flames>
   embers:T.Mesh
   smokes:T.Sprite[]
-  light:T.PointLight
  }
  const fireNodes=new Map<string,FireNode>()
  const ring=kit.fireRing()
  track(ring.geometry)
+ // One light for whatever burns nearest: the lantern in the hand, a lit fire or a lantern on the
+ // ground. It is one of the street's two, so no fire ever adds a light or compiles a shader.
+ const glow=spare??new T.PointLight(0xffa04c,0,20,1.5);if(!spare)scene.add(glow)
+ const lampMat=track(new T.MeshBasicMaterial({color:0xffc36a,transparent:true,opacity:.95}))
+ const flames=new T.InstancedMesh(track(new T.CylinderGeometry(.034,.045,.12,7)),lampMat,24);flames.count=0;flames.frustumCulled=false;scene.add(flames)
+ const flameAt=new T.Matrix4(),lampAt=new T.Vector3()
 
  function buildFireNode(fire:Campfire):FireNode{
   const root=new T.Group()
   root.position.set(fire.x,fire.y,fire.z)
   root.rotation.y=fire.yaw
-  root.add(ring.clone())
+  if(!fire.fixed||!campsite)root.add(ring.clone())
   const flames=new T.Group()
   const f=kit.flames()
   const glow=kit.embers()
   flames.add(f.mesh,glow)
   const smokes:T.Sprite[]=[]
   for(let i=0;i<5;i++){const sm=kit.smokePuff();flames.add(sm);smokes.push(sm)}
-  const light=new T.PointLight(0xff8c34,0,20,1.5)
-  light.position.set(0,.78,0)
-  flames.add(light)
   flames.visible=false
   root.add(flames)
   scene.add(root)
-  return {root,flames,fire:f,embers:glow,smokes,light}
+  return {root,flames,fire:f,embers:glow,smokes}
  }
 
  // --- 4) Camping tents: canvas ridge tent with poles, pegs and guy lines ---
@@ -182,7 +187,7 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
  const torchDir=new T.Vector3()
 
  return {
-  update(cam:T.Camera,dt:number,timeSec:number,hasSkin:boolean,night=0){
+  update(cam:T.Camera,dt:number,timeSec:number,hasSkin:boolean,night=0,lamp:T.Vector3|null=null){
    // Smoothly ease tailgate hinge toward open (1.34 rad ~ 77 deg) or closed (0)
    const goal=camp.trunkTarget*1.34
    trunkAngle+=(goal-trunkAngle)*(1-Math.exp(-dt*9))
@@ -223,6 +228,7 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
 
    // Cull distant pickups > 140 m and hide collected ones
    const cx=cam.position.x,cz=cam.position.z
+   if(camp.pickups.length!==known){known=camp.pickups.length;for(const [id,n] of pickupNodes)if(!camp.pickups.some(p=>p.id===id)){n.removeFromParent();pickupNodes.delete(id)};camp.pickups.forEach(place)}
    for(const item of camp.pickups){
     const node=pickupNodes.get(item.id)
     if(!node)continue
@@ -241,8 +247,12 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
     if(!camp.fires.some(f=>f.id===id)){node.root.removeFromParent();fireNodes.delete(id)}
    }
    const nightBoost=1+night*1.25
+   if(lamp)lamp=lampAt.copy(lamp)
+   let nearest=1e9
    for(const fire of camp.fires){
     let node=fireNodes.get(fire.id)
+    // The valley's own hearths are drawn by the scenery; only their fire is added here.
+    if(!node&&fire.fixed&&!fire.lit&&campsite)continue
     if(!node){node=buildFireNode(fire);fireNodes.set(fire.id,node)}
     node.flames.visible=fire.lit
     if(fire.lit){
@@ -251,23 +261,38 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
      node.fire.uniforms.uTime.value=timeSec+fire.x
      node.fire.uniforms.uBurn.value=Math.min(1,burn)
      node.fire.mesh.scale.set(.8+.2*burn,.65+.4*burn,.8+.2*burn)
-     node.light.intensity=(5.4+pulse*1.1)*nightBoost*(.45+.55*burn)
-     node.light.distance=(14+night*10)*(.6+.4*burn)
+     const d=(fire.x-cx)**2+(fire.z-cz)**2
+     if(d<nearest&&d<4900&&!(lamp&&d>36)){nearest=d;glow.color.setHex(0xff8c34);glow.position.set(fire.x,fire.y+.78,fire.z);glow.intensity=(5.4+pulse*1.1)*nightBoost*(.45+.55*burn);glow.distance=(14+night*10)*(.6+.4*burn)}
      node.smokes.forEach((sm,i)=>{
       const phase=(timeSec*.32+i/node.smokes.length)%1
       sm.position.set(Math.sin(timeSec*.9+i*2)*.25*phase,.9+phase*2.6,Math.cos(timeSec*.7+i*2)*.25*phase)
       sm.scale.setScalar((.35+phase*1.4)*Math.min(1,burn+.25))
       ;(sm.material as T.SpriteMaterial).opacity=.55*(1-phase)*Math.min(1,phase*4)
      })
-    }else node.light.intensity=0
+    }
    }
+   // Lanterns: the one carried, then the lit ones standing about.
+   let n=0
+   const flicker=1+.05*Math.sin(timeSec*11)+.03*Math.sin(timeSec*23.7)
+   if(lamp){
+    flames.setMatrixAt(n++,flameAt.makeTranslation(lamp.x,lamp.y-.03,lamp.z))
+    if(nearest>36){nearest=0;glow.color.setHex(0xffb768);glow.position.copy(lamp);glow.intensity=(1.6+night*5.4)*flicker;glow.distance=19}
+   }
+   for(const s of camp.things.near(cx,cz,46)){
+    if(s.id!=='oil_lantern'||!(s as {lit?:boolean}).lit||n>=24)continue
+    flames.setMatrixAt(n++,flameAt.makeTranslation(s.x,s.y+s.h*.47,s.z))
+    const d=(s.x-cx)**2+(s.z-cz)**2
+    if(d<nearest){nearest=d;glow.color.setHex(0xffb768);glow.position.set(s.x,s.y+s.h*.6,s.z);glow.intensity=(1.6+night*5.4)*flicker;glow.distance=19}
+   }
+   glow.userData.busy=nearest<1e9;if(nearest===1e9&&!spare)glow.intensity=0;if(nearest<1e9)glow.decay=1.5
+   flames.count=n;if(n)flames.instanceMatrix.needsUpdate=true
 
    // Sync tents (automatically removes packed tents)
    for(const [id,node] of tentNodes){
     if(!camp.tents.some(t=>t.id===id)){node.removeFromParent();tentNodes.delete(id)}
    }
    for(const tent of camp.tents){
-    if(!tentNodes.has(tent.id))tentNodes.set(tent.id,buildTentNode(tent))
+    if(!(tent.fixed&&campsite)&&!tentNodes.has(tent.id))tentNodes.set(tent.id,buildTentNode(tent))
    }
 
    return trunkAngle

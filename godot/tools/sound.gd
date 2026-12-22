@@ -16,6 +16,31 @@ func _init() -> void:
 	out.knock = synth(.16, false, func(t: float, n: float, m: Dictionary) -> float: m.a = lerpf(m.get("a", 0.0), n, .35); return m.a * exp(-t * 62) * .9 + sin(TAU * 310 * t) * exp(-t * 85) * .28 + sin(TAU * 118 * t) * exp(-t * 40) * .4, rng)
 	out.door = synth(.42, false, func(t: float, n: float, m: Dictionary) -> float: m.a = lerpf(m.get("a", 0.0), n, .22); var u := maxf(0, t - .07); return m.a * exp(-t * 130) * .6 + (sin(TAU * 74 * u) * exp(-u * 20) * .7 + m.a * exp(-u * 38) * .8 if t > .07 else 0.0), rng)
 	out.step = synth(.15, false, func(t: float, n: float, m: Dictionary) -> float: m.a = lerpf(m.get("a", 0.0), n, .3); m.b = lerpf(m.get("b", 0.0), n, .05); return (m.a - m.b) * sin(PI * minf(1, t / .15)) * exp(-t * 14) * .8, rng)
+	# A foot on each kind of ground, the axe in wood, a tree coming down (src/client/audioBody.ts).
+	const STEP := {grass = [.2, .13, .5], dirt = [.3, .1, .7], mud = [.12, .17, .8], gravel = [.75, .14, .45], rock = [.5, .06, .8], asphalt = [.42, .06, .75], snow = [.62, .2, .3], water = [.4, .24, .3]}
+	for k in STEP: for q in 3:
+		var bright: float = STEP[k][0]; var long: float = STEP[k][1]; var thud: float = STEP[k][2]
+		var step := func(t: float, n: float, m: Dictionary) -> float:
+			var a: float = m.get("a", 0.0); var b: float = m.get("b", 0.0); a += (n - a) * minf(1, .12 + bright * .75); b += (n - b) * .05; m.a = a; m.b = b
+			var grit := exp(-t / (long * .28)) + .55 * exp(-pow((t - long * .62) / (long * .24), 2)); var crack := .55 + .45 * signf(sin(t * (900 + q * 130) + n * 2)) if bright > .5 else 1.0
+			return (a - b) * grit * crack * .5 + sin(TAU * (58 + q * 3) * t) * exp(-t / .035) * thud * .5
+		out["step_%s%d" % [k, q]] = synth(long + .12, false, step, rng)
+	for q in 3:
+		var chop := func(t: float, n: float, m: Dictionary) -> float:
+			m.a = lerpf(m.get("a", 0.0), n, .5)
+			return m.a * exp(-t / .012) * .9 + sin(TAU * (212 + q * 9) * t) * exp(-t / .05) * .42 + sin(TAU * (468 + q * 21) * t) * exp(-t / .026) * .3 + sin(TAU * 88 * t) * exp(-t / .07) * .4
+		out["chop%d" % q] = synth(.34, false, chop, rng)
+	var timber := func(t: float, n: float, m: Dictionary) -> float:
+		m.a = lerpf(m.get("a", 0.0), n, .3); m.b = lerpf(m.get("b", 0.0), n, .03); var d := t - 1.84
+		var creak := pow(maxf(0, sin(t * t * 34 + sin(t * 9) * 2)), 14) * maxf(0, 1 - t / 1.3); var air := pow(minf(1, t / 1.7), 2) * (1.0 if t < 1.85 else exp(-(t - 1.85) / .3))
+		return m.a * creak * .9 + (m.a - m.b) * air * .35 + ((m.b * 3.2 + sin(TAU * 46 * d)) * exp(-d / .2) * .6 if d > 0 else 0.0)
+	out.timber = synth(2.9, false, timber, rng)
+	var blaze := func(_t: float, n: float, m: Dictionary) -> float:
+		m.a = lerpf(m.get("a", 0.0), n, .05)
+		if absf(n) > .9993: m.c = 1.0
+		m.c = m.get("c", 0.0) * .985
+		return m.a * (.5 + .15 * sin(_t * TAU * 1.25)) + n * m.c * .5
+	out.fire = synth(4.0, true, blaze, rng)
 	# Straight-cut reverse idler: one triangle wave, pitched by engine speed.
 	var tri := PackedByteArray(); tri.resize(208)
 	for i in 104: tri.encode_s16(i * 2, int((absf(fmod(i, 100) / 25.0 - 2) - 1) * 24000))

@@ -55,11 +55,11 @@ test('trunk opening, matchbox pickup, wood/metal foraging, campfire lighting and
   const fireRes=g.camp.buildFire(campSpot,0,g.chassis)
   assert.equal(fireRes.ok,true,fireRes.message)
   assert.equal(g.camp.inventory.wood,0)
-  assert.equal(g.camp.fires.length,1)
-  assert.equal(g.camp.fires[0].lit,false)
+  assert.equal(g.camp.fires.filter(q=>!q.fixed).length,1)
+  assert.equal(g.camp.fires.filter(q=>!q.fixed)[0].lit,false)
 
   // Without matches, interacting with the campfire refuses to light it
-  const f0=g.camp.fires[0]
+  const f0=g.camp.fires.filter(q=>!q.fixed)[0]
   const fireTargetNoMatch=g.camp.findTarget({x:f0.x,y:f0.y+1.6,z:f0.z-1.3},0,-.55,g.chassis)
   assert(fireTargetNoMatch&&fireTargetNoMatch.kind==='fire'&&!fireTargetNoMatch.canLight)
   g.camp.interact(fireTargetNoMatch,2)
@@ -92,9 +92,9 @@ test('trunk opening, matchbox pickup, wood/metal foraging, campfire lighting and
   const tentRes=g.camp.buildTent(tentSpot,0,g.chassis)
   assert.equal(tentRes.ok,true,tentRes.message)
   assert.equal(g.camp.inventory.metal,0)
-  assert.equal(g.camp.tents.length,1)
+  assert.equal(g.camp.tents.filter(q=>!q.fixed).length,1)
   g.step({})
-  const t0=g.camp.tents[0]
+  const t0=g.camp.tents.filter(q=>!q.fixed)[0]
   const hit=g.world.castRay(new R.Ray({x:t0.x,y:t0.y+3,z:t0.z},{x:0,y:-1,z:0}),4,true)
   assert(hit&&hit.timeOfImpact<2.2,'tent collider blocks raycast')
 
@@ -112,7 +112,7 @@ test('trunk opening, matchbox pickup, wood/metal foraging, campfire lighting and
   const packRes=g.camp.packTent(t0.id)
   assert.equal(packRes.ok,true,packRes.message)
   assert.equal(packRes.returned,CAMP_COST.metal)
-  assert.equal(g.camp.tents.length,0)
+  assert.equal(g.camp.tents.filter(q=>!q.fixed).length,0)
   assert.equal(g.camp.inventory.metal,3)
   g.step({})
   const hitAfter=g.world.castRay(new R.Ray({x:t0.x,y:t0.y+3,z:t0.z},{x:0,y:-1,z:0}),4,true)
@@ -176,15 +176,15 @@ test('backpack and trunk inventory storage, stacking, capacity and tent pack gua
   assert.equal(g.camp.backpack.add('wood',48),48)
   assert.equal(g.camp.backpack.canAdd('metal',3),false)
 
-  const blockedPack=g.camp.packTent(g.camp.tents[0].id)
+  const blockedPack=g.camp.packTent(g.camp.tents.filter(q=>!q.fixed)[0].id)
   assert.equal(blockedPack.ok,false)
-  assert.equal(g.camp.tents.length,1)
+  assert.equal(g.camp.tents.filter(q=>!q.fixed).length,1)
 
   // Offload wood to trunk -> now packing tent succeeds and reclaims 3 metal
   const offload=g.camp.storeAllInTrunk()
   assert.equal(offload.ok,true)
   assert.equal(g.camp.backpack.usedSlots(),0)
-  const okPack=g.camp.packTent(g.camp.tents[0].id)
+  const okPack=g.camp.packTent(g.camp.tents.filter(q=>!q.fixed)[0].id)
   assert.equal(okPack.ok,true)
   assert.equal(g.camp.inventory.metal,3)
  }finally{g.dispose()}
@@ -197,7 +197,7 @@ test('campfire burn duration, automatic extinguish, and stoking with wood',()=>{
   g.camp.backpack.add('matches',1)
   const fireRes=g.camp.buildFire(fireSpot,0,g.chassis)
   assert.equal(fireRes.ok,true)
-  const fire=g.camp.fires[0]
+  const fire=g.camp.fires.filter(q=>!q.fixed)[0]
   assert.equal(fire.lit,false)
   assert.equal(fire.fuel,180)
 
@@ -255,7 +255,7 @@ test('getting cold at night and warming up closer to a lit campfire',()=>{
   g.camp.backpack.add('wood',3)
   g.camp.backpack.add('matches',1)
   g.camp.buildFire(fireSpot,0,g.chassis)
-  const fire=g.camp.fires[0]
+  const fire=g.camp.fires.filter(q=>!q.fixed)[0]
   fire.lit=true
 
   // Closer to the fire delivers stronger heat than further away
@@ -285,7 +285,7 @@ test('custom sleep duration, waking up at night or morning, and vehicle handbrak
   g.camp.backpack.add('metal',3)
   const tentRes=g.camp.buildTent(tentSpot,0,g.chassis)
   assert.equal(tentRes.ok,true)
-  const tentId=g.camp.tents[0].id
+  const tentId=g.camp.tents.filter(q=>!q.fixed)[0].id
 
   g.time.setTime(9)
   const nightWake=g.camp.sleepInTent(tentId,g.time,{mode:'until',targetHour:23})

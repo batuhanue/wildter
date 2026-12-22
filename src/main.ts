@@ -33,7 +33,7 @@ if(valley){
 const el=(id:string)=>document.getElementById(id)!
 const labels=['Takip','Kabin','Uzak','Yakın']
 const look={mouse:.0022,drag:.0045,keys:2.2,cabinYaw:2.1,cabinUp:.7,cabinDown:-.9,walkPitch:1.45,recenter:1.6}
-const driveKeys:[string,string][]=[['W A S D','Sürüş'],['Boşluk','Fren'],['P','El freni'],['I','Kontak'],['F','İn / bin'],['C','Kamera'],['V','Yakın kamera'],['G','Otomatik / manuel'],['Q E','Vites'],['H','2H / 4H / 4L'],['L','Diferansiyel kilidi'],['X','Çekiş kontrolü'],['B','Vinç bağla'],['Z','Vinç sar'],['R','Aracı kurtar'],['U','Araç ayarı'],['M','Harita'],['J','İşler'],['Tab','Çanta'],['Esc','Duraklat']]
+const driveKeys:[string,string][]=[['W A S D','Sürüş'],['Boşluk','Fren'],['P','El freni'],['I','Kontak'],['F','İn / bin'],['C','Kamera'],['V','Yakın kamera'],['G','Otomatik / manuel'],['Q E','Vites'],['H','2H / 4H / 4L'],['L','Diferansiyel kilidi'],['X','Çekiş kontrolü'],['B','Vinç bağla'],['Z','Vinç sar'],['R','Aracı kurtar'],['U','Araç ayarı'],['J','İşler'],['Tab','Çanta'],['Esc','Duraklat']]
 const walkKeys:[string,string][]=[['W A S D','Yürü'],['Shift','Koş'],['Boşluk','Zıpla'],['E','Etkileşim'],['X','İkinci işlem'],['G','Bagaj / yıkan'],['1','Ateş kur'],['2','Çadır kur'],['3','Ye'],['4','Su iç'],['L','El feneri']]
 const padKeys:[string,string][]=[['RT','Gaz'],['LT','Fren / geri'],['B','Fren'],['LB RB','Vites'],['Y','İn / bin'],['A X','Vinç sar / sal'],['↑ ↓','Kontak / vinç'],['← →','Çekiş / kilit'],['L3','Çekiş kontrolü'],['View','Kamera, basılı: kurtar'],['Menu','Duraklat']]
 const keys:Record<string,number>={KeyC:Action.camera,KeyM:Action.map,KeyR:Action.reset,KeyT:Action.debug}
@@ -219,8 +219,9 @@ async function start(){
    el('eatBtn').classList.toggle('unavailable',!bp.count('fruit')&&!bp.count('cookedFish'))
    el('drinkBtn').classList.toggle('unavailable',!bp.count('water'))
    const tb=el('torchBtn')
-   tb.classList.toggle('unavailable',!bp.count('flashlight'))
-   tb.classList.toggle('ready',g.camp.torchOn)
+   const lamp=g.camp.hand?.id==='oil_lantern'
+   tb.classList.toggle('unavailable',!lamp&&!bp.count('flashlight'))
+   tb.classList.toggle('ready',lamp?!!g.camp.hand?.lit:g.camp.torchOn)
    tb.querySelector('b')!.textContent=`${Math.ceil(g.camp.torchCharge)}%`
    tb.title=`El feneri · pil %${Math.ceil(g.camp.torchCharge)} · yedek ${bp.count('battery')}`
    syncThermal()
@@ -495,6 +496,8 @@ async function start(){
      return
     }
     if(target?.kind==='board'){setJobsOpen(true);return}
+    if(target?.kind==='seat'){g.sit(target.site);return}
+    if(target?.kind==='hand'&&g.camp.hand?.id!=='oil_lantern'){const m=g.camp.putDown(g.walker.feet(),pov.yaw);if(m)prompt(m,2);return}
     if(target?.kind==='plot'){
      const p=target.plot,act=g.land.action(p)
      if(p.state.stage>=FINISHED){openSleepPicker(p.id);return}
@@ -506,7 +509,8 @@ async function start(){
     if(msg){prompt(msg,2.2);syncCampHud()}
    }else if(code==='KeyX'){
     const target=g.camp.findTarget(g.walker.eye(),pov.yaw,pov.pitch,g.chassis)
-    if(target?.kind==='tent'){
+    if(target?.kind==='hand'||g.camp.hand?.id==='oil_lantern'&&!target){const m=g.camp.putDown(g.walker.feet(),pov.yaw);if(m)prompt(m,2);return}
+    if(target?.kind==='tent'&&!target.tent.fixed){
      const res=g.camp.packTent(target.tent.id)
      prompt(res.message,2.5);syncCampHud()
     }else if(target?.kind==='fire'){
@@ -541,6 +545,7 @@ async function start(){
   const toggleHandbrake=()=>{if(!paused&&!g.walker&&!modalOpen())gearbox(g,'KeyP',prompt)}
   const seat=()=>{
    if(paused||sleeping)return
+   if(g.walker?.seat){g.walker.seat=undefined;return}
    if(invOpen)setInventoryOpen(false)
    if(sleepPickerTent)closeSleepPicker()
    if(!g.walker){
@@ -679,14 +684,15 @@ async function start(){
    drag.x=e.clientX;drag.y=e.clientY
   },options)
   for(const name of ['pointerup','pointercancel'] as const)v.canvas.addEventListener(name,e=>{if(drag&&drag.id===e.pointerId)drag=undefined},options)
-  let sound:((mode:number,dt:number)=>void)|undefined
+  let sound:((mode:number,dt:number,foot?:number)=>void)|undefined
   let remoteSound:((list:import('./net/online.ts').Remote[])=>void)|undefined
   import('./client/audioLocal.ts').then(({localAudio})=>{
    if(disposed)return
    const a=localAudio(g,v.cam,events.signal)
    sound=a;remoteSound=list=>{try{a.remote(list)}catch(error){console.warn(error);remoteSound=undefined}}
   }).catch(console.warn)
-  const drawMap=createMap(el,g.terrain.sites,g.camp,g.freight)
+  // The game stands still behind the full map, so the truck is exactly where it was left.
+  const drawMap=createMap(el,g.terrain.sites,g,{open:()=>{if(modalOpen()||sleeping||menu.open||paused)return false;pause();rest(true);return true},close:()=>{rest(false);resume()}},events.signal)
   // Online: sign-in, other players' trucks and engines. Loaded after the valley so a
   // missing or slow server never holds up single-player.
   let others:ReturnType<typeof import('./client/remoteView.ts').remoteView>|undefined
@@ -697,6 +703,7 @@ async function start(){
    events.signal.addEventListener('abort',()=>{net?.dispose();others?.dispose()})
    menu.refresh()
   }).catch(e=>{saveRead();console.warn(e)})
+  const mapOpen=()=>drawMap.open
   function pause(){
    paused=true
    if(document.pointerLockElement)document.exitPointerLock()
@@ -706,7 +713,7 @@ async function start(){
    phase('paused')
   }
   function resume(){
-   if(disposed||document.hidden||menu.open)return
+   if(disposed||document.hidden||menu.open||mapOpen())return
    cancelAnimationFrame(frameId)
    prev=performance.now()
    paused=false
@@ -832,7 +839,7 @@ async function start(){
     {kind:'choice',label:'Küçük harita',options:onOff,get:()=>el('minimap').hidden?'off':'on',set:x=>{el('minimap').hidden=x==='off'}},
     {kind:'choice',label:'Fizik verileri',options:onOff,get:()=>el('telemetry').hidden?'off':'on',set:x=>{el('telemetry').hidden=x==='off'}}]},
    {name:'Kontroller',rows:mobile.active
-    ?[{kind:'keys',title:'Dokunmatik',keys:[['Direksiyon','Çevir, bırakınca toplar'],['Sol çubuk','Yürü, sona iterek koş'],['Ekranı sürükle','Bak'],['Harita','Dokun, büyüsün'],['Şasi','Dokun, araç ayarı']]}]
+    ?[{kind:'keys',title:'Dokunmatik',keys:[['Direksiyon','Çevir, bırakınca toplar'],['Sol çubuk','Yürü, sona iterek koş'],['Ekranı sürükle','Bak'],['Harita','Dokun: büyük harita, yakınlaştır, işaret koy'],['Şasi','Dokun, araç ayarı']]}]
     :[{kind:'keys',title:'Araçta',keys:driveKeys},{kind:'keys',title:'Yaya',keys:walkKeys},{kind:'keys',title:'Kumanda',keys:padKeys}]})
   el('openMenu').addEventListener('click',openPause,options)
   const drawIcons=truckIcons(el('truckIcons'),{ignition:toggle,park:toggleHandbrake})
@@ -841,8 +848,10 @@ async function start(){
   syncClock();syncThermal()
   let squared=0,frames=0,last=performance.now(),physics=0,steps=0,render=0,throttle=0
   let drawn=0,needsClock=0,needsWarned='',resets=g.resets,ground='',groundShown=0
+  let wantMap=false
   function frame(now:number){
    if(paused||disposed)return
+   if(wantMap){wantMap=false;drawMap.show(true);if(paused)return}
    // Frame cap: skip whole frames (physics catches up on the next drawn one). Also halves a 120 Hz screen at 60.
    if(now-drawn<1000/frameCap.fps-4){frameId=requestAnimationFrame(frame);return}
    drawn=now
@@ -861,10 +870,7 @@ async function start(){
       if(mode===1)pov.yaw=pov.pitch=0
       label()
      }
-     if(a&Action.map){
-      const map=el('minimap')
-      map.hidden=!map.hidden
-     }
+     if(a&Action.map)wantMap=true
      if(a&Action.debug)el('telemetry').hidden=!el('telemetry').hidden
      if(a&Action.reset){input.clear();mobile?.clear();command.throttle=command.steer=command.brake=0}
      throttle=command.throttle
@@ -930,11 +936,13 @@ async function start(){
     let targetLabel=''
     if(!g.walker||modalOpen()||sleeping)g.camp.focusPoint=null
     if(g.walker&&!modalOpen()&&!sleeping){
-     const focusTarget=g.camp.findTarget(g.walker.eye(),pov.yaw,pov.pitch,g.chassis)
+     const sat=!!g.walker.seat
+    const focusTarget=g.camp.work?null:g.camp.findTarget(g.walker.eye(),pov.yaw,pov.pitch,g.chassis)
+    if(g.camp.face!==null){pov.yaw=g.camp.face;pov.pitch=-.06;g.camp.face=null}
      targetLabel=focusTarget?.label??''
      el('crosshair').classList.toggle('active',!!focusTarget)
      if(notice<=0){
-      const hint=focusTarget?focusTarget.label:g.near()?'[F] Araca bin':''
+      const hint=focusTarget?focusTarget.label:sat?'Oturuyorsun · kalkmak için yürü':g.near()?'[F] Araca bin':''
       if(hint!==lastHint){
        lastHint=hint
        el('prompt').innerHTML=keycaps(hint)
@@ -960,7 +968,7 @@ async function start(){
     {const actor=g.walker?g.walker.feet():g.chassis.translation()
      const heading=g.walker?{x:0,y:Math.sin(pov.yaw/2),z:0,w:Math.cos(pov.yaw/2)}:g.chassis.rotation()
      drawMap(actor,heading)}
-    try{sound?.(mode,dt)}catch(error){console.warn(error);sound=undefined}
+    try{sound?.(mode,dt,v.step())}catch(error){console.warn(error);sound=undefined}
     render+=performance.now()-t
     frames++
     {const g=game!

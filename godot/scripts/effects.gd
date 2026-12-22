@@ -14,6 +14,7 @@ class Ring:
 	func add(t: Transform3D, c: Color, u: Color) -> void: mm.set_instance_transform(at, t); mm.set_instance_color(at, c); mm.set_instance_custom_data(at, u); at = (at + 1) % mm.instance_count
 var smoke: Ring; var bits: Ring; var drops: Ring; var skids: Ring; var shade: Ring
 var clock := 0.0
+var warm := false; var borrow := Vector3.INF; var power := 0.0 ## a fire or a lantern takes the second street light
 var heads := PackedVector3Array(); var lights: Array[OmniLight3D] = []; var pool: ShaderMaterial; var bulb: ShaderMaterial; var masts: Array[MeshInstance3D] = []; var mast: ShaderMaterial; var pick := 0.0; var chimneys: MeshInstance3D
 var phase := ""; var since := 99.0; var warmth := 0.0; var throttle := 0.0; var acc := 0.0; var dust := [0.0, 0.0, 0.0, 0.0]; var carry := [0.0, 0.0, 0.0, 0.0]; var stamp := [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
 var normal := [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]; var dark := [0.0, 0.0, 0.0, 0.0]; var under := 0.0
@@ -69,7 +70,8 @@ func town(eye: Vector3, night: float, dt: float) -> void:
 			if d < da: b = a; db = da; a = i; da = d
 			elif d < db: b = i; db = d
 		if b >= 0: lights[0].position = heads[a]; lights[1].position = heads[b]
-	for l in lights: l.visible = on > 0; l.light_energy = on * 30 / PI * Day.gain
+	for l in lights: l.light_color = Color("ffc68a"); l.visible = on > 0; l.light_energy = on * 30 / PI * Day.gain; l.omni_range = 26
+	if borrow != Vector3.INF: var l := lights[1]; l.visible = true; l.position = borrow; l.light_color = Color("ffa25c") if warm else Color("ffc68a"); l.light_energy = power / PI * Day.gain; l.omni_range = 17; pick = 0
 	var lit := fmod(Time.get_ticks_msec() / 1000.0, 1.5) < .5; mast.set_shader_parameter("power", .35 + .65 * night)
 	for m in masts: m.visible = lit; m.scale = Vector3.ONE * (4 + 10 * night)
 

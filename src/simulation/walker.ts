@@ -4,7 +4,7 @@ import {GRAVITY} from './core.ts'
 
 // On-foot player: a kinematic capsule driven by Rapier's character controller.
 // Purely local for now; a future server validates the same inputs (see network doc).
-export const body={radius:.3,half:.55,eye:1.62,walk:3.2,run:6,jump:4.6,gravity:GRAVITY*1.7}
+export const body={radius:.3,half:.55,eye:1.62,walk:2.6,run:5.8,jump:4.6,gravity:GRAVITY*1.7}
 export type WalkInput={forward:number,strafe:number,run:boolean,jump:boolean,yaw:number}
 const centre=body.half+body.radius
 
@@ -16,6 +16,10 @@ export class Walker {
  vy=0
  grounded=false
  speed=0
+ /** Velocity over the ground: a body takes a moment to start and to stop. */
+ vx=0;vz=0
+ /** Sitting: the eye rests here and the feet stay where they were. */
+ seat?:{x:number,y:number,z:number}
  constructor(world:R.World,feet:{x:number,y:number,z:number}){
   this.world=world
   this.rigid=world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(feet.x,feet.y+centre+.1,feet.z))
@@ -35,16 +39,23 @@ export class Walker {
   return !world.intersectionWithShape({x:p.x,y:p.y+centre+.12,z:p.z},{x:0,y:0,z:0,w:1},shape)
  }
  feet(){const p=this.rigid.translation();return {x:p.x,y:p.y-centre,z:p.z}}
- eye(){const p=this.rigid.translation();return {x:p.x,y:p.y-centre+body.eye,z:p.z}}
- step(input:WalkInput,dt:number){
+ eye(){if(this.seat)return {...this.seat};const p=this.rigid.translation();return {x:p.x,y:p.y-centre+body.eye,z:p.z}}
+ /** `slow`: 0..1, how much a load in the arms holds back. */
+ step(input:WalkInput,dt:number,slow=0){
+  if(this.seat){
+   this.speed=this.vx=this.vz=0
+   if(Math.abs(input.forward)>.35||Math.abs(input.strafe)>.35||input.jump)this.seat=undefined
+   return
+  }
   const f={x:Math.sin(input.yaw),z:Math.cos(input.yaw)},r={x:-f.z,z:f.x}
   let x=f.x*input.forward+r.x*input.strafe,z=f.z*input.forward+r.z*input.strafe
   const length=Math.hypot(x,z)
   if(length>1){x/=length;z/=length}
-  const speed=input.run?body.run:body.walk
+  const speed=(input.run?body.run:body.walk)*(1-slow),k=1-Math.exp(-dt*(this.grounded?length>.05?9:12:2.5))
+  this.vx+=(x*speed-this.vx)*k;this.vz+=(z*speed-this.vz)*k
   if(this.grounded&&input.jump)this.vy=body.jump
   this.vy-=body.gravity*dt
-  const desired={x:x*speed*dt,y:this.vy*dt,z:z*speed*dt}
+  const desired={x:this.vx*dt,y:this.vy*dt,z:this.vz*dt}
   this.controller.computeColliderMovement(this.collider,desired)
   const move=this.controller.computedMovement()
   this.grounded=this.controller.computedGrounded()
@@ -57,6 +68,8 @@ export class Walker {
   const floor=height(next.x,next.z)+centre-.05
   if(next.y<floor){next.y=floor;this.vy=Math.max(0,this.vy);this.grounded=true}
   this.speed=Math.hypot(move.x,move.z)/dt
+  // A wall takes the speed out of the body.
+  if(this.speed<Math.hypot(this.vx,this.vz)*.6){this.vx=move.x/dt;this.vz=move.z/dt}
   this.rigid.setNextKinematicTranslation(next)
  }
  dispose(){

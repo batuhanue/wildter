@@ -1,247 +1,157 @@
-// Mini-map: a tilted, heading-up view of the valley in a rounded glass panel (the map plane
-// leans away like a 3D map), with the road route to the current job in pink, the distance
-// left, a north marker on the rim and upright markers for jobs on offer and camp items.
-import type RAPIER from '@dimforge/rapier3d-compat'
-import {valley,roads,snowAt,type Site} from '../valley.ts'
-import {roadX,surfaceAt,height,SIZE} from '../world.ts'
-import type {CampSystem} from '../simulation/camp.ts'
-import type {Freight} from '../simulation/freight.ts'
+// The small map (heading up, always beside the clock or the dash) and the full map: drag, pinch or
+// wheel to look round, tap to put a mark down. The road route to the mark or the job is on both.
+import {valley,roads,type Site} from '../valley.ts'
+import {SIZE} from '../world.ts'
+import type {Game} from '../simulation/game.ts'
 import {RoadGraph} from './route.ts'
-import {towns,campgrounds} from '../townPlans.ts'
+import {createMapView,heading,toScreen,toWorld,mx,my,type Eye,type Mark} from './mapView.ts'
+import {campgrounds} from '../townPlans.ts'
 
-const TILT=52*Math.PI/180,PERSPECTIVE=520
-const PINK='#ff4fa3'
+type P={x:number,z:number}
+type Q={x:number,y:number,z:number,w:number}
+const metres=(m:number)=>m<950?Math.max(10,Math.round(m/10)*10)+' m':(m/1000).toFixed(m<9500?1:0)+' km'
 
-type Blip={el:HTMLElement,x:number,z:number,edge:boolean}
-
-export function createMap(el:(id:string)=>HTMLElement,sites:Site[]=[],camp?:CampSystem,freight?:Freight){
- void sites
- const box=el('minimap'),map=el('map') as HTMLCanvasElement
- const compact=document.body.classList.contains('mobile-ui')
- // Match the CSS plane and marker projection instead of cropping a desktop-sized canvas.
- const CANVAS=compact?360:700,VIEW=compact?260:410
- map.style.width=map.style.height=CANVAS+'px'
- const dpr=Math.min(2,devicePixelRatio||1)
- map.width=map.height=Math.round(CANVAS*dpr)
- const ctx=map.getContext('2d')!
- const mirror=valley?-1:1
- // World (x,z) to map metres: right = mirror·x, up = +z (canvas y = -z).
- const mx=(x:number)=>mirror*x,my=(z:number)=>-z
-
- // Base image, built a few rows at a time so start-up is not held up.
- // Phones build a quarter of the pixels: the shaded base costs five height samples per pixel.
- const N=valley?(compact?512:1024):300,base=document.createElement('canvas');base.width=base.height=N
- const bc=base.getContext('2d')!
- const img=bc.createImageData(N,N)
- const palette:Record<string,[number,number,number]>={water:[78,128,168],grass:[118,140,104],mud:[128,104,82],dirt:[160,146,118],gravel:[168,160,140],rock:[150,148,144],asphalt:[104,104,108],cobble:[122,116,110],snow:[222,230,236]}
- let row=0
- const wx=(px:number)=>mirror*((px+.5)/N-.5)*SIZE,wz=(py:number)=>(.5-(py+.5)/N)*SIZE
- const build=()=>{
-  const until=performance.now()+6
-  for(;row<N&&performance.now()<until;row++)for(let x=0;x<N;x++){
-   const X=wx(x),Z=wz(row),s=surfaceAt(X,Z)
-   const key=s!=='water'&&valley&&snowAt(X,Z)>.35?'snow':s
-   const c=palette[key]??palette.grass
-   // Soft hill shading, light from the north-west.
-   const e=SIZE/N,dx=height(X+e,Z)-height(X-e,Z),dz=height(X,Z+e)-height(X,Z-e)
-   const shade=s==='water'?1:Math.max(.78,Math.min(1.16,1+(-dx*mirror*.5+dz*.5)/(2*e)*.55))
-   const i=(row*N+x)*4
-   img.data[i]=c[0]*shade;img.data[i+1]=c[1]*shade;img.data[i+2]=c[2]*shade;img.data[i+3]=255
-  }
-  bc.putImageData(img,0,0)
-  if(row<N)setTimeout(build,16)
- }
- // Roads on their own layer, ready at once (the ground fills in behind them).
- const lanes=document.createElement('canvas');lanes.width=lanes.height=N*2
- const roadsOn=()=>{
-  const bc=lanes.getContext('2d')!
-  const k=N*2/SIZE,P=(x:number,z:number):[number,number]=>[(mx(x)+SIZE/2)*k,(my(z)+SIZE/2)*k]
-  bc.lineCap=bc.lineJoin='round'
-  if(valley){
-   for(const pass of [0,1])for(const r of roads){
-    const w=(r.kind==='asphalt'?7:r.kind==='cobble'?5:4)*k
-    bc.strokeStyle=pass?(r.kind==='asphalt'?'#f4f4f6':'#e2ddd0'):'#3d423e';bc.lineWidth=pass?w:w+3*k;bc.beginPath()
-    for(let i=0;i<r.x.length;i+=2){const [x,y]=P(r.x[i],r.z[i]);i?bc.lineTo(x,y):bc.moveTo(x,y)}
-    bc.stroke()
-   }
-  }else{
-   bc.strokeStyle='#e9e9ec';bc.lineWidth=7*k;bc.beginPath()
-   for(let i=0;i<=N;i++){const z=(.5-i/N)*SIZE,[x,y]=P(roadX(z),z);i?bc.lineTo(x,y):bc.moveTo(x,y)}
-   bc.stroke()
-  }
- }
- for(let i=0;i<N;i++)for(let j=0;j<N;j++){const o=(i*N+j)*4;img.data[o]=118;img.data[o+1]=140;img.data[o+2]=104;img.data[o+3]=255}
- roadsOn()
- build()
+export function createMap(el:(id:string)=>HTMLElement,_sites:Site[],game:Game,hooks:{open:()=>boolean,close:()=>void},signal:AbortSignal){
+ const {camp,freight}=game
+ const box=el('minimap'),small=el('map') as HTMLCanvasElement,ctx=small.getContext('2d')!
+ const compact=document.body.classList.contains('mobile-ui'),view=createMapView()
+ const dpr=()=>Math.min(2,devicePixelRatio||1)
+ box.querySelector('.mapLayer')?.remove();document.getElementById('bigMap')?.remove()
+ const dist=document.createElement('span');dist.className='mapDist mapLayer';dist.hidden=true;box.append(dist)
 
  const graph=valley?new RoadGraph(roads):null
- let route:{points:[number,number][],length:number}|undefined,routeKey='',routeAt=0
-
- // Upright markers and labels live in screen space above the tilted plane.
- box.querySelector('.mapLayer')?.remove()
- const layer=document.createElement('div');layer.className='mapLayer';box.append(layer)
- const north=document.createElement('b');north.className='mapNorth';north.textContent='N'
- const me=document.createElement('i');me.className='mapMe'
- const dist=document.createElement('span');dist.className='mapDist';dist.hidden=true
- layer.append(north,me,dist)
- const blips=new Map<string,Blip>()
- const blip=(id:string,cls:string,text:string,x:number,z:number,edge=false)=>{
-  let b=blips.get(id)
-  if(!b){const e=document.createElement('em');layer.append(e);b={el:e,x,z,edge};blips.set(id,b)}
-  b.el.className='mapBlip '+cls;if(b.el.textContent!==text)b.el.textContent=text
-  b.x=x;b.z=z;b.edge=edge
-  return b
+ let me:P={x:0,z:0},way=0,route:{points:[number,number][],length:number}|undefined,routeKey='',routeAt=0
+ const goal=():P|undefined=>game.mark??freight.target??undefined
+ function guide(now:number){
+  const g=goal()
+  if(!g){route=undefined;return}
+  const key=g.x+','+g.z
+  if(key===routeKey&&route&&now-routeAt<1000)return
+  route=graph?graph.route(me.x,me.z,g.x,g.z):{points:[[me.x,me.z],[g.x,g.z]],length:Math.hypot(g.x-me.x,g.z-me.z)}
+  routeKey=key;routeAt=now
+ }
+ function marks():Mark[]{
+  const out:Mark[]=[]
+  for(const f of camp.fountains)out.push({...f,kind:'water'})
+  for(const k of camp.racks)out.push({x:k.x,z:k.z,kind:'wood'})
+  for(const d of freight.depots)out.push({x:d.x,z:d.z,kind:'depot'})
+  for(const s of camp.shops)out.push({x:s.x,z:s.z,kind:'shop'})
+  let near='',nd=1e9
+  for(const p of camp.land?.plots??[])if(!p.state.owned){const d=Math.hypot(p.x-me.x,p.z-me.z);if(d<nd){nd=d;near=p.id}}
+  for(const p of camp.land?.plots??[])out.push({x:p.x,z:p.z,kind:p.state.owned?'home':'sale',edge:p.state.owned||p.id===near})
+  for(const t of camp.tents)if(!t.fixed)out.push({x:t.x,z:t.z,kind:'tent'})
+  for(const f of camp.fires)if(f.lit)out.push({x:f.x,z:f.z,kind:'fire'})
+  // The first camp is the player's own.
+  if(valley)campgrounds.forEach(([,x,z],i)=>out.push({x,z,kind:'camp',edge:i===0}))
+  if(!freight.target)for(const o of freight.offers)out.push({x:o.from.x,z:o.from.z,kind:'offer'})
+  else out.push({x:freight.target.x,z:freight.target.z,kind:'job',edge:true})
+  if(game.walker){const t=game.chassis.translation();out.push({x:t.x,z:t.z,kind:'truck',edge:true})}
+  if(game.mark)out.push({...game.mark,kind:'pin',edge:true})
+  return out
  }
 
- // Full map: tap the mini-map to see the whole valley, north up, with the route, jobs and plots.
+ // --- Full map ---
  const big=document.createElement('div');big.id='bigMap';big.hidden=true
- big.innerHTML='<canvas></canvas><small>Kapatmak için dokun</small>'
+ big.innerHTML=`<canvas aria-label="Harita"></canvas><button type="button" class="mapClose" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+<div class="mapTools"><button type="button" data-z="1" aria-label="Yakınlaştır"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" data-z="-1" aria-label="Uzaklaştır"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button type="button" data-z="0" aria-label="Konumum"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button></div>
+<div class="mapFoot"><span></span><button type="button" hidden>İşareti kaldır</button></div>`
  document.body.append(big)
- const bigCanvas=big.querySelector('canvas')!,bctx=bigCanvas.getContext('2d')!
- let bigAt=0
- const setBig=(open:boolean)=>{big.hidden=!open;bigAt=0;document.body.classList.toggle('big-map',open)}
- box.addEventListener('click',()=>setBig(true))
- big.addEventListener('click',()=>setBig(false))
- addEventListener('keydown',e=>{if(e.code==='Escape'&&!big.hidden)setBig(false)})
- function drawBig(p:{x:number,z:number},yaw:number,now:number){
-  if(now-bigAt<200)return
-  bigAt=now
-  const side=Math.floor(Math.min(innerWidth,innerHeight)*.92),r=Math.min(2,devicePixelRatio||1)
-  if(bigCanvas.width!==side*r){bigCanvas.width=bigCanvas.height=side*r;bigCanvas.style.width=bigCanvas.style.height=side+'px'}
-  const k=side*r/SIZE,P=(x:number,z:number):[number,number]=>[(mx(x)+SIZE/2)*k,(my(z)+SIZE/2)*k]
-  bctx.setTransform(1,0,0,1,0,0)
-  bctx.imageSmoothingEnabled=true
-  bctx.drawImage(base,0,0,side*r,side*r);bctx.drawImage(lanes,0,0,side*r,side*r)
-  const dot=(x:number,z:number,c:string,rad:number)=>{const [a,b]=P(x,z);bctx.fillStyle=c;bctx.strokeStyle='#14201b';bctx.lineWidth=2*r;bctx.beginPath();bctx.arc(a,b,rad*r,0,7);bctx.fill();bctx.stroke()}
-  if(route){
-   bctx.strokeStyle=PINK;bctx.lineWidth=4*r;bctx.lineCap=bctx.lineJoin='round';bctx.beginPath()
-   route.points.forEach(([x,z],i)=>{const [a,b]=P(x,z);i?bctx.lineTo(a,b):bctx.moveTo(a,b)})
-   bctx.stroke()
-  }
-  if(freight){
-   for(const d of freight.depots)dot(d.x,d.z,'#f2c94c',5)
-   const stop=freight.target
-   if(stop)dot(stop.x,stop.z,PINK,8)
-   else for(const o of freight.offers)dot(o.from.x,o.from.z,'#f2994a',7)
-  }
-  if(camp?.land)for(const pl of camp.land.plots)dot(pl.x,pl.z,pl.state.owned?'#7fd18b':'#e9e2c8',pl.state.owned?7:4)
-  if(camp){camp.fountains.forEach(f=>dot(f.x,f.z,'#4fa3e0',3));camp.shops.forEach(sh=>dot(sh.x,sh.z,'#c58cff',6));camp.tents.forEach(t=>dot(t.x,t.z,'#9fc3e6',4));camp.fires.forEach(f=>dot(f.x,f.z,f.lit?'#ff8a3d':'#9a8a7a',4))}
-  // Names above their places; camps in a lighter weight.
-  if(valley){
-   bctx.textAlign='center';bctx.lineJoin='round';bctx.strokeStyle='#14201bcc';bctx.lineWidth=3*r
-   const name=(t:string,x:number,z:number,px:number,weight:number)=>{
-    const [a,b]=P(x,z);bctx.font=`${weight} ${px*r}px system-ui`
-    // Keep names off the map's rim.
-    const half=bctx.measureText(t).width/2+4*r,X=Math.max(half,Math.min(side*r-half,a))
-    bctx.strokeText(t,X,b-11*r);bctx.fillText(t,X,b-11*r)
-   }
-   const size=side<520?10:13
-   bctx.fillStyle='#e6ecd9';for(const [t,x,z] of campgrounds)if(t!=='Çamlıgöl Kampı')name(t,x,z,size-2,500)
-   bctx.fillStyle='#fff';for(const t of towns)name(t.name,t.x,t.z,size,700)
-  }
-  // Player: an arrow along the heading.
-  const [a,b]=P(p.x,p.z)
-  bctx.save();bctx.translate(a,b);bctx.rotate(yaw)
-  bctx.fillStyle='#fff';bctx.strokeStyle='#14201b';bctx.lineWidth=2.5*r;bctx.beginPath()
-  bctx.moveTo(0,-13*r);bctx.lineTo(9*r,10*r);bctx.lineTo(0,5*r);bctx.lineTo(-9*r,10*r);bctx.closePath();bctx.fill();bctx.stroke()
-  bctx.restore()
-  bctx.fillStyle='#fff';bctx.font=`bold ${14*r}px system-ui`;bctx.textAlign='center';bctx.fillText('N',side*r/2,18*r)
+ const canvas=big.querySelector('canvas')!,bctx=canvas.getContext('2d')!,foot=big.querySelector('.mapFoot span')!,clear=big.querySelector('.mapFoot button') as HTMLButtonElement
+ // Metres in the middle and CSS pixels a metre.
+ let cx=0,cz=0,zoom=1,goalZoom=1,anchor:[number,number]|null=null,dirty=true,raf=0
+ const least=()=>Math.min(innerWidth,innerHeight)/SIZE*.98,most=5
+ const eye=():Eye=>{const d=dpr();return {x:cx,z:cz,k:zoom*d,turn:0,cx:canvas.width/2,cy:canvas.height/2,w:canvas.width,h:canvas.height}}
+ const hold=()=>{
+  const a=Math.max(0,SIZE/2-innerWidth/2/zoom*.6),b=Math.max(0,SIZE/2-innerHeight/2/zoom*.6)
+  cx=Math.max(-a,Math.min(a,cx));cz=Math.max(-b,Math.min(b,cz));dirty=true
  }
+ /** Zooms about a point of the screen: the ground under the finger stays there. */
+ const zoomTo=(k:number,px:number,py:number)=>{
+  const d=dpr(),was=toWorld(eye(),px*d,py*d);zoom=Math.max(least(),Math.min(most,k))
+  const now=toWorld(eye(),px*d,py*d);cx+=was.x-now.x;cz+=was.z-now.z;hold()
+ }
+ const render=()=>{
+  if(big.hidden)return
+  raf=requestAnimationFrame(render)
+  if(Math.abs(goalZoom/zoom-1)>.002&&anchor)zoomTo(zoom*(goalZoom/zoom)**.28,...anchor);else if(!dirty)return
+  dirty=false
+  const d=dpr(),w=Math.round(innerWidth*d),h=Math.round(innerHeight*d)
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  const e=eye()
+  guide(performance.now())
+  view.paint(bctx,e,{marks:marks(),route:route?.points,d,small:false})
+  const [x,y]=toScreen(e,me.x,me.z);view.me(bctx,x,y,way,d*1.15)
+  foot.textContent=route?(game.mark?'İşaretin ':'İş durağı ')+metres(route.length)+' yol':'Bir yere dokun, yol çizilsin'
+  clear.hidden=!game.mark
+ }
+ const setMark=(p:P|null)=>{game.mark=p;routeKey='';dirty=true}
+ const show=(open:boolean)=>{
+  if(open===!big.hidden)return
+  if(open&&!hooks.open())return
+  big.hidden=!open;document.body.classList.toggle('big-map',open);touch.clear()
+  if(open){cx=me.x;cz=me.z;zoom=goalZoom=Math.max(least(),Math.min(1.1,.75*Math.min(innerWidth,innerHeight)/500));hold();raf=requestAnimationFrame(render)}
+  else{cancelAnimationFrame(raf);hooks.close()}
+ }
+ const touch=new Map<number,{x:number,y:number}>();let moved=0,downAt=0
+ const opt={signal}
+ canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);touch.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touch.size===1){moved=0;downAt=performance.now()}else moved=99;goalZoom=zoom},opt)
+ canvas.addEventListener('pointermove',e=>{
+  const t=touch.get(e.pointerId);if(!t)return
+  const x=e.clientX,y=e.clientY
+  if(touch.size===1){const a=toWorld(eye(),0,0),d=dpr(),b=toWorld(eye(),(x-t.x)*d,(y-t.y)*d);moved+=Math.hypot(x-t.x,y-t.y);if(moved>7){cx-=b.x-a.x;cz-=b.z-a.z;hold()}}
+  else{
+   const o=[...touch].find(([id])=>id!==e.pointerId)![1],before=Math.hypot(t.x-o.x,t.y-o.y)||1,after=Math.hypot(x-o.x,y-o.y)||1,d=dpr()
+   const mid=toWorld(eye(),(t.x+o.x)/2*d,(t.y+o.y)/2*d);zoom=goalZoom=Math.max(least(),Math.min(most,zoom*after/before))
+   const now=toWorld(eye(),(x+o.x)/2*d,(y+o.y)/2*d);cx+=mid.x-now.x;cz+=mid.z-now.z;hold()
+  }
+  t.x=x;t.y=y
+ },opt)
+ for(const name of ['pointerup','pointercancel'] as const)canvas.addEventListener(name,e=>{
+  if(!touch.delete(e.pointerId)||name!=='pointerup'||touch.size||moved>7||performance.now()-downAt>600)return
+  const d=dpr(),view=eye(),at=toWorld(view,e.clientX*d,e.clientY*d)
+  if(game.mark){const [x,y]=toScreen(view,game.mark.x,game.mark.z);if(Math.hypot(x/d-e.clientX,y/d-12-e.clientY)<24){setMark(null);return}}
+  // A tap on a sign means that place, not the grass beside it.
+  let best:P|null=null,near=22
+  for(const m of marks())if(m.kind!=='pin'&&m.kind!=='truck'){const [x,y]=toScreen(view,m.x,m.z),l=Math.hypot(x/d-e.clientX,y/d-e.clientY);if(l<near&&zoom>.5){near=l;best=m}}
+  const lim=SIZE/2-6;setMark({x:Math.max(-lim,Math.min(lim,(best??at).x)),z:Math.max(-lim,Math.min(lim,(best??at).z))})
+ },opt)
+ canvas.addEventListener('wheel',e=>{e.preventDefault();anchor=[e.clientX,e.clientY];goalZoom=Math.max(least(),Math.min(most,goalZoom*Math.exp(-Math.max(-160,Math.min(160,e.deltaY))*.0022)))},{passive:false,signal})
+ for(const b of big.querySelectorAll<HTMLButtonElement>('[data-z]'))b.addEventListener('click',()=>{
+  const z=Number(b.dataset.z);anchor=[innerWidth/2,innerHeight/2]
+  if(z)goalZoom=Math.max(least(),Math.min(most,goalZoom*1.7**z));else{cx=me.x;cz=me.z;goalZoom=Math.max(1.4,goalZoom);hold()}
+ },opt)
+ big.querySelector('.mapClose')!.addEventListener('click',()=>show(false),opt)
+ clear.addEventListener('click',()=>setMark(null),opt)
+ box.addEventListener('click',()=>show(true),opt)
+ addEventListener('resize',()=>{if(!big.hidden)hold()},opt)
+ addEventListener('keydown',e=>{
+  if(big.hidden)return
+  if(e.code==='Escape'||e.code==='KeyM'){e.preventDefault();e.stopImmediatePropagation();show(false)}
+  else if(e.code==='Equal'||e.code==='NumpadAdd'||e.code==='Minus'||e.code==='NumpadSubtract'){anchor=[innerWidth/2,innerHeight/2];goalZoom=Math.max(least(),Math.min(most,goalZoom*(e.code.includes('Add')||e.code==='Equal'?1.4:1/1.4)))}
+  else if(e.code.startsWith('Arrow')){const k=90/zoom;cx+=(e.code==='ArrowRight'?1:e.code==='ArrowLeft'?-1:0)*k*Math.sign(mx(1));cz+=(e.code==='ArrowUp'?1:e.code==='ArrowDown'?-1:0)*k*-Math.sign(my(1));hold()}
+ },{capture:true,signal})
+ signal.addEventListener('abort',()=>{cancelAnimationFrame(raf);big.remove()},{once:true})
+ view.onReady(()=>{dirty=true})
 
  let last=0
- return function drawMap(p:RAPIER.Vector|{x:number,y:number,z:number},q:RAPIER.Rotation|{x:number,y:number,z:number,w:number}){
+ function draw(p:P,q:Q){
+  me={x:p.x,z:p.z};way=heading(q)
   const now=performance.now()
-  if(!big.hidden){
-   const fx=2*(q.x*q.z+q.w*q.y),fz=1-2*(q.x*q.x+q.y*q.y)
-   drawBig(p,Math.atan2(mx(fx),-my(fz)),now)
-  }
-  if(box.hidden)return
-  if(now-last<(compact?50:33))return
+  if(game.mark&&Math.hypot(game.mark.x-p.x,game.mark.z-p.z)<14)setMark(null)
+  if(box.hidden||now-last<(compact?50:33))return
   last=now
-  const W=box.clientWidth,H=box.clientHeight
-  // Heading: forward of the truck (or walker) on the map, rotated to point up.
-  const fx=2*(q.x*q.z+q.w*q.y),fz=1-2*(q.x*q.x+q.y*q.y)
-  const yaw=Math.atan2(mx(fx),-my(fz))
-  const ox=W/2,oy=H*(compact?.65:.72)
-  map.style.left=ox-CANVAS/2+'px';map.style.top=oy-CANVAS/2+'px'
-  const scale=CANVAS/2/VIEW*dpr
-  ctx.setTransform(1,0,0,1,0,0)
-  ctx.clearRect(0,0,map.width,map.height)
-  ctx.setTransform(scale,0,0,scale,map.width/2,map.height/2)
-  ctx.rotate(-yaw)
-  ctx.translate(-mx(p.x),-my(p.z))
-  ctx.imageSmoothingEnabled=true
-  ctx.drawImage(base,-SIZE/2,-SIZE/2,SIZE,SIZE)
-  ctx.drawImage(lanes,-SIZE/2,-SIZE/2,SIZE,SIZE)
-
-  // Route to the job's next stop (pick-up or drop-off), refreshed every second.
-  const stop=freight?.target
-  if(stop){
-   const key=stop.x+','+stop.z
-   if(key!==routeKey||now-routeAt>1000){
-    route=graph?graph.route(p.x,p.z,stop.x,stop.z):{points:[[p.x,p.z],[stop.x,stop.z]],length:Math.hypot(stop.x-p.x,stop.z-p.z)}
-    routeKey=key;routeAt=now
-   }
-   const pts=route!.points
-   ctx.lineCap=ctx.lineJoin='round'
-   for(const [w,c] of [[9,'#ff4fa355'],[5,PINK]] as [number,string][]){
-    ctx.strokeStyle=c;ctx.lineWidth=w/scale*dpr;ctx.beginPath()
-    ctx.moveTo(mx(p.x),my(p.z))
-    for(let i=1;i<pts.length;i++)ctx.lineTo(mx(pts[i][0]),my(pts[i][1]))
-    ctx.stroke()
-   }
-  }else route=undefined
-
-  // Projection of a world point through the canvas rotation and the CSS tilt.
-  const project=(x:number,z:number)=>{
-   const dx=mx(x)-mx(p.x),dy=my(z)-my(p.z),c=Math.cos(-yaw),s=Math.sin(-yaw)
-   const u=(dx*c-dy*s)*CANVAS/2/VIEW,v=(dx*s+dy*c)*CANVAS/2/VIEW
-   const zz=v*Math.sin(TILT)
-   // Behind the eye of the tilted plane: give the flat direction, far outside the panel.
-   if(zz>PERSPECTIVE*.7){const l=Math.hypot(u,v*Math.cos(TILT))||1;return [ox+u/l*1e4,oy+v*Math.cos(TILT)/l*1e4] as const}
-   const k=PERSPECTIVE/(PERSPECTIVE-zz)
-   return [ox+u*k,oy+v*Math.cos(TILT)*k] as const
-  }
-  const place=(b:Blip)=>{
-   let [x,y]=project(b.x,b.z)
-   const m=14,inside=x>m&&x<W-m&&y>m&&y<H-m
-   if(!inside){
-    if(!b.edge){b.el.style.display='none';return}
-    // Clamp along the ray from the player to the panel edge.
-    const dx=x-ox,dy=y-oy,t=Math.min(Math.abs((dx>0?W-m-ox:m-ox)/(dx||1e-6)),Math.abs((dy>0?H-m-oy:m-oy)/(dy||1e-6)))
-    x=ox+dx*t;y=oy+dy*t
-   }
-   b.el.style.display='';b.el.style.transform=`translate(${x}px,${y}px)`
-   b.el.classList.toggle('edge',!inside)
-  }
-  const seen=new Set<string>()
-  const show=(id:string,cls:string,text:string,x:number,z:number,edge=false)=>{seen.add(id);place(blip(id,cls,text,x,z,edge))}
-  if(freight){
-   if(stop)show('target','target','',stop.x,stop.z,true)
-   else for(const o of freight.offers)show('offer:'+o.from.name,'offer','',o.from.x,o.from.z,true)
-   for(const d of freight.depots)if(d!==stop)show('depot:'+d.name,'depot','',d.x,d.z)
-  }
-  if(camp?.land){
-   // Owned plots show at the panel edge so the way home is never lost; plots for sale only nearby.
-   let near='',nd=1e9
-   for(const pl of camp.land.plots)if(!pl.state.owned){const d=Math.hypot(pl.x-p.x,pl.z-p.z);if(d<nd){nd=d;near=pl.id}}
-   for(const pl of camp.land.plots){
-    const own=pl.state.owned
-    show(pl.id,own?(pl.state.stage>=4?'plot home':'plot owned'):'plot sale',own?'':'₺',pl.x,pl.z,own||pl.id===near)
-   }
-  }
-  if(camp){
-   camp.tents.forEach((t,i)=>show('tent'+i,'tent','',t.x,t.z))
-   camp.fires.forEach((f,i)=>show('fire'+i,f.lit?'fire lit':'fire','',f.x,f.z))
-  }
-  for(const [id,b] of blips)if(!seen.has(id)){b.el.remove();blips.delete(id)}
-
-  // North marker on the rim, distance to the stop above the panel.
-  const [nx,ny]=project(p.x,p.z+VIEW*3)
-  {const dx=nx-ox,dy=ny-oy,m=12,t=Math.min(Math.abs((dx>0?W-m-ox:m-ox)/(dx||1e-6)),Math.abs((dy>0?H-m-oy:m-oy)/(dy||1e-6)))
-   north.style.transform=`translate(${ox+dx*t}px,${oy+dy*t}px)`}
-  me.style.transform=`translate(${ox}px,${oy}px)`
-  dist.hidden=!route
-  if(route){const m=route.length;dist.textContent=m<950?Math.round(m/10)*10+' m':(m/1000).toFixed(m<9500?1:0)+' km'}
+  const d=dpr(),W=box.clientWidth,H=box.clientHeight,w=Math.round(W*d),h=Math.round(H*d)
+  if(!w||!h)return
+  if(small.width!==w||small.height!==h){small.width=w;small.height=h}
+  guide(now)
+  // About 260 m ahead of the player, a little less when small.
+  const e:Eye={x:p.x,z:p.z,k:Math.max(.42,H/330)*d,turn:-way,cx:w/2,cy:h*.68,w,h}
+  view.paint(ctx,e,{marks:marks().filter(m=>m.kind!=='wood'),route:route?.points,d,small:true})
+  view.me(ctx,e.cx,e.cy,0,d*(compact?.75:.95))
+  // North on the rim.
+  const [nx,ny]=[Math.sin(-way),-Math.cos(-way)],m=11*d,t=Math.min(Math.abs(((nx>0?w-m:m)-e.cx)/(nx||1e-6)),Math.abs(((ny>0?h-m:m)-e.cy)/(ny||1e-6)))
+  ctx.fillStyle='#1c2219';ctx.beginPath();ctx.arc(e.cx+nx*t,e.cy+ny*t,8*d,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font=`700 ${10*d}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('K',e.cx+nx*t,e.cy+ny*t+.5*d)
+  dist.hidden=!route;if(route)dist.textContent=metres(route.length)
  }
+ return Object.assign(draw,{show,toggle:()=>show(big.hidden),get open(){return !big.hidden}})
 }

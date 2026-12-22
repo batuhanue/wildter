@@ -1,7 +1,7 @@
 import {LiveAxle,unsprungKg} from './liveAxle.ts'
 import {SoilMesh} from './soilMesh.ts'
 import {rockHull} from './rockHull.ts'
-import {valley} from '../valley.ts'
+import {valley,type Site} from '../valley.ts'
 import {Ignition} from './ignition.ts'
 import {dynamics} from './telemetry.ts'
 import R from '@dimforge/rapier3d-compat'
@@ -9,12 +9,13 @@ import {Drive,angles} from './drive.ts'
 import {Winch} from './winch.ts'
 import {HOME} from '../home.ts'
 import {Walker,type WalkInput} from './walker.ts'
-import {CampSystem} from './camp.ts'
+import {CampSystem,ROOF} from './camp.ts'
+import {KINDS,stoneKg} from './things.ts'
 import {LandSystem} from './land.ts'
 import {DayCycle} from './time.ts'
 import {Freight,FREIGHT} from './freight.ts'
 import {ThermalSystem} from './thermal.ts'
-import {buildWorld,height,roadX,laneX,lanes,SIZE} from '../world.ts'
+import {buildWorld,height,roadX,laneX,lanes,SIZE,type Block} from '../world.ts'
 import {Action,config,EntityRegistry,FIXED_DT,GRAVITY,sanitize,type InputFrame,type Snapshot} from './core.ts'
 
 const {car,crate}=config
@@ -40,6 +41,9 @@ export class Game {
  freight!:Freight
  // Roof-rack timber load (mass only; the view draws the logs).
  cargo?:R.Collider
+ // Firewood tied to the front of the rack.
+ private bundle?:R.Collider
+ private strapped=0
  lane=-1
  roof?:R.Collider
  wall?:R.Collider
@@ -58,6 +62,28 @@ export class Game {
  private lastCellKey=Number.NaN
  private static readonly COLLIDER_CELL=64
  private cellKey(cx:number,cz:number){return (cx+512)*1024+(cz+512)}
+ /** A thing was taken away or put down: its collider goes with it. */
+ private solids(out?:Block,into?:Block){
+  const C=Game.COLLIDER_CELL,list=this.terrain.blocks,at=(b:Block)=>this.cellKey(Math.floor(b.x/C),Math.floor(b.z/C))
+  if(out){
+   const i=list.indexOf(out);if(i>=0)list.splice(i,1)
+   const g=this.blockGrid.get(at(out)),j=g?.indexOf(out)??-1;if(j>=0)g!.splice(j,1)
+   const c=this.colliderOf.get(out);if(c&&this.world.getCollider(c.handle)){this.world.removeCollider(c,true);const l=this.activeCells.get(at(out)),k=l?.indexOf(c)??-1;if(k>=0)l!.splice(k,1)}
+  }
+  if(into){
+   list.push(into);const g=this.blockGrid.get(at(into));if(g)g.push(into);else this.blockGrid.set(at(into),[into])
+   this.activeCells.get(at(into))?.push(this.collide(into))
+  }
+ }
+ private colliderOf=new WeakMap<Block,R.Collider>()
+ private collide(b:Block){
+  const t=b.turn,w=t?.w??b.w,d=t?.d??b.d
+  // Natural boulders have shoulders; the block is a little narrower than the stone.
+  const hull=b.kind==='rock'?R.ColliderDesc.convexHull(rockHull(w/.9,b.h,d/.9)):null
+  const desc=hull?hull.setTranslation(b.x,b.y-b.h/2,b.z):R.ColliderDesc.cuboid(w/2,b.h/2,d/2).setTranslation(b.x,b.y,b.z)
+  if(t)desc.setRotation({x:0,y:Math.sin(t.yaw/2),z:0,w:Math.cos(t.yaw/2)})
+  const c=this.world.createCollider(desc);this.colliderOf.set(b,c);return c
+ }
  private syncColliders(x:number,z:number){
   if(!valley)return
   const C=Game.COLLIDER_CELL
@@ -77,18 +103,15 @@ export class Game {
    if(!list){this.activeCells.set(k,[]);continue}
    const cols:R.Collider[]=[]
    for(const b of list){
-    const t=b.turn,w=t?.w??b.w,d=t?.d??b.d
-    // Natural boulders have shoulders; the block is a little narrower than the stone.
-    const hull=b.kind==='rock'?R.ColliderDesc.convexHull(rockHull(w/.9,b.h,d/.9)):null
-    const desc=hull?hull.setTranslation(b.x,b.y-b.h/2,b.z):R.ColliderDesc.cuboid(w/2,b.h/2,d/2).setTranslation(b.x,b.y,b.z)
-    if(t)desc.setRotation({x:0,y:Math.sin(t.yaw/2),z:0,w:Math.cos(t.yaw/2)})
-    cols.push(this.world.createCollider(desc))
+    cols.push(this.collide(b))
    }
    this.activeCells.set(k,cols)
   }
  }
  /** How hard leaves are brushing the body, for the ear (client/brush.ts). */
  brushed=0
+ /** The player's own mark on the map. */
+ mark:{x:number,z:number}|null=null
  constructor(){
   const w=this.world
   w.timestep=FIXED_DT
@@ -132,7 +155,7 @@ export class Game {
    v.setWheelMaxSuspensionForce(i,car.limit)
   })
   if(valley)this.drive.axles=[new LiveAxle(w,b,false),new LiveAxle(w,b,true)]
-  this.camp=new CampSystem(w,this.terrain.blocks,this.terrain.services)
+  this.camp=new CampSystem(w,this.terrain.blocks,this.terrain.services,this.terrain.sites,(out,into)=>this.solids(out,into))
   this.freight=new Freight(this.terrain.yards,this.terrain.depots,config.seed)
   this.land=new LandSystem(w,this.terrain.blocks,this.freight)
   this.camp.land=this.land
@@ -143,6 +166,13 @@ export class Game {
  // Keep the roof-rack collider in step with the freight load: logs on the rack raise the
  // centre of mass and add weight, so a loaded truck rolls more and climbs slower.
  syncCargo(){
+  const wood=this.camp?.roofWood??0
+  if(wood!==this.strapped){
+   if(this.bundle){this.world.removeCollider(this.bundle,true);this.bundle=undefined}
+   this.strapped=wood
+   if(wood)this.bundle=this.world.createCollider(R.ColliderDesc.cuboid(.5,.1,.2).setTranslation(0,1.42,.3).setMass(wood*ROOF.kg).setSensor(true),this.chassis)
+   this.chassis.recomputeMassPropertiesFromColliders();this.chassis.wakeUp()
+  }
   const logs=this.freight?.cargo?.logs??0
   const have=this.cargo?Math.round(this.cargo.mass()/FREIGHT.logMass):0
   if(logs===have)return
@@ -241,8 +271,14 @@ export class Game {
   }
   return false
  }
+ /** Sits the player on a bench, a chair or a log. */
+ sit(s:Site){
+  if(this.walker)this.walker.seat=this.camp.sit(s,this.walker.feet())
+ }
  board(){
   if(!this.walker)return false
+  if(this.camp.hand)this.camp.putDown(this.walker.feet(),this.walk.yaw)
+  this.camp.stand();this.camp.work=null
   this.walker.dispose();this.walker=undefined
   return true
  }
@@ -259,7 +295,7 @@ export class Game {
   this.time.step(FIXED_DT)
   this.camp.clock=(this.time.day-1)*1440+this.time.minutes
   // Standing still by a burning fire rests the body (sitting by the camp).
-  this.camp.needs.resting=!!this.walker&&this.walker.speed<.2&&this.thermal.fireBonus>.3
+  this.camp.needs.resting=!!this.walker&&(!!this.walker.seat||this.walker.speed<.2&&this.thermal.fireBonus>.3)
   this.camp.needs.step(this.time,!!this.walker&&!!this.walk?.run,this.walker?0:.15)
   this.camp.walking=!!this.walker
   this.camp.step(FIXED_DT)
@@ -284,8 +320,10 @@ export class Game {
   if(this.drive.train.stalled&&this.ignition.phase==='RUNNING'){this.drive.train.stalled=false;this.drive.train.shift(0);this.ignition.change('OFF')}
   if(!running)this.drive.rpm=this.drive.train.rpm
   if(this.walker){
-   this.walker.step(this.walk,FIXED_DT)
-   const f=this.walker.feet()
+   const h=this.camp.hand,load=h&&KINDS[h.id]==='stone'?Math.min(.72,.15+stoneKg(h)/900):0
+   this.walker.step(this.camp.work?{...this.walk,forward:0,strafe:0,jump:false}:load?{...this.walk,run:false,jump:false}:this.walk,FIXED_DT,load)
+   if(!this.walker.seat)this.camp.stand()
+   const f=this.walker.feet();this.camp.follow(f.x,f.z)
    if(!Number.isFinite(f.x+f.y+f.z)||Math.max(Math.abs(f.x),Math.abs(f.z))>SIZE/2||f.y< -18)this.board()
   }
   const actorPos=this.walker?this.walker.feet():b.translation()

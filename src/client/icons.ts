@@ -22,11 +22,13 @@ export const icons={
  rod:svg('<path d="M4 20 18 4M18 4c2.5 3 2.5 7 1 10"/><path d="M19 14a1.7 1.7 0 1 1-2.6 1.5"/><circle cx="8.5" cy="15" r="1.6"/>'),
  axe:svg('<path d="M5 20 15 7"/><path d="M12.5 4.500c3-1 6 .5 7.5 4-1.8-.3-3.3.2-4.5 1.500z"/>'),
  battery:svg('<rect x="7" y="6" width="10" height="15" rx="2"/><path d="M10 6V3.500h4V6M12.8 10l-2 3.500h2.600l-2 3.5"/>'),
+ chair:svg('<path d="M6 4v9h10l2 8M6 13l-1 8M16 13l-3.500 8M6 8.500h8"/>'),
+ lantern:svg('<path d="M9 9h6l1 9H8zM8 21h8M10 9V6h4v3M8.500 6a3.500 3.500 0 0 1 7 0"/><path d="M12 12v3"/>'),
  sun:svg('<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.7 5.700l1.4 1.400M16.9 16.900l1.4 1.400M18.3 5.700l-1.4 1.400M7.1 16.900l-1.4 1.4"/>'),
  dusk:svg('<path d="M7.5 16a4.5 4.5 0 0 1 9 0M3 16h18M7 19.500h10M12 6v2.500M5 9.500l1.6 1.300M19 9.500l-1.6 1.3"/>'),
  moon:svg('<path d="M19.5 14.500A8 8 0 0 1 9.5 4.500a8 8 0 1 0 10 10z"/>'),
 }
 // Inventory item → icon.
 export const itemIcons:Record<string,string>={matches:icons.match,wood:icons.wood,metal:icons.metal,bottle:icons.bottle,water:icons.water,
- fruit:icons.food,fish:icons.fish,cookedFish:icons.eat,rod:icons.rod,axe:icons.axe,flashlight:icons.torch,battery:icons.battery}
+ fruit:icons.food,fish:icons.fish,cookedFish:icons.eat,rod:icons.rod,axe:icons.axe,flashlight:icons.torch,battery:icons.battery,chair:icons.chair,lantern:icons.lantern}
 export type IconId=keyof typeof icons

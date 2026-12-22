@@ -62,6 +62,8 @@ export function streetLights(scene:T.Scene,sites:Site[]=[]){
  let clock=0
  return {
   count:n,
+  /** Lent to the camp while a fire or a lantern burns near the player (campView sets busy). */
+  spare:lights[REAL-1],
   update(cam:T.Camera,night:number,dt:number){
    const on=Math.max(0,Math.min(1,(night-.25)/.35))
    glass.emissiveIntensity=on*3.2
@@ -71,9 +73,9 @@ export function streetLights(scene:T.Scene,sites:Site[]=[]){
     clock=.3
     const p=cam.position
     order.sort((a,b)=>heads[a].distanceToSquared(p)-heads[b].distanceToSquared(p))
-    lights.forEach((l,k)=>{const h=heads[order[k]];if(h)l.position.copy(h)})
+    lights.forEach((l,k)=>{const h=heads[order[k]];if(h&&!l.userData.busy)l.position.copy(h)})
    }
-   for(const l of lights)l.intensity=on*30
+   for(const l of lights)if(!l.userData.busy){if(l.distance!==26){l.distance=26;l.decay=1.6;l.color.setHex(0xffc68a);clock=0}l.intensity=on*30}
   },
  }
 }

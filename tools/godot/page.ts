@@ -17,7 +17,10 @@ import {chimneySmoke} from '../../src/client/chimneySmoke.ts'
 import {infrastructure} from '../../src/client/infrastructure.ts'
 import {procedural} from '../../src/client/procedural.ts'
 import {COVER,COVER_CELL} from '../../src/cover.ts'
-import {hands} from '../../src/client/hands.ts'
+import {axeModel,firewood} from '../../src/client/campModels.ts'
+import {RACKS,thinRack} from '../../src/client/rackLogs.ts'
+import {CampSystem} from '../../src/simulation/camp.ts'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {tone} from '../../src/client/tone.ts'
 import {roofLoad} from '../../src/client/roofLoad.ts'
 import {vista} from '../../src/client/vista.ts'
@@ -141,8 +144,22 @@ export async function bake(url:string){
   const gltf=await loader.loadAsync('/valley/'+id+'.glb'),list:T.Mesh[]=[];gltf.scene.traverse(o=>{if(o instanceof T.Mesh)list.push(o)})
   await dump(id,list,true)
  }
+ // What the player uses by hand: racks with fewer logs, the bare block, the axe, firewood and finds.
+ for(const id of RACKS){
+  const gltf=await loader.loadAsync('/valley/wood_rack.glb'),list:T.Mesh[]=[];gltf.scene.traverse(o=>{if(o instanceof T.Mesh){thinRack(o.geometry,+id.slice(10));list.push(o)}})
+  await dump(id,list,true)
+ }
+ const join=(l:T.BufferGeometry[])=>mergeGeometries(l.map(x=>{const q=x.index?x.toNonIndexed():x;for(const k of Object.keys(q.attributes))if(!['position','normal','color'].includes(k))q.deleteAttribute(k);return q}))!
+ const paint=new T.MeshStandardMaterial({vertexColors:true}),flat=(o:unknown)=>{
+  const root=(o instanceof T.Object3D?o:Object.values(o as object).find(v=>v instanceof T.Object3D)) as T.Object3D,l:T.BufferGeometry[]=[];root.updateMatrixWorld(true)
+  root.traverse(c=>{if(c instanceof T.Mesh)l.push((c.geometry as T.BufferGeometry).clone().applyMatrix4(c.matrixWorld))});return join(l)}
+ const board=(w:number,h:number,d:number,x:number,y:number,z:number,c:number)=>{const g=new T.BoxGeometry(w,h,d).translate(x,y,z),k=new T.Color(c),n=g.attributes.position.count;g.setAttribute('color',new T.BufferAttribute(new Float32Array(n*3).map((_,i)=>[k.r,k.g,k.b][i%3]),3));return g}
+ const pallet=join([...[0,1,2,3,4].map(i=>board(1.1,.03,.16,0,.13,-.48+i*.24,0xb08a5a)),...[0,1,2].map(i=>board(.1,.1,1.12,-.48+i*.48,.06,0,0x8a6a44))])
+ for(const [id,g] of [['pickup_wood',flat(kit.woodBundle())],['pickup_metal',flat(kit.scrapMetal())],['pickup_pallet',pallet],['axe',join(axeModel()).rotateY(Math.PI).translate(.62,0,0)],['firewood',join([firewood()])]] as [string,T.BufferGeometry][])await dump(id,[new T.Mesh(g,paint)],false)
+ await dump('chop_block_bare',procedural.chop_block_bare(),false)
+ meta.pickups=new CampSystem({} as never,world.blocks,world.services,world.sites).pickups.map(p=>[p.kind,p.x,p.z,p.yaw])
  meta.cover={ids:COVER,cell:COVER_CELL}
- meta.hands=geometry(hands());meta.load=geometry(roofLoad())
+ meta.load=geometry(roofLoad())
  const far=new T.Scene();vista(far);meta.vista=far.children.map(o=>({name:o.name,...geometry((o as T.Mesh).geometry)}))
  // Camp, cargo and marker pieces from kit.ts.
  const pieces:Record<string,unknown>={}

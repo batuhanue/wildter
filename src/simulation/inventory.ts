@@ -1,6 +1,6 @@
 // Slot- and stack-based inventory container shared by the player's backpack and the vehicle's trunk.
 
-export type InventoryItemId='matches'|'wood'|'metal'|'bottle'|'water'|'fruit'|'fish'|'cookedFish'|'rod'|'axe'|'flashlight'|'battery'
+export type InventoryItemId='matches'|'wood'|'metal'|'bottle'|'water'|'fruit'|'fish'|'cookedFish'|'rod'|'axe'|'flashlight'|'battery'|'chair'|'lantern'
 
 export type ItemDef={
  id:InventoryItemId
@@ -44,6 +44,8 @@ export const ITEMS:Record<InventoryItemId,ItemDef>={
  rod:{id:'rod',name:'Olta',short:'Olta',maxStack:1,weight:1,desc:'Göl ve dere kıyısında balık tutmak için.'},
  axe:{id:'axe',name:'Balta',short:'Balta',maxStack:1,weight:1.6,desc:'Ağaçtan odun keser.'},
  flashlight:{id:'flashlight',name:'El Feneri',short:'Fener',maxStack:1,weight:.4,desc:'[L] ile aç/kapat. Bir pil yaklaşık 4 oyun saati yakar.'},
+ chair:{id:'chair',name:'Kamp Sandalyesi',short:'Sandalye',maxStack:1,weight:3,desc:'Bagajdan alınca eline gelir, istediğin yere kurarsın.'},
+ lantern:{id:'lantern',name:'Gaz Lambası',short:'Lamba',maxStack:1,weight:1.4,desc:'Bagajdan alınca eline gelir. [L] ile yakıp söndürürsün.'},
  battery:{id:'battery',name:'Yedek Pil',short:'Pil',maxStack:6,weight:.1,desc:'Fenerin pili bitince kendiliğinden takılır.'}
 }
 
