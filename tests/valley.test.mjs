@@ -27,8 +27,11 @@ test('village asset integrity, deterministic clearances',()=>{
   assert.equal(createHash('sha256').update(b).digest('hex'),report[id].sha256)
  }
  for(const b of a.blocks){
-  const clearance=distances(b.x,b.z).min-Math.hypot(b.turn?.w??b.w,b.turn?.d??b.d)/2
-  assert(clearance>2,'road '+JSON.stringify(b))
+  if(b.kind==='bridge')continue
+  // No corner or side of anything solid reaches into a road.
+  const w=b.turn?.w??b.w,d=b.turn?.d??b.d,c=Math.cos(b.turn?.yaw??0),s=Math.sin(b.turn?.yaw??0)
+  for(const u of [-.5,0,.5])for(const v of [-.5,0,.5])
+   assert(distances(b.x+u*w*c+v*d*s,b.z-u*w*s+v*d*c).edge>0,'road '+JSON.stringify(b))
  }
  const stations=a.blocks.filter(b=>b.kind==='station').length
  const trees=a.sites.filter(s=>s.solid?.kind==='tree')
@@ -50,7 +53,7 @@ test('village asset integrity, deterministic clearances',()=>{
  // Snow exists strictly inside the single NW alpine mountain zone; 0 everywhere else.
  for(const [x,z] of [[0,-40],[610,-305],[-650,-760],[600,600],[420,120],[-560,45]])assert.equal(snowAt(x,z),0)
  assert(snowAt(-360,680)>.55)
- assert.equal(surfaceAt(0,-64),'asphalt')
+ assert.equal(surfaceAt(roadX(-64),-64),'asphalt')
  for(let z=-108;z<=108;z++)assert(Math.abs(height(roadX(z+1),z+1)-height(roadX(z),z))<.35)
 })
 test('stream terrain equals physics, no lab ramps',()=>{
@@ -63,7 +66,9 @@ test('stream terrain equals physics, no lab ramps',()=>{
 test('the repair shop door is open and its walls are solid',()=>{
  const g=new Game(),l=lots.find(l=>l.id==='repair_shop')
  try{
-  g.step({})
+  // Colliders stream round the truck.
+  g.chassis.setTranslation({x:l.x+Math.sin(l.yaw)*14,y:height(l.x,l.z)+2,z:l.z+Math.cos(l.yaw)*14},true)
+  g.step({});g.step({})
   const y=height(l.x,l.z)+1,dir={x:-Math.sin(l.yaw),y:0,z:-Math.cos(l.yaw)}
   const cast=u=>{const [x,z]=inLot(l,u,l.d/2+3);return g.world.castRay(new R.Ray({x,y,z},dir),30,true)?.timeOfImpact??99}
   assert(cast(-.9)>10,'drive in '+cast(-.9))
@@ -81,7 +86,9 @@ test('real chassis through village, reset and building collision',()=>{
   assert(pos.z> -60)
   g.reset()
   assert.equal(g.chassis.translation().z,-93)
-  const hit=g.world.castRay(new R.Ray({x:0,y:3,z:-60},{x:-1,y:0,z:0}),20,true)
-  assert(hit&&hit.timeOfImpact<12)
+  // The barn by the road is solid from every side.
+  const barn=lots.find(l=>l.id==='barn'&&l.town==='Çamlıgöl'),dx=barn.x-roadX(barn.z)
+  const hit=g.world.castRay(new R.Ray({x:roadX(barn.z),y:height(barn.x,barn.z)+2,z:barn.z},{x:Math.sign(dx),y:0,z:0}),Math.abs(dx),true)
+  assert(hit&&hit.timeOfImpact<Math.abs(dx))
  }finally{g.dispose()}
 })

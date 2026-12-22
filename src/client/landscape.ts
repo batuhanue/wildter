@@ -74,9 +74,10 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
     const building=items[0].solid?.kind==='station'
     const end=building?reach.building:items[0].h>5?reach.tall:items[0].h>1?reach.medium:reach.small
     const lods=!proc&&meshes.length>1
-    const split=lods?(items[0].h>5?72:items[0].h>1?52:38):end
+    const split=lods?(items[0].h>5?56:items[0].h>1?52:38):end
     const fadeFrom=end*(1-reach.fade),b=reach.blend
     const hasTint=items.some(s=>s.tint!==undefined)
+    let full:T.InstancedMesh|undefined,fullBand:Band|undefined
     for(const [i,m] of meshes.entries()){
      const g=m.geometry,source=m.material as T.MeshStandardMaterial
      const textures=Object.values(source).filter(t=>t instanceof T.Texture)
@@ -105,6 +106,17 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
      const inst=new T.InstancedMesh(g,material,maxCap)
      inst.name=id+'-'+i;inst.count=0;inst.frustumCulled=false
      inst.castShadow=(i===0||!!proc)&&(building||items[0].h>3)
+     // A tree's shadow shows only its outline: near trees cast the light model instead of the full one.
+     if(lods&&!building&&inst.castShadow){inst.castShadow=false;full=inst;fullBand=band}
+     else if(far&&full&&i===1){
+      const caster=new T.InstancedMesh(g,material,1),near=full,shade=dissolveDepth(fullBand!,material)
+      caster.instanceMatrix=near.instanceMatrix
+      caster.name=id+'-shadow';caster.count=0;caster.frustumCulled=false;caster.castShadow=true;caster.customDepthMaterial=shade
+      // Empty in the colour pass, so it costs nothing there.
+      caster.onBeforeShadow=()=>{caster.count=near.count}
+      caster.onAfterShadow=()=>{caster.count=0}
+      dispose.add(shade);scene.add(caster)
+     }
      inst.customDepthMaterial=depth
      inst.receiveShadow=true;inst.instanceMatrix.setUsage(T.DynamicDrawUsage)
      if(hasTint){inst.setColorAt(0,tint.setHex(0xffffff));inst.instanceColor!.setUsage(T.DynamicDrawUsage)}

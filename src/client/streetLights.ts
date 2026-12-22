@@ -19,6 +19,7 @@ export function streetLights(scene:T.Scene){
   const cx=lx-near.u*rx,cz=lz-near.u*rz
   const off=near.road.width/2+1.1
   const x=cx+rx*side*off,z=cz+rz*side*off
+  if(distances(x,z).edge<.5)continue
   if(spots.some(s=>(s.x-x)**2+(s.z-z)**2<22*22))continue
   // The arm reaches over the road.
   spots.push({x,y:height(x,z),z,yaw:Math.atan2(-rx*side,-rz*side)})

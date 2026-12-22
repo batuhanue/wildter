@@ -1,6 +1,8 @@
 import type {Block,Surface} from './world.ts'
 import {placeProps} from './valleyProps.ts'
-import {BUILDINGS,PARTS,towns,type Building} from './townPlans.ts'
+import {BUILDINGS,PARTS,PLOT_SPOTS,towns,type Building} from './townPlans.ts'
+import {townMaps,frame,mapOf,mapped,areaAt,type XY,type RoadKind,type AreaKind} from './townMaps.ts'
+export type {RoadKind} from './townMaps.ts'
 
 // Çamlıgöl region: a 2.88 × 2.88 km open map. Metres, north along +Z, origin at the old village.
 // Browser, tile worker and tests opt into it with useValley(true); the physics lab keeps 300 m.
@@ -49,7 +51,11 @@ export const lakes=[
  {name:'Bataklık',x:-545,z:-835,rx:42,rz:30,level:0,depth:.7},
  {name:'Bataklık',x:-760,z:-690,rx:38,rz:26,level:0,depth:.7}
 ]
-export const riverZ=(x:number)=>-545+70*Math.sin(x/190)+24*Math.sin(x/67+1.3)
+export const riverZ=(x:number)=>{
+ const z=-545+70*Math.sin(x/190)+24*Math.sin(x/67+1.3)
+ // A calm straight reach past Nehirköy.
+ return x>240&&x<620?mix(z,-468,smooth((x-240)/70)*(1-smooth((x-480)/140))):z
+}
 export const riverLevel=(x:number)=>5.2-x*.0032
 export const RIVER={half:9,depth:1.1}
 export const waterDist=(x:number,z:number)=>Math.hypot((x-55)/33,(z-46)/38)
@@ -67,32 +73,56 @@ export function snowAt(x:number,z:number){
  return clamp((1-smooth((r-.58+.18*n)/.44))*(.35+.65*elev))
 }
 
-export const villageX=(z:number)=>z<0?0:7*Math.sin(z/23)**2
 
 // --- Roads ---------------------------------------------------------------------------------
-export type RoadKind='asphalt'|'cobble'|'gravel'|'dirt'|'mud'|'rock'
 export type Road={id:string,kind:RoadKind,width:number,x:Float32Array,z:Float32Array,s:Float32Array,h:Float32Array,length:number}
-type RoadDef=[string,RoadKind,number,[number,number][]]
-const spine:[number,number][]=[]
-for(let z=-108;z<=108;z+=12)spine.push([villageX(z),z])
+type RoadDef=[string,RoadKind,number,XY[]]
+// Through roads of the towns come from their plans; the country roads below tie into their ends.
+const through=(name:string,back=false):XY[]=>{const m=mapOf(name),f=frame(m),p=m.main.pts.map(([x,y])=>f.at(x,y));return back?p.reverse():p}
+// A bent spline needs even spacing: two points straight past the plan's edge lead each road out of town.
+const past=([ax,az]:XY,[bx,bz]:XY):XY[]=>{const l=Math.hypot(bx-ax,bz-az);return [11,34].map(d=>[bx+(bx-ax)/l*d,bz+(bz-az)/l*d])}
+const pass=(name:string,back=false):XY[]=>{const p=through(name,back),n=p.length;return [...past(p[1],p[0]).reverse(),...p,...past(p[n-2],p[n-1])]}
+/** Start of a country road at one end of a town's street (0 first, 1 last point). */
+const lead=(name:string,at:0|1):XY[]=>{const p=through(name,at===0),n=p.length;return [p[n-1],...past(p[n-2],p[n-1])]}
+const spot=(name:string,x:number,y:number)=>frame(mapOf(name)).at(x,y)
+const own=(name:string):RoadDef=>{const m=mapOf(name).main;return [m.id,m.kind,m.width,through(name)]}
+const village=through('Çamlıgöl')
+/** Centre line of the start town's main street. */
+export const villageX=(z:number)=>{
+ const p=[[-8,-190],[-17,-125],...village,[7,108]]
+ let i=0;while(i<p.length-2&&p[i+1][1]<z)i++
+ const [[ax,az],[bx,bz]]=[p[i],p[i+1]]
+ return ax+(bx-ax)*clamp((z-az)/(bz-az))
+}
+const end=<T>(a:T[])=>a[a.length-1]
 const defs:RoadDef[]=[
- // Main asphalt road: south edge → village street → north end of the village.
- ['ana-yol','asphalt',8.4,[[-60,-1425],[-105,-1300],[-90,-1180],[-60,-985],[-35,-800],[-10,-640],[18,-470],[8,-300],[0,-190],...spine.filter(p=>p[1]<0)]],
- ['koy-ici','cobble',8.8,spine.filter(p=>p[1]>=-12)],
- // East highway to Kayalı.
- ['dogu-yolu','asphalt',8,[[0,-104],[55,-110],[150,-100],[270,-120],[400,-170],[520,-250],[610,-305],[700,-360],[820,-420],[985,-460],[1120,-440],[1270,-390],[1425,-370]]],
- ['ciftlik','gravel',6.6,[[0,-44],[-60,-48],[-150,-52],[-260,-35],[-360,-15],[-460,15],[-560,45],[-640,110],[-720,190]]],
- ['gol-kiyisi','gravel',6.6,[[0,-3],[60,-8],[110,-20],[170,10],[215,80],[230,190],[190,290],[110,350],[40,380]]],
- ['kuzey-patika','dirt',6,[[7,108],[0,170],[-25,250],[-55,340],[-60,420],[-45,510],[-20,580],[-5,615]]],
+ // Main asphalt road: south edge → Güney Geçit → the start town → its north end.
+ ['ana-yol','asphalt',8.4,[[-60,-1425],[-105,-1300],[-90,-1180],[-60,-985],[-40,-830],...pass('Güney Geçit',true),[14,-540],[18,-470],[8,-300],[-8,-190],[-17,-125],...village,[7,108]]],
+ // East highway through Kayalı and Doğanlı.
+ ['dogu-yolu','asphalt',8,[[villageX(-104),-104],[30,-108],[90,-106],[150,-100],[270,-120],[400,-170],...pass('Kayalı',true),[820,-420],[985,-452],...pass('Doğanlı',true),[1425,-370]]],
+ own('Çiftlikköy'),own('Ova'),own('Nehirköy'),own('Gölbaşı'),own('Kuzey Yayla'),
+ ['ciftlik','gravel',6.6,[[villageX(-44),-44],[-60,-48],[-150,-52],[-260,-35],...lead('Çiftlikköy',0).reverse()]],
+ ['ciftlik-bati','gravel',6.6,[...lead('Çiftlikköy',1),[-590,55],[-640,110],[-720,190]]],
+ ['cg-dogu','asphalt',8,[]],
+ ['gol-kiyisi','gravel',6.6,[spot('Çamlıgöl',1254,592),[130,-14],[175,15],[215,80],[230,190],[190,290],[110,350],[40,372],[-20,350],[-52,318]]],
+ ['kuzey-patika','dirt',6,[[7,108],[0,170],[-25,250],[-68,290],[-91,321],end(through('Kuzey Yayla'))]],
+ ['kuzey-cikis','dirt',6,[through('Kuzey Yayla')[0],[-90,517],[-94,536],[-88,558],[-72,580],[-46,592],[-20,599],[-5,615]]],
  ['dag-gecidi','rock',5.4,[[-5,615],[60,690],[150,745],[280,790],[400,790],[500,740],[570,670],[600,600]]],
- ['tas-ocagi','gravel',6.4,[[610,-305],[660,-180],[670,-40],[650,110],[630,260],[615,420],[600,600]]],
- ['kizak-yolu','mud',5.6,[[-360,-15],[-420,-110],[-470,-210],[-560,-320],[-640,-450],[-690,-580],[-700,-650]]],
- ['orman-kestirme','mud',5.4,[[-470,-210],[-380,-330],[-300,-440],[-220,-560],[-140,-640],[-60,-700],[-20,-720]]],
- ['bataklik','mud',5.6,[[-700,-650],[-770,-740],[-740,-850],[-640,-905],[-500,-905],[-370,-860],[-240,-800],[-120,-760],[-20,-720]]],
- ['ova-yolu','dirt',6,[[400,-170],[430,-40],[440,90],[400,220],[320,300],[230,190]]],
- ['nehir-yolu','dirt',6,[[18,-470],[120,-470],[250,-520],[380,-600],[520,-630],[650,-620],[760,-560],[860,-520]]],
- ['bati-sirt','rock',5.4,[[-720,190],[-760,320],[-700,450],[-560,560],[-400,600],[-240,560],[-120,470],[-60,420]]],
- ['nehir-gecidi','gravel',6.4,[[250,-520],[270,-600],[300,-700],[340,-820],[360,-985],[430,-1110],[560,-1180],[740,-1190],[900,-1110],[1020,-980],[1090,-820],[1110,-640],[1120,-440]]],
+ ['ky-kuzey','asphalt',7.4,[]],
+ ['tas-ocagi','gravel',6.4,[spot('Kayalı',1254,612),[625,-190],[660,-120],[670,-20],[650,110],[630,260],[615,420],[600,600]]],
+ ['kizak-yolu','mud',5.6,[[-340,-4],[-420,-110],[-470,-210],[-560,-320],[-640,-450],[-690,-580],[-700,-650]]],
+ ['gg-kuzeydogu','dirt',3.8,[]],['gg-halka','dirt',3.8,[]],
+ ['orman-kestirme','mud',5.4,[[-470,-210],[-380,-330],[-300,-440],[-220,-560],[-140,-610],spot('Güney Geçit',1254,50)]],
+ ['bataklik','mud',5.6,[[-700,-650],[-770,-740],[-740,-850],[-640,-905],[-500,-905],[-370,-860],[-240,-804],[-136,-744],spot('Güney Geçit',1140,935)]],
+ ['ova-yolu','dirt',6,[[400,-170],[425,-95],[446,-60],...lead('Ova',0).reverse()]],
+ ['ova-kuzey','dirt',6,[...lead('Ova',1),[425,230],[320,300],[230,190]]],
+ ['ov-kuzeybati','asphalt',6,[]],['ov-guney','asphalt',6.4,[]],
+ ['ova-dogu','dirt',5.2,[spot('Ova',0,262),[560,-6],[669,-20]]],
+ ['ova-gol','dirt',5.2,[spot('Ova',1100,1254),[300,168],[230,190]]],
+ ['nehir-yolu','dirt',6,[[18,-470],[120,-470],[200,-476],...lead('Nehirköy',1).reverse()]],
+ ['nehir-dogu','dirt',6,[...lead('Nehirköy',0),[474,-326],[504,-318],[540,-345],[575,-420],[640,-500],[760,-545],[860,-520],[900,-441]]],
+ ['bati-sirt','rock',5.4,[[-720,190],[-760,320],[-700,450],[-560,560],[-400,600],[-260,560],[-180,480],spot('Kuzey Yayla',640,0)]],
+ ['nehir-gecidi','gravel',6.4,[[222,-523],[270,-520],spot('Nehirköy',1240,912),spot('Nehirköy',1175,1010),spot('Nehirköy',1120,1130),spot('Nehirköy',1092,1254),[347,-622],[338,-720],[345,-820],[360,-985],[430,-1110],[560,-1180],[740,-1190],[900,-1110],[1020,-980],[1085,-820],[1075,-640],[1062,-540],[1056,-440]]],
  // Outer ring: west plateau, southern link, highland basin and the eastern plain.
  ['bati-yolu','gravel',6.6,[[-720,190],[-885,149],[-936,109],[-1209,98],[-1092,-38],[-1230,-180]]],
  ['bati-patika','mud',5.6,[[-1230,-180],[-1177,-291],[-1117,-311],[-1070,-485],[-1145,-581],[-932,-819],[-770,-740]]],
@@ -100,8 +130,20 @@ const defs:RoadDef[]=[
  ['kuzey-yolu','gravel',6.4,[[280,790],[320,900],[300,1010],[220,1090],[90,1140],[-60,1150],[-210,1120]]],
  ['yayla-inisi','rock',5.4,[[-210,1120],[-299,1103],[-551,1159],[-727,916],[-695,756],[-776,550],[-700,450]]],
  ['dogu-cevre','dirt',6,[[220,1090],[271,1046],[736,1028],[802,851],[863,851],[927,624],[1060,580]]],
- ['turna-yolu','gravel',6.6,[[1060,580],[1024,491],[1207,359],[1147,326],[1041,-107],[1093,-326],[1107,-385],[1120,-440]]]
+ ['turna-kuzey','gravel',6.6,[[1060,580],[1024,491],[1207,359],[1218,285],...lead('Gölbaşı',0).reverse()]],
+ ['dg-kuzey','gravel',5,[]],
+ ['turna-yolu','gravel',6.6,[...lead('Gölbaşı',1),[1075,0],[1041,-107],[1085,-250],spot('Doğanlı',620,0)]],
+ ['dg-dere','dirt',3.6,[]],
+ ['dg-bag','dirt',4,[spot('Doğanlı',1254,925),[1120,-548],[1064,-556]]]
 ]
+// Streets keep the place reserved for them above (a road pins its ends to earlier ones), or follow last.
+export type Bridge={road:string,style:'stone'|'wood',s0:number,s1:number,x:number,z:number,yaw:number,y:number,bed:number,w:number,length:number}
+const bridged=new Map<string,'stone'|'wood'>()
+for(const m of townMaps)for(const st of m.streets){
+ const pts=st.pts.map(([x,y])=>frame(m).at(x,y)),held=defs.find(d=>d[0]===st.id)
+ if(held)held[3]=pts;else defs.push([st.id,st.kind,st.width,pts])
+ if(st.bridge)bridged.set(st.id,st.bridge)
+}
 
 function catmull(points:[number,number][],step=2){
  const out:[number,number][]=[]
@@ -122,11 +164,9 @@ function catmull(points:[number,number][],step=2){
 // --- Natural terrain ------------------------------------------------------------------------
 // The old valley floor around the village and lake, as it was on the 300 m map.
 function center(x:number,z:number){
- const r=waterDist(x,z)
  const west=smooth((-x-19)/57),north=smooth((z-52)/65)
- const land=1.25+west*(6+3*Math.sin(z/26)+1.6*Math.cos(x/12))+north*(7+3*Math.sin(x/28))+
+ return 1.25+west*(6+3*Math.sin(z/26)+1.6*Math.cos(x/12))+north*(7+3*Math.sin(x/28))+
   13*Math.exp(-(((x+62)/24)**2+((z-34)/27)**2))+5*smooth((x-85)/32)*Math.sin(z/38)**2
- return land-5.8*(1-smooth((r-.64)/.52))
 }
 function wild(x:number,z:number){
  // Domain warp keeps the hills from lining up with the noise grid.
@@ -147,24 +187,72 @@ function wild(x:number,z:number){
  // Swamp basin in the south-west.
  const swamp=Math.exp(-(((x+640)/270)**2+((z+780)/190)**2))
  h=mix(h,1.2+detail*.12,clamp(swamp*1.3))
- // River valley: a broad trough and a shallow fordable channel.
+ // River valley: a broad trough; the channel itself is cut in natural().
  const dz=Math.abs(z-riverZ(x)),lv=riverLevel(x)
- h=mix(h,lv+2.5+detail*.2,Math.exp(-((dz/150)**2))*.85)
- if(dz<34){
-  const bed=lv-RIVER.depth*(1-clamp(dz/RIVER.half)**2)
-  h=dz<RIVER.half?Math.min(h,bed):mix(lv+.35,h,smooth((dz-RIVER.half)/(34-RIVER.half)))
+ return mix(h,lv+2.5+detail*.2,Math.exp(-((dz/150)**2))*.85)
+}
+function country(x:number,z:number){
+ const c=1-smooth((Math.hypot(x,z-10)-150)/130)
+ return c>=1?center(x,z):c<=0?wild(x,z):mix(wild(x,z),center(x,z),c)
+}
+// Town ground: the country's own fall, straightened to a gentle plane so streets and yards lie flat.
+type Ground={x:number,z:number,h:number,a:number,b:number}
+const grounds=new Map<string,Ground>()
+for(const m of townMaps){
+ let n=0,h=0,a=0,b=0,q=0
+ for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){const y=country(m.x+i*22,m.z+j*22);n++;h+=y;a+=y*i*22;b+=y*j*22;q+=(i*22)**2}
+ const l=Math.max(1,Math.hypot(a/q,b/q)/m.slope)
+ grounds.set(m.name,{x:m.x,z:m.z,h:m.level??h/n,a:a/q/l,b:b/q/l})
+}
+function settled(x:number,z:number){
+ let h=country(x,z)
+ for(const g of grounds.values()){
+  const dx=x-g.x,dz=z-g.z,d2=dx*dx+dz*dz
+  if(d2>148*148)continue
+  const plane=g.h+g.a*dx+g.b*dz
+  h=mix(h,plane+(h-plane)*.1,1-smooth((Math.sqrt(d2)-84)/62))
  }
  return h
 }
+// The harbour lake of Kayalı lies two metres under its square.
+lakes.push({name:'Kayalı gölü',...(([x,z])=>({x,z}))(spot('Kayalı',130,1130)),rx:52,rz:52,level:grounds.get('Kayalı')!.h-1.7,depth:3.2})
+// Village streams: a bed that only ever falls, ending in a small reedy pool.
+export type Stream={x:Float32Array,z:Float32Array,level:Float32Array,half:number}
+export const streams:Stream[]=townMaps.filter(m=>m.stream).map(m=>{
+ let p=catmull(m.stream!.pts.map(([x,y])=>frame(m).at(x,y)))
+ if(settled(...p[0])<settled(...end(p)))p=p.reverse()
+ const level=new Float32Array(p.length)
+ p.forEach(([x,z],i)=>{level[i]=Math.min(settled(x,z)-.7,i?level[i-1]-.004:1e9)})
+ const [x,z]=end(p)
+ lakes.push({name:m.name+' göleti',x,z,rx:11,rz:9,level:level[p.length-1],depth:1})
+ return {x:Float32Array.from(p,q=>q[0]),z:Float32Array.from(p,q=>q[1]),level,half:m.stream!.half}
+})
+const SCELL=40,streamCells=new Map<number,[Stream,number][]>()
+for(const st of streams)for(let i=0;i<st.x.length;i++)for(let a=Math.floor((st.x[i]-12)/SCELL);a<=Math.floor((st.x[i]+12)/SCELL);a++)for(let b=Math.floor((st.z[i]-12)/SCELL);b<=Math.floor((st.z[i]+12)/SCELL);b++){
+ const k=(a+100)*1000+b+100;if(!streamCells.has(k))streamCells.set(k,[]);streamCells.get(k)!.push([st,i])
+}
+/** Nearest stream within twelve metres: distance to its middle, water level, half width. */
+export function nearStream(x:number,z:number){
+ const list=streamCells.get((Math.floor(x/SCELL)+100)*1000+Math.floor(z/SCELL)+100)
+ if(!list)return
+ let d2=144,hit:[Stream,number]|undefined
+ for(const e of list){const dx=x-e[0].x[e[1]],dz=z-e[0].z[e[1]],q=dx*dx+dz*dz;if(q<d2){d2=q;hit=e}}
+ return hit&&{d:Math.sqrt(d2),level:hit[0].level[hit[1]],half:hit[0].half}
+}
 export function natural(x:number,z:number){
- const c=1-smooth((Math.hypot(x,z-10)-150)/130)
- let h=c>=1?center(x,z):c<=0?wild(x,z):mix(wild(x,z),center(x,z),c)
+ let h=settled(x,z)
+ const shore=waterDist(x,z)
+ if(shore<1.16)h-=5.8*(1-smooth((shore-.64)/.52))
+ const dz=Math.abs(z-riverZ(x)),lv=riverLevel(x)
+ if(dz<34)h=dz<RIVER.half?Math.min(h,lv-RIVER.depth*(1-(dz/RIVER.half)**2)):mix(lv+.35,h,smooth((dz-RIVER.half)/(34-RIVER.half)))
  for(const l of lakes){
-  if(l.name==='Çamlıgöl')continue
+  if(l.name==='Çamlıgöl'||Math.abs(x-l.x)>l.rx*1.6||Math.abs(z-l.z)>l.rz*1.6)continue
   const r=Math.hypot((x-l.x)/l.rx,(z-l.z)/l.rz)
   if(r>1.6)continue
-  h=r<1?Math.min(h,l.level-l.depth*(1-r*r)):mix(l.level+.4,h,smooth((r-1)/.6))
+  h=r<1?Math.min(h,l.level-l.depth*(1-r*r)):mix(l.level+.4,h,smooth((r-1)/(l.rx>30?.6:.35)))
  }
+ const st=nearStream(x,z)
+ if(st&&st.d<st.half+5)h=st.d<st.half?Math.min(h,st.level-.55*(1-(st.d/st.half)**2)):Math.min(h,mix(st.level+.2,h,smooth((st.d-st.half)/5)))
  return Math.min(h,92)
 }
 
@@ -210,6 +298,42 @@ for(const [id,kind,width,pts] of defs)roads.push((()=>{
  }
  return {id,kind,width,x,z,s,h,length:s[n-1]}
 })())
+export const bridges:Bridge[]=[]
+for(const r of roads){
+ const style=bridged.get(r.id)
+ if(!style)continue
+ const over=[...r.x.keys()].filter(i=>waterLevel(r.x[i],r.z[i])>-1e8)
+ if(!over.length)continue
+ // One ground cell and a bit rests on the bank at each end, so no corner sags towards the bed.
+ const pad=2.9,s0=r.s[over[0]]-pad,s1=r.s[end(over)]+pad
+ let level=-1e9,bed=1e9
+ for(const i of over){level=Math.max(level,waterLevel(r.x[i],r.z[i]));bed=Math.min(bed,natural(r.x[i],r.z[i]))}
+ const y=Math.max(level+(style==='stone'?1.9:1),r.h[Math.max(0,over[0]-2)]-.4)
+ for(let i=0;i<r.h.length;i++){
+  // Level with the deck for a few metres, so the 2.5 m ground grid meets it without a step.
+  const out=Math.max(s0-r.s[i],r.s[i]-s1)-3.6
+  r.h[i]=out<=0?y:Math.max(Math.min(r.h[i],y+out*.14),y-out*.14)
+ }
+ // Streets that start or end at the bridgehead follow it up.
+ for(const q of roads){
+  if(q===r)continue
+  for(const e of [0,q.x.length-1]){
+   let i=0,best=25
+   for(let k=0;k<r.x.length;k++){const d=(r.x[k]-q.x[e])**2+(r.z[k]-q.z[e])**2;if(d<best){best=d;i=k}}
+   const lift=best<25?r.h[i]-q.h[e]:0,run=Math.abs(lift)/.1+4
+   if(Math.abs(lift)>.02)for(let k=0;k<q.h.length;k++)q.h[k]+=lift*(1-smooth(Math.abs(q.s[k]-q.s[e])/run))
+  }
+ }
+ const at=(s:number)=>{let i=0;while(i<r.s.length-2&&r.s[i+1]<s)i++;const t=clamp((s-r.s[i])/(r.s[i+1]-r.s[i]));return [mix(r.x[i],r.x[i+1],t),mix(r.z[i],r.z[i+1],t)]}
+ const [ax,az]=at(s0),[bx,bz]=at(s1)
+ // The carved road surface lies ten centimetres under its profile; the deck meets that.
+ bridges.push({road:r.id,style,s0,s1,x:(ax+bx)/2,z:(az+bz)/2,yaw:Math.atan2(bx-ax,bz-az),y:y-.1,bed,w:r.width+(style==='stone'?1.5:.7),length:Math.hypot(bx-ax,bz-az)})
+}
+/** Bridge deck over a point, if there is one. */
+export const bridgeAt=(x:number,z:number,ends=0)=>bridges.find(b=>{
+ const dx=x-b.x,dz=z-b.z,c=Math.cos(b.yaw),s=Math.sin(b.yaw)
+ return Math.abs(dx*c-dz*s)<b.w/2&&Math.abs(dx*s+dz*c)<b.length/2+ends
+})
 const CELL=40,REACH=16,cells=new Map<number,[number,number][]>()
 const key=(i:number,j:number)=>(i+100)*1000+(j+100)
 roads.forEach((r,ri)=>{
@@ -277,7 +401,7 @@ export function valleyHeight(x:number,z:number){
  let wsum=0,hsum=0,wmax=0
  for(const n of nearRoads(x,z).values()){
   const w=1-smooth((n.d-n.road.width/2-.6)/clamp(Math.abs(n.h-ground)*1.4,9,15))
-  if(w<=0)continue
+  if(w<=0||bridged.has(n.road.id)&&bridges.some(b=>b.road===n.road.id&&n.s>b.s0+2.7&&n.s<b.s1-2.7))continue
   wsum+=w;hsum+=w*(n.h+wear(n,x,z));wmax=Math.max(wmax,w)
  }
  if(wmax>0)h=mix(h,hsum/wsum,wmax)
@@ -296,15 +420,22 @@ export function waterLevel(x:number,z:number){
  if(waterDist(x,z)<1.05)level=-1.35
  for(const l of lakes)if(Math.hypot((x-l.x)/l.rx,(z-l.z)/l.rz)<1.05)level=Math.max(level,l.level)
  if(Math.abs(z-riverZ(x))<RIVER.half+1)level=Math.max(level,riverLevel(x))
+ const st=nearStream(x,z)
+ if(st&&st.d<st.half+.4)level=Math.max(level,st.level)
  return level
 }
 const roadSurface:Record<RoadKind,Surface>={asphalt:'asphalt',cobble:'asphalt',gravel:'gravel',dirt:'dirt',mud:'mud',rock:'rock'}
+const areaSurface:Record<AreaKind,Surface>={cobble:'asphalt',paved:'asphalt',asphalt:'asphalt',paint:'asphalt',gravel:'gravel',earth:'dirt',veg:'dirt',soil:'dirt',wheat:'dirt',corn:'dirt',lawn:'grass',hay:'grass'}
 export function valleySurface(x:number,z:number):Surface{
+ // Planks, and the packed ground at the bridgehead, do not give way under a wheel.
+ if(bridgeAt(x,z,2.4))return 'asphalt'
  const level=waterLevel(x,z)
  if(level>-1e8&&level-valleyHeight(x,z)>.22)return 'water'
  const d=distances(x,z)
  if(d.road&&d.edge<.3)return roadSurface[d.road.road.kind]
  if(level>-1e8)return 'mud'
+ const area=areaAt(x,z)
+ if(area)return areaSurface[area.kind]
  if(onApron(x,z))return 'gravel'
  if(Math.hypot((x+650)/300,(z+780)/210)<1&&fbm(x/40,z/40,2)>.42)return 'mud'
  const h=valleyHeight(x,z),e=1.2
@@ -319,7 +450,40 @@ export type Site={id:string,x:number,y:number,z:number,yaw:number,w:number,h:num
 // Buildings of the hand-made town plans, each turned square to its own piece of road.
 export type Lot={id:Building,town:string,x:number,z:number,w:number,h:number,d:number,yaw:number}
 export const lots:Lot[]=[]
+// The drawings are not to scale house by house: a building that would reach into a street or a
+// neighbour moves to the nearest place where it stands free.
+function settle(x:number,z:number,w:number,d:number,yaw:number):[number,number]{
+ const c=Math.cos(yaw),s=Math.sin(yaw),r=(a:number,b:number)=>Math.hypot(a,b)/2
+ const cost=(px:number,pz:number)=>{
+  let bad=0
+  for(const u of [-1,-.5,0,.5,1])for(const v of [-1,-.5,0,.5,1]){
+   const X=px+u*w/2*c+v*d/2*s,Z=pz-u*w/2*s+v*d/2*c
+   bad+=Math.max(0,.9-distances(X,Z).edge)
+   if(waterLevel(X,Z)>-1e8)bad+=5
+  }
+  for(const l of lots){
+   if(Math.hypot(l.x-px,l.z-pz)>r(l.w,l.d)+r(w,d)+1)continue
+   const lc=Math.cos(l.yaw),ls=Math.sin(l.yaw)
+   for(const u of [-1,-.5,0,.5,1])for(const v of [-1,-.5,0,.5,1]){
+    const X=px+u*(w/2+.6)*c+v*(d/2+.6)*s-l.x,Z=pz-u*(w/2+.6)*s+v*(d/2+.6)*c-l.z
+    if(Math.abs(X*lc-Z*ls)<l.w/2&&Math.abs(X*ls+Z*lc)<l.d/2)bad+=1
+   }
+  }
+  return bad
+ }
+ let best:[number,number]=[x,z],least=cost(x,z)
+ for(let q=.75;q<=11&&least>0;q+=.75)for(let a=0;a<16;a++){
+  const px=x+Math.sin(a*Math.PI/8)*q,pz=z+Math.cos(a*Math.PI/8)*q,k=cost(px,pz)
+  if(k<least-.01){least=k;best=[px,pz];if(!k)break}
+ }
+ return best
+}
+for(const m of townMaps){
+ const f=frame(m)
+ for(const [id,px,py,face] of m.lots){const [w,h,d]=BUILDINGS[id],[x,z]=f.at(px,py),yaw=f.yaw(face),p=settle(x,z,w,d,yaw);lots.push({id,town:m.name,x:p[0],z:p[1],w,h,d,yaw})}
+}
 for(const t of towns){
+ if(mapped.has(t.name))continue
  const r=roads.find(r=>r.id===t.road)!
  let i0=0,best=1e9
  for(let i=0;i<r.x.length;i++){const d=Math.hypot(r.x[i]-t.x,r.z[i]-t.z);if(d<best){best=d;i0=i}}
@@ -341,6 +505,8 @@ export const inLot=(l:{x:number,z:number,yaw:number},u:number,v:number):[number,
 // Grass, ferns and trees keep off it; the ground material draws it as compacted gravel.
 const WORK=new Set<Building>(['fuel_station','market','repair_shop','workshop','lumber_mill','barn'])
 export const aprons=lots.flatMap(l=>{
+ // The planned towns draw their own yards.
+ if(mapped.has(l.town))return []
  const near=distances(l.x,l.z),reach=Math.max(2,near.edge-l.d/2+.6),work=WORK.has(l.id)
  // Houses away from any road (the church on its hill) have none.
  if(reach>14)return []
@@ -370,6 +536,12 @@ class Spots{
   for(let a=i-1;a<=i+1;a++)for(let c=j-1;c<=j+1;c++)for(const b of this.cells.get(key(a,c))??[])if(Math.abs(x-b.x)<b.w/2+pad&&Math.abs(z-b.z)<b.d/2+pad&&fn(b))return true
   return false
  }
+}
+/** 0 in open country, rising to 1 in the middle of a planned town. */
+export function townAt(x:number,z:number){
+ let k=0
+ for(const m of townMaps){const d=Math.hypot(x-m.x,z-m.z);if(d<105)k=Math.max(k,1-smooth((d-62)/42))}
+ return k
 }
 export function forestAt(x:number,z:number){
  const h=valleyHeight(x,z)
@@ -412,9 +584,6 @@ export function populate(rng:()=>number){
   const dx=x-l.x,dz=z-l.z
   return dx*dx+dz*dz<900&&Math.abs(dx*Math.cos(l.yaw)-dz*Math.sin(l.yaw))<l.w/2+pad&&Math.abs(dx*Math.sin(l.yaw)+dz*Math.cos(l.yaw))<l.d/2+pad
  })
- for(const [x,z] of [[9,-44],[-9,-46],[10,-24],[-9,-15],[-9,10],[11,8],[-24,-46],[-52,22],[-50,44]]){
-  if(distances(x,z).edge>1.2&&!yard(x,z,1.5))add('birch_tree',x,z,4.1,8.6,4.1,rng()*6.28,'tree',.25,0xf1e8c8)
- }
  const wet=(x:number,z:number)=>waterLevel(x,z)>-1e8||Math.abs(z-riverZ(x))<RIVER.half+4
  const clear=(x:number,z:number,w:number)=>!spots.near(x,z,w*.34+.65,()=>true)
  // Man-made props go in before the forest, so trees grow round them.
@@ -459,6 +628,10 @@ export function populate(rng:()=>number){
   const x=(rng()*2-1)*half,z=(rng()*2-1)*half
   const f=forestAt(x,z)
   if(rng()>f*.98+.16)continue
+  // Inside a planned town only its own trees grow; its woods close in again at the edge.
+  const town=townAt(x,z)
+  if(town>0&&(town>.75||rng()<town||areaAt(x,z)))continue
+  if(PLOT_SPOTS.some(p=>Math.abs(p[0]-x)<12&&Math.abs(p[1]-z)<12))continue
   if(distances(x,z).edge<5||wet(x,z)||yard(x,z,4)||Math.hypot(x,z+20)<88&&rng()<.45)continue
   const h0=valleyHeight(x,z)
   if(h0>78)continue
@@ -477,17 +650,19 @@ export function populate(rng:()=>number){
  // Boulder fields on the ridges and in the quarry.
  for(let i=0;i<31000;i++){
   const x=(rng()*2-1)*half,z=(rng()*2-1)*half
-  if(valleySurface(x,z)!=='rock'||distances(x,z).edge<3.5||rng()<.4)continue
+  if(valleySurface(x,z)!=='rock'||distances(x,z).edge<3.5||rng()<.4||townAt(x,z)>.2)continue
   const big=rng()<.25,h=big?1.6+rng()*2:.5+rng()*1.1,w=h*1.7
   if(!clear(x,z,w))continue
   add(rng()<.5?'flat_rock':'mossy_rock',x,z,w,h,w*.9,rng()*6.28,'rock',.3)
  }
  // Reeds round every still water and along the river.
- for(const l of [{x:55,z:46,rx:33,rz:38},...lakes.filter(l=>l.name!=='Çamlıgöl')]){
-  const n=Math.round((l.rx+l.rz)*1.45)
+ for(const l of [{name:'',x:55,z:46,rx:33,rz:38},...lakes.filter(l=>l.name!=='Çamlıgöl')]){
+  const n=Math.round((l.rx+l.rz)*(l.name==='Kayalı gölü'?.5:1.45))
   for(let i=0;i<n;i++){
    const a=6.283*i/n+rng()*.05,r=.92+rng()*.13
-   add('cattail_reeds',l.x+l.rx*r*Math.sin(a),l.z+l.rz*r*Math.cos(a),1,1.1+rng()*.65,1,a)
+   const x=l.x+l.rx*r*Math.sin(a),z=l.z+l.rz*r*Math.cos(a)
+   if(distances(x,z).edge<1.5||spots.near(x,z,1.2,()=>true))continue
+   add('cattail_reeds',x,z,1,1.1+rng()*.65,1,a)
   }
  }
  for(let x=20-HALF;x<HALF-20;x+=4.5+rng()*5.5){
@@ -499,7 +674,7 @@ export function populate(rng:()=>number){
  for(let i=0;i<165000;i++){
   const x=(rng()*2-1)*half,z=(rng()*2-1)*half
   const d=distances(x,z).edge
-  if(d<1.8||d>65&&rng()<.65||wet(x,z)||yard(x,z,.8)||onApron(x,z,.5))continue
+  if(d<1.8||areaAt(x,z)||d>65&&rng()<.65||wet(x,z)||yard(x,z,.8)||onApron(x,z,.5))continue
   const surface=valleySurface(x,z)
   if(surface!=='grass'&&surface!=='mud')continue
   const f=forestAt(x,z)

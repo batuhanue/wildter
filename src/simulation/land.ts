@@ -1,6 +1,7 @@
 import R from '@dimforge/rapier3d-compat'
 import {valley,distances} from '../valley.ts'
 import {height,surfaceAt,seedRandom,SIZE,type Block} from '../world.ts'
+import {PLOT_SPOTS} from '../townPlans.ts'
 import type {Inventory} from './inventory.ts'
 
 // Land plots for sale and a simple wooden cabin the player builds on them.
@@ -33,6 +34,7 @@ const fresh=():PlotState=>({owned:false,wood:0,metal:0,stage:0,progress:0})
 
 // Deterministic plots on flat, dry grass close to (but not on) a road, clear of trees and buildings.
 export function surveyPlots(blocks:Block[],count=8,seed=0x4c414e44):Plot[]{
+ if(valley)return PLOT_SPOTS.slice(0,count).map(([x,z,yaw,price],i)=>({id:`plot-${String(i+1).padStart(2,'0')}`,name:NAMES[i],x,y:height(x,z),z,yaw,size:14,price,state:fresh()}))
  const rng=seedRandom(seed),plots:Plot[]=[]
  // The valley value is fixed: saved plots must stay where they were bought.
  const half=valley?940:SIZE/2-20

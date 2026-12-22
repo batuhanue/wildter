@@ -2,6 +2,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {PROP_SIZE} from '../valleyProps.ts'
 import {seedRandom} from '../world.ts'
+import {townModels} from './townModels.ts'
 
 // Procedural models for the valley props, built in code so they cost no download and match
 // their placement boxes exactly. Each model returns its parts already normalised to the unit
@@ -301,13 +302,13 @@ function broadleaf():Part[][]{
 }
 
 export const procedural:Record<string,()=>T.Mesh[]>={}
-for(const [id,build] of Object.entries(models)){
+for(const [id,build] of Object.entries({...models,...townModels})){
  procedural[id]=()=>{
   seed=1
   const size=(PROP_SIZE as Record<string,readonly [number,number,number]>)[id]??[1,1,1]
   const geos=normalise(build(),size)
   return geos.map((g,i)=>{
-   if(id==='oak_tree'&&i===1){
+   if((id==='oak_tree'||id==='hedge')&&i===1){
     const m=new T.MeshStandardMaterial({map:leaves(),vertexColors:true,alphaTest:.5,side:T.DoubleSide,roughness:.9})
     return new T.Mesh(g,m)
    }

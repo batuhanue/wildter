@@ -1,5 +1,6 @@
-import {roads,distances,valleyHeight,valleySurface,waterLevel,forestAt,lots,inLot,natural,type Lot,type Road,type Site} from './valley.ts'
+import {roads,bridges,townAt,fbm,distances,valleyHeight,valleySurface,waterLevel,lakes,riverLevel,forestAt,lots,inLot,natural,type Lot,type Road,type Site} from './valley.ts'
 import {towns,campgrounds,BUILDINGS,PARTS,type Service} from './townPlans.ts'
+import {townMaps,mapped,frame,areas,areaAt,inPolygon} from './townMaps.ts'
 import type {Block} from './world.ts'
 
 // Man-made life for the Çamlıgöl valley. Everything has a reason to be where it is: tyres and
@@ -30,7 +31,33 @@ export const PROP_SIZE={
  fire_pit:[1.55,.42,1.55],
  trailer:[2.1,1.1,3.55],
  cone:[.4,.7,.4],
- flagpole:[.6,7.5,.6]
+ flagpole:[.6,7.5,.6],
+ shed:[3.5,2.8,2.9],
+ greenhouse:[5,2.6,3],
+ stall:[3,2.75,2.3],
+ stall_green:[3,2.75,2.3],
+ stall_yellow:[3,2.75,2.3],
+ gazebo:[5.4,4.5,5.4],
+ well:[2.1,2.75,1.6],
+ stone_wall:[3.04,.9,.55],
+ hedge:[3.4,1.35,1.3],
+ garden_bed:[3,.45,1.15],
+ silo:[3.6,8.8,3.7],
+ gas_tank:[1.25,1.85,3.7],
+ kayak_rack:[5.2,2.65,2.6],
+ parasol:[2.6,2.5,2.6],
+ planter:[1.5,.7,.55],
+ hay_rows:[3.95,2.45,1.22],
+ crop_wheat:[2.1,1,2.1],
+ crop_corn:[2.2,2.25,2.2],
+ crop_veg:[2,.36,2],
+ parked_car:[2,1.5,4.24],
+ tractor:[1.98,2.62,3.3],
+ log_truck:[2.35,2.75,8.3],
+ boathouse:[5.7,5.65,6.8],
+ water_wheel:[1.7,5.1,5.1],
+ stone_bridge:[6.5,3.4,22],
+ wood_bridge:[4,2,9]
 } as const satisfies Record<string,readonly [number,number,number]>
 // Downloaded props (public/valley/<id>.glb) at their real size.
 export const MODEL_SIZE={
@@ -82,6 +109,12 @@ function slopeAt(x:number,z:number,e=2){
  return Math.hypot(valleyHeight(x+e,z)-valleyHeight(x-e,z),valleyHeight(x,z+e)-valleyHeight(x,z-e))/(2*e)
 }
 
+// Surface of the lake or river a jetty reaches into, also from its dry end.
+function lakeLevel(town:string,x:number,z:number){
+ let best=1e9,level=0
+ for(const l of lakes){const d=Math.hypot(x-l.x,z-l.z);if(d<best){best=d;level=l.level}}
+ return town==='Nehirköy'?riverLevel(x):level
+}
 const nearTown=(x:number,z:number,r:number)=>towns.some(t=>t.span>0&&Math.hypot(x-t.x,z-t.z)<r)
 
 export function placeProps(api:PropApi){
@@ -95,14 +128,14 @@ export function placeProps(api:PropApi){
  const lines:Pole[][]=[],signs:TownSign[]=[],beacons:Beacon[]=[]
 
  // --- Power lines: one wooden pole every ~38 m on the right of the main roads. -------------
- for(const id of ['ana-yol','dogu-yolu','ciftlik','gol-kiyisi','nehir-yolu','ova-yolu','tas-ocagi','kuzey-patika','bati-yolu','kuzey-yolu','turna-yolu','nehir-gecidi']){
+ for(const id of ['ana-yol','dogu-yolu','ciftlik-koy','ciftlik','ciftlik-bati','gol-kiyisi','nehir-koy','nehir-yolu','nehir-dogu','ova-koy','ova-yolu','ova-kuzey','tas-ocagi','yayla-koy','kuzey-patika','bati-yolu','kuzey-yolu','golbasi','turna-yolu','turna-kuzey','nehir-gecidi']){
   const r=road(id),off=r.width/2+4.6
   let line:Pole[]=[]
   const end=()=>{if(line.length>1)lines.push(line);line=[]}
   for(let s=12;s<r.length-12;s+=38){
    const p=at(r,s),x=p.x+p.nx*off,z=p.z+p.nz*off
    const d=distances(x,z)
-   if(d.edge<2.6||wet(x,z)||slopeAt(x,z)>.55||!api.clear(x,z,1.2)){end();continue}
+   if(d.edge<2.6||wet(x,z)||areaAt(x,z)||slopeAt(x,z)>.55||!api.clear(x,z,1.2)){end();continue}
    const y=valleyHeight(x,z)-.15,yaw=alongZ(p.tx,p.tz)
    const prev=line[line.length-1]
    if(prev&&Math.hypot(prev.x-x,prev.z-z)>60)end()
@@ -127,7 +160,7 @@ export function placeProps(api:PropApi){
   }
  }
  for(const l of lots){
-  if(l.id!=='barn')continue
+  if(l.id!=='barn'||mapped.has(l.town))continue
   const {x:bx,z:bz,w,d}=l
   const n=distances(bx,bz).road
   if(!n)continue
@@ -160,25 +193,6 @@ export function placeProps(api:PropApi){
   }
  }
 
- // --- Hay fields: open, flat grass near the farm towns, bales left in loose rows. -----------
- for(const [cx,cz,fields] of [[-460,15,4],[440,-615,3],[440,90,4],[-39,-59,1],[-12,87,1]] as const){
-  let made=0
-  for(let tries=0;tries<220&&made<fields;tries++){
-   const a=rng()*TAU,r=60+rng()*150,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r
-   if(valleySurface(x,z)!=='grass'||forestAt(x,z)>.25||distances(x,z).edge<16||wet(x,z)||slopeAt(x,z,10)>.12)continue
-   const dir=rng()*Math.PI,ux=Math.cos(dir),uz=Math.sin(dir)
-   let n=0
-   for(let row=-2;row<=2;row++)for(let k=-3;k<=3;k++){
-    if(rng()<.35)continue
-    const x2=x+ux*k*9+(-uz)*row*11+(rng()-.5)*3,z2=z+uz*k*9+ux*row*11+(rng()-.5)*3
-    if(distances(x2,z2).edge<4||wet(x2,z2)||!api.clear(x2,z2,1.2))continue
-    put('hay_bale',x2,z2,alongZ(ux,uz)+(rng()-.5)*.6,'rock',.08,rng()<.3?0xe6e0c4:0xffffff,.9+rng()*.2)
-    n++
-   }
-   if(n>4)made++
-  }
- }
-
  // --- Yards: what each building needs for its work, in the building's own frame. ------------
  // u runs along the front, v toward the road; h = half width, f = half depth.
  const set=(l:Lot,id:PropId,u:number,v:number,turn=0,solid=true,tint?:number)=>{
@@ -189,6 +203,103 @@ export function placeProps(api:PropApi){
  }
  const serve=(l:Lot,kind:Service['kind'],u:number,v:number)=>{const [x,z]=inLot(l,u,v);services.push({kind,x,z})}
  const Q=Math.PI/2
+ // --- Planned towns: everything the drawings show, where they show it. ----------------------
+ const missed:string[]=[]
+ const SOLID=new Set<string>(['shed','greenhouse','well','silo','gas_tank','kayak_rack','parked_car','tractor','log_truck','container','hay_rows','stall','stall_green','stall_yellow','trailer','log_pile','dumpster','water_tank','planter','hay_stack','boathouse'])
+ const LOW=new Set<string>(['bench','garden_bed','pallet','cone','oil_lantern','camp_chair','parasol','flagpole','gazebo','fire_pit'])
+ for(const b of bridges){
+  // The model's box runs from the bed to the parapet top; the deck is what wheels and feet stand on.
+  const top=b.y+(b.style==='stone'?.95:.9),l={x:b.x,z:b.z,yaw:b.yaw},hw=b.w/2,hl=b.length/2,deck=api.wall(l,-hw,hw,-hl,hl,b.y-.5,.5)
+  deck.kind='bridge'
+  for(const s of [-1,1])api.wall(l,s*hw-.25,s*hw+.25,-hl,hl,b.y,.85).kind='bridge'
+  const under=b.style==='stone'?b.y-(top-b.y)*2.92:b.y-(top-b.y)*1.38
+  api.site({id:b.style+'_bridge',x:b.x,y:under,z:b.z,w:b.w,h:top-under,d:b.length,yaw:b.yaw})
+ }
+ for(const m of townMaps){
+  const f=frame(m)
+  for(const [id,px,py,face=0,tint] of m.props){
+   let [x,z]=f.at(px,py)
+   const [w,h,d]=size(id as PropId),yaw=f.yaw(face),level=waterLevel(x,z)
+   if(id==='dock'||id==='rowboat'&&level>-1e8||id==='boathouse'||id==='water_wheel'){
+    const water=lakeLevel(m.name,x,z)
+    const y=id==='dock'?water+.42-h:id==='rowboat'?water-.28:id==='boathouse'?water-.75:water-.9
+    api.site({id,x,y,z,w,h,d,yaw,...id==='boathouse'?{solid:api.wall({x,z,yaw},-w/2,w/2,-d/2,d/2,y,h*.8)}:{}})
+    continue
+   }
+   // Never in the road or the water, never through a wall.
+   const cy=Math.cos(yaw),sy=Math.sin(yaw)
+   // Boards, taps and wood racks also need dry ground to stand on in front.
+   const used=id==='notice_board'||id==='well'||id==='water_tank'||id==='wood_rack'
+   const front=(X:number,Z:number)=>!used||[.7,.9].every(o=>{const a=X+sy*(d/2+o),b=Z+cy*(d/2+o);return distances(a,b).edge>.6&&!wet(a,b)})
+   const free=(X:number,Z:number)=>front(X,Z)&&[-1,0,1].every(u=>[-1,0,1].every(v=>{
+    const a=X+u*w/2*cy+v*d/2*sy,b=Z-u*w/2*sy+v*d/2*cy
+    return distances(a,b).edge>.3&&!wet(a,b)&&api.clear(a,b,.15)
+   }))
+   let found=free(x,z)
+   for(let q=.6;q<6.5&&!found;q+=.6)for(let a=0;a<12&&!found;a++){
+    const X=x+Math.sin(a*TAU/12)*q,Z=z+Math.cos(a*TAU/12)*q
+    if(free(X,Z)){x=X;z=Z;found=true}
+   }
+   if(!found){missed.push(m.name+' '+id+' '+px+','+py);continue}
+   const y=valleyHeight(x,z)-.05
+   const s:Site=tint===undefined?{id,x,y,z,w,h,d,yaw}:{id,x,y,z,w,h,d,yaw,tint}
+   if(SOLID.has(id)){s.solid=api.wall({x,z,yaw},-w*.46,w*.46,-d*.46,d*.46,y,h*.9);s.solid.kind='rock'}
+   else if(!LOW.has(id)){const b:Block={kind:'rock',x,z,y:y+h/2,w:Math.min(w,d)*.9,h,d:Math.min(w,d)*.9};api.solid(b);s.solid=b}
+   api.site(s)
+   if(id==='water_tank'||id==='well')services.push({kind:'water',x:x+Math.sin(yaw)*(d/2+.7),z:z+Math.cos(yaw)*(d/2+.7)})
+   if(id==='wood_rack')services.push({kind:'wood',x:x+Math.sin(yaw)*(d/2+.7),z:z+Math.cos(yaw)*(d/2+.7)})
+   if(id==='notice_board')services.push({kind:'board',x:x+Math.sin(yaw)*.8,z:z+Math.cos(yaw)*.8})
+  }
+  for(const [kind,pts] of m.lines)for(let i=0;i<pts.length-1;i++){
+   const [ax,az]=f.at(...pts[i]),[bx,bz]=f.at(...pts[i+1]),l=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(l/3)),dx=(bx-ax)/l,dz=(bz-az)/l
+   for(let k=0;k<n;k++){
+    const t=(k+.5)*l/n,x=ax+dx*t,z=az+dz*t
+    if([-1.3,0,1.3].some(o=>distances(x+dx*o,z+dz*o).edge<.45)||wet(x,z)||!api.clear(x,z,.25))continue
+    const id=kind==='wall'?'stone_wall':kind,[w,h,d]=PROP_SIZE[id],yaw=alongX(dx,dz),y=valleyHeight(x,z)-.06
+    const s:Site={id,x,y,z,w:l/n+.03,h,d,yaw}
+    if(kind==='wall'){s.solid=api.wall({x,z,yaw},-w/2,w/2,-d/2,d/2,y,h);s.solid.kind='rock'}
+    else if(kind==='fence')s.tint=rng()<.5?0xffffff:0xe6dccb
+    api.site(s)
+   }
+  }
+  for(const e of m.trees.split(' ')){
+   const [px,py]=e.slice(1).split(',').map(Number),[x,z]=f.at(px,py),k=e[0],rock=k==='r'
+   if(distances(x,z).edge<(rock?1.6:1)||wet(x,z)||!api.clear(x,z,rock?.8:.6))continue
+   if(rock){const h=Math.min(1.3+rng()*rng()*3.2,(distances(x,z).edge-.3)/1.25);add(rng()<.5?'flat_rock':'mossy_rock',x,z,h*1.8,h,h*1.6,rng()*TAU,'rock',.35)}
+   else if(k==='p'){const h=8+rng()*5,w=h*.48;add(rng()<.4?'tall_pine':'pine_tree',x,z,w,h,w,rng()*TAU,'tree',.3,rng()<.5?0xc2d4be:0xcfdcc4)}
+   else{
+    const h=k==='t'?5.4+rng()*2.2:3.6+rng()*.7,w=h*(k==='t'?.85:1)
+    add('oak_tree',x,z,w,h,w,rng()*TAU,'tree',.15,k==='b'?0xffe9ee:k==='a'?0xd9e3a8:0xcfe0b4)
+    if(k==='a')services.push({kind:'fruit',x,z})
+   }
+  }
+ }
+ // The surrounding woods come up to the garden fences; clearings stay where the ground is used.
+ for(const m of townMaps){
+  const f=frame(m),near=lots.filter(l=>l.town===m.name),gap=(x:number,z:number)=>Math.min(...near.map(l=>Math.hypot(l.x-x,l.z-z)-Math.hypot(l.w,l.d)/2))
+  const yards=areas.filter(a=>a.town===m.name)
+  for(let i=0;i<23;i++)for(let j=0;j<23;j++){
+   const px=(i+.1+rng()*.8)*1254/23,py=(j+.1+rng()*.8)*1254/23,[x,z]=f.at(px,py),roll=rng(),leaf=rng()<m.woods[1],size=rng(),turn=rng()*TAU
+   const rim=Math.max(Math.abs(px-627),Math.abs(py-627))/627
+   // Dense at the edge of the plan, in clumps further in.
+   if(roll>m.woods[0]*(rim>.72?1:fbm(x/26,z/26,2)>.5?.8:.1))continue
+   if(yards.some(a=>inPolygon(x,z,a.pts)))continue
+   if(gap(x,z)<4.5||distances(x,z).edge<3||wet(x,z)||!api.clear(x,z,2.4)||campgrounds.some(c=>Math.hypot(c[1]-x,c[2]-z)<22))continue
+   if(leaf){const h=5.6+size*2.6;add('oak_tree',x,z,h*.85,h,h*.85,turn,'tree',.15,size<.5?0xcfe0b4:0xc0d6a2)}
+   else{const h=8.5+size*5.5;add(size>.6?'tall_pine':'pine_tree',x,z,h*.48,h,h*.48,turn,'tree',.3,size<.5?0xc2d4be:0xcfdcc4)}
+  }
+ }
+ // Standing crops, row by row across each field.
+ for(const a of areas){
+  const id=a.kind==='wheat'?'crop_wheat':a.kind==='corn'?'crop_corn':a.kind==='veg'?'crop_veg':''
+  if(!id)continue
+  const m=townMaps.find(m=>m.name===a.town)!,f=frame(m),yaw=f.yaw(0),c=Math.cos(yaw),s=Math.sin(yaw),mx=(a.x0+a.x1)/2,mz=(a.z0+a.z1)/2,R=Math.hypot(a.x1-a.x0,a.z1-a.z0)/2
+  for(let u=-R;u<R;u+=2)for(let v=-R;v<R;v+=2){
+   const x=mx+u*c+v*s,z=mz-u*s+v*c
+   if(!inPolygon(x,z,a.pts)||distances(x,z).edge<1.4||wet(x,z)||!api.clear(x,z,.9))continue
+   const [w,h,d]=PROP_SIZE[id];api.site({id,x,y:valleyHeight(x,z)-.03,z,w,h:h*(.9+rng()*.2),d,yaw:id==='crop_wheat'?yaw+Math.floor(rng()*4)*Q:yaw})
+  }
+ }
  lots.forEach((l,n)=>{
   const h=l.w/2,f=l.d/2,s=n%2?1:-1,j=()=>(rng()-.5)*.3
   if(l.id==='market'){
@@ -197,7 +308,7 @@ export function placeProps(api:PropApi){
    for(const [u,v] of [[h+.8,f-3],[h+.85,f-4],[h+1.7,f-3.2]])set(l,'wood_crate',u,v,j())
    set(l,'pallet',h+1.6,f-5.6,j(),false)
    set(l,'dumpster',-h+1.6,-f-1.2,Math.PI)
-   if(set(l,'notice_board',-h-1.6,f-.6))serve(l,'board',-h-1.6,f)
+   if(!mapped.has(l.town)&&set(l,'notice_board',-h-1.6,f-.6))serve(l,'board',-h-1.6,f)
    set(l,'bench',-h-4.2,f-.8);set(l,'bench',-h-6.4,f-.8)
    set(l,'flagpole',-h-5.3,f-3.2)
    if(set(l,'water_tank',-h-1.3,-f+2.4,-Q))serve(l,'water',-h-2,-f+2.4)
@@ -235,7 +346,7 @@ export function placeProps(api:PropApi){
  })
  // Orchards: low apple trees in two rows behind the farmhouses and some cabins.
  lots.forEach((l,n)=>{
-  if(!/stone_house|barn|cabin/.test(l.id)||n%2)return
+  if(!/stone_house|barn|cabin/.test(l.id)||n%2||mapped.has(l.town))return
   for(const [u,v] of [[-3,-4.5],[3,-4.6],[-3.2,-10],[2.8,-9.8]]){
    const [x,z]=inLot(l,u,v-l.d/2)
    if(distances(x,z).edge<2.5||wet(x,z)||slopeAt(x,z)>.45||!api.clear(x,z,2))continue
@@ -244,20 +355,6 @@ export function placeProps(api:PropApi){
    services.push({kind:'fruit',x,z})
   }
  })
- // Container yard behind the southern warehouses, with barriers along the road side.
- const depot=lots.filter(l=>l.town==='Güney Geçit'&&l.id==='workshop')
- if(depot.length){
-  const l=depot[depot.length-1],paints=[0xb5492f,0x3d6f94,0xc08a34,0x587a55,0x9a9c9a]
-  paints.forEach((tint,i)=>{
-   const [x,z]=inLot(l,-10+(i%3)*7,-l.d/2-6-Math.floor(i/3)*3.4)
-   if(distances(x,z).edge<3||!api.clear(x,z,1.4)||slopeAt(x,z,4)>.35)return
-   const y=valleyHeight(x,z)-.12,[w,h,d]=PROP_SIZE.container,o={x,z,yaw:l.yaw}
-   api.site({id:'container',x,y,z,w,h,d,yaw:l.yaw,tint,solid:api.wall(o,-w/2,w/2,-d/2,d/2,y,h)})
-  })
-  for(let i=0;i<5;i++)set(l,'concrete_barrier',l.w/2+3+i*2.7,l.d/2+.6)
-  for(let i=0;i<4;i++)set(l,'cone',l.w/2+4+i*2.7,l.d/2+1.8,0,false)
- }
-
  // --- Camp grounds: two tents and chairs round a fire place, table, tap, wood, a parking bay. --
  for(const [,cx,cz,yaw] of campgrounds){
   const l={x:cx,z:cz,yaw} as Lot
@@ -312,7 +409,7 @@ export function placeProps(api:PropApi){
 
  // Curve warnings before every real bend, on all but village streets.
  for(const r of roads){
-  if(r.kind==='cobble')continue
+  if(r.kind==='cobble'||r.width<5)continue
   let last=-1e9
   for(let s=40;s<r.length-40;s+=6){
    const a=at(r,s-28),b=at(r,s+28)
@@ -321,7 +418,7 @@ export function placeProps(api:PropApi){
    for(const dir of [-1,1]){
     const q=at(r,s-dir*55),side=dir,off=r.width/2+1.6
     const x=q.x+q.nx*off*side,z=q.z+q.nz*off*side
-    if(distances(x,z).edge<1||!api.clear(x,z,.6))continue
+    if(distances(x,z).edge<1||townAt(x,z)>.2||!api.clear(x,z,.6))continue
     // Face oncoming traffic.
     put('road_sign',x,z,alongZ(-q.tx*dir,-q.tz*dir),undefined,.15)
    }
@@ -333,33 +430,46 @@ export function placeProps(api:PropApi){
  for(const t of towns){
   if(!t.span)continue
   const r=road(t.road)
-  let i0=0,best=1e9
-  for(let i=0;i<r.x.length;i++){const dd=Math.hypot(r.x[i]-t.x,r.z[i]-t.z);if(dd<best){best=dd;i0=i}}
+  const near=(x:number,z:number)=>{
+   let i0=0,best=1e9
+   for(let i=0;i<r.x.length;i++){const dd=Math.hypot(r.x[i]-x,r.z[i]-z);if(dd<best){best=dd;i0=i}}
+   return r.s[i0]
+  }
+  // A planned town's boards stand just inside the ends of its through road.
+  const plan=townMaps.find(m=>m.name===t.name),mid=near(t.x,t.z)
+  const ends=plan?[plan.main.pts[0],plan.main.pts[plan.main.pts.length-1]].map(([x,y])=>near(...frame(plan).at(x,y))).sort((a,b)=>a-b):[mid-t.span,mid+t.span]
   for(const dir of [-1,1]){
-   const s=r.s[i0]+dir*t.span
-   if(s<5||s>r.length-5)continue
-   const p=at(r,s),side=-dir,off=r.width/2+2
-   const x=p.x+p.nx*off*side,z=p.z+p.nz*off*side
-   if(wet(x,z))continue
+   // Slides along the road until both posts stand clear of side streets, fences and water.
+   const s0=plan?ends[dir>0?1:0]-dir*7:ends[dir>0?1:0]
+   const post=[0,4,-4,8,-8,13,18,24,31].map(k=>s0-dir*k).filter(s=>s>=5&&s<=r.length-5).map(s=>{
+    const p=at(r,s),off=(r.width/2+2)*-dir
+    return {p,x:p.x+p.nx*off,z:p.z+p.nz*off}
+   }).find(({p,x,z})=>[-1.2,0,1.2].every(o=>distances(x+p.nx*o,z+p.nz*o).edge>.4&&!wet(x+p.nx*o,z+p.nz*o)&&api.clear(x+p.nx*o,z+p.nz*o,.3)))
+   if(!post)continue
+   const {p,x,z}=post
    signs.push({x,y:valleyHeight(x,z)-.1,z,yaw:alongZ(p.tx*dir,p.tz*dir),text:t.name})
    api.solid({kind:'sign',x,y:valleyHeight(x,z)+1,z,w:.3,h:2,d:.3})
   }
  }
 
- // --- Sawmill depots beside the road on the edge of five towns: timber delivery points. --
- for(const [name,key] of [['Çamlıgöl','camligol'],['Kayalı','kayali'],['Ova','ova'],['Çiftlikköy','ciftlikkoy'],['Nehirköy','nehirkoy']] as const){
-  const t=towns.find(t=>t.name===name)!,r=road(t.road)
-  let i0=0,best=1e9
-  for(let i=0;i<r.x.length;i++){const dd=Math.hypot(r.x[i]-t.x,r.z[i]-t.z);if(dd<best){best=dd;i0=i}}
-  let done=false
-  for(const along of [.62,.78,-.62,-.78,.5,-.5,.9,-.9,.4,-.4]){
-   const s=r.s[i0]+along*t.span
-   if(s<20||s>r.length-20)continue
+ // --- Sawmill depots: timber delivery points. Three towns have their mill on the plan; for the
+ // others one stands beside the road, a little way out.
+ for(const l of lots){
+  if(l.id!=='lumber_mill')continue
+  const n=distances(l.x,l.z).road
+  if(!n)continue
+  const p=at(n.road,n.s)
+  depots.push({id:'depot-'+({'Nehirköy':'nehirkoy','Güney Geçit':'guneygecit','Doğanlı':'doganli'} as Record<string,string>)[l.town],name:l.town+' Kereste',x:p.x,y:p.h,z:p.z,radius:15})
+ }
+ for(const [name,key,id] of [['Çamlıgöl','camligol','ana-yol'],['Kayalı','kayali','dogu-yolu'],['Ova','ova','ova-yolu'],['Çiftlikköy','ciftlikkoy','ciftlik']] as const){
+  const t=towns.find(t=>t.name===name)!,r=road(id),spots:number[]=[]
+  for(let s=20;s<r.length-20;s+=9){const p=at(r,s),d=Math.hypot(p.x-t.x,p.z-t.z);if(d>96&&d<330)spots.push(s)}
+  spots.sort((a,b)=>{const d=(s:number)=>{const p=at(r,s);return Math.hypot(p.x-t.x,p.z-t.z)};return d(a)-d(b)})
+  find:for(const s of spots){
    const p=at(r,s)
    for(const side of [1,-1]){
-    // The shed stands square to the world so its collider matches; the yard faces the road.
     const [w,h,d]=BUILDINGS.lumber_mill,off=r.width/2+4.5+d/2,x=p.x+p.nx*off*side,z=p.z+p.nz*off*side
-    if(distances(x,z).edge<d/2+2||wet(x,z)||slopeAt(x,z,10)>.14||!api.clear(x,z,13))continue
+    if(distances(x,z).edge<d/2+2||wet(x,z)||slopeAt(x,z,10)>.2||!api.clear(x,z,13))continue
     const mill={id:'lumber_mill',town:t.name,x,z,w,h,d,yaw:Math.atan2(-p.nx*side,-p.nz*side)} as Lot,y=valleyHeight(x,z)-.2
     const walls=PARTS.lumber_mill!.map(([x0,x1,z0,z1,hh])=>api.wall(mill,x0,x1,z0,z1,y,hh))
     api.site({id:'lumber_mill',x,y,z,w,h,d,yaw:mill.yaw,solid:walls[0]})
@@ -368,10 +478,8 @@ export function placeProps(api:PropApi){
     for(let i=0;i<3;i++)set(mill,'pallet',-w/2-1.4,3+i*1.5,rng()*.3,false)
     if(set(mill,'wood_rack',-w/2-.9,.6,-Q))serve(mill,'wood',-w/2-1.6,.6)
     depots.push({id:'depot-'+key,name:name+' Kereste',x:p.x,y:p.h,z:p.z,radius:15})
-    done=true
-    break
+    break find
    }
-   if(done)break
   }
  }
 
@@ -388,7 +496,7 @@ export function placeProps(api:PropApi){
   return best.h>-1e8?best:null
  }
  // Fire lookout over the northern highland, reachable from the north trail.
- const look=highest(-40,470,120,'kuzey-patika')
+ const look=highest(-40,470,120,'kuzey-cikis')
  if(look){
   put('lookout_tower',look.x,look.z,rng()*TAU,'station',.2)
  }
@@ -398,15 +506,8 @@ export function placeProps(api:PropApi){
   put('radio_mast',mast.x,mast.z,0,'station',.2)
   beacons.push({x:mast.x,y:valleyHeight(mast.x,mast.z)+PROP_SIZE.radio_mast[1]-.2,z:mast.z})
  }
- // Water towers: behind the start town's market and above Kayalı.
- for(const [tx,tz,near] of [[-40,-62,2],[610,-305,30]])for(let i=0;i<300;i++){
-  const a=rng()*TAU,rr=near+rng()*(near>9?50:14),x=tx+Math.cos(a)*rr,z=tz+Math.sin(a)*rr
-  if(distances(x,z).edge<6||!api.clear(x,z,4.5)||slopeAt(x,z,4)>.18)continue
-  put('water_tower',x,z,rng()*TAU,'station',.15)
-  break
- }
  // Docks: from the village-side shore of Çamlıgöl and the mountain lake into the water.
- for(const [lx,lz,rx,rz,level,ang] of [[55,46,33,38,-1.35,Math.PI],[-70,655,72,48,0,-Math.PI/2],[985,160,78,104,13,0]] as const){
+ for(const [lx,lz,rx,rz,level,ang] of [[55,46,33,38,-1.35,Math.PI/2],[-70,655,72,48,0,-Math.PI/2]] as const){
   const sx=lx+Math.cos(ang)*rx*.98,sz=lz+Math.sin(ang)*rz*.98
   const dx=-Math.cos(ang),dz=-Math.sin(ang),[w,h,d]=PROP_SIZE.dock
   const x=sx+dx*(d/2-2),z=sz+dz*(d/2-2)
@@ -417,5 +518,5 @@ export function placeProps(api:PropApi){
   const ox=sx-dx*3.2+dz*5,oz=sz-dz*3.2-dx*5
   if(!wet(ox,oz)&&api.clear(ox,oz,1.6))put('rowboat',ox,oz,along+.35,'rock',.1)
  }
- return {lines,signs,beacons,yards,depots,services}
+ return {lines,signs,beacons,yards,depots,services,missed}
 }
