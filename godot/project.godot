@@ -110,6 +110,10 @@ w_gain={
 "type": "float",
 "value": 1.0
 }
+w_homes={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
 w_night={
 "type": "float",
 "value": 0.0

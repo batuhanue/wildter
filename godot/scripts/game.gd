@@ -12,6 +12,7 @@ var view := TruckView.new()
 var fx := Effects.new()
 var brush := Brush.new()
 var sound := Sound.new()
+var herds := Herds.new(); var crows := Crows.new(); var life := LifeSound.new()
 var trail := 0.0; var rise := 0.0; var pull := 0.0 ## chase camera: heading, height and stretch it has caught up with
 var drawn: Array[Transform3D] = [] ## truck and axles as drawn this frame
 var walker: Walker
@@ -40,7 +41,7 @@ var reverse := false; var sprint := false; var lamps := -1 ## -1: on after dark
 var needs := Needs.new(); var quick := 1.0
 
 func _ready() -> void:
-	add_child(ground); truck.ruts = ground.ruts; add_child(truck); add_child(view); add_child(fx); add_child(brush); sound.game = self; add_child(sound)
+	add_child(ground); truck.ruts = ground.ruts; add_child(truck); add_child(view); add_child(fx); add_child(brush); sound.game = self; add_child(sound); add_child(herds); crows.game = self; add_child(crows); life.game = self; add_child(life)
 	var things := Things.new(); things.scenery = scenery; things.ground = ground; things.brush = brush; camp = Camp.new(things, needs, truck); works.game = self; add_child(works)
 	reset(Vector3(NAN, 0, 0)); go_home(); recall()
 
@@ -201,6 +202,8 @@ func pose(dt: float) -> void:
 	RenderingServer.global_shader_parameter_set("w_car", at); RenderingServer.global_shader_parameter_set("w_car_way", Vector3(sin(heading), 0, cos(heading)))
 	fx.town(cam.position, day.state.night, dt)
 	works.update(0.0 if frozen else dt)
+	if not frozen: herds.step(minf(dt, .1), self)
+	herds.draw()
 	if not frozen: fx.drive(self, dt)
 
 func axle(i: int) -> Transform3D: return drawn[i + 1]

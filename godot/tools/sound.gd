@@ -41,6 +41,13 @@ func _init() -> void:
 		m.c = m.get("c", 0.0) * .985
 		return m.a * (.5 + .15 * sin(_t * TAU * 1.25)) + n * m.c * .5
 	out.fire = synth(4.0, true, blaze, rng)
+	# Animals, the church clock, workshops and running water: src/client/audioLife.ts, written out by tools/godot/life.mjs.
+	var life := root + "/../../.cache/godot-bake/life/"
+	for f in DirAccess.get_files_at(life):
+		var raw := FileAccess.get_file_as_bytes(life + f); var v := AudioStreamWAV.new(); v.format = AudioStreamWAV.FORMAT_16_BITS; v.mix_rate = RATE; var len_ := raw.size() / 2
+		if f == "brook.s16": v.loop_mode = AudioStreamWAV.LOOP_FORWARD; v.loop_end = len_ - 4
+		v.data = raw; out[f.get_basename()] = v
+	assert(out.has("moo0"), "run tools/godot/life.mjs first")
 	# Straight-cut reverse idler: one triangle wave, pitched by engine speed.
 	var tri := PackedByteArray(); tri.resize(208)
 	for i in 104: tri.encode_s16(i * 2, int((absf(fmod(i, 100) / 25.0 - 2) - 1) * 24000))

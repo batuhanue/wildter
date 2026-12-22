@@ -33,9 +33,11 @@ import type {Game} from '../simulation/game.ts'
 import {SoftwareRenderer} from '../software.ts'
 import {installGrade} from './grade.ts'
 import {townGround} from './townGround.ts'
+import {herdView,crows,parties,type Party} from './herdView.ts'
 import {streetLights} from './streetLights.ts'
 import {chimneySmoke} from './chimneySmoke.ts'
-import {coverage,truck} from './fade.ts'
+import {coverage,truck,homeLight} from './fade.ts'
+import {towns} from '../townPlans.ts'
 import {brush} from './brush.ts'
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z)
 const material=(color:number)=>new THREE.MeshStandardMaterial({color,flatShading:true})
@@ -160,6 +162,10 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const forest=detailed&&valley&&renderer instanceof THREE.WebGLRenderer?farForest(scene,renderer,game.terrain.sites):null
  forest?.add()
  const infra=detailed&&valley?infrastructure(scene,game.terrain):null
+ const herd=detailed&&valley?herdView(scene,game.herds,height):null
+ const over=towns.map(t=>({x:t.x,y:height(t.x,t.z),z:t.z}))
+ const birds=detailed&&valley?crows(scene,parties(game.terrain.lines,towns),over):null
+ let flown:Party|null=null
  scene.add(cam)
  const lamps=detailed&&valley?streetLights(scene,game.terrain.sites):null
  const smoke=detailed&&valley?chimneySmoke(scene,game.terrain.sites):null
@@ -470,6 +476,9 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   undergrowth?.update()
   forest?.update(cam,density)
   infra?.update(nowSec,cycle.night)
+  homeLight(cycle.hours,cycle.night)
+  herd?.update(nowSec)
+  {const v=game.chassis.linvel();flown=birds?.update(cam,car.position,Math.hypot(v.x,v.z),nowSec)??flown}
   meadow?.update(cam,car.position,nowSec)
   visibility?.update(cam,sun,density)
   chunks?.update(cam)
@@ -509,6 +518,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  }
  function dispose(){
   disposed=true
+  herd?.dispose();birds?.dispose()
   if(rain){rain.removeFromParent();rain.geometry.dispose();rain.material.dispose()}
   nightStalker?.dispose()
   groundContact.dispose()
@@ -546,5 +556,5 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   if(renderer instanceof THREE.WebGLRenderer)renderer.dispose()
   renderer.domElement.remove()
  }
- return {cam,scene,ready,step:()=>{const f=foot;foot=0;return f},capture,warm,terrainTex:terrainSurface?[terrainSurface.uniforms.uTerrainAlbedo.value,terrainSurface.uniforms.uTerrainPbr.value]:[],profiler,setShot,governor,applyQuality,stream:stream?.stats,chunks:chunks?.stats,roads:roadNet?.stats,yards:yards?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
+ return {cam,scene,ready,step:()=>{const f=foot;foot=0;return f},flown:()=>{const f=flown;flown=null;return f},capture,warm,terrainTex:terrainSurface?[terrainSurface.uniforms.uTerrainAlbedo.value,terrainSurface.uniforms.uTerrainPbr.value]:[],profiler,setShot,governor,applyQuality,stream:stream?.stats,chunks:chunks?.stats,roads:roadNet?.stats,yards:yards?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
 }

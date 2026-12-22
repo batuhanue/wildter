@@ -1,3 +1,4 @@
+import {Herds,type Threat} from './herds.ts'
 import {LiveAxle,unsprungKg} from './liveAxle.ts'
 import {SoilMesh} from './soilMesh.ts'
 import {rockHull} from './rockHull.ts'
@@ -36,6 +37,8 @@ export class Game {
  ignition=new Ignition()
  time=new DayCycle()
  thermal=new ThermalSystem()
+ herds=new Herds(this.terrain.herds)
+ private threats:Threat[]=[]
  camp!:CampSystem
  land!:LandSystem
  freight!:Freight
@@ -327,6 +330,12 @@ export class Game {
    if(!Number.isFinite(f.x+f.y+f.z)||Math.max(Math.abs(f.x),Math.abs(f.z))>SIZE/2||f.y< -18)this.board()
   }
   const actorPos=this.walker?this.walker.feet():b.translation()
+  {
+   const v=b.linvel(),p=b.translation();this.threats.length=0
+   this.threats.push({x:p.x,z:p.z,vx:v.x,vz:v.z,truck:true})
+   if(this.walker){const s=this.walker.speed;this.threats.push({x:actorPos.x,z:actorPos.z,vx:s,vz:0,truck:false})}
+   this.herds.step(FIXED_DT,actorPos,this.threats)
+  }
   this.thermal.step(FIXED_DT,actorPos,!this.walker,running,this.camp.fires,this.time.state())
   this.winch.step(b,this.walker?0:this.winchWind,running,FIXED_DT)
   if(this.camp.trunkOpen){

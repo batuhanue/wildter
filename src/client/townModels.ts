@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {seedRandom} from '../world.ts'
-import {box,cyl,beam,V,paint} from './procedural.ts'
+import {box,cyl,beam,V,paint,loose} from './procedural.ts'
 
 // Models of the planned towns, built in code like the other procedural props: no download, one
 // draw call per kind. White paint takes the site's tint.
@@ -37,7 +37,7 @@ function shell(outline:[number,number][],w:number,hex:number,taper=0):Part{
 function stall(a:number,b:number):Part[][]{
  const p=posts(2.7,1.8,2.1,.09,WOOD)
  p.push(box(2.7,.08,.85,0,.92,.6,PLANK,.1),box(2.7,.8,.05,0,.48,.98,WOOD,.12),box(2.7,.05,.6,0,.5,-.5,PLANK,.1))
- for(let i=0;i<9;i++)p.push(paint(new T.BoxGeometry(.334,.04,2.35).rotateX(.3).translate(-1.336+i*.334,2.34,0),i%2?b:a,.03,i),paint(new T.BoxGeometry(.334,.24,.03).translate(-1.336+i*.334,1.9,1.12),i%2?b:a,.03,i))
+ for(let i=0;i<9;i++)p.push(paint(new T.BoxGeometry(.334,.04,2.35).rotateX(.3).translate(-1.336+i*.334,2.34,0),i%2?b:a,.03,i),loose(new T.PlaneGeometry(.334,.26).translate(-1.336+i*.334,1.9,1.13),i%2?b:a,(_,y)=>(2.03-y)*3,g=>paint(g,i%2?b:a,.03,i)))
  // Crates of produce on the counter.
  ;[0xc4552f,0xd9a13a,0x6f9a45,0x8a3b4a].forEach((c,i)=>{
   p.push(box(.56,.16,.6,-.96+i*.64,1.03,.6,0xa98658,.1))
@@ -63,6 +63,19 @@ function crop(n:number,h:number,w:number,base:number,tip:number,lean:number,rows
 const blob=(r:number,x:number,y:number,z:number,hex:number,s=1)=>paint(new T.IcosahedronGeometry(r,1).scale(1,.75,1).translate(x,y,z),hex,.14,s)
 
 export const townModels:Record<string,()=>Part[][]>={
+ // Two posts, a line that sags under the wash: sheets, shirts and trousers.
+ clothesline(){
+  const p:Part[]=[],sag=(x:number)=>1.78-.16*(1-(x/2.2)**2),hang=(x:number,w:number,h:number,hex:number,cut=0)=>{
+   const g=new T.PlaneGeometry(w,h,3,3).translate(x,sag(x)-h/2,0),q=g.attributes.position
+   for(let i=0;i<q.count;i++)if(cut&&q.getY(i)<sag(x)-h*.3)q.setX(i,x+(q.getX(i)-x)*(1-cut))
+   p.push(loose(g,hex,(_,y)=>Math.max(0,sag(x)-y)*1.7,g=>paint(g,hex,.05,Math.round(x*9)+31)))
+   for(const s of [-1,1])p.push(box(.02,.07,.03,x+s*w*.42,sag(x)+.01,0,0xb98f56))
+  }
+  for(const s of [-1,1])p.push(cyl(.045,.055,1.95,6,WOOD,.08).translate(s*2.25,.975,0),box(.07,.07,.95,s*2.25,1.8,0,WOOD,.08))
+  for(let i=0;i<8;i++){const a=-2.2+i*.55,b=a+.55;p.push(beam(V(a,sag(a),0),V(b,sag(b),0),.014,0xcfc9ba),beam(V(a,sag(a),.4),V(b,sag(b),.4),.014,0xcfc9ba))}
+  hang(-1.45,1.15,1.05,0xe6e0d2);hang(-.45,.62,.62,0x7f98a3,.28);hang(.3,.6,.6,0xb5684f,.28);hang(1.35,1.1,.95,0xd8cfae)
+  return [p]
+ },
  shed(){
   const p:Part[]=[box(3,2,2.4,0,1.02,0,0xe4d9c8,.06)]
   for(let i=0;i<13;i++)p.push(box(.05,2,.03,-1.45+i*.241,1.02,1.21,0xb9ab96,.08))
@@ -146,7 +159,7 @@ export const townModels:Record<string,()=>Part[][]>={
   return [p]
  },
  parasol(){
-  const p:Part[]=[cyl(.03,.03,2.3,8,0xd9d2c2).translate(0,1.15,0),cyl(.08,1.3,.42,8,0xe7dcc0,.04).translate(0,2.25,0),cyl(.55,.55,.05,14,PLANK,.08).translate(0,.74,0),cyl(.25,.3,.06,12,0x55585a).translate(0,.03,0)]
+  const p:Part[]=[cyl(.03,.03,2.3,8,0xd9d2c2).translate(0,1.15,0),cyl(.08,1.3,.42,8,0xe7dcc0,.04).translate(0,2.25,0),loose(new T.CylinderGeometry(1.3,1.3,.17,16,1,true).translate(0,1.96,0),0xd9c9a4,(_,y)=>(2.04-y)*3),cyl(.55,.55,.05,14,PLANK,.08).translate(0,.74,0),cyl(.25,.3,.06,12,0x55585a).translate(0,.03,0)]
   for(let i=0;i<3;i++){const a=i*2.09;p.push(box(.4,.04,.4,Math.cos(a)*.95,.45,Math.sin(a)*.95,WOOD,.1),box(.3,.44,.3,Math.cos(a)*.95,.22,Math.sin(a)*.95,DARK,.08))}
   return [p]
  },

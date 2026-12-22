@@ -1,3 +1,4 @@
+import type {Party} from './client/herdView.ts'
 import {vehicleSetup} from './client/vehicleSetup.ts'
 import {soilStore} from './client/soilStore.ts'
 import R from '@dimforge/rapier3d-compat'
@@ -684,7 +685,7 @@ async function start(){
    drag.x=e.clientX;drag.y=e.clientY
   },options)
   for(const name of ['pointerup','pointercancel'] as const)v.canvas.addEventListener(name,e=>{if(drag&&drag.id===e.pointerId)drag=undefined},options)
-  let sound:((mode:number,dt:number,foot?:number)=>void)|undefined
+  let sound:((mode:number,dt:number,foot?:number,flown?:Party|null)=>void)|undefined
   let remoteSound:((list:import('./net/online.ts').Remote[])=>void)|undefined
   import('./client/audioLocal.ts').then(({localAudio})=>{
    if(disposed)return
@@ -968,7 +969,7 @@ async function start(){
     {const actor=g.walker?g.walker.feet():g.chassis.translation()
      const heading=g.walker?{x:0,y:Math.sin(pov.yaw/2),z:0,w:Math.cos(pov.yaw/2)}:g.chassis.rotation()
      drawMap(actor,heading)}
-    try{sound?.(mode,dt,v.step())}catch(error){console.warn(error);sound=undefined}
+    try{sound?.(mode,dt,v.step(),v.flown())}catch(error){console.warn(error);sound=undefined}
     render+=performance.now()-t
     frames++
     {const g=game!

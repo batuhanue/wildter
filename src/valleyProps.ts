@@ -1,5 +1,6 @@
 import {roads,bridges,townAt,fbm,distances,valleyHeight,valleySurface,waterLevel,lakes,riverLevel,forestAt,lots,inLot,natural,TREES,type Lot,type Road,type Site} from './valley.ts'
 import {towns,campgrounds,BUILDINGS,PARTS,type Service} from './townPlans.ts'
+import type {Meadow} from './pastures.ts'
 import {townMaps,mapped,frame,areas,areaAt,inPolygon} from './townMaps.ts'
 import type {Block} from './world.ts'
 
@@ -35,12 +36,11 @@ export const PROP_SIZE={
  log_seat:[1.95,0.61,0.61],
  log_stack:[1.5,0.66,1.07],
  chop_block:[0.9,0.94,0.74],
- reindeer:[.8,2,1.77],
- reindeer_graze:[.8,1.3,2.5],
+ clothesline:[4.7,1.95,.95],
  wire_fence:[3.09,1.23,.18],
  trailer:[2.1,1.1,3.55],
  cone:[.4,.7,.4],
- flagpole:[.6,7.5,.6],
+ flagpole:[1.84,7.5,.6],
  shed:[3.81,2.89,3.05],
  greenhouse:[5,2.6,3],
  stall:[3,2.75,2.3],
@@ -93,6 +93,8 @@ export type PropApi={
  rng:()=>number
  add:(id:string,x:number,z:number,w:number,h:number,d:number,yaw:number,kind?:Block['kind'],sink?:number,tint?:number)=>void
  site:(s:Site)=>void
+ /** Keeps a round of ground free of what is placed later. */
+ keep:(x:number,z:number,r:number)=>void
  solid:(b:Block)=>void
  wall:(l:{x:number,z:number,yaw:number},x0:number,x1:number,z0:number,z1:number,y:number,h:number)=>Block
  clear:(x:number,z:number,r:number)=>boolean
@@ -212,6 +214,7 @@ export function placeProps(api:PropApi){
   }
  }
  // --- Reindeer: small herds in the open, always within sight of a quiet road. ----------------
+ const wild:Meadow[]=[]
  for(const id of ['nehir-gecidi','kuzey-patika','dg-dere','nk-alt','yayla-koy','kuzey-yolu','bati-yolu','ova-kuzey','golbasi']){
   const r=road(id);if(!r)continue
   for(let s=40,herds=0;s<r.length-20&&herds<3;s+=35){
@@ -220,9 +223,9 @@ export function placeProps(api:PropApi){
    let n=0;for(let i=0;i<9&&n<4;i++){
     const a=i*2.4+s,q=2+i*1.25,x=cx+Math.cos(a)*q,z=cz+Math.sin(a)*q
     if(distances(x,z).edge<7||wet(x,z)||areaAt(x,z)||!api.clear(x,z,1.5))continue
-    put(n%2?'reindeer_graze':'reindeer',x,z,a*1.7,'rock',.02,[0xffffff,0xeee2d2,0xd9cdbf][i%3],.92+.14*((i*7%5)/5));n++
+    api.keep(x,z,n%2?1.12:.8);n++
    }
-   if(n){herds++;s+=170}
+   if(n){wild.push({kind:'reindeer',x:cx,z:cz});herds++;s+=170}
   }
  }
 
@@ -359,7 +362,7 @@ export function placeProps(api:PropApi){
    set(l,'dumpster',-h+1.6,-f-1.2,Math.PI)
    if(!mapped.has(l.town)&&set(l,'notice_board',-h-1.6,f-.6))serve(l,'board',-h-1.6,f)
    set(l,'bench',-h-4.2,f-.8);set(l,'bench',-h-6.4,f-.8)
-   set(l,'flagpole',-h-5.3,f-3.2)
+   if(set(l,'flagpole',-h-5.3,f-3.2,0,false))api.wall(l,-h-6.2,-h-5.6,f-3.5,f-2.9,valleyHeight(...inLot(l,-h-5.3,f-3.2)),6)
    if(set(l,'water_tank',-h-1.3,-f+2.4,-Q))serve(l,'water',-h-2,-f+2.4)
   }
   if(l.id==='fuel_station'){
@@ -577,5 +580,5 @@ export function placeProps(api:PropApi){
   const ox=sx-dx*3.2+dz*5,oz=sz-dz*3.2-dx*5
   if(!wet(ox,oz)&&api.clear(ox,oz,1.6))put('rowboat',ox,oz,along+.35,'rock',.1)
  }
- return {lines,signs,beacons,yards,depots,services,missed}
+ return {lines,signs,beacons,yards,depots,services,missed,wild}
 }

@@ -1,6 +1,7 @@
 import type {Block,Surface} from './world.ts'
-import {placeProps} from './valleyProps.ts'
+import {placeProps,PROP_SIZE} from './valleyProps.ts'
 import {BUILDINGS,PARTS,PLOT_SPOTS,towns,type Building} from './townPlans.ts'
+import {pastures} from './pastures.ts'
 import {townMaps,frame,mapOf,mapped,areaAt,type XY,type RoadKind,type AreaKind} from './townMaps.ts'
 export type {RoadKind} from './townMaps.ts'
 
@@ -593,6 +594,7 @@ export function populate(rng:()=>number){
  const props=placeProps({
   rng,add,wall,
   site:s=>sites.push(s),
+  keep:(x,z,r)=>spots.add({x,z,y:0,w:r,h:1,d:r,kind:'rock'}),
   solid:b=>{blocks.push(b);spots.add(b)},
   clear:(x,z,r)=>!spots.near(x,z,r,()=>true)
  })
@@ -732,5 +734,15 @@ export function populate(rng:()=>number){
   if(rng()<.5){const h=.4+rng()*.25;add('fallen_log',x,z,h*3.6,h,h*1.02,0,'rock')}
   else{const h=.45+rng()*.4;add('tree_stump',x,z,h*1.35,h,h*1.35,rng()*6.28,'rock')}
  }
- return {blocks,sites,...props}
+ // Washing behind every third home, where nothing else stands.
+ lots.forEach((l,i)=>{
+  if(i%3!==1||!/cabin|house/.test(l.id))return
+  const [w,h,d]=PROP_SIZE.clothesline
+  for(const [u,v,t] of [[0,-l.d/2-3,0],[l.w/2+3.2,-1,Math.PI/2],[-l.w/2-3.2,-1,Math.PI/2],[0,-l.d/2-5.5,0]]){
+   const [x,z]=inLot(l,u,v),yaw=l.yaw+t,ok=[-2.2,-1.1,0,1.1,2.2].every(o=>{const a=x+Math.cos(yaw)*o,b=z-Math.sin(yaw)*o;return !wet(a,b)&&distances(a,b).edge>2&&!spots.near(a,b,.9,()=>true)&&!onApron(a,b,.3)&&Math.abs(valleyHeight(a,b)-valleyHeight(x,z))<.35})
+   if(ok){add('clothesline',x,z,w,h,d,yaw);break}
+  }
+ })
+ const {wild,...rest}=props
+ return {blocks,sites,...rest,herds:pastures(sites,wild,(x,z,r)=>!spots.near(x,z,r,()=>true))}
 }

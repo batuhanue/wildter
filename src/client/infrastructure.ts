@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {gust} from './fade.ts'
 import type {Pole,TownSign,Beacon} from '../valleyProps.ts'
 
 // Things that are not one-model-per-spot: sagging power cables between the poles, the town
@@ -9,25 +10,34 @@ import type {Pole,TownSign,Beacon} from '../valleyProps.ts'
 // Insulator tips on the pole model (utility_pole.glb at its placed size), in its own frame.
 const TIPS:[number,number][]=[[-1.06,9.08],[1.06,9.0],[.22,9.2]]
 
+const tip=(p:Pole,[lx,ly]:[number,number])=>[p.x+Math.cos(p.yaw)*lx,p.y+ly,p.z-Math.sin(p.yaw)*lx]
+/** Swing of a wire in the wind, metres at mid span; the crows sitting on it move along. */
+export const SWAY=`
+vec3 wireSway(float phase,float t){return vec3(.8,.12,.45)*(sin(t*1.15+phase)*.12+sin(t*2.7+phase*1.7)*.035+sin(t*.31+phase*.3)*.07);}`
+/** A place on cable k between two poles, with its share of the swing. */
+export function cableAt(a:Pole,b:Pole,k:number,t:number){
+ const flip=Math.cos(a.yaw-b.yaw)<0,p=tip(a,TIPS[k]),q=tip(b,flip&&k<2?TIPS[1-k]:TIPS[k]),sag=.028*Math.hypot(b.x-a.x,b.z-a.z)
+ return {x:p[0]+(q[0]-p[0])*t,y:p[1]+(q[1]-p[1])*t-4*sag*t*(1-t),z:p[2]+(q[2]-p[2])*t,weight:4*t*(1-t),phase:(a.x*.13+a.z*.09+k*.5)%6.283}
+}
+
 function cables(lines:Pole[][]){
- const pos:number[]=[]
- const tip=(p:Pole,[lx,ly]:[number,number])=>[p.x+Math.cos(p.yaw)*lx,p.y+ly,p.z-Math.sin(p.yaw)*lx]
+ const pos:number[]=[],sway:number[]=[]
  for(const line of lines)for(let i=0;i<line.length-1;i++){
-  const a=line[i],b=line[i+1],span=Math.hypot(b.x-a.x,b.z-a.z),sag=.028*span
-  // Poles on one line keep the same orientation sign, so tip k always meets tip k.
-  const flip=Math.cos(a.yaw-b.yaw)<0
+  const a=line[i],b=line[i+1],span=Math.hypot(b.x-a.x,b.z-a.z)
   for(let k=0;k<TIPS.length;k++){
-   const p=tip(a,TIPS[k]),q=tip(b,flip&&k<2?TIPS[1-k]:TIPS[k])
    const n=Math.max(4,Math.ceil(span/2.5))
-   let prev=p
+   let prev=cableAt(a,b,k,0)
    for(let j=1;j<=n;j++){
-    const t=j/n,x=p[0]+(q[0]-p[0])*t,z=p[2]+(q[2]-p[2])*t,y=p[1]+(q[1]-p[1])*t-4*sag*t*(1-t)
-    pos.push(...prev,x,y,z);prev=[x,y,z]
+    const c=cableAt(a,b,k,j/n)
+    for(const e of [prev,c]){pos.push(e.x,e.y,e.z);sway.push(e.weight,e.phase)}
+    prev=c
    }
   }
  }
- const g=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pos,3))
- const m=new T.LineSegments(g,new T.LineBasicMaterial({color:0x26282a}))
+ const g=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pos,3)).setAttribute('uv',new T.Float32BufferAttribute(sway,2))
+ const wire=new T.LineBasicMaterial({color:0x26282a})
+ wire.onBeforeCompile=s=>{s.uniforms.uGust=gust;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uGust;'+SWAY).replace('#include <begin_vertex>','vec3 transformed=position+wireSway(uv.y,uGust)*uv.x;')}
+ const m=new T.LineSegments(g,wire)
  m.name='power-cables'
  return m
 }

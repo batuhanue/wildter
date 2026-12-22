@@ -107,10 +107,10 @@ func plain(m: Dictionary) -> ShaderMaterial:
 	s.set_shader_parameter("band", Vector4(-2, -1, 5000, 6000)); s.set_shader_parameter("single", true); return s
 
 func build_lines(infra: Dictionary) -> void:
-	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = infra.cables; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, a)
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = infra.cables; a[Mesh.ARRAY_TEX_UV] = infra.sway; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, a)
 	var wire := ShaderMaterial.new(); wire.shader = load("res://shaders/wire.gdshader"); instance(m, wire)
 	for k in infra:
-		if k == "cables": continue
+		if k == "cables" or k == "sway": continue
 		var s := plain({color = [1, 1, 1] if k == "sign-faces" else [.266, .292, .305]})
 		if k == "sign-faces": s.set_shader_parameter("albedo", load("res://textures/town_signs.webp"))
 		instance(infra[k], s, true)
