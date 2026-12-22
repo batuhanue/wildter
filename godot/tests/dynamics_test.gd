@@ -5,7 +5,7 @@ func _init() -> void:
 	var cases: Array = JSON.parse_string(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0])); var worst := 0.0; var where := ""; var us := 0; var ticks := 0; var bad := 0
 	for n in cases.size():
 		var k: Dictionary = cases[n]; var c: Dictionary = k.c; var d := Dynamics.new(); var off := 0.0
-		d.gas = c.gas; d.brake = c.brake; d.ratio = RATIO[str(int(c.gear))]; d.low = c.range == "low"; d.rear_only = c.drive == "rwd"; d.centre = {"4lock": 2, "4lsd": 1}.get(c.drive, 0)
+		d.gas = c.gas; d.brake = c.brake; d.ratio = RATIO[str(int(c.gear))]; d.low = c.range == "low"; d.rear_only = c.drive == "rwd"; d.front_only = c.drive == "fwd"; d.auto_box = c.autoBox; d.own_clutch = c.clutch == "auto"; d.engage = c.engage; d.centre = {"4lock": 2, "4lsd": 1}.get(c.drive, 0)
 		d.front = {"lock": 2, "lsd": 1}.get(c.front, 0); d.rear = {"lock": 2, "lsd": 1}.get(c.rear, 0); d.tcs = c.tcs; d.park = c.park; d.psi = c.psi; d.bias = c.bias
 		for i in 4: d.w[i] = k.v0 / .43
 		for s in k.steps:

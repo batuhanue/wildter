@@ -17,7 +17,8 @@ const SOFT := {mud = [1800.0, 19.0, .064, 180000.0, 1.12, .08, .39], sand = [350
 # Settings
 var gas := 0.0; var brake := 0.0; var psi := 14.0; var bias := 3.0
 var ratio := 0.0 ## signed gearbox ratio, 0 in neutral
-var low := false; var rear_only := false; var centre := 1 ## centre differential: 0 open, 1 lsd, 2 lock
+var low := false; var rear_only := false; var front_only := false; var own_clutch := true ## the clutch works itself: a manual box in the game
+var centre := 1 ## centre differential: 0 open, 1 lsd, 2 lock
 var front := 0; var rear := 0
 var tcs := true; var abs_ := true; var off := false; var park := false; var auto_box := true; var engage := 100.0
 # State
@@ -52,7 +53,7 @@ func advance() -> void:
 func _step() -> void:
 	var co := cos(yaw); var sn := sin(yaw); var rpm := e * 60.0 / TAU
 	var g := gas / 100.0; var G := ratio * FINAL * (2.7 if low else 1.0)
-	var c0 := 0.0 if rear_only else .25; var c2 := .5 if rear_only else .25
+	var c0 := 0.0 if rear_only else .5 if front_only else .25; var c2 := .5 if rear_only else 0.0 if front_only else .25
 	var cc := 2.0 * (c0 * c0 + c2 * c2); var speed_ratio := 0.0
 	if auto_box and G != 0.0:
 		speed_ratio = clampf(absf(G * (c0 * (w[0] + w[1]) + c2 * (w[2] + w[3]))) / maxf(1.0, e), 0.0, 1.0)
@@ -84,7 +85,7 @@ func _step() -> void:
 		var cap := ((2800.0 if park and i >= 2 else 0.0) + 1700.0 * brake / 100.0 * ab * (1.0 if i < 2 else .78) + tc) * DT
 		var b := clampf(-o * IW, -cap, cap); braked[i] = -b / DT; o += b / IW
 		var d := (4.0 + .12 * absf(o)) * DT; w[i] = o + clampf(-o * IW, -d, d) / IW
-	var bite := engage / 100.0; var clutch := 440.0 * bite * DT
+	var bite := clampf((rpm - 560.0) / 420.0, 0.0, 1.0) * (.95 if gas > 1.0 else clampf((rpm - 800.0) / 350.0, 0.0, 1.0)) if own_clutch else engage / 100.0; var clutch := 440.0 * bite * DT
 	if auto_box:
 		var pump := 290.0 * minf(1.25, (rpm / 2300.0) * (rpm / 2300.0)) * clampf((1.0 - speed_ratio) / .12, 0.0, 1.0); var locked := speed_ratio > .9 and rpm > 1250.0
 		bite = 1.0 if locked else clampf(pump / 440.0, 0.0, 1.0); clutch = (440.0 if locked else pump) * DT

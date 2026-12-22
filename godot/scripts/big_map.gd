@@ -2,9 +2,9 @@ class_name BigMap extends Control
 ## The whole valley, north up (src/client/map.ts): drag and pinch to look round, tap to put a mark down and the
 ## drive to it is drawn along the roads. Ground, roads and signs share one transform, so nothing can slide.
 const PINK := Color("ff4fa3")
-const FILL := {pin = "e8503f", truck = "3d4a3a", camp = "5d7a48", tent = "7f9a68", fire = "e2762f", water = "3f82b5", wood = "8a6340"}
-const PIC := {truck = "truck", camp = "camp", tent = "tent", fire = "warmth", water = "water", wood = "wood"}
-const FROM := {water = .8, wood = 1.3, tent = .4, fire = .4}
+const FILL := {pin = "e8503f", truck = "3d4a3a", camp = "5d7a48", tent = "7f9a68", fire = "e2762f", water = "3f82b5", wood = "8a6340", job = "ff4fa3", offer = "f2a24a", depot = "8f7a55", shop = "8a5fb0", sale = "cfae5a", home = "4f8d4a"}
+const PIC := {truck = "truck", camp = "camp", tent = "tent", fire = "warmth", water = "water", wood = "wood", job = "log", offer = "log", depot = "log", shop = "shop", sale = "coin", home = "home"}
+const FROM := {water = .8, wood = 1.3, tent = .4, fire = .4, depot = .6, shop = .6, sale = .4}
 const MOST := 5.0
 var game: Game; var hud: Hud; var ground := Control.new(); var signs := Control.new(); var tools: Array[Button] = []; var foot := Label.new(); var clear: Button
 var tex: Texture2D = load("res://textures/ui/ground.webp"); var at := Vector2.ZERO; var zoom := 1.0; var goal := 1.0; var fingers := {}; var moved := 0.0; var since := 0; var way := {}; var roads := []; var held_mouse := false
@@ -39,7 +39,7 @@ func open() -> void:
 	since = Time.get_ticks_msec(); visible = true; hud.visible = false; game.frozen = true; get_viewport().disable_3d = true; fingers.clear(); at = _me(); zoom = maxf(_least(), 1.1); goal = zoom; _guide(); _hold()
 func close() -> void: visible = false; hud.visible = true; hud.let_go(); game.frozen = false; get_viewport().disable_3d = false
 func _guide() -> void:
-	way = Route.net().route(game.focus, game.mark) if game.mark != Vector3.INF else {}; foot.text = "İşaretin %s yol" % Route.metres(way.length) if way else "Bir yere dokun, yol çizilsin"; clear.visible = not way.is_empty(); _place()
+	var to := game.goal(); var own := game.mark != Vector3.INF; way = Route.net().route(game.focus, to) if to != Vector3.INF else {}; foot.text = "%s %s yol" % ["İşaretin" if own else game.freight.target().name, Route.metres(way.length)] if way else "Bir yere dokun, yol çizilsin"; clear.visible = own; _place()
 func _mark(p: Vector3) -> void: game.mark = p; _guide(); signs.queue_redraw(); ground.queue_redraw()
 
 func _process(_dt: float) -> void:
@@ -52,6 +52,11 @@ func list() -> Array:
 	for f in c.tents: if not f.fixed: out.append(["tent", f.x, f.z])
 	for f in c.fires: if f.lit: out.append(["fire", f.x, f.z])
 	for q in hud.camp_list(): out.append(["camp", q.x, q.y])
+	for f in c.shops: out.append(["shop", f.x, f.z])
+	for p in game.plots.list: out.append(["home" if p.owned else "sale", p.x, p.z])
+	var j := game.freight.target(); for d in World.t.depots: if d != j: out.append(["depot", d.x, d.z])
+	if j: out.append(["job", j.x, j.z])
+	else: for y in game.freight.offers.map(func(o: Dictionary) -> Dictionary: return o.from): if not out.any(func(m: Array) -> bool: return m[0] == "offer" and m[1] == y.x): out.append(["offer", y.x, y.z])
 	if game.walker: var p := game.truck.global_position; out.append(["truck", p.x, p.z])
 	if game.mark != Vector3.INF: out.append(["pin", game.mark.x, game.mark.z])
 	return out

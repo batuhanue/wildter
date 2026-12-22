@@ -12,7 +12,7 @@ var live := {} ## id -> [player, gain now, gain wanted, rate wanted, quiet, time
 var event: AudioStreamPlayer; var shots: Array[AudioStreamPlayer] = []; var turn := 0
 var rpm := 0.0; var load_ := 0.0; var warm := 1.0; var settling := 0.0; var phase := "RUNNING"
 var share := {}; var slip := 0.0; var leaves := 0.0
-var volume := .8; var tone := {}; var pans := {}; var door := 0.0; var fire := 0.0; var heavy := 0.0
+var volume := .8; var level := {}; var tone := {}; var pans := {}; var door := 0.0; var fire := 0.0; var heavy := 0.0
 
 func _ready() -> void:
 	var d: Dictionary = (load("res://world/audio.res") as Pack).data; clips = d.clips; anchors = d.anchors
@@ -27,7 +27,7 @@ func _ready() -> void:
 	event = _player("Engine"); for i in 5: shots.append(_player("Tyres"))
 	recall()
 
-func recall() -> void: volume = Prefs.read("volume")
+func recall() -> void: volume = Prefs.read("volume"); var w: float = Prefs.read("volume_world"); level = {Engine = Prefs.read("volume_engine"), Tyres = w, Bed = w}
 func _player(bus: String) -> AudioStreamPlayer: var p := AudioStreamPlayer.new(); p.bus = bus; add_child(p); return p
 static func _near(now: float, goal: float, dt: float, t: float) -> float: return goal + (now - goal) * exp(-dt / t)
 
@@ -43,7 +43,7 @@ func shot(id: String, gain: float, rate := 1.0, bus := "Tyres") -> void:
 	var p := shots[turn]; turn = (turn + 1) % shots.size(); p.bus = bus; p.stream = clips[id]; p.pitch_scale = rate; p.volume_db = linear_to_db(minf(gain, 1.2)); p.play()
 
 func _bus(name_: String, gain: float, cut: float, pan: float, dt: float) -> void:
-	var i := AudioServer.get_bus_index(name_); tone[name_] = _near(tone.get(name_, cut), cut, dt, .16); (AudioServer.get_bus_effect(i, 0) as AudioEffectLowPassFilter).cutoff_hz = tone[name_]; AudioServer.set_bus_volume_db(i, linear_to_db(maxf(1e-4, gain)))
+	var i := AudioServer.get_bus_index(name_); tone[name_] = _near(tone.get(name_, cut), cut, dt, .16); (AudioServer.get_bus_effect(i, 0) as AudioEffectLowPassFilter).cutoff_hz = tone[name_]; AudioServer.set_bus_volume_db(i, linear_to_db(maxf(1e-4, gain * float(level.get(name_, 1.0)))))
 	if name_ != "Bed": pans[name_] = _near(pans.get(name_, pan), pan, dt, .08); (AudioServer.get_bus_effect(i, 1) as AudioEffectPanner).pan = pans[name_]
 
 func _process(dt: float) -> void:

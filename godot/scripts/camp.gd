@@ -8,6 +8,7 @@ const FIRE := {initial = 180.0, wood = 90.0, max = 420.0, warm = 7.5}
 const REACH := {trunk = 2.55, find = 2.65, fire = 2.75, tent = 3.1}
 const COST := 3
 const TORCH_MINUTES := 240.0
+var plots: Plots; var shops := []; var boards := []
 var things: Things; var needs: Needs; var truck: Truck
 var bag := Bag.new(8); var trunk := Bag.new(12); var trunk_open := false
 var fires: Array[Dictionary] = []; var tents: Array[Dictionary] = []; var racks: Array[Dictionary] = []; var finds: Array[Dictionary] = []; var taps := []; var fruit: Array[Dictionary] = []
@@ -27,6 +28,8 @@ func _init(t: Things, n: Needs, car: Truck) -> void:
 		var at := {x = q.x, y = World.height(q.x, q.z), z = q.z}
 		match q.kind:
 			"water": taps.append(at)
+			"market": shops.append(at)
+			"board": boards.append(at)
 			"fruit": at.ready = 0.0; fruit.append(at)
 			"wood": var s := stands.filter(func(s: Dictionary) -> bool: return Vector2(s.x - q.x, s.z - q.z).length() < 2.5); at.left = RACK.full; at.at = 0.0; at.site = s[0] if s else {}; racks.append(at)
 	for i in World.t.pickups.size(): var p: Array = World.t.pickups[i]; _find(p[0], p[1], p[2], p[3], i)
@@ -107,6 +110,10 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 		if _see(p, REACH.tent - (.6 if t.fixed else 0.0), .24): _take("tent", p, "Çadır", "tent", "Uyu", "" if t.fixed else "Topla", "metal", {tent = t})
 	for f in taps: var p := Vector3(f.x, f.y + .8, f.z); if absf(p.x - eye.x) < 4 and _see(p, 2.8, .2): _take("tap", p, "Su tankı", "water", "İç, doldur", "Yıkan", "clean")
 	for k in racks: var p := Vector3(k.x, k.y + .9, k.z); if absf(p.x - eye.x) < 4 and _see(p, 2.6, .2): _take("rack", p, "Odunluk · %d odun" % k.left if k.left else "Odunluk boş", "wood", "Odun al" if k.left else "", "", "", {rack = k})
+	for s in shops: var p := Vector3(s.x, s.y + 1.1, s.z); if absf(p.x - eye.x) < 4 and _see(p, 3, .2): _take("shop", p, "Market · " + Freight.lira(plots.purse.money), "shop", "Alışveriş")
+	for s in boards: var p := Vector3(s.x, s.y + 1.3, s.z); if absf(p.x - eye.x) < 4 and _see(p, 2.8, .25): _take("board", p, "İlan panosu", "board", "İşlere bak")
+	for q in plots.list: if absf(q.x - eye.x) < Plots.REACH + 3.1 and absf(q.z - eye.z) < Plots.REACH + 3.1:
+		var home: bool = q.stage >= Plots.DONE; var p := Vector3(q.x, q.y + (1.2 if home else .9), q.z); if _see(p, Plots.REACH, .2 if home else .3): var o := plots.offer(q, bag); _take("plot", p, o[0], o[2], o[1], "", "", {plot = q})
 	for t in fruit: var p := Vector3(t.x, t.y + 1.6, t.z); if absf(p.x - eye.x) < 5 and _see(p, 3.9, .15): _take("fruit", p, "Elma ağacı" if clock >= t.ready else "Elma ağacı · %d saat sonra" % ceili((t.ready - clock) / 60), "food", "Elma topla" if clock >= t.ready else "", "", "", {tree = t})
 	for s in things.near(eye.x, eye.z, 5.5):
 		if s == seated: continue
@@ -264,6 +271,7 @@ func build(what: String, p: Vector3, yaw: float) -> String:
 	if World.kind(x, z) == 6: return "Suyun içine kurulmaz"
 	if World.normal(x, z).y < .887: return "Zemin çok dik"
 	if blocked(x, z, size): return "Burada yer yok"
+	for q in plots.list: if q.stage and Vector2(q.x - x, q.z - z).length() < size + 4.2: return "Evin dibine kurulmaz"
 	for f in fires: if Vector2(f.x - x, f.z - z).length() < size + 1.1: return "Ateşe çok yakın"
 	for t in tents: if Vector2(t.x - x, t.z - z).length() < size + 1.9: return "Çadıra çok yakın"
 	bag.remove(item, COST); _built(what, x, z, yaw + PI, FIRE.initial, false); return "Çadır kuruldu" if tent else "Ateş hazır"
@@ -283,7 +291,7 @@ func sleep(day: Day, tent: Dictionary, until: float, hours := 0.0) -> float:
 	day.minutes += gone
 	while day.minutes >= 1440: day.minutes -= 1440; day.day += 1
 	var h := gone / 60; var warm := fires.any(func(f: Dictionary) -> bool: return f.lit and Vector2(f.x - tent.x, f.z - tent.z).length() < 10); for f in fires: if f.lit: f.fuel = maxf(0, f.fuel - h * 60); f.lit = f.fuel > 0
-	needs.hunger = maxf(0, needs.hunger - 100 * h / 30 * .6); needs.thirst = maxf(0, needs.thirst - 100 * h / 16 * .6); needs.energy = minf(100, needs.energy + h * 12.5); needs.warmth = 100.0 if warm else maxf(needs.warmth, 80); needs.last = -1; torch_clock = -1; return h
+	needs.hunger = maxf(0, needs.hunger - 100 * h / 30 * .6); needs.thirst = maxf(0, needs.thirst - 100 * h / 16 * .6); needs.energy = minf(100, needs.energy + h * 12.5); needs.warmth = 100.0 if warm or tent.has("look") else maxf(needs.warmth, 80); needs.last = -1; torch_clock = -1; return h
 
 func snapshot() -> Dictionary:
 	var racks_ := []; for i in racks.size(): if racks[i].left < RACK.full: racks_.append([i, racks[i].left, clock - racks[i].at])

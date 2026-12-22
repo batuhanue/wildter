@@ -74,6 +74,10 @@ func loose(id: String, tint := [1.0, 1.0, 1.0]) -> Node3D:
 		o.material_override = m; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; o.extra_cull_margin = 2; n.add_child(o)
 	return n
 
+## The paint for vertex-coloured pieces that stand alone; `life` as in the shader.
+func plain(life := 0) -> ShaderMaterial:
+	var m: ShaderMaterial = shapes.firewood[0][1].duplicate(); m.set_shader_parameter("color", Vector3.ONE); m.set_shader_parameter("single", true); m.set_shader_parameter("band", Vector4(-2, -1, 900, 1000)); m.set_shader_parameter("sway", 0.0); m.set_shader_parameter("life", life); return m
+
 func look(id: String, m: ShaderMaterial) -> void: # landscape.ts
 	if id in TREES: m.set_shader_parameter("sway", .011); m.set_shader_parameter("facet", .3)
 	elif id in STONES: m.set_shader_parameter("facet", .75)

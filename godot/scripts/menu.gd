@@ -73,8 +73,10 @@ func _entry(at: Vector2, art: String, s: String, act: Callable, on := false, px 
 	if on: _line(at + Vector2(-8, 11), Vector2(5, 40), Ui.AMBER)
 
 func _pause(l: float) -> void:
-	_put(Ui.label("Wildter", 46), Vector2(l, 64)); _put(Ui.label("%s · Gün %d" % [hud.clock.text, game.day.day], 22, Ui.FADED), Vector2(l + 2, 126)); var y := 208.0
-	for r in [["play", "Devam et", close], ["map", "Harita", func() -> void: close(); hud.chart.emit()], ["gear", "Ayarlar", go.bind("settings")], ["rescue", "Aracı kurtar", func() -> void: close(); game.press("rescue")], ["back", "Ana menü", start]]: _entry(Vector2(l - 14, y), r[0], r[1], r[2], false, 32); y += 80
+	_put(Ui.label("Wildter", 46), Vector2(l, 64)); _put(Ui.label("%s · Gün %d · %s" % [hud.clock.text, game.day.day, Freight.lira(game.freight.money)], 22, Ui.FADED), Vector2(l + 2, 126)); var y := 184.0; var rows := [["play", "Devam et", close], ["map", "Harita", func() -> void: close(); hud.chart.emit()], ["log", "İşler ve arsalar", _ask.bind("jobs")], ["wrench", "Araç ayarı", _ask.bind("setup")], ["gear", "Ayarlar", go.bind("settings")], ["rescue", "Aracı kurtar", func() -> void: close(); game.press("rescue")], ["back", "Ana menü", start]]
+	for r in rows: if r[1] != "Araç ayarı" or not game.walker: _entry(Vector2(l - 14, y), r[0], r[1], r[2], false, 30); y += 70
+
+func _ask(what: String) -> void: close(); game.asked.emit(what, {})
 
 func _value(k: String) -> Variant:
 	if draft.has(k): return draft[k]
@@ -93,20 +95,21 @@ func _change(v: Variant, k: String, again := true) -> void:
 
 func apply() -> void:
 	if draft.has("quality") or draft.has("fps") or draft.has("scale") or draft.has("shadow"): Quality.choose(_value("quality"), _value("fps"), _value("scale"), _value("shadow")); Engine.max_fps = 30
-	for k in ["steer", "sense", "pedal", "size", "day_speed", "volume"]: if draft.has(k): Prefs.write(k, draft[k])
+	for k in ["steer", "sense", "pedal", "size", "day_speed", "volume", "volume_engine", "volume_world"]: if draft.has(k): Prefs.write(k, draft[k])
 	if draft.has("meter"): Prefs.write("meter", draft.meter); meter.show_it(draft.meter)
 	draft.clear(); game.recall()
 
 func _settings(l: float) -> void:
 	dim.visible = true; if title: move_child(dim, body.get_index() - 1)
 	_pic("gear", Vector2(l, 38), 48); _put(Ui.label("Ayarlar", 42), Vector2(l + 66, 32)); var y := 132.0
-	for r in [["video", "screen", "Görüntü"], ["game", "pad", "Oyun"], ["controls", "steer", "Kontroller"]]:
+	for r in [["video", "screen", "Görüntü"], ["sound", "sound", "Ses"], ["game", "pad", "Oyun"], ["controls", "steer", "Kontroller"]]:
 		_entry(Vector2(l - 14, y), r[1], r[2], func() -> void: if r[0] == "controls": apply(); go("controls") else: tab = r[0]; go("settings"), tab == r[0]); y += 72
 	_line(Vector2(l + 310, 136), Vector2(2, 300)); var x := l + 356; y = 134
 	var sizes := []; if tab == "video":
 		var rates := [[30, "30"], [60, "60"]]; if DisplayServer.screen_get_refresh_rate() >= 118: rates.append([120, "120"])
 		sizes = [["Görüntü kalitesi", "quality", Quality.ORDER.map(func(k: String) -> Array: return [k, Quality.PRESETS[k].label])], ["Kare hızı", "fps", rates], ["Çözünürlük ölçeği", "scale", [.5, 1.0, .05]], ["Gölge kalitesi", "shadow", range(4).map(func(i: int) -> Array: return [i, SHADOWS[i]])]]
-	else: sizes = [["Bir günün süresi", "day_speed", [[.6, "40 dk"], [1.2, "20 dk"], [2.4, "10 dk"], [4.8, "5 dk"]]], ["Ses", "volume", [0.0, 1.0, .05]], ["Ölçüm satırı", "meter", [[false, "Kapalı"], [true, "Açık"]]]]
+	elif tab == "sound": sizes = [["Genel", "volume", [0.0, 1.0, .05]], ["Motor", "volume_engine", [0.0, 1.0, .05]], ["Çevre", "volume_world", [0.0, 1.0, .05]]]
+	else: sizes = [["Bir günün süresi", "day_speed", [[.6, "40 dk"], [1.2, "20 dk"], [2.4, "10 dk"], [4.8, "5 dk"]]],["Ölçüm satırı", "meter", [[false, "Kapalı"], [true, "Açık"]]]]
 	for r in sizes: _row(Vector2(x, y), r[0], r[1], r[2]); y += 80
 	if tab == "game" and meter.log.size(): _put(Ui.button("Ölçümü kopyala (%d satır)" % meter.log.size(), func() -> void: meter.copy(); game.say("Ölçüm kopyalandı")), Vector2(x, y + 12))
 	var s := get_viewport_rect().size; var ok := Ui.button("Uygula", func() -> void: apply(); go("settings"), true, "check", 26, Vector2(200, 62)); _put(ok, Vector2(s.x - 276, s.y - 100)); ok.disabled = draft.is_empty(); ok.modulate.a = .5 if draft.is_empty() else 1.0
