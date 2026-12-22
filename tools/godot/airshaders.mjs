@@ -1,0 +1,38 @@
+// Writes the lens and mote shaders of the phone build from the web's own GLSL, so both stay one text.
+import {writeFileSync} from 'node:fs'
+import {SPLAT} from '../../src/client/lensSplat.ts'
+import {MOTE_VERTEX} from '../../src/client/motes.ts'
+const gd=s=>s.replace(/(?<![\w.])(\d+)\.(?!\d)/g,'$1.0').replace(/(?<![\w\d])\.(\d)/g,'0.$1')
+const note='// Written by tools/godot/airshaders.mjs from the web game; do not edit here.\n'
+writeFileSync('godot/shaders/mote.gdshader',`shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, skip_vertex_transform;
+${note}#include "fx.gdshaderinc"
+uniform float u_day = 1.0; uniform vec3 u_sun = vec3(0.0, 1.0, 0.0); uniform float u_near = 0.7; uniform vec3 u_eye;
+varying flat vec4 vCol;${gd(MOTE_VERTEX)}
+void vertex() {
+	vec3 at; vec4 col; mote(VERTEX.xy, float(INSTANCE_ID), u_eye, mod(w_time, 3600.0), u_day, u_sun, u_near, at, col); vCol = vec4(w_raw(col.rgb), col.a);
+	VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz; if (col.a < 0.004) POSITION = vec4(3.0, 3.0, 0.5, 1.0); else POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
+}
+void fragment() { ALBEDO = vCol.rgb; ALPHA = vCol.a; }
+`)
+writeFileSync('godot/shaders/lens.gdshader',`shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, shadows_disabled, skip_vertex_transform;
+${note}#include "fx.gdshaderinc"
+uniform float u_day = 1.0; uniform float now = 0.0;
+varying vec2 vP; varying flat vec3 vTint; varying flat vec3 vHow; varying flat float vK;${gd(SPLAT)}
+void vertex() {
+	// Nothing here is a real transform: place and size, then birth, life and look, then seed and turn, then the tint.
+	mat4 m = MODEL_MATRIX; vec4 at = vec4(m[0].xyz, m[1].x), how = vec4(m[1].yz, m[2].xy);
+	vec3 tint = m[3].xyz; float kind = how.y, turn = how.w;
+	float age = now - at.w; vK = age / how.x; vP = VERTEX.xy; vTint = tint; vHow = vec3(how.x, kind, how.z);
+	float fly = min(1.0, age / 0.13), run = max(0.0, vK - 0.12); vec2 c = mix(vec2(0.0, -0.25), at.xy, fly * fly);
+	float wet = step(1.5, kind), mud = 1.0 - step(0.5, kind);
+	c.y -= wet * run * run * (0.35 + how.z * 0.5) + mud * run * run * 0.07 + (1.0 - wet) * (1.0 - mud) * run * run * 0.5;
+	c.x += wet * sin(run * 14.0 + how.z * 30.0) * 0.008;
+	float s = at.z * fly * (1.0 + 0.35 * sin(min(1.0, age / 0.26) * 3.1416)); vec2 q = vec2(VERTEX.x, VERTEX.y * (1.0 + wet * run * 0.5)); float a = turn * (1.0 - wet);
+	q = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * q * s; float aspect = VIEWPORT_SIZE.x / VIEWPORT_SIZE.y;
+	// Godot flips y when it draws to a texture; its projection matrix says so.
+	POSITION = vK >= 1.0 || age < 0.0 ? vec4(3.0, 3.0, 0.5, 1.0) : vec4(c.x + q.x / aspect, (c.y + q.y) * sign(PROJECTION_MATRIX[1][1]), 0.5, 1.0);
+}
+void fragment() { vec4 c = splat(vP, vHow.y, vHow.z, vTint, vK, u_day); ALBEDO = w_raw(c.rgb); ALPHA = c.a; }
+`)

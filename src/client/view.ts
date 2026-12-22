@@ -18,6 +18,9 @@ import {createGroundContact} from './groundContact.ts'
 import {vehicleLook} from './vehicleLook.ts'
 import {wheelSpray} from './wheelSpray.ts'
 import {createExhaust} from './exhaust.ts'
+import {lensSplat} from './lensSplat.ts'
+import {motes} from './motes.ts'
+import {Kick} from '../simulation/kick.ts'
 import {createNightStalker} from './nightStalker.ts'
 import {grass} from './grass.ts'
 import {streamTerrain} from './stream.ts'
@@ -239,6 +242,9 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const gait=new Gait(),sitting=V();let settle=1,wasSeat=false,foot=0
  const undergrowth=landscape?brush(game,landscape.near,spray.leaves):null
  const exhaust=createExhaust(scene,car)
+ // The setting is remembered; someone who asked the system for less motion starts low.
+ const kick=new Kick();{const s=localStorage.getItem('wildter.shake');kick.amount=s!==null&&+s>=0&&+s<=1?+s:matchMedia('(prefers-reduced-motion: reduce)').matches?.3:1}
+ const lens3=detailed?lensSplat(scene):null,air=detailed?motes(scene,{low:120,medium:220,high:320,ultra:460}[quality.name]):null
  const nightStalker=detailed?createNightStalker(scene,game.terrain.sites):null
  let disposed=false
  let skin:Awaited<ReturnType<typeof import('./vehicleSkin.ts').loadSkin>>|undefined
@@ -271,12 +277,12 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  let trunkLast=0,lastReset=-1,lastMode=-1,lastWalk=false,lensFps=false,doorClock=0
  const turn=new THREE.Quaternion(),tilt=new THREE.Quaternion(),Y=V(0,1,0),X=V(1,0,0),Z=V(0,0,1)
  // Driver's eye in the truck frame: above the seat headrest (.685), below the roof (1.09), behind the wheel.
- const driverEye=V(.34,.85,.05)
+ const driverEye=V(.34,.85,.05),turn2=V()
  const focus=V()
  // First-person views sit centimetres from the dashboard, so they need a closer near plane.
- function lens(firstPerson:boolean,chase=false){
-  const fov=firstPerson?70:chase?54:63
-  if(firstPerson===lensFps&&cam.fov===fov)return
+ function lens(firstPerson:boolean,chase=false,wide=0){
+  const fov=(firstPerson?70:chase?54:63)+wide
+  if(firstPerson===lensFps&&Math.abs(cam.fov-fov)<.02)return
   lensFps=firstPerson
   cam.near=firstPerson?.04:.15
   cam.fov=fov
@@ -304,7 +310,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   axlePoses.forEach((o,i)=>read(game.drive.axles[i].body,o.last))
   game.drive.wheels.forEach((w,i)=>{spins[i].angle=w.angle;spins[i].rotation=w.rotation;spins[i].length=w.length})
   eyeKnown=!!game.walker
-  if(game.walker){const e=game.walker.eye();eyeLast.set(e.x,e.y,e.z)}
+  if(game.walker){const e=game.walker.eye();eyeLast.set(e.x,e.y,e.z);kick.reset()}
+  else{if(poseReset!==game.resets)kick.reset();kick.step(1/60,game.chassis.linvel(),game.drive.wheels.reduce((n,w)=>n+ +w.contact,0))}
   poseTick=game.tick;poseReset=game.resets
  }
  function draw(dt:number,mode:number,pov={yaw:0,pitch:0},alpha=1){
@@ -392,10 +399,16 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    if(hit)cam.position.copy(origin).addScaledVector(dir,Math.max(.1,hit.timeOfImpact-.35))
    cam.lookAt(held.add(V(0,mode===0?.42:.85,mode===3?1.2:4).applyAxisAngle(Y,yaw)))
   }
+  // The truck's knocks reach the camera; the driver's own head feels less of them.
+  if(!walker){
+   kick.pose(dt,game.drive.speed);const m=cabin?.4:1
+   cam.quaternion.multiply(turn.setFromAxisAngle(Y,kick.yaw*m)).multiply(tilt.setFromAxisAngle(X,kick.pitch*m)).multiply(tilt.setFromAxisAngle(Z,kick.roll*m))
+   cam.position.addScaledVector(turn2.set(1,0,0).applyQuaternion(cam.quaternion),kick.x*m);cam.position.y+=kick.y*(cabin?.25:1)
+  }
   // Fixed camera for screenshots and spot checks (dev console / test scripts).
   if(shot){cam.position.copy(shot[0]);cam.lookAt(shot[1])}
   lastReset=game.resets;lastMode=mode;lastWalk=!!walker
-  lens(!!walker||cabin,mode===0)
+  lens(!!walker||cabin,mode===0,walker||shot?0:kick.fov*(cabin?.4:1))
   // Without the textured skin the graybox cab would block the driver's view.
   car.visible=walker?true:cabin?!!skin:cam.position.distanceTo(origin)>2
   const nowSec=performance.now()/1000
@@ -490,6 +503,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   groundContact.update(game,car,dt,cycle.daylight,wheels)
   look?.update(game,car,dt,cycle.daylight)
   spray.update(game,car,dt,cycle.daylight)
+  lens3?.update(game,kick,dt,nowSec,cam.aspect,cycle.daylight,!walker&&!cabin)
+  air?.update(cam.position,nowSec,cycle.daylight,lightDir,cabin?2.6:.7)
   exhaust.update(game,dt,cycle.daylight,renderer.domElement.height,cam.fov)
   nightStalker?.update(cam,dt,cycle.hours,nowSec)
   lamps?.update(cam,cycle.night,dt)
@@ -524,6 +539,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   groundContact.dispose()
   look?.dispose()
   spray.dispose()
+  lens3?.dispose();air?.dispose()
   exhaust.dispose()
   campView.dispose()
   hand.dispose()
@@ -556,5 +572,5 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   if(renderer instanceof THREE.WebGLRenderer)renderer.dispose()
   renderer.domElement.remove()
  }
- return {cam,scene,ready,step:()=>{const f=foot;foot=0;return f},flown:()=>{const f=flown;flown=null;return f},capture,warm,terrainTex:terrainSurface?[terrainSurface.uniforms.uTerrainAlbedo.value,terrainSurface.uniforms.uTerrainPbr.value]:[],profiler,setShot,governor,applyQuality,stream:stream?.stats,chunks:chunks?.stats,roads:roadNet?.stats,yards:yards?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
+ return {cam,scene,ready,step:()=>{const f=foot;foot=0;return f},flown:()=>{const f=flown;flown=null;return f},capture,warm,kick,lens:lens3,terrainTex:terrainSurface?[terrainSurface.uniforms.uTerrainAlbedo.value,terrainSurface.uniforms.uTerrainPbr.value]:[],profiler,setShot,governor,applyQuality,stream:stream?.stats,chunks:chunks?.stats,roads:roadNet?.stats,yards:yards?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
 }

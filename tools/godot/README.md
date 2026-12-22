@@ -21,5 +21,7 @@ Geliştirme sunucusu 5199 portunda açıkken, depo kökünden sırayla:
   aktarma ve lastik hesabı web ile satır satır karşılaştırılır.
 - `sh tools/godot/apk.sh`: imzalı `godot/build/wildter.apk`. Gölgelendiricileri de önceden derlemek için ekran gerekir:
   `GODOT_ARGS="--rendering-method mobile" xvfb-run -a sh tools/godot/apk.sh`.
+- `node tools/godot/airshaders.mjs`: havadaki parçacıkların ve mercek lekelerinin gölgelendiricileri (web GLSL'inden üretilir).
+- `godot --headless --path godot --fixed-fps 60 res://tests/kick_test.tscn`: kameranın asfaltta, arazide ve inişte ne kadar sarsıldığını yazar.
 - Oyundaki "Ölçüm" satırı kare hızını, GPU/CPU süresini ve ısıyı yazar; 10 saniyede bir satır kaydeder, menüden kopyalanır.
 - `godot --headless --path godot res://tests/hud_test.tscn` puts a finger on every control and checks the game's answer.
