@@ -54,9 +54,9 @@
       "id": "autumn_path",
       "source": "procedural",
       "kind": "ribbon",
-      "seamRms": 0.0557,
-      "innerRms": 0.0633,
-      "meanColor": "#a05e26"
+      "seamRms": 0.0455,
+      "innerRms": 0.0371,
+      "meanColor": "#8f6a3e"
     },
     {
       "index": 6,
@@ -142,8 +142,8 @@
   ],
   "albedo": {
     "file": "public/terrain/albedo.webp",
-    "bytes": 761182,
-    "sha256": "d07b9d5c6fc40517f8ecb4b7e21da9e83b57b8c1196e691edd36c2684cc32c89"
+    "bytes": 732990,
+    "sha256": "e8b93a984f02059bed292bf7d34fea229e38c16b06b4ac8d90de69d48bd01301"
   },
   "pbr": {
     "file": "public/terrain/pbr.webp",
@@ -152,7 +152,7 @@
   },
   "rough": {
     "file": "public/terrain/rough.webp",
-    "bytes": 410650,
-    "sha256": "7bf65f9ed7c164d5722a7bd2e58138b124f6e2f01b04b4623e72649768b9130a"
+    "bytes": 389610,
+    "sha256": "d6c01acf5bdbde69bf31ca2e2959da1303382aa5c7de6bce7a1a093a3120b2ec"
   }
 }

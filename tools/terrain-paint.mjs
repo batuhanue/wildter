@@ -50,17 +50,24 @@ for(const [layer,L] of Object.entries(LAYERS)){
   if(rng()<.5){paint(a,b,c);paint(a,c,d)}else{paint(a,b,d);paint(b,c,d)}
  }
 }
+// The autumn path keeps its leaves, but in the muted earth of the palette (once: the check is its own mean).
+{
+ const L=5,each=f=>{for(let y=0;y<TILE;y++)for(let x=0;x<TILE;x++)f((((Math.floor(L/COLS)*TILE+y)*W+L%COLS*TILE+x)*4))},m=[0,0,0]
+ each(o=>{for(let q=0;q<3;q++)m[q]+=alb.data[o+q]/(TILE*TILE)})
+ console.log('autumn path',m.map(Math.round).join(' '))
+ if(m[0]-m[2]>75){const to=[143,114,74];each(o=>{const l=(alb.data[o]*.35+alb.data[o+1]*.5+alb.data[o+2]*.15)/(m[0]*.35+m[1]*.5+m[2]*.15);for(let q=0;q<3;q++)alb.data[o+q]=Math.min(255,.72*to[q]*(.35+.65*l)+.28*alb.data[o+q]*.9)})}
+}
 const save=(m,o)=>sharp(m.data,{raw:{width:m.info.width,height:m.info.height,channels:4}}).removeAlpha().webp(o).toFile(`${DIR}/${m.name}.webp`)
 await Promise.all([save(alb,{quality:92}),save(pbr,{lossless:true,effort:4}),save(rough,{quality:90})])
 if(DIR==='public/terrain'){
  // Keep the manifest the tests read in step: file sums, mean colours, how well each tile wraps.
  const file='reports/terrain-tiles.json',m=JSON.parse(fs.readFileSync(file,'utf8'))
  for(const n of ['albedo','pbr','rough']){const b=fs.readFileSync(`${DIR}/${n}.webp`);m[n].bytes=b.length;m[n].sha256=createHash('sha256').update(b).digest('hex');console.log(n,(b.length/1024|0)+' KB')}
- for(const layer of Object.keys(LAYERS)){
+ for(const layer of [...Object.keys(LAYERS),'5']){
   const px=(x,y,q)=>alb.data[((Math.floor(layer/COLS)*TILE+y)*W+layer%COLS*TILE+x)*4+q]/255,sum=[0,0,0]
   const step=(x0,x1)=>{let s=0;for(let y=0;y<TILE;y++)for(let q=0;q<3;q++)s+=(px(x0,y,q)-px(x1,y,q))**2;return Math.sqrt(s/TILE/3)}
   for(let y=0;y<TILE;y+=2)for(let x=0;x<TILE;x+=2)for(let q=0;q<3;q++)sum[q]+=px(x,y,q)
-  const l=m.layers[layer];l.source='tools/terrain-paint.mjs';l.seamRms=+step(TILE-1,0).toFixed(4);l.innerRms=+step(TILE/2-1,TILE/2).toFixed(4)
+  const l=m.layers[layer];if(layer!=='5')l.source='tools/terrain-paint.mjs';l.seamRms=+step(TILE-1,0).toFixed(4);l.innerRms=+step(TILE/2-1,TILE/2).toFixed(4)
   l.meanColor='#'+sum.map(v=>Math.round(v/(TILE*TILE/4)*255).toString(16).padStart(2,'0')).join('')
  }
  fs.writeFileSync(file,JSON.stringify(m,null,2)+'\n')
