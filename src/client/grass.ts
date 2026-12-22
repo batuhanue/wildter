@@ -1,6 +1,6 @@
 import {RUT_GLSL} from './terrainMaterial.ts'
 import * as T from 'three'
-import {distances,snowAt,valleyHeight,valleySurface,waterDist,type Site} from '../valley.ts'
+import {aprons,distances,lots,snowAt,valleyHeight,valleySurface,waterDist,type Site} from '../valley.ts'
 import {seedRandom,SIZE} from '../world.ts'
 
 // Meadow grass: tufts of tapered blades baked per 16 m chunk around the camera.
@@ -86,7 +86,20 @@ export function grass(scene:T.Scene,sites:Site[],canvas?:HTMLCanvasElement,soil?
    const k=i+','+j;if(!buckets.has(k))buckets.set(k,[]);buckets.get(k)!.push(b)
   }
  }
- const blocked=(x:number,z:number)=>(buckets.get(Math.floor(x/B)+','+Math.floor(z/B))??[]).some(b=>{
+ // Floors and forecourts: turned rectangles, in the same kind of buckets.
+ const bare=new Map<string,{x:number,z:number,c:number,s:number,w:number,d:number}[]>()
+ for(const a of [...lots.map(l=>({...l,w:l.w+.6,d:l.d+.6})),...aprons]){
+  const o={x:a.x,z:a.z,c:Math.cos(a.yaw),s:Math.sin(a.yaw),w:a.w/2,d:a.d/2},r=Math.hypot(o.w,o.d)
+  for(let i=Math.floor((a.x-r)/B);i<=Math.floor((a.x+r)/B);i++)for(let j=Math.floor((a.z-r)/B);j<=Math.floor((a.z+r)/B);j++){
+   const k=i+','+j;if(!bare.has(k))bare.set(k,[]);bare.get(k)!.push(o)
+  }
+ }
+ const worn=(x:number,z:number)=>(bare.get(Math.floor(x/B)+','+Math.floor(z/B))??[]).some(o=>{
+  const dx=x-o.x,dz=z-o.z,u=Math.abs(dx*o.c-dz*o.s)-o.w,v=Math.abs(dx*o.s+dz*o.c)-o.d
+  // A ragged edge: a few tufts reach into the gravel.
+  return Math.max(u,v)<Math.sin(x*3.1+z*1.7)*.35
+ })
+ const blocked=(x:number,z:number)=>worn(x,z)||(buckets.get(Math.floor(x/B)+','+Math.floor(z/B))??[]).some(b=>{
   const pad=b.kind==='station'?2.8:.45
   return Math.abs(x-b.x)<b.w/2+pad&&Math.abs(z-b.z)<b.d/2+pad
  })

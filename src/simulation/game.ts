@@ -74,7 +74,11 @@ export class Game {
    const list=this.blockGrid.get(k)
    if(!list){this.activeCells.set(k,[]);continue}
    const cols:R.Collider[]=[]
-   for(const b of list)cols.push(this.world.createCollider(R.ColliderDesc.cuboid(b.w/2,b.h/2,b.d/2).setTranslation(b.x,b.y,b.z)))
+   for(const b of list){
+    const t=b.turn,desc=R.ColliderDesc.cuboid((t?.w??b.w)/2,b.h/2,(t?.d??b.d)/2).setTranslation(b.x,b.y,b.z)
+    if(t)desc.setRotation({x:0,y:Math.sin(t.yaw/2),z:0,w:Math.cos(t.yaw/2)})
+    cols.push(this.world.createCollider(desc))
+   }
    this.activeCells.set(k,cols)
   }
  }
@@ -121,7 +125,7 @@ export class Game {
    v.setWheelMaxSuspensionForce(i,car.limit)
   })
   if(valley)this.drive.axles=[new LiveAxle(w,b,false),new LiveAxle(w,b,true)]
-  this.camp=new CampSystem(w,this.terrain.blocks)
+  this.camp=new CampSystem(w,this.terrain.blocks,this.terrain.services)
   this.freight=new Freight(this.terrain.yards,this.terrain.depots,config.seed)
   this.land=new LandSystem(w,this.terrain.blocks,this.freight)
   this.camp.land=this.land

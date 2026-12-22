@@ -20,7 +20,7 @@ test('logging yards and sawmill depots sit on the road network',()=>{
  assert.equal(w.yards.length,3)
  assert.equal(w.depots.length,5)
  for(const s of [...w.yards,...w.depots])assert(distances(s.x,s.z).edge<1,'stop on road '+s.id)
- for(const d of w.depots)assert(w.sites.some(s=>s.id==='sawmill'&&Math.hypot(s.x-d.x,s.z-d.z)<25),'sawmill by '+d.id)
+ for(const d of w.depots)assert(w.sites.some(s=>s.id==='lumber_mill'&&Math.hypot(s.x-d.x,s.z-d.z)<25),'sawmill by '+d.id)
  assert.equal(new Set(w.depots.map(d=>d.id)).size,5)
 })
 

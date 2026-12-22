@@ -1,3 +1,4 @@
+import {valley} from '../valley.ts'
 import * as T from 'three'
 import type {CampSystem,Campfire,Tent} from '../simulation/camp.ts'
 import * as kit from './kit.ts'
@@ -77,10 +78,11 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
   for(let i=0;i<5;i++){const b=new T.Mesh(boxGeo(1.1,.03,.16),pm);b.position.set(0,.13,-.48+i*.24);b.castShadow=b.receiveShadow=true;palletModel.add(b)}
   for(let i=0;i<3;i++){const r=new T.Mesh(boxGeo(.1,.1,1.12),pd);r.position.set(-.48+i*.48,.06,0);r.castShadow=true;palletModel.add(r)}}
 
- // Survival: village fountains (stone basin + spout pillar), fruit on fruit trees, shop stalls.
+ // Survival: fruit on fruit trees. The valley's taps and shops are its own models; the lab, which
+ // loads none, gets a plain basin and counter.
  const survival=new T.Group();survival.name='camp-survival';scene.add(survival)
  const stone=mat(0x9a958a),stoneDark=mat(0x77736a),waterMat=mat(0x4f86b0,{roughness:.15,metalness:.1})
- for(const f of camp.fountains){
+ for(const f of valley?[]:camp.fountains){
   const g=new T.Group();g.position.set(f.x,f.y,f.z)
   const basin=new T.Mesh(track(new T.CylinderGeometry(.9,1,.55,12)),stone);basin.position.y=.27
   const water=new T.Mesh(track(new T.CylinderGeometry(.78,.78,.04,12)),waterMat);water.position.y=.5
@@ -97,7 +99,7 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem){
   survival.add(g);fruitNodes.set(t.id,g)
  }
  const awning=mat(0x2f6b4a),plank=mat(0x8c623c)
- for(const sh of camp.shops){
+ for(const sh of valley?[]:camp.shops){
   const g=new T.Group();g.position.set(sh.x,sh.y,sh.z)
   const counter=new T.Mesh(boxGeo(1.8,.9,.7),plank);counter.position.y=.45
   const roof=new T.Mesh(boxGeo(2.1,.08,1.1),awning);roof.position.y=2.05;roof.rotation.x=-.12

@@ -2,7 +2,7 @@ import {retry} from './retry.ts'
 import * as T from 'three'
 import {SIZE,GRID} from '../world.ts'
 import {noiseTexture} from './noiseTexture.ts'
-import {waterLevel,fbm,roads,type Site} from '../valley.ts'
+import {aprons,waterLevel,fbm,roads,type Site} from '../valley.ts'
 const smooth=(t:number)=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
 
 // Seamless WebGL2 PBR terrain material built from the 15 baked Meshy 3D tile layers:
@@ -264,8 +264,18 @@ function buildWorldMaps(sites:Site[],verts:Float32Array){
    splat(s.x,s.z,autumn?2:1,autumn?9:10,autumn?.42:.4)
   }
   else if(s.solid?.kind==='station'){
-   const village=Math.hypot(s.x,s.z+30)<130||Math.hypot(s.x-610,s.z+305)<140
+   // Paving in the stone town, compacted earth and gravel everywhere else.
+   const village=Math.hypot(s.x-610,s.z+305)<140
    splat(s.x,s.z,village?0:3,Math.max(s.w,s.d)*.58+2.2,1.45)
+  }
+ }
+ for(const a of aprons){
+  // Rows of small splats over the forecourt; the map's four-metre texels round its corners.
+  const cs=Math.cos(a.yaw),sn=Math.sin(a.yaw),ch=Math.hypot(a.x-610,a.z+305)<140?0:3
+  const nu=Math.max(1,Math.round(a.w/3.5)),nv=Math.max(1,Math.round(a.d/3.5))
+  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){
+   const u=((i+.5)/nu-.5)*a.w,v=((j+.5)/nv-.5)*a.d
+   splat(a.x+u*cs+v*sn,a.z-u*sn+v*cs,ch,a.work?7:4.5,a.work?.5:.55)
   }
  }
  const cData=new Uint8Array(c*c*4)

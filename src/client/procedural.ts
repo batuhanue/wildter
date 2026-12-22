@@ -57,16 +57,6 @@ function normalise(parts:Part[][],size:readonly [number,number,number]){
 
 const WOOD=0x80654a,OLD_WOOD=0x7a6d5e,STEEL=0x9aa0a4
 const models:Record<string,()=>Part[][]>={
- power_pole(){
-  const p:Part[]=[]
-  p.push(cyl(.11,.15,9,8,0x5d4634).translate(0,4.5,0))
-  p.push(box(1.7,.13,.13,0,8.55,0,0x5a4431))
-  for(const x of [-.72,.72])p.push(cyl(.05,.065,.2,8,0xd9d6cc,.03).translate(x,8.72,0))
-  p.push(cyl(.05,.065,.2,8,0xd9d6cc,.03).translate(0,9.1,0))
-  p.push(beam(V(-.55,8.5,0),V(0,7.9,0),.07,0x5a4431),beam(V(.55,8.5,0),V(0,7.9,0),.07,0x5a4431))
-  // Small transformer can on some poles is skipped: wires read fine without it.
-  return [p]
- },
  fence(){
   const p:Part[]=[]
   for(const x of [-1.44,1.44])p.push(box(.13,1.15,.13,x,.575,0,OLD_WOOD,.1))
@@ -97,21 +87,6 @@ const models:Record<string,()=>Part[][]>={
    p.push(cyl(r*(.9+((i+k)%3)*.06),r,len,9,0x5b4532,.12,0xcfae7f).rotateZ(Math.PI/2).translate(((i+k)%2-.5)*.12,y,z))
   }})
   for(const x of [-2.1,2.1])for(const z of [-1.1,1.1])p.push(box(.12,1.3,.12,x,.65,z,0x6a543e,.08))
-  return [p]
- },
- barrel(){
-  const p:Part[]=[cyl(.3,.3,.9,14,0xe2e2e2,.04).translate(0,.45,0)]
-  for(const y of [.08,.45,.82])p.push(cyl(.312,.312,.04,14,0x9b9b9b,.03).translate(0,y,0))
-  p.push(cyl(.06,.06,.03,8,0x555555,.02).translate(.15,.915,0))
-  return [p]
- },
- crate_stack(){
-  const p:Part[]=[]
-  const crate=(x:number,y:number,z:number,ry:number)=>{
-   const g=[box(.9,.8,1.2,0,0,0,0xa57d4e,.1),box(.94,.1,1.22,0,.33,0,0x7e5d38,.06),box(.94,.1,1.22,0,-.33,0,0x7e5d38,.06),box(.1,.82,1.24,-.42,0,0,0x7e5d38,.06),box(.1,.82,1.24,.42,0,0,0x7e5d38,.06)]
-   for(const q of g){q.rotateY(ry);q.translate(x,y,z);p.push(q)}
-  }
-  crate(-.49,.4,0,0);crate(.49,.4,0,.04);crate(-.18,1.21,.01,-.12)
   return [p]
  },
  pallet(){
@@ -190,37 +165,80 @@ const models:Record<string,()=>Part[][]>={
   for(let z=-7;z<=7;z+=3.5)for(const x of [-1.45,1.45])p.push(cyl(.11,.12,.55,8,0x5a4a39,.08).translate(x,.275,z))
   return [p]
  },
- sawmill(){
-  // Open timber shed on a slab: posts, pitched tin roof, a saw bench with its blade, sawn
-  // boards stacked under cover and a log deck on the road side. 13 x 6.2 x 8 m.
+ tyre_stack(){
   const p:Part[]=[]
-  p.push(box(13,.2,8,0,.1,0,0x9a958a,.04))
-  const xs=[-5.6,-1.9,1.9,5.6]
-  for(const x of xs)for(const z of [-2.7,2.7])p.push(box(.26,4.4,.26,x,2.4,z,WOOD,.08))
-  for(const z of [-2.7,2.7])p.push(box(11.6,.32,.22,0,4.55,z,0x6d5440,.06))
-  for(const x of xs)p.push(box(.2,.26,5.6,x,4.55,0,0x6d5440,.06))
-  // Roof: two pitched planes with ribs, ridge cap.
-  const pitch=Math.atan2(1.4,4)
-  for(const side of [-1,1]){
-   const plane=box(12.8,.08,4.4,0,0,0,0x8b3a2a,.05).rotateX(side*pitch).translate(0,5.4,side*2.05)
-   p.push(plane)
-   for(let x=-6.1;x<=6.1;x+=.7)p.push(box(.06,.06,4.4,x,0,0,0x7a3325,.03).translate(0,.06,0).rotateX(side*pitch).translate(0,5.4,side*2.05))
+  for(let i=0;i<4;i++){
+   const g=new T.TorusGeometry(.27,.115,7,14).rotateX(Math.PI/2).translate((i%2-.5)*.05,.115+i*.225,(i%3-1)*.03)
+   p.push(paint(g,0x232425,.12,i+1))
   }
-  p.push(box(12.9,.16,.4,0,6.1,0,0x6e2c20,.03))
-  // Back wall boards so the shed reads as a building from the road.
-  for(let x=-5.5;x<5.6;x+=.36)p.push(box(.32,4.2,.06,x,2.3,-2.85,0x8a6d4e,.12))
-  // Saw bench and blade.
-  p.push(box(4.2,.9,1,-1,.65,.4,0x5c5a55,.05),box(4.4,.08,1.1,-1,1.12,.4,0x6f7477,.03))
-  p.push(cyl(.55,.55,.04,24,0xc9cdd0,.02).rotateX(Math.PI/2).translate(-1,1.3,.4))
-  p.push(box(.6,.5,.5,-1,1.4,1.05,0x3f6e8c,.04))
-  // Sawn board stacks with spacer sticks.
-  for(const [bx,bz] of [[3.6,-1.2],[3.6,1.2]] as const)for(let k=0;k<6;k++){
-   p.push(box(2.6,.09,1.5,bx,.3+k*.16,bz,0xd4b483,.12))
-   if(k<5)for(const dx of [-1,0,1])p.push(box(.06,.07,1.5,bx+dx*1.1,.37+k*.16,bz,0x7a5c3c,.05))
+  return [p]
+ },
+ container(){
+  // Corrugated steel sides, corner posts and the door bars. White paint: the site tint colours it.
+  const p:Part[]=[box(5.9,2.3,2.3,0,1.3,0,0xd8d8d6,.04)]
+  for(let x=-2.8;x<=2.81;x+=.28)for(const z of [-1.17,1.17])p.push(box(.13,2.2,.05,x,1.3,z,0xc4c4c2,.04))
+  for(const x of [-2.96,2.96])for(const z of [-1.15,1.15])p.push(box(.14,2.55,.14,x,1.28,z,0xa9a9a7,.04))
+  for(const y of [.08,2.5])for(const z of [-1.15,1.15])p.push(box(6,.14,.14,0,y,z,0xa9a9a7,.04))
+  for(const z of [-.7,-.25,.25,.7])p.push(box(.05,2.2,.05,3,1.3,z,0x8d8f90,.03))
+  return [p]
+ },
+ bench(){
+  const p:Part[]=[]
+  for(const z of [-.14,.02,.18])p.push(box(1.7,.05,.13,0,.45,z,0x8a6844,.1))
+  for(const y of [.66,.82])p.push(box(1.7,.11,.04,0,y,-.27,0x8a6844,.1))
+  for(const x of [-.68,.68])p.push(box(.07,.45,.5,x,.22,0,0x33383a,.04),box(.06,.5,.06,x,.66,-.24,0x33383a,.04))
+  return [p]
+ },
+ notice_board(){
+  const p:Part[]=[]
+  for(const x of [-.85,.85])p.push(box(.11,2.1,.11,x,1.05,0,0x5b4532,.08))
+  p.push(box(1.7,1.05,.06,0,1.35,0,0xa98658,.08),box(2.1,.07,.5,0,2.15,0,0x4b3a2c,.08))
+  // Pinned papers, no two alike.
+  ;([[-.55,1.5,.34,.44,0xf1ecdd],[-.12,1.42,.3,.4,0xf6e9a8],[.3,1.55,.36,.3,0xf1ecdd],[.6,1.3,.26,.36,0xcfe0ea],[.18,1.1,.34,.26,0xf3d5c4],[-.4,1.05,.3,.24,0xf1ecdd]] as const)
+   .forEach(([x,y,w,h,c])=>p.push(box(w,h,.01,x,y,.045,c,.01)))
+  return [p]
+ },
+ mailbox(){
+  const p:Part[]=[box(.09,1.05,.09,0,.52,0,0x6a543e,.08)]
+  p.push(box(.22,.16,.46,0,1.13,0,0xe6e6e2,.03),cyl(.11,.11,.46,10,0xe6e6e2,.03).rotateX(Math.PI/2).translate(0,1.21,0),box(.02,.16,.05,.125,1.28,-.08,0xc2382c,.02))
+  return [p]
+ },
+ dumpster(){
+  const p:Part[]=[box(1.8,1,1.05,0,.62,0,0x3d6b4a,.06)]
+  for(const x of [-.45,.45])p.push(box(.86,.05,1.1,x,1.16,0,0x2a2d2c,.05).rotateX(-.03))
+  for(const x of [-.75,.75])for(const z of [-.4,.4])p.push(cyl(.09,.09,.06,8,0x1d1f20).rotateZ(Math.PI/2).translate(x,.09,z))
+  for(const x of [-.6,0,.6])p.push(box(.06,.9,.05,x,.62,.54,0x32593d,.04))
+  return [p]
+ },
+ picnic_table(){
+  const p:Part[]=[]
+  for(let i=0;i<5;i++)p.push(box(1.8,.045,.14,0,.74,-.32+i*.16,0x9a7850,.1))
+  for(const z of [-.72,.72])for(const d of [-.075,.075])p.push(box(1.8,.045,.14,0,.44,z+d,0x9a7850,.1))
+  for(const x of [-.65,.65]){
+   p.push(beam(V(x,0,-.6),V(x,.72,-.18),.08,0x7a5d3c),beam(V(x,0,.6),V(x,.72,.18),.08,0x7a5d3c),box(.06,.08,1.55,x,.39,0,0x7a5d3c,.06))
   }
-  // Log deck in front of the shed (road side): skids and a row of logs.
-  for(const x of [-5,-2.5])p.push(box(.2,.25,3,x,.32,3.2,0x5a4431,.08))
-  for(let i=0;i<4;i++)p.push(cyl(.26,.28,4.2,9,0x5b4532,.12,0xcfae7f).rotateZ(Math.PI/2).translate(-3.75,.7,2.2+i*.58))
+  return [p]
+ },
+ fire_pit(){
+  const p:Part[]=[cyl(.52,.55,.05,12,0x2b2724,.15).translate(0,.03,0)]
+  for(let i=0;i<10;i++){const a=i*.628;p.push(paint(new T.DodecahedronGeometry(.15+(i%3)*.02).scale(1,.75,1).rotateY(i).translate(Math.cos(a)*.62,.1,Math.sin(a)*.62),0x85807a,.1,i+1))}
+  for(let i=0;i<3;i++)p.push(cyl(.05,.06,.62,7,0x3a2d24,.15).rotateZ(1.2).rotateY(i*2.1).translate(0,.14,0))
+  return [p]
+ },
+ trailer(){
+  const p:Part[]=[box(1.7,.1,2.6,0,.62,-.2,0x6d5a44,.1)]
+  for(const x of [-.83,.83])p.push(box(.05,.42,2.6,x,.88,-.2,0x47606e,.05))
+  for(const z of [-1.48,1.08])p.push(box(1.7,.42,.05,0,.88,z,0x47606e,.05))
+  p.push(beam(V(-.5,.55,1.1),V(0,.5,2),.09,0x3a3e40),beam(V(.5,.55,1.1),V(0,.5,2),.09,0x3a3e40),box(.06,.5,.06,0,.25,1.85,0x3a3e40))
+  for(const x of [-.95,.95])p.push(cyl(.33,.33,.2,14,0x232425,.06,0x9a9c9c).rotateZ(Math.PI/2).translate(x,.33,-.3))
+  return [p]
+ },
+ cone(){
+  const p:Part[]=[box(.4,.04,.4,0,.02,0,0x2a2a2a,.03),cyl(.03,.15,.66,10,0xe2572b,.03).translate(0,.36,0),cyl(.075,.105,.14,10,0xf2efe8,.02).translate(0,.4,0)]
+  return [p]
+ },
+ flagpole(){
+  const p:Part[]=[cyl(.04,.07,7.4,8,0xe4e5e2,.02).translate(0,3.7,0),cyl(.09,.09,.09,8,0xd9b64a,.02).translate(0,7.44,0),box(.6,.3,.6,0,.15,0,0x9b978d,.04)]
   return [p]
  },
  oak_tree:broadleaf

@@ -1,5 +1,6 @@
 import type {Block,Surface} from './world.ts'
 import {placeProps} from './valleyProps.ts'
+import {BUILDINGS,PARTS,towns,type Building} from './townPlans.ts'
 
 // Çamlıgöl region: a 2 × 2 km open map. Metres, north along +Z, origin at the old village.
 // Browser, tile worker and tests opt into it with useValley(true); the physics lab keeps 300 m.
@@ -63,19 +64,6 @@ export function snowAt(x:number,z:number){
  return clamp((1-smooth((r-.58+.18*n)/.44))*(.35+.65*elev))
 }
 
-// --- Village lots --------------------------------------------------------------------------
-// [model, x, z, width, height, depth, quarter turns]
-type Lot=[string,number,number,number,number,number,number]
-export const lots:Lot[]=[
- ['gas_station',-15,-79,15,6,11,1],['garage',14,-72,11,6,10,-1],
- ['stone_house',-13,-60,9,7,9,1],['balcony_townhouse',13,-54,8,9,8,-1],
- ['bakery_shop',-12,-31,9,7,9,1],['two_story_house',13,-33,9,8,10,-1],
- ['cottage',-13,-14,9,7,9,1],['church',-17,7,10,13,13,1],
- ['stone_house',18,-19,9,7,9,-1],['barn',-39,-59,11,8,15,0],
- ['wooden_cabin',-56,-29,8,6,10,2],['cottage',-32,-30,8,6,9,2],
- ['wooden_cabin',50,5,8,6,8,2],['wooden_cabin',88,14,8,6,8,1],
- ['barn',-12,87,11,8,15,1],['wooden_cabin',-88,69,8,6,9,-1]
-]
 export const villageX=(z:number)=>z<0?0:7*Math.sin(z/23)**2
 
 // --- Roads ---------------------------------------------------------------------------------
@@ -237,7 +225,7 @@ export function distances(x:number,z:number){
 }
 
 // --- Final height --------------------------------------------------------------------------
-type Flat={cx:number,cz:number,hw:number,hd:number,h:number}
+type Flat={cx:number,cz:number,hw:number,hd:number,h:number,c:number,s:number}
 let flats:Flat[]=[]
 // Worn track surface: long bumps, washouts and mud holes along unpaved roads, fading out
 // at the carriageway edge. Wavelengths stay above the 2.5 m grid so physics feels them.
@@ -262,7 +250,9 @@ export function valleyHeight(x:number,z:number){
  }
  if(wmax>0)h=mix(h,hsum/wsum,wmax)
  for(const f of flats){
-  const outer=Math.max(Math.abs(x-f.cx)-f.hw,Math.abs(z-f.cz)-f.hd)
+  const dx=x-f.cx,dz=z-f.cz
+  if(dx*dx+dz*dz>900)continue
+  const outer=Math.max(Math.abs(dx*f.c-dz*f.s)-f.hw,Math.abs(dx*f.s+dz*f.c)-f.hd)
   if(outer>=4)continue
   return f.h+(h-f.h)*smooth((outer-.8)/3.2)
  }
@@ -283,6 +273,7 @@ export function valleySurface(x:number,z:number):Surface{
  const d=distances(x,z)
  if(d.road&&d.edge<.3)return roadSurface[d.road.road.kind]
  if(level>-1e8)return 'mud'
+ if(onApron(x,z))return 'gravel'
  if(Math.hypot((x+650)/300,(z+780)/210)<1&&fbm(x/40,z/40,2)>.42)return 'mud'
  const h=valleyHeight(x,z),e=1.2
  const slope=Math.hypot(valleyHeight(x+e,z)-valleyHeight(x-e,z),valleyHeight(x,z+e)-valleyHeight(x,z-e))/(2*e)
@@ -293,52 +284,44 @@ export function valleySurface(x:number,z:number):Surface{
 
 // --- Population ---------------------------------------------------------------------------
 export type Site={id:string,x:number,y:number,z:number,yaw:number,w:number,h:number,d:number,tint?:number,solid?:Block}
-// Towns, villages and farmsteads laid out along the valley roads.
-function along(id:string,at:[number,number],count:number,gap:number,side:number,models:[string,number,number,number][]){
- const r=roads.find(r=>r.id===id)!
+// Buildings of the hand-made town plans, each turned square to its own piece of road.
+export type Lot={id:Building,town:string,x:number,z:number,w:number,h:number,d:number,yaw:number}
+export const lots:Lot[]=[]
+for(const t of towns){
+ const r=roads.find(r=>r.id===t.road)!
  let i0=0,best=1e9
- for(let i=0;i<r.x.length;i++){const d=Math.hypot(r.x[i]-at[0],r.z[i]-at[1]);if(d<best){best=d;i0=i}}
- const out:Lot[]=[]
- for(let k=0;k<count;k++){
-  const s=r.s[i0]+(k-(count-1)/2)*gap
+ for(let i=0;i<r.x.length;i++){const d=Math.hypot(r.x[i]-t.x,r.z[i]-t.z);if(d<best){best=d;i0=i}}
+ for(const [id,along,side,back=0] of t.plan){
+  const s=r.s[i0]+along,[w,h,d]=BUILDINGS[id]
   let i=i0;while(i<r.x.length-2&&r.s[i+1]<s)i++;while(i>0&&r.s[i]>s)i--
-  const tx=r.x[i+1]-r.x[i],tz=r.z[i+1]-r.z[i],l=Math.hypot(tx,tz)
-  const sd=(k%2?-1:1)*side,ox=tz/l*sd,oz=-tx/l*sd,[m,w,h,d]=models[k%models.length]
-  const off=r.width/2+4.2+Math.max(w,d)/2
-  const x=r.x[i]+ox*off,z=r.z[i]+oz*off
-  if(distances(x,z).min-Math.hypot(w,d)/2<=2.4)continue
-  const q=Math.round(Math.atan2(-ox,-oz)/(Math.PI/2))
-  out.push([m,x,z,w,h,d,q])
+  // The direction over the whole frontage, so a bend does not tilt the house.
+  const a=Math.max(0,i-3),b=Math.min(r.x.length-1,i+4)
+  const tx=r.x[b]-r.x[a],tz=r.z[b]-r.z[a],l=Math.hypot(tx,tz),nx=tz/l*side,nz=-tx/l*side
+  const off=r.width/2+3.4+back+d/2
+  lots.push({id,town:t.name,x:r.x[i]+nx*off,z:r.z[i]+nz*off,w,h,d,yaw:Math.atan2(-nx,-nz)})
  }
- return out
+ for(const [id,x,z,yaw] of t.extra??[]){const [w,h,d]=BUILDINGS[id];lots.push({id,town:t.name,x,z,w,h,d,yaw})}
 }
-const townMix:[string,number,number,number][]=[['stone_house',9,7,9],['cottage',9,7,9],['two_story_house',9,8,10],['bakery_shop',9,7,9],['balcony_townhouse',8,9,8],['garage',11,6,10],['church',10,13,13],['wooden_cabin',8,6,9]]
-const farmMix:[string,number,number,number][]=[['barn',11,8,15],['cottage',9,7,9],['wooden_cabin',8,6,9],['stone_house',9,7,9],['bakery_shop',9,7,9],['garage',11,6,10]]
-const alpineMix:[string,number,number,number][]=[['wooden_cabin',8,6,9],['stone_house',9,7,9],['cottage',9,7,9],['garage',11,6,10],['two_story_house',9,8,10]]
-const highwayMix:[string,number,number,number][]=[['gas_station',15,6,11],['garage',11,6,10],['bakery_shop',9,7,9],['two_story_house',9,8,10],['balcony_townhouse',8,9,8],['stone_house',9,7,9],['cottage',9,7,9]]
-export const outerLots:Lot[]=[
- // Kayalı (East town)
- ...along('dogu-yolu',[610,-305],10,24,1,townMix),
- // Çiftlikköy (West farming town)
- ...along('ciftlik',[-460,15],10,25,1,farmMix),
- // Ova Kasabası (Eastern plains town)
- ...along('ova-yolu',[440,90],10,24,1,townMix),
- // Nehirköy (South riverside town)
- ...along('nehir-yolu',[440,-615],10,24,1,farmMix),
- // Gölbaşı (Lakeside town)
- ...along('gol-kiyisi',[220,175],8,24,1,alpineMix),
- // Kuzey Yayla (Northern highland town)
- ...along('kuzey-patika',[-50,410],8,24,1,alpineMix),
- // Güney Geçit (Southern highway crossroads town)
- ...along('ana-yol',[-20,-680],8,26,1,highwayMix),
- // Taş Ocağı Yerleşimi & Bataklık Kampı
- ...along('tas-ocagi',[640,420],5,26,1,[['garage',11,6,10],['barn',11,8,15],['stone_house',9,7,9],['wooden_cabin',8,6,9]]),
- ...along('bataklik',[-500,-905],4,25,1,[['wooden_cabin',8,6,9],['cottage',9,7,9],['barn',11,8,15]])
-]
-flats=[...lots,...outerLots].map(([,cx,cz,w,,d,q])=>{
- const side=Math.abs(q)%2===1
- return {cx,cz,hw:(side?d:w)/2,hd:(side?w:d)/2,h:0}
+// Local building frame (u along the front to the right of its own +X, v toward the front) to world.
+export const inLot=(l:{x:number,z:number,yaw:number},u:number,v:number):[number,number]=>
+ [l.x+u*Math.cos(l.yaw)+v*Math.sin(l.yaw),l.z-u*Math.sin(l.yaw)+v*Math.cos(l.yaw)]
+// Worn ground: the forecourt of a working building from its front to the road, a path at a home.
+// Grass, ferns and trees keep off it; the ground material draws it as compacted gravel.
+const WORK=new Set<Building>(['fuel_station','market','repair_shop','workshop','lumber_mill','barn'])
+export const aprons=lots.flatMap(l=>{
+ const near=distances(l.x,l.z),reach=Math.max(2,near.edge-l.d/2+.6),work=WORK.has(l.id)
+ // Houses away from any road (the church on its hill) have none.
+ if(reach>14)return []
+ // Under the canopy and round the pumps too.
+ const back=l.id==='fuel_station'?l.d/2+.5:.8
+ const [x,z]=inLot(l,0,l.d/2+(reach-back)/2)
+ return [{x,z,yaw:l.yaw,w:work?l.w+3:2.6,d:reach+back,work}]
 })
+export const onApron=(x:number,z:number,pad=0)=>aprons.some(a=>{
+ const dx=x-a.x,dz=z-a.z
+ return dx*dx+dz*dz<700&&Math.abs(dx*Math.cos(a.yaw)-dz*Math.sin(a.yaw))<a.w/2+pad&&Math.abs(dx*Math.sin(a.yaw)+dz*Math.cos(a.yaw))<a.d/2+pad
+})
+flats=lots.map(l=>({cx:l.x,cz:l.z,hw:l.w/2,hd:l.d/2,h:0,c:Math.cos(l.yaw),s:Math.sin(l.yaw)}))
 for(const f of flats)f.h=(()=>{const save=flats;flats=[];const h=valleyHeight(f.cx,f.cz);flats=save;return h})()
 
 // Spatial index for placement checks.
@@ -373,15 +356,33 @@ export function populate(rng:()=>number){
   }
   sites.push(s)
  }
- for(const [id,x,z,w,h,d,q] of [...lots,...outerLots])add(id,x,z,w,h,d,q*Math.PI/2,'station',.12)
- for(const [x,z] of [[8,-84],[-9,-69],[10,-43],[-9,-22],[-10,-4],[13,-9],[17,6],[-22,-47]]){
-  if(distances(x,z).min>6)add('birch_tree',x,z,4.1,8.6,4.1,rng()*6.28,'tree',.25,0xf1e8c8)
+ // A solid box turned with its building; w and d hold the world-square box around it.
+ const wall=(l:{x:number,z:number,yaw:number},x0:number,x1:number,z0:number,z1:number,y:number,h:number)=>{
+  const [x,z]=inLot(l,(x0+x1)/2,(z0+z1)/2),w=x1-x0,d=z1-z0,c=Math.abs(Math.cos(l.yaw)),s=Math.abs(Math.sin(l.yaw))
+  const b:Block={kind:'station',x,z,y:y+h/2,w:w*c+d*s,h,d:w*s+d*c,turn:{w,d,yaw:l.yaw}}
+  blocks.push(b);spots.add(b)
+  return b
+ }
+ for(const l of lots){
+  const y=valleyHeight(l.x,l.z)-.12,parts=PARTS[l.id]
+  const s:Site={id:l.id,x:l.x,y,z:l.z,w:l.w,h:l.h,d:l.d,yaw:l.yaw}
+  if(parts)for(const [x0,x1,z0,z1,h] of parts){const b=wall(l,x0,x1,z0,z1,y,h);s.solid??=b}
+  else s.solid=wall(l,-l.w*.44,l.w*.44,-l.d*.44,l.d*.44,y,l.h*.91)
+  sites.push(s)
+ }
+ // Yards and drives in front of and around the buildings stay free of trees.
+ const yard=(x:number,z:number,pad:number)=>lots.some(l=>{
+  const dx=x-l.x,dz=z-l.z
+  return dx*dx+dz*dz<900&&Math.abs(dx*Math.cos(l.yaw)-dz*Math.sin(l.yaw))<l.w/2+pad&&Math.abs(dx*Math.sin(l.yaw)+dz*Math.cos(l.yaw))<l.d/2+pad
+ })
+ for(const [x,z] of [[9,-44],[-9,-46],[10,-24],[-9,-15],[-9,10],[11,8],[-24,-46],[-52,22],[-50,44]]){
+  if(distances(x,z).edge>1.2&&!yard(x,z,1.5))add('birch_tree',x,z,4.1,8.6,4.1,rng()*6.28,'tree',.25,0xf1e8c8)
  }
  const wet=(x:number,z:number)=>waterLevel(x,z)>-1e8||Math.abs(z-riverZ(x))<RIVER.half+4
  const clear=(x:number,z:number,w:number)=>!spots.near(x,z,w*.34+.65,()=>true)
  // Man-made props go in before the forest, so trees grow round them.
  const props=placeProps({
-  rng,add,
+  rng,add,wall,
   site:s=>sites.push(s),
   solid:b=>{blocks.push(b);spots.add(b)},
   clear:(x,z,r)=>!spots.near(x,z,r,()=>true)
@@ -421,7 +422,7 @@ export function populate(rng:()=>number){
   const x=(rng()*2-1)*half,z=(rng()*2-1)*half
   const f=forestAt(x,z)
   if(rng()>f*.98+.16)continue
-  if(distances(x,z).edge<5||wet(x,z)||Math.hypot(x-24,z+85)<12||Math.hypot(x,z+20)<88&&rng()<.45)continue
+  if(distances(x,z).edge<5||wet(x,z)||yard(x,z,4)||Math.hypot(x,z+20)<88&&rng()<.45)continue
   const h0=valleyHeight(x,z)
   if(h0>78)continue
   const rock=rng()<.07
@@ -461,7 +462,7 @@ export function populate(rng:()=>number){
  for(let i=0;i<85000;i++){
   const x=(rng()*2-1)*half,z=(rng()*2-1)*half
   const d=distances(x,z).edge
-  if(d<1.8||d>65&&rng()<.65||wet(x,z)||Math.hypot(x-24,z+85)<10)continue
+  if(d<1.8||d>65&&rng()<.65||wet(x,z)||yard(x,z,.8)||onApron(x,z,.5))continue
   const surface=valleySurface(x,z)
   if(surface!=='grass'&&surface!=='mud')continue
   const f=forestAt(x,z)

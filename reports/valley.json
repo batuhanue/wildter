@@ -206,19 +206,6 @@
     "bytes": 298880,
     "sha256": "9d216c648fb1e828e54d9ec19064d804a19a8ca8aae3f06a3dc151470f7b970a"
   },
-  "bakery_shop": {
-    "source": 2876,
-    "triangles": [
-      2876
-    ],
-    "size": [
-      0.925,
-      0.883,
-      1
-    ],
-    "bytes": 257768,
-    "sha256": "96f4bf0d86dbd31500e902a956b4790b456e8b043378fc736f00fac9dc3bfc84"
-  },
   "barn": {
     "source": 2445,
     "triangles": [
@@ -258,32 +245,6 @@
     "bytes": 315596,
     "sha256": "9bb09077e34bb5d0ed291d5e54b99bc47ca28bb6c15f4b660c9c1ab898f4b009"
   },
-  "garage": {
-    "source": 2557,
-    "triangles": [
-      2557
-    ],
-    "size": [
-      0.896,
-      0.635,
-      1
-    ],
-    "bytes": 269692,
-    "sha256": "27fd16426602cdd66927ad807ade2ba83461011c7d343ab0187e26e8c4956b46"
-  },
-  "gas_station": {
-    "source": 2672,
-    "triangles": [
-      2672
-    ],
-    "size": [
-      1,
-      0.628,
-      0.73
-    ],
-    "bytes": 262980,
-    "sha256": "af2ec684bffa9a0c5e011c4b56c9c3a3f9f59f1ab0b875feeca99b5eb559b2ea"
-  },
   "wooden_cabin": {
     "source": 2873,
     "triangles": [
@@ -296,5 +257,229 @@
     ],
     "bytes": 236216,
     "sha256": "056166dc0ed99b935ee291de4c59248f35803afa17657294142126f74d5bbc41"
+  },
+  "fuel_station": {
+    "source": 2596,
+    "triangles": [
+      2596
+    ],
+    "size": [
+      1,
+      0.385,
+      0.882
+    ],
+    "bytes": 327304,
+    "sha256": "a29dc9ed7c7ca4486a85753c39b2c7946d8ec4bbe2ec0ce862fab60122271aad"
+  },
+  "market": {
+    "source": 2542,
+    "triangles": [
+      2542
+    ],
+    "size": [
+      0.892,
+      0.566,
+      1
+    ],
+    "bytes": 388168,
+    "sha256": "eaa4d8603497c38cfa7c6d99ee5ed56ccbbf535d5014848f27f54e7e74297db9"
+  },
+  "lumber_mill": {
+    "source": 2672,
+    "triangles": [
+      2672
+    ],
+    "size": [
+      1,
+      0.406,
+      0.637
+    ],
+    "bytes": 379124,
+    "sha256": "0e9dc39c16a81992961ca56c3c76ddaaeba756f2904c11e20e2523cf24ccbf6b"
+  },
+  "red_cabin": {
+    "source": 2412,
+    "triangles": [
+      2412
+    ],
+    "size": [
+      1,
+      0.667,
+      0.91
+    ],
+    "bytes": 356684,
+    "sha256": "fc90091e114ca4548e70506aa0c45c8798b784b9e2b08576976f9a876da57404"
+  },
+  "repair_shop": {
+    "source": 2597,
+    "triangles": [
+      2597
+    ],
+    "size": [
+      1,
+      0.432,
+      0.779
+    ],
+    "bytes": 308656,
+    "sha256": "52646398aba7b599179abb12f95dc2dc2df940426552113e93566bae35102f0c"
+  },
+  "workshop": {
+    "source": 2606,
+    "triangles": [
+      2606
+    ],
+    "size": [
+      1,
+      0.584,
+      0.888
+    ],
+    "bytes": 288720,
+    "sha256": "7e2b64f010d947eb25f4c2664c237c3f869de1ddacb95646c1986ab1efda3173"
+  },
+  "camp_tent": {
+    "source": 2633,
+    "triangles": [
+      2199,
+      1107
+    ],
+    "size": [
+      1,
+      0.6,
+      0.926
+    ],
+    "bytes": 115580,
+    "sha256": "38f7f1c758f7322b288e6579396e6dff9a3d7dcbf1c75f617f7678ac55a001ba"
+  },
+  "concrete_barrier": {
+    "source": 2852,
+    "triangles": [
+      500,
+      264
+    ],
+    "size": [
+      1,
+      0.419,
+      0.318
+    ],
+    "bytes": 35376,
+    "sha256": "a343d93ffe4c6b96d0f0a9b7d6a9924b23a15628ba74267343a2dc29117d2bb1"
+  },
+  "wood_rack": {
+    "source": 3970,
+    "triangles": [
+      1100
+    ],
+    "size": [
+      1,
+      0.849,
+      0.486
+    ],
+    "bytes": 109224,
+    "sha256": "2b432f56d93090505d6045e9daae713178adb8288138b79e890fc0f259f2339c"
+  },
+  "camp_chair": {
+    "source": 2856,
+    "triangles": [
+      900
+    ],
+    "size": [
+      0.725,
+      0.999,
+      0.658
+    ],
+    "bytes": 63508,
+    "sha256": "1599347c6ec1a1c5212570e853638ec26126025284d4f607bd8931fcdb2b845b"
+  },
+  "water_tank": {
+    "source": 3110,
+    "triangles": [
+      1300
+    ],
+    "size": [
+      0.838,
+      0.999,
+      0.878
+    ],
+    "bytes": 109960,
+    "sha256": "0f515ec649a214d9e8028461db1c7f3ddcc5633343316a361dee4be558412f1d"
+  },
+  "oil_drum": {
+    "source": 3102,
+    "triangles": [
+      700,
+      387
+    ],
+    "size": [
+      0.708,
+      1,
+      0.711
+    ],
+    "bytes": 44492,
+    "sha256": "8d7515c456b844491be8be9a490b569239a970cb6443c3f6227fb5f274953769"
+  },
+  "oil_lantern": {
+    "source": 2947,
+    "triangles": [
+      899
+    ],
+    "size": [
+      0.53,
+      0.998,
+      0.479
+    ],
+    "bytes": 70148,
+    "sha256": "33178e1a6d7bb63f2978a34140afa324c09b00b7dd428a169195d3b39faf16f0"
+  },
+  "wood_crate": {
+    "source": 2232,
+    "triangles": [
+      499
+    ],
+    "size": [
+      0.995,
+      0.999,
+      0.928
+    ],
+    "bytes": 46356,
+    "sha256": "6b20d4e8a9fd6f3bbe93b42d582ea8ca36257e6a51acbd449d63c83434eb46e2"
+  },
+  "rowboat": {
+    "source": 2928,
+    "triangles": [
+      1800
+    ],
+    "size": [
+      0.999,
+      0.232,
+      0.445
+    ],
+    "bytes": 108380,
+    "sha256": "76697482187b4019c8849157f921a88af947fdae4096727d07a5cd7ff0d1dfcb"
+  },
+  "utility_pole": {
+    "source": 2862,
+    "triangles": [
+      900
+    ],
+    "size": [
+      0.423,
+      1,
+      0.086
+    ],
+    "bytes": 85148,
+    "sha256": "5d2390dd2d4f563852f2a65e370891be62d70e6820b2c0f0e6b496fb1d8bfb60"
+  },
+  "green_cabin": {
+    "source": 2412,
+    "triangles": [
+      2412
+    ],
+    "size": [
+      1,
+      0.667,
+      0.91
+    ],
+    "bytes": 352572,
+    "sha256": "0651851030e2a43ba36820816c51059452dd3953ebb68b48766a6ded4058511a"
   }
 }

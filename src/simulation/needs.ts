@@ -60,7 +60,7 @@ export class Needs {
   if(this.thirst<NEEDS.low)return 'Çok susadın · su iç'
   if(this.hunger<NEEDS.low)return 'Çok acıktın · bir şey ye'
   if(this.energy<NEEDS.low)return 'Çok yorgunsun · çadırda uyu ya da ateş başında dinlen'
-  if(this.hygiene<NEEDS.low)return 'Çok kirlendin · çeşmede ya da gölde yıkan'
+  if(this.hygiene<NEEDS.low)return 'Çok kirlendin · su tankında ya da gölde yıkan'
   return ''
  }
  snapshot(){return {hunger:Math.round(this.hunger),thirst:Math.round(this.thirst),hygiene:Math.round(this.hygiene),energy:Math.round(this.energy)}}

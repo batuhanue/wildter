@@ -29,6 +29,7 @@ import type {Game} from '../simulation/game.ts'
 import {SoftwareRenderer} from '../software.ts'
 import {installGrade} from './grade.ts'
 import {streetLights} from './streetLights.ts'
+import {chimneySmoke} from './chimneySmoke.ts'
 import {coverage} from './fade.ts'
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z)
 const material=(color:number)=>new THREE.MeshStandardMaterial({color,flatShading:true})
@@ -151,6 +152,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  forest?.add()
  const infra=detailed&&valley?infrastructure(scene,game.terrain):null
  const lamps=detailed&&valley?streetLights(scene):null
+ const smoke=detailed&&valley?chimneySmoke(scene,game.terrain.sites):null
  const trees=blocks.filter(b=>!detailed&&b.kind==='tree')
  const trunk=new THREE.InstancedMesh(new THREE.BoxGeometry(),material(0x515958),trees.length)
  const crown=new THREE.InstancedMesh(new THREE.BoxGeometry(),material(0x788783),trees.length)
@@ -416,6 +418,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   exhaust.update(game,dt,cycle.daylight,renderer.domElement.height,cam.fov)
   nightStalker?.update(cam,dt,cycle.hours,nowSec)
   lamps?.update(cam,cycle.night,dt)
+  smoke?.update(nowSec,cycle.daylight,renderer.domElement.height,cam)
   profiler.begin()
   renderer.render(scene,cam)
   profiler.end()

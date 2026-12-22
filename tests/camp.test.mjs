@@ -42,7 +42,7 @@ test('trunk opening, matchbox pickup, wood/metal foraging, campfire lighting and
   assert.equal(g.camp.inventory.metal,3)
 
   // Place campfire on clear meadow ground away from truck/buildings (before taking matches)
-  const campSpot={x:22,y:height(22,-84),z:-84}
+  const campSpot={x:34,y:height(34,-84),z:-84}
   const fireRes=g.camp.buildFire(campSpot,0,g.chassis)
   assert.equal(fireRes.ok,true,fireRes.message)
   assert.equal(g.camp.inventory.wood,0)
@@ -80,7 +80,7 @@ test('trunk opening, matchbox pickup, wood/metal foraging, campfire lighting and
   assert.equal(f0.lit,true)
 
   // Pitch the tent nearby (consumes 3 metal parts & registers physics collider)
-  const tentRes=g.camp.buildTent({x:26,y:height(26,-86),z:-86},0,g.chassis)
+  const tentRes=g.camp.buildTent({x:38,y:height(38,-86),z:-86},0,g.chassis)
   assert.equal(tentRes.ok,true,tentRes.message)
   assert.equal(g.camp.inventory.metal,0)
   assert.equal(g.camp.tents.length,1)
@@ -160,7 +160,7 @@ test('backpack and trunk inventory storage, stacking, capacity and tent pack gua
 
   // Pitch a tent, fill backpack completely, verify packTent refuses cleanly without losing metal
   g.camp.backpack.add('metal',3)
-  const tentRes=g.camp.buildTent({x:26,y:height(26,-86),z:-86},0,g.chassis)
+  const tentRes=g.camp.buildTent({x:38,y:height(38,-86),z:-86},0,g.chassis)
   assert.equal(tentRes.ok,true)
   g.camp.backpack.clear()
   // Fill all 8 backpack slots with full stacks of wood (8 * 6 = 48)
@@ -186,7 +186,7 @@ test('campfire burn duration, automatic extinguish, and stoking with wood',()=>{
  try{
   g.camp.backpack.add('wood',6)
   g.camp.backpack.add('matches',1)
-  const fireRes=g.camp.buildFire({x:22,y:height(22,-84),z:-84},0,g.chassis)
+  const fireRes=g.camp.buildFire({x:34,y:height(34,-84),z:-84},0,g.chassis)
   assert.equal(fireRes.ok,true)
   const fire=g.camp.fires[0]
   assert.equal(fire.lit,false)
@@ -238,14 +238,14 @@ test('getting cold at night and warming up closer to a lit campfire',()=>{
 
   // Start at 60% warmth far from any fire on foot -> warmth drops
   g.thermal.warmth=60
-  for(let i=0;i<60;i++)g.thermal.step(1,{x:22,y:height(22,-84),z:-84},false,false,g.camp.fires,dayState)
+  for(let i=0;i<60;i++)g.thermal.step(1,{x:34,y:height(34,-84),z:-84},false,false,g.camp.fires,dayState)
   assert(g.thermal.warmth<50,'player cools down outdoors at night: '+g.thermal.warmth)
   assert.equal(g.thermal.chilling,true)
 
   // Build and light a campfire
   g.camp.backpack.add('wood',3)
   g.camp.backpack.add('matches',1)
-  g.camp.buildFire({x:22,y:height(22,-84),z:-84},0,g.chassis)
+  g.camp.buildFire({x:34,y:height(34,-84),z:-84},0,g.chassis)
   const fire=g.camp.fires[0]
   fire.lit=true
 
@@ -274,7 +274,7 @@ test('custom sleep duration, waking up at night or morning, and vehicle handbrak
  try{
   // Build a tent and test waking up at night (23:00) from 09:00 morning
   g.camp.backpack.add('metal',3)
-  const tentRes=g.camp.buildTent({x:26,y:height(26,-86),z:-86},0,g.chassis)
+  const tentRes=g.camp.buildTent({x:38,y:height(38,-86),z:-86},0,g.chassis)
   assert.equal(tentRes.ok,true)
   const tentId=g.camp.tents[0].id
 
