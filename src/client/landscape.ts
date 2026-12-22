@@ -81,7 +81,13 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
      const band:Band=far
       ?{inFrom:split-b,inTo:split+b,outFrom:fadeFrom,outTo:end,invert:true,final:true}
       :{inFrom:-2,inTo:-1,outFrom:lods?split-b:fadeFrom,outTo:lods?split+b:end,invert:false,final:!lods}
-     const material=dissolve(source.clone(),band),depth=dissolveDepth(band,material)
+     // Lambert instead of PBR: foliage is mostly overdraw, and its gloss is invisible.
+     const lit=new T.MeshLambertMaterial({map:source.map,color:source.color,vertexColors:source.vertexColors,
+      side:source.side,alphaTest:source.alphaTest,transparent:source.transparent,flatShading:source.flatShading,
+      emissive:source.emissive,emissiveMap:source.emissiveMap,emissiveIntensity:source.emissiveIntensity,
+      normalMap:building?source.normalMap:null})
+     lit.name=source.name
+     const material=dissolve(lit,band),depth=dissolveDepth(band,material)
      source.dispose()
      for(const t of [g,material,depth,...textures])dispose.add(t)
      if(!proc){

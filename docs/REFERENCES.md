@@ -1,0 +1,69 @@
+# Referans kaynaklar
+
+İncelenen açık kaynak depolar ve Wildter için çıkarılan dersler. Fikir ve yöntem kaynağıdırlar.
+Kod satır satır alınacaksa lisans metni `THIRD_PARTY.md` içine eklenir. Oyunun kendisi
+three.js 0.180 `WebGLRenderer` + Rapier kullanır; motor değiştirme planı yoktur.
+
+| Depo | Lisans | Durum |
+|---|---|---|
+| jrouwe/JoltPhysics | MIT | Araç modeli için referans |
+| TokisanGames/Terrain3D | MIT | Zemin gölgelendirici ve performans referansı |
+| Zylann/godot_heightmap_plugin | depodaki lisansa bak | Detay katmanı (ot) referansı |
+| jorgefsb/proceduralterrains | MIT | Su, gölgelendirici derleme, kalite kademesi referansı |
+| askalice/threejs-worldgen (grass) | Apache-2.0 | Ot seyreltme yöntemi. Paket WebGPU ister, doğrudan kurulamaz |
+| dgreenheck/ez-tree | MIT | Derleme anında ağaç üretmek için aday |
+| zeux/meshoptimizer | MIT | Kullanımda (`tools/valley-*.mjs`) |
+| donmccurdy/glTF-Transform | MIT | Kullanımda (`tools/valley-*.mjs`) |
+| GPUOpen-Effects/FidelityFX-SPD | MIT tarzı | Kullanılamaz: compute shader ister, WebGL2'de yok |
+
+## Araç (JoltPhysics, `Jolt/Physics/Vehicle`)
+
+- Sınırlı kaydırmalı diferansiyel: `alpha = min((wMax/wMin - 1) / (oran - 1), 1)`; tork `alpha`
+  kadar yavaş dönen tekere kayar. Varsayılan oran 1.4. Aynı formül akslar arasında da uygulanır.
+- Tekerler kayarken vites büyütülmez (`inCanShiftUp`). Vites sonrası debriyaj 0.3 s'de kavrar,
+  yeni vites için 0.5 s beklenir.
+- Kayma oranının paydası hız sıfıra yaklaşırken sınırlanır. Bizde de duruşta oran yerine kayma
+  *hızı* kullanılır (`dynamics.mjs` çekiş kontrolü).
+
+## Zemin (Terrain3D)
+
+- Makro değişim: iki farklı ölçekte iki gürültü okumasıyla renk çarpanı. Döşeme tekrarını çok
+  ucuza gizler.
+- Çift ölçek: 100-170 m arasında dokunun UV'si 0.3'e küçültülmüş haline geçilir. Uzakta yalnızca
+  tek okuma kalır.
+- Harmanlama ağırlığı `exp2(keskinlik * log2(w + yükseklik)) * w`: taş çimenin üstüne çıkar.
+- Kendi rehberindeki öncelik sırası: mipmap ve sıkıştırma, sonra bitki örtüsü (LOD, uzak LOD'da
+  gölge kapalı), sonra zemin ağı.
+
+## Ot (threejs-worldgen/grass, Zylann `detail.gdshader`)
+
+- Her örneğin 0-1 arası bir sırası vardır; uzaklık arttıkça sırası büyük olanlar küçülerek kaybolur.
+  Karo sınırında sıçrama olmaz.
+- Seyreldikçe kalan otlar `1/sqrt(yoğunluk)` kadar genişler (en çok 2.4-2.8 kat), örtü hissi korunur.
+- Ot normalini zeminden alır, dip kısmı koyulaşır, rengi zemine karışır.
+- En büyük maliyet yoğunluk, ikincisi gölge: ot gölgesi 20 m ile sınırlı.
+
+## Su (proceduralterrains `src/engine/water`)
+
+- Renk, derinliğe göre Beer-Lambert emilimiyle koyulaşır. Köpük yalnızca kıyı derinliğine bağlıdır.
+- Dalga normalleri uzaklıkla yumuşar; yoksa beyaz parıltı lekesi oluşur.
+
+## Yükleme (proceduralterrains `docs/PERFORMANCE.md`)
+
+- Windows'ta açılış donmasının ana sebebi gölgelendirici çevirisidir (ANGLE, ana iş parçacığında).
+  Çözüm: malzemeleri kare kare derlemek, `KHR_parallel_shader_compile` ile beklemek
+  (`renderer.compileAsync`), yükleme ekranını derleme bitince kapatmak.
+- Düşük kademe ekran kartını ada bakarak tanı; kare süresi yetmezse önce çözünürlüğü, sonra
+  kaliteyi düşür.
+
+## Modeller (meshoptimizer, glTF-Transform)
+
+- Sadeleştirmeden önce kaynak (`weld`). Dikişli düşük poligon modellerde sadeleştirici takılır:
+  `Permissive` seçeneği + öznitelik ağırlıkları, `simplifySloppy`'den belirgin iyi sonuç verir.
+- Sıra: `dedup` → `weld` → `simplify` → `reorder` → `quantize` → meshopt; dokular WebP/KTX2.
+- Aynı malzemeli küçük parçalar `palette` + `join` ile tek çizime iner.
+
+## Ağaç (ez-tree)
+
+- Ön ayarlar (pine, aspen, oak, ash, bush) dal seviyesi, açı ve yaprak sayısıyla tanımlıdır.
+  Çalışma anında üretmek yerine derleme anında GLB'ye çevirip LOD zincirimize sokmak daha ucuz.

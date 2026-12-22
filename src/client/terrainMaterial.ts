@@ -1,6 +1,7 @@
 import {retry} from './retry.ts'
 import * as T from 'three'
 import {SIZE,GRID} from '../world.ts'
+import {noiseTexture} from './noiseTexture.ts'
 import {waterLevel,fbm,roads,type Site} from '../valley.ts'
 const smooth=(t:number)=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
 
@@ -26,18 +27,8 @@ uniform vec4 uPatch;
 uniform float uRain;
 varying vec3 vTerrainWorld;
 
-float wtHash(vec2 p){
- return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);
-}
-float wtNoise(vec2 p){
- vec2 i=floor(p),f=fract(p);
- f=f*f*(3.0-2.0*f);
- return mix(mix(wtHash(i),wtHash(i+vec2(1.0,0.0)),f.x),
-            mix(wtHash(i+vec2(0.0,1.0)),wtHash(i+vec2(1.0,1.0)),f.x),f.y);
-}
-float wtFbm(vec2 p){
- return wtNoise(p)*.58+wtNoise(p*2.13+vec2(17.3,9.1))*.29+wtNoise(p*4.41+vec2(3.7,29.4))*.13;
-}
+uniform sampler2D uNoise;
+float wtFbm(vec2 p){return textureLod(uNoise,p/64.0,0.0).r;}
 
 struct WtSample {
  vec3 col;
@@ -54,13 +45,19 @@ WtSample sampleArea(int layer,vec2 xz,float scale,float macroNoise){
  const mat2 rotInv=mat2(.7986355,.6018150,-.6018150,.7986355);
  vec2 uvB=(rot*xz)/(scale*1.618034)+vec2(.37,.71);
  float fl=float(layer);
+ // Past ~70 m the fine octave is below a pixel: one lookup is enough.
+ float far=smoothstep(42.0,70.0,distance(vTerrainWorld,cameraPosition));
+ if(far>=1.0){
+  vec4 pF=texture(uTerrainPbr,vec3(uvB,fl));
+  return WtSample(texture(uTerrainAlbedo,vec3(uvB,fl)).rgb,rotInv*(pF.xy*2.0-1.0)*.6,pF.z,pF.w);
+ }
  vec3 cA=texture(uTerrainAlbedo,vec3(uvA,fl)).rgb;
  vec4 pA=texture(uTerrainPbr,vec3(uvA,fl));
  vec3 cB=texture(uTerrainAlbedo,vec3(uvB,fl)).rgb;
  vec4 pB=texture(uTerrainPbr,vec3(uvB,fl));
  vec2 nA=pA.xy*2.0-1.0;
  vec2 nB=rotInv*(pB.xy*2.0-1.0);
- float k=smoothstep(.24,.76,macroNoise+.32*(pB.z-pA.z));
+ float k=mix(smoothstep(.24,.76,macroNoise+.32*(pB.z-pA.z)),1.0,far);
  WtSample s;
  s.col=mix(cA,cB,k);
  s.nxz=mix(nA,nB,k);
@@ -315,11 +312,11 @@ function placeholderArray(srgb:boolean){
  return {tex,data}
 }
 
-export function createTerrainMaterial(sites:Site[],verts:Float32Array,maxAnisotropy=16){
+export function createTerrainMaterial(sites:Site[],verts:Float32Array,maxAnisotropy=16,parallax=false){
  const {tex:albedoArray,data:albedoBuf}=placeholderArray(true)
  const {tex:pbrArray,data:pbrBuf}=placeholderArray(false)
- albedoArray.anisotropy=Math.min(16,Math.max(4,maxAnisotropy))
- pbrArray.anisotropy=Math.min(16,Math.max(4,maxAnisotropy))
+ albedoArray.anisotropy=maxAnisotropy
+ pbrArray.anisotropy=Math.min(4,maxAnisotropy)
  const {normalTex,contextTex}=buildWorldMaps(sites,verts)
  const roadMask=buildRoadMask()
  // Rut depths in the window around the camera, R8: value*.5-.16 metres below the ground.
@@ -338,6 +335,7 @@ export function createTerrainMaterial(sites:Site[],verts:Float32Array,maxAnisotr
  }).catch(e=>{console.warn('Terrain PBR tiles unavailable, using fallback palette',e);return undefined})
 
  const uniforms={
+  uNoise:{value:noiseTexture()},
   uTerrainAlbedo:{value:albedoArray},
   uTerrainPbr:{value:pbrArray},
   uWorldNormal:{value:normalTex},
@@ -462,7 +460,7 @@ WtSample evaluateWildterTerrain(vec2 xz,out vec3 worldN){
 ${patch?'':'if(all(greaterThan(vTerrainWorld.xz,uPatch.xy+.05))&&all(lessThan(vTerrainWorld.xz,uPatch.zw-.05)))discard;'}
 vec3 wtWorldN;
 WtSample wtSurf=evaluateWildterTerrain(vTerrainWorld.xz,wtWorldN);
-${patch?`// Parallax near the camera: shift the lookup along the view ray by the surface height, so
+${patch&&parallax?`// Parallax near the camera: shift the lookup along the view ray by the surface height, so
 // stones, clods and tufts stand up from the ground and slide against each other as you move.
 {
  vec3 toEye=cameraPosition-vTerrainWorld;

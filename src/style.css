@@ -478,3 +478,5 @@ body.mobile-ui #prompt{bottom:calc(var(--mb) + 52px)!important;background:none;b
 #campHud #torchBtn.ready{color:#ffe7a3;background:#ffd56b26;border-color:#ffd56b66}
 body.mobile-ui .vhud{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;text-shadow:0 1px 3px #000,0 0 8px #0009}
 body.mobile-ui #drivetrain{filter:drop-shadow(0 1px 3px #000c)}
+/* Soft leaf edges leave partial alpha in the canvas; black behind it keeps the page from shining through. */
+#game canvas{background:#000}
