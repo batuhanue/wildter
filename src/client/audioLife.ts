@@ -56,12 +56,33 @@ LIFE.brook=r=>{
  return x
 }
 
+/** A 12 volt twin compressor: two pistons knocking against the air, the motor singing above them. Loops. */
+LIFE.pump=r=>{
+ const n=Math.round(r*2),x=new Float32Array(n),w=noise(41);let a=0
+ for(let i=0;i<n;i++){const t=i/r,b=(t*31)%1;a+=(w()-a)*.35;x[i]=Math.exp(-b*7)*Math.sin(b*9)*.42+Math.sin(TAU*31*t)*.16+Math.sin(TAU*186*t+Math.sin(TAU*31*t)*.8)*.12+Math.sin(TAU*372*t)*.05+a*(.1+.16*Math.exp(-b*5))}
+ return x
+}
+/** Air let out through a valve. Loops. */
+LIFE.hiss=r=>{
+ const n=Math.round(r*2),x=new Float32Array(n),w=noise(43);let a=0,b=0
+ for(let i=0;i<n;i++){const t=i/n*TAU,v=w();a+=(v-a)*.55;b+=(a-b)*.22;x[i]=(a-b)*(.5+.05*Math.sin(t*9)+.04*Math.sin(t*23))}
+ const over=Math.round(r*.05);for(let i=0;i<over;i++){const k=i/over;x[i]=x[i]*k+x[n-over+i]*(1-k)}
+ return x
+}
+/** A tyre letting go. */
+LIFE.burst=r=>{
+ const x=new Float32Array(Math.round(r*1.1)),w=noise(47);let a=0,b=0
+ for(let i=0;i<x.length;i++){const t=i/r,v=w();a+=(v-a)*.5;b+=(v-b)*.06;x[i]=(a*Math.exp(-t/.018)*1.1+b*Math.exp(-t/.07)*2.4+(a-b)*.32*Math.exp(-t/.35)+Math.sin(TAU*62*t)*Math.exp(-t/.06)*.5)*Math.min(1,(1.1-t)*12)}
+ return x
+}
+
 type Place={x:number,y:number,z:number}
 const dist=(a:Place,b:{x:number,z:number})=>Math.hypot(a.x-b.x,a.z-b.z)
 export class LifeSound{
  private made=new Map<string,AudioBuffer>()
  private breeze?:Sound
  private brook?:{sound:Sound,pan:PannerNode};private look=0;private near:[Place,number]|null=null
+ private air?:{id:string,sound:Sound,pan:PannerNode}
  private hour=-1;private strikes=0;private next=0;private wait=4;private call=6;private clock=0
  private church:Place[];private shops:Place[]
  private bus:AudioBus
@@ -99,6 +120,12 @@ export class LifeSound{
    this.wait=s?(Math.random()<.7?.42+Math.random()*.1:3+Math.random()*6):4
    if(s)this.at('work'+q,s,.24*k,1,6)
   }
+  // The compressor, a valve let open, a tyre that has just been cut.
+  const kit=game.drive.kit,b=game.chassis.translation(),id=kit.blowing>0?'pump':kit.blowing<0||kit.hole.some((h,i)=>h&&kit.cold[i]>.5)?'hiss':''
+  for(const i of kit.pops.splice(0))this.at('burst',{x:b.x,y:b.y,z:b.z},.9,.95+i*.03,8)
+  if(this.air&&this.air.id!==id){this.air.sound.stop(.12);this.air=undefined}
+  if(id&&!this.air){const pan=this.pan(b,2.5);this.air={id,pan,sound:this.bus.play(this.buffer(id),true,pan,()=>pan.disconnect())}}
+  if(this.air){this.air.pan.positionX.value=b.x;this.air.pan.positionY.value=b.y;this.air.pan.positionZ.value=b.z;this.air.sound.set((id==='pump'?.5:.34)*k,id==='pump'?1.04-.1*Math.min(1,kit.cold[kit.pump!.wheel]/28):1,.08)}
   // The gust you hear is the one that runs through the grass around you.
   if(!this.breeze)this.breeze=this.bus.play(this.buffer('breeze'),true,this.bus.master,()=>{})
   const g=windAt(eye.x,eye.z,performance.now()/1000%3600);this.breeze.set((.1+.75*g)*k*k,.82+.3*g,.3)
@@ -113,5 +140,5 @@ export class LifeSound{
    this.brook.sound.set(.34*k,1,.6)
   }else if(this.brook){this.brook.sound.stop(1);this.brook=undefined}
  }
- dispose(){this.breeze?.stop(.05);this.brook?.sound.stop(.05)}
+ dispose(){this.breeze?.stop(.05);this.brook?.sound.stop(.05);this.air?.sound.stop(.05)}
 }

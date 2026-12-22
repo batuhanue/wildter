@@ -14,7 +14,7 @@ var twist := 0.0 ## frame twist, radians: left front and right rear corners up p
 
 static func hot_psi(cold: float, c: float) -> float: return (cold + 14.7) * (273 + c) / (273 + AMBIENT) - 14.7
 static func squash_of(n: float, p: float) -> float:
-	var k := 65000 + 4800 * p; var d := n / k; return d if d < SIDEWALL else minf(.16, SIDEWALL + (n - k * SIDEWALL) / 900000)
+	var k := 65000 * (.5 + .5 * smoothstep(0, 1, p / 6)) + 4800 * p; var d := n / k; return d if d < SIDEWALL else minf(.16, SIDEWALL + (n - k * SIDEWALL) / 900000)
 static func flat_of(n: float, p: float) -> float: return clampf(n / (p * 5860.5 + 21000), .012, .24) / .28
 static func _lift(b: float, g: float) -> float: return .206 + .169 * cos(2 * b) + .212 * sin(2 * b + g) + .358 * sin(g) + .055 * sin(g - 2 * b)
 static func _drag(b: float, g: float) -> float: return absf(-.124 * cos(2 * b + g) + .253 * cos(g) + .007 * cos(g - 2 * b) + .088 * sin(2 * b))
@@ -42,12 +42,12 @@ func squeeze(i: int, dt: float, contact: bool, strut: Callable) -> float:
 	speed[i] = (d1 - was) / dt; squash[i] = d1; return d1
 
 ## Wheels in the truck's own order: load, touching, speed along the ground, sliding watts, kind of ground.
-func step(dt: float, cold: float, load_: PackedFloat64Array, touch: Array[bool], pace: PackedFloat64Array, slip_w: PackedFloat64Array, kind: PackedInt32Array) -> void:
+func step(dt: float, cold: PackedFloat64Array, load_: PackedFloat64Array, touch: Array[bool], pace: PackedFloat64Array, slip_w: PackedFloat64Array, kind: PackedInt32Array) -> void:
 	for i in 4:
-		var n := load_[i] if touch[i] else 0.0; var v := absf(pace[i]); var k: int = kind[i]; var p := hot_psi(cold, heat[i]); psi[i] = p
-		var bend := n * v * .012 * sqrt(PSI / p); var hit := maxf(0, speed[i]) * n * .15; var wet := touch[i] and (k == 6 or k == 8 or k == 3); var air := 0.0 if touch[i] and k == 8 else AMBIENT
+		var n := load_[i] if touch[i] else 0.0; var v := absf(pace[i]); var k: int = kind[i]; var p := maxf(0, hot_psi(cold[i], heat[i])); psi[i] = p
+		var bend := n * v * .012 * sqrt(PSI / maxf(1, p)); var hit := maxf(0, speed[i]) * n * .15; var wet := touch[i] and (k == 6 or k == 8 or k == 3); var air := 0.0 if touch[i] and k == 8 else AMBIENT
 		var h := clampf(heat[i] + dt * (bend + .5 * minf(30000, slip_w[i]) + hit - (6 + 1.8 * v) * (3 if wet else 1) * (heat[i] - air)) / HEAT, -10, 130); heat[i] = h
-		grip[i] = clampf(pow((PSI * 5.8605 + 21) / (p * 5.8605 + 21), .12), .86, 1.08) * (1 + .05 * smoothstep(0, 1, (h - 20) / 40) - .14 * smoothstep(0, 1, (h - 85) / 40)); roll[i] = sqrt(PSI / p)
+		grip[i] = clampf(pow((PSI * 5.8605 + 21) / (p * 5.8605 + 21), .12), .86, 1.08) * (.5 + .5 * smoothstep(0, 1, p / 6)) * (1 + .05 * smoothstep(0, 1, (h - 20) / 40) - .14 * smoothstep(0, 1, (h - 85) / 40)); roll[i] = sqrt(PSI / maxf(1, p))
 		var s := strength[k] if k >= 0 else 0.0
 		if n == 0 or s == 0: sink[i] *= .8; press[i] = n / N0; plough[i] = 1; continue
 		var flat := flat_of(n, p); var o := bearing(sink[i], flat); var z := clampf(sink[i] + (n - o.x * s) / (o.y * s), 0, .26); sink[i] = z; var b := bearing(z, flat)

@@ -20,6 +20,7 @@ import {infrastructure} from '../../src/client/infrastructure.ts'
 import {procedural} from '../../src/client/procedural.ts'
 import {COVER,COVER_CELL} from '../../src/cover.ts'
 import {axeModel,firewood} from '../../src/client/campModels.ts'
+import {compressor,plugKit,plugTool,recoveryBoard} from '../../src/client/gearModels.ts'
 import {RACKS,thinRack} from '../../src/client/rackLogs.ts'
 import {CampSystem} from '../../src/simulation/camp.ts'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -63,9 +64,9 @@ function geometry(g:T.BufferGeometry,m?:T.Matrix4,extra:string[]=[]){
  if(!q.attributes.normal)q.computeVertexNormals()
  const o:Record<string,unknown>={pos:read('position'),nor:read('normal'),uv:read('uv'),col:read('color'),tan:read('tangent')}
  for(const e of extra)o[e]=read(e)
- // Godot fronts are clockwise: every triangle turns round.
+ // Godot fronts are clockwise: every triangle turns round, except in a mirrored part, whose own transform did it.
  const idx=q.index?Uint32Array.from(q.index.array):Uint32Array.from({length:q.attributes.position.count},(_,i)=>i)
- for(let i=0;i+2<idx.length;i+=3){const t=idx[i+1];idx[i+1]=idx[i+2];idx[i+2]=t}
+ if(!m||m.determinant()>0)for(let i=0;i+2<idx.length;i+=3){const t=idx[i+1];idx[i+1]=idx[i+2];idx[i+2]=t}
  o.idx=put(idx,'u32')
  return o
 }
@@ -158,7 +159,7 @@ export async function bake(url:string){
   root.traverse(c=>{if(c instanceof T.Mesh)l.push((c.geometry as T.BufferGeometry).clone().applyMatrix4(c.matrixWorld))});return join(l)}
  const board=(w:number,h:number,d:number,x:number,y:number,z:number,c:number)=>{const g=new T.BoxGeometry(w,h,d).translate(x,y,z),k=new T.Color(c),n=g.attributes.position.count;g.setAttribute('color',new T.BufferAttribute(new Float32Array(n*3).map((_,i)=>[k.r,k.g,k.b][i%3]),3));return g}
  const pallet=join([...[0,1,2,3,4].map(i=>board(1.1,.03,.16,0,.13,-.48+i*.24,0xb08a5a)),...[0,1,2].map(i=>board(.1,.1,1.12,-.48+i*.48,.06,0,0x8a6a44))])
- for(const [id,g] of [['pickup_wood',flat(kit.woodBundle())],['pickup_metal',flat(kit.scrapMetal())],['pickup_pallet',pallet],['axe',join(axeModel()).rotateY(Math.PI).translate(.62,0,0)],['firewood',join([firewood()])]] as [string,T.BufferGeometry][])await dump(id,[new T.Mesh(g,paint)],false)
+ for(const [id,g] of [['pickup_wood',flat(kit.woodBundle())],['pickup_metal',flat(kit.scrapMetal())],['pickup_pallet',pallet],['axe',join(axeModel()).rotateY(Math.PI).translate(.62,0,0)],['firewood',join([firewood()])],['compressor',join(compressor())],['recovery_board',join(recoveryBoard())],['plug_tool',join(plugTool())],['plug_kit',join(plugKit())]] as [string,T.BufferGeometry][])await dump(id,[new T.Mesh(g,paint)],false)
  await dump('chop_block_bare',procedural.chop_block_bare(),false)
  meta.pickups=new CampSystem({} as never,world.blocks,world.services,world.sites).pickups.map(p=>[p.kind,p.x,p.z,p.yaw])
  // Animals at grass, crows on the wires and over the towns.

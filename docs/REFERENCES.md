@@ -155,3 +155,23 @@ Hesap her tikte, dört teker için, bütün sürüşte yapılır; iki sürümün
 - **Şasi.** Çapraz yük farkı gövdeyi burkar: 2600 N·m/°, en çok 2,9°.
 - **Görüntü.** Yalnız köşe gölgelendiricisi: zeminin altında kalan taban düzleşir, yanak yana ve öne arkaya şişer. Çizim
   çağrısı ve üçgen eklemez, bir malzeme ekler.
+
+## Kurtarma takımı (`src/simulation/gear.ts`, `godot/scripts/gear.gd`)
+
+Modeller `src/client/gearModels.ts` içinde koddan yapılır ve Android'e pişirmeyle geçer. Kompresör 2614, levha 968, tıkaç
+takımı 632 üçgendir. Kullanılmayan parça çizilmez. Ultra'da aynı karede ölçülen ek yük:
+
+| | Web | Android |
+|---|---|---|
+| Sahne | 517 çizim, 1,34 M üçgen | 712 çizim, 2,66 M üçgen |
+| Tavandaki levhalar | sahneye dahil, 1 çizim | +4 çizim, +3872 üçgen |
+| Çalışan kompresör ve hortumlar | +2 çizim, +3998 üçgen | +3 çizim, +6588 üçgen |
+
+Aynalanmış parçalar (sağ kapı) pişirilirken üçgen yönü ters çevrilmez; yoksa Godot dış sacı arka yüz sayıp çizmez.
+
+- **Kompresör.** Her lastiğin kendi soğuk basıncı vardır. Şişirme 0,9, indirme 1,6 psi/s; duraklar 8, 11, 14, 18, 22, 28 psi.
+- **Patlama.** Kayada 146 mm'den fazla ezilen lastik kesilir; 9,5 psi altındaki lastiği 150 mm'den sonra her sert zemin sıkıştırır.
+  Hava 1,5 psi/s kaçar. 6 psi altında karkas yarı sertliğe katlanır, tutuş yarıya iner, yuvarlanma direnci büyür.
+- **Levha.** Tekerin altına giren levhada zemin sert sayılır, iz ve batma sıfırdır. Ölçüm (`2H`, çamura 6 sn patinaj sonrası
+  %70 gaz, 4 sn): levhasız 0,27 m, 8 psi ile 4,1 m, levhayla 8,4 m.
+- Testler: `tests/gear.test.mjs`, `godot/tests/camp_test.gd`, `tyretrace.mjs` (inen lastik dahil).

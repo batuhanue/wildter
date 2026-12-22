@@ -924,6 +924,7 @@ async function start(){
      if(!i.crashed&&i.flight.time>1)prompt(`Uçuş · ${Math.round(i.flight.metres)} m`,2.6)
     }
     for(const e of g.freight.events.splice(0))prompt(e.text,e.seconds)
+    g.camp.messages.push(...g.drive.kit.messages.splice(0))
     for(const m of g.camp.messages.splice(0)){prompt(m,2.6);syncCampHud()}
     // Needs: refresh the camp HUD now and then, and warn once when a meter runs low.
     if(g.walker&&(needsClock-=dt)<=0){

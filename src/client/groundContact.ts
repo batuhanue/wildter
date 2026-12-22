@@ -69,7 +69,7 @@ function contactMaterial(rect:number,opacity:number,offset:number){
    void main(){
     vec2 p=abs(vUv-.5)*2.;
     float round=1.-smoothstep(.15,1.,length(p));
-    float box=1.-smoothstep(0.,.36,length(max(p-vec2(.62,.8),0.)));
+    float box=1.-smoothstep(0.,.36,length(max(p-vec2(.62,.64),0.)));
     float a=mix(round*round,box*.95,rect)*opacity;
     gl_FragColor=vec4(0.,0.,0.,a);
    }`})

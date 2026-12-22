@@ -185,6 +185,8 @@ export class Game {
   this.freight=new Freight(this.terrain.yards,this.terrain.depots,config.seed)
   this.land=new LandSystem(w,this.terrain.blocks,this.freight)
   this.camp.land=this.land
+  const kit=this.camp.gear=this.drive.kit
+  this.camp.layBoards=(wheel,side)=>{const p=b.translation(),q=b.rotation();kit.lay(p.x,p.z,Math.atan2(2*(q.w*q.y+q.x*q.z),1-2*(q.y*q.y+q.x*q.x)),wheel,side)}
   const freight=this.freight
   this.camp.wallet={get:()=>freight.money,spend:n=>{if(freight.money<n)return false;freight.money-=n;return true}}
   this.reset()
@@ -332,7 +334,7 @@ export class Game {
    else this.leave()
   }
   if(this.walker){input.throttle=input.steer=0;input.brake=1}
-  if(input.actions&Action.reset||invalid(b.translation()))this.reset()
+  if(input.actions&Action.reset||invalid(b.translation())){this.drive.kit.rescue();this.reset()}
   const running=this.ignition.step(FIXED_DT)
   if(!running)input.throttle=0
   const misfires=this.drive.train.misfires

@@ -7,7 +7,7 @@ func _init() -> void:
 		for o in e.in: l.append(o[0]); c.append(o[1]); v.append(o[2]); w.append(o[3]); k.append(int(o[4]))
 		var a := Time.get_ticks_usec()
 		for i in 4: var n := l[i]; s.squeeze(i, 1.0 / 60, c[i], func(d: float) -> float: return n - 37000 * d)
-		s.step(1.0 / 60, e.cold, l, c, v, w, k); us += Time.get_ticks_usec() - a; var got := []
+		s.step(1.0 / 60, PackedFloat64Array(e.cold), l, c, v, w, k); us += Time.get_ticks_usec() - a; var got := []
 		for q in [s.heat, s.psi, s.squash, s.sink, s.press, s.grip, s.plough, s.roll]: got.append_array(Array(q))
 		got.append_array([s.twist, s.flex(1)])
 		for i in got.size():
