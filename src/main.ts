@@ -832,6 +832,7 @@ async function start(){
     {kind:'level',label:'Motor',get:()=>loud.engine,set:x=>setLoud('engine',x)},
     {kind:'level',label:'Çevre',get:()=>loud.world,set:x=>setLoud('world',x)}]},
    {name:'Oyun',rows:[
+    {kind:'level',label:'Kamera sarsıntısı',get:()=>v.kick.amount,set:x=>{v.kick.amount=x;localStorage.setItem('wildter.shake',String(x))}},
     {kind:'choice',label:'Bir günün süresi',options:()=>daySteps.map(d=>[String(d),Math.round(24/d)+' dk']),get:()=>String(g.time.minutesPerSec),set:d=>{
      g.time.minutesPerSec=Number(d)
      try{localStorage.setItem('wildter.daySpeed',d)}catch{}
