@@ -5,7 +5,7 @@ const CELL := 2.5
 const GRID := 1152
 const SIDE := GRID + 1
 const HALF := GRID * CELL * .5
-const KINDS := ["asphalt", "gravel", "dirt", "mud", "rock", "grass", "water"]
+const KINDS := ["asphalt", "gravel", "dirt", "mud", "rock", "grass", "water", "sand", "snow"]
 
 var t: Dictionary
 var maps: Dictionary

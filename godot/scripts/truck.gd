@@ -1,0 +1,137 @@
+class_name Truck extends RigidBody3D
+## Chassis on two live axles. Jolt moves the bodies; springs, stops, bars and tyre forces are the
+## web game's (drive.ts, liveAxle.ts, suspension.ts). +Z is forward, +X the driver's (left) side.
+const RADIUS := .43
+const REST := .30
+const DROOP := .46
+const LIMIT := 11500.0
+const DT := 1.0 / 60.0
+const Z := [1.25, -1.25]
+const GRIP_KIND := ["asphalt", "gravel", "gravel", "mud", "rock", "gravel", "mud", "sand", "ice"]
+const LAX := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, .6, .3867] ## predicted / dry grip on the dry map
+var axles: Array[RigidBody3D] = []
+var ruts: Ruts ## shared with the ground
+var lab := Dynamics.new()
+var box := Gearbox.new()
+var running := true; var handbrake := false; var tethered := false
+var throttle := 0.0; var steer_in := 0.0; var brake_in := 0.0
+var speed := 0.0; var steer := 0.0; var handwheel := 0.0; var hill_hold := 0.0; var rpm := 850.0; var pedal := 0.0
+# Per wheel, in car.axles order: right front (-x), left front (+x), right rear, left rear.
+var length := PackedFloat64Array([.3, .3, .3, .3]); var load_ := PackedFloat64Array([0, 0, 0, 0]); var oil := PackedFloat64Array([20, 20, 20, 20]); var angle := PackedFloat64Array([0, 0, 0, 0])
+var touch: Array[bool] = [false, false, false, false]; var point := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]; var normal := [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]; var under := PackedInt32Array([-1, -1, -1, -1])
+
+func _shape(b: RigidBody3D, s: Shape3D, at: Vector3) -> void:
+	var c := CollisionShape3D.new(); c.shape = s; c.position = at; b.add_child(c)
+func _box(v: Vector3) -> BoxShape3D: var b := BoxShape3D.new(); b.size = v; return b
+func _inertia(parts: Array, com: Vector3) -> Vector3:
+	var o := Vector3.ZERO
+	for p in parts: var s: Vector3 = p[1]; var d: Vector3 = p[2] - com; o += p[0] * (Vector3(s.y * s.y + s.z * s.z, s.x * s.x + s.z * s.z, s.x * s.x + s.y * s.y) / 12.0 + Vector3(d.y * d.y + d.z * d.z, d.x * d.x + d.z * d.z, d.x * d.x + d.y * d.y))
+	return o
+
+func _ready() -> void:
+	var parts := [[1036.0, Vector3(1.8, .64, 3.66), Vector3.ZERO], [200.0, Vector3(1.66, .9, 2), Vector3(0, .77, -.45)], [25.0, Vector3(1.82, .28, .22), Vector3(0, 0, 1.91)], [25.0, Vector3(1.82, .28, .22), Vector3(0, 0, -1.91)]]
+	var com := Vector3.ZERO; var sum := 0.0
+	for p in parts: _shape(self, _box(p[1]), p[2]); com += p[0] * p[2]; sum += p[0]
+	mass = sum; com /= mass; center_of_mass_mode = CENTER_OF_MASS_MODE_CUSTOM; center_of_mass = com; inertia = _inertia(parts, com)
+	linear_damp_mode = DAMP_MODE_REPLACE; angular_damp_mode = DAMP_MODE_REPLACE; linear_damp = .04; angular_damp = .45; can_sleep = false; continuous_cd = true
+	physics_material_override = PhysicsMaterial.new(); physics_material_override.friction = .5
+	contact_monitor = true; max_contacts_reported = 4
+	for k in 2:
+		var a := RigidBody3D.new(); var ball := SphereShape3D.new(); ball.radius = RADIUS; var bm := 66.0 if k else 54.0
+		_shape(a, _box(Vector3(1.44, .13, .13)), Vector3.ZERO); _shape(a, ball, Vector3(-.81, 0, 0)); _shape(a, ball, Vector3(.81, 0, 0))
+		a.mass = bm + 72.0; var s := .4 * 36 * RADIUS * RADIUS * 2
+		a.center_of_mass_mode = CENTER_OF_MASS_MODE_CUSTOM; a.center_of_mass = Vector3.ZERO
+		a.inertia = _inertia([[bm, Vector3(1.44, .13, .13), Vector3.ZERO]], Vector3.ZERO) + Vector3(s, s + 72 * .81 * .81, s + 72 * .81 * .81)
+		a.linear_damp_mode = DAMP_MODE_REPLACE; a.angular_damp_mode = DAMP_MODE_REPLACE; a.linear_damp = 0; a.angular_damp = 0; a.can_sleep = false; a.continuous_cd = true
+		a.contact_monitor = true; a.max_contacts_reported = 12; a.physics_material_override = PhysicsMaterial.new(); a.physics_material_override.friction = 0
+		a.top_level = true; add_child(a); a.global_transform = global_transform * Transform3D(Basis(), Vector3(0, -.13, Z[k])); axles.append(a)
+		var j := Generic6DOFJoint3D.new(); j.position = Vector3(0, -.13, Z[k]); add_child(j)
+		j.set("linear_limit_y/lower_distance", -DROOP); j.set("linear_limit_y/upper_distance", -.04); j.set("angular_limit_z/lower_angle", -.26); j.set("angular_limit_z/upper_angle", .26)
+		j.node_a = j.get_path_to(self); j.node_b = j.get_path_to(a)
+
+func place(t: Transform3D) -> void:
+	for b in [self] + axles: b.linear_velocity = Vector3.ZERO; b.angular_velocity = Vector3.ZERO
+	global_transform = t
+	for k in 2: axles[k].global_transform = t * Transform3D(Basis(), Vector3(0, -.13 - REST, Z[k]))
+	lab.w.fill(0); lab.e = 850.0 * TAU / 60.0; steer = 0; handwheel = 0; box.gear = 0; box.target = 0
+
+static func stop_force(l: float, v: float) -> float:
+	var bump := maxf(0, .06 - l); var ext := maxf(0, l - (DROOP - .03)); var closing := maxf(0, v) if bump > 0 else minf(0, v) if ext > 0 else 0.0
+	return 185000 * bump + 1300000 * bump * bump - 9000 * ext - 300000 * ext * ext + 4200 * closing / (1 + absf(closing) / 2.4)
+
+func _suspend(up: Vector3, st: PhysicsDirectBodyState3D, hold: float) -> void:
+	for k in 2:
+		var a := axles[k]; var as_ := PhysicsServer3D.body_get_direct_state(a.get_rid()); a.physics_material_override.friction = hold
+		var best := [0.0, 0.0]; var hub := []; var anchor := []; var v := [0.0, 0.0]
+		for j in 2:
+			var i := k * 2 + j; var x := .81 if j else -.81; touch[i] = false
+			hub.append(a.global_transform * Vector3(x, 0, 0)); anchor.append(global_transform * Vector3(x, -.13, Z[k])); length[i] = (anchor[j] - hub[j]).dot(up)
+			v[j] = (as_.get_velocity_at_local_position(hub[j] - a.global_position) - st.get_velocity_at_local_position(hub[j] - global_position)).dot(up)
+		for c in as_.get_contact_count():
+			var j := as_.get_contact_local_shape(c) - 1
+			if j < 0: continue
+			var n := as_.get_contact_local_normal(c); var f := absf(as_.get_contact_impulse(c).dot(n)) / DT
+			if n.dot(up) < .18 or f <= best[j]: continue
+			var i := k * 2 + j; best[j] = f; touch[i] = true; normal[i] = n; point[i] = as_.get_contact_collider_position(c); load_[i] = minf(LIMIT, f)
+			under[i] = World.kind(point[i].x, point[i].z)
+		for j in 2:
+			var i := k * 2 + j; var l := length[i]; var s: float = v[j]; var x := REST - l
+			var xc := clampf(x, 0, .26); var end := maxf(0, (xc - .205) / .055); var motion := .904 + .06 * maxf(0, xc - .12) / .14; var ratio := (motion / .904) * (motion / .904)
+			var spring := 37200 * xc * ratio + 16000 * maxf(0, xc - .145) + 4200 * end * end; var q := maxf(0, absf(s) * motion - .24) / .65
+			var c := ratio * (.42 + .58 / (1 + q * q)) * (1 - clampf((oil[i] - 85) / 150, 0, .3)); var rate := spring / xc if xc > 0 else 37200 * ratio
+			var damp := 6820 * c * (1 + .65 * end * end) if s > 0 else 7750 * c * (1 + .32 * maxf(0, 1 - xc / .055))
+			var damper := s * (minf(damp, 670) if x < 0 else damp / (1 + damp * DT / 55))
+			var bar := (length[k * 2 + 1 - j] - l) * (2200 if k else 3600)
+			var f := up * clampf(rate * maxf(0, x) + stop_force(l, s) + damper + bar, -6500, LIMIT * 1.6)
+			apply_force(f, anchor[j] - global_position); a.apply_force(-f, hub[j] - a.global_position)
+			oil[i] = clampf(oil[i] + DT * (maxf(0, damper * s) / 2100 - (oil[i] - 24) / 220), 20, 200)
+			if not touch[i]: load_[i] = 0
+
+func drive() -> void:
+	var st := PhysicsServer3D.body_get_direct_state(get_rid()); var b := global_basis; var up := b.y; var vel := linear_velocity
+	speed = vel.dot(b.z); var fast := absf(speed); var gas := throttle
+	var along := signf(box.target) == signf(speed); var inter := box.auto and box.target != 0 and along and gas * signf(speed) < 0 and fast > .45
+	var brake := (1.0 if inter else brake_in) if box.auto else maxf(brake_in, -gas)
+	var omega := PackedFloat64Array([lab.w[1], lab.w[0], lab.w[3], lab.w[2]])
+	pedal = brake; box.step(DT, (0.0 if inter else gas) if box.auto else maxf(0, gas), brake, omega, speed)
+	var low := maxf(0, 1 - fast / 7); var cap := (.54 + .11 * low * low) / (1 + (fast / 17) * (fast / 17)); var blend := .15 / (1 + fast * .08)
+	handwheel += (steer_in * 2.5 * PI - handwheel) * blend; steer += (steer_in * cap - steer) * blend
+	var dir := signf(box.target) if box.target else signf(gas)
+	if fast < .25 and absf(gas) < .05: hill_hold = 2.0
+	elif speed * dir > 1: hill_hold = 0.0
+	else: hill_hold = maxf(0, hill_hold - DT)
+	var back := -speed * dir if dir != 0 and absf(gas) > .05 else 0.0; var soft := false
+	for i in 4: if touch[i] and under[i] in [2, 3, 5, 6, 7, 8]: soft = true
+	var release := clampf((absf(gas) - .08) * 2, 0, 1) * clampf((2 - hill_hold) / .4, 0, 1) if soft and running and gas * dir > 0 else 0.0
+	var assist := minf(1, back * 40) * (1 - release) if hill_hold > 0 and back > .02 else 0.0
+	var tangent := tan(steer); var all: bool = touch[0] and touch[1] and touch[2] and touch[3]; var flat := Vector2(vel.x, vel.z).length()
+	for i in 4: angle[i] = atan(tangent / (1 - (1 if i % 2 else -1) * tangent * 1.62 / 5.0)) if i < 2 else 0.0
+	var hold_speed := .6 if (handbrake or brake > .3) and all and absf(vel.y) < .35 else .18
+	var hold := maxf(.045, .95 if handbrake else brake * .88) if absf(gas) < .02 and not tethered and flat < hold_speed else 0.0
+	_suspend(up, st, hold)
+	var fw := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]; var sd := fw.duplicate()
+	for i in 4:
+		var k := i ^ 1; var n: Vector3 = normal[i] if touch[i] else Vector3.UP; var f := (b * Vector3(sin(angle[i]), 0, cos(angle[i]))).slide(n).normalized(); var s := n.cross(f); fw[i] = f; sd[i] = s
+		var v := st.get_velocity_at_local_position(point[i] - global_position) if touch[i] else Vector3.ZERO
+		lab.kind[k] = GRIP_KIND[under[i]] if touch[i] else "air"; lab.load_[k] = load_[i]; lab.scale[k] = LAX[under[i]] if touch[i] else 0.0; lab.steer[k] = angle[i]; lab.du[k] = v.dot(f); lab.dv[k] = v.dot(s)
+		var sunk := maxf(0, ruts.depth(point[i].x, point[i].z)) if touch[i] and ruts else 0.0; lab.rut[k] = sunk
+		if touch[i] and ruts and absf(normal[i].y) > .5:
+			var spin := minf(1, maxf(0, absf(lab.slip[k]) - .15) * 1.5) * clampf((absf(lab.w[k]) * RADIUS - 1.2) / 3, 0, 1); var wet := 1.0 if under[i] == 6 else 0.0
+			lab.scale[k] *= 1 - minf(.28, minf(.08, sunk * .65) * wet * 3.5)
+			if fast > .65 or absf(gas) > .05 and (fast > .2 or spin > .06): ruts.stamp(point[i].x, point[i].z, f.x, f.z, load_[i] / (1550 * 9.81 / 4), spin, fast, wet, under[i])
+	lab.rear_only = box.mode == "2H"; lab.low = box.mode == "4L"; lab.centre = 0 if lab.rear_only else 2; lab.front = 2 if box.lock_front else 0; lab.rear = 2 if box.lock_rear else 0
+	lab.ratio = box.lab() if running and box.shift_clock <= 0 else 0.0; lab.auto_box = box.auto; lab.off = not running
+	lab.gas = 100 * maxf(0, -gas if box.auto and box.target < 0 else gas) if running and not inter else 0.0; lab.brake = 100 * maxf(brake, assist); lab.park = handbrake
+	var parked := lab.angle.duplicate(); lab.advance()
+	if not running: lab.e = maxf(0, lab.e - DT * 40)
+	rpm = lab.e * 30 / PI
+	if hold > 0 and all and flat < .04: lab.angle = parked; lab.w.fill(0)
+	if hold > 0: return
+	for i in 4:
+		if touch[i]: apply_impulse(fw[i] * lab.ix[i ^ 1] + sd[i] * lab.iy[i ^ 1], point[i] - global_position)
+
+## Wheel transforms in the truck's frame, for the picture.
+func hubs(frame: Transform3D, axle: Array) -> Array:
+	var o := []; var inv := frame.affine_inverse()
+	for i in 4: o.append(inv * axle[i / 2] * Transform3D(Basis(Vector3.UP, angle[i]) * Basis(Vector3.RIGHT, fmod(lab.angle[i ^ 1], TAU)), Vector3(.81 if i % 2 else -.81, 0, 0)))
+	return o

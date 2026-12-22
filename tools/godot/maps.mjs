@@ -19,10 +19,12 @@ if(isMainThread){
   return (bare.get(k)??[]).some(o=>{const dx=x-o.x,dz=z-o.z;return Math.max(Math.abs(dx*o.c-dz*o.s)-o.w,Math.abs(dx*o.s+dz*o.c)-o.d)<Math.sin(x*3.1+z*1.7)*.35})||
    (solid.get(k)??[]).some(b=>{const p=b.kind==='station'?2.8:.45;return Math.abs(x-b.x)<b.w/2+p&&Math.abs(z-b.z)<b.d/2+p})}
  const S=['asphalt','gravel','dirt','mud','rock','grass','water'],a=Math.floor(n*workerData/parts),b=Math.floor(n*(workerData+1)/parts)
+ const {soilAt}=await import('../../src/simulation/ruts.ts')
  const surface=new Uint8Array(n*(b-a)),grass=new Uint8Array(n*(b-a))
  for(let j=a;j<b;j++)for(let i=0;i<n;i++){
   const x=i+.5-n/2,z=j+.5-n/2,k=S.indexOf(v.valleySurface(x,z)),o=(j-a)*n+i
-  surface[o]=k;if(k===5&&!blocked(x,z))grass[o]=Math.round(grassAt(x,z)*255)
+  // Wet sand along the shores and snow on the peaks drive differently from the meadow.
+  const soil=k===5?soilAt(x,z,'grass'):'';surface[o]=soil==='sand'?7:soil==='snow'?8:k;if(k===5&&!blocked(x,z))grass[o]=Math.round(grassAt(x,z)*255)
  }
  parentPort.postMessage({surface,grass,n})
 }
