@@ -9,7 +9,7 @@ const DIR=process.argv[2]||'public/terrain',TILE=512,COLS=5,W=TILE*COLS
 const hex=h=>[h>>16&255,h>>8&255,h&255]
 // n: facets across the tile; tilt: how far facets lean; ramp: colours from low to high ground.
 const LAYERS={
- 9:{n:24,tilt:.2,jitter:.42,rough:.95,ramp:[0x6f7c3b,0x7c8843,0x87914c,0x8f9852,0x98a05a],spread:.62},
+ 9:{n:24,tilt:.2,jitter:.42,rough:.95,ramp:[0x6f7c32,0x7c8839,0x879140,0x8f9845,0x98a04c],spread:.62},
  10:{n:8,tilt:.85,jitter:.4,rough:.92,ramp:[0x7f7869,0x948c7a,0xa49b86,0xaea692,0xb9b29f],spread:.5},
  11:{n:18,tilt:.3,jitter:.42,rough:.7,ramp:[0x5a5338,0x655f3e,0x6f6b45,0x79784b,0x83844f],spread:.6},
  12:{n:20,tilt:.26,jitter:.42,rough:.95,ramp:[0x57482f,0x5c5735,0x586138,0x5f6b3c,0x687643],spread:.7},
@@ -52,7 +52,7 @@ for(const [layer,L] of Object.entries(LAYERS)){
 }
 {
  // The meadow is brushed: thousands of short pointed strokes over the facets, in tufts of one shade.
- const rng=random(77123),ox=9%COLS*TILE,oy=TILE,ramp=[0x566030,0x646f38,0x737f42,0x818b4a,0x8f9552,0x9a9a5a].map(hex)
+ const rng=random(77123),ox=9%COLS*TILE,oy=TILE,ramp=[0x566027,0x646f2d,0x737f35,0x818b3b,0x8f9542,0x9a9a49].map(hex)
  const wave=(x,y)=>{const u=x/TILE*2*Math.PI,v=y/TILE*2*Math.PI;return .5+.17*Math.sin(3*u+Math.cos(2*v)*1.4)+.17*Math.cos(3*v-2*u)+.12*Math.sin(5*u+4*v)+.08*Math.cos(7*v+3*u)}
  for(let k=0;k<4200;k++){
   const x=rng()*TILE,y=rng()*TILE,dir=rng()*6.283,t=Math.min(.999,Math.max(0,wave(x,y)+(rng()-.5)*.42))*(ramp.length-1),i=Math.floor(t),f=t-i,lift=k/4200
@@ -78,14 +78,14 @@ for(const [layer,L] of Object.entries(LAYERS)){
 // Gravel roads: crushed grey-brown stone, small and angular, packed smoother in the two wheel tracks.
 {
  let seed=20815;const rng=()=>{seed=seed+0x6d2b79f5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}
- const ox=2*TILE,ramp=[0x665e55,0x7c7368,0x908679,0xa2988a,0xb8ae9f].map(hex)
+ const ox=2*TILE,ramp=[0x6d6460,0x857a74,0x9c908a,0xb2a69f,0xcdc1b8].map(hex)
  const put=(x,y,col,nx,ny,h)=>{if(x<0||x>=TILE)return;const o=((y%TILE+TILE)%TILE*W+ox+x)*4;for(let q=0;q<3;q++)alb.data[o+q]=col[q];pbr.data[o]=(nx*.5+.5)*255;pbr.data[o+1]=(ny*.5+.5)*255;pbr.data[o+2]=h*255;rough.data[o]=rough.data[o+1]=rough.data[o+2]=242}
  const wave=(x,y)=>.5+.22*Math.sin(y/TILE*6.283+x/60)+.18*Math.cos(y/TILE*12.566-x/38),edge=y=>66+9*Math.sin(y/TILE*12.566)+6*Math.sin(y/TILE*31.416+1)
- for(let y=0;y<TILE;y++)for(let x=0;x<TILE;x++){const e=edge(y);if(x<e||x>TILE-e*.95)continue;const k=.9+.1*wave(x,y)+(rng()-.5)*.08;put(x,y,[84*k,77*k,69*k],0,0,.3)}
- for(let k=0;k<21000;k++){
-  const y=Math.floor(rng()*TILE),e=edge(y),x=e-7+rng()*(TILE-2*e+14),track=Math.min(Math.abs(x-178),Math.abs(x-334))<34,r=(track?2:2.3)+(rng()**4)*(track?2.4:5),n=4+Math.floor(rng()*2),turn=rng()*6.283
-  const P=Array.from({length:n},(_,i)=>{const a=turn+i/n*6.283+(rng()-.5)*.6,q=r*(.75+.4*rng());return [Math.cos(a)*q,Math.sin(a)*q]}),t=Math.min(.999,Math.max(0,.15+.45*rng()+.3*wave(x,y)-(track?.08:0)))*4,i=Math.floor(t),f=t-i
-  const tx=(rng()-.5)*.7,ty=(rng()-.5)*.7,lit=1+(-tx-ty)*.22,col=[0,1,2].map(q=>Math.min(255,(ramp[i][q]*(1-f)+ramp[i+1][q]*f)*lit)),R=Math.ceil(r*1.2)
+ for(let y=0;y<TILE;y++)for(let x=0;x<TILE;x++){const e=edge(y);if(x<e||x>TILE-e*.95)continue;const k=.9+.1*wave(x,y)+(rng()-.5)*.08;put(x,y,[112*k,102*k,95*k],0,0,.3)}
+ for(let k=0;k<34000;k++){
+  const y=Math.floor(rng()*TILE),e=edge(y),x=e-7+rng()*(TILE-2*e+14),track=Math.min(Math.abs(x-178),Math.abs(x-334))<34,r=(track?1.5:1.8)+(rng()**6)*(track?2.4:5.5),n=4+Math.floor(rng()*2),turn=rng()*6.283
+  const P=Array.from({length:n},(_,i)=>{const a=turn+i/n*6.283+(rng()-.5)*.6,q=r*(.75+.4*rng());return [Math.cos(a)*q,Math.sin(a)*q]}),t=Math.min(.999,Math.max(0,.06+.82*rng()+.12*wave(x,y)-(track?.04:0)))*4,i=Math.floor(t),f=t-i
+  const tx=(rng()-.5)*.55,ty=(rng()-.5)*.55,lit=1+(-tx-ty)*.2,col=[0,1,2].map(q=>Math.min(255,(ramp[i][q]*(1-f)+ramp[i+1][q]*f)*lit)),R=Math.ceil(r*1.2)
   for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){let inside=true;for(let j=0;j<n&&inside;j++){const a=P[j],b=P[(j+1)%n];if((b[0]-a[0])*(dy-a[1])-(b[1]-a[1])*(dx-a[0])<0)inside=false}
    if(inside)put(Math.floor(x)+dx,y+dy,col,tx,ty,.45+.4*rng())}
  }

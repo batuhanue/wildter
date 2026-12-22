@@ -23,7 +23,10 @@ func step(t: Truck, fx: Effects, sound: Sound, driving: bool, all := false) -> v
 		var k: Vector2i = at + Vector2i(i, j)
 		if not beds.has(k) and not (made and not all): beds[k] = _bed(k); made = true
 	if beat % 30 == 0:
-		for k in beds.keys(): if maxi(absi(k.x - here.x), absi(k.y - here.y)) > 4: if beds[k].body: beds[k].body.queue_free(); beds.erase(k)
+		for k in beds.keys():
+			if maxi(absi(k.x - here.x), absi(k.y - here.y)) <= 4: continue
+			if beds[k].body: beds[k].body.queue_free()
+			beds.erase(k)
 		for k in cells.keys(): if maxi(absi(k.x * 4 - here.x), absi(k.y * 4 - here.y)) > 14: cells.erase(k)
 	var v := t.linear_velocity.length()
 	if beat % 2 or not driving or v < .5: return

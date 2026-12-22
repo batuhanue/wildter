@@ -7,6 +7,7 @@ import {dynamics} from './telemetry.ts'
 import R from '@dimforge/rapier3d-compat'
 import {Drive,angles} from './drive.ts'
 import {Winch} from './winch.ts'
+import {HOME} from '../home.ts'
 import {Walker,type WalkInput} from './walker.ts'
 import {CampSystem} from './camp.ts'
 import {LandSystem} from './land.ts'
@@ -209,6 +210,19 @@ export class Game {
   this.camp.trunkOpen=false;this.camp.trunkTarget=0
   this.resets++
   this.board()
+ }
+ turn(yaw:number){
+  this.chassis.setRotation({x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)},true)
+  for(const axle of this.drive.axles)axle.reset(this.chassis)
+ }
+ // The start of a new game: the truck parked at the camp and, unless `seated`, the player on foot by the fire.
+ goHome(seated=false){
+  const t=HOME.truck
+  this.reset({x:t.x,y:height(t.x,t.z)+1.35,z:t.z});this.turn(t.yaw)
+  const feet={x:HOME.x,y:height(HOME.x,HOME.z),z:HOME.z}
+  if(seated||!Walker.clear(this.world,feet))return
+  this.walker=new Walker(this.world,feet)
+  this.walk={forward:0,strafe:0,run:false,jump:false,yaw:HOME.yaw}
  }
  // Exit next to the driver's door if there is room, otherwise try the other sides.
  leave(){

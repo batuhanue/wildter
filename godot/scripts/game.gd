@@ -3,6 +3,8 @@ class_name Game extends Node3D
 ## the last two poses so nothing steps on a 120 Hz screen.
 signal said(text: String, seconds: float)
 const DOORS := [[1.55, .05], [-1.55, .05], [1.6, -1.2], [-1.6, -1.2], [0.0, -3.1], [0.0, 3.1]]
+## A new game starts on foot by the camp's fire with the truck parked beside (src/home.ts).
+const HOME := {x = 104.4, z = 43.3, yaw = -1.72, truck = [103.8, 40.4, -1.571]}
 const RANGES := ["2H", "4H", "4L"]
 var ground := Ground.new()
 var truck := Truck.new()
@@ -33,19 +35,20 @@ func _ready() -> void:
 	add_child(ground); truck.ruts = ground.ruts; add_child(truck); add_child(view); add_child(fx); add_child(brush); sound.game = self; add_child(sound)
 	var skin := StandardMaterial3D.new(); skin.vertex_color_use_as_albedo = true; skin.roughness = 1; skin.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	arms.mesh = (load("res://world/scene.res") as Pack).data.hands; arms.material_override = skin; arms.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; arms.visible = false; cam.add_child(arms)
-	reset(Vector3(NAN, 0, 0)); recall()
+	reset(Vector3(NAN, 0, 0)); go_home(); recall()
 
 func recall() -> void: quick = Prefs.read("pedal"); day.speed = Prefs.read("day_speed"); sound.recall()
 func lamps_on() -> bool: return lamps == 1 or lamps < 0 and day.state.get("night", 0.0) > .28
 func near_truck() -> bool: var d := walker.global_position - truck.global_position; return Vector2(d.x, d.z).length() < 3.2 and absf(d.y) < 2.5
 
-## Puts the truck on its wheels at a place, or at the start by Çamlıgöl.
+## Puts the truck on its wheels at a place, or at the camp.
 func reset(at: Vector3, heading := 0.0) -> void:
-	if is_nan(at.x): at = Vector3(-17.3, 0, -93); var r: float = World.t.get("start_x", at.x); at.x = r
+	if is_nan(at.x): at = Vector3(HOME.truck[0], 0, HOME.truck[1]); heading = HOME.truck[2]
 	var b := Basis(Vector3.UP, heading); var y := -INF
 	for i in 4: var w := b * Vector3(-.81 if i % 2 == 0 else .81, 0, 1.25 if i < 2 else -1.25) + at; y = maxf(y, World.height(w.x, w.z))
 	at.y = y + .13 + .3 + .43 + .035; ground.update(at, true); truck.place(Transform3D(b, at)); brush.step(truck, fx, sound, false, true); leave_walk(); snap = true; _capture(); _capture()
 
+func go_home() -> void: phase = "OFF"; stand(Vector3(HOME.x, World.height(HOME.x, HOME.z), HOME.z), HOME.yaw)
 func place() -> Vector3: return walker.global_position if walker else truck.global_position
 func say(text: String, seconds := 2.2) -> void: said.emit(text, seconds)
 
@@ -69,14 +72,19 @@ func press(what: String) -> void:
 
 func toggle_seat() -> void:
 	if walker:
-		if near_truck(): leave_walk()
+		if near_truck():
+			leave_walk()
+			if phase == "OFF": press("ignition")
 		return
 	if truck.linear_velocity.length() > 1.6: say("Önce dur"); return
 	var h := truck.global_basis.get_euler().y; var b := Basis(Vector3.UP, h)
 	for o in DOORS:
 		var p: Vector3 = truck.global_position + b * Vector3(o[0], 0, o[1]); p.y = maxf(World.height(p.x, p.z), truck.global_position.y - .6)
 		if not Walker.clear(get_world_3d().direct_space_state, p): continue
-		walker = Walker.new(); add_child(walker); walker.global_position = p; yaw = h; pitch = 0; door = .65; stick = Vector2.ZERO; held.clear(); wheel = NAN; eye_last = walker.eye(); eye_next = eye_last; return
+		door = .65; stand(p, h); return
+
+func stand(p: Vector3, h: float) -> void:
+	walker = Walker.new(); add_child(walker); walker.global_position = p; yaw = h; pitch = 0; stick = Vector2.ZERO; held.clear(); wheel = NAN; eye_last = walker.eye(); eye_next = eye_last
 
 func leave_walk() -> void:
 	if not walker: return

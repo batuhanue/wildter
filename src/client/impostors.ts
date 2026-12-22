@@ -1,5 +1,6 @@
 import {retry} from './retry.ts'
 import * as T from 'three'
+import {tone} from './tone.ts'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {type Site} from '../valley.ts'
@@ -55,7 +56,7 @@ async function capture(renderer:T.WebGLRenderer){
   const box=g.boundingBox!,size=box.getSize(new T.Vector3())
   const source=mesh.material as T.MeshStandardMaterial
   // Albedo only: the cards are lit at run time like the rest of the scene.
-  const basic=new T.MeshBasicMaterial({map:source.map,color:source.color,alphaTest:Math.max(.35,source.alphaTest||0),
+  const basic=new T.MeshBasicMaterial({map:source.map,color:tone(id,source.color),alphaTest:Math.max(.35,source.alphaTest||0),
    transparent:false,side:T.DoubleSide})
   const m=new T.Mesh(g,basic)
   // Fit the model's bounding box into the unit card: x centred, base at 0, top at 1.

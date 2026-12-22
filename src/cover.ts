@@ -38,8 +38,12 @@ export function* plantCell(cx:number,cz:number,trace?:number[]):Generator<void,S
   const heath=field(x,z,21,31)+(rim>5.8&&rim<12?.13:0),bloom=field(x,z,17,7),lush=field(x,z,24,53)
   // Most spots are thrown out here, before the costly map lookups.
   const stony=field(x,z,13,83),patch=Math.max(heath-.52,bloom-.6,lush-.6,stony-.56)
-  if(r>.62+Math.max(0,patch)*8)continue
+  const thinned=r>.62+Math.max(0,patch)*8
+  if(thinned&&r>.96)continue
   const road=distances(x,z).edge
+  // The verge is never mown: everything grows there, thickest a step from the gravel.
+  const verge=road<7
+  if(thinned&&!verge)continue
   if(road<.55)continue
   const surface=valleySurface(x,z),stone=surface==='rock'
   if(surface!=='grass'&&surface!=='mud'&&!stone||areaAt(x,z)||onApron(x,z,.5))continue
@@ -54,6 +58,8 @@ export function* plantCell(cx:number,cz:number,trace?:number[]):Generator<void,S
   else if(w<1.35&&pick<.6){id=pick<.16?'tall_grass':pick<.36?'boulder':'turf';h=id==='tall_grass'?.34+.26*grow:id==='boulder'?.14+.3*grow*grow:.13+.17*grow*grow}
   else if(lush>.58&&f>.3){id=pick<.7?'fern_plant':'berry_bush';h=id==='fern_plant'?.4+.3*grow:.45+.35*grow}
   else if(bloom>.58&&f<.6){id='daisies';h=.34+.24*grow}
+  else if(verge&&road>1&&pick>.3){id=pick<.42?'fern_plant':pick<.53?'bell_spikes':pick<.67?'daisies':pick<.72?'berry_bush':pick<.8?'boulder':'tall_grass'
+   h=id==='fern_plant'?.4+.3*grow:id==='bell_spikes'?.4+.4*grow:id==='daisies'?.34+.24*grow:id==='berry_bush'?.45+.35*grow:id==='boulder'?.14+.3*grow*grow:.34+.26*grow}
   else{open=true;id=pick<.6?'turf':pick<.72?'grass_clump':pick<.76?'tall_grass':f>.6&&pick<.8?'fern_plant':'turf';h=id==='turf'?.13+.17*grow*grow:id==='grass_clump'?.2+.16*grow:id==='tall_grass'?.3+.22*grow:.4+.3*grow}
   if(rim<5.8&&id!=='pebble'&&(id!=='turf'||h>.24||rim<2.4))continue
   const low=id!=='pebble'&&id!=='boulder'&&road<2.2&&h>.45

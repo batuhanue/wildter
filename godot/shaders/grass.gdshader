@@ -56,11 +56,11 @@ void vertex() {
 		float ang = c.x * 6.2831853, r = 0.19 * sqrt(c.y), w = 0.012 + 0.013 * c.z, face = c.w * W_PI;
 		float lean = (0.15 + 0.45 * d.x) * h, la = ang + d.y - 0.5, lift = 0.0;
 		vec2 p = root + vec2(cos(ang), sin(ang)) * r;
-		vec3 col = vec3(0.37 + 0.07 * dry, 0.42 + 0.01 * dry, 0.20 + 0.01 * dry) * shade;
+		vec3 col = vec3(0.37 + 0.07 * dry, 0.42 + 0.01 * dry, 0.155 + 0.01 * dry) * shade;
 		if (corner > 1.5) {
 			lift = h * (0.65 + 0.45 * d.z);
 			p += vec2(cos(la), sin(la)) * lean;
-			col = vec3(0.53 + 0.12 * dry, 0.575 + 0.01 * dry, 0.29 + 0.03 * dry) * shade;
+			col = vec3(0.53 + 0.12 * dry, 0.575 + 0.01 * dry, 0.225 + 0.03 * dry) * shade;
 			if (b.z < 0.03 && UV.y < 1.5) {
 				int f = int(b.w * 3.0);
 				col = f == 0 ? vec3(0.863, 0.780, 0.455) : f == 1 ? vec3(0.902, 0.878, 0.800) : vec3(0.663, 0.545, 0.690);

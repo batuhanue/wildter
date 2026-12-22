@@ -12,7 +12,7 @@ var last_eye := Vector3(1e9, 0, 0)
 var last_dir := Vector3.ZERO
 
 const TREES := ["spruce", "fir", "scots_pine", "larch", "birch", "birch_bent", "oak"]
-const CAMP := ["camp_tent", "ridge_tent", "backpack", "camp_fire", "log_seat", "log_stack", "chop_block"]
+const CAMP := ["camp_tent", "tent_gear", "backpack", "camp_fire", "log_seat", "log_stack", "chop_block"]
 const STONES := ["mossy_rock", "pebble", "boulder", "fallen_log", "tree_stump"]
 var cover := Cover.new()
 

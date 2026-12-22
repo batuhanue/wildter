@@ -2,8 +2,8 @@ import * as T from 'three'
 import {paint,box,cyl,beam,V} from './procedural.ts'
 import {seedRandom} from '../world.ts'
 
-// The camp of the design picture, built in flat facets: a canvas ridge tent standing open with a
-// lantern at the door, a rucksack, a fire ring under a tripod pot, a log to sit on, a chopping
+// The camp of the design picture, built in flat facets: the bed roll and the lantern of the open
+// tent, a rucksack, a fire ring under a tripod pot, a log to sit on, a chopping
 // block with the axe left in it and split-length logs in a stack. Metres; sizes in PROP_SIZE.
 type G=T.BufferGeometry
 type P=[number,number,number]
@@ -26,7 +26,7 @@ export class Facets{
  }
 }
 export const flat=(g:G)=>{const q=g.index?g.toNonIndexed():g;q.computeVertexNormals();return q}
-const BARK=[0x5a4634,0x4c3b2d,0x67513b,0x544030],WOOD=0xc79f69,HEART=0xb1854f
+const BARK=[0x7a5d42,0x684e38,0x8a6b4c,0x725640],WOOD=0xc79f69,HEART=0xb1854f
 
 /** A sawn log along X: plates of bark in two rings, pale ends with a darker heart. */
 function log(r:number,len:number,seed:number,sides=10){
@@ -58,7 +58,6 @@ function pack(w:number,h:number,d:number,cut:number,hex:number,seed:number){
  for(let k=0;k<3;k++)for(let i=0;i<4;i++){const j=(i+1)%4;f.quad(L[k][i],L[k+1][i],L[k+1][j],L[k][j],hex,.07)}
  f.quad(L[3][0],L[3][3],L[3][2],L[3][1],hex);return f.done()
 }
-const CANVAS=0xc6b894,SHADE=0x8b7d5c,HEM=0x6f7152,POLE=0x5d4836,ROPE=0xb9a67e
 
 /** Reindeer: planes for flank, neck and head, thin legs, branching antlers. */
 function reindeer(graze:boolean):G[]{
@@ -86,31 +85,12 @@ function reindeer(graze:boolean):G[]{
 export const campModels:Record<string,()=>G[][]>={
  reindeer:()=>[reindeer(false)],
  reindeer_graze:()=>[reindeer(true)],
- ridge_tent(){
-  const f=new Facets(77),W=1.35,H=2.05,L=1.5,E=.34,n=5,p:G[]=[]
-  // Roof: from the ridge to low side walls, the cloth sagging between ridge and eaves.
-  const roof=(s:number,t:number,k:number):P=>{const z=-L+2*L*k/n,sag=Math.sin(Math.PI*t)*(.07+.05*Math.sin(Math.PI*k/n));return [s*(W*t-sag*.5),H-(H-E)*t-sag-.05*Math.sin(Math.PI*k/n)*(1-t),z]}
-  const wall=(s:number,k:number):P=>[s*(W+.05),0,-L+2*L*k/n]
-  const both=(s:number,a:P,b:P,d:P,e:P,out=CANVAS)=>{const [q,r]=s>0?[b,e]:[e,b];f.cloth(a,q,d,out,SHADE);f.cloth(a,d,r,out,SHADE)}
-  for(const s of [-1,1])for(let k=0;k<n;k++){
-   for(let j=0;j<3;j++)both(s,roof(s,j/3,k),roof(s,j/3,k+1),roof(s,(j+1)/3,k+1),roof(s,(j+1)/3,k))
-   both(s,roof(s,1,k),roof(s,1,k+1),wall(s,k+1),wall(s,k),k%2?HEM:0x67694c)
-  }
-  // Back gable, closed.
-  const top:P=[0,H,-L];f.cloth(top,[W,E,-L],[-W,E,-L],CANVAS,SHADE);f.cloth([W,E,-L],[W+.05,0,-L],[-W-.05,0,-L],HEM,SHADE);f.cloth([W,E,-L],[-W-.05,0,-L],[-W,E,-L],HEM,SHADE)
-  // Door flaps: tied back to both sides, folded once.
-  for(const s of [-1,1]){
-   const a:P=[0,H,L],e:P=[s*W,E,L],g:P=[s*(W+.05),0,L],m:P=[s*.62,.86,L+.16],o:P=[s*.8,0,L+.2],put=(u:P,v:P,w:P,h=CANVAS)=>s>0?f.cloth(u,v,w,h,SHADE):f.cloth(u,w,v,h,SHADE)
-   put(a,m,e);put(m,o,e,0xbaab86);put(o,g,e,0xb3a47f)
-  }
-  p.push(f.done(),box(2.5,.04,2.9,0,.02,.02,0x7a644a,.06))
-  for(const z of [-L,L])p.push(cyl(.03,.035,H+.12,6,POLE).translate(0,(H+.12)/2,z))
-  p.push(cyl(.025,.025,2*L,6,POLE).rotateX(Math.PI/2).translate(0,H-.02,0))
-  for(const s of [-1,1])for(const z of [-L,L]){const q=V(s*W,E,z),e=V(s*(W+.62),.04,z*1.28);p.push(beam(q,e,.018,ROPE),beam(V(e.x-.02*s,0,e.z),V(e.x+.03*s,.14,e.z),.03,POLE))}
-  // Within: a bed roll, a folded blanket, a small crate.
-  p.push(pack(.78,.2,1.5,.05,0x8f4a35,5).translate(-.72,.05,-.2),pack(.62,.14,.42,.04,0xa2573d,6).translate(-.72,.24,.42),pack(.5,.34,.4,.03,0x8c6a42,7).translate(.72,.04,.62))
+ // What lies in the open tent (the tent itself is the packed model camp_tent).
+ tent_gear(){
+  const p:G[]=[box(2,.04,2.7,0,.02,0,0x7a644a,.06)],H=2.12
+  p.push(pack(.68,.18,1.5,.05,0x8f4a35,5).translate(-.56,.05,-.25),pack(.56,.14,.42,.04,0xa2573d,6).translate(-.56,.22,.32),pack(.46,.32,.38,.03,0x8c6a42,7).translate(.6,.04,.45))
   // Lantern hanging from the ridge pole.
-  const y=H-.62,z=L-.14
+  const y=H-.62,z=1.22
   p.push(beam(V(0,H,z),V(0,y+.33,z),.012,0x2e2a24),flat(cyl(.03,.085,.08,8,0x2c2925)).translate(0,y+.29,z),flat(cyl(.066,.066,.17,8,0xffdf94,.02)).translate(0,y+.165,z),flat(cyl(.085,.095,.06,8,0x2c2925)).translate(0,y+.05,z))
   for(let i=0;i<4;i++){const a=i*Math.PI/2+.4;p.push(box(.012,.2,.012,Math.cos(a)*.078,y+.17,z+Math.sin(a)*.078,0x2c2925))}
   return [p]

@@ -29,7 +29,7 @@ export const PROP_SIZE={
  dumpster:[1.8,1.2,1.12],
  picnic_table:[1.8,.78,1.6],
  fire_pit:[1.55,.42,1.55],
- ridge_tent:[4.03,2.18,3.87],
+ tent_gear:[2,2.12,2.7],
  backpack:[0.65,0.79,0.43],
  camp_fire:[1.74,1.71,1.71],
  log_seat:[1.95,0.61,0.61],
@@ -77,7 +77,7 @@ export const MODEL_SIZE={
  water_tank:[1.05,1.25,1.1],
  concrete_barrier:[2.4,1,.76],
  rowboat:[4.2,.97,1.87],
- camp_tent:[3.5,2.1,3.24],
+ camp_tent:[4.1,2.46,3.8],
  camp_chair:[.68,.94,.62],
  oil_lantern:[.2,.38,.18]
 } as const satisfies Record<string,readonly [number,number,number]>
@@ -411,16 +411,17 @@ export function placeProps(api:PropApi){
   const camp=(id:PropId,u:number,v:number,turn=0,solid=true,tint?:number)=>dry(u,v)&&set(l,id,u,v,turn,solid,tint)
   // The open tent on one side, wood on the other, the fire between them and the view kept free.
   const SAND=0xe2e4ea
-  camp('camp_fire',0,0,.3);camp('ridge_tent',4,1.5,-2.25);camp('backpack',3.55,-1.55,-2.5)
+  camp('camp_fire',0,0,.3);camp('tent_gear',4,1.5,-2.25,false);camp('camp_tent',4,1.5,-2.25);camp('backpack',3.55,-1.55,-2.5)
   camp('log_seat',1.5,-2.1,.25);camp('chop_block',-1.95,1.5,.4);camp('log_stack',-3.6,.7,-.35)
-  camp('camp_tent',6.6,-4.6,-.95,true,SAND);camp('camp_tent',-6.6,-4.9,.9,true,SAND)
+  for(const [u,v,turn] of [[9.6,-6.4,-.95],[-11.5,-4,.9]])if(distances(...inLot(l,u,v)).edge>3.4)camp('camp_tent',u,v,turn,true,SAND)
   camp('camp_chair',-1.5,-1.5,.8,false);camp('oil_lantern',-2.2,-1.35,0,false);camp('picnic_table',-5.6,5.4,.2)
   // Granite at the rim and tall spruces behind the tent, as in the design picture.
   for(const [u,v,h] of [[4.9,-3,.95],[2.6,-4.6,.6],[-2.9,3.5,.95],[-4.6,2.7,.6],[.9,5.4,.7],[6.9,1.3,.8]]){
    const [x,z]=inLot(l,u,v);if(dry(u,v)&&distances(x,z).edge>1.5&&api.clear(x,z,h*.6))add('mossy_rock',x,z,h*1.6,h,h*1.35,rng()*TAU,'rock',.3)
   }
-  for(const [u,v,h] of [[7.9,3.2,14],[4.7,5.4,16],[9.4,-.6,13],[10.6,2.2,11],[8.3,6.6,10]]){
-   const [x,z]=inLot(l,u,v),[tw,td]=TREES.spruce;if(dry(u,v)&&distances(x,z).edge>2&&api.clear(x,z,1))add('spruce',x,z,h*tw,h,h*td,rng()*TAU,'tree',.3)
+  // Two bare-stemmed pines next to it, so no branch hangs in front of the canvas.
+  for(const [u,v,h,id] of [[7.9,3.2,14,'scots_pine'],[4.7,5.4,15,'scots_pine'],[11.6,.4,13,'spruce'],[12.2,3.4,11,'spruce'],[9.2,7.2,12,'spruce']] as [number,number,number,'spruce'|'scots_pine'][]){
+   const [x,z]=inLot(l,u,v),[tw,td]=TREES[id];if(dry(u,v)&&distances(x,z).edge>2&&api.clear(x,z,1))add(id,x,z,h*tw,h,h*td,rng()*TAU,'tree',.3)
   }
   if(camp('water_tank',-8.6,2.2,.3))serve(l,'water',-8.4,3)
   if(camp('wood_rack',-9,-1.6,Q))serve(l,'wood',-8.3,-1.6)

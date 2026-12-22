@@ -144,6 +144,7 @@ async function start(){
   // in progress does not (the load would be mid-air). ?at= keeps its spot for spot checks.
   const progressSave=saves(g,(text,seconds)=>prompt(text,seconds))
   if(at?.length===2&&at.every(Number.isFinite))g.reset({x:at[0],y:height(at[0],at[1])+1.35,z:at[1]})
+  else if(valley)g.goHome(engineOn)
   // Standing on its wheels before anyone sees it, parked with the brake pulled.
   settle(g,!engineOn)
   el('jobHud').hidden=!g.freight.yards.length
@@ -157,7 +158,7 @@ async function start(){
   // Dev builds expose the live game for spot checks from the console and test scripts.
   if(import.meta.env.DEV)Object.assign(window,{__wildter:{game:g,view:v}})
   // Head direction for first-person views: world yaw on foot, relative to the cab when seated.
-  const pov={yaw:0,pitch:0}
+  const pov={yaw:g.walker?g.walk.yaw:0,pitch:0}
   let mobile:MobileController|undefined
   let idle=0,walking=false,notice=0,lastHint='',invOpen=false,jobsOpen=false,sleepPickerTent:string|null=null,sleeping=false
   let sleepPlan:{mode:'hours',hours:number}|{mode:'until',targetHour:number}={mode:'until',targetHour:7}

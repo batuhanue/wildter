@@ -47,11 +47,11 @@ func _ready() -> void:
 		var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.material_override = pool if glows else bulb; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
 	# The lantern in the door of a camp's open tent lights up with the street.
 	for s in World.t.sites:
-		if s.id != "ridge_tent": continue
+		if s.id != "tent_gear": continue
 		var e: PackedFloat32Array = s.buffer; var glass := CylinderMesh.new(); glass.top_radius = .07; glass.bottom_radius = .07; glass.height = .165; glass.radial_segments = 8; glass.rings = 0
 		for i in e.size() / 16:
 			var o := i * 16; var t := Transform3D(Vector3(e[o], e[o + 4], e[o + 8]), Vector3(e[o + 1], e[o + 5], e[o + 9]), Vector3(e[o + 2], e[o + 6], e[o + 10]), Vector3(e[o + 3], e[o + 7], e[o + 11]))
-			var n := MeshInstance3D.new(); n.mesh = glass; n.material_override = bulb; n.position = t * Vector3(0, .734, .351); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); heads.append(n.position - Vector3(0, .1, 0))
+			var n := MeshInstance3D.new(); n.mesh = glass; n.material_override = bulb; n.position = t * Vector3(0, .785, .452); n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); heads.append(n.position - Vector3(0, .1, 0))
 	for i in 2: var o := OmniLight3D.new(); o.light_color = Color("ffc68a"); o.omni_range = 26; o.omni_attenuation = 1.6; o.visible = false; add_child(o); lights.append(o)
 	mast = mat("glow", 15); mast.set_shader_parameter("color", Vector3(1, .235, .157)); mast.set_shader_parameter("mast", true)
 	for b in World.t.beacons: var o := MeshInstance3D.new(); o.mesh = quad; o.material_override = mast; o.position = Vector3(b.x, b.y, b.z); o.extra_cull_margin = 10; add_child(o); masts.append(o)
