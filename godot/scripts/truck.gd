@@ -18,14 +18,14 @@ var jolt := 0.0; var stone := 0.0; var on_stone := [false, false, false, false] 
 var impact := Impact.new(); var known := Vector3.ZERO; var aloft := false; var skin := -1 ## what crashes and landings did; the speed change its own forces explain
 var ruts: Ruts ## shared with the ground
 var lab := Dynamics.new()
-var tyre := SoftTyre.new(); var raw := PackedFloat64Array([0, 0, 0, 0]); var pace := PackedFloat64Array([0, 0, 0, 0]); var rub := PackedFloat64Array([0, 0, 0, 0]) ## the tyres; what presses, moves and slides them
+var kit := Gear.new(); var tyre := SoftTyre.new(); var raw := PackedFloat64Array([0, 0, 0, 0]); var pace := PackedFloat64Array([0, 0, 0, 0]); var rub := PackedFloat64Array([0, 0, 0, 0]) ## the tyres; what presses, moves and slides them
 var box := Gearbox.new()
 var running := true; var handbrake := false; var tethered := false
 var throttle := 0.0; var steer_in := 0.0; var brake_in := 0.0
 var speed := 0.0; var steer := 0.0; var handwheel := 0.0; var hill_hold := 0.0; var rpm := 850.0; var pedal := 0.0
 # Per wheel, in car.axles order: right front (-x), left front (+x), right rear, left rear.
 var length := PackedFloat64Array([.3, .3, .3, .3]); var load_ := PackedFloat64Array([0, 0, 0, 0]); var oil := PackedFloat64Array([20, 20, 20, 20]); var angle := PackedFloat64Array([0, 0, 0, 0])
-var touch: Array[bool] = [false, false, false, false]; var point := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]; var normal := [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]; var under := PackedInt32Array([-1, -1, -1, -1])
+var touch: Array[bool] = [false, false, false, false]; var point := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]; var normal := [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]; var under := PackedInt32Array([-1, -1, -1, -1]); var on_board: Array[bool] = [false, false, false, false]
 
 func _shape(b: RigidBody3D, s: Shape3D, at: Vector3) -> void:
 	var c := CollisionShape3D.new(); c.shape = s; c.position = at; b.add_child(c)
@@ -104,7 +104,7 @@ func _suspend(up: Vector3, st: PhysicsDirectBodyState3D, hold: float) -> void:
 			if n.dot(up) < .18 or f <= best[j] or real[j] <= 0: continue
 			var i := k * 2 + j; best[j] = f; touch[i] = true; normal[i] = n; point[i] = as_.get_contact_collider_position(c); raw[i] = minf(24000, real[j] / n.dot(up)); load_[i] = minf(LIMIT, raw[i])
 			var what := as_.get_contact_collider_object(c); var rock: bool = what != null and what.has_meta("stone"); # gone when its ground was just remade
-			under[i] = 4 if rock else World.kind(point[i].x, point[i].z)
+			on_board[i] = not kit.boards.is_empty() and kit.on(point[i].x, point[i].z); under[i] = 0 if on_board[i] else 4 if rock else World.kind(point[i].x, point[i].z) # a ribbed plate, not the mud
 			if rock and not on_stone[i]: stone = maxf(stone, minf(8, absf(speed)))
 			on_stone[i] = rock
 		# The ball under the wheel stays round. The tyre's squash is a second spring in line with the suspension's: the hub
@@ -156,14 +156,14 @@ func drive() -> void:
 	for i in 4: angle[i] = atan(tangent / (1 - (1 if i % 2 else -1) * tangent * 1.62 / 5.0)) if i < 2 else 0.0
 	var hold_speed := .6 if (handbrake or brake > .3) and all and absf(vel.y) < .35 else .18
 	var hold := maxf(.045, .95 if handbrake else brake * .88) if absf(gas) < .02 and not tethered and flat < hold_speed else 0.0
-	_suspend(up, st, hold); tyre.step(DT, setup.psi, raw, touch, pace, rub, under)
+	_suspend(up, st, hold); tyre.step(DT, kit.cold, raw, touch, pace, rub, under); kit.step(DT, setup, touch, tyre.squash, under, speed)
 	var fw := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]; var sd := fw.duplicate()
 	for i in 4:
 		var k := i ^ 1; var n: Vector3 = normal[i] if touch[i] else Vector3.UP; var f := (b * Vector3(sin(angle[i]), 0, cos(angle[i]))).slide(n).normalized(); var s := n.cross(f); fw[i] = f; sd[i] = s
 		var v := st.get_velocity_at_local_position(point[i] - global_position) if touch[i] else Vector3.ZERO
-		lab.kind[k] = GRIP_KIND[under[i]] if touch[i] else "air"; lab.load_[k] = load_[i]; lab.scale[k] = LAX[under[i]] * tyre.grip[i] if touch[i] else 0.0; lab.air[k] = tyre.psi[i]; lab.roll[k] = tyre.roll[i]; lab.steer[k] = angle[i]; lab.du[k] = v.dot(f); lab.dv[k] = v.dot(s)
-		var sunk := maxf(0, ruts.depth(point[i].x, point[i].z)) if touch[i] and ruts else 0.0; lab.rut[k] = sunk * tyre.plough[i]
-		if touch[i] and ruts and absf(normal[i].y) > .5:
+		lab.kind[k] = "air" if not touch[i] else "rock" if on_board[i] else GRIP_KIND[under[i]]; lab.load_[k] = load_[i]; lab.scale[k] = LAX[under[i]] * tyre.grip[i] if touch[i] else 0.0; lab.air[k] = tyre.psi[i]; lab.roll[k] = tyre.roll[i]; lab.steer[k] = angle[i]; lab.du[k] = v.dot(f); lab.dv[k] = v.dot(s)
+		var sunk := maxf(0, ruts.depth(point[i].x, point[i].z)) if touch[i] and ruts and not on_board[i] else 0.0; lab.rut[k] = sunk * tyre.plough[i]
+		if touch[i] and ruts and not on_board[i] and absf(normal[i].y) > .5:
 			var spin := minf(1, maxf(0, absf(lab.slip[k]) - .15) * 1.5) * clampf((absf(lab.w[k]) * RADIUS - 1.2) / 3, 0, 1); var wet := 1.0 if under[i] == 6 else 0.0
 			lab.scale[k] *= 1 - minf(.28, minf(.08, sunk * .65) * wet * 3.5)
 			if fast > .65 or absf(gas) > .05 and (fast > .2 or spin > .06): ruts.stamp(point[i].x, point[i].z, f.x, f.z, tyre.press[i], spin, fast, wet, under[i])

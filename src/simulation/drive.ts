@@ -12,6 +12,7 @@ import {valley} from '../valley.ts'
 import {Ruts,soilAt} from './ruts.ts'
 import {Drivetrain,RPM} from './drivetrain.ts'
 import {hull} from './impact.ts'
+import {Gear} from './gear.ts'
 import {SoftTyres,type Soil} from './softTyre.ts'
 
 export const ranges=['2H','4H','4L'] as const
@@ -97,6 +98,9 @@ export class Drive {
  sink=car.axles.map(()=>0)
  /** The tyres' squash, air, heat and what the ground does to them, and the frame's twist. */
  soft=new SoftTyres()
+ /** Compressor, plugs, recovery boards. */
+ kit=new Gear(this.setup)
+ private boarded=[false,false,false,false]
  private soils:Soil[]=car.axles.map(()=>'grass')
  ratio=1
  rpm=850
@@ -292,8 +296,9 @@ export class Drive {
    }
   }
   const ends=this.axles.flatMap(a=>a.step(world,b,this.wheels,hold,this.setup,this.soft))
-  if(physical)this.soft.step(FIXED_DT,this.setup.psi,this.wheels.map((w,i)=>({load:ends[i].press,contact:!!ends[i].patch,kind:this.soils[i],
+  if(physical)this.soft.step(FIXED_DT,this.kit.cold,this.wheels.map((w,i)=>({load:ends[i].press,contact:!!ends[i].patch,kind:this.soils[i],
    speed:w.longitudinalMps??0,slipW:hold?0:Math.abs(w.force*(w.omega*car.radius-(w.longitudinalMps??0)))})))
+  if(physical)this.kit.step(FIXED_DT,this.wheels.map((w,i)=>({contact:w.contact,squash:this.soft.squash[i],kind:this.soils[i]})),speed)
   if(!custom&&!physical)this.wheels.forEach((w,i)=>{
    const rate=live?wheelRates(w.contact?w.length:car.rest,w.compressionSpeedMps??0,w.oilC,b.mass()):null
    v.setWheelSuspensionStiffness(i,rate?.k??car.stiffness)
@@ -369,8 +374,10 @@ export class Drive {
     }
     w.load=w.normalLoadN??0
     if(hitGround&&terrain){
-     const soil=this.soils[i]=soilAt(h.x,h.z,terrain.kind)
-     const depth=this.sink[i]=Math.max(0,this.ruts.depth(h.x,h.z))
+     // On a recovery board the tyre stands on a ribbed plate, not in the mud.
+     const board=this.boarded[i]=this.kit.boards.length>0&&this.kit.on(h.x,h.z)
+     const soil=this.soils[i]=board?'asphalt':soilAt(h.x,h.z,terrain.kind)
+     const depth=this.sink[i]=board?0:Math.max(0,this.ruts.depth(h.x,h.z))
      const wet=terrain.wetness
      const pool=Math.min(.08,depth*.65)*wet
      terrain.waterDepth=Math.max(terrain.waterDepth,pool)
@@ -381,7 +388,7 @@ export class Drive {
      terrain.predictedGrip*=1-Math.min(.28,pool*3.5)
      // Stationary load does not dig. Wheelspin can excavate even at zero road speed.
      const spin=Math.min(1,Math.max(0,Math.abs(w.slip)-.15)*1.5)*clamp((Math.abs(w.omega)*car.radius-1.2)/3,0,1)
-     if(continuous&&(absSpeed>.65||Math.abs(gas)>.05&&(absSpeed>.2||spin>.06))){
+     if(!board&&continuous&&(absSpeed>.65||Math.abs(gas)>.05&&(absSpeed>.2||spin>.06))){
       const f=new Vector3(Math.sin(w.angle),0,Math.cos(w.angle)).applyQuaternion(rot)
       this.ruts.stamp(h.x,h.z,f.x,f.z,car.width+.02,physical?this.soft.press[i]:w.load/(car.mass*9.81/4),spin,absSpeed,wet,soil)
      }
@@ -419,7 +426,7 @@ export class Drive {
     target:Math.min(w.grip,w.appliedGrip+blend*(target-w.appliedGrip))
    if(physical){
     const material=sample?.kind
-    const kind=!valid?'air':w.surface==='Kum'?'sand':w.surface==='Kar'?'ice':material==='mud'||material==='water'?'mud':material==='rock'&&this.scenario==='wet'?'wet':
+    const kind=!valid?'air':this.boarded[i]?'rock':w.surface==='Kum'?'sand':w.surface==='Kar'?'ice':material==='mud'||material==='water'?'mud':material==='rock'&&this.scenario==='wet'?'wet':
      material==='asphalt'||material==='rock'?material:'gravel'
     const [x,,z]=car.axles[i]
     const o:Contact={kind,rut:this.sink[i]*this.soft.plough[i],normal:valid?w.load:0,scale:w.grip>0?w.appliedGrip/w.grip*this.soft.grip[i]:0,psi:this.soft.psi[i],roll:this.soft.roll[i],

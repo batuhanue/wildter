@@ -14,7 +14,8 @@ const smooth=(t:number)=>{t=clamp(t,0,1);return t*t*(3-2*t)}
 export const hotPsi=(cold:number,c:number)=>(cold+14.7)*(KELVIN+c)/(KELVIN+AMBIENT)-14.7
 /** How far a load presses the tyre together; past the sidewall the tread meets the rim. */
 export function squashOf(load:number,psi:number){
- const k=65000+4800*psi,d=load/k
+ // Without air only the carcass is left, and it folds.
+ const k=65000*(.5+.5*smooth(psi/6))+4800*psi,d=load/k
  return d<SIDEWALL?d:Math.min(.16,SIDEWALL+(load-k*SIDEWALL)/900000)
 }
 /** Length of the flat part of the tread (Lab: ground pressure = 85 % of the air's + the carcass's own). */
@@ -64,18 +65,18 @@ export class SoftTyres{
   return this.squash[i]=d1
  }
  /** Wheels in the order of config.car.axles: front right, front left, rear right, rear left. */
- step(dt:number,cold:number,wheels:TyreIn[]){
+ step(dt:number,cold:readonly number[],wheels:TyreIn[]){
   for(let i=0;i<4;i++){
    const w=wheels[i],N=w.contact?w.load:0,v=Math.abs(w.speed),was=this.squash[i]
-   const psi=this.psi[i]=hotPsi(cold,this.heat[i])
+   const psi=this.psi[i]=Math.max(0,hotPsi(cold[i],this.heat[i]))
    // Heat: the carcass bending as it rolls, half of what slides, and the hit that is not given back.
-   const bend=N*v*.012*Math.sqrt(PSI/psi),hit=Math.max(0,this.speed[i])*N*.15
+   const bend=N*v*.012*Math.sqrt(PSI/Math.max(1,psi)),hit=Math.max(0,this.speed[i])*N*.15
    const wet=w.contact&&(w.kind==='water'||w.kind==='snow'||w.kind==='mud'),air=w.contact&&w.kind==='snow'?0:AMBIENT
    this.heat[i]=clamp(this.heat[i]+dt*(bend+.5*Math.min(30000,w.slipW)+hit-(6+1.8*v)*(wet?3:1)*(this.heat[i]-air))/HEAT,-10,130)
    // Softer air spreads the load over more tread and grips better; so does warm rubber, until it is too hot.
    const base=(PSI*5.8605+21)/(psi*5.8605+21),h=this.heat[i]
-   this.grip[i]=clamp(Math.pow(base,.12),.86,1.08)*(1+.05*smooth((h-20)/40)-.14*smooth((h-85)/40))
-   this.roll[i]=Math.sqrt(PSI/psi)
+   this.grip[i]=clamp(Math.pow(base,.12),.86,1.08)*(.5+.5*smooth(psi/6))*(1+.05*smooth((h-20)/40)-.14*smooth((h-85)/40))
+   this.roll[i]=Math.sqrt(PSI/Math.max(1,psi))
    const s=strength[w.kind]
    if(!N||!s){this.sink[i]*=.8;this.press[i]=N/N0;this.plough[i]=1;continue}
    // The depth where the patches together carry the load, one Newton step a tick.

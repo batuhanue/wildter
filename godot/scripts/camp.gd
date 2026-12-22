@@ -95,6 +95,7 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 	if held in ["camp_chair", "oil_lantern"]:
 		if _see(tp, REACH.trunk + .3, .2): _take("stow", tp, "Bagaj", "bag", "Bagaja koy")
 	elif _see(tp, REACH.trunk, .28): _take("trunk", tp, "Bagaj", "bag", "Bagaja bak")
+	_gear(eye, held)
 	if (wood or roof) and not full: for s in [-1, 1]:
 		var q := beside(s * .95, -.1) + Vector3(0, 1.15, 0)
 		if _see(q, ROOF.reach, .35): _take("roof", q, "Tavan · %d/%d odun" % [roof, ROOF.max], "wood", "Odunu bağla" if wood and roof < ROOF.max else "", "İndir" if roof else "", "wood")
@@ -135,15 +136,41 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 		if absf(s.x - eye.x) > 2.7 or absf(s.z - eye.z) > 2.7: continue
 		var p := Vector3(s.x, s.y + .18, s.z); if _see(p, REACH.find, .22): _take("find", p, {wood = "Odun", metal = "Metal parça", pallet = "Palet"}[s.kind], "metal" if s.kind == "metal" else "wood", "Kır" if s.kind == "pallet" else "Topla", "", "", {find = s})
 	if _best.is_empty() and hand:
-		var lamp: bool = held == "oil_lantern"; _take("hand", Vector3.INF, "Gaz lambası" if lamp else "Sandalye" if held == "camp_chair" else "Taş", "down", "Yere bırak" if held != "camp_chair" else "Buraya kur", ("Söndür" if hand.lit else "Yak") if lamp else "", "fire")
+		var lamp: bool = held == "oil_lantern"; _take("hand", Vector3.INF, "Gaz lambası" if lamp else "Levhalar" if held == "boards" else "Sandalye" if held == "camp_chair" else "Taş", "down", "Yere bırak" if held != "camp_chair" else "Buraya kur", ("Söndür" if hand.lit else "Yak") if lamp else "", "fire")
 	if _best.is_empty() and near_water(eye): _take("water", Vector3.INF, "Olta suda…" if fishing > 0 else "Su", "water", "İç, doldur" if fishing <= 0 else "", "" if fishing > 0 else "Olta at" if bag.count("rod") else "Yıkan", "rod" if bag.count("rod") else "clean")
 	return _best
 
 func _is_fruit(s: Dictionary) -> bool: return fruit.any(func(t: Dictionary) -> bool: return absf(t.x - s.x) < .1 and absf(t.z - s.z) < .1)
 
+## The tyres, and the boards on the truck, in the hands or in the mud.
+func _gear(eye: Vector3, held: String) -> void:
+	var k := truck.kit; var mine := held == "boards"; var o := truck.global_position
+	if Vector2(o.x - eye.x, o.z - eye.z).length() < 4.5 and (mine or not held):
+		var ahead := Basis(Vector3.UP, truck.global_basis.get_euler().y).z
+		for i in 4:
+			var h := Gear.HUBS[i]; var p := beside(h.x * 1.15, h.y); p.y = minf(o.y, World.height(p.x, p.z) + .36)
+			if not _see(p, 1.9, .6): continue
+			# Which end of the tyre the player stands at says where the boards go; beside it, outwards from the truck.
+			var along := (eye - p).dot(ahead); var side := int(signf(along if absf(along) > .35 else h.y)); var more := {wheel = i, side = side}; var name_: String = Gear.WHERE[i]
+			if mine: _take("wheel", p, name_ + " lastik", "boards", "Önüne koy" if side > 0 else "Arkasına koy", "", "", more)
+			elif k.mending: _take("wheel", p, "Delik kapatılıyor…", "tyre", "", "", "", more)
+			elif k.hole[i]: _take("wheel", p, name_ + " · patlak", "tyre", "Onar", "", "", more)
+			else: _take("wheel", p, "%s · %s psi%s" % [name_, ("%.1f" % k.cold[i]).replace(".", ","), " → %d" % k.pump.goal if k.blowing() else ""], "minus", "İndir", "Şişir", "plus", more)
+		if mine or k.stowed: var p := beside(-.95, -1.05) + Vector3(0, .75, 0); if _see(p, 2, .62): _take("boards", p, "Kurtarma levhası", "boards", "Yerine tak" if mine else "Al")
+	if not held: for b in k.boards: if absf(b.x - eye.x) < 3 and absf(b.z - eye.z) < 3: var p := Vector3(b.x, World.height(b.x, b.z) + .05, b.z); if _see(p, 2.4, .5): _take("boards", p, "Kurtarma levhası", "boards", "Al")
+
 ## The main action. Sitting, sleeping and the trunk window belong to the game (it asks for `kind`).
 func use(t: Dictionary) -> String:
 	match t.get("kind", ""):
+		"wheel":
+			var k := truck.kit
+			if hand: k.lay(truck.global_position, truck.global_basis.get_euler().y, t.wheel, t.side); hand = {}; return "Levhalar yerinde · yavaşça gaz ver"
+			if k.mending: return ""
+			if k.hole[t.wheel]: k.mend(t.wheel); return ""
+			return k.turn(t.wheel, false)
+		"boards":
+			if hand: hand = {}; truck.kit.stowed = true; return "Levhalar yerine takıldı"
+			truck.kit.stowed = false; truck.kit.boards.clear(); hand = {id = "boards", w = 1.0, h = 1.0, d = 1.0, yaw = 0.0, tint = [1.0, 1.0, 1.0], lit = false}
 		"stow":
 			var id := "chair" if hand.id == "camp_chair" else "lantern"
 			if not trunk.add(id): return "Bagaj dolu"
@@ -186,6 +213,7 @@ func use(t: Dictionary) -> String:
 func alt(t: Dictionary) -> String:
 	match t.get("kind", ""):
 		"seat": if hand.is_empty() and t.site.id == "camp_chair": _pick(t.site)
+		"wheel": if hand.is_empty() and truck.kit.mending.is_empty() and not truck.kit.hole[t.wheel]: return truck.kit.turn(t.wheel, true)
 		"lantern": t.site.lit = not t.site.lit; changed += 1
 		"hand": hand.lit = not hand.lit
 		"roof": var got := bag.add("wood", mini(6, roof)); roof -= got; return "%d odun indirildi" % got if got else "Çanta dolu"
@@ -228,6 +256,7 @@ func blocked(x: float, z: float, r: float) -> bool:
 
 func put_down(p: Vector3, yaw: float) -> String:
 	if hand.is_empty(): return ""
+	if hand.id == "boards": truck.kit.drop(p, yaw); hand = {}; return ""
 	var h := hand; var r := .75 + maxf(h.w, h.d) / 2; var x := p.x + sin(yaw) * r; var z := p.z + cos(yaw) * r; var stone := Things.kind(h) == "stone"
 	if maxf(absf(x), absf(z)) > World.HALF - 4: return "Buraya bırakılmaz"
 	if blocked(x, z, maxf(h.w, h.d) * .3): return "Burada yer yok"
@@ -295,14 +324,14 @@ func sleep(day: Day, tent: Dictionary, until: float, hours := 0.0) -> float:
 
 func snapshot() -> Dictionary:
 	var racks_ := []; for i in racks.size(): if racks[i].left < RACK.full: racks_.append([i, racks[i].left, clock - racks[i].at])
-	return {bag = bag.save(), trunk = trunk.save(), things = things.snapshot(), hand = hand, roof = roof, racks = racks_, charge = charge,
+	return {bag = bag.save(), trunk = trunk.save(), things = things.snapshot(), hand = hand, gear = truck.kit.snapshot(), roof = roof, racks = racks_, charge = charge,
 		fires = fires.filter(func(f: Dictionary) -> bool: return not f.fixed).map(func(f: Dictionary) -> Array: return [f.x, f.z, f.yaw, f.fuel, int(f.lit)]), tents = tents.filter(func(f: Dictionary) -> bool: return not f.fixed).map(func(f: Dictionary) -> Array: return [f.x, f.z, f.yaw]),
 		camps = fires.filter(func(f: Dictionary) -> bool: return f.fixed and (f.lit or f.fuel != FIRE.initial)).map(func(f: Dictionary) -> Array: return [f.id, f.fuel, int(f.lit)]), found = fresh.keys(), drops = finds.filter(func(s: Dictionary) -> bool: return s.n < 0).map(func(s: Dictionary) -> Array: return [s.x, s.z, s.yaw]),
 		axe = things.all("block").filter(func(s: Dictionary) -> bool: return s.id == "chop_block_bare").map(func(s: Dictionary) -> Array: return [s.x, s.z]), fruit = fruit.map(func(t: Dictionary) -> float: return maxf(0, t.ready - clock)), needs = [needs.hunger, needs.thirst, needs.hygiene, needs.energy, needs.warmth]}
 
 ## Into a fresh valley only: the game is started again for another save.
 func restore(d: Dictionary, now: float) -> void:
-	clock = now; bag.restore(d.get("bag")); trunk.restore(d.get("trunk")); things.restore(d.get("things")); roof = clampi(int(d.get("roof", 0)), 0, ROOF.max); charge = clampf(float(d.get("charge", 100)), 0, 100)
+	clock = now; bag.restore(d.get("bag")); trunk.restore(d.get("trunk")); things.restore(d.get("things")); truck.kit.restore(d.get("gear"), truck.setup); roof = clampi(int(d.get("roof", 0)), 0, ROOF.max); charge = clampf(float(d.get("charge", 100)), 0, 100)
 	var ok := func(e: Variant, n: int) -> bool: return e is Array and e.size() == n and e.slice(1 if e[0] is String else 0).all(Things.number)
 	var h: Variant = d.get("hand"); if h is Dictionary and Things.KINDS.has(h.get("id", "")) and [h.get("w"), h.get("h"), h.get("d"), h.get("yaw")].all(Things.number) and h.get("tint") is Array and h.tint.size() == 3: hand = {id = h.id, w = h.w, h = h.h, d = h.d, yaw = h.yaw, tint = h.tint, lit = bool(h.get("lit", false))}
 	for e in d.get("racks", []): if ok.call(e, 3) and int(e[0]) < racks.size(): var k := racks[int(e[0])]; k.left = clampi(int(e[1]), 0, RACK.full); k.at = clock - e[2]; _dress(k)

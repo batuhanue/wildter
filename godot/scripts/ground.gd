@@ -87,6 +87,11 @@ func _sync(have: Dictionary, size: float, reach: float, p: Vector3, make: Callab
 			have[k] = make.call(k)
 			if not all: return # one new piece a tick keeps the frame even
 
+## Is there ground to stand on yet around a point? Tiles come one a tick after a jump across the map.
+func ready_at(p: Vector3) -> bool:
+	for o in [Vector2(-2.6, -2.6), Vector2(2.6, -2.6), Vector2(-2.6, 2.6), Vector2(2.6, 2.6)]: if not tiles.has(Vector2i(floori((p.x + o.x) / TILE), floori((p.z + o.y) / TILE))): return false
+	return true
+
 func update(p: Vector3, all := false) -> void:
 	_sync(tiles, TILE, 22.0, p, tile, all); _sync(cells, CELL, 40.0, p, cell, all)
 	for q in ruts.touched: fine.erase(q); stale[Vector2i((q.x >> 2) - 144, (q.y >> 2) - 144)] = true

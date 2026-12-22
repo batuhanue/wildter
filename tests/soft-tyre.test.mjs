@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {SoftTyres,bearing,flatOf,hotPsi,squashOf} from '../src/simulation/softTyre.ts'
 const N0=1800*9.81/4,four=o=>[0,1,2,3].map(i=>({load:N0,contact:true,speed:0,slipW:0,kind:'asphalt',...(typeof o==='function'?o(i):o)}))
-const run=(s,psi,o,seconds)=>{for(let i=0;i<seconds*60;i++){for(let k=0;k<4;k++)s.squeeze(k,1/60,true,()=>four(o)[k].load);s.step(1/60,psi,four(o))}return s}
+const run=(s,psi,o,seconds)=>{for(let i=0;i<seconds*60;i++){for(let k=0;k<4;k++)s.squeeze(k,1/60,true,()=>four(o)[k].load);s.step(1/60,Array(4).fill(psi),four(o))}return s}
 test('squash follows load and air',()=>{
  assert.ok(Math.abs(squashOf(N0,14)-.0334)<.0005)
  assert.ok(squashOf(N0,8)>squashOf(N0,14)&&squashOf(N0,14)>squashOf(N0,30))
