@@ -10,6 +10,7 @@ var view := TruckView.new()
 var fx := Effects.new()
 var drawn: Array[Transform3D] = [] ## truck and axles as drawn this frame
 var walker: Walker
+var arms := MeshInstance3D.new()
 var cam: Camera3D
 var day: Day
 var phase := "RUNNING"; var clock := 0.0 ## ignition
@@ -27,6 +28,8 @@ var needs := Needs.new(); var quick := 1.0
 
 func _ready() -> void:
 	add_child(ground); truck.ruts = ground.ruts; add_child(truck); add_child(view); add_child(fx)
+	var skin := StandardMaterial3D.new(); skin.vertex_color_use_as_albedo = true; skin.roughness = 1; skin.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	arms.mesh = (load("res://world/scene.res") as Pack).data.hands; arms.material_override = skin; arms.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; arms.visible = false; cam.add_child(arms)
 	reset(Vector3(NAN, 0, 0)); recall()
 
 func recall() -> void: quick = Prefs.read("pedal"); day.speed = Prefs.read("day_speed")
@@ -97,6 +100,7 @@ func _physics_process(dt: float) -> void:
 		"CRANKING": if clock >= 1.35: phase = "CATCHING"; clock = 0; truck.lab.e = maxf(truck.lab.e, 1000 * TAU / 60)
 		"CATCHING": if clock >= .55: phase = "RUNNING"
 	truck.running = phase == "RUNNING"
+	needs.heat(dt, day, walker == null, truck.running)
 	var gas := key(KEY_W, KEY_UP) + float(held.has("gas")) - key(KEY_S, KEY_DOWN) - float(held.has("back")); gas = clampf(gas, -1, 1)
 	if walker:
 		walker.forward = gas if gas != 0 else -stick.y; walker.strafe = key(KEY_D, KEY_D) - key(KEY_A, KEY_A) + stick.x; walker.yaw = yaw
@@ -135,6 +139,10 @@ func pose(dt: float) -> void:
 		var q := PhysicsRayQueryParameters3D.create(origin, cam.position); q.exclude = [truck.get_rid(), truck.axles[0].get_rid(), truck.axles[1].get_rid()]; var hit := get_world_3d().direct_space_state.intersect_ray(q)
 		if hit: var d := cam.position - origin; cam.position = origin + d.normalized() * maxf(.1, origin.distance_to(hit.position) - .35)
 		cam.look_at(at + turn * Vector3(0, 0.6 if mode == 0 else .85, 1.2 if mode == 3 else 4.0)); focus = at
+	arms.visible = walker != null
+	if walker: # the arms hang a little behind the view and swing with the step
+		var swing := sin(stride * .5) * minf(1, walker.speed / 3); arms.position = Vector3(swing * .012, -absf(swing) * .012 - maxf(0, pitch) * .05, 0); arms.rotation.z = swing * .02
+	view.rim.visible = walker != null and near_truck()
 	snap = false; var first := inside or walker != null; cam.near = .04 if first else .15; cam.fov = 70 if first else 54 if mode == 0 else 63
 	view.visible = first or cam.position.distance_to(origin) > 2
 	view.pose(cam.position, truck.hubs(t[0], [t[1], t[2]]), inside, sin(PI * door / .65) * .82 if door > 0 else 0.0, 0.0, truck.handwheel)

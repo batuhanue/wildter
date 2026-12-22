@@ -5,6 +5,10 @@ var parts := {}
 var mats := {}
 var near := true
 var lamps: Array[SpotLight3D] = []
+var rim := MeshInstance3D.new() ## the lit edge of the driver's door while it can be opened
+## Door edge and window in the door's own frame: (forward, up), then how far out the panel stands.
+const EDGE := [[-.036, .71], [-.29, 1.24], [-.31, 1.256], [-.80, 1.256], [-.829, 1.23], [-.857, .70], [-.857, .326], [-.73, .03], [-.70, .02], [-.07, .02], [-.036, .05]]
+const PANE := [[-.35, 1.174], [-.74, 1.174], [-.757, 1.16], [-.78, .775], [-.765, .757], [-.19, .757]]
 
 func _ready() -> void:
 	data = (load("res://world/truck.res") as Pack).data
@@ -15,7 +19,7 @@ func _ready() -> void:
 		if not glass:
 			m.set_shader_parameter("albedo", s.albedo); m.set_shader_parameter("normal_map", s.normal); m.set_shader_parameter("orm", s.orm)
 			m.set_shader_parameter("normal_scale", Vector2(s.normalScale[0], s.normalScale[1]))
-		else: m.set_shader_parameter("shine", 1.4)
+		else: m.set_shader_parameter("shine", .5)
 		mats[k] = m
 	for k in data.pivots:
 		var n := Node3D.new(); n.transform = data.pivots[k]; add_child(n); parts[k] = n
@@ -23,9 +27,22 @@ func _ready() -> void:
 		var o := MeshInstance3D.new(); o.mesh = p.mesh; o.material_override = mats[p.mat]; o.layers = 1
 		if p.mat == "tinted_glass": o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parts[p.part].add_child(o)
+	# What rides on the roof rack, and the plate.
+	var load_ := MeshInstance3D.new(); load_.mesh = (load("res://world/scene.res") as Pack).data.load
+	var paint := StandardMaterial3D.new(); paint.vertex_color_use_as_albedo = true; paint.roughness = 1; paint.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	load_.material_override = paint; add_child(load_)
 	for x in [0.0]: # one wide beam stands in for the pair, as on the web
 		var l := SpotLight3D.new(); l.light_color = Color("fff1d0"); l.spot_range = 62; l.spot_angle = rad_to_deg(.7); l.spot_attenuation = 1.2; l.spot_angle_attenuation = .8; l.visible = false
 		add_child(l); l.transform = Transform3D(Basis.looking_at(Vector3(0, -.77, 12.08)), Vector3(x, .32, 1.92)); lamps.append(l)
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for loop in [EDGE, PANE]:
+		var n: int = loop.size()
+		for i in n:
+			var a := Vector2(loop[i][0] + .02, loop[i][1] - .64); var b := Vector2(loop[(i + 1) % n][0] + .02, loop[(i + 1) % n][1] - .64); var t := (b - a).normalized() * .0045; var s := Vector2(-t.y, t.x)
+			var q := []; for p in [a - t - s, b + t - s, b + t + s, a - t + s]: q.append(Vector3(.045 if p.y < .06 else .03, p.y, p.x))
+			for k in [0, 1, 2, 0, 2, 3]: st.add_vertex(q[k])
+	var glow := StandardMaterial3D.new(); glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; glow.cull_mode = BaseMaterial3D.CULL_DISABLED; glow.albedo_color = Color("ffe6ae")
+	rim.mesh = st.commit(); rim.material_override = glow; rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; rim.visible = false; parts.door0.add_child(rim)
 	level(true)
 
 func lights(night: float, engine: bool) -> void:

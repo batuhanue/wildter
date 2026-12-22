@@ -50,6 +50,36 @@ function mountains(){
   c.copy(bush[Math.floor(v*3)])
   n.set(ix+px,.5,iz+pz).normalize();put(l,m,top);n.set(ix-px,.5,iz-pz).normalize();put(m,q,top)
  }
+ // Escarpments at the head of the valley, each with a fall coming over its lip into the woods.
+ const wall=[0x6b7079,0x5d636d,0x787b80,0x535a64].map(c=>new T.Color(c)),foam=[0xf4f8fb,0xdde8ef,0xeaf1f5].map(c=>new T.Color(c))
+ for(const [a0,H,wide] of [[-1.72,340,.24],[-.55,310,.2],[.42,350,.24],[1.25,320,.22],[2.35,340,.23],[3.35,325,.22]]){
+  const N=30,prof=[[-30,0],[.2,22],[.44,40],[.7,50],[.93,62],[1,92],[.9,300]]
+  const pt=(i:number,k:number)=>{
+   const u=i/N*2-1,h=H*(1-Math.abs(u)**2.6)*(.82+.36*fbm(i*.42+a0*9,3.7,2))-(Math.abs(i-N/2)<1?H*.07:0)
+   const a=a0+u*wide+(k&&k<6?(rng()-.5)*.006:0),r=1835+prof[k][1]+110*(1-u*u)+(k>1&&k<6?(rng()-.5)*26:0),y=k?h*prof[k][0]*(k<5?.94+.12*rng():1):-30
+   return new T.Vector3(Math.sin(a)*r,y,Math.cos(a)*r)
+  }
+  const net=Array.from({length:N+1},(_,i)=>prof.map((_,k)=>pt(i,k)))
+  const tri=(p:T.Vector3,q:T.Vector3,r:T.Vector3,set:T.Color[])=>{n.crossVectors(e1.subVectors(q,p),e2.subVectors(r,p)).normalize();if(n.dot(p)>0&&n.y<.5||n.y<-.2)n.negate();c.copy(set[Math.floor(rng()*set.length)]).multiplyScalar(.92+.16*rng());put(p,q,r)}
+  for(let i=0;i<N;i++)for(let k=0;k<6;k++){
+   const [p,q,r,s]=[net[i][k],net[i+1][k],net[i+1][k+1],net[i][k+1]],set=k<1||k>4?wood:wall
+   if((i+k)%2){tri(p,q,r,set);tri(p,r,s,set)}else{tri(p,q,s,set);tri(q,r,s,set)}
+  }
+  // The fall: strands of white a little in front of the rock, wider and torn at the foot, spray below.
+  const face0=[5,4,3,2,1].map(k=>net[N/2][k]),side=new T.Vector3(Math.cos(a0),0,-Math.sin(a0)),out=new T.Vector3(-Math.sin(a0),0,-Math.cos(a0))
+  n.copy(out).multiplyScalar(.35).setY(.94).normalize()
+  for(let s=0;s<4;s++)for(let k=0;k<4;k++){
+   const W=[13,16,20,26,38],edge=(j:number,t:number)=>face0[j].clone().addScaledVector(out,14+j*3).addScaledVector(side,W[j]*(t/4*2-1)+(j?(rng()-.5)*3:0))
+   const p=edge(k,s),q=edge(k,s+1),r=edge(k+1,s+1),t=edge(k+1,s);c.copy(foam[Math.floor(rng()*3)]).multiplyScalar(.94+.1*rng());put(p,q,r);put(p,r,t)
+  }
+  for(let i=0;i<9;i++){const p=face0[4].clone().addScaledVector(out,30).addScaledVector(side,(rng()-.5)*62).setY(face0[4].y+(rng()-.6)*16),w=9+rng()*12;c.copy(foam[1]).multiplyScalar(.86+.1*rng());put(p.clone().addScaledVector(side,-w),p.clone().addScaledVector(side,w),p.clone().setY(p.y+8+12*rng()))}
+  // Spruces along the lip and on the scree.
+  for(let i=0;i<150;i++){
+   const j=1+Math.floor(rng()*(N-2)),top=rng()<.5,p=net[j][top?5:1].clone().lerp(net[j+1][top?5:1],rng()).addScaledVector(out,top?-rng()*50:rng()*18);if(Math.abs(j-N/2)<2&&!top)continue
+   const h=20+18*rng(),w=h*.23,tip=p.clone().setY(p.y+h),l=p.clone().addScaledVector(side,w),m=p.clone().addScaledVector(out,w),q=p.clone().addScaledVector(side,-w);for(const v of [l,m,q])v.y-=5
+   c.copy(bush[Math.floor(rng()*3)]);n.copy(out).add(side).setY(.5).normalize();put(l,m,tip);n.copy(out).sub(side).setY(.5).normalize();put(m,q,tip)
+  }
+ }
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3))
  return g

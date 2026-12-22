@@ -1,4 +1,5 @@
 import {areaAt} from './townMaps.ts'
+import {campgrounds} from './townPlans.ts'
 import {distances,fbm,forestAt,lots,onApron,snowAt,valleyHeight,valleySurface,waterDist,type Site} from './valley.ts'
 import {seedRandom,SIZE} from './world.ts'
 
@@ -27,11 +28,14 @@ export function* plantCell(cx:number,cz:number,trace?:number[]):Generator<void,S
  const rng=seedRandom((cx*83492791^cz*29765729)>>>0),out:Site[]=[],half=SIZE/2-28
  const taken:[number,number,number][]=[]
  const near=lots.filter(l=>Math.abs(l.x-(cx+.5)*COVER_CELL)<COVER_CELL+16&&Math.abs(l.z-(cz+.5)*COVER_CELL)<COVER_CELL+16)
+ const camps=campgrounds.filter(c=>Math.abs(c[1]-(cx+.5)*COVER_CELL)<COVER_CELL&&Math.abs(c[2]-(cz+.5)*COVER_CELL)<COVER_CELL)
  for(let i=0;i<TRIES;i++){
   if(i%70===69)yield
   const x=(cx+rng())*COVER_CELL,z=(cz+rng())*COVER_CELL,r=rng(),pick=rng(),grow=rng(),turn=rng()*6.283,tone=rng()
   if(Math.abs(x)>half||Math.abs(z)>half)continue
-  const heath=field(x,z,21,31),bloom=field(x,z,17,7),lush=field(x,z,24,53)
+  // A camp is trodden short in the middle, with heather round its rim.
+  let rim=99;for(const c of camps)rim=Math.min(rim,Math.hypot(c[1]-x,c[2]-z))
+  const heath=field(x,z,21,31)+(rim>5.8&&rim<12?.13:0),bloom=field(x,z,17,7),lush=field(x,z,24,53)
   // Most spots are thrown out here, before the costly map lookups.
   const stony=field(x,z,13,83),patch=Math.max(heath-.52,bloom-.6,lush-.6,stony-.56)
   if(r>.62+Math.max(0,patch)*8)continue
@@ -51,6 +55,7 @@ export function* plantCell(cx:number,cz:number,trace?:number[]):Generator<void,S
   else if(lush>.58&&f>.3){id=pick<.7?'fern_plant':'berry_bush';h=id==='fern_plant'?.4+.3*grow:.45+.35*grow}
   else if(bloom>.58&&f<.6){id='daisies';h=.34+.24*grow}
   else{open=true;id=pick<.6?'turf':pick<.72?'grass_clump':pick<.76?'tall_grass':f>.6&&pick<.8?'fern_plant':'turf';h=id==='turf'?.13+.17*grow*grow:id==='grass_clump'?.2+.16*grow:id==='tall_grass'?.3+.22*grow:.4+.3*grow}
+  if(rim<5.8&&id!=='pebble'&&(id!=='turf'||h>.24||rim<2.4))continue
   const low=id!=='pebble'&&id!=='boulder'&&road<2.2&&h>.45
   if(low)h=.45
   const [sw,sd]=SHAPE[id],R=h*sw*(id==='heather'||id==='bell_spikes'?.27:.24)

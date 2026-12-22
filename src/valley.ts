@@ -637,6 +637,28 @@ export function populate(rng:()=>number){
    }
   }
  }
+ // Stones in the streams and along the river where a road can see them: worn blocks at the edges,
+ // the odd one breaking the water. Their own dice, so the rest of the map keeps its places.
+ {
+  let seed=9071
+  const dice=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},stone=(x:number,z:number,h:number)=>{
+   const w=h*(1.25+dice()*.5);if(distances(x,z).edge<w*.6+1.2||yard(x,z,2)||!clear(x,z,w*.45))return
+   add('mossy_rock',x,z,w,h,w*(.8+dice()*.35),dice()*6.28,'rock',.12)
+  }
+  for(const st of streams)for(let i=2;i<st.x.length-2;i++){
+   const dx=st.x[i+1]-st.x[i-1],dz=st.z[i+1]-st.z[i-1],l=Math.hypot(dx,dz)||1
+   for(let k=0;k<3;k++){
+    const o=(k<2?(k?1:-1)*(.72+dice()*.5):(dice()-.5)*.9)*st.half,q=dice()-.5
+    if(k===2&&dice()<.55)continue
+    stone(st.x[i]-dz/l*o+dx*q,st.z[i]+dx/l*o+dz*q,(k<2?.45:.7)+dice()*dice()*(k<2?1.1:.5))
+   }
+  }
+  for(let x=-SIZE/2+40;x<SIZE/2-40;x+=1.9)for(const side of [-1,1]){
+   const f=.74+dice()*.4,z=riverZ(x)+side*f*RIVER.half
+   if(distances(x,z).edge>46||dice()<.25)continue
+   stone(x,z,Math.max(0,RIVER.depth*(1-f*f))+.35+dice()*dice()*1.3)
+  }
+ }
  // Dense multi-species forests across hills, valleys, and meadow clusters.
  for(let i=0;i<455000&&blocks.length<62000;i++){
   const x=(rng()*2-1)*half,z=(rng()*2-1)*half

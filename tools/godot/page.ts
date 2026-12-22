@@ -17,6 +17,8 @@ import {chimneySmoke} from '../../src/client/chimneySmoke.ts'
 import {infrastructure} from '../../src/client/infrastructure.ts'
 import {procedural} from '../../src/client/procedural.ts'
 import {COVER,COVER_CELL} from '../../src/cover.ts'
+import {hands} from '../../src/client/hands.ts'
+import {roofLoad} from '../../src/client/roofLoad.ts'
 import {vista} from '../../src/client/vista.ts'
 import {noiseTexture} from '../../src/client/noiseTexture.ts'
 import {grassAt} from '../../src/client/grass.ts'
@@ -138,6 +140,7 @@ export async function bake(url:string){
   await dump(id,list,true)
  }
  meta.cover={ids:COVER,cell:COVER_CELL}
+ meta.hands=geometry(hands());meta.load=geometry(roofLoad())
  const far=new T.Scene();vista(far);meta.vista=far.children.map(o=>({name:o.name,...geometry((o as T.Mesh).geometry)}))
  // Camp, cargo and marker pieces from kit.ts.
  const pieces:Record<string,unknown>={}

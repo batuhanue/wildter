@@ -25,37 +25,37 @@
     {
       "index": 2,
       "id": "gravel",
-      "source": "procedural",
+      "source": "tools/terrain-paint.mjs",
       "kind": "ribbon",
-      "seamRms": 0.0437,
-      "innerRms": 0.047,
-      "meanColor": "#88836f"
+      "seamRms": 0.0466,
+      "innerRms": 0.0789,
+      "meanColor": "#847e6c"
     },
     {
       "index": 3,
       "id": "dirt",
       "source": "procedural",
       "kind": "ribbon",
-      "seamRms": 0.0276,
-      "innerRms": 0.0279,
-      "meanColor": "#735f3a"
+      "seamRms": 0.0396,
+      "innerRms": 0.0412,
+      "meanColor": "#73603a"
     },
     {
       "index": 4,
       "id": "forest_trail",
       "source": "procedural",
       "kind": "ribbon",
-      "seamRms": 0.0403,
-      "innerRms": 0.0385,
-      "meanColor": "#685430"
+      "seamRms": 0.052,
+      "innerRms": 0.0359,
+      "meanColor": "#685530"
     },
     {
       "index": 5,
       "id": "autumn_path",
       "source": "procedural",
       "kind": "ribbon",
-      "seamRms": 0.0335,
-      "innerRms": 0.0285,
+      "seamRms": 0.037,
+      "innerRms": 0.0303,
       "meanColor": "#8b6c45"
     },
     {
@@ -91,7 +91,7 @@
       "source": "tools/terrain-paint.mjs",
       "kind": "area",
       "seamRms": 0.0577,
-      "innerRms": 0.0517,
+      "innerRms": 0.054,
       "meanColor": "#6c743d"
     },
     {
@@ -100,7 +100,7 @@
       "source": "tools/terrain-paint.mjs",
       "kind": "area",
       "seamRms": 0.0101,
-      "innerRms": 0.0055,
+      "innerRms": 0.0084,
       "meanColor": "#a19985"
     },
     {
@@ -109,7 +109,7 @@
       "source": "tools/terrain-paint.mjs",
       "kind": "area",
       "seamRms": 0.0075,
-      "innerRms": 0.0123,
+      "innerRms": 0.0113,
       "meanColor": "#6e6a44"
     },
     {
@@ -118,7 +118,7 @@
       "source": "tools/terrain-paint.mjs",
       "kind": "area",
       "seamRms": 0.0072,
-      "innerRms": 0.0093,
+      "innerRms": 0.0099,
       "meanColor": "#5c6138"
     },
     {
@@ -127,7 +127,7 @@
       "source": "tools/terrain-paint.mjs",
       "kind": "area",
       "seamRms": 0.0093,
-      "innerRms": 0.0094,
+      "innerRms": 0.0143,
       "meanColor": "#847643"
     },
     {
@@ -142,17 +142,17 @@
   ],
   "albedo": {
     "file": "public/terrain/albedo.webp",
-    "bytes": 795190,
-    "sha256": "4157694ee8b30796e284b71b65e6c0b9658ef48758b67621523cb7833717b265"
+    "bytes": 820366,
+    "sha256": "d23829fc1614fee727a50554c9149eec47ff6405af911aa2659e33befd384d7d"
   },
   "pbr": {
     "file": "public/terrain/pbr.webp",
-    "bytes": 5838734,
-    "sha256": "8177c6ca286e21cc347315a4574c1d572f0d5518db6ca4ae27946880283a8170"
+    "bytes": 5717258,
+    "sha256": "ea77e34da92a4536e125266d10af540d0e062afd5cda10509e5993c1df14c630"
   },
   "rough": {
     "file": "public/terrain/rough.webp",
-    "bytes": 387970,
-    "sha256": "29d9db06c9160145cac95259ed7b35c40fb402388af4ec9bff057781525d32d1"
+    "bytes": 350628,
+    "sha256": "16968d84d9db3479add2e707b99ab2bb81d311b765cd3617fb528a4ebad94065"
   }
 }

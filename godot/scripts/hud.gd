@@ -41,14 +41,15 @@ class Pad extends Control:
 
 class Marks extends Control:
 	## Upright markers over the turning map: north, the parked truck, the player.
-	var heading := 0.0; var truck := Vector2.INF
+	var heading := 0.0; var truck := Vector2.INF; var camp := Vector2.INF
 	func _draw() -> void:
 		var c := size * Vector2(.5, .58); var half := size * .5 - Vector2(17, 17); var n := Vector2(-sin(heading), -cos(heading)); var p := _edge(c, n, half)
-		Ui.write(self, p, "N", 17, Ui.INK, 5)
+		Ui.write(self, p, "N", 19, Ui.INK, 5); var e := p - n * 17; var s := Vector2(-n.y, n.x); draw_colored_polygon(PackedVector2Array([e + n * 6, e + s * 5 - n * 5, e - n * 2, e - s * 5 - n * 5]), Ui.INK)
 		if truck != Vector2.INF and truck.length() > 24:
 			var d := truck; var q := c + d
 			if not Rect2(size * .5 - half, half * 2).has_point(q): q = _edge(c, d.normalized(), half)
 			draw_circle(q, 14, Color("20251ad0"), true, -1, true); draw_texture_rect(Ui.icon("truck", 44), Rect2(q - Vector2(11, 11), Vector2(22, 22)), false, Ui.INK)
+		if camp != Vector2.INF and camp.length() < 150 and Rect2(size * .5 - half, half * 2).has_point(c + camp): draw_texture_rect(Ui.icon("camp", 52), Rect2(c + camp - Vector2(13, 13), Vector2(26, 26)), false, Ui.INK)
 		draw_colored_polygon(PackedVector2Array([c + Vector2(0, -14), c + Vector2(10, 11), c + Vector2(0, 5), c + Vector2(-10, 11)]), Color("2a2f22")); draw_colored_polygon(PackedVector2Array([c + Vector2(0, -10), c + Vector2(7, 8), c + Vector2(0, 3), c + Vector2(-7, 8)]), Color("fff8e6"))
 	func _edge(c: Vector2, n: Vector2, half: Vector2) -> Vector2:
 		if size.x == size.y: var q := c - size * .5; var b := q.dot(n); return c + n * (-b + sqrt(maxf(0, b * b - q.length_squared() + half.x * half.x)))
@@ -70,12 +71,12 @@ class Clock extends Control:
 		draw_texture_rect(Ui.icon("moon" if night else "sun", 52, 2.2), Rect2(size.x * .5 - 57, y - 14, 28, 28), false, Ui.INK); Ui.write(self, Vector2(size.x * .5 + 17, y), text, 26, Ui.INK, 6)
 
 class Bars extends Control:
-	const ROWS := [["water", "thirst"], ["eat", "hunger"], ["energy", "energy"]]
-	var values := [100, 100, 100]
+	const ROWS := [["water", "thirst"], ["eat", "hunger"], ["heat", "warmth"], ["energy", "energy"]]
+	var values := [100, 100, 100, 100]
 	func _draw() -> void:
 		draw_style_box(Ui.box(Ui.GLASS, 14, Ui.EDGE, 0), Rect2(Vector2.ZERO, size))
-		for i in 3:
-			var y := size.y * (i + .5) / 3; var v: float = values[i] / 100.0; draw_texture_rect(Ui.icon(ROWS[i][0], 40, 2.2), Rect2(12, y - 13, 26, 26), false, Ui.INK)
+		for i in 4:
+			var y := 6 + (size.y - 12) * (i + .5) / 4; var v: float = values[i] / 100.0; draw_texture_rect(Ui.icon(ROWS[i][0], 40, 2.2), Rect2(12, y - 13, 26, 26), false, Ui.INK)
 			draw_style_box(Ui.box(Color("00000070"), 4, Ui.EDGE, 0), Rect2(50, y - 4, 90, 8))
 			if v > .02: draw_style_box(Ui.box(Ui.GREEN if v >= .35 else Ui.AMBER if v >= .15 else TrainHud.SLIP, 4, Ui.EDGE, 0), Rect2(50, y - 4, 90 * v, 8))
 
@@ -85,7 +86,7 @@ func pad(name: String, kind: String, size: Vector2, art := 30.0, text := "", roo
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/minimap.gdshader"); m.set_shader_parameter("map", load("res://textures/ui/map.webp")); map.material = m; map.size = Vector2(176, 176)
-	map.add_child(marks); strip.size = Vector2(212, 150); clock.size = Vector2(240, 40); bars.size = Vector2(152, 150)
+	map.add_child(marks); strip.size = Vector2(212, 150); clock.size = Vector2(240, 40); bars.size = Vector2(152, 162)
 	gauge.size = Vector2(330, 162); gauge.add_theme_stylebox_override("panel", Ui.box(Color("1c211766"), 18, Ui.EDGE, 0)); train.game = game; train.size = Vector2(84, 110); train.position = Vector2(12, 50); gauge.add_child(train)
 	tag = Ui.label("4H", 22, Ui.AMBER); tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tag.position = Vector2(20, 8); tag.size = Vector2(68, 36); tag.add_theme_stylebox_override("normal", Ui.box(Color("1c211799"), 9, Ui.AMBER, 3)); gauge.add_child(tag)
 	plate.add_theme_stylebox_override("panel", Ui.box(Color("1c211766"), 18, Ui.INK, 0)); rail.add_theme_stylebox_override("panel", Ui.box(Color("1c211766"), 17, Ui.INK, 2)); wheel.texture = load("res://ui/wheel.svg"); wheel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -161,6 +162,16 @@ func show_set() -> void:
 	for c in [strip, gauge, plate, rail]: c.visible = drive and not edit
 	frame.visible = edit; tip.visible = tip.visible and not edit
 
+## The nearest pitched camp, in map pixels from the player.
+var camps: PackedVector2Array = []
+func _camp(p: Vector3, h: float) -> Vector2:
+	if camps.is_empty():
+		for s in World.t.sites:
+			if s.id == "ridge_tent": for i in s.buffer.size() / 16: camps.append(Vector2(s.buffer[i * 16 + 3], s.buffer[i * 16 + 11]))
+	var best := Vector2.INF
+	for q in camps: var d := Vector2(p.x - q.x, p.z - q.y) / 1.15; if d.length() < best.length(): best = d
+	return best if best == Vector2.INF else best.rotated(h)
+
 func _process(dt: float) -> void:
 	if edit: return
 	var door := game.walker != null and game.near_truck()
@@ -170,13 +181,13 @@ func _process(dt: float) -> void:
 	mm.set_shader_parameter("at", Vector2(.5 - p.x / 2880.0, .5 - p.z / 2880.0)); mm.set_shader_parameter("turn", -h)
 	var to := Vector2.INF
 	if walking: var d := (game.truck.global_position - p) / 1.15; to = Vector2(-d.x, -d.z).rotated(h)
-	if absf(angle_difference(marks.heading, -h)) > .01 or to != marks.truck and (to - marks.truck).length() > .5 or (to == Vector2.INF) != (marks.truck == Vector2.INF): marks.heading = -h; marks.truck = to; marks.queue_redraw()
+	if absf(angle_difference(marks.heading, -h)) > .01 or to != marks.truck and (to - marks.truck).length() > .5 or (to == Vector2.INF) != (marks.truck == Vector2.INF): marks.heading = -h; marks.truck = to; marks.camp = _camp(p, h); marks.queue_redraw()
 	var c: String = "%02d:%02d" % [int(game.day.minutes) / 60, int(game.day.minutes) % 60]
 	if clock.text != c: clock.text = c; clock.night = game.day.state.night > .6; clock.queue_redraw()
 	tip_time -= dt; tip.visible = tip_time > 0
 	for n in pads: pads[n].set_state(fingers.values().has(n), _on(n))
 	if walking:
-		for i in 3:
+		for i in 4:
 			var v := roundi(game.needs.get(Bars.ROWS[i][1]))
 			if bars.values[i] != v: bars.values[i] = v; bars.queue_redraw()
 		return

@@ -75,17 +75,38 @@ for(const [layer,L] of Object.entries(LAYERS)){
  console.log('autumn path',m.map(Math.round).join(' '))
  if(m[0]-m[2]>75){const to=[143,114,74];each(o=>{const l=(alb.data[o]*.35+alb.data[o+1]*.5+alb.data[o+2]*.15)/(m[0]*.35+m[1]*.5+m[2]*.15);for(let q=0;q<3;q++)alb.data[o+q]=Math.min(255,.72*to[q]*(.35+.65*l)+.28*alb.data[o+q]*.9)})}
 }
+// Gravel roads: crushed grey-brown stone, small and angular, packed smoother in the two wheel tracks.
+{
+ let seed=20815;const rng=()=>{seed=seed+0x6d2b79f5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}
+ const ox=2*TILE,ramp=[0x665e55,0x7c7368,0x908679,0xa2988a,0xb8ae9f].map(hex)
+ const put=(x,y,col,nx,ny,h)=>{if(x<0||x>=TILE)return;const o=((y%TILE+TILE)%TILE*W+ox+x)*4;for(let q=0;q<3;q++)alb.data[o+q]=col[q];pbr.data[o]=(nx*.5+.5)*255;pbr.data[o+1]=(ny*.5+.5)*255;pbr.data[o+2]=h*255;rough.data[o]=rough.data[o+1]=rough.data[o+2]=242}
+ const wave=(x,y)=>.5+.22*Math.sin(y/TILE*6.283+x/60)+.18*Math.cos(y/TILE*12.566-x/38),edge=y=>66+9*Math.sin(y/TILE*12.566)+6*Math.sin(y/TILE*31.416+1)
+ for(let y=0;y<TILE;y++)for(let x=0;x<TILE;x++){const e=edge(y);if(x<e||x>TILE-e*.95)continue;const k=.9+.1*wave(x,y)+(rng()-.5)*.08;put(x,y,[84*k,77*k,69*k],0,0,.3)}
+ for(let k=0;k<21000;k++){
+  const y=Math.floor(rng()*TILE),e=edge(y),x=e-7+rng()*(TILE-2*e+14),track=Math.min(Math.abs(x-178),Math.abs(x-334))<34,r=(track?2:2.3)+(rng()**4)*(track?2.4:5),n=4+Math.floor(rng()*2),turn=rng()*6.283
+  const P=Array.from({length:n},(_,i)=>{const a=turn+i/n*6.283+(rng()-.5)*.6,q=r*(.75+.4*rng());return [Math.cos(a)*q,Math.sin(a)*q]}),t=Math.min(.999,Math.max(0,.15+.45*rng()+.3*wave(x,y)-(track?.08:0)))*4,i=Math.floor(t),f=t-i
+  const tx=(rng()-.5)*.7,ty=(rng()-.5)*.7,lit=1+(-tx-ty)*.22,col=[0,1,2].map(q=>Math.min(255,(ramp[i][q]*(1-f)+ramp[i+1][q]*f)*lit)),R=Math.ceil(r*1.2)
+  for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){let inside=true;for(let j=0;j<n&&inside;j++){const a=P[j],b=P[(j+1)%n];if((b[0]-a[0])*(dy-a[1])-(b[1]-a[1])*(dx-a[0])<0)inside=false}
+   if(inside)put(Math.floor(x)+dx,y+dy,col,tx,ty,.45+.4*rng())}
+ }
+}
+// The grass along the road tiles takes the meadow's olive instead of its own bright green.
+for(const layer of [2,3,4]){
+ const ox=layer%COLS*TILE,oy=Math.floor(layer/COLS)*TILE
+ for(let y=0;y<TILE;y++)for(let x=0;x<TILE;x++){const o=((oy+y)*W+ox+x)*4,[r,g,b]=alb.data.subarray(o,o+3);const t=Math.min(1,Math.max(0,(g/(r+1)-1.03)/.13))*Math.min(1,Math.max(0,(g/(b+1)-1.1)/.15));if(!t)continue;const l=(.3*r+.59*g+.11*b)/132*.8+.14;[128,134,72].forEach((v,q)=>{alb.data[o+q]=Math.min(255,alb.data[o+q]*(1-t)+v*l*t)})}
+}
 const save=(m,o)=>sharp(m.data,{raw:{width:m.info.width,height:m.info.height,channels:4}}).removeAlpha().webp(o).toFile(`${DIR}/${m.name}.webp`)
 await Promise.all([save(alb,{quality:92}),save(pbr,{lossless:true,effort:4}),save(rough,{quality:90})])
 if(DIR==='public/terrain'){
  // Keep the manifest the tests read in step: file sums, mean colours, how well each tile wraps.
  const file='reports/terrain-tiles.json',m=JSON.parse(fs.readFileSync(file,'utf8'))
  for(const n of ['albedo','pbr','rough']){const b=fs.readFileSync(`${DIR}/${n}.webp`);m[n].bytes=b.length;m[n].sha256=createHash('sha256').update(b).digest('hex');console.log(n,(b.length/1024|0)+' KB')}
- for(const layer of [...Object.keys(LAYERS),'5']){
+ for(const layer of [...Object.keys(LAYERS),'2','3','4','5']){
   const px=(x,y,q)=>alb.data[((Math.floor(layer/COLS)*TILE+y)*W+layer%COLS*TILE+x)*4+q]/255,sum=[0,0,0]
   const step=(x0,x1)=>{let s=0;for(let y=0;y<TILE;y++)for(let q=0;q<3;q++)s+=(px(x0,y,q)-px(x1,y,q))**2;return Math.sqrt(s/TILE/3)}
   for(let y=0;y<TILE;y+=2)for(let x=0;x<TILE;x+=2)for(let q=0;q<3;q++)sum[q]+=px(x,y,q)
-  const l=m.layers[layer];if(layer!=='5')l.source='tools/terrain-paint.mjs';l.seamRms=+step(TILE-1,0).toFixed(4);l.innerRms=+step(TILE/2-1,TILE/2).toFixed(4)
+  // The usual step between neighbours, over seven columns: a single one can fall in a smooth rut.
+  const l=m.layers[layer];if(+layer>5||layer==='2')l.source='tools/terrain-paint.mjs';l.seamRms=+step(TILE-1,0).toFixed(4);l.innerRms=+([1,2,3,4,5,6,7].reduce((q,k)=>q+step(TILE/8*k-1,TILE/8*k),0)/7).toFixed(4)
   l.meanColor='#'+sum.map(v=>Math.round(v/(TILE*TILE/4)*255).toString(16).padStart(2,'0')).join('')
  }
  fs.writeFileSync(file,JSON.stringify(m,null,2)+'\n')

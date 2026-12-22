@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {lots,distances} from '../valley.ts'
 import {height} from '../world.ts'
+import type {Site} from '../valley.ts'
 
 // Street lamps in front of the village houses: an iron post with a hooded head on the road
 // side of each lot. The heads glow after dusk; a soft pool of light marks the ground under
@@ -9,7 +10,7 @@ import {height} from '../world.ts'
 // removing lights recompiles every shader.
 const REAL=2
 
-export function streetLights(scene:T.Scene){
+export function streetLights(scene:T.Scene,sites:Site[]=[]){
  const spots:{x:number,y:number,z:number,yaw:number}[]=[]
  for(const {x:lx,z:lz} of lots){
   const near=distances(lx,lz).road
@@ -49,6 +50,13 @@ export function streetLights(scene:T.Scene){
  for(const mesh of [post,arm,hood,bulb,pool]){mesh.computeBoundingSphere();scene.add(mesh)}
  // Bulb world positions for the real lights.
  const heads=spots.map(s=>new T.Vector3(s.x+Math.sin(s.yaw)*1.25,s.y+4.75,s.z+Math.cos(s.yaw)*1.25))
+ // The lantern in the door of a camp's open tent lights up with the street.
+ const tents=sites.filter(s=>s.id==='ridge_tent').map(s=>new T.Vector3(s.x+Math.sin(s.yaw)*1.36,s.y+1.595,s.z+Math.cos(s.yaw)*1.36))
+ if(tents.length){
+  const flame=new T.InstancedMesh(new T.CylinderGeometry(.07,.07,.165,8),glass,tents.length)
+  tents.forEach((h,i)=>flame.setMatrixAt(i,m.makeTranslation(h)));flame.computeBoundingSphere();scene.add(flame)
+  heads.push(...tents.map(h=>h.clone().setY(h.y-.1)))
+ }
  const lights=Array.from({length:REAL},()=>{const l=new T.PointLight(0xffc68a,0,26,1.6);scene.add(l);return l})
  const order=heads.map((_,i)=>i)
  let clock=0

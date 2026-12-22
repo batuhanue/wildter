@@ -85,7 +85,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,uDirtColor*(.8+.4*nDirt),dirtMix);`)
    uniforms.uCarPos.value.copy(car.position)
    uniforms.uCarUp.value.set(0,1,0).applyQuaternion(car.quaternion)
    const intensity=.12+.4*daylight
-   for(const m of materials)m.envMapIntensity=m.name==='tinted_glass'?intensity*1.4:intensity
+   for(const m of materials)m.envMapIntensity=m.name==='tinted_glass'?intensity*.5:intensity
   },
   get dirt(){return uniforms.uDirt.value},
   set dirt(v:number){uniforms.uDirt.value=Math.min(1,Math.max(0,v))},

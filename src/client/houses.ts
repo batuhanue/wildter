@@ -99,7 +99,53 @@ function steps(x:number,z:number,h:number,w:number):Part[]{
  return [0,1].map(i=>weather(new T.BoxGeometry(w+.3*i,h*(1-i*.5),.38).translate(x,h*(1-i*.5)/2,z+.19+i*.38),STONE[i],.08,.2))
 }
 
+/** Living roof: thick sod on birch bark, humped and patchy, grass standing along ridge and eaves. */
+function turfRoof(w:number,d:number,y:number,rise:number,over=.5):Part[]{
+ const out:Part[]=[],half=d/2+over,slope=rise/(d/2),W=w+over*2,nx=16,nz=5,GREEN=[0x7f8b42,0x8d9649,0x74803d,0x99994f,0x6d7a3a],pos:number[]=[],col:number[]=[],c=new T.Color()
+ const put=(a:number[],b:number[],q:number[],hex:number,k=1)=>{pos.push(...a,...b,...q);c.setHex(hex).multiplyScalar(k*(.93+.14*rng()));for(let i=0;i<3;i++)col.push(c.r,c.g,c.b)}
+ const y0=(z:number)=>y+rise-Math.abs(z)*slope
+ for(const s of [-1,1]){
+  const at=Array.from({length:nz+1},(_,j)=>Array.from({length:nx+1},(_,i)=>{const z=s*half*j/nz+(j&&j<nz?(rng()-.5)*.16:0),x=-W/2+W*i/nx+(i&&i<nx?(rng()-.5)*.2:0);return [x,y0(z)+.26+(i&&i<nx&&j<nz?(rng()-.5)*.1:-.03),z]}))
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
+   const a=at[j][i],b=at[j][i+1],q=at[j+1][i+1],e=at[j+1][i],h=GREEN[Math.floor(rng()*5)],h2=GREEN[Math.floor(rng()*5)]
+   if(s>0){put(a,e,q,h);put(a,q,b,h2)}else{put(a,q,e,h);put(a,b,q,h2)}
+  }
+  // Cut sod at the eaves, a log holding it.
+  for(let i=0;i<nx;i++){const a=at[nz][i],b=at[nz][i+1],a1=[a[0],a[1]-.24,a[2]],b1=[b[0],b[1]-.24,b[2]];if(s>0){put(a,a1,b1,0x5f5b33);put(a,b1,b,0x5f5b33)}else{put(a,b1,a1,0x5f5b33);put(a,b,b1,0x5f5b33)}}
+  const l=Math.hypot(half,half*slope),ang=Math.atan(slope)
+  out.push(weather(new T.CylinderGeometry(.08,.08,W+.1,6).rotateZ(Math.PI/2).translate(0,y0(half)+.1,s*(half+.07)),0x5a4634,.08,0))
+  out.push(weather(new T.BoxGeometry(W-.06,.1,l).rotateX(s*ang).translate(0,y+rise-half*slope/2-.03,s*half/2),0x4d3b2c,.1,0))
+  for(const e of [-1,1])out.push(weather(new T.BoxGeometry(.08,.36,l+.08).rotateX(s*ang).translate(e*(W/2+.03),y+rise-half*slope/2+.08,s*half/2),TRIM,.05,0))
+ }
+ for(let i=0;i<210;i++){
+  const edge=rng(),s=rng()<.5?-1:1,z=s*(edge<.3?rng()*.25:edge<.6?half*(.9+.09*rng()):half*rng()),x=(rng()-.5)*W*.97,b=y0(z)+.2,h=.16+.26*rng(),t=rng()*3.14,dx=Math.cos(t)*.07,dz=Math.sin(t)*.07,lean=(rng()-.5)*.16,g=GREEN[Math.floor(rng()*5)]
+  put([x-dx,b,z-dz],[x+dx,b,z+dz],[x+lean,b+h,z+lean*.6],g,1.06);put([x+dx,b,z+dz],[x-dx,b,z-dz],[x+lean,b+h,z+lean*.6],g,.94)
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(pos.length/3*2),2));g.computeVertexNormals()
+ return [...out,g]
+}
+
 const build={
+ // Falun-red cabin: low eaves, white trim, a living roof and a stone chimney.
+ red_cabin(){
+  const w=7.6,d=5.2,y0=.5,e=2.85,rise=1.75,p:Part[]=[...footing(w,d,y0),...body(w,d,y0,e,rise,0x8a2f24),...turfRoof(w,d,e,rise),...chimney(-1.5,-.35,3.6,5.7,.8)]
+  const f=face(0,d/2),b=face(2,d/2),r=face(1,w/2),l=face(3,w/2)
+  p.push(...door(f,0,.2,y0,1,2.02,0xd8cfbb),...steps(.2,d/2,y0,1.4))
+  for(const u of [-2.5,2.4])p.push(...win(f,0,u,1.75,1.15,1.1));for(const u of [-2.1,1.9])p.push(...win(b,2,u,1.75,1,1.05))
+  for(const [g,t] of [[r,1],[l,3]] as const)p.push(...win(g,t,-.95,1.75,.85,1.05),...win(g,t,.95,1.75,.85,1.05),...win(g,t,0,3.5,.6,.6))
+  p.push(box(1.7,.09,.5,-2.5,.62,d/2+.55,0x7a6248,.07),box(.09,.6,.45,-3.2,.3,d/2+.55,0x6a543e,.06),box(.09,.6,.45,-1.8,.3,d/2+.55,0x6a543e,.06))
+  return p
+ },
+ // Garden shed: grey, unpainted boards gone silver, plank door on strap hinges.
+ shed(){
+  const w=3,d=2.4,y0=.12,e=1.95,p:Part[]=[...body(w,d,y0,e,.78,0x85796a),...roof(w,d,e,.78,0x5b5650,.24,0,0,.5)],f=face(0,d/2),r=face(1,w/2)
+  for(const [x,z] of [[-1.3,-1],[1.3,-1],[-1.3,1],[1.3,1]])p.push(box(.34,.16,.34,x,.08,z,STONE[1],.08))
+  p.push(slab(f,0,.55,1,.03,.92,1.72,.06,0x5e5346,.08,.2),slab(f,0,.55,1.92,.05,1.08,.1,.07,0x9a8d79,.05,0))
+  for(const y of [.55,1.5])p.push(slab(f,0,.5,y,.07,.74,.07,.03,0x37332e,.05,0))
+  p.push(slab(f,0,-.8,1.3,.02,.62,.52,.05,GLASS,.1,0),slab(f,0,-.8,1.6,.05,.78,.08,.07,0x9a8d79,.05,0),slab(f,0,-.8,1,.05,.78,.08,.07,0x9a8d79,.05,0),slab(f,0,-.8,1.3,.05,.05,.52,.05,0x9a8d79,.05,0))
+  p.push(beam(V(...r(-.5,.1,.35)),V(...r(-.42,1.7,.04)),.05,0x7a6248),box(.5,.5,.4,1.78,.27,.55,0x77654e,.08))
+  return p
+ },
  // Two floors, ochre boards, a porch over the door.
  two_story_house(){
   const w=8.4,d=6.4,y0=.55,e=5.5,p:Part[]=[...footing(w,d,y0),...body(w,d,y0,e,2.1,0xbf9f6a),...roof(w,d,e,2.1,ROOF),...chimney(1.7,-.7,6.4,8.6)]

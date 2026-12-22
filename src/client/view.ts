@@ -6,6 +6,8 @@ import {Profiler} from './profiler.ts'
 import {infrastructure} from './infrastructure.ts'
 import {createTerrainMaterial} from './terrainMaterial.ts'
 import {createSky} from './sky.ts'
+import {hands} from './hands.ts'
+import {roofLoad} from './roofLoad.ts'
 import {vista} from './vista.ts'
 import {createCampView} from './campView.ts'
 import {createLandView} from './landView.ts'
@@ -155,7 +157,9 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const forest=detailed&&valley&&renderer instanceof THREE.WebGLRenderer?farForest(scene,renderer,game.terrain.sites):null
  forest?.add()
  const infra=detailed&&valley?infrastructure(scene,game.terrain):null
- const lamps=detailed&&valley?streetLights(scene):null
+ // The walker's own gloved hands ride with the camera.
+ const arms=new THREE.Mesh(hands(),new THREE.MeshLambertMaterial({vertexColors:true}));arms.visible=false;arms.frustumCulled=false;cam.add(arms);scene.add(cam)
+ const lamps=detailed&&valley?streetLights(scene,game.terrain.sites):null
  const smoke=detailed&&valley?chimneySmoke(scene,game.terrain.sites):null
  const trees=blocks.filter(b=>!detailed&&b.kind==='tree')
  const trunk=new THREE.InstancedMesh(new THREE.BoxGeometry(),material(0x515958),trees.length)
@@ -237,6 +241,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    skin=model
    car.add(model.scene)
    look=vehicleLook(webgl,model.scene)
+   const cargo=new THREE.Mesh(roofLoad(),new THREE.MeshLambertMaterial({vertexColors:true}));cargo.castShadow=cargo.receiveShadow=true;model.scene.add(cargo)
    for(const part of [...shell,...wheels])part.visible=false
    webgl.domElement.dataset.skin='offroad'
   }).catch(error=>{
@@ -366,6 +371,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    cam.lookAt(target.clone().add(V(0,mode===0?.6:.85,mode===3?1.2:4).applyAxisAngle(Y,yaw)))
   }
   // Fixed camera for screenshots and spot checks (dev console / test scripts).
+  arms.visible=!!walker&&!shot
+  if(arms.visible){const w=walker!,k=Math.sin(stride*.5)*Math.min(1,w.speed/3);arms.position.set(k*.012,-Math.abs(k)*.012-Math.max(0,pov.pitch)*.05,0);arms.rotation.z=k*.02}
   if(shot){cam.position.copy(shot[0]);cam.lookAt(shot[1])}
   lastReset=game.resets;lastMode=mode;lastWalk=!!walker
   lens(!!walker||cabin,mode===0)

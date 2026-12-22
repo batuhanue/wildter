@@ -5,6 +5,7 @@ import {seedRandom} from '../world.ts'
 import {townModels} from './townModels.ts'
 import {houses} from './houses.ts'
 import {flora} from './flora.ts'
+import {campModels} from './campModels.ts'
 
 // Procedural models for the valley props, built in code so they cost no download and match
 // their placement boxes exactly. Each model returns its parts already normalised to the unit
@@ -64,6 +65,12 @@ const models:Record<string,()=>Part[][]>={
   const p:Part[]=[]
   for(const x of [-1.44,1.44])p.push(box(.13,1.15,.13,x,.575,0,OLD_WOOD,.1))
   for(const y of [.42,.82])p.push(box(3,.13,.045,0,y,.05,OLD_WOOD,.12))
+  return [p]
+ },
+ // Split posts with two strands of wire: one post and the three metres after it.
+ wire_fence(){
+  const p:Part[]=[cyl(.075,.09,1.22,6,0x6f5a45,.12).rotateZ(.035).translate(-1.5,.58,0),cyl(.05,.078,.05,6,0xa48a68,.05).translate(-1.53,1.2,0)]
+  for(const y of [.55,.98]){const m=V(0,y-.07,.07);p.push(beam(V(-1.5,y,.07),m,.02,0x6d6a62),beam(m,V(1.5,y,.07),.02,0x6d6a62))}
   return [p]
  },
  guardrail(){
@@ -266,7 +273,7 @@ function leaves(){
  return leafTex
 }
 export const procedural:Record<string,()=>T.Mesh[]>={}
-for(const [id,build] of Object.entries({...models,...townModels,...houses,...flora})){
+for(const [id,build] of Object.entries({...models,...townModels,...houses,...flora,...campModels})){
  procedural[id]=()=>{
   seed=1
   const size=(PROP_SIZE as Record<string,readonly [number,number,number]>)[id]??[1,1,1]

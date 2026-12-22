@@ -6,7 +6,7 @@ import {townMaps} from './townMaps.ts'
 // Real size in metres [w, h, d]; +Z is the front that faces the road.
 export const BUILDINGS={
  fuel_station:[13.3,8.2,14.5],market:[11.4,8.3,10.8],repair_shop:[15.6,7.6,10.2],workshop:[12.7,6.2,8.3],
- lumber_mill:[20.3,10,12.5],red_cabin:[6.7,7.1,7.1],green_cabin:[6.7,7.1,7.1],
+ lumber_mill:[20.3,10,12.5],red_cabin:[8.74,5.83,6.65],green_cabin:[6.7,7.1,7.1],
  stone_house:[7.2,7.6,7.6],balcony_townhouse:[7.7,9.15,9.45],two_story_house:[9.4,8.75,9.2],
  church:[7.6,13.4,13],barn:[11.8,7.6,13.5],wooden_cabin:[6.7,7.1,7.1]
 } as const satisfies Record<string,readonly [number,number,number]>
@@ -55,7 +55,7 @@ export const towns:Town[]=[
 export type Service={kind:'market'|'water'|'wood'|'board'|'fruit',x:number,z:number}
 
 // Ready camp grounds beside the water: tents round a fire place, a tap, wood and parking.
-export const campgrounds:[string,number,number,number][]=[['Çamlıgöl Kampı',98,44,-Math.PI/2],['Dağ Gölü Kampı',-12,642,Math.PI/2],['Nehir Kampı',208,-520,0]]
+export const campgrounds:[string,number,number,number][]=[['Çamlıgöl Kampı',98,44,-Math.PI/2],['Dağ Gölü Kampı',24,618,-1.2],['Nehir Kampı',208,-520,0]]
 
 // Plots for sale. Fixed: a plot bought in an older save must stay where it was.
 export const PLOT_SPOTS:readonly [number,number,number,number][]=[[183.995,233.297,1.1732,1100],[-213.088,-774.05,2.8168,650],[498.447,-273.672,.5831,800],[370.473,-616.003,.4016,750],[822.694,-489.72,2.7852,550],[641.767,288.302,-1.6733,700],[-32.019,-297.214,1.504,1050],[-52.853,558.224,1.9392,950]]

@@ -23,6 +23,8 @@ const ring=(cell:number,n:number)=>{
 }
 const cells=ring(CELL,10),coverCells=ring(COVER_CELL,6)
 const TREE=new Set(['spruce','fir','scots_pine','larch','birch','birch_bent','oak'])
+// Low things that still need their shadow: the camp is looked at from close by.
+const CAMP=new Set(['camp_tent','ridge_tent','backpack','camp_fire','log_seat','log_stack','chop_block'])
 const STONE=new Set(['mossy_rock','pebble','boulder','fallen_log','tree_stump'])
 const cellKey=(cx:number,cz:number)=>(cx+512)*1024+(cz+512)
 
@@ -134,7 +136,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement){
      const maxCap=under?(far||!!proc?3600:900):Math.min(items.length,far?3200:building?140:1600)
      const inst=new T.InstancedMesh(g,material,maxCap)
      inst.name=id+'-'+i;inst.count=0;inst.frustumCulled=false
-     inst.castShadow=!under&&(i===0||!!proc)&&(building||tree||items[0].h>3||id==='camp_tent')
+     inst.castShadow=!under&&(i===0||!!proc)&&(building||tree||items[0].h>3||CAMP.has(id))
      // A tree's shadow shows only its outline: near trees cast the light model instead of the full one.
      if(lods&&!building&&inst.castShadow){inst.castShadow=false;full=inst;fullBand=band}
      else if(far&&full&&i===1){

@@ -65,10 +65,10 @@ test('google: verifies signature, audience, issuer and expiry',()=>{
 })
 test('store: stable hashed ids, no Google id or e-mail kept',()=>{
  const s=store(null)
- const a=s.upsert('google','123',{name:'Ada'}),b=s.upsert('google','123',{name:'Ada'})
+ const a=s.upsert('google','108273645546372819',{name:'Ada'}),b=s.upsert('google','108273645546372819',{name:'Ada'})
  assert.equal(a.id,b.id);assert.equal(a.color,b.color);assert.equal(typeof a.color,'number')
- assert.ok(!JSON.stringify(a).includes('123'))
- assert.notEqual(s.upsert('google','124',{name:'B'}).id,a.id)
+ assert.ok(!JSON.stringify(a).includes('108273645546372819'))
+ assert.notEqual(s.upsert('google','108273645546372820',{name:'B'}).id,a.id)
 })
 test('world: join, relay within range, reject cheats, replace second login',()=>{
  let t=0

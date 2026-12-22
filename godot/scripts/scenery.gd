@@ -12,6 +12,7 @@ var last_eye := Vector3(1e9, 0, 0)
 var last_dir := Vector3.ZERO
 
 const TREES := ["spruce", "fir", "scots_pine", "larch", "birch", "birch_bent", "oak"]
+const CAMP := ["camp_tent", "ridge_tent", "backpack", "camp_fire", "log_seat", "log_stack", "chop_block"]
 const STONES := ["mossy_rock", "pebble", "boulder", "fallen_log", "tree_stump"]
 var cover := Cover.new()
 
@@ -38,7 +39,7 @@ func _ready() -> void:
 	for s in World.t.sites:
 		var parts: Array = models[s.id]; var tall: bool = s.high > 5 or s.id in TREES; var end: float = (260 if s.station else 215 if tall else 135 if s.high > 1 else 85) * k
 		var lod: bool = not parts[0].proc and parts.size() > 1; var split := (44.0 if s.id in TREES else 52.0 if s.high > 1 else 38.0) if lod else end; var fade := end * .82
-		var casts: bool = s.station or s.high > 3 or s.id == "camp_tent"
+		var casts: bool = s.station or s.high > 3 or s.id in CAMP
 		for i in parts.size():
 			var p: Dictionary = parts[i]; var far := lod and i > 0; var m := ShaderMaterial.new()
 			m.shader = load("res://shaders/%s.gdshader" % ("scenery_cut" if p.cut > 0 else "building" if s.station and p.normal else "scenery_two" if p.two else "scenery"))

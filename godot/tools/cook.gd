@@ -135,7 +135,7 @@ func _init() -> void:
 		else: infra[g.name] = mesh(g, {flip = g.name == "sign-faces"})
 	var vista := []
 	for g in w.vista: vista.append({name = g.name, mesh = mesh(g)})
-	keep("scene", {ground = ground, water = water, infra = infra, vista = vista})
+	keep("scene", {ground = ground, water = water, infra = infra, vista = vista, hands = mesh(w.hands), load = mesh(w.load)})
 	var ribbons := []
 	for r in w.ribbons:
 		var e := {road = r.road, order = r.order}
