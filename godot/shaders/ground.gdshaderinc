@@ -148,7 +148,14 @@ WtSample evaluateWildterTerrain(vec2 xz,out vec3 worldN){
  int base=kPlaza>=.999?14:kYard>=.999?2:kAutumn>=.999?13:kForest>=.999?12:9;
  ground=sampleArea(base,xz,base==14?4.6:base==2?5.4:base==13?5.0:base==12?5.2:5.6,nMacro);
  // Subtle macro meadow tint variation so wide pastures feel sun-dappled, never flat
- if(base==9)ground.col*=mix(.92,1.07,nMacro);
+ if(base==9){
+  // Broad washes of colour: fresh hollows, sun-dried rises and worn patches of bare earth.
+  float wash=wtFbm(xz*.021+vec2(7.0,3.0));
+  ground.col*=mix(.74,.98,nMacro);
+  ground.col=mix(ground.col,ground.col*vec3(1.12,.98,.78),smoothstep(.5,.72,wash));
+  float bare=smoothstep(.655,.70,wtFbm(xz*.16+vec2(21.0,4.0)));
+  ground.col=mix(ground.col,vec3(.283,.180,.076)*(.72+.6*ground.h),bare*.85);
+ }
  if(road>.995)return ground;
  if(kForest>.004&&base==9)ground=heightMix(ground,sampleArea(12,xz,5.2,nMacro),kForest,1.1);
  if(kAutumn>.004&&(base==9||base==12))ground=heightMix(ground,sampleArea(13,xz,5.0,nMacro),kAutumn,1.15);

@@ -107,6 +107,10 @@ func _init() -> void:
 		for j in 33: for i in 33:
 			var v := hs[(cz * 32 + j) * gn + cx * 32 + i]; lo = minf(lo, v); up = maxf(up, v)
 		bounds.append(Vector2(lo, up))
+	# Undergrowth: plants per cell, then two bytes each (cover.gd).
+	var cb := FileAccess.get_file_as_bytes(dir + "/cover.bin"); var side := int(w.SIZE) / int(w.cover.cell); var start := PackedInt32Array([0])
+	for i in side * side: start.append(start[i] + cb.decode_u16(i * 2))
+	keep("cover", {ids = w.cover.ids, side = side, start = start, plants = cb.slice(side * side * 2)})
 	keep("bounds", {bounds = bounds})
 	var hi := Image.create_from_data(gn, gn, false, Image.FORMAT_RF, (arr(w.height) as PackedFloat32Array).to_byte_array())
 	var gi := Image.create_from_data(int(w.SIZE), int(w.SIZE), false, Image.FORMAT_R8, FileAccess.get_file_as_bytes(dir + "/grass.bin"))
@@ -129,7 +133,9 @@ func _init() -> void:
 	for g in w.infra:
 		if g.name == "power-cables": infra.cables = arr(g.pos, "v3")
 		else: infra[g.name] = mesh(g, {flip = g.name == "sign-faces"})
-	keep("scene", {ground = ground, water = water, infra = infra})
+	var vista := []
+	for g in w.vista: vista.append({name = g.name, mesh = mesh(g)})
+	keep("scene", {ground = ground, water = water, infra = infra, vista = vista})
 	var ribbons := []
 	for r in w.ribbons:
 		var e := {road = r.road, order = r.order}
@@ -144,8 +150,8 @@ func _init() -> void:
 	var lamps := []
 	for l in w.lamps: lamps.append({mesh = mesh(l), at = arr(l.at), mat = l.mat, shadow = l.shadow})
 	keep("lines", {ribbons = ribbons, lamps = lamps, smoke = arr(w.smoke.pos, "v3"), puff = arr(w.smoke.puff, "v2")})
-	# Far forest: one card per tree of the four tall species, in 128 m cells.
-	var kinds := ["pine_tree", "tall_pine", "oak_tree", "birch_tree"]; var fc := {}
+	# Far forest: one card per tree of the seven species, in 128 m cells.
+	var kinds := ["spruce", "fir", "scots_pine", "larch", "birch", "birch_bent", "oak"]; var fc := {}
 	for s in w.sites:
 		var sp := kinds.find(s.id); if sp < 0: continue
 		var d: PackedFloat32Array = arr(s.data)

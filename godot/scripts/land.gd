@@ -117,16 +117,17 @@ func build_lines(infra: Dictionary) -> void:
 
 func build_grass() -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 11; var cells := []
-	for i in 1024: cells.append(i)
-	for i in range(1023, 0, -1):
+	var side := int(48 * sqrt(Quality.current().grass)); var count := side * side
+	for i in count: cells.append(i)
+	for i in range(count - 1, 0, -1):
 		var j := rng.randi_range(0, i); var t = cells[i]; cells[i] = cells[j]; cells[j] = t
 	for share in [1.0, .85, .7, .55, .4, .3]:
 		var pos := PackedVector3Array(); var uv := PackedVector2Array(); var idx := PackedInt32Array()
-		for i in int(1024 * share):
+		for i in int(count * share):
 			for b in 5: for k in 3:
-				idx.append(pos.size()); pos.append(Vector3(cells[i] % 32, k, cells[i] / 32)); uv.append(Vector2(i / 1024.0, b))
+				idx.append(pos.size()); pos.append(Vector3(cells[i] % side, k, cells[i] / side)); uv.append(Vector2(float(i) / count, b))
 		grass_lods.append(surface(pos, idx, uv))
-	mats.grass = ground_mat("grass", 5); mats.grass.set_shader_parameter("cover", World.maps.grass)
+	mats.grass = ground_mat("grass", 5); mats.grass.set_shader_parameter("cover", World.maps.grass); mats.grass.set_shader_parameter("step_", 20.0 / side)
 
 ## The near ribbon is the middle one cut finer (50 cm rows, 24 across), so ruts can bend it.
 func fine(src: Dictionary) -> ArrayMesh:
@@ -175,7 +176,7 @@ func update(eye: Vector3, focus: Vector3) -> void:
 	var here := Vector2i(floori(eye.x / 20), floori(eye.z / 20)); var want := {}
 	for i in range(-4, 5): for j in range(-4, 5):
 		var k := here + Vector2i(i, j); var d := Vector2(k.x * 20 + 10 - eye.x, k.y * 20 + 10 - eye.z).length() - 14.2
-		if d < 62: want[k] = clampi(int((1.0 - (1.0 - .72 * clampf((maxf(d, 0) - 14) / 44, 0, 1))) / .15), 0, 5)
+		if d < 56: want[k] = clampi(int((1.0 - (1.0 - .72 * clampf((maxf(d, 0) - 14) / 44, 0, 1))) / .15), 0, 5)
 	for k in grass_chunks.keys():
 		if not want.has(k): grass_chunks[k].queue_free(); grass_chunks.erase(k)
 	for k in want:

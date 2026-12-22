@@ -18,6 +18,10 @@ void fragment() {
 	rutShade(wtSurf, n0, vTerrainWorld.xz, vec2(0.0));
 	ALBEDO = wtSurf.col; ROUGHNESS = wtSurf.rough; SPECULAR = 0.0; METALLIC = 0.0;
 	vec3 wn = wtNormal(n0, wtSurf);
+	// Beyond the grass the land itself shows its facets.
+	vec3 plane = normalize(cross(dFdx(vTerrainWorld), dFdy(vTerrainWorld)));
+	if (plane.y < 0.0) plane = -plane;
+	wn = normalize(mix(wn, plane, 0.65 * smoothstep(40.0, 110.0, distance(vTerrainWorld, w_eye))));
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	EMISSION = wtSurf.col * w_hemi(wn);
 	FOG = w_haze(-VERTEX.z);

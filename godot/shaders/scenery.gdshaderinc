@@ -15,6 +15,9 @@ uniform bool painted = false;
 uniform bool single = false;
 uniform vec4 band = vec4(-2.0, -1.0, 100.0, 120.0);
 uniform bool invert = false;
+// Wind in the upper part of a plant, and the share of each facet's own plane in its light (below 0: none).
+uniform float sway = 0.0;
+uniform float facet = -1.0;
 varying flat vec2 vFade;
 varying vec3 vTint;
 void vertex() {
@@ -25,7 +28,12 @@ void vertex() {
 	vec3 s2 = vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2]));
 	vTint = color * INSTANCE_TINT;
 	if (painted) vTint *= w_linear(COLOR.rgb);
-	VERTEX = (VIEW_MATRIX * (MODEL_MATRIX * vec4(VERTEX, 1.0))).xyz;
+	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	if (sway > 0.0) {
+		float gust = sin(w_time * 1.1 + origin.x * 0.13 + origin.z * 0.09) + 0.4 * sin(w_time * 2.7 + origin.x * 0.7 + VERTEX.x * 3.0);
+		at += vec3(0.8, 0.0, 0.45) * gust * VERTEX.y * VERTEX.y * sqrt(s2.y) * sway;
+	}
+	VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz;
 	NORMAL = normalize(mat3(VIEW_MATRIX) * (m * (NORMAL / s2)));
 #ifdef BUMP
 	TANGENT = normalize(mat3(VIEW_MATRIX) * (m * TANGENT));
@@ -35,11 +43,13 @@ void vertex() {
 	else POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
 }
 void fragment() {
+#ifndef SOLID
 	float dithered = vFade.x * vFade.y;
 	if (dithered < 0.999) {
 		float t = w_dither(FRAGCOORD.xy);
 		if (invert ? dithered <= 1.0 - t : dithered <= t) discard;
 	}
+#endif
 	vec4 tx = texture(albedo, UV);
 #ifdef CUTOUT
 	if (tx.a < cut) discard;
@@ -50,6 +60,10 @@ void fragment() {
 	b.z = sqrt(max(0.0, 1.0 - dot(b.xy, b.xy)));
 	NORMAL = normalize(TANGENT * b.x + BINORMAL * b.y + NORMAL * b.z);
 #endif
+	if (facet >= 0.0) {
+		vec3 plane = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+		NORMAL = normalize(mix(FRONT_FACING ? NORMAL : -NORMAL, dot(plane, VERTEX) > 0.0 ? -plane : plane, facet));
+	}
 	ALBEDO = c; ROUGHNESS = 1.0; SPECULAR = 0.0;
 	EMISSION = c * w_hemi(normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
 	FOG = w_haze(-VERTEX.z);

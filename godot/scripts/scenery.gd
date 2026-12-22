@@ -11,28 +11,53 @@ var out := []
 var last_eye := Vector3(1e9, 0, 0)
 var last_dir := Vector3.ZERO
 
-func batch(mesh: Mesh, site: Dictionary, near: float, far: float, mat: Material, shadow: bool) -> void:
+const TREES := ["spruce", "fir", "scots_pine", "larch", "birch", "birch_bent", "oak"]
+const STONES := ["mossy_rock", "pebble", "fallen_log", "tree_stump"]
+var cover := Cover.new()
+
+func look(id: String, m: ShaderMaterial) -> void: # landscape.ts
+	if id in TREES: m.set_shader_parameter("sway", .011); m.set_shader_parameter("facet", .3)
+	elif id in STONES: m.set_shader_parameter("facet", .75)
+	elif id == "cattail_reeds" or id in cover.ids: m.set_shader_parameter("sway", .06); m.set_shader_parameter("facet", .25)
+
+## A second batch for the cells wholly inside the band draws without discard (`clear`: from, to).
+func batch(mesh: Mesh, site: Dictionary, near: float, far: float, mat: Material, shadow: bool, clear := Vector2(1, 0)) -> void:
+	if clear.y - clear.x > 46:
+		var plain: ShaderMaterial = mat.duplicate(); plain.shader = load(mat.shader.resource_path.replace(".gdshader", "_solid.gdshader"))
+		one(mesh, site, near, far, plain, shadow, clear, true)
+	one(mesh, site, near, far, mat, shadow, clear, false)
+
+func one(mesh: Mesh, site: Dictionary, near: float, far: float, mat: Material, shadow: bool, clear: Vector2, solid: bool) -> void:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = mesh
 	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = mat; o.custom_aabb = AABB(Vector3.ONE * -5000, Vector3.ONE * 10000)
 	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(o); batches.append({mm = mm, cells = site.cells, buffer = site.buffer, near = near, far = far, big = site.big, shadow = shadow, node = o})
+	add_child(o); batches.append({mm = mm, cells = site.cells, buffer = site.buffer, near = near, far = far, big = site.big, shadow = shadow, node = o, id = site.id, clear = clear, solid = solid})
 
 func _ready() -> void:
 	var models: Dictionary = (load("res://world/models.res") as Pack).data; var k: float = Quality.current().reach
 	for s in World.t.sites:
-		var parts: Array = models[s.id]; var tall: bool = s.high > 5; var end: float = (260 if s.station else 215 if tall else 135 if s.high > 1 else 85) * k
-		var lod: bool = not parts[0].proc and parts.size() > 1; var split := (56.0 if tall else 52.0 if s.high > 1 else 38.0) if lod else end; var fade := end * .82
-		var casts: bool = s.station or s.high > 3
+		var parts: Array = models[s.id]; var tall: bool = s.high > 5 or s.id in TREES; var end: float = (260 if s.station else 215 if tall else 135 if s.high > 1 else 85) * k
+		var lod: bool = not parts[0].proc and parts.size() > 1; var split := (44.0 if s.id in TREES else 52.0 if s.high > 1 else 38.0) if lod else end; var fade := end * .82
+		var casts: bool = s.station or s.high > 3 or s.id == "camp_tent"
 		for i in parts.size():
 			var p: Dictionary = parts[i]; var far := lod and i > 0; var m := ShaderMaterial.new()
 			m.shader = load("res://shaders/%s.gdshader" % ("scenery_cut" if p.cut > 0 else "building" if s.station and p.normal else "scenery_two" if p.two else "scenery"))
 			for q in [["albedo", p.albedo], ["bump", p.normal]]: if q[1]: m.set_shader_parameter(q[0], q[1])
 			m.set_shader_parameter("color", Vector3(p.color[0], p.color[1], p.color[2])); m.set_shader_parameter("cut", p.cut); m.set_shader_parameter("painted", p.tint)
-			m.set_shader_parameter("band", Vector4(split - 8, split + 8, fade, end) if far else Vector4(-2, -1, split - 8 if lod else fade, split + 8 if lod else end)); m.set_shader_parameter("invert", far)
-			batch(p.mesh, s, split - 10 if far else 0.0, end + 2 if far or not lod else split + 10, m, false)
+			m.set_shader_parameter("band", Vector4(split - 8, split + 8, fade, end) if far else Vector4(-2, -1, split - 8 if lod else fade, split + 8 if lod else end)); m.set_shader_parameter("invert", far); look(s.id, m)
+			batch(p.mesh, s, split - 10 if far else 0.0, end + 2 if far or not lod else split + 10, m, false, Vector2(1, 0) if p.cut > 0 or lod and not far else Vector2(split + 8 if far else -100.0, fade))
 			# Near shadows only, cast by the light model: a shadow shows no more than the outline.
 			if casts and (not lod or i == 1 or s.station):
 				var sm := m.duplicate(); sm.set_shader_parameter("band", Vector4(-2, -1, 900, 1000)); batch(p.mesh, s, 0.0, 75.0, sm, true)
+	var under := Cover.REACH * float(Quality.current().cover)
+	for id in cover.ids:
+		var parts: Array = models[id]; var end := under * (.5 if id == "turf" else 1.0 if id in ["bell_spikes", "berry_bush"] else .8); var lod := parts.size() > 1
+		for i in parts.size():
+			var p: Dictionary = parts[i]; var far := i > 0; var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % ("scenery_two" if p.two else "scenery"))
+			if p.albedo: m.set_shader_parameter("albedo", p.albedo)
+			m.set_shader_parameter("color", Vector3(p.color[0], p.color[1], p.color[2])); m.set_shader_parameter("painted", p.tint); m.set_shader_parameter("invert", far); look(id, m)
+			m.set_shader_parameter("band", Vector4(14, 20, end * .82, end) if far else Vector4(-2, -1, 14, 20) if lod else Vector4(-2, -1, end * .82, end))
+			one(p.mesh, {id = id, cells = {}, buffer = null, big = 1.0}, 14.0 if far else 0.0, end if far or not lod else 20.0, m, false, Vector2.ZERO, false)
 	var f: Dictionary = (load("res://world/forest.res") as Pack).data; forest = f.cells
 	var q := QuadMesh.new(); q.center_offset = Vector3(0, .5, 0)
 	forest_mat.shader = load("res://shaders/forest.gdshader"); forest_mat.set_shader_parameter("card", f.card); forest_mat.set_shader_parameter("near", Vector2(215 * k * .91, 215 * k * .09))
@@ -54,11 +79,18 @@ func pack(eye: Vector3, focus: Vector3, planes: Array[Plane]) -> void:
 		c.y = World.height(c.x, c.z) + 6
 		list.append([d, Vector2i(ex + i, ez + j), d < 45 or seen(planes, c, 40.0), Vector2(c.x - focus.x, c.z - focus.z).length()])
 	list.sort_custom(func(a, b): return a[0] < b[0])
+	var beds := cover.beds(eye, list, planes, self)
 	for b in batches:
 		var buf := PackedFloat32Array()
+		if b.buffer == null:
+			for e in beds:
+				if e[0] - 6 > b.far: break
+				if e[0] + 6 >= b.near and e[1].has(b.id): buf.append_array(e[1][b.id])
+			res.append(buf); continue
 		for e in list:
 			if e[0] - 23 > b.far: break
 			if (e[3] > b.far) if b.shadow else (not e[2] or e[0] + 23 < b.near): continue
+			if not b.shadow and b.solid != (e[0] - 23 >= b.clear.x and e[0] + 23 <= b.clear.y): continue
 			var r = b.cells.get(e[1])
 			if r != null: buf.append_array(b.buffer.slice(r.x * 16, (r.x + r.y) * 16))
 		res.append(buf)

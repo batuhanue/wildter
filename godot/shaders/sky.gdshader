@@ -50,7 +50,7 @@ void fragment(){
   vec3 dayCloud=mix(vec3(.92,.95,.99),uSunColor*1.35,pow(mu,3.0)*.65+.2);
   vec3 nightCloud=vec3(.14,.19,.28);
   vec3 cloudCol=mix(dayCloud,nightCloud,uNight);
-  col=mix(col,cloudCol,c*mix(.38,.22,uNight));
+  col=mix(col,cloudCol,c*mix(.14,.12,uNight));
  }
 
  // Radiant HDR solar corona + crisp sun disc
