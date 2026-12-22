@@ -34,7 +34,8 @@ const fresh=():PlotState=>({owned:false,wood:0,metal:0,stage:0,progress:0})
 // Deterministic plots on flat, dry grass close to (but not on) a road, clear of trees and buildings.
 export function surveyPlots(blocks:Block[],count=8,seed=0x4c414e44):Plot[]{
  const rng=seedRandom(seed),plots:Plot[]=[]
- const half=valley?SIZE/2-60:SIZE/2-20
+ // The valley value is fixed: saved plots must stay where they were bought.
+ const half=valley?940:SIZE/2-20
  const size=14
  const clear=(x:number,z:number)=>{
   if(surfaceAt(x,z)!=='grass')return false

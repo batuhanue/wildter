@@ -1,5 +1,6 @@
 import {valley,valleyHeight,valleySurface,villageX,populate,SIZE,GRID,type Site} from './valley.ts'
 import type {Pole,TownSign,Beacon,Stop} from './valleyProps.ts'
+import type {Service} from './townPlans.ts'
 export {SIZE,GRID}
 export const roadX=(z:number)=> valley?villageX(z):8*Math.sin(z/29)+4*Math.sin(z/12);
 export const lanes=['Asfalt','Çakıl','Toprak','Çamur','10°','20°','30°','Sol teker','Sağ teker','Yanal','Hendek','Kaya','Duvar','Kutu','Devrilme']
@@ -45,7 +46,9 @@ export const surfaces={asphalt:{label:'Asfalt',grip:2.8,drag:0.012,soil:0,color:
 export const seedRandom=(seed:number)=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
 
 import {config} from './simulation/core.ts'
-export type Block={kind:'tree'|'rock'|'fixture'|'station'|'sign',x:number,y:number,z:number,w:number,h:number,d:number}
+export type Block={kind:'tree'|'rock'|'fixture'|'station'|'sign',x:number,y:number,z:number,w:number,h:number,d:number,
+ // Turned walls: the real box. w and d above are then the box round it, square to the world.
+ turn?:{w:number,d:number,yaw:number}}
 export function buildWorld(){
  const n=GRID,verts:number[]=[],idx:number[]=[],blocks:Block[]=[]
  for(let iz=0;iz<=n;iz++)for(let ix=0;ix<=n;ix++){
@@ -91,6 +94,6 @@ export function buildWorld(){
   blocks.push({kind:'fixture',x:laneX(11)+Math.sin(j),y:h/2,z:-117+3*j,w:1.5,h,d:1.4})
  }
  blocks.push({kind:'fixture',x:laneX(12),y:1,z:-116,w:5,h:2,d:.5})
- return {verts:new Float32Array(verts),idx:new Uint32Array(idx),blocks,sites:[] as Site[],lines:[] as Pole[][],signs:[] as TownSign[],beacons:[] as Beacon[],yards:[] as Stop[],depots:[] as Stop[]}
+ return {verts:new Float32Array(verts),idx:new Uint32Array(idx),blocks,sites:[] as Site[],lines:[] as Pole[][],signs:[] as TownSign[],beacons:[] as Beacon[],yards:[] as Stop[],depots:[] as Stop[],services:[] as Service[]}
 }
 

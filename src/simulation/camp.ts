@@ -1,6 +1,7 @@
 import R from '@dimforge/rapier3d-compat'
 import {valley,distances} from '../valley.ts'
 import {height,surfaceAt,seedRandom,SIZE,type Block} from '../world.ts'
+import type {Service} from '../townPlans.ts'
 import {Inventory,ITEMS,type InventoryItemId} from './inventory.ts'
 import type {DayCycle,SleepResult} from './time.ts'
 import {CABIN,FINISHED,PLOT_REACH,type LandSystem,type Plot} from './land.ts'
@@ -14,10 +15,12 @@ export type ItemKind='wood'|'metal'|'pallet'
 export type Pickup={id:string,kind:ItemKind,x:number,y:number,z:number,yaw:number,collected:boolean}
 export type Campfire={id:string,x:number,y:number,z:number,yaw:number,lit:boolean,litAt:number,fuel:number,maxFuel:number,collider:R.Collider}
 export type Tent={id:string,x:number,y:number,z:number,yaw:number,collider:R.Collider}
-// Survival world: village fountains, fruit trees, shops at buildings and choppable trees.
+// Survival world: taps on the water tanks, fruit trees, market doors, firewood racks, job boards.
 export type Fountain={id:string,x:number,y:number,z:number}
 export type FruitTree={id:string,x:number,y:number,z:number,r:number,readyAt:number}
 export type Shop={id:string,x:number,y:number,z:number}
+export type Rack={id:string,x:number,y:number,z:number,readyAt:number}
+export const RACK={wood:3,refillMin:12*60} as const
 export const SHOP={rod:120,axe:180,bottle:15,battery:12} as const
 // Flashlight: game minutes one battery lasts.
 export const TORCH={minutes:240}
@@ -36,6 +39,8 @@ export type FocusTarget=
  |{kind:'fruit',tree:FruitTree,label:string}
  |{kind:'chop',tree:Block,label:string}
  |{kind:'shop',shop:Shop,label:string}
+ |{kind:'rack',rack:Rack,label:string}
+ |{kind:'board',label:string}
 
 export const CAMP_COST={wood:3,metal:3} as const
 export const CAMP_REACH={trunk:2.55,pickup:2.65,fire:2.75,tent:3.1} as const
@@ -64,6 +69,8 @@ export class CampSystem {
  fountains:Fountain[]=[]
  fruitTrees:FruitTree[]=[]
  shops:Shop[]=[]
+ racks:Rack[]=[]
+ boards:Shop[]=[]
  // Game minutes since day 1 00:00, set by the game each step (fruit regrowth, chop cooldowns).
  clock=0
  // Money for the shops (the freight account), wired by the game.
@@ -82,7 +89,7 @@ export class CampSystem {
  private world:R.World
  private blocks:Block[]
 
- constructor(world:R.World,blocks:Block[]){
+ constructor(world:R.World,blocks:Block[],services:Service[]=[]){
   this.world=world
   this.blocks=blocks
   this.trunk.add('matches',1)
@@ -90,7 +97,7 @@ export class CampSystem {
   this.backpack.add('flashlight',1)
   this.backpack.add('battery',2)
   this.spawnPickups()
-  this.spawnSurvival()
+  this.spawnSurvival(services)
  }
 
  // Backward-compatible summary accessors backed by the slot-based Inventory containers.
@@ -117,6 +124,7 @@ export class CampSystem {
   this.fishing=0
   this.chopped.clear()
   for(const t of this.fruitTrees)t.readyAt=0
+  for(const k of this.racks)k.readyAt=0
   for(const p of this.pickups)p.collected=false
   for(const f of this.fires)this.world.removeCollider(f.collider,true)
   for(const t of this.tents)this.world.removeCollider(t.collider,true)
@@ -138,28 +146,22 @@ export class CampSystem {
    this.fishing=0
    if(Math.random()<FISH.chance){
     const got=this.backpack.add('fish',1)
-    this.messages.push(got?'Balık yakaladın! 🐟 Ateşte pişir':'Balık kaçtı · çantada yer yok')
+    this.messages.push(got?'Balık yakaladın! · Ateşte pişir':'Balık kaçtı · çantada yer yok')
    }else this.messages.push('Balık oltadan kaçtı · tekrar dene')
   }
  }
 
- // Fountains by village buildings, a fruit tree in every few trees, a shop at every few buildings.
- private spawnSurvival(){
-  const stations=this.blocks.filter(b=>b.kind==='station'),trees=this.blocks.filter(b=>b.kind==='tree')
-  const spots:[number,number][]=valley?[[6.5,-88]]:[[5,-60]]
-  stations.forEach((b,i)=>{if(i%3===0)spots.push([b.x+b.w/2+2.2,b.z+b.d/2+2.2])})
-  for(const [x,z] of spots){
-   if(Math.max(Math.abs(x),Math.abs(z))>SIZE/2-8||surfaceAt(x,z)==='water')continue
-   if(this.fountains.some(f=>Math.hypot(f.x-x,f.z-z)<40))continue
-   this.fountains.push({id:`fountain-${this.fountains.length+1}`,x,y:height(x,z),z})
-  }
-  trees.forEach((t,i)=>{if(i%5===2)this.fruitTrees.push({id:`fruit-${i}`,x:t.x,y:height(t.x,t.z),z:t.z,r:Math.max(.6,t.w/2),readyAt:0})})
-  stations.forEach((b,i)=>{
-   if(i%4!==1)return
-   const x=b.x-b.w/2-1.6,z=b.z+b.d/2+1.6
-   if(this.shops.some(s=>Math.hypot(s.x-x,s.z-z)<60))return
-   this.shops.push({id:`shop-${this.shops.length+1}`,x,y:height(x,z),z})
-  })
+ // The valley says where its taps, shops, racks and boards are; the lab has one of the first two.
+ private spawnSurvival(services:Service[]){
+  const list:Service[]=valley?services:[{kind:'water',x:5,z:-60},{kind:'market',x:-19,z:-50}]
+  const at=(kind:Service['kind'],id:string)=>list.filter(q=>q.kind===kind&&surfaceAt(q.x,q.z)!=='water')
+   .map((q,i)=>({id:`${id}-${i+1}`,x:q.x,y:height(q.x,q.z),z:q.z}))
+  this.fountains=at('water','fountain')
+  this.shops=at('market','shop')
+  this.boards=at('board','board')
+  this.racks=at('wood','rack').map(k=>({...k,readyAt:0}))
+  this.fruitTrees=valley?at('fruit','apple').map(t=>({...t,r:1.5,readyAt:0}))
+   :this.blocks.filter(b=>b.kind==='tree').flatMap((t,i)=>i%5===2?[{id:`fruit-${i}`,x:t.x,y:height(t.x,t.z),z:t.z,r:Math.max(.6,t.w/2),readyAt:0}]:[])
  }
  // Open water within a few metres of the player (lake shore, river bank).
  nearWater(p:{x:number,z:number}){
@@ -173,7 +175,7 @@ export class CampSystem {
   return id==='fruit'?`Elma yedin · tokluk %${Math.round(this.needs.hunger)}`:`Pişmiş balık yedin · tokluk %${Math.round(this.needs.hunger)}`
  }
  drink(){
-  if(!this.backpack.count('water'))return this.backpack.count('bottle')?'Matara boş · çeşmede ya da gölde doldur':'Mataran yok · bagajdan al'
+  if(!this.backpack.count('water'))return this.backpack.count('bottle')?'Matara boş · su tankından ya da gölden doldur':'Mataran yok · bagajdan al'
   this.backpack.remove('water',1);this.backpack.add('bottle',1);this.needs.drink()
   return `Su içtin · susuzluk %${Math.round(this.needs.thirst)}`
  }
@@ -329,7 +331,16 @@ export class CampSystem {
   // 4b) Water: fountains, open water (drink, fill, wash, fish), fruit, shops, trees to chop.
   for(const f of this.fountains){
    if(Math.abs(f.x-eye.x)>4||Math.abs(f.z-eye.z)>4)continue
-   consider(f.x,f.y+.8,f.z,2.8,.2,()=>({kind:'fountain',fountain:f,label:'Çeşme · [E] Su iç, mataraları doldur · [X] Elini yüzünü yıka'}))
+   consider(f.x,f.y+.8,f.z,2.8,.2,()=>({kind:'fountain',fountain:f,label:'Su tankı · [E] İç, matarayı doldur · [X] Yıkan'}))
+  }
+  for(const k of this.racks){
+   if(Math.abs(k.x-eye.x)>4||Math.abs(k.z-eye.z)>4)continue
+   const wait=k.readyAt-this.clock
+   consider(k.x,k.y+.9,k.z,2.6,.2,()=>({kind:'rack',rack:k,label:wait>0?`Odunluk · ${Math.ceil(wait/60)} saat sonra dolar`:`Odunluk · [E] ${RACK.wood} odun al`}))
+  }
+  for(const k of this.boards){
+   if(Math.abs(k.x-eye.x)>4||Math.abs(k.z-eye.z)>4)continue
+   consider(k.x,k.y+1.3,k.z,2.8,.25,()=>({kind:'board',label:'İlan panosu · [E] İşlere bak'}))
   }
   for(const t of this.fruitTrees){
    if(Math.abs(t.x-eye.x)>t.r+3||Math.abs(t.z-eye.z)>t.r+3)continue
@@ -421,6 +432,13 @@ export class CampSystem {
    this.needs.hygiene=Math.max(0,this.needs.hygiene-4)
    return `Ağaçtan odun kestin · +${got} odun`
   }
+  if(target.kind==='rack'){
+   if(this.clock<target.rack.readyAt)return 'Odunluk boş'
+   const got=this.backpack.add('wood',RACK.wood)
+   if(!got)return 'Çanta dolu! Odunları bagaja bırak [Tab]'
+   target.rack.readyAt=this.clock+RACK.refillMin
+   return `Odunluktan +${got} odun`
+  }
   if(target.kind==='shop')return this.buy('rod')
   if(target.kind==='pickup'){
    if(target.item.collected)return ''
@@ -439,7 +457,7 @@ export class CampSystem {
     const n=this.backpack.count('fish')
     this.backpack.remove('fish',n);const got=this.backpack.add('cookedFish',n)
     if(got<n)this.backpack.add('fish',n-got)
-    return `${got} balık pişirildi 🍖 · [3] Ye`
+    return `${got} balık pişirildi · [3] Ye`
    }
    if(target.fire.lit){
     target.fire.lit=false
@@ -462,7 +480,7 @@ export class CampSystem {
   if(!target)return null
   if(target.kind==='fountain'){this.needs.wash();return 'Elini yüzünü yıkadın · tertemizsin'}
   if(target.kind==='water'){
-   if(!this.backpack.count('rod')){this.needs.wash();return 'Gölde yıkandın · tertemizsin (balık için köy dükkânından olta al)'}
+   if(!this.backpack.count('rod')){this.needs.wash();return 'Gölde yıkandın · tertemizsin (balık için marketten olta al)'}
    if(this.fishing>0)return 'Olta zaten suda'
    this.fishing=FISH.seconds
    return 'Olta atıldı… bekle'
@@ -480,7 +498,7 @@ export class CampSystem {
  toggleTorch():string{
   if(!this.backpack.count('flashlight'))return this.trunk.count('flashlight')?'Fener bagajda · çantana al [Tab]':'El fenerin yok'
   if(this.torchOn){this.torchOn=false;return ''}
-  if(this.torchCharge<=0&&!this.swapBattery())return 'Fenerin pili bitti · dükkândan pil al'
+  if(this.torchCharge<=0&&!this.swapBattery())return 'Fenerin pili bitti · marketten pil al'
   this.torchOn=true
   return ''
  }
@@ -500,11 +518,11 @@ export class CampSystem {
   this.torchCharge=Math.max(0,this.torchCharge-dm*100/TORCH.minutes)
   if(this.torchCharge>0)return
   if(this.swapBattery())this.messages.push(`Fenerin pili bitti · yedek pil takıldı (${this.backpack.count('battery')} pil kaldı)`)
-  else{this.torchOn=false;this.messages.push('Fenerin pili bitti · dükkândan pil al')}
+  else{this.torchOn=false;this.messages.push('Fenerin pili bitti · marketten pil al')}
  }
  shopLabel(){
   const have=(id:'rod'|'axe')=>this.backpack.count(id)||this.trunk.count(id)
-  return `Köy dükkânı · [E] Olta ${have('rod')?'✓':SHOP.rod+'₺'} · [X] ${have('axe')?'Pil '+SHOP.battery:'Balta '+SHOP.axe}₺ · [G] Matara ${SHOP.bottle}₺`
+  return `Market · [E] Olta ${have('rod')?'✓':SHOP.rod+'₺'} · [X] ${have('axe')?'Pil '+SHOP.battery:'Balta '+SHOP.axe}₺ · [G] Matara ${SHOP.bottle}₺`
  }
  buy(id:'rod'|'axe'|'bottle'|'battery'){
   if(id==='axe'&&(this.backpack.count('axe')||this.trunk.count('axe')))id='battery'

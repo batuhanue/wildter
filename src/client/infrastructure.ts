@@ -6,8 +6,8 @@ import type {Pole,TownSign,Beacon} from '../valleyProps.ts'
 // name boards (text in one canvas atlas) and the blinking warning light on the radio mast.
 // Everything here is a handful of draw calls for the whole map.
 
-// Insulator tips on the pole model (power_pole in procedural.ts), in its own frame.
-const TIPS:[number,number][]=[[-.72,8.82],[.72,8.82],[0,9.2]]
+// Insulator tips on the pole model (utility_pole.glb at its placed size), in its own frame.
+const TIPS:[number,number][]=[[-1.06,9.08],[1.06,9.0],[.22,9.2]]
 
 function cables(lines:Pole[][]){
  const pos:number[]=[]

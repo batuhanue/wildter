@@ -493,6 +493,7 @@ async function start(){
      openSleepPicker(target.tent.id)
      return
     }
+    if(target?.kind==='board'){setJobsOpen(true);return}
     if(target?.kind==='plot'){
      const p=target.plot,act=g.land.action(p)
      if(p.state.stage>=FINISHED){openSleepPicker(p.id);return}

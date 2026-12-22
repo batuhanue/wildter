@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {lots,outerLots,distances} from '../valley.ts'
+import {lots,distances} from '../valley.ts'
 import {height} from '../world.ts'
 
 // Street lamps in front of the village houses: an iron post with a hooded head on the road
@@ -11,7 +11,7 @@ const REAL=2
 
 export function streetLights(scene:T.Scene){
  const spots:{x:number,y:number,z:number,yaw:number}[]=[]
- for(const [,lx,lz] of [...lots,...outerLots]){
+ for(const {x:lx,z:lz} of lots){
   const near=distances(lx,lz).road
   if(!near||near.road.kind==='rock'||near.road.kind==='mud')continue
   // Right of the road direction: (tz,-tx). u is the lot's signed offset along it.

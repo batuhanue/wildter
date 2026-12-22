@@ -2,8 +2,9 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {createHash} from 'node:crypto'
-import {useValley,distances,riverZ,snowAt} from '../src/valley.ts'
-import {PROP_SIZE} from '../src/valleyProps.ts'
+import {useValley,distances,riverZ,snowAt,lots,inLot} from '../src/valley.ts'
+import {PROP_SIZE,MODEL_SIZE} from '../src/valleyProps.ts'
+import {BUILDINGS} from '../src/townPlans.ts'
 import {height,buildWorld,surfaceAt,roadX} from '../src/world.ts'
 import {layout,generate} from '../src/client/tiles.ts'
 import {Game} from '../src/simulation/game.ts'
@@ -18,14 +19,15 @@ test('village asset integrity, deterministic clearances',()=>{
  console.log('sites',a.sites.length,'blocks',a.blocks.length,ids.size)
  // Procedural props (valleyProps.ts) are built in code; every other id is a shipped GLB.
  const glb=[...ids].filter(id=>!(id in PROP_SIZE)||fs.existsSync('public/valley/'+id+'.glb'))
- assert.equal(glb.length,22)
+ for(const id of [...Object.keys(BUILDINGS),...Object.keys(MODEL_SIZE)])assert(ids.has(id),'placed '+id)
+ assert.deepEqual(glb.sort(),Object.keys(report).sort())
  assert(Object.keys(PROP_SIZE).every(id=>ids.has(id)),'every prop placed')
  for(const id of glb){
   const b=fs.readFileSync('public/valley/'+id+'.glb')
   assert.equal(createHash('sha256').update(b).digest('hex'),report[id].sha256)
  }
  for(const b of a.blocks){
-  const clearance=distances(b.x,b.z).min-Math.hypot(b.w,b.d)/2
+  const clearance=distances(b.x,b.z).min-Math.hypot(b.turn?.w??b.w,b.turn?.d??b.d)/2
   assert(clearance>2,'road '+JSON.stringify(b))
  }
  const stations=a.blocks.filter(b=>b.kind==='station').length
@@ -35,6 +37,9 @@ test('village asset integrity, deterministic clearances',()=>{
  assert(stations>=75,'expanded towns stations '+stations)
  assert(trees.length>=20000,'dense forest trees '+trees.length)
  assert(treeTints.size>=10,'multi-species tree variety '+treeTints.size)
+ // Shops are at market doors and taps, racks and boards stand on dry ground off the road.
+ assert.equal(a.services.filter(s=>s.kind==='market').length,lots.filter(l=>l.id==='market').length)
+ for(const s of a.services)assert(distances(s.x,s.z).edge>.5&&surfaceAt(s.x,s.z)!=='water','service '+JSON.stringify(s))
  assert.equal(surfaceAt(55,46),'water')
  assert.equal(surfaceAt(-650,-760),'water')
  // The swamp basin is mostly mud and the river runs the full width of the map.
@@ -54,6 +59,16 @@ test('stream terrain equals physics, no lab ramps',()=>{
   for(let i=0;i<p.length;i+=33)assert(Math.abs(height(p[i],p[i+2])-p[i+1])<.0001)
  }
  assert(!buildWorld().blocks.some(b=>b.kind==='fixture'))
+})
+test('the repair shop door is open and its walls are solid',()=>{
+ const g=new Game(),l=lots.find(l=>l.id==='repair_shop')
+ try{
+  g.step({})
+  const y=height(l.x,l.z)+1,dir={x:-Math.sin(l.yaw),y:0,z:-Math.cos(l.yaw)}
+  const cast=u=>{const [x,z]=inLot(l,u,l.d/2+3);return g.world.castRay(new R.Ray({x,y,z},dir),30,true)?.timeOfImpact??99}
+  assert(cast(-.9)>10,'drive in '+cast(-.9))
+  assert(cast(4)<5,'front wall '+cast(4))
+ }finally{g.dispose()}
 })
 test('real chassis through village, reset and building collision',()=>{
  const g=new Game()
