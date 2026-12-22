@@ -203,15 +203,6 @@ export const townModels:Record<string,()=>Part[][]>={
   p.push(...gable(6,5,3.9,1.7,SLATE,0x9a3b2e,.35).map(g=>g.rotateY(Math.PI/2)))
   return [p]
  },
- water_wheel(){
-  const p:Part[]=[cyl(.14,.14,1.7,8,0x3a3c3e).rotateZ(Math.PI/2).translate(0,2.6,0)]
-  for(let i=0;i<16;i++){
-   const a=i*Math.PI/8,b=(i+1)*Math.PI/8,r=2.45,at=(q:number,k:number,x:number)=>V(x,2.6+Math.sin(q)*k,Math.cos(q)*k)
-   for(const x of [-.55,.55]){p.push(beam(at(a,r,x),at(b,r,x),.16,DARK));if(i%2===0)p.push(beam(at(a,.1,x),at(a,r,x),.1,WOOD))}
-   p.push(paint(new T.BoxGeometry(1.15,.55,.05).rotateX(-a).translate(0,2.6+Math.sin(a)*2.35,Math.cos(a)*2.35),PLANK,.12,i+1))
-  }
-  return [p]
- },
  // Deck and parapets fill the site box: y runs from the stream bed to the top of the parapet.
  stone_bridge(){
   const p:Part[]=[],arch=new T.Shape([new T.Vector2(-.5,0),new T.Vector2(-.38,0)])

@@ -5,21 +5,22 @@ import {townMaps} from './townMaps.ts'
 
 // Real size in metres [w, h, d]; +Z is the front that faces the road.
 export const BUILDINGS={
- fuel_station:[20,7.7,17.7],market:[12,7.6,13.4],repair_shop:[17,7.3,13.2],workshop:[12,7,10.7],
- lumber_mill:[26,10.6,16.6],red_cabin:[10,6.7,9.1],green_cabin:[10,6.7,9.1],
- stone_house:[9,7,9],balcony_townhouse:[8,9,8],two_story_house:[9,8,10],
- church:[10,13,13],barn:[11,8,15],wooden_cabin:[8,6,9]
+ fuel_station:[13.3,8.2,14.5],market:[11.4,8.3,10.8],repair_shop:[15.6,7.6,10.2],workshop:[12.7,6.2,8.3],
+ lumber_mill:[20.3,10,12.5],red_cabin:[6.7,7.1,7.1],green_cabin:[6.7,7.1,7.1],
+ stone_house:[7.2,7.6,7.6],balcony_townhouse:[7.7,9.15,9.45],two_story_house:[9.4,8.75,9.2],
+ church:[7.6,13.4,13],barn:[11.8,7.6,13.5],wooden_cabin:[6.7,7.1,7.1]
 } as const satisfies Record<string,readonly [number,number,number]>
 export type Building=keyof typeof BUILDINGS
 
 // Solid parts of the models you can drive into or under, in metres from the centre:
 // [x0, x1, z0, z1, height]. Models without an entry are one box.
 export const PARTS:Partial<Record<Building,readonly (readonly [number,number,number,number,number])[]>>={
- // Shop and pump island; the forecourt under the canopy stays open.
- fuel_station:[[-9,10,-8.9,0,6],[-8,-1,4.9,6.1,1.7]],
- // Walls round an open bay: the truck fits through the door.
- repair_shop:[[-8.5,-4.5,-6.9,.6,3],[-6.6,-4.6,.6,6.3,5],[-6.6,-2.7,5,6.3,5],[.9,8.5,5,6.3,5],[2.4,6.5,-6,5,5],[-6.5,6.5,-6.9,-5.6,5]],
- lumber_mill:[[2,13,-.6,6.6,7],[-1.2,2,0,6.6,7],[-12.2,-8,-5.5,6.6,4],[4,12.8,-8.3,-.6,5]]
+ // Shop at the back, then the two posts of the canopy and the pumps between them.
+ fuel_station:[[-6.2,5.2,-6.9,0,7],[-5.2,-4.3,5,6.1,6.5],[3.1,4.1,5,6.1,6.5],[-2.3,1.5,5.1,6,1.9]],
+ // Walls round an open bay: the truck fits through the middle door.
+ repair_shop:[[-7.6,-7.1,-4.8,4.4,5],[7.1,7.6,-4.8,4.4,5],[-7.6,7.6,-4.9,-4.4,5],[-7.6,-.9,3.9,4.4,5],[2.5,7.6,3.9,4.4,5]],
+ // Open front: posts, a back wall and closed ends.
+ lumber_mill:[[-9.6,9.4,-5.8,-4.9,8],[-9.5,-8.7,-5,1.2,8],[7.4,9.3,-5,5.6,8],[-9.7,-9,4,5,7],[-2,-1.1,4.4,5.4,7]]
 }
 
 // [building, metres along the road from the town centre, side (+1 right, -1 left), extra setback]

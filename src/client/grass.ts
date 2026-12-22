@@ -1,13 +1,14 @@
 import {RUT_GLSL} from './terrainMaterial.ts'
 import * as T from 'three'
+import {noiseAt} from './noiseTexture.ts'
 import {areaAt} from '../townMaps.ts'
 import {aprons,distances,lots,snowAt,valleyHeight,valleySurface,waterDist,type Site} from '../valley.ts'
 import {seedRandom,SIZE} from '../world.ts'
 
 // Meadow grass: tufts of tapered blades baked per 16 m chunk around the camera.
 // Purely visual: no colliders, no effect on the simulation or the sampled terrain.
-export const meadow={chunk:20,spacing:.62,radius:66,fadeFrom:42,blades:5,budgetMs:1.5}
-const flowers=[0xe3c84f,0xe8e4d6,0x9277c2,0xd98a4c].map(c=>new T.Color(c))
+export const meadow={chunk:20,spacing:.42,radius:56,fadeFrom:34,blades:5,budgetMs:1.5}
+const flowers=[0xdcc774,0xe6e0cc,0xa98bb0].map(c=>new T.Color(c))
 
 export function grassAt(x:number,z:number){
  const w=waterDist(x,z)
@@ -36,7 +37,9 @@ function* buildChunk(cx:number,cz:number,blocked:(x:number,z:number)=>boolean):G
   for(let j=0;j<n;j++){
    const x=cx*meadow.chunk+(i+rng())*meadow.spacing,z=cz*meadow.chunk+(j+rng())*meadow.spacing
    const cover=grassAt(x,z)
-   if(rng()>cover||blocked(x,z))continue
+   // Worn earth, as painted by the ground shader, keeps only a few tufts.
+   const bare=Math.min(1,Math.max(0,(noiseAt(x*.16+21,z*.16+4)-.645)/.05))
+   if(rng()>cover*(1-.88*bare)||blocked(x,z))continue
    spots.push([x,z,cover])
   }
   yield
@@ -47,20 +50,22 @@ function* buildChunk(cx:number,cz:number,blocked:(x:number,z:number)=>boolean):G
  let v=0
  for(const [i,[x,z,cover]] of spots.entries()){
   if(i%40===39)yield
-  const y=valleyHeight(x,z)-.03,h=(.28+.48*rng())*(.78+.44*cover)
-  // sRGB values matched to Meshy Grass_Meadow_Tile (#719d40); drier tufts lean towards warm straw.
-  const dry=rng()**2,shade=.86+.28*rng()
-  base.setRGB((.32+.11*dry)*shade,(.47+.04*dry)*shade,(.17+.04*dry)*shade,T.SRGBColorSpace)
-  tip.setRGB((.49+.19*dry)*shade,(.66+.04*dry)*shade,(.26+.07*dry)*shade,T.SRGBColorSpace)
-  const flower=rng()<.11?flowers[Math.floor(rng()*flowers.length)]:null
+  // Short turf with taller drifts through it.
+  const drift=noiseAt(x*.09+3,z*.09+40),tall=Math.min(1,Math.max(0,(drift-.5)/.18))
+  const y=valleyHeight(x,z)-.03,h=(.16+.14*rng()+.22*tall*rng())*(.7+.3*cover)
+  // The colours of the painted meadow (#87914C), a shade deeper at the root and lighter at the tip.
+  const wash=Math.min(1,Math.max(0,(noiseAt(x*.021+7,z*.021+3)-.5)/.22)),dry=.55*wash+.35*rng()**2,shade=(.86+.22*noiseAt(x*.055,z*.055))*(.76+.36*rng())
+  base.setRGB((.32+.07*dry)*shade,(.385+.01*dry)*shade,(.165+.01*dry)*shade,T.SRGBColorSpace)
+  tip.setRGB((.55+.12*dry)*shade,(.615+.0*dry)*shade,(.285+.03*dry)*shade,T.SRGBColorSpace)
+  const flower=rng()<.03?flowers[Math.floor(rng()*flowers.length)]:null
   for(let b=0;b<meadow.blades;b++){
-   const a=rng()*Math.PI*2,r=.14*Math.sqrt(rng()),w=.022+.022*rng()
+   const a=rng()*Math.PI*2,r=.2*Math.sqrt(rng()),w=.028+.03*rng()
    const bx=x+Math.cos(a)*r,bz=z+Math.sin(a)*r,face=rng()*Math.PI
-   const lean=(.12+.28*rng())*h,la=a+(rng()-.5)
+   const lean=(.15+.45*rng())*h,la=a+(rng()-.5)
    const height=h*(.65+.45*rng()),dx=Math.cos(face)*w,dz=Math.sin(face)*w
    pos.set([bx,y,bz, bx,y,bz, bx+Math.cos(la)*lean,y+height,bz+Math.sin(la)*lean],v*3)
    side.set([-dx,-dz,dx,dz,0,0],v*2)
-   const top=flower&&b<3?flower:tip
+   const top=flower&&b<2?flower:tip
    col.set([base.r,base.g,base.b, base.r,base.g,base.b, top.r,top.g,top.b],v*3)
    lift[v+2]=height
    rank.fill(i/spots.length,v,v+3)
@@ -138,6 +143,7 @@ vec3 objectNormal=vec3(0.,1.,0.);`).replace('#include <begin_vertex>',`#include 
  }
  const chunks=new Map<string,T.Mesh>()
  let tufts=0
+ const jumped=new T.Vector3(1e6,0,0)
  let job:{i:number,j:number,it:ReturnType<typeof buildChunk>}|null=null
  const key=(x:number,z:number)=>x+','+z
  return {
@@ -157,7 +163,11 @@ vec3 objectNormal=vec3(0.,1.,0.);`).replace('#include <begin_vertex>',`#include 
     tufts+=g.getAttribute('position').count/(3*meadow.blades)
     chunks.set(key(i,j),m);scene.add(m)
    }
-   if(chunks.size===0&&!job){
+   // A jump (respawn, travel) leaves no grass in reach: start over as on the first frame.
+   const jump=jumped.distanceToSquared(cam.position)>90*90
+   jumped.copy(cam.position)
+   if(jump){
+    job=null
     // First frame, behind the loading screen: fill the whole meadow at once.
     for(const [,i,j] of wanted){
      const it=buildChunk(i,j,blocked);let s=it.next()

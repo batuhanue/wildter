@@ -6,6 +6,7 @@ import {Profiler} from './profiler.ts'
 import {infrastructure} from './infrastructure.ts'
 import {createTerrainMaterial} from './terrainMaterial.ts'
 import {createSky} from './sky.ts'
+import {vista} from './vista.ts'
 import {createCampView} from './campView.ts'
 import {createLandView} from './landView.ts'
 import {createFreightView} from './freightView.ts'
@@ -50,7 +51,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const cable=new THREE.Line(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(17*3),3)),new THREE.LineBasicMaterial({color:0x1c1c1c}));cable.frustumCulled=false;cable.visible=false;scene.add(cable);scene.background=new THREE.Color(0xb4cfd3);scene.fog=new THREE.FogExp2(0xb9cfd1,.0045);
  // GTA San Andreas-style atmospheric distance fog: keeps dense nearby scenery crisp while veiling distant horizon.
  let density=valley?current().fog:profile.startsWith('fog-') ? .025 : .0045
- scene.fog.color.setHex(valley?0xc9d8d6:0xb9cfd1)
+ scene.fog.color.setHex(valley?0xb9cddb:0xb9cfd1)
  scene.fog.density=density
  // Match the horizon to the fog colour so distant dissolved scenery blends seamlessly.
  if(valley||profile.startsWith('fog-'))scene.background.copy(scene.fog.color)
@@ -58,22 +59,23 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const detailed=valley&&renderer instanceof THREE.WebGLRenderer
  const sunOffset=valley?V(42,34,88):V(-45,70,-30)
  const sky=detailed?createSky(scene,sunOffset,scene.fog.color,420):null
- const skyLight=new THREE.HemisphereLight(valley?0xbcd8ff:0xf4f5df,valley?0x70664c:0x7c8467,valley?1.15:2.1);scene.add(skyLight);
- const sun=new THREE.DirectionalLight(valley?0xffdf9e:0xffe4b5,valley?3.65:3.0);sun.position.copy(sunOffset);sun.castShadow=true;
+ const far=detailed&&valley?vista(scene):null
+ const skyLight=new THREE.HemisphereLight(valley?0xc3d6ee:0xf4f5df,valley?0x8f8a66:0x7c8467,valley?2:2.1);scene.add(skyLight);
+ const sun=new THREE.DirectionalLight(valley?0xfff0d8:0xffe4b5,valley?3.65:3.0);sun.position.copy(sunOffset);sun.castShadow=true;
  const shadowMap=detailed?current().shadowMap:1024,shadowSpan=detailed?26:36;
  sun.shadow.mapSize.set(shadowMap,shadowMap);sun.shadow.camera.left=-shadowSpan;sun.shadow.camera.right=shadowSpan;sun.shadow.camera.top=shadowSpan;sun.shadow.camera.bottom=-shadowSpan;sun.shadow.camera.near=1;sun.shadow.camera.far=detailed?150:155;sun.shadow.camera.updateProjectionMatrix();sun.shadow.camera.layers.enable(1);sun.shadow.bias=-.0002;sun.shadow.normalBias=.018;scene.add(sun,sun.target);
  const shadowRight=new THREE.Vector3(),shadowUp=new THREE.Vector3(),shadowFocus=new THREE.Vector3(1e6,0,0),shadowStep=new THREE.Vector3(),worldUp=new THREE.Vector3(0,1,0)
 
  // Day-night colour palettes (smoothly interpolated from game.time.state())
- const dayFog=new THREE.Color(valley?0xc9d8d6:0xb9cfd1)
+ const dayFog=new THREE.Color(valley?0xb9cddb:0xb9cfd1)
  const duskFog=new THREE.Color(0xc98b66)
  const nightFog=new THREE.Color(0x0b1322)
- const daySky=new THREE.Color(valley?0xbcd8ff:0xf4f5df)
+ const daySky=new THREE.Color(valley?0xc3d6ee:0xf4f5df)
  const duskSky=new THREE.Color(0xdc9a76)
  const nightSky=new THREE.Color(0x283a5e)
- const dayGround=new THREE.Color(valley?0x70664c:0x7c8467)
+ const dayGround=new THREE.Color(valley?0x8f8a66:0x7c8467)
  const nightGround=new THREE.Color(0x101621)
- const daySunCol=new THREE.Color(valley?0xffdf9e:0xffe4b5)
+ const daySunCol=new THREE.Color(valley?0xfff0d8:0xffe4b5)
  const duskSunCol=new THREE.Color(0xff924c)
  const moonCol=new THREE.Color(0x88a8dc)
  const lightDir=new THREE.Vector3()
@@ -396,12 +398,12 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   ;(scene.background as THREE.Color).copy(fogCol)
   skyLight.color.copy(nightSky).lerp(daySky,cycle.daylight).lerp(duskSky,cycle.twilight*.55)
   skyLight.groundColor.copy(nightGround).lerp(dayGround,cycle.daylight)
-  const dayHemi=valley?1.15:2.1
+  const dayHemi=valley?2:2.1
   skyLight.intensity=THREE.MathUtils.lerp(.28,dayHemi,cycle.daylight)+cycle.twilight*.2
   if(cycle.sunElevation>=-.02){
    lightDir.set(cycle.sunDir.x,Math.max(.08,cycle.sunDir.y),cycle.sunDir.z).normalize()
    sun.color.copy(daySunCol).lerp(duskSunCol,cycle.twilight*.85)
-   sun.intensity=THREE.MathUtils.lerp(.45,valley?3.65:3.0,cycle.daylight)
+   sun.intensity=THREE.MathUtils.lerp(.45,valley?2.75:3.0,cycle.daylight)
   }else{
    lightDir.set(cycle.moonDir.x,Math.max(.14,cycle.moonDir.y),cycle.moonDir.z).normalize()
    sun.color.copy(moonCol)
@@ -426,7 +428,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   sun.target.position.copy(shadowFocus)
   sun.position.copy(shadowFocus).addScaledVector(lightDir,105)
   if(renderer instanceof THREE.WebGLRenderer){
-   renderer.toneMappingExposure=THREE.MathUtils.lerp(valley?.92:1.0,valley?1.08:1.22,cycle.daylight)
+   renderer.toneMappingExposure=THREE.MathUtils.lerp(valley?.92:1.0,valley?1:1.22,cycle.daylight)
   }
   const lampPower=cycle.night>.28?(cycle.night-.28)/.72*(game.ignition.phase==='RUNNING'?26:9):0
   // Never toggle visibility: a changed light count recompiles every shader at dusk.
@@ -438,6 +440,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    rain.material.opacity=.12+.15*cycle.daylight
   }
   sky?.update(cam,nowSec,cycle,fogCol)
+  far?.update(nowSec,lightDir,sun,skyLight,fogCol)
   if(seas&&sky){seas.sky.value.copy(sky.mid);seas.horizon.value.copy(fogCol);seas.sun.value.copy(lightDir);seas.glint.value.copy(sun.color).multiplyScalar(cycle.sunElevation>=-.02?1.6*cycle.daylight:.35)}
   landscape?.update(cam)
   forest?.update(cam,density)
@@ -501,6 +504,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   yards?.dispose()
   patch?.dispose()
   sky?.dispose()
+  far?.dispose()
   terrainSurface?.dispose()
   scene.traverse(o=>{
    if(o instanceof THREE.InstancedMesh)o.dispose()

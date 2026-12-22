@@ -1,4 +1,4 @@
-import {roads,bridges,townAt,fbm,distances,valleyHeight,valleySurface,waterLevel,lakes,riverLevel,forestAt,lots,inLot,natural,type Lot,type Road,type Site} from './valley.ts'
+import {roads,bridges,townAt,fbm,distances,valleyHeight,valleySurface,waterLevel,lakes,riverLevel,forestAt,lots,inLot,natural,TREES,type Lot,type Road,type Site} from './valley.ts'
 import {towns,campgrounds,BUILDINGS,PARTS,type Service} from './townPlans.ts'
 import {townMaps,mapped,frame,areas,areaAt,inPolygon} from './townMaps.ts'
 import type {Block} from './world.ts'
@@ -55,7 +55,7 @@ export const PROP_SIZE={
  tractor:[1.98,2.62,3.3],
  log_truck:[2.35,2.75,8.3],
  boathouse:[5.7,5.65,6.8],
- water_wheel:[1.7,5.1,5.1],
+ watermill:[10.3,9.5,10.3],
  stone_bridge:[6.5,3.4,22],
  wood_bridge:[4,2,9]
 } as const satisfies Record<string,readonly [number,number,number]>
@@ -220,7 +220,23 @@ export function placeProps(api:PropApi){
   for(const [id,px,py,face=0,tint] of m.props){
    let [x,z]=f.at(px,py)
    const [w,h,d]=size(id as PropId),yaw=f.yaw(face),level=waterLevel(x,z)
-   if(id==='dock'||id==='rowboat'&&level>-1e8||id==='boathouse'||id==='water_wheel'){
+   if(id==='watermill'){
+    // The drawing marks the wheel, which stands in the stream; the mill is on the higher, free bank.
+    const water=lakeLevel(m.name,x,z),spots=[]
+    for(let along=-14;along<=14;along+=1)for(let across=-44;across<=44;across+=2)for(const t of [0,Q,2*Q,3*Q]){
+     const wx=x+Math.sin(yaw)*along+Math.cos(yaw)*across,wz=z+Math.cos(yaw)*along-Math.sin(yaw)*across
+     const at={x:wx-Math.cos(yaw+t)*2.95,z:wz+Math.sin(yaw+t)*2.95,yaw:yaw+t}
+     const ground=[[-4,-4.4],[-4,4.4],[0,-4.4],[0,4.4],[-2,0]].map(([u,v])=>inLot(at,u,v))
+     if(!wet(...inLot(at,3.6,0))||ground.some(([a,b])=>wet(a,b)||distances(a,b).edge<2.5||!api.clear(a,b,1.2)))continue
+     spots.push({at,score:-Math.abs(along)*.5-Math.abs(across)})
+    }
+    const bank=spots.sort((p,q)=>q.score-p.score)[0]
+    if(!bank){missed.push(m.name+' watermill');continue}
+    const l=bank.at,Y=Math.max(water-.5,valleyHeight(...inLot(l,-3,0))-.25)
+    api.site({id,...l,y:Y,w,h,d,solid:api.wall(l,-w*.41,w*.19,-d*.44,d*.42,Y,h*.85)})
+    continue
+   }
+   if(id==='dock'||id==='rowboat'&&level>-1e8||id==='boathouse'){
     const water=lakeLevel(m.name,x,z)
     const y=id==='dock'?water+.42-h:id==='rowboat'?water-.28:id==='boathouse'?water-.75:water-.9
     api.site({id,x,y,z,w,h,d,yaw,...id==='boathouse'?{solid:api.wall({x,z,yaw},-w/2,w/2,-d/2,d/2,y,h*.8)}:{}})
@@ -265,11 +281,11 @@ export function placeProps(api:PropApi){
   for(const e of m.trees.split(' ')){
    const [px,py]=e.slice(1).split(',').map(Number),[x,z]=f.at(px,py),k=e[0],rock=k==='r'
    if(distances(x,z).edge<(rock?1.6:1)||wet(x,z)||!api.clear(x,z,rock?.8:.6))continue
-   if(rock){const h=Math.min(1.3+rng()*rng()*3.2,(distances(x,z).edge-.3)/1.25);add(rng()<.5?'flat_rock':'mossy_rock',x,z,h*1.8,h,h*1.6,rng()*TAU,'rock',.35)}
-   else if(k==='p'){const h=8+rng()*5,w=h*.48;add(rng()<.4?'tall_pine':'pine_tree',x,z,w,h,w,rng()*TAU,'tree',.3,rng()<.5?0xc2d4be:0xcfdcc4)}
+   if(rock){const h=Math.min(1.3+rng()*rng()*3.2,(distances(x,z).edge-.3)/1.25);add('mossy_rock',x,z,h*1.6,h,h*1.6,rng()*TAU,'rock',.35)}
+   else if(k==='p'){const h=8+rng()*5,id=rng()<.7?'spruce':'scots_pine',[tw,td]=TREES[id];add(id,x,z,h*tw,h,h*td,rng()*TAU,'tree',.3,rng()<.5?0xffffff:0xeef0e0)}
    else{
     const h=k==='t'?5.4+rng()*2.2:3.6+rng()*.7,w=h*(k==='t'?.85:1)
-    add('oak_tree',x,z,w,h,w,rng()*TAU,'tree',.15,k==='b'?0xffe9ee:k==='a'?0xd9e3a8:0xcfe0b4)
+    add('oak',x,z,w,h,w,rng()*TAU,'tree',.15,k==='b'?0xfff0ee:k==='a'?0xf3f0cc:0xffffff)
     if(k==='a')services.push({kind:'fruit',x,z})
    }
   }
@@ -285,8 +301,8 @@ export function placeProps(api:PropApi){
    if(roll>m.woods[0]*(rim>.72?1:fbm(x/26,z/26,2)>.5?.8:.1))continue
    if(yards.some(a=>inPolygon(x,z,a.pts)))continue
    if(gap(x,z)<4.5||distances(x,z).edge<3||wet(x,z)||!api.clear(x,z,2.4)||campgrounds.some(c=>Math.hypot(c[1]-x,c[2]-z)<22))continue
-   if(leaf){const h=5.6+size*2.6;add('oak_tree',x,z,h*.85,h,h*.85,turn,'tree',.15,size<.5?0xcfe0b4:0xc0d6a2)}
-   else{const h=8.5+size*5.5;add(size>.6?'tall_pine':'pine_tree',x,z,h*.48,h,h*.48,turn,'tree',.3,size<.5?0xc2d4be:0xcfdcc4)}
+   if(leaf){const h=6+size*3,id=size<.45?'birch':size<.6?'birch_bent':'oak',[tw,td]=TREES[id];add(id,x,z,h*tw,h,h*td,turn,'tree',.15,size<.5?0xffffff:0xf0f2e2)}
+   else{const h=8.5+size*5.5;const id=size>.75?'scots_pine':'spruce',[tw,td]=TREES[id];add(id,x,z,h*tw,h,h*td,turn,'tree',.3,size<.5?0xffffff:0xeef0e0)}
   }
  }
  // Standing crops, row by row across each field.
@@ -351,7 +367,7 @@ export function placeProps(api:PropApi){
    const [x,z]=inLot(l,u,v-l.d/2)
    if(distances(x,z).edge<2.5||wet(x,z)||slopeAt(x,z)>.45||!api.clear(x,z,2))continue
    const h=4.2+rng()*.6
-   api.add('oak_tree',x,z,4.2,h,4.2,rng()*TAU,'tree',.1,0xcfe0b4)
+   api.add('oak',x,z,4.2,h,4.2,rng()*TAU,'tree',.1,0xf3f0cc)
    services.push({kind:'fruit',x,z})
   }
  })

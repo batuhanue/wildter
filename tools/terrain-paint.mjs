@@ -1,0 +1,67 @@
+// Repaints the natural ground layers (meadow, rock, shore, forest floor, dry litter) of the terrain
+// atlas as hand-painted low-poly facets. Road ribbons and the cobble plaza are left as they are.
+// Usage: node tools/terrain-paint.mjs [dir=public/terrain]
+import fs from 'node:fs'
+import {createHash} from 'node:crypto'
+import sharp from 'sharp'
+
+const DIR=process.argv[2]||'public/terrain',TILE=512,COLS=5,W=TILE*COLS
+const hex=h=>[h>>16&255,h>>8&255,h&255]
+// n: facets across the tile; tilt: how far facets lean; ramp: colours from low to high ground.
+const LAYERS={
+ 9:{n:24,tilt:.2,jitter:.42,rough:.95,ramp:[0x6f7c3b,0x7c8843,0x87914c,0x8f9852,0x98a05a],spread:.62},
+ 10:{n:8,tilt:.85,jitter:.4,rough:.92,ramp:[0x7f7869,0x948c7a,0xa49b86,0xaea692,0xb9b29f],spread:.5},
+ 11:{n:18,tilt:.3,jitter:.42,rough:.7,ramp:[0x5a5338,0x655f3e,0x6f6b45,0x79784b,0x83844f],spread:.6},
+ 12:{n:20,tilt:.26,jitter:.42,rough:.95,ramp:[0x57482f,0x5c5735,0x586138,0x5f6b3c,0x687643],spread:.7},
+ 13:{n:20,tilt:.24,jitter:.42,rough:.95,ramp:[0x6f5b36,0x7d6b3e,0x8a7a45,0x8c854a,0x8b8c4c],spread:.7}
+}
+function random(s){return()=>{s=Math.imul(s^s>>>15,s|1);s^=s+Math.imul(s^s>>>7,s|61);return((s^s>>>14)>>>0)/4294967296}}
+async function open(name){return {name,...await sharp(`${DIR}/${name}.webp`).ensureAlpha().raw().toBuffer({resolveWithObject:true})}}
+const [alb,pbr,rough]=await Promise.all(['albedo','pbr','rough'].map(open))
+
+for(const [layer,L] of Object.entries(LAYERS)){
+ const rng=random(layer*7919+17),n=L.n,cell=TILE/n,at=(i,j)=>((j%n+n)%n)*n+(i%n+n)%n
+ const P=Array.from({length:n*n},()=>[(rng()-.5)*2*L.jitter,(rng()-.5)*2*L.jitter,rng()])
+ // Broad patches: heights follow a slow wave that repeats with the tile, plus each vertex's own.
+ const slow=(i,j)=>.5+.25*Math.sin(2*Math.PI*(i+j)/n+layer)+.25*Math.cos(2*Math.PI*(2*i-j)/n)
+ const V=(i,j)=>{const p=P[at(i,j)];return [(i+.5+p[0])*cell,(j+.5+p[1])*cell,.55*p[2]+.45*slow(i,j)]}
+ const ramp=L.ramp.map(hex),ox=layer%COLS*TILE,oy=Math.floor(layer/COLS)*TILE
+ const paint=(a,b,c)=>{
+  const h=(a[2]+b[2]+c[2])/3,ux=b[0]-a[0],uy=b[1]-a[1],vx=c[0]-a[0],vy=c[1]-a[1],det=ux*vy-uy*vx
+  const uh=(b[2]-a[2])*cell,vh=(c[2]-a[2])*cell
+  // Gradient of the facet's plane, then its normal.
+  const gx=(uh*vy-vh*uy)/det*L.tilt,gy=(vh*ux-uh*vx)/det*L.tilt,l=Math.hypot(gx,gy,1),nx=-gx/l,ny=-gy/l
+  const t=Math.min(.999,Math.max(0,.5+(h-.5)*1.5*L.spread+(rng()-.5)*L.spread))*(ramp.length-1),k=Math.floor(t),f=t-k
+  // A little of the light is painted in, as on the models: facets facing up-left are lighter.
+  const lit=1+(-nx-ny)*.16+(rng()-.5)*.05
+  const col=[0,1,2].map(q=>Math.max(0,Math.min(255,(ramp[k][q]*(1-f)+ramp[k+1][q]*f)*lit)))
+  const x0=Math.floor(Math.min(a[0],b[0],c[0])),x1=Math.ceil(Math.max(a[0],b[0],c[0])),y0=Math.floor(Math.min(a[1],b[1],c[1])),y1=Math.ceil(Math.max(a[1],b[1],c[1]))
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+   const px=x+.5-a[0],py=y+.5-a[1],u=(px*vy-py*vx)/det,v=(py*ux-px*uy)/det
+   if(u<0||v<0||u+v>1)continue
+   const o=((oy+(y%TILE+TILE)%TILE)*W+ox+(x%TILE+TILE)%TILE)*4
+   for(let q=0;q<3;q++)alb.data[o+q]=col[q]
+   pbr.data[o]=(nx*.5+.5)*255;pbr.data[o+1]=(ny*.5+.5)*255;pbr.data[o+2]=Math.max(0,Math.min(1,a[2]+(b[2]-a[2])*u+(c[2]-a[2])*v))*255
+   rough.data[o]=rough.data[o+1]=rough.data[o+2]=L.rough*255
+  }
+ }
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+  const a=V(i,j),b=V(i+1,j),c=V(i+1,j+1),d=V(i,j+1)
+  if(rng()<.5){paint(a,b,c);paint(a,c,d)}else{paint(a,b,d);paint(b,c,d)}
+ }
+}
+const save=(m,o)=>sharp(m.data,{raw:{width:m.info.width,height:m.info.height,channels:4}}).removeAlpha().webp(o).toFile(`${DIR}/${m.name}.webp`)
+await Promise.all([save(alb,{quality:92}),save(pbr,{lossless:true,effort:4}),save(rough,{quality:90})])
+if(DIR==='public/terrain'){
+ // Keep the manifest the tests read in step: file sums, mean colours, how well each tile wraps.
+ const file='reports/terrain-tiles.json',m=JSON.parse(fs.readFileSync(file,'utf8'))
+ for(const n of ['albedo','pbr','rough']){const b=fs.readFileSync(`${DIR}/${n}.webp`);m[n].bytes=b.length;m[n].sha256=createHash('sha256').update(b).digest('hex');console.log(n,(b.length/1024|0)+' KB')}
+ for(const layer of Object.keys(LAYERS)){
+  const px=(x,y,q)=>alb.data[((Math.floor(layer/COLS)*TILE+y)*W+layer%COLS*TILE+x)*4+q]/255,sum=[0,0,0]
+  const step=(x0,x1)=>{let s=0;for(let y=0;y<TILE;y++)for(let q=0;q<3;q++)s+=(px(x0,y,q)-px(x1,y,q))**2;return Math.sqrt(s/TILE/3)}
+  for(let y=0;y<TILE;y+=2)for(let x=0;x<TILE;x+=2)for(let q=0;q<3;q++)sum[q]+=px(x,y,q)
+  const l=m.layers[layer];l.source='tools/terrain-paint.mjs';l.seamRms=+step(TILE-1,0).toFixed(4);l.innerRms=+step(TILE/2-1,TILE/2).toFixed(4)
+  l.meanColor='#'+sum.map(v=>Math.round(v/(TILE*TILE/4)*255).toString(16).padStart(2,'0')).join('')
+ }
+ fs.writeFileSync(file,JSON.stringify(m,null,2)+'\n')
+}

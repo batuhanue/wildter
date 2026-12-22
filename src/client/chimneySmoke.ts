@@ -6,7 +6,7 @@ import type {Site} from '../valley.ts'
 
 // Chimney mouth in each model's own frame: share of width, share of depth from the centre.
 const MOUTH:Record<string,[number,number]>={
- red_cabin:[-.1,-.04],green_cabin:[-.1,-.04],market:[-.32,-.19],stone_house:[-.36,.11],two_story_house:[.14,-.26]
+ red_cabin:[-.04,-.18],green_cabin:[-.04,-.18],wooden_cabin:[-.04,-.18],stone_house:[-.04,-.18],market:[.4,.03],two_story_house:[.18,-.17],balcony_townhouse:[-.12,-.24]
 }
 const PUFFS=16
 

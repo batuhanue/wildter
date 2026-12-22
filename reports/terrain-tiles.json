@@ -88,47 +88,47 @@
     {
       "index": 9,
       "id": "grass_meadow",
-      "source": "procedural",
+      "source": "tools/terrain-paint.mjs",
       "kind": "area",
-      "seamRms": 0.0349,
-      "innerRms": 0.0564,
-      "meanColor": "#648035"
+      "seamRms": 0.0079,
+      "innerRms": 0.0104,
+      "meanColor": "#858f4a"
     },
     {
       "index": 10,
       "id": "rock_slope",
-      "source": "procedural",
+      "source": "tools/terrain-paint.mjs",
       "kind": "area",
-      "seamRms": 0.0319,
-      "innerRms": 0.0333,
-      "meanColor": "#7b776d"
+      "seamRms": 0.0101,
+      "innerRms": 0.0055,
+      "meanColor": "#a19985"
     },
     {
       "index": 11,
       "id": "swamp_shore",
-      "source": "procedural",
+      "source": "tools/terrain-paint.mjs",
       "kind": "area",
-      "seamRms": 0.0323,
-      "innerRms": 0.0329,
-      "meanColor": "#4b562c"
+      "seamRms": 0.0075,
+      "innerRms": 0.0123,
+      "meanColor": "#6e6a44"
     },
     {
       "index": 12,
       "id": "forest_floor",
-      "source": "procedural",
+      "source": "tools/terrain-paint.mjs",
       "kind": "area",
-      "seamRms": 0.0554,
-      "innerRms": 0.0509,
-      "meanColor": "#5b5028"
+      "seamRms": 0.0072,
+      "innerRms": 0.0093,
+      "meanColor": "#5c6138"
     },
     {
       "index": 13,
       "id": "autumn_floor",
-      "source": "procedural",
+      "source": "tools/terrain-paint.mjs",
       "kind": "area",
-      "seamRms": 0.0475,
-      "innerRms": 0.0495,
-      "meanColor": "#a36826"
+      "seamRms": 0.0093,
+      "innerRms": 0.0094,
+      "meanColor": "#847643"
     },
     {
       "index": 14,
@@ -142,17 +142,17 @@
   ],
   "albedo": {
     "file": "public/terrain/albedo.webp",
-    "bytes": 1090280,
-    "sha256": "50665cbd5d5f25916959dd37701e3f34907d035d127d8663a2a24177ff4b4267"
+    "bytes": 761182,
+    "sha256": "d07b9d5c6fc40517f8ecb4b7e21da9e83b57b8c1196e691edd36c2684cc32c89"
   },
   "pbr": {
     "file": "public/terrain/pbr.webp",
-    "bytes": 7928798,
-    "sha256": "e538b3b1e3cbf9a2e407863eb28b8e360d9bdf5dbe5afca89edd14219501177f"
+    "bytes": 5568406,
+    "sha256": "ac2da27415b15aa599cb1bafe94b3663a192929d7da68c0c5d59aed4a741bfc9"
   },
   "rough": {
     "file": "public/terrain/rough.webp",
-    "bytes": 1368120,
-    "sha256": "f6304a060a33aa8fd849127629dcd4de25976095b396a42c5b2d9edd4caf71ba"
+    "bytes": 410650,
+    "sha256": "7bf65f9ed7c164d5722a7bd2e58138b124f6e2f01b04b4623e72649768b9130a"
   }
 }
