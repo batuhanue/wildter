@@ -108,7 +108,12 @@ const glow=(map:boolean)=>`
  // Each home and each window goes dark at its own hour.
  totalEmissiveRadiance+=vec3(1.,.52,.17)*pane*uHomes.y*(1.-smoothstep(uHomes.x-.02,uHomes.x+.02,who))*(.75+.5*fract(who*7.));
 }`
-export type Look={sway?:number,facet?:number,panes?:'map'|'mark',cloth?:boolean}
+// The site's paint covers the body only: glass, tyres and lamps are marked with a 2 in v.
+const own=`
+#if defined(USE_INSTANCING_COLOR)&&defined(USE_COLOR)
+if(uv.y>=2.)vColor.rgb=color.rgb;
+#endif`
+export type Look={sway?:number,facet?:number,panes?:'map'|'mark',cloth?:boolean,paint?:boolean}
 export const coverage={enabled:true}
 
 export function dissolve<M extends T.Material>(material:M,band:Band,look:Look={}){
@@ -128,7 +133,7 @@ export function dissolve<M extends T.Material>(material:M,band:Band,look:Look={}
   Object.assign(shader.uniforms,uniforms)
   shader.vertexShader=shader.vertexShader
    .replace('#include <common>','#include <common>'+header+(look.panes?'\nvarying float vHome;varying float vPane;':''))
-   .replace('#include <begin_vertex>','#include <begin_vertex>'+vertex+(look.sway?sway(look.sway):'')+(look.cloth?cloth:'')+(look.panes==='map'?wallVertex:look.panes?paneVertex:''))
+   .replace('#include <begin_vertex>','#include <begin_vertex>'+vertex+(look.sway?sway(look.sway):'')+(look.cloth?cloth:'')+(look.paint?own:'')+(look.panes==='map'?wallVertex:look.panes?paneVertex:''))
   shader.fragmentShader=shader.fragmentShader
    .replace('#include <common>','#include <common>'+fragmentHeader+(look.panes?'\nuniform vec2 uHomes;varying float vHome;varying float vPane;':''))
    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>'+fragment(smooth))
@@ -137,7 +142,7 @@ export function dissolve<M extends T.Material>(material:M,band:Band,look:Look={}
   if(smooth)shader.fragmentShader=shader.fragmentShader
    .replace('#include <alphatest_fragment>','#include <alphatest_fragment>\ndiffuseColor.a*=vFadeOut;')
  }
- material.customProgramCacheKey=()=>'wildter-dissolve'+(smooth?'-a2c':'')+'-'+(look.sway??0)+'-'+(look.facet??'')+(look.panes??'')+(look.cloth?'c':'')
+ material.customProgramCacheKey=()=>'wildter-dissolve'+(smooth?'-a2c':'')+'-'+(look.sway??0)+'-'+(look.facet??'')+(look.panes??'')+(look.cloth?'c':'')+(look.paint?'p':'')
  return material
 }
 

@@ -2,6 +2,8 @@ import * as T from 'three'
 import {lots,distances} from '../valley.ts'
 import {height} from '../world.ts'
 import type {Site} from '../valley.ts'
+import {turned,pipe,block} from './craft.ts'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
 // Street lamps in front of the village houses: an iron post with a hooded head on the road
 // side of each lot. The heads glow after dusk; a soft pool of light marks the ground under
@@ -28,9 +30,12 @@ export function streetLights(scene:T.Scene,sites:Site[]=[]){
  const n=spots.length
  const iron=new T.MeshStandardMaterial({color:0x2a2d2b,roughness:.55,metalness:.6})
  const glass=new T.MeshStandardMaterial({color:0x332e26,emissive:0xffc278,emissiveIntensity:0,roughness:.3})
- const post=new T.InstancedMesh(new T.CylinderGeometry(.06,.09,5.2,8).translate(0,2.6,0),iron,n)
- const arm=new T.InstancedMesh(new T.BoxGeometry(.06,.06,1.3).translate(0,5.05,.62),iron,n)
- const hood=new T.InstancedMesh(new T.ConeGeometry(.32,.22,10).translate(0,5.02,1.25),iron,n)
+ // Cast foot, tapering post with collars, a bent bracket with its stay, an enamelled hood: one mesh.
+ const post=new T.InstancedMesh(mergeGeometries([
+  turned([[.19,0],[.19,.1],[.13,.16],[.11,.62],[.14,.66],[.14,.72],[.075,.78],[.065,2.6],[.09,2.63],[.09,2.7],[.058,2.74],[.045,5.1],[.07,5.14],[.07,5.2],[0,5.32]],9,0xffffff),
+  pipe([[0,4.72,0],[0,5.02,.16],[0,5.2,.5],[0,5.24,.9],[0,5.16,1.25]],.028,0xffffff,6),pipe([[0,4.35,.04],[0,4.62,.2],[0,5.1,.36]],.014,0xffffff,4),pipe([[0,5.02,.16],[0,4.88,.3],[0,4.98,.42],[0,5.1,.36]],.012,0xffffff,4),
+  turned([[.33,4.9],[.34,4.93],[.2,5.02],[.09,5.08],[.07,5.18],[0,5.22]],11,0xffffff).translate(0,0,1.25),turned([[0,5.03],[.2,5.01],[.32,4.9]].reverse() as [number,number][],11,0xffffff).translate(0,0,1.25),block(.16,.24,.1,0,1.25,.1,0xffffff)
+ ])!,iron,n)
  const bulb=new T.InstancedMesh(new T.SphereGeometry(.13,10,6).translate(0,4.88,1.25),glass,n)
  // Ground pool: a radial gradient on a flat disc, added on top of the ground.
  const c=document.createElement('canvas');c.width=c.height=64
@@ -43,11 +48,11 @@ export function streetLights(scene:T.Scene,sites:Site[]=[]){
  const m=new T.Matrix4(),q=new T.Quaternion(),one=new T.Vector3(1,1,1),Y=new T.Vector3(0,1,0)
  spots.forEach((s,i)=>{
   m.compose(new T.Vector3(s.x,s.y,s.z),q.setFromAxisAngle(Y,s.yaw),one)
-  for(const mesh of [post,arm,hood,bulb,pool])mesh.setMatrixAt(i,m)
+  for(const mesh of [post,bulb,pool])mesh.setMatrixAt(i,m)
  })
- post.castShadow=arm.castShadow=hood.castShadow=true
+ post.castShadow=true
  pool.renderOrder=2
- for(const mesh of [post,arm,hood,bulb,pool]){mesh.computeBoundingSphere();scene.add(mesh)}
+ for(const mesh of [post,bulb,pool]){mesh.computeBoundingSphere();scene.add(mesh)}
  // Bulb world positions for the real lights.
  const heads=spots.map(s=>new T.Vector3(s.x+Math.sin(s.yaw)*1.25,s.y+4.75,s.z+Math.cos(s.yaw)*1.25))
  // The lantern in the door of a camp's open tent lights up with the street.

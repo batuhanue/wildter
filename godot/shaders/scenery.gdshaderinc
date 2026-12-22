@@ -36,8 +36,9 @@ void vertex() {
 	}
 	mat3 m = mat3(MODEL_MATRIX);
 	vec3 s2 = vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2]));
-	vTint = color * INSTANCE_TINT;
-	if (painted) vTint *= w_linear(COLOR.rgb);
+	vTint = color;
+	if (painted) vTint *= w_linear(COLOR.rgb) * (UV.y >= 2.0 ? vec3(1.0) : INSTANCE_TINT); // glass, tyres and lamps keep their own colour
+	else vTint *= INSTANCE_TINT;
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (sway > 0.0) {
 		float gust = sin(w_time * 1.1 + origin.x * 0.13 + origin.z * 0.09) + 0.4 * sin(w_time * 2.7 + origin.x * 0.7 + VERTEX.x * 3.0);

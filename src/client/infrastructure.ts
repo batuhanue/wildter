@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {block,plank,turned} from './craft.ts'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {gust} from './fade.ts'
 import type {Pole,TownSign,Beacon} from '../valleyProps.ts'
@@ -62,13 +63,19 @@ function boards(signs:TownSign[]){
   const uv=face.attributes.uv,v0=1-(i+1)/signs.length,v1=1-i/signs.length
   for(let k=0;k<uv.count;k++)uv.setY(k,uv.getY(k)>.5?v1:v0)
   faces.push(place(face.translate(0,top-bh/2,.035)))
-  frames.push(place(new T.BoxGeometry(bw+.06,bh+.06,.05).translate(0,top-bh/2,0)))
-  for(const x of [-bw/2+.2,bw/2-.2])frames.push(place(new T.CylinderGeometry(.045,.045,top,8).translate(x,top/2,-.03)))
+  // Two timber posts on stones, a board behind the plate, a frame and a small lapped roof.
+  const mid=top-bh/2,W=bw+.2,p:T.BufferGeometry[]=[block(bw+.04,bh+.04,.05,0,mid,0,0x5f4c3b)]
+  for(const e of [-1,1]){
+   p.push(block(.13,top+.22,.13,e*(bw/2+.08),(top+.22)/2,-.01,0x6a5442,{vary:.08}),turned([[.2,-.1],[.19,.08],[.12,.13],[0,.13]],7,0x8b867c,{wobble:.25}).translate(e*(bw/2+.08),0,-.01))
+   p.push(plank(W,.07,.09,0,mid+e*(bh/2+.03),.01,0x7a624c),block(.05,.34,.05,e*(bw/2-.05),mid-bh/2-.13,0,0x6a5442,{rz:-e*.85}))
+   for(let k=0;k<4;k++)p.push(plank((W+.5)/4-.008,.028,.27,-(W+.5)/2+(k+.5)*(W+.5)/4,top+.235+(k%2)*.006,e*.115,(k+(e>0?1:0))%3?0x5a4636:0x665040,{rx:e*.5,rough:.4}))
+  }
+  p.push(plank(W+.54,.04,.08,0,top+.305,0,0x54443a));frames.push(...p.map(place))
  })
  const group=new T.Group();group.name='town-signs'
  if(!signs.length)return {group,dispose(){}}
  const faceMesh=new T.Mesh(mergeGeometries(faces)!,new T.MeshStandardMaterial({map:tex,roughness:.55}))
- const frameMesh=new T.Mesh(mergeGeometries(frames.map(f=>f.index?f.toNonIndexed():f).map(f=>{f.deleteAttribute('uv');return f}))!,new T.MeshStandardMaterial({color:0x8d9296,roughness:.6,metalness:.3}))
+ const frameMesh=new T.Mesh(mergeGeometries(frames.map(f=>f.index?f.toNonIndexed():f).map(f=>{f.deleteAttribute('uv');return f}))!,new T.MeshStandardMaterial({vertexColors:true,roughness:.88}))
  for(const m of [faceMesh,frameMesh]){m.castShadow=true;m.receiveShadow=true;group.add(m)}
  faces.forEach(f=>f.dispose());frames.forEach(f=>f.dispose())
  return {group,dispose(){tex.dispose();for(const m of [faceMesh,frameMesh]){m.geometry.dispose();(m.material as T.Material).dispose()}}}

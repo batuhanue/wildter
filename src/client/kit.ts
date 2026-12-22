@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {paint,box,cyl,beam,V} from './procedural.ts'
+import {paint,cyl,beam,V} from './procedural.ts'
+import {block,plank} from './craft.ts'
+import {trunk} from './machines.ts'
 import {seedRandom} from '../world.ts'
 
 // Small hand-held and camp models (replacing the old graybox stand-ins): split firewood,
@@ -9,6 +11,7 @@ import {seedRandom} from '../world.ts'
 // (plus a textured part where it needs one), so a scene full of them stays cheap.
 
 type G=T.BufferGeometry
+const box=(w:number,h:number,d:number,x:number,y:number,z:number,hex:number,vary=.05)=>block(w,h,d,x,y,z,hex,{vary})
 const BARK=0x5c4532,GRAIN=0xd1ad78,STEEL=0x8c969c,RUST=0x8a5634
 
 function merge(parts:G[]){
@@ -24,7 +27,7 @@ function mesh(g:G,m:T.Material,shadow=true){const x=new T.Mesh(g,m);x.castShadow
 
 // A log lying along X: bark sides, light end grain on the cut faces.
 const log=(r:number,len:number,x:number,y:number,z:number,ry=0,rz=0,seed=1)=>{
- const g=cyl(r*(.92+.08*seedRandom(seed)()),r,len,9,BARK,.14,GRAIN).rotateZ(Math.PI/2)
+ const g=trunk(r*(.94+.08*seedRandom(seed)()),len,0,0,0,10).rotateY(Math.PI/2)
  g.rotateZ(rz);g.rotateY(ry);g.translate(x,y,z)
  return g
 }
@@ -73,7 +76,8 @@ export function scrapMetal(){
 // --- Crate, roof load, trunk tray, matchbox ---------------------------------------------------
 export function crate(w=1.04,h=1,d=1.04){
  const p:G[]=[],t=.06
- p.push(box(w-.02,h-.02,d-.02,0,0,0,0x9a7447,.1))
+ p.push(box(w-.05,h-.05,d-.05,0,0,0,0x5d4630,.05))
+ for(let i=0;i<5;i++){const y=(i-2)*h*.19;for(const s of [-1,1])p.push(plank(w-.04,h*.18,.03,0,y,s*(d/2-.022),0x9a7a54,{vary:.1}),plank(d-.04,h*.18,.03,s*(w/2-.022),y,0,0x9a7a54,{vary:.1,ry:Math.PI/2}));p.push(plank(w-.04,.03,d*.185,0,h/2-.022,(i-2)*d*.19,0x9a7a54,{vary:.1}))}
  // Frame boards on every edge, a diagonal brace on each side face.
  for(const sy of [-1,1])for(const sz of [-1,1])p.push(box(w,t*1.6,t,0,sy*(h/2-t*.8),sz*(d/2-t/2+.004),0x7a5a34,.06))
  for(const sx of [-1,1])for(const sz of [-1,1])p.push(box(t,h,t*1.6,sx*(w/2-t/2+.004),0,sz*(d/2-t*.8),0x7a5a34,.06))
@@ -100,7 +104,7 @@ export function roofLoad(){
 export function cargoTray(){
  const p:G[]=[]
  // Plank floor with low sides: an open wooden tray rather than a grey slab.
- for(let i=0;i<6;i++)p.push(box(.96,.03,.088,0,.015,-.24+i*.096,0x8e6c45,.12))
+ for(let i=0;i<6;i++)p.push(plank(.96,.03,.09,0,.015,-.24+i*.096,0x8e6c45,{vary:.1,end:GRAIN}))
  for(const z of [-.28,.28])p.push(box(.96,.2,.035,0,.1,z,0x76583a,.1))
  for(const x of [-.47,.47])p.push(box(.035,.2,.56,x,.1,0,0x76583a,.1))
  for(const x of [-.47,.47])for(const z of [-.28,.28])p.push(box(.05,.22,.05,x,.11,z,0x3d3f40,.05))

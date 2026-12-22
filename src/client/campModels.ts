@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {paint,box,cyl,beam,V} from './procedural.ts'
 import {seedRandom} from '../world.ts'
+import {block as chunk,plank,turned} from './craft.ts'
 
 // The camp of the design picture, built in flat facets: the bed roll and the lantern of the open
 // tent, a rucksack, a fire ring under a tripod pot, a log to sit on, a chopping
@@ -44,7 +45,7 @@ function log(r:number,len:number,seed:number,sides=10){
  return f.done()
 }
 const rockGrey=[0x8b8a86,0x979590,0x7e7e7c,0xa29f97]
-function rock(r:number,seed:number){
+export function rock(r:number,seed:number){
  const rng=seedRandom(seed),g=new T.IcosahedronGeometry(r,0),p=g.attributes.position,seen=new Map<string,number>()
  for(let i=0;i<p.count;i++){const id=[p.getX(i),p.getY(i),p.getZ(i)].map(q=>q.toFixed(3)).join();let k=seen.get(id);if(!k){k=.84+.3*rng();seen.set(id,k)};p.setXYZ(i,p.getX(i)*k,p.getY(i)*k*.85,p.getZ(i)*k)}
  g.computeVertexNormals()
@@ -62,8 +63,13 @@ function pack(w:number,h:number,d:number,cut:number,hex:number,seed:number){
 export const campModels:Record<string,()=>G[][]>={
  // What lies in the open tent (the tent itself is the packed model camp_tent).
  tent_gear(){
-  const p:G[]=[box(2,.04,2.7,0,.02,0,0x7a644a,.06)],H=2.12
-  p.push(pack(.68,.18,1.5,.05,0x8f4a35,5).translate(-.56,.05,-.25),pack(.56,.14,.42,.04,0xa2573d,6).translate(-.56,.22,.32),pack(.46,.32,.38,.03,0x8c6a42,7).translate(.6,.04,.45))
+  const p:G[]=[chunk(2,.03,2.7,0,.015,0,0x7a644a,{vary:.06})],H=2.12
+  // A quilted sleeping bag on its mat, the top turned back, a pillow; a slatted box with a mug and a book.
+  p.push(chunk(.72,.05,1.72,-.56,.055,-.2,0x5d6b5a,{c:.015}))
+  for(let i=0;i<8;i++)p.push(chunk(.62-(i>5?(i-5)*.05:0),.15,.2,-.56,.15,.42-i*.183,i%2?0x8f4a35:0x99523b,{c:.05,vary:.06}))
+  p.push(chunk(.6,.05,.3,-.56,.245,.36,0xd0b98e,{c:.02,rx:.12}),chunk(.5,.13,.28,-.56,.15,.55,0xd4c7ab,{c:.05,vary:.05}))
+  for(let i=0;i<3;i++){for(const e of [-1,1])p.push(plank(.48,.09,.018,.6,.09+i*.105,.45+e*.18,0x8c6a42,{vary:.1}),plank(.36,.09,.018,.6+e*.23,.09+i*.105,.45,0x8c6a42,{vary:.1,ry:Math.PI/2}));p.push(plank(.48,.02,.115,.6,.35,.33+i*.12,0x9a774c,{vary:.1}))}
+  p.push(turned([[.035,0],[.04,.08],[.036,.085],[.032,.02],[0,.02]],8,0x5d7480).translate(.72,.36,.5),chunk(.17,.03,.12,.5,.376,.42,0x7c3f33,{c:.004,ry:.4}),chunk(.16,.022,.112,.503,.376,.422,0xd8ccb0,{c:.002,ry:.4}))
   // Lantern hanging from the ridge pole.
   const y=H-.62,z=1.22
   p.push(beam(V(0,H,z),V(0,y+.33,z),.012,0x2e2a24),flat(cyl(.03,.085,.08,8,0x2c2925)).translate(0,y+.29,z),flat(cyl(.066,.066,.17,8,0xffdf94,.02)).translate(0,y+.165,z),flat(cyl(.085,.095,.06,8,0x2c2925)).translate(0,y+.05,z))

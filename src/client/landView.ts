@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {box,cyl,beam,V} from './procedural.ts'
+import {cyl,beam,V} from './procedural.ts'
+import {block,plank,turned,fresh,shade} from './craft.ts'
+import {trunk} from './machines.ts'
 import {height} from '../world.ts'
 import {CABIN,FINISHED,type LandSystem,type Plot} from '../simulation/land.ts'
 
@@ -11,6 +13,8 @@ import {CABIN,FINISHED,type LandSystem,type Plot} from '../simulation/land.ts'
 // merged into one vertex-coloured mesh per plot.
 
 type G=T.BufferGeometry
+const box=(w:number,h:number,d:number,x:number,y:number,z:number,hex:number,vary=.05)=>block(w,h,d,x,y,z,hex,{vary,c:Math.min(w,h,d,.12)*.16})
+const SAWN=0xc9a473
 const LOG=0x7a5637,PLANK=0xa57c4f,DARK=0x4b3624,ROOF=0x5d4a3a,STEEL=0x6f777c,RIBBON=0xd8433a,SIGN_SALE=0xe9c25a,SIGN_OWN=0x7fb46f
 
 function merge(parts:G[]){
@@ -29,7 +33,7 @@ const frame=(p:Plot)=>{
 // Pieces are added in the order they are built, so a later step only appends to an earlier one
 // (tools/godot/cabins.mjs stores each plot once and draws the first so many triangles).
 export function build(p:Plot,stage:number,part:number):{geo:G,window:boolean}{
- const parts:G[]=[],st=p.state,ground=frame(p)
+ fresh();const parts:G[]=[],st=p.state,ground=frame(p)
  const W=CABIN.half.w,D=CABIN.half.d,e=p.size/2
  // Floor sits 0.55 m above the highest ground under the cabin.
  let top=-1e9
@@ -58,7 +62,7 @@ export function build(p:Plot,stage:number,part:number):{geo:G,window:boolean}{
   const wood=st.wood,metal=st.metal
   for(let i=0;i<wood;i++){
    const row=Math.floor(i/5),col=i%5,x=-e+1.6+col*.24+(row%2)*.12,z=e-2.2
-   parts.push(cyl(.11,.11,2.2,7,LOG,.12,0xc9a473).rotateX(Math.PI/2).translate(x,ground(x,z)+.11+row*.2,z))
+   parts.push(trunk(.11,2.2,x,ground(x,z)+.11+row*.2,z,8))
   }
   for(let i=0;i<metal;i++){
    const x=e-2.6+(i%3)*.5,z=e-2.4+Math.floor(i/3)*.45
@@ -71,7 +75,7 @@ export function build(p:Plot,stage:number,part:number):{geo:G,window:boolean}{
   let left=stage===1?Math.ceil(part*12):12
   for(const lx of [-W+.2,0,W-.2])for(const lz of [-D+.2,-D/3,D/3,D-.2]){
    const g=ground(lx,lz),h=floor-g
-   if(left-->0&&h>.02)parts.push(cyl(.11,.13,h+.1,7,LOG,.1,0xc9a473).translate(lx,g+h/2-.05,lz))
+   if(left-->0&&h>.02)parts.push(trunk(.125,h+.1,0,0,0,8).rotateX(Math.PI/2).translate(lx,g+h/2-.05,lz))
   }
  }
  // 2) Joists and plank floor, a porch in front with two steps.
@@ -79,13 +83,13 @@ export function build(p:Plot,stage:number,part:number):{geo:G,window:boolean}{
   const n=stage===2?Math.ceil(part*13):13
   for(let i=0;i<n;i++){
    const z=-D+i*(2*D/12.5)
-   parts.push(box(2*W+.1,.08,2*D/13-.02,0,floor-.04,z+D/13,PLANK,.1))
+   parts.push(plank(2*W+.1,.08,2*D/13-.012,0,floor-.04,z+D/13,PLANK,{vary:.1,end:SAWN}))
   }
   if(stage>2){
    for(const lx of [-W+.15,W-.15])parts.push(box(.14,.18,2*D,lx,floor-.17,0,DARK,.06))
    const pz=D+.8
-   parts.push(box(2*W,.08,1.5,0,floor-.04,pz,PLANK,.1))
-   for(const lx of [-W+.2,W-.2]){const g=ground(lx,D+1.4);parts.push(cyl(.09,.1,floor-g,6,LOG,.1).translate(lx,g+(floor-g)/2,D+1.4))}
+   for(let i=0;i<7;i++)parts.push(plank(2*W,.08,.205,0,floor-.04,pz-.645+i*.215,PLANK,{vary:.1,end:SAWN}))
+   for(const lx of [-W+.2,W-.2]){const g=ground(lx,D+1.4);parts.push(trunk(.1,floor-g,0,0,0,8).rotateX(Math.PI/2).translate(lx,g+(floor-g)/2,D+1.4))}
    const g=ground(0,D+1.9)
    for(let k=1;k<=2;k++){const y=g+(floor-g)*k/3;parts.push(box(1.2,.07,.35,0,y,D+1.55+(2-k)*.33,PLANK,.1))}
   }
@@ -99,21 +103,23 @@ export function build(p:Plot,stage:number,part:number):{geo:G,window:boolean}{
    const y=floor+r+k*2*r
    // Front: door gap between -0.5 and 0.5 below 2.0 m.
    const door=y<floor+2
-   const front=(x0:number,x1:number)=>parts.push(cyl(r,r,x1-x0,7,k%2?LOG:0x6f4e31,.1,0xc9a473).rotateZ(Math.PI/2).translate((x0+x1)/2,y,D))
+   const front=(x0:number,x1:number)=>parts.push(trunk(r*1.03,x1-x0,0,0,0,8).rotateY(Math.PI/2).translate((x0+x1)/2,y,D))
    if(door){front(-W-.15,-.5);front(.5,W+.15)}else front(-W-.15,W+.15)
-   parts.push(cyl(r,r,2*W+.3,7,k%2?LOG:0x6f4e31,.1,0xc9a473).rotateZ(Math.PI/2).translate(0,y,-D))
+   parts.push(trunk(r*1.03,2*W+.3,0,0,0,8).rotateY(Math.PI/2).translate(0,y,-D))
    // Sides with a window opening at 0.9–1.7 m.
    const win=y>floor+.9&&y<floor+1.7
    for(const sx of [-W,W]){
     if(win){
-     parts.push(cyl(r,r,D-.6,7,LOG,.1,0xc9a473).rotateX(Math.PI/2).translate(sx,y+r*.01,-D/2-.3))
-     parts.push(cyl(r,r,D-.6,7,LOG,.1,0xc9a473).rotateX(Math.PI/2).translate(sx,y+r*.01,D/2+.3))
-    }else parts.push(cyl(r,r,2*D+.3,7,LOG,.1,0xc9a473).rotateX(Math.PI/2).translate(sx,y+r*.01,0))
+     parts.push(trunk(r*1.03,D-.6,sx,y+r*.01,-D/2-.3,8))
+     parts.push(trunk(r*1.03,D-.6,sx,y+r*.01,D/2+.3,8))
+    }else parts.push(trunk(r*1.03,2*D+.3,sx,y+r*.01,0,8))
    }
   }
   if(shown===courses){
    // Door, frames and shutters.
-   parts.push(box(.95,1.95,.06,0,floor+.98,D-.05,0x5b4129,.05))
+   for(let i=0;i<5;i++)parts.push(plank(1.95,.19,.05,0,0,0,0x6a4f36,{vary:.09}).rotateZ(Math.PI/2).translate(-.38+i*.19,floor+.98,D-.05))
+   for(const y of [.45,1.55])parts.push(plank(.92,.13,.035,0,floor+y,D-.005,0x553d29),block(.4,.04,.015,-.24,floor+y,D+.018,0x33363a,{c:.004}))
+   for(const s of [-1,1])parts.push(plank(2.05,.13,.12,0,0,0,DARK).rotateZ(Math.PI/2).translate(s*.55,floor+1.02,D));parts.push(plank(1.3,.14,.14,0,floor+2.08,D,DARK))
    parts.push(box(.06,.06,.06,.32,floor+1,D+.01,0x2c2c2c,0))
    for(const sx of [-W,W]){
     parts.push(box(.08,.08,1.3,sx,floor+.86,0,DARK,.05),box(.08,.08,1.3,sx,floor+1.74,0,DARK,.05))
@@ -129,26 +135,23 @@ export function build(p:Plot,stage:number,part:number):{geo:G,window:boolean}{
     for(const sx of [-1,1]){
      const t0=i/8,t1=(i+1)/8
      const a=V(sx*ow*(1-t0),eave+(ridge-eave)*t0-.06,0),b=V(sx*ow*(1-t1),eave+(ridge-eave)*t1,0)
-     const g=beam(a,b,.07,i%2?ROOF:0x6b5644)
-     // beam() gives a square bar: stretch it along the cabin's length into a shingle row.
-     const pos=g.attributes.position
-     for(let j=0;j<pos.count;j++)pos.setZ(j,Math.sign(pos.getZ(j))*od)
-     parts.push(g)
+     // A course of boards, each its own length and shade, lapping the one below.
+     const l=a.distanceTo(b),tilt=Math.atan2(b.y-a.y,Math.abs(b.x-a.x)),n=4
+     for(let j=0;j<n;j++){const w=2*od/n,q=plank(w-.01,.045,l*1.2,0,0,0,(i+j)%3?ROOF:0x6b5644,{vary:.12,wear:.2,rough:.5}).rotateY(Math.PI/2);parts.push(q.rotateZ(-sx*(tilt-.05)).translate((a.x+b.x)/2,(a.y+b.y)/2+.02+(j%2)*.008,-od+(j+.5)*w))}
     }
    }
    if(roof>=1){
     // Gables of vertical boards, ridge beam, stove pipe.
     for(const z of [-D,D])for(let i=-5;i<=5;i++){
      const x=i*W/5.5,h=(ridge-eave)*(1-Math.abs(x)/W)
-     if(h>.05)parts.push(box(W/5.5-.02,h,.05,x,eave+h/2,z,PLANK,.12))
+     if(h>.05)parts.push(plank(h,W/5.5-.015,.05,0,0,0,PLANK,{vary:.12}).rotateZ(Math.PI/2).translate(x,eave+h/2,z))
     }
     parts.push(cyl(.09,.09,2*od+.2,6,DARK,.06).rotateX(Math.PI/2).translate(0,ridge+.04,0))
-    parts.push(cyl(.09,.09,1.4,8,STEEL,.04).translate(-W*.55,ridge-.2,-D*.45))
-    parts.push(cyl(.14,.14,.08,8,0x3d4245,.04).translate(-W*.55,ridge+.5,-D*.45))
+    parts.push(turned([[.17,-.95],[.13,-.82],[.09,-.8],[.09,.45],[.1,.46],[.1,.5],[.06,.52],[.06,.6],[.17,.6],[.15,.64],[0,.76]],9,k=>k<3||k>7?0x3d4245:STEEL).translate(-W*.55,ridge-.15,-D*.45))
    }
   }
  }
- return {geo:merge(parts),window}
+ const geo=merge(parts);shade([geo]);return {geo,window}
 }
 
 export function createLandView(scene:T.Scene,land:LandSystem){
