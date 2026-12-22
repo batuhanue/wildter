@@ -27,6 +27,7 @@ var w := PackedFloat64Array([0, 0, 0, 0]); var angle := PackedFloat64Array([0, 0
 var et := 0.0; var ct := 0.0; var cs := 0.0; var cut := 0.0; var engagement := 0.0
 # Contacts, set before each advance()
 var kind: Array[String] = ["air", "air", "air", "air"]
+var air := PackedFloat64Array([14, 14, 14, 14]); var roll := PackedFloat64Array([1, 1, 1, 1]) ## each tyre's own pressure now, and what it adds to rolling
 var rut := PackedFloat64Array([0, 0, 0, 0]); var load_ := PackedFloat64Array([0, 0, 0, 0]); var scale := PackedFloat64Array([0, 0, 0, 0]); var steer := PackedFloat64Array([0, 0, 0, 0])
 var du := PackedFloat64Array([0, 0, 0, 0]); var dv := PackedFloat64Array([0, 0, 0, 0]); var px := PackedFloat64Array([1.25, 1.25, -1.25, -1.25]); var py := PackedFloat64Array([.81, -.81, .81, -.81])
 # Results
@@ -98,11 +99,11 @@ func _step() -> void:
 		var v := -((vx * co + vy * sn) - r * py[i]) * sa + ((-vx * sn + vy * co) + r * px[i]) * ca + dv[i]
 		var peak := 0.0; var length := 0.0; var deep := 0.0; var rr := 0.0; var sp := .15; var sl := 0.0
 		if N > 0.0 and name != "air":
-			var A := clampf(N / (psi * 6894.76 * .85 + 21000.0), .012, .24); length = clampf(A / .28, .08, .8)
+			var A := clampf(N / (air[i] * 6894.76 * .85 + 21000.0), .012, .24); length = clampf(A / .28, .08, .8)
 			if is_soft:
 				var z := clampf(pow(N / (A * soft[3]), 1.0 / soft[4]), 0.0, .32)
 				peak = soft[0] * A + N * tan(soft[1] / RAD); deep = z; rr = soft[5] + maxf(sink[i], z) * .65
-			else: peak = hard[0] * N; rr = hard[3]
+			else: peak = hard[0] * N; rr = hard[3] * roll[i]
 		if hard: sp = hard[1]; sl = hard[2]
 		var k := _slip(ow, u); var target := clampf(deep * (1.0 + absf(k) * .65), 0.0, .32) if is_soft and N > 0.0 else 0.0
 		sink[i] += clampf((target - sink[i]) * DT * 3.0, -DT * .16, DT * .16)

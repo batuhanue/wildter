@@ -32,7 +32,25 @@ vec2 dfg(float nv, float rough) {
 	float a = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y;
 	return vec2(-1.04, 1.04) * a + r.zw;
 }
-void vertex() { vWorld = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+// The tyre is soft: what would reach below the ground is laid flat on it, and the wall above swells sideways
+// and runs out ahead and behind. The frame twists the body a little. Vertex work only (vehicleLook.ts).
+#ifdef TYRE
+uniform vec4 hubs[4]; // centre and squash
+uniform vec3 feet[4]; // ground normal
+uniform vec3 shafts[4];
+vec3 bend(vec3 p) {
+	int k = 0; float best = 1e9;
+	for (int i = 0; i < 4; i++) { vec3 d = p - hubs[i].xyz; float q = dot(d, d); if (q < best) { best = q; k = i; } }
+	vec3 r = p - hubs[k].xyz, n = feet[k], a = shafts[k], f = cross(a, n);
+	float sq = hubs[k].w, s = dot(r, a), h = -dot(r, n), wall = clamp((length(r - a * s) - 0.2) / 0.2, 0.0, 1.0), lower = smoothstep(0.05, 0.43 - sq, h);
+	return p + n * max(0.0, h - 0.43 + sq) + a * s * lower * (2.6 * wall * (1.0 - wall) + 0.35 * wall) * sq * 6.0 + f * dot(r, f) * lower * wall * sq * 0.9;
+}
+#else
+uniform vec3 car_fwd = vec3(0.0, 0.0, 1.0);
+uniform float twist = 0.0;
+vec3 bend(vec3 p) { vec3 r = p - car_pos; return p + cross(car_fwd, r + car_up * 0.2) * twist * 0.6 * clamp(dot(r, car_fwd) / 2.5, -0.75, 0.75); }
+#endif
+void vertex() { VERTEX = bend(VERTEX); vWorld = VERTEX; }
 void shade(vec3 base, float rough, float metal, vec3 n, vec3 view, mat4 inv_view, out vec3 glow) {
 	vec3 wn = normalize((inv_view * vec4(n, 0.0)).xyz), wv = normalize((inv_view * vec4(view, 0.0)).xyz);
 	vec3 f0 = mix(vec3(0.04), base, metal), diff = base * (1.0 - metal);

@@ -40,7 +40,7 @@ test('chassis hoist: unload, droop, strap, asymmetric hit, lower, reset',async()
    hoist(mm)
    assert.ok(w.every(t=>t.powerW>=0&&Number.isFinite(t.oilC)&&Number.isFinite(t.stopN)))
    if(mm===150){
-    assert.ok(w.every(t=>t.contact&&t.load<1400&&t.length>.33))
+    assert.ok(w.every(t=>t.contact&&t.load<1400&&t.length>.30))
     console.log('LIFT partial',avg(),w.map(t=>Math.round(t.load)))
    }
    if(!firstAir&&w.every(t=>!t.contact))firstAir=mm

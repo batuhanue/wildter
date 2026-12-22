@@ -2,6 +2,7 @@ import R from '@dimforge/rapier3d-compat'
 import {Quaternion,Vector3} from 'three'
 import {config,FIXED_DT} from './core.ts'
 import {wheelRates} from './suspension.ts'
+import type {SoftTyres} from './softTyre.ts'
 
 const {car}=config
 const vec=(v:R.Vector)=>new Vector3(v.x,v.y,v.z)
@@ -15,7 +16,9 @@ const heldBump=3000,heldRebound=4300
 // Adapt the extension buffer to the 30 mm preceding the physical limit.
 export function stopForce(length:number,speed:number){
  const bump=Math.max(0,.06-length),extension=Math.max(0,length-(droop-.03))
- const elastic=185000*bump+1300000*bump*bump-9000*extension-300000*extension*extension
+ // The last 20 mm are nearly solid rubber: the joint's rigid limit lies behind it and is a last resort,
+ // because a light axle caught between that and the ground is thrown.
+ const elastic=185000*bump+1300000*bump*bump+900000*Math.max(0,.02-length)-9000*extension-300000*extension*extension
  const closing=bump>0?Math.max(0,speed):extension>0?Math.min(0,speed):0
  return elastic+4200*closing/(1+Math.abs(closing)/2.4)
 }
@@ -39,6 +42,7 @@ type Patch={point:Vector3,normal:Vector3,collider:R.Collider,load:number}
 export class LiveAxle {
  body:R.RigidBody
  tyres:R.Collider[]=[]
+ private pushed=[0,0]
  index:number
  z:number
  constructor(world:R.World,chassis:R.RigidBody,rear:boolean){
@@ -56,7 +60,7 @@ export class LiveAxle {
    const tyre=R.ColliderDesc.ball(car.radius).setTranslation(x,0,0).setMass(36)
     .setFriction(0).setFrictionCombineRule(R.CoefficientCombineRule.Min)
    this.tyres.push(world.createCollider(tyre,a))
-   const bump=R.JointData.rope(.56,{x,y:-.73,z:this.z},hub)
+   const bump=R.JointData.rope(.68,{x,y:-.73,z:this.z},hub)
    world.createImpulseJoint(bump,chassis,a,true).setContactsEnabled(false)
    const strap=R.JointData.rope(droop,{x,y:-.13,z:this.z},hub)
    world.createImpulseJoint(strap,chassis,a,true).setContactsEnabled(false)
@@ -88,7 +92,7 @@ export class LiveAxle {
   if(best)(best as Patch).load=total
   return best as Patch|null
  }
- step(world:R.World,b:R.RigidBody,wheels:Wheel[],hold:number,tune?:DamperSettings){
+ step(world:R.World,b:R.RigidBody,wheels:Wheel[],hold:number,tune?:DamperSettings,soft?:SoftTyres){
   const a=this.body,rot=quat(b.rotation()),up=new Vector3(0,1,0).applyQuaternion(rot)
   const centre=new Vector3(0,-.13,this.z).applyQuaternion(rot).add(vec(b.translation()))
   if(centre.distanceTo(vec(a.translation()))>1)this.reset(b)
@@ -98,30 +102,45 @@ export class LiveAxle {
    const hub=new Vector3(j ? .81 : -.81,0,0).applyQuaternion(quat(a.rotation())).add(vec(a.translation())),anchor=new Vector3(j ? .81 : -.81,0,0).applyQuaternion(rot).add(centre)
    const gap=anchor.clone().sub(hub)
    const length=gap.dot(up)
+   // The twisted frame stands that much higher over the loaded corner.
+   const flex=soft?.flex(this.index+j)??0
    const speed=vec(a.velocityAtPoint(hub)).sub(vec(b.velocityAtPoint(hub))).dot(up)
-   return {hub,anchor,length,speed,patch:this.patch(world,tyre,up)}
+   return {hub,anchor,length,flex,speed,patch:this.patch(world,tyre,up)}
   })
-  return ends.map(({hub,anchor,length,speed,patch},j)=>{
+  const struts=ends.map((e,j)=>e.length+(soft?.squash[this.index+j]??0))
+  return ends.map(({hub,anchor,length,flex,speed,patch},j)=>{
    const wheel=wheels[this.index+j]
-   const rates=wheelRates(length,speed,wheel.oilC,1)
-   const x=car.rest-length
-   // A loose main spring cannot pull. An elastomer cushions the last 30 mm.
-   const lab=tune?.labSpring?labSuspension(length,speed,wheel.oilC,tune):null
-   const springN=lab?.springN??rates.k*Math.max(0,x)
-   const stopN=lab?.stopN??stopForce(length,speed)
+   // The ball under the wheel stays round. The tyre's squash is a second spring in line with the
+   // suspension's: the hub really sits that much lower, so the strut is that much longer.
+   const at=(squash:number)=>{
+    const l=length+flex+squash,lab=tune?.labSpring?labSuspension(l,speed,wheel.oilC,tune):null
+    const rates=wheelRates(l,speed,wheel.oilC,1)
+    // A loose main spring cannot pull. An elastomer cushions the last 30 mm.
+    return {l,lab,rates,springN:lab?.springN??rates.k*Math.max(0,car.rest-l),stopN:lab?.stopN??stopForce(l,speed)}
+   }
+   const i=this.index+j,before=soft?.squash[i]??0,barN=(struts[1-j]-struts[j])*(tune?.labSpring?tune.sway*240:this.index?2200:3600)
+   let {l,lab,rates,springN,stopN}=at(before)
+   const x=car.rest-l
    const c=speed>0?rates.bump:rates.rebound
    // Limit explicit damping to the reduced mass per fixed tick.
    const free=lab?.damperN??speed*(x<0?Math.min(c,670):c/(1+c*FIXED_DT/55))
-   const barN=(ends[1-j].length-length)*(tune?.labSpring?tune.sway*240:this.index?2200:3600)
    // A tyre pressed to the ground is held by it: there the shock works against the body, not the
    // light axle, and can give the lab's full 3000 / 4300 N·s/m. It can never pull the tyre off.
    let damperN=free
    if(patch&&!lab){
     // Coming off the bump stop the shock swallows what the rubber gives back.
-    const k=(speed>0?heldBump:heldRebound*(1+1.4*smooth((.15-length)/.09)))*bound(1-(wheel.oilC-85)/150*.3,.7,1),held=speed*Math.max(c/(1+c*FIXED_DT/55),k/(1+k*FIXED_DT/380)),rest=springN+stopN+barN
+    const k=(speed>0?heldBump:heldRebound*(1+1.4*smooth((.15-l)/.09)))*bound(1-(wheel.oilC-85)/150*.3,.7,1),held=speed*Math.max(c/(1+c*FIXED_DT/55),k/(1+k*FIXED_DT/380)),rest=springN+stopN+barN
     damperN=speed>0?held:Math.max(held,Math.min(free,-rest))
    }
-   const force=bound(springN+stopN+damperN+barN,-6500,car.limit*1.6)
+   if(soft){
+    // Settled together with the springs, so neither can pump the other. The axle's own weight and
+    // the blow it takes when it meets the ground press the tyre too.
+    const more=damperN+barN+.5*(this.index?138:126)*9.81,blow=Math.max(0,(patch?.load??0)-this.pushed[j]-1300)
+    const squash=soft.squeeze(i,FIXED_DT,!!patch,d=>{const a=at(d);return a.springN+a.stopN+more+blow})
+    ;({springN,stopN,l}=at(squash))
+   }
+   const force=bound(springN+stopN+damperN+barN,-6500,car.limit*2.8)
+   this.pushed[j]=force
    const f=up.clone().multiplyScalar(force)
    if(!a.isSleeping()||!b.isSleeping()){
     b.addForceAtPoint(f,anchor,true)
@@ -129,7 +148,7 @@ export class LiveAxle {
    }
    const powerW=Math.max(0,damperN*speed)
    wheel.oilC=bound(wheel.oilC+FIXED_DT*(powerW/2100-(wheel.oilC-24)/220),20,200)
-   return {length,speed,springN,stopN,powerW,damperN,barN,patch,load:Math.min(car.limit,patch?.load??0)}
+   return {length:l,speed,springN,stopN,powerW,damperN,barN,patch,load:Math.min(car.limit,patch?.load??0),press:Math.min(24000,patch?.load??0)}
   })
  }
 }

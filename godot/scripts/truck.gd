@@ -18,6 +18,7 @@ var jolt := 0.0; var stone := 0.0; var on_stone := [false, false, false, false] 
 var impact := Impact.new(); var known := Vector3.ZERO; var aloft := false; var skin := -1 ## what crashes and landings did; the speed change its own forces explain
 var ruts: Ruts ## shared with the ground
 var lab := Dynamics.new()
+var tyre := SoftTyre.new(); var raw := PackedFloat64Array([0, 0, 0, 0]); var pace := PackedFloat64Array([0, 0, 0, 0]); var rub := PackedFloat64Array([0, 0, 0, 0]) ## the tyres; what presses, moves and slides them
 var box := Gearbox.new()
 var running := true; var handbrake := false; var tethered := false
 var throttle := 0.0; var steer_in := 0.0; var brake_in := 0.0
@@ -50,7 +51,7 @@ func _ready() -> void:
 		a.contact_monitor = true; a.max_contacts_reported = 12; a.physics_material_override = PhysicsMaterial.new(); a.physics_material_override.friction = 0
 		a.top_level = true; add_child(a); a.global_transform = global_transform * Transform3D(Basis(), Vector3(0, -.13, Z[k])); axles.append(a)
 		var j := Generic6DOFJoint3D.new(); j.position = Vector3(0, -.13, Z[k]); add_child(j)
-		j.set("linear_limit_y/lower_distance", -DROOP); j.set("linear_limit_y/upper_distance", -.04); j.set("angular_limit_z/lower_angle", -.26); j.set("angular_limit_z/upper_angle", .26)
+		j.set("linear_limit_y/lower_distance", -DROOP); j.set("linear_limit_y/upper_distance", .08); j.set("angular_limit_z/lower_angle", -.26); j.set("angular_limit_z/upper_angle", .26)
 		j.node_a = j.get_path_to(self); j.node_b = j.get_path_to(a)
 
 ## What rides on the roof raises the centre of mass and adds its weight: [kg, size, place] each.
@@ -62,13 +63,13 @@ func carry(more: Array) -> void:
 
 func place(t: Transform3D) -> void:
 	for b in [self] + axles: b.linear_velocity = Vector3.ZERO; b.angular_velocity = Vector3.ZERO
-	global_transform = t; known = Vector3.ZERO; impact.reset(); push.fill(0); was_v.fill(Vector3.ZERO); was_w.fill(Vector3.ZERO)
+	global_transform = t; known = Vector3.ZERO; impact.reset(); tyre.reset(); push.fill(0); was_v.fill(Vector3.ZERO); was_w.fill(Vector3.ZERO)
 	for k in 2: axles[k].global_transform = t * Transform3D(Basis(), Vector3(0, -.13 - REST, Z[k]))
 	lab.w.fill(0); lab.e = 850.0 * TAU / 60.0; steer = 0; handwheel = 0; box.gear = 0; box.target = 0
 
 static func stop_force(l: float, v: float) -> float:
 	var bump := maxf(0, .06 - l); var ext := maxf(0, l - (DROOP - .03)); var closing := maxf(0, v) if bump > 0 else minf(0, v) if ext > 0 else 0.0
-	return 185000 * bump + 1300000 * bump * bump - 9000 * ext - 300000 * ext * ext + 4200 * closing / (1 + absf(closing) / 2.4)
+	return 185000 * bump + 1300000 * bump * bump + 900000 * maxf(0, .02 - l) - 9000 * ext - 300000 * ext * ext + 4200 * closing / (1 + absf(closing) / 2.4)
 
 ## The lab's own springs and dampers (liveAxle.ts, labSuspension): spring, stops, damper, bar.
 func _lab(l: float, v: float, hot: float, other: float) -> Array:
@@ -76,6 +77,12 @@ func _lab(l: float, v: float, hot: float, other: float) -> Array:
 	var zone := 1 + 2.6 * smoothstep(0, 1, (x - .09) / .09) + 1.2 * smoothstep(0, 1, (-x - .10) / .09)
 	return [maxf(0, 1286 * 9.81 / 4 + setup.spring * 1000 * (x + .9 * maxf(0, x - .09))), 185000 * bump + 1300000 * bump * bump - 265000 * drop - 1600000 * drop * drop + 4200 * (maxf(0, u) if bump > 0 else minf(0, u) if drop > 0 else 0.0),
 		(setup.comp if u >= 0 else setup.reb) * u / (1 + absf(u) / 2.4) * zone * clampf(1 - (hot - 65) * .003, .55, 1), (other - l) * setup.sway * 240]
+
+## Main spring and end stops at a strut length.
+func _strut(l: float, s: float, hot: float) -> float:
+	if setup.springs == "lab": var q := _lab(l, s, hot, l); return q[0] + q[1]
+	var x := REST - l; var xc := clampf(x, 0, .26); var end := maxf(0, (xc - .205) / .055); var motion := .904 + .06 * maxf(0, xc - .12) / .14
+	return (37200 * xc * (motion / .904) * (motion / .904) + 16000 * maxf(0, xc - .145) + 4200 * end * end) * (maxf(1, x / xc) if xc > 0 else 1.0) + stop_force(l, s)
 
 func _suspend(up: Vector3, st: PhysicsDirectBodyState3D, hold: float) -> void:
 	for k in 2:
@@ -95,30 +102,38 @@ func _suspend(up: Vector3, st: PhysicsDirectBodyState3D, hold: float) -> void:
 			if j < 0: continue
 			var n := as_.get_contact_local_normal(c); var f := absf(as_.get_contact_impulse(c).dot(n)) / DT
 			if n.dot(up) < .18 or f <= best[j] or real[j] <= 0: continue
-			var i := k * 2 + j; best[j] = f; touch[i] = true; normal[i] = n; point[i] = as_.get_contact_collider_position(c); load_[i] = minf(LIMIT, real[j] / n.dot(up))
+			var i := k * 2 + j; best[j] = f; touch[i] = true; normal[i] = n; point[i] = as_.get_contact_collider_position(c); raw[i] = minf(24000, real[j] / n.dot(up)); load_[i] = minf(LIMIT, raw[i])
 			var what := as_.get_contact_collider_object(c); var rock: bool = what != null and what.has_meta("stone"); # gone when its ground was just remade
 			under[i] = 4 if rock else World.kind(point[i].x, point[i].z)
 			if rock and not on_stone[i]: stone = maxf(stone, minf(8, absf(speed)))
 			on_stone[i] = rock
+		# The ball under the wheel stays round. The tyre's squash is a second spring in line with the suspension's: the hub
+		# really sits that much lower, so the strut is that much longer (liveAxle.ts).
+		for j in 2: length[k * 2 + j] += tyre.squash[k * 2 + j]
+		var struts := [length[k * 2], length[k * 2 + 1]]
 		for j in 2:
-			var i := k * 2 + j; var l := length[i]; var s: float = v[j]; var x := REST - l
+			var i := k * 2 + j; var flex := tyre.flex(i); var l: float = struts[j] + flex; var s: float = v[j]; var x := REST - l; var free: float = l - tyre.squash[i]
 			var xc := clampf(x, 0, .26); var end := maxf(0, (xc - .205) / .055); var motion := .904 + .06 * maxf(0, xc - .12) / .14; var ratio := (motion / .904) * (motion / .904)
 			var spring := 37200 * xc * ratio + 16000 * maxf(0, xc - .145) + 4200 * end * end; var q := maxf(0, absf(s) * motion - .24) / .65
 			var c := ratio * (.42 + .58 / (1 + q * q)) * (1 - clampf((oil[i] - 85) / 150, 0, .3)); var rate := spring / xc if xc > 0 else 37200 * ratio
 			var damp := 6820 * c * (1 + .65 * end * end) if s > 0 else 7750 * c * (1 + .32 * maxf(0, 1 - xc / .055))
 			var damper := s * (minf(damp, 670) if x < 0 else damp / (1 + damp * DT / 55))
-			var bar := (length[k * 2 + 1 - j] - l) * (2200 if k else 3600)
+			var bar: float = (struts[1 - j] - struts[j]) * (2200 if k else 3600)
 			var push_ := rate * maxf(0, x) + stop_force(l, s) + damper + bar
-			if setup.springs == "lab": var q_ := _lab(l, s, oil[i], length[k * 2 + 1 - j]); damper = q_[2]; push_ = q_[0] + q_[1] + q_[2] + q_[3]
+			if setup.springs == "lab": var q_ := _lab(l, s, oil[i], l + struts[1 - j] - struts[j]); bar = q_[3]; damper = q_[2]; push_ = q_[0] + q_[1] + q_[2] + q_[3]
 			# A tyre pressed to the ground is held by it: there the shock works against the body, not the light axle, and
 			# gives the lab's full 3000 / 4300 N·s/m. It never pulls the tyre off. Off the bump stop it swallows more.
 			elif touch[i]:
 				var k_ := (3000.0 if s > 0 else 4300 * (1 + 1.4 * smoothstep(0, 1, (.15 - l) / .09))) * clampf(1 - (oil[i] - 85) / 150 * .3, .7, 1); var held := s * maxf(damp / (1 + damp * DT / 55), k_ / (1 + k_ * DT / 380)); var rest := push_ - damper
 				damper = held if s > 0 else maxf(held, minf(damper, -rest)); push_ = rest + damper
-			var was := push[i]; push[i] = clampf(push_, -6500, LIMIT * 1.6); var f := up * push[i]; jolt = maxf(jolt, absf(push[i] - was))
+			# Settled together with the springs, so neither can pump the other. The axle's own weight and the blow it takes
+			# when it meets the ground press the tyre too.
+			var more := damper + bar + a.mass * 4.905 + (maxf(0, raw[i] - push[i] - 1300) if touch[i] else 0.0); var hot := oil[i]
+			var d_ := tyre.squeeze(i, DT, touch[i], func(d: float) -> float: return _strut(free + d, s, hot) + more); push_ = _strut(free + d_, s, hot) + damper + bar; length[i] = free + d_
+			var was := push[i]; push[i] = clampf(push_, -6500, LIMIT * 2.8); var f := up * push[i]; jolt = maxf(jolt, absf(push[i] - was))
 			apply_force(f, anchor[j] - global_position); known += f * DT / mass; a.apply_force(-f, hub[j] - a.global_position)
 			oil[i] = clampf(oil[i] + DT * (maxf(0, damper * s) / 2100 - (oil[i] - 24) / 220), 20, 200)
-			if not touch[i]: load_[i] = 0
+			if not touch[i]: load_[i] = 0; raw[i] = 0
 
 func drive() -> void:
 	known = Vector3(0, -9.81 * DT, 0); var st := PhysicsServer3D.body_get_direct_state(get_rid()); var b := global_basis; var up := b.y; var vel := linear_velocity
@@ -141,17 +156,17 @@ func drive() -> void:
 	for i in 4: angle[i] = atan(tangent / (1 - (1 if i % 2 else -1) * tangent * 1.62 / 5.0)) if i < 2 else 0.0
 	var hold_speed := .6 if (handbrake or brake > .3) and all and absf(vel.y) < .35 else .18
 	var hold := maxf(.045, .95 if handbrake else brake * .88) if absf(gas) < .02 and not tethered and flat < hold_speed else 0.0
-	_suspend(up, st, hold)
+	_suspend(up, st, hold); tyre.step(DT, setup.psi, raw, touch, pace, rub, under)
 	var fw := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]; var sd := fw.duplicate()
 	for i in 4:
 		var k := i ^ 1; var n: Vector3 = normal[i] if touch[i] else Vector3.UP; var f := (b * Vector3(sin(angle[i]), 0, cos(angle[i]))).slide(n).normalized(); var s := n.cross(f); fw[i] = f; sd[i] = s
 		var v := st.get_velocity_at_local_position(point[i] - global_position) if touch[i] else Vector3.ZERO
-		lab.kind[k] = GRIP_KIND[under[i]] if touch[i] else "air"; lab.load_[k] = load_[i]; lab.scale[k] = LAX[under[i]] if touch[i] else 0.0; lab.steer[k] = angle[i]; lab.du[k] = v.dot(f); lab.dv[k] = v.dot(s)
-		var sunk := maxf(0, ruts.depth(point[i].x, point[i].z)) if touch[i] and ruts else 0.0; lab.rut[k] = sunk
+		lab.kind[k] = GRIP_KIND[under[i]] if touch[i] else "air"; lab.load_[k] = load_[i]; lab.scale[k] = LAX[under[i]] * tyre.grip[i] if touch[i] else 0.0; lab.air[k] = tyre.psi[i]; lab.roll[k] = tyre.roll[i]; lab.steer[k] = angle[i]; lab.du[k] = v.dot(f); lab.dv[k] = v.dot(s)
+		var sunk := maxf(0, ruts.depth(point[i].x, point[i].z)) if touch[i] and ruts else 0.0; lab.rut[k] = sunk * tyre.plough[i]
 		if touch[i] and ruts and absf(normal[i].y) > .5:
 			var spin := minf(1, maxf(0, absf(lab.slip[k]) - .15) * 1.5) * clampf((absf(lab.w[k]) * RADIUS - 1.2) / 3, 0, 1); var wet := 1.0 if under[i] == 6 else 0.0
 			lab.scale[k] *= 1 - minf(.28, minf(.08, sunk * .65) * wet * 3.5)
-			if fast > .65 or absf(gas) > .05 and (fast > .2 or spin > .06): ruts.stamp(point[i].x, point[i].z, f.x, f.z, load_[i] / (Impact.KG * 9.81 / 4), spin, fast, wet, under[i])
+			if fast > .65 or absf(gas) > .05 and (fast > .2 or spin > .06): ruts.stamp(point[i].x, point[i].z, f.x, f.z, tyre.press[i], spin, fast, wet, under[i])
 	lab.rear_only = box.mode == "2H"; lab.low = box.mode == "4L"; lab.front_only = setup.drive == "fwd" and not lab.rear_only; lab.centre = 0 if lab.rear_only else 2 if setup.drive == "4lock" else 1 if setup.drive == "4lsd" else 0
 	lab.front = 2 if box.lock_front else 1 if setup.lsd_front else 0; lab.rear = 2 if box.lock_rear else 1 if setup.lsd_rear else 0; lab.psi = setup.psi; lab.bias = setup.bias; lab.abs_ = setup.abs; lab.tcs = setup.tcs; lab.own_clutch = setup.clutch == "auto"; lab.engage = setup.engage
 	lab.ratio = box.lab() if running and box.shift_clock <= 0 else 0.0; lab.auto_box = box.auto; lab.off = not running
@@ -166,6 +181,7 @@ func drive() -> void:
 	if lies != skin: skin = lies; physics_material_override.friction = Impact.grip(lies); physics_material_override.bounce = Impact.bounce(lies)
 	if not running: lab.e = maxf(0, lab.e - DT * 40)
 	rpm = lab.e * 30 / PI
+	for i in 4: pace[i] = lab.du[i ^ 1]; rub[i] = absf(lab.ix[i ^ 1] / DT * (lab.w[i ^ 1] * RADIUS - pace[i])) if touch[i] and hold == 0 else 0.0
 	if hold > 0 and all and flat < .04: lab.angle = parked; lab.w.fill(0)
 	if hold > 0: return
 	for i in 4:

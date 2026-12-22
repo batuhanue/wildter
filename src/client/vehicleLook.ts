@@ -27,10 +27,38 @@ function environment(renderer:T.WebGLRenderer){
  return target
 }
 
+// The tyre is soft: what would reach below the ground is laid flat on it, and the wall above swells sideways
+// and runs out ahead and behind. The frame twists the body a little. Vertex work only: no draw call, no triangle.
+// Same as godot/shaders/truck.gdshaderinc.
+const BEND=`
+uniform vec4 uHub[4],uFoot[4],uAxle[4];uniform vec3 uCarFwd;uniform float uTwist;
+#ifdef TYRE
+vec3 bend(vec3 p){
+ int k=0;float best=1e9;
+ for(int i=0;i<4;i++){vec3 d=p-uHub[i].xyz;float q=dot(d,d);if(q<best){best=q;k=i;}}
+ vec3 r=p-uHub[k].xyz,n=uFoot[k].xyz,a=uAxle[k].xyz,f=cross(a,n);float sq=uHub[k].w,s=dot(r,a),h=-dot(r,n),wall=clamp((length(r-a*s)-.2)/.2,0.,1.),low=smoothstep(.05,.43-sq,h);
+ return p+n*max(0.,h-.43+sq)+a*s*low*(2.6*wall*(1.-wall)+.35*wall)*sq*6.+f*dot(r,f)*low*wall*sq*.9;
+}
+#else
+vec3 bend(vec3 p){vec3 r=p-uCarPos;return p+cross(uCarFwd,r+uCarUp*.2)*uTwist*.6*clamp(dot(r,uCarFwd)/2.5,-.75,.75);}
+#endif`
+const PROJECT=`vec4 bent=vec4(bend((modelMatrix*vec4(transformed,1.)).xyz),1.);
+vec4 mvPosition=viewMatrix*bent;gl_Position=projectionMatrix*mvPosition;`
+
 export function vehicleLook(renderer:T.WebGLRenderer,root:T.Object3D){
  const env=environment(renderer)
  const uniforms={uDirt:{value:.36},uDirtColor:{value:new T.Color(DIRT_COLOR.dirt)},
-  uCarPos:{value:new T.Vector3()},uCarUp:{value:new T.Vector3(0,1,0)}}
+  uCarPos:{value:new T.Vector3()},uCarUp:{value:new T.Vector3(0,1,0)},uCarFwd:{value:new T.Vector3(0,0,1)},uTwist:{value:0},
+  uHub:{value:[0,1,2,3].map(()=>new T.Vector4())},uFoot:{value:[0,1,2,3].map(()=>new T.Vector4(0,1,0,0))},uAxle:{value:[0,1,2,3].map(()=>new T.Vector4(1,0,0,0))}}
+ // The road wheels share the spare's material; only they are pressed.
+ let tyre:T.MeshStandardMaterial|undefined
+ root.traverse(o=>{
+  if(!(o instanceof T.Mesh)||!(o.material instanceof T.MeshStandardMaterial))return
+  let up:T.Object3D|null=o;while(up&&!/^hub\d/.test(up.name))up=up.parent
+  if(!up)return
+  if(!tyre){tyre=o.material.clone() as T.MeshStandardMaterial;Object.assign(tyre,{defines:{...(tyre as {defines?:object}).defines,TYRE:''}})}
+  o.material=tyre
+ })
  const materials=new Set<T.MeshStandardMaterial>()
  root.traverse(o=>{
   if(!(o instanceof T.Mesh))return
@@ -38,12 +66,20 @@ export function vehicleLook(renderer:T.WebGLRenderer,root:T.Object3D){
    if(!(m instanceof T.MeshStandardMaterial)||materials.has(m))continue
    materials.add(m)
    m.envMap=env.texture
-   if(m.name==='tinted_glass'){m.envMapIntensity=1;continue}
+   if(m.name==='tinted_glass'){
+    m.envMapIntensity=1
+    m.onBeforeCompile=shader=>{
+     Object.assign(shader.uniforms,uniforms)
+     shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform vec3 uCarPos,uCarUp;'+BEND).replace('#include <project_vertex>',PROJECT)
+    }
+    m.customProgramCacheKey=()=>'wildter-glass';m.needsUpdate=true
+    continue
+   }
    m.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms)
     shader.vertexShader=shader.vertexShader
-     .replace('#include <common>','#include <common>\nvarying vec3 vDirtWorld;')
-     .replace('#include <project_vertex>','#include <project_vertex>\nvDirtWorld=(modelMatrix*vec4(transformed,1.)).xyz;')
+     .replace('#include <common>','#include <common>\nvarying vec3 vDirtWorld;uniform vec3 uCarPos,uCarUp;'+BEND)
+     .replace('#include <project_vertex>',PROJECT+'\nvDirtWorld=bent.xyz;')
     shader.fragmentShader=shader.fragmentShader
      .replace('#include <common>',`#include <common>
 varying vec3 vDirtWorld;uniform float uDirt;uniform vec3 uDirtColor,uCarPos,uCarUp;`)
@@ -65,10 +101,18 @@ diffuseColor.rgb=mix(diffuseColor.rgb,uDirtColor*(.8+.4*nDirt),dirtMix);`)
    m.needsUpdate=true
   }
  })
- const target=new T.Color(DIRT_COLOR.dirt)
+ const target=new T.Color(DIRT_COLOR.dirt),v=new T.Vector3(),v2=new T.Vector3()
  return {
-  update(game:Game,car:T.Object3D,dt:number,daylight:number){
-   const step=Math.min(.1,Math.max(0,dt))
+  update(game:Game,car:T.Object3D,dt:number,daylight:number,wheels:T.Object3D[]=[]){
+   const step=Math.min(.1,Math.max(0,dt)),soft=game.drive.soft,k=1-Math.exp(-step*45)
+   wheels.forEach((w,i)=>{
+    const h=uniforms.uHub.value[i],n=uniforms.uFoot.value[i],t=game.drive.wheels[i].terrain
+    v.copy(w.position).applyQuaternion(car.quaternion).add(car.position);h.set(v.x,v.y,v.z,w.userData.squash??soft.squash[i])
+    if(t){v.set(n.x,n.y,n.z).lerp(v2.set(t.normal.x,t.normal.y,t.normal.z),k).normalize();n.set(v.x,v.y,v.z,0)}
+    v.set(1,0,0).applyQuaternion(w.quaternion).applyQuaternion(car.quaternion);uniforms.uAxle.value[i].set(v.x,v.y,v.z,0)
+   })
+   uniforms.uTwist.value+=(soft.twist-uniforms.uTwist.value)*k
+   uniforms.uCarFwd.value.set(0,0,1).applyQuaternion(car.quaternion)
    const d=game.drive,speed=Math.abs(d.speed)
    let rate=0,n=0
    for(const w of d.wheels){

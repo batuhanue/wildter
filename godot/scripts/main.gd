@@ -65,6 +65,7 @@ func _process(dt: float) -> void:
 	frame += 1
 	if game:
 		game.pose(dt); focus = game.focus
+		if shot.has("near"): var t: Transform3D = game.view.global_transform; cam.position = t * vec(shot.near[0]); cam.position.y = maxf(cam.position.y, World.height(cam.position.x, cam.position.z) + .22); cam.look_at(t * vec(shot.near[1])) # a close look: eye and target in the truck's frame
 		if frame % 4 == 0: land.press(game.ground.ruts)
 	day.tick(0.0 if shot or game and game.frozen else dt, cam.position)
 	if shot.has("play"):

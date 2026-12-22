@@ -302,9 +302,10 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const pose=():Pose=>({p:V(),q:new THREE.Quaternion()})
  const poses=new Map([...nodes.keys()].map(id=>[id,{last:pose(),next:pose()}] as const))
  const axlePoses=game.drive.axles.map(()=>({last:pose(),next:pose()}))
- const spins=game.drive.wheels.map(()=>({angle:0,rotation:0,length:0}))
+ const spins=game.drive.wheels.map(()=>({angle:0,rotation:0,length:0,squash:0}))
  const eyeLast=V(),eyeNext=V()
  let trail=0,rise=0,pull=0
+ const FORE=V(0,0,1)
  let poseTick=-1,poseReset=-1,eyeKnown=false
  const read=(b:{translation():{x:number,y:number,z:number},rotation():{x:number,y:number,z:number,w:number}},o:Pose)=>{
   const p=b.translation(),q=b.rotation();o.p.set(p.x,p.y,p.z);o.q.set(q.x,q.y,q.z,q.w)
@@ -313,7 +314,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  function capture(){
   for(const [id,o] of poses)read(game.world.getRigidBody(game.registry.entries.get(id)!.handle),o.last)
   axlePoses.forEach((o,i)=>read(game.drive.axles[i].body,o.last))
-  game.drive.wheels.forEach((w,i)=>{spins[i].angle=w.angle;spins[i].rotation=w.rotation;spins[i].length=w.length})
+  game.drive.wheels.forEach((w,i)=>{spins[i].angle=w.angle;spins[i].rotation=w.rotation;spins[i].length=w.length;spins[i].squash=game.drive.soft.squash[i]})
   eyeKnown=!!game.walker
   if(game.walker){const e=game.walker.eye();eyeLast.set(e.x,e.y,e.z);kick.reset()}
   else{if(poseReset!==game.resets)kick.reset();kick.step(1/60,game.impact)}
@@ -343,6 +344,9 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    const k=o.last.p.distanceToSquared(o.next.p)>4?1:blend
    node.position.lerpVectors(o.last.p,o.next.p,k).sub(car.position).applyQuaternion(invCar)
    node.quaternion.copy(invCar).multiply(beamQ.slerpQuaternions(o.last.q,o.next.q,k))
+   // The pressed tyres carry the axle that much lower (softTyre.ts).
+   const low=[0,1].map(q=>{const n=j*2+q,a=spins[n].squash;return wheels[n].userData.squash=a+(game.drive.soft.squash[n]-a)*blend})
+   node.position.y-=(low[0]+low[1])/2;node.quaternion.premultiply(beamQ.setFromAxisAngle(FORE,(low[0]-low[1])/1.62))
   }
   config.car.axles.forEach(([x,y,z],i)=>{
    // Rapier already measures the deformed surface.
@@ -517,7 +521,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   patch?.update(focus)
   stream?.update(cam,focus,walker?{x:0,z:0}:game.chassis.linvel())
   groundContact.update(game,car,dt,cycle.daylight,wheels)
-  look?.update(game,car,dt,cycle.daylight)
+  look?.update(game,car,dt,cycle.daylight,wheels)
   spray.update(game,car,dt,cycle.daylight)
   lens3?.update(game,kick,dt,nowSec,cam.aspect,cycle.daylight,!walker&&!cabin)
   air?.update(cam.position,nowSec,cycle.daylight,lightDir,cabin?2.6:.7)

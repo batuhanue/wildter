@@ -9,7 +9,7 @@ func _init() -> void:
 		d.front = {"lock": 2, "lsd": 1}.get(c.front, 0); d.rear = {"lock": 2, "lsd": 1}.get(c.rear, 0); d.tcs = c.tcs; d.park = c.park; d.psi = c.psi; d.bias = c.bias
 		for i in 4: d.w[i] = k.v0 / .43
 		for s in k.steps:
-			for i in 4: var o: Array = s.in[i]; d.kind[i] = o[0]; d.rut[i] = o[1]; d.load_[i] = o[2]; d.scale[i] = o[3]; d.steer[i] = o[4]; d.du[i] = o[5]; d.dv[i] = o[6]
+			for i in 4: var o: Array = s.in[i]; d.kind[i] = o[0]; d.rut[i] = o[1]; d.load_[i] = o[2]; d.scale[i] = o[3]; d.steer[i] = o[4]; d.du[i] = o[5]; d.dv[i] = o[6]; d.air[i] = o[7]; d.roll[i] = o[8]
 			var t := Time.get_ticks_usec(); d.advance(); us += Time.get_ticks_usec() - t; ticks += 1
 			var got := [d.e]; for a in [d.w, d.angle, d.ix, d.iy, d.slip]: got.append_array(Array(a))
 			got.append_array([d.ct, d.cut])

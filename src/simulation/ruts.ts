@@ -22,7 +22,7 @@ export function soilAt(x:number,z:number,kind=surfaceAt(x,z)):Soil{
 }
 const clamp=(v:number)=>Math.min(1,Math.max(0,v))
 export function footprint(kind:Soil,load:number,width:number,spin:number,speed:number,wet:number){
- const pressure=Math.min(1.65,Math.max(0,load)*.32/Math.max(.12,width))
+ const pressure=Math.min(4,Math.max(0,load)*.32/Math.max(.12,width))
  const moisture=kind==='dirt'?1+1.5*wet:kind==='grass'?1+.65*wet:kind==='mud'?1+.24*wet:1
  const dwell=1/(1+.025*Math.abs(speed))
  return Math.min(RUT.max,softness[kind].depth*Math.sqrt(pressure)*moisture*dwell*(1+.5*clamp(spin)))
@@ -87,7 +87,8 @@ export class Ruts{
    // Soft shoulder transition avoids a step when a tread straddles two grid nodes.
    const bed=clamp((half+.08-across)/.14)
    const shape=fall*bed
-   const rate=.17*clamp(Math.abs(speed)/3)+.022*clamp(dig)
+   // A hard landing presses its hollow at once.
+   const rate=Math.min(.8,.17*clamp(Math.abs(speed)/3)+.022*clamp(dig)+.3*Math.max(0,press-1.65))
    const next=bed>0?Math.max(0,old)+Math.max(0,target*shape-Math.max(0,old))*rate+
     shape*(.0008*clamp(dig)+.00016*clamp(Math.abs(speed)/3)):
     -target*s.lip*Math.sin(Math.PI*(reach-across)/(reach-half-.08))*fall

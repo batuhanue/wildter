@@ -2,7 +2,7 @@ export interface Setup {
  spring:number;comp:number;reb:number;sway:number;labSpring?:boolean;scenario:string;gas:number;brake:number;steer:number;psi:number;bias:number;gear:number;drive:string;front:string;rear:string;clutch:string;engage:number;range:string;tcs:boolean;abs:boolean;park?:boolean;off?:boolean;autoBox?:boolean
 }
 export interface Contact {
- kind:string;rut:number;scale:number;du:number;dv:number;normal:number;power:number;steer:number;ct:{w:number[];p:number[];n:number[]}
+ kind:string;psi?:number;roll?:number;rut:number;scale:number;du:number;dv:number;normal:number;power:number;steer:number;ct:{w:number[];p:number[];n:number[]}
  ix:number;iy:number;limit:number;drive:number;brake:number;slip:number;Fx:number;Fy:number;RR:number
 }
 export interface State {

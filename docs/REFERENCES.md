@@ -136,3 +136,22 @@ aynı formüller Godot'ta `godot/scripts/impact.gd` ve `kick.gd`. Biri değişir
 - **Kamera:** uçuşta çatının üstüne yatar ve inilecek yeri gösterir, konunca ufka döner. Sarsıntı gerçek darbeden gelir.
 - Alınmadı: labın viraj çubuğu sertliği (arazide aks çaprazını öldürüyor), hareket bulanıklığı (telefonda pahalı).
 - Testler: `tests/landing.test.mjs`, `tests/kick.test.mjs`, `godot/tests/kick_test.gd`.
+
+## Yumuşak lastik (`src/simulation/softTyre.ts`, `godot/scripts/soft_tyre.gd`)
+
+Kaynak: kullanıcının gönderdiği lastik videosu (yalnız davranış alındı) ve Li, Zhang, Goldman, *Science* 339 (2013),
+"A terradynamics of legged locomotion on granular media": yumuşak zeminde her yüzey parçasına derinlikle artan direnç.
+Hesap her tikte, dört teker için, bütün sürüşte yapılır; iki sürümün farkı `tyretrace.mjs` ile ölçülür (< 1e-5).
+
+- **Ezilme.** Yay sertliği `65 + 4,8·psi` kN/m; 125 mm'den sonra yanak janta dayanır (900 kN/m). Duran araçta 14 psi'de
+  31–36 mm, 8 psi'de 40–45, 30 psi'de 20–22; sert inişte 120–146 mm.
+- **Isı.** Lastik esneme, kayma ve darbeyle ısınır, rüzgâr ve ıslak zeminle soğur; içindeki havanın basıncı sıcaklıkla artar.
+  Sıcak lastik daha sert, ılık lastik biraz daha iyi tutar, 85 °C üstü kaybeder.
+- **Zemin.** Yassı taban ve yukarı kıvrılan sekiz parça ayrı ayrı taşır. Duran aracın battığı derinlik `ruts` değerleridir;
+  yük arttıkça, basınç arttıkça derinleşir. İz derinliği ve yuvarlanma direnci buradan gelir.
+- **Yayla birlikte çözülür.** Fizik topu yuvarlak kalır, ezilme süspansiyona seri ikinci yaydır ve iki kiriş adımıyla yayla
+  aynı anda bulunur. Topun yarıçapını her tik değiştirmek denendi: temas darbeleri hafif aksı fırlatıyordu (4,2 m/s sekme).
+  Aynı sebeple eklemin katı sınırı tampondan 12 cm öteye alındı, son 20 mm sert kauçuk oldu.
+- **Şasi.** Çapraz yük farkı gövdeyi burkar: 2600 N·m/°, en çok 2,9°.
+- **Görüntü.** Yalnız köşe gölgelendiricisi: zeminin altında kalan taban düzleşir, yanak yana ve öne arkaya şişer. Çizim
+  çağrısı ve üçgen eklemez, bir malzeme ekler.
