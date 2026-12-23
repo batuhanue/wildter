@@ -14,7 +14,7 @@ concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
 env:
-  GODOT: 4.7.2
+  GODOT_VERSION: 4.7.2
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -37,21 +37,21 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/godot
-          key: godot-${{ env.GODOT }}-android
+          key: godot-${{ env.GODOT_VERSION }}-android
       - name: Godot and its Android templates
         if: steps.godot.outputs.cache-hit != 'true'
         run: |
           mkdir -p ~/godot && cd ~/godot
-          base=https://github.com/godotengine/godot/releases/download/$GODOT-stable
-          curl -fsSLO $base/Godot_v$GODOT-stable_linux.x86_64.zip && unzip -q Godot_*.zip && mv Godot_v$GODOT-stable_linux.x86_64 godot && rm Godot_*.zip
-          curl -fsSL -o templates.tpz $base/Godot_v$GODOT-stable_export_templates.tpz
+          base=https://github.com/godotengine/godot/releases/download/$GODOT_VERSION-stable
+          curl -fsSLO $base/Godot_v$GODOT_VERSION-stable_linux.x86_64.zip && unzip -q Godot_*.zip && mv Godot_v$GODOT_VERSION-stable_linux.x86_64 godot && rm Godot_*.zip
+          curl -fsSL -o templates.tpz $base/Godot_v$GODOT_VERSION-stable_export_templates.tpz
           unzip -qj templates.tpz templates/android_release.apk templates/android_debug.apk templates/version.txt -d templates && rm templates.tpz
       - name: Put Godot in place
         run: |
           echo "$HOME/godot" >> "$GITHUB_PATH"
           mkdir -p ~/.local/share/godot/export_templates ~/.config/godot
-          ln -s ~/godot/templates ~/.local/share/godot/export_templates/$GODOT.stable
-          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-${GODOT%.*}.tres
+          ln -s ~/godot/templates ~/.local/share/godot/export_templates/$GODOT_VERSION.stable
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres
       - name: Bake the world from the web game
         run: |
           export CHROMIUM_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
