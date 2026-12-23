@@ -1,9 +1,10 @@
 class_name Tour extends Label
-## What each layer of the picture costs the graphics card, on this very phone. A measuring tool of the report: for some
-## twenty seconds the layers go out one after the other and come back, and the time without each is set against the time
+## What each layer of the picture costs the graphics card, on this very phone. A measuring tool of the report: for under
+## a minute the layers go out one after the other and come back, and the time without each is set against the time
 ## with all of them just before and just after. It belongs to no setting and leaves everything as it was.
-const ROUNDS := 2
-var rest := 12; var take := 20 ## frames to settle, frames to measure
+## The frame cap is off meanwhile: a chip that waits between frames slows its clock, and a layer less then looks dearer.
+const ROUNDS := 4
+var rest := 8; var take := 16 ## frames to settle, frames to measure
 var main: Node; var report: Report; var meter: Meter; var busy := false
 
 func _ready() -> void:
@@ -20,7 +21,8 @@ func layers() -> Array:
 
 func start() -> void:
 	if busy: return
-	busy = true; visible = true; report.measure(true); var found := {}; var all := []; var order := layers()
+	busy = true; visible = true; report.measure(true); var found := {}; var all := []; var pace := []; var order := layers()
+	Engine.max_fps = 0; for i in rest * 6: await get_tree().process_frame # until the clock has settled
 	var before := await _take()
 	for r in ROUNDS:
 		for i in order.size():
@@ -30,14 +32,13 @@ func start() -> void:
 			var without := await _take()
 			for n in off: if is_instance_valid(n): n.visible = true
 			if not found.has(order[i][0]): found[order[i][0]] = []
-			var after := await _take(); found[order[i][0]].append((before + after) * .5 - without); all.append(before); before = after
-	var mean := 0.0
-	for v in all: mean += v / all.size()
+			var after := await _take(); found[order[i][0]].append((before + after) * .5 - without); all.append(before); pace.append(took); before = after
+	Engine.max_fps = 30 if main.game.frozen else Quality.fps
 	var rows := []
-	for k in found: var v: Array = found[k]; rows.append({katman = k, gpu_ms = Report._r((v[0] + v[1]) * .5, 2), olcumler = v.map(func(x: float) -> float: return Report._r(x, 2))})
+	for k in found: var v: Array = found[k]; rows.append({katman = k, gpu_ms = Report._r(_mid(v), 2), olcumler = v.map(func(x: float) -> float: return Report._r(x, 2))})
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.gpu_ms > b.gpu_ms)
 	var hints := await _hints()
-	var d := {hiz_ipucu = hints, tumu_gpu_ms = Report._r(mean, 2), ayar = report.setting(), katmanlar = rows}; d.merge(report._where()); d.merge(report.heat()); report.layers.append(d); report._put({tur = d}); report.measure(meter.visible)
+	var d := {hiz_ipucu = hints, tumu_gpu_ms = Report._r(_mid(all), 2), kare_ms = Report._r(_mid(pace), 2), ayar = report.setting(), katmanlar = rows}; d.merge(report._where()); d.merge(report.heat()); report.layers.append(d); report._put({tur = d}); report.measure(meter.visible)
 	main.land.update(main.cam, main.focus) # what changed meanwhile has its place again
 	text = "Ekran kartı ölçüldü; raporu indirebilirsin"; busy = false; await get_tree().create_timer(4).timeout; if not busy: visible = false
 
@@ -56,8 +57,13 @@ func _hints() -> Array:
 		l.append({ipucu = with, kare_ms = Report._r((was - from) / 1000.0 / n, 2), en_uzun_ms = Report._r(most), islemci_ms = Report._r(work / n, 2), akim_ma = roundi(amps / maxi(1, n / 30))}); hint.stop()
 	hint.queue_free(); return l
 
+var took := 0.0 ## how long a frame of the last take was
 func _take() -> float:
 	for i in rest: await get_tree().process_frame
-	var sum := 0.0; var id := get_viewport().get_viewport_rid()
-	for i in take: await get_tree().process_frame; sum += RenderingServer.viewport_get_measured_render_time_gpu(id)
-	return sum / take
+	var l := []; var id := get_viewport().get_viewport_rid(); var from := Time.get_ticks_usec()
+	for i in take: await get_tree().process_frame; l.append(RenderingServer.viewport_get_measured_render_time_gpu(id))
+	took = (Time.get_ticks_usec() - from) / 1000.0 / take; return _mid(l)
+
+## The middle one: a single jolt does not count.
+static func _mid(l: Array) -> float:
+	var s := l.duplicate(); s.sort(); return (s[(s.size() - 1) / 2] + s[s.size() / 2]) * .5

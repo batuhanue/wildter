@@ -2,6 +2,7 @@ extends SceneTree
 ## Turns the web game's export (tools/godot/bake.mjs) into Godot resources:
 ## godot --headless --path godot --script res://tools/cook.gd -- <bake folder>
 
+const Order := preload("res://tools/order.gd")
 var bin: PackedByteArray
 var dir: String
 
@@ -51,10 +52,14 @@ func mesh(p: Dictionary, o := {}) -> ArrayMesh:
 		if o.get("tangents", false): st.generate_tangents()
 		st.optimize_indices_for_cache()
 		a = st.commit_to_arrays()
+	if o.get("tidy", true): Order.tidy(a)
 	if o.get("compress", false): flags |= Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, flags)
 	return m
+
+## The camp is built board by board in the order of its triangles (campsite_view.gd).
+static func grows(id: String) -> bool: return ["camp_", "wood_rack", "smoke_rack", "log_", "chop_block", "tent_gear", "backpack", "felled_", "bough_", "lantern_post", "water_barrel"].any(func(k: String) -> bool: return id.begins_with(k))
 
 func keep(name: String, data: Dictionary) -> void:
 	var p := Pack.new(); p.data = data
@@ -176,7 +181,7 @@ func _init() -> void:
 			var proc: bool = p.proc
 			var alb: Texture2D = (picture("%s_%d" % [id, i]) if proc else picture(skin + "_albedo")) if mt.map else null
 			var nrm: Texture2D = picture(skin + "_normal") if mt.normalMap else null
-			parts.append({mesh = mesh(p, {tangents = nrm != null, flip = proc and alb != null}), lod = int(p.lod), albedo = alb, normal = nrm, emissive = picture(skin + "_emissive") if mt.emissiveMap else null,
+			parts.append({mesh = mesh(p, {tangents = nrm != null, flip = proc and alb != null, tidy = not grows(id)}), lod = int(p.lod), albedo = alb, normal = nrm, emissive = picture(skin + "_emissive") if mt.emissiveMap else null,
 				color = mt.color, cut = mt.alphaTest, two = mt.side == 2, tint = mt.vertexColors, proc = proc})
 		models[id] = parts
 	keep("models", models)
