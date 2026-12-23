@@ -170,11 +170,11 @@ export function createLandView(scene:T.Scene,land:LandSystem){
  }
 
  return {
-  update(cam:T.Camera,night=0){
+  update(cam:T.Camera,night=0,all=false){
    const cx=cam.position.x,cz=cam.position.z
    glass.emissiveIntensity=night*1.6
    for(const p of land.plots){
-    const near=(p.x-cx)**2+(p.z-cz)**2<420*420
+    const near=all&&(p.state.owned||p.state.stage>0)||(p.x-cx)**2+(p.z-cz)**2<420*420
     let n=nodes.get(p.id)
     if(!near){if(n)n.root.visible=false;continue}
     const st=p.state

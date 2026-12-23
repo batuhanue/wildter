@@ -288,3 +288,13 @@ dört seviye bitince 411 ve 1.450.705. Kalkan otlar parçaların üçgeninden fa
   saklanan liste boyutlandırılmadan önce `duplicate()` ister.
 - Ölçüm araçları: `tools/perf/capture.mjs` + `compare.py` (piksel farkı), `shading.mjs` (parça sayısı), `repack.mjs` (liste yenileme ve liste özeti),
   `tools/foliage/overdraw.mjs`. Android'de aynı kareyi iki kez çekmek için `--shot={"clock":100,…}` rüzgârı durdurur.
+
+## 3B canlı harita (`overview.ts`, `bigMap.ts`, `mapTrees.ts`)
+- Harita ayrı bir resim değil, oyunun kendi sahnesidir: aynı arazi, yol, kasaba, su; kamera yukarıdan 22° mercekle bakar.
+  Uzaktayken 54°, yaklaşınca 38° eğim. Işık sayısı değişmez, yalnız değerleri değişir; kapanınca oyunun karesi kendini yeniden kurar.
+- Yalnız oyuncunun çevresi için çizilenler (çim, uzak kartlar, gök, tozlar) ada göre gizlenir (`OWN`).
+- Ağaçlar yukarıdan kart gibi görünemez: tür başına ~40 yüzlü hafif ağaç, yaklaşınca oyunun tam modeli. Arazi uzakta 36 karede çizilir.
+- Gölge haritası her karede değil, bakış payını aşınca yenilenir (`shadowMap.needsUpdate`).
+- Gündüz saat oyunun saati, gece 17.24'te durur: karanlıkta arazi okunmaz.
+- Dokunma süresi olayın kendi saatiyle ölçülür (`e.timeStamp`), yavaş kare dokunuşu yutmasın.
+- Ölçülen yük (Yüksek, 1280×720): bütün harita 176 çizim, 1,31 M üçgen; yakınlık 1,1'de 375 ve 1,85 M; 7'de 712 ve 3,51 M; telefon, 844×390 ×2, 287 ve 4,74 M.

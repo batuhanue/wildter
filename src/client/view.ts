@@ -45,12 +45,14 @@ import {config} from '../simulation/core.ts'
 import type {Game} from '../simulation/game.ts'
 import {SoftwareRenderer} from '../software.ts'
 import {installGrade} from './grade.ts'
-import {airTick,installAir,mistAt} from './air.ts'
+import {airTick,clearAir,installAir,mistAt} from './air.ts'
 import {townGround} from './townGround.ts'
 import {herdView,crows,parties,type Party} from './herdView.ts'
 import {streetLights} from './streetLights.ts'
 import {chimneySmoke} from './chimneySmoke.ts'
-import {coverage,truck,homeLight} from './fade.ts'
+import {coverage,truck,homeLight,gust} from './fade.ts'
+import {createOverview} from './overview.ts'
+import type {DayState} from '../simulation/time.ts'
 import {towns} from '../townPlans.ts'
 import {brush} from './brush.ts'
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z)
@@ -464,24 +466,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   cable.visible=game.winch.attached
 
   // Dynamic day-night atmosphere, GTA-style valley fog density, directional sun/moon light, and auto headlights
-  fogCol.copy(nightFog).lerp(dayFog,cycle.daylight).lerp(duskFog,cycle.twilight*.72)
-  const fog=scene.fog as THREE.FogExp2
-  fog.color.copy(fogCol)
-  if(valley)fog.density=density+cycle.twilight*.0012+cycle.night*.0016+(game.drive.scenario==='wet'?.002:0)
-  ;(scene.background as THREE.Color).copy(fogCol)
-  skyLight.color.copy(nightSky).lerp(daySky,cycle.daylight).lerp(duskSky,cycle.twilight*.55)
-  skyLight.groundColor.copy(nightGround).lerp(dayGround,cycle.daylight)
-  const dayHemi=valley?2.3:2.1
-  skyLight.intensity=THREE.MathUtils.lerp(valley?.85:.28,dayHemi,cycle.daylight)+cycle.twilight*.2
-  if(cycle.sunElevation>=-.02){
-   lightDir.set(cycle.sunDir.x,Math.max(.08,cycle.sunDir.y),cycle.sunDir.z).normalize()
-   sun.color.copy(daySunCol).lerp(duskSunCol,cycle.twilight*.85)
-   sun.intensity=THREE.MathUtils.lerp(.45,valley?3.35:3.0,cycle.daylight)
-  }else{
-   lightDir.set(cycle.moonDir.x,Math.max(.14,cycle.moonDir.y),cycle.moonDir.z).normalize()
-   sun.color.copy(moonCol)
-   sun.intensity=(valley?1.3:.52)*THREE.MathUtils.clamp((cycle.moonDir.y+.1)/.4,0,1)+.14
-  }
+  daylight(cycle)
+  if(valley)(scene.fog as THREE.FogExp2).density=density+cycle.twilight*.0012+cycle.night*.0016+(game.drive.scenario==='wet'?.002:0)
   // The shadow camera follows in whole shadow-map texels, counted from where it already is.
   // Counting from the world origin fails here: the sun turns all day, and a kilometre from the
   // origin even a thousandth of a degree slides the whole grid by several texels a frame, which
@@ -500,9 +486,6 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   }
   sun.target.position.copy(shadowFocus)
   sun.position.copy(shadowFocus).addScaledVector(lightDir,105)
-  if(renderer instanceof THREE.WebGLRenderer){
-   renderer.toneMappingExposure=THREE.MathUtils.lerp(valley?1.08:1.0,valley?1:1.22,cycle.daylight)
-  }
   const lampPower=cycle.night>.28?(cycle.night-.28)/.72*(game.ignition.phase==='RUNNING'?26:9):0
   // Never toggle visibility: a changed light count recompiles every shader at dusk.
   for(const beam of headlights)beam.intensity=lampPower*5.5
@@ -552,6 +535,56 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   renderer.render(scene,cam)
   profiler.end()
  }
+ /** Air, sky light, sun or moon for an hour of the day. */
+ function daylight(cycle:DayState){
+  fogCol.copy(nightFog).lerp(dayFog,cycle.daylight).lerp(duskFog,cycle.twilight*.72)
+  scene.fog!.color.copy(fogCol)
+  ;(scene.background as THREE.Color).copy(fogCol)
+  skyLight.color.copy(nightSky).lerp(daySky,cycle.daylight).lerp(duskSky,cycle.twilight*.55)
+  skyLight.groundColor.copy(nightGround).lerp(dayGround,cycle.daylight)
+  const dayHemi=valley?2.3:2.1
+  skyLight.intensity=THREE.MathUtils.lerp(valley?.85:.28,dayHemi,cycle.daylight)+cycle.twilight*.2
+  if(cycle.sunElevation>=-.02){
+   lightDir.set(cycle.sunDir.x,Math.max(.08,cycle.sunDir.y),cycle.sunDir.z).normalize()
+   sun.color.copy(daySunCol).lerp(duskSunCol,cycle.twilight*.85)
+   sun.intensity=THREE.MathUtils.lerp(.45,valley?3.35:3.0,cycle.daylight)
+  }else{
+   lightDir.set(cycle.moonDir.x,Math.max(.14,cycle.moonDir.y),cycle.moonDir.z).normalize()
+   sun.color.copy(moonCol)
+   sun.intensity=(valley?1.3:.52)*THREE.MathUtils.clamp((cycle.moonDir.y+.1)/.4,0,1)+.14
+  }
+  if(renderer instanceof THREE.WebGLRenderer){
+   renderer.toneMappingExposure=THREE.MathUtils.lerp(valley?1.08:1.0,valley?1:1.22,cycle.daylight)
+  }
+ }
+ const mapSun=new THREE.Color(0xfff8ea)
+ // The full map (client/overview.ts): the valley from above, by daylight whatever the hour.
+ const overview=detailed&&valley&&renderer instanceof THREE.WebGLRenderer&&landscape&&chunks&&roadNet?createOverview({
+  scene,renderer,sun,camera:cam,height,
+  light(){
+   // By day the map has the hour's own light; the night would hide the land, so it keeps the evening's.
+   const c=game.time.state(Math.min(17.4*60,Math.max(8*60,game.time.minutes)))
+   daylight(c);renderer.toneMappingExposure*=1.16;sun.color.lerp(mapSun,.55);terrainSurface!.uniforms.uAloft.value=.6
+   clearAir(performance.now()/1000,lightDir,.36*c.daylight);homeLight(12,0)
+   far?.update(performance.now()/1000,lightDir,sun,skyLight,fogCol)
+   // Looked down on, a lake shows its own blue: more of the sky in it than a low glance would find.
+   if(seas&&sky){seas.sky.value.copy(sky.mid).multiplyScalar(4.2);seas.horizon.value.copy(fogCol);seas.sun.value.copy(lightDir);seas.above.value=.75}
+   for(const beam of headlights)beam.intensity=0
+   landView.update(cam,0,true)
+   return lightDir
+  },
+  ground(away,zoom){
+   const wires=scene.getObjectByName('power-cables');if(wires)wires.visible=zoom>1.6
+   chunks.spread(away<140);roadNet.update(cam,Math.min(away,200));yards?.update(cam,true)
+  },
+  // What the next frame of the game does not set by itself.
+  done(){
+   chunks.fold();if(seas)seas.above.value=0
+   terrainSurface!.uniforms.uAloft.value=0;const wires=scene.getObjectByName('power-cables');if(wires)wires.visible=true
+  },
+  things:landscape.overview,
+  tick(now){lakeTime.value=now;gust.value=now%3600;clearAir(now,lightDir,.3);infra?.update(now,0);herd?.update(now)}
+ }):null
  // Compile every material behind the loading screen, so nothing stalls the first drive.
  async function warm(){
   if(!(renderer instanceof THREE.WebGLRenderer))return
@@ -610,5 +643,5 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   if(renderer instanceof THREE.WebGLRenderer)renderer.dispose()
   renderer.domElement.remove()
  }
- return {cam,scene,ready,axeAim:()=>chop.aim,fishAim:()=>fishing.aim,step:()=>{const f=foot;foot=0;return f},flown:()=>{const f=flown;flown=null;return f},capture,warm,kick,lens:lens3,terrainTex:terrainSurface?[terrainSurface.uniforms.uTerrainAlbedo.value,terrainSurface.uniforms.uTerrainPbr.value]:[],profiler,setShot,applyQuality,stream:stream?.stats,chunks:chunks?.stats,roads:roadNet?.stats,yards:yards?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
+ return {cam,scene,ready,overview,axeAim:()=>chop.aim,fishAim:()=>fishing.aim,step:()=>{const f=foot;foot=0;return f},flown:()=>{const f=flown;flown=null;return f},capture,warm,kick,lens:lens3,terrainTex:terrainSurface?[terrainSurface.uniforms.uTerrainAlbedo.value,terrainSurface.uniforms.uTerrainPbr.value]:[],profiler,setShot,applyQuality,stream:stream?.stats,chunks:chunks?.stats,roads:roadNet?.stats,yards:yards?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
 }

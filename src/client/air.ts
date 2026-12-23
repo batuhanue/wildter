@@ -77,6 +77,10 @@ export function installAir(){
 }
 let floor=NaN
 /** ground: height of the land or water under the eye; clouds: 0..1 how dark their shade is. */
+/** No haze between the map's eye and the land; the mist keeps its own level for the game. */
+export function clearAir(now:number,sun:T.Vector3,clouds:number){
+ mist[0]=0;mist[3]=now%3600;sunny[0]=sun.x;sunny[1]=sun.y;sunny[2]=sun.z;sunny[3]=clouds;glow.fill(0)
+}
 export function airTick(now:number,dt:number,ground:number,strength:number,sun:T.Vector3,clouds:number,shine:T.Color){
  // The mist keeps its level while the eye climbs a bank, and follows over a hill.
  floor=Number.isNaN(floor)||Math.abs(ground-floor)>60?ground:floor+(ground-floor)*(1-Math.exp(-dt*.25))

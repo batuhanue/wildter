@@ -114,8 +114,9 @@ export class DayCycle {
   return 'Alacakaranlık'
  }
 
- state():DayState{
-  const hours=this.minutes/60
+ /** The sky now, or at another minute of the day. */
+ state(minutes=this.minutes):DayState{
+  const hours=minutes/60
   // Sun rises at 06:00 (angle 0), peaks at 12:30 (~58° elevation), sets at 19:00 (angle π).
   const angle=((hours-6)/24)*Math.PI*2
   const sinA=Math.sin(angle)
@@ -133,7 +134,7 @@ export class DayCycle {
   const night=1-daylight
   return {
    day:this.day,
-   minutes:this.minutes,
+   minutes,
    hours,
    timeText:this.format(),
    phase:this.phase(),

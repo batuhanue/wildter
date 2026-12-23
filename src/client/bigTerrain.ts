@@ -77,8 +77,34 @@ export function terrainChunks(scene:T.Scene,verts:Float32Array,material:T.Materi
   chunks.push({mesh,center:g.boundingSphere!.center.clone(),lod:0})
  }
  const stats={chunks:chunks.length,triangles:0}
+ // For the map: the land in 36 squares of one fineness (5 m), instead of 1,296 with a level each.
+ const squares:T.Mesh[]=[]
+ function squared(){
+  const Q=6,S=GRID/Q/2,row=S+1,idx=new Uint16Array(S*S*6);let k=0
+  for(let j=0;j<S;j++)for(let i=0;i<S;i++){const a=j*row+i;idx.set([a,a+row,a+1,a+1,a+row,a+row+1],k);k+=6}
+  const index=new T.BufferAttribute(idx,1)
+  for(let cz=0;cz<Q;cz++)for(let cx=0;cx<Q;cx++){
+   const pos=new Float32Array(row*row*3),nor=new Float32Array(row*row*3),uv=new Float32Array(row*row*2)
+   for(let j=0;j<row;j++)for(let i=0;i<row;i++){
+    const src=3*((cz*S+j)*2*n+(cx*S+i)*2),dst=j*row+i
+    pos.set(verts.subarray(src,src+3),dst*3);nor.set(normals.subarray(src,src+3),dst*3)
+    uv[dst*2]=verts[src]/SIZE+.5;uv[dst*2+1]=verts[src+2]/SIZE+.5
+   }
+   const g=new T.BufferGeometry()
+   g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(index)
+   const m=new T.Mesh(g,material);m.receiveShadow=true;m.matrixAutoUpdate=false;m.name='terrain-square';m.renderOrder=901
+   scene.add(m);squares.push(m)
+  }
+ }
  return {
   stats,
+  /** The whole valley for the map, close up in the game's own finest squares. */
+  spread(close:boolean){
+   if(!close&&!squares.length)squared()
+   for(const m of squares)m.visible=!close
+   for(const c of chunks){c.mesh.visible=close;if(close&&c.lod){c.lod=0;c.mesh.geometry.setIndex(lods[0])}}
+  },
+  fold(){for(const m of squares)m.visible=false},
   update(cam:T.Camera){
    let tris=0
    // Out to the far plane: beyond 700 m a chunk is 8 triangles plus its skirt.
@@ -95,7 +121,7 @@ export function terrainChunks(scene:T.Scene,verts:Float32Array,material:T.Materi
    }
    stats.triangles=tris
   },
-  dispose(){for(const c of chunks){c.mesh.removeFromParent();c.mesh.geometry.dispose()}}
+  dispose(){for(const m of [...chunks.map(c=>c.mesh),...squares]){m.removeFromParent();m.geometry.dispose()}}
  }
 }
 
@@ -192,10 +218,10 @@ export function roadRibbons(scene:T.Scene,material:T.Material,canvas?:HTMLCanvas
  const stats={segments:segments.length,triangles:0}
  return {
   stats,
-  update(cam:T.PerspectiveCamera){
+  update(cam:T.PerspectiveCamera,away?:number){
    let shown=0
    for(const s of segments){
-    const d=Math.max(0,s.center.distanceTo(cam.position)-s.radius)
+    const d=away??Math.max(0,s.center.distanceTo(cam.position)-s.radius)
     s.mesh.visible=d<cam.far
     if(!s.mesh.visible)continue
     const lod=d<ROAD_LODS[0]?0:d<ROAD_LODS[1]?1:2
