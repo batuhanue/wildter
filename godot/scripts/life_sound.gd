@@ -62,7 +62,7 @@ static func shore_of(x: float, z: float) -> Vector3:
 static func surf(d: float) -> float: var k := clampf(1 - (d - 3) / 107, 0, 1); return k * k * (.6 + .4 * k)
 
 func _shore(dt: float) -> void:
-	var eye := game.cam.global_position; var s := shore_of(eye.x, eye.z); var loud := surf(s.y); var gust := Day.wind(eye.x, eye.z, fmod(Time.get_ticks_msec() / 1000.0, 3600.0)); var cabin := game.walker == null and game.mode == 1
+	var eye := game.cam.global_position; var s := shore_of(eye.x, eye.z); var loud := surf(s.y); var gust := Day.wind(eye.x, eye.z, Day.clock()); var cabin := game.walker == null and game.mode == 1
 	var to := loud * (.4 + .35 * gust) * (.2 if cabin else 1.0)
 	waves.volume_db = linear_to_db(maxf(1e-4, lerpf(db_to_linear(waves.volume_db), to, 1 - exp(-dt * 2.5)))); waves.pitch_scale = .84 + .22 * gust
 	if s.y > 2: waves.position = Vector3(s.x, eye.y - 1, s.z)

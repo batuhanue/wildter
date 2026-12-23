@@ -28,7 +28,7 @@ export function terrainChunks(scene:T.Scene,verts:Float32Array,material:T.Materi
   normals.set([-dx/l,1/l,-dz/l],3*(j*n+i))
  }
  const side=CH+1,inner=side*side
- const chunks:{mesh:T.Mesh,lods:T.BufferAttribute[],center:T.Vector3,lod:number}[]=[]
+ const chunks:{mesh:T.Mesh,center:T.Vector3,lod:number}[]=[]
  const border=borderOrder()
  // Index buffers depend only on the step, not on the chunk.
  const indexFor=STEPS.map(st=>{
@@ -49,7 +49,8 @@ export function terrainChunks(scene:T.Scene,verts:Float32Array,material:T.Materi
   }
   return idx
  })
- const indices=STEPS.map((_,k)=>new Uint32Array(indexFor[k]))
+ // Every chunk has the same grid, so all of them share one index buffer per step on the graphics card.
+ const lods=STEPS.map((_,k)=>new T.BufferAttribute(new Uint16Array(indexFor[k]),1))
  for(let cz=0;cz<count;cz++)for(let cx=0;cx<count;cx++){
   const total=inner+border.length
   const pos=new Float32Array(total*3),nor=new Float32Array(total*3),uv=new Float32Array(total*2)
@@ -67,14 +68,13 @@ export function terrainChunks(scene:T.Scene,verts:Float32Array,material:T.Materi
   g.setAttribute('position',new T.BufferAttribute(pos,3))
   g.setAttribute('normal',new T.BufferAttribute(nor,3))
   g.setAttribute('uv',new T.BufferAttribute(uv,2))
-  const lods=indices.map(a=>new T.BufferAttribute(a,1))
   g.setIndex(lods[0])
   g.computeBoundingBox();g.computeBoundingSphere()
   const mesh=new T.Mesh(g,material)
   // The ground has the costliest shader, so it draws after everything opaque that covers it.
   mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;mesh.name='terrain-chunk';mesh.renderOrder=901
   scene.add(mesh)
-  chunks.push({mesh,lods,center:g.boundingSphere!.center.clone(),lod:0})
+  chunks.push({mesh,center:g.boundingSphere!.center.clone(),lod:0})
  }
  const stats={chunks:chunks.length,triangles:0}
  return {
@@ -90,8 +90,8 @@ export function terrainChunks(scene:T.Scene,verts:Float32Array,material:T.Materi
     if(!vis)continue
     let lod=0
     while(lod<RANGES.length&&d>RANGES[lod])lod++
-    if(lod!==c.lod){c.lod=lod;c.mesh.geometry.setIndex(c.lods[lod])}
-    tris+=c.lods[lod].count/3
+    if(lod!==c.lod){c.lod=lod;c.mesh.geometry.setIndex(lods[lod])}
+    tris+=lods[lod].count/3
    }
    stats.triangles=tris
   },

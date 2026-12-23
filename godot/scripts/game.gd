@@ -256,7 +256,7 @@ func _physics_process(dt: float) -> void:
 func _palm(dt: float) -> void:
 	var s := camp.shelter
 	if s.at.is_empty(): return
-	var p := place(); var gust := Day.wind(p.x, p.z, fmod(Time.get_ticks_msec() / 1000.0, 3600.0))
+	var p := place(); var gust := Day.wind(p.x, p.z, Day.clock())
 	if s.done() and Vector2(p.x - s.at.x, p.z - s.at.z).length() > 45: return
 	if walker: var e := walker.eye(); camp.step_roof(dt, e + Vector3(sin(yaw) * .55, clampf(pitch, -.5, .45) * .5 - .38, cos(yaw) * .55), gust)
 	elif Vector2(p.x - s.at.x, p.z - s.at.z).length() < 45: camp.step_roof(dt, Vector3.INF, gust)

@@ -8,6 +8,8 @@ var forest_mm := MultiMesh.new()
 var forest_mat := ShaderMaterial.new()
 var task := -1
 var out := []
+var sent: Array[PackedFloat32Array] = []; var room: Array[int] = [] ## what each list holds on the graphics card now, and how many it has room for
+const WIDE := AABB(Vector3.ONE * -5000, Vector3.ONE * 10000)
 var last_eye := Vector3(1e9, 0, 0)
 var last_dir := Vector3.ZERO
 
@@ -97,8 +99,8 @@ func batch(mesh: Mesh, site: Dictionary, near: float, far: float, mat: Material,
 	one(mesh, site, near, far, mat, shadow, clear, false)
 
 func one(mesh: Mesh, site: Dictionary, near: float, far: float, mat: Material, shadow: bool, clear: Vector2, solid: bool) -> void:
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = mesh
-	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = mat; o.custom_aabb = AABB(Vector3.ONE * -5000, Vector3.ONE * 10000)
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = mesh; mm.custom_aabb = WIDE
+	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = mat; o.custom_aabb = WIDE
 	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(o); batches.append({mm = mm, site = site, near = near, far = far, big = site.big, shadow = shadow, node = o, id = site.id, clear = clear, solid = solid})
 
@@ -135,8 +137,8 @@ func _ready() -> void:
 	var f: Dictionary = (load("res://world/forest.res") as Pack).data; forest = f.cells
 	var q := QuadMesh.new(); q.center_offset = Vector3(0, .5, 0)
 	forest_mat.shader = load("res://shaders/forest.gdshader"); forest_mat.set_shader_parameter("card", f.card); forest_mat.set_shader_parameter("near", Vector2(215 * k * .91, 215 * k * .09))
-	forest_mm.transform_format = MultiMesh.TRANSFORM_3D; forest_mm.use_custom_data = true; forest_mm.mesh = q
-	var o := MultiMeshInstance3D.new(); o.multimesh = forest_mm; o.material_override = forest_mat; o.custom_aabb = AABB(Vector3.ONE * -5000, Vector3.ONE * 10000); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	forest_mm.transform_format = MultiMesh.TRANSFORM_3D; forest_mm.use_custom_data = true; forest_mm.mesh = q; forest_mm.custom_aabb = WIDE
+	var o := MultiMeshInstance3D.new(); o.multimesh = forest_mm; o.material_override = forest_mat; o.custom_aabb = WIDE; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(o)
 
 func _plain(p: Dictionary) -> Array:
@@ -147,8 +149,10 @@ func seen(planes: Array[Plane], p: Vector3, r: float) -> bool:
 	return true
 
 func pack(eye: Vector3, focus: Vector3, planes: Array[Plane]) -> void:
-	var res := []; var view := {}; var reach := 1.0
-	for b in batches: reach = maxf(reach, b.far)
+	var res := []; var reach := 1.0; var dark := 0.0
+	for b in batches:
+		reach = maxf(reach, b.far)
+		if b.shadow: dark = maxf(dark, b.far)
 	var n := ceili(reach / CELL) + 1; var ex := floori(eye.x / CELL); var ez := floori(eye.z / CELL); var list := []
 	for i in range(-n, n + 1): for j in range(-n, n + 1):
 		var c := Vector3((ex + i + .5) * CELL, 0, (ez + j + .5) * CELL); var d := Vector2(c.x - eye.x, c.z - eye.z).length()
@@ -156,34 +160,54 @@ func pack(eye: Vector3, focus: Vector3, planes: Array[Plane]) -> void:
 		c.y = World.height(c.x, c.z) + 6
 		list.append([d, Vector2i(ex + i, ez + j), d < 45 or seen(planes, c, 40.0), Vector2(c.x - focus.x, c.z - focus.z).length()])
 	list.sort_custom(func(a, b): return a[0] < b[0])
-	var beds := cover.beds(eye, list, planes, self)
+	var beds := cover.beds(eye, list, planes, self); var where := {}; var mine := {}
+	for i in list.size(): if list[i][2] or list[i][3] <= dark: where[list[i][1]] = i # seen, or near enough to cast a shadow into view
 	for b in batches:
 		var buf := PackedFloat32Array(); var more = extra.get(b.id)
 		if b.site.buffer == null:
 			for e in beds:
 				if e[0] - 6 > b.far: break
 				if e[0] + 6 >= b.near and e[1].has(b.id): buf.append_array(e[1][b.id])
-			res.append(buf); continue
-		for e in list:
+			res.append(news(res.size(), buf)); continue
+		if not mine.has(b.id): mine[b.id] = here(b.site.cells, more, list, where)
+		for m in mine[b.id]:
+			var e: Array = m[0]
 			if e[0] - 23 > b.far: break
 			if (e[3] > b.far) if b.shadow else (not e[2] or e[0] + 23 < b.near): continue
 			if not b.shadow and b.solid != (e[0] - 23 >= b.clear.x and e[0] + 23 <= b.clear.y): continue
-			var r = b.site.cells.get(e[1])
-			if r != null: buf.append_array(b.site.buffer.slice(r.x * 16, (r.x + r.y) * 16))
-			if more and more.has(e[1]): buf.append_array(more[e[1]])
-		res.append(buf)
+			if m[1] != null: buf.append_array(b.site.buffer.slice(m[1].x * 16, (m[1].x + m[1].y) * 16))
+			if m[2] != null: buf.append_array(m[2])
+		res.append(news(res.size(), buf))
 	var far := PackedFloat32Array(); var limit := minf(Quality.current().far, 2.302 / Quality.current().fog)
 	for k in forest:
 		var c := Vector3(k.x * 128 + 64, 0, k.y * 128 + 64); var d := Vector2(c.x - eye.x, c.z - eye.z).length(); c.y = World.height(clampf(c.x, -1439, 1439), clampf(c.z, -1439, 1439))
 		if d - 91 < limit and seen(planes, c, 130.0): far.append_array(forest[k])
-	res.append(far); out = res
+	res.append(news(res.size(), far)); out = res
+
+## The squares in reach where this model stands at all, nearest first. Its near, far and shadow lists share the answer.
+func here(cells: Dictionary, more, list: Array, where: Dictionary) -> Array:
+	var at := PackedInt32Array()
+	for k in cells: if where.has(k): at.append(where[k])
+	if more: for k in more: if where.has(k) and not cells.has(k): at.append(where[k])
+	at.sort(); var res := []
+	for i in at: var k: Vector2i = list[i][1]; res.append([list[i], cells.get(k), more.get(k) if more else null])
+	return res
+
+## What the graphics card has to be told about list `i`: how many, room for how many, the numbers. Null when it
+## holds exactly this already. Runs on the worker, so the frame only hands the finished lists over.
+func news(i: int, buf: PackedFloat32Array) -> Variant:
+	if i >= sent.size(): sent.append(PackedFloat32Array()); room.append(0)
+	if sent[i] == buf: return null
+	var n := buf.size() / 16; var had: int = room[i]; if n > had or n < had / 4: room[i] = ceili(n * 1.3)
+	sent[i] = buf; var all := buf.duplicate(); all.resize(room[i] * 16); return [n, room[i], all]
 
 func apply() -> void:
 	for i in out.size():
-		var mm: MultiMesh = batches[i].mm if i < batches.size() else forest_mm; var buf: PackedFloat32Array = out[i]; var n := buf.size() / 16
-		if n > mm.instance_count or n < mm.instance_count / 4: mm.instance_count = ceili(n * 1.3)
+		if out[i] == null: continue
+		var mm: MultiMesh = batches[i].mm if i < batches.size() else forest_mm; var n: int = out[i][0]
+		if mm.instance_count != out[i][1]: mm.instance_count = out[i][1]
 		if i < batches.size(): batches[i].node.visible = n > 0
-		if n: buf.resize(mm.instance_count * 16); mm.buffer = buf
+		if n: mm.buffer = out[i][2]
 		mm.visible_instance_count = n
 	out = []
 

@@ -125,3 +125,43 @@ dikdörtgene açılması gerekir. Maliyetin ne kadarının uzak kartta olduğu �
 - **Sorun**: 3x telefon ekranında harita ve şasi göstergesi 2x çiziliyordu.
 - **Çözüm**: sınır kalktı. **Bedel**: 3x ekranda bu iki tuvalde 2,25 kat piksel (küçük harita saniyede 20 kez).
 - **Test**: tarayıcı testi 3x ekranda sahne ve haritanın her pikseli aldığını denetler.
+
+### F3-1 Uzak ağaç kartları arazinin arkasında kalınca boyanmaz (web)
+- **Sorun**: uzak orman kartları araziden ve yakın ağaçlardan önce çiziliyor, sonra üstleri örtülüyordu.
+- **Neden**: three opak nesneleri `renderOrder`, sonra malzeme numarasına göre dizer; kart ile arazi derinliğe göre sıralanmaz.
+- **Kaynak**: Adreno kılavuzu, önden arkaya çizim; bitki örtüsü belgesi, kartlarda gereksiz parça.
+- **Çözüm**: `impostors.ts` kartları araziden sonra çizer (950), uzak ağaç modelleri yakınlardan sonra gelir (`landscape.ts`, 0,4).
+  Aynı derinlikte kimin kazandığı değişmesin diye kart listesi tersten dizilir ve yalnız daha yakın olan yazar (`LessDepth`).
+- **Ölçüm** (`tools/perf/shading.mjs`, 480x270, Yüksek; ekran katı olarak kart parçası, önce → sonra):
+  orman içi 0,61 → 0,01; sürüş 0,99 → 0,10; tepeden vadi 1,01 → 0,30 (orada arazi 0,20 → 0,24).
+- **Görüntü**: orman içi ve orman kenarı 0 piksel. Tepeden vadi ve sürüşte 1'er piksel (en çok 4/255).
+  Bu iki sahnede eski sürüm de kart malzemesinin yüklenme sırasına göre 1 piksel oynuyor; yeni sıra, eskinin "kart önce
+  yüklendi" haliyle dört sahnede de 0 piksel farklı.
+- **Enerji**: ölçülmedi. **Geri alma**: iki `renderOrder`, `trees.reverse()`, `depthFunc`.
+- **Android'de alınmadı**: aynı sıra Godot'ta denendi. Tepeden bakışta üç değişikliğin her biri 7 ile 62 renk değerini oynattı,
+  yazılım çizicide kare süresi kısalmadı (kartlarda uzadı). Godot'ta `LessDepth` karşılığı yok, eşitlikler korunamıyor.
+
+### F3-2 Bitki listeleri: yalnız değişen yazılır (web + Android)
+- **Sorun**: kamera 3 m ilerleyince ya da dönünce bütün bitki, ağaç ve nesne listeleri baştan kuruluyor ve gönderiliyordu.
+- **Çözüm (web)**: her karenin (64/32 m) matris ve renkleri bir kez hesaplanır; kare bütünüyle görüş dışındaysa ya da içindeyse tek tek
+  bakılmaz; liste ilk değişen yerden sonra yüklenir (`landscape.ts`, `impostors.ts`).
+- **Çözüm (Android)**: liste, model başına yalnız o modelin bulunduğu karelerden kurulur; değişmeyen liste gönderilmez; boş yer payı arka
+  planda eklenir; sınır kutusu sabit olduğundan motor her yüklemede bütün kopyaları dolaşmaz (`scenery.gd`).
+- **Ölçüm (web)** (`tools/perf/repack.mjs`, saniyede 60 kare, 3 koşunun ortancası, önce → sonra): orman yolu 78 → 44 ms/sn,
+  açık vadi 110 → 76, yerinde bakınma 26 → 12. Gönderilen veri 2,8 → 2,3 MB/sn, 2,8 → 2,0, 2,7 → 2,4. Ekim kazancı (P4-1) dahildir.
+- **Ölçüm (Android sürümü, bu makinede)**: arka plan işi ortanca 32–35 → 16–18 ms, ana iş parçacığına teslim (boş kare dahil) 5,2 → 2,8 ms.
+  Gönderilen bayt belirgin azalmadı: büyük listeler her yenilemede değişiyor, değişmeyenler çoğunlukla küçük ya da boş.
+- **Eşitlik**: web'de 160 bakışta 929.395 kopyanın matris ve rengi aynı özet; Android'de iki yolun son listeleri aynı özet.
+- **Telefon**: ölçülmedi. **Geri alma**: iki dosyanın önceki hali.
+
+### P2-1 Arazi parçaları tek indeks tamponu paylaşır (web)
+- **Sorun**: 1.296 arazi parçası, aynı ızgaranın indekslerini ekran kartına ayrı ayrı yüklüyordu (32 bit).
+- **Çözüm**: ayrıntı basamağı başına tek `BufferAttribute`, 16 bit (en büyük indeks 1.216) (`bigTerrain.ts`).
+- **Görüntü**: aynı üçgenler, aynı sıra. **Bellek**: ekran kartı belleği doğrudan ölçülmedi.
+
+### P4-1 Bitki ekimi (web)
+- **Sorun**: yeni 32 m'lik kare ekilirken her deneme aynı yerin yol ve yükseklik sorgusunu tekrarlıyor, bütün komşularla karşılaştırılıyordu.
+- **Çözüm**: komşular 1 m'lik ızgarada aranır, dolu yer haritaya sorulmadan elenir (`cover.ts`); son sorgu saklanır (`valley.ts`);
+  dilimler inceldi, bir dilim artık kareyi daha az uzatır.
+- **Ölçüm** (Node, 60 kare): kare başına 23 → 16 ms; 1,2 ms'yi aşan dilim 274 → 32.
+- **Eşitlik**: 1.774 kare, 2.094.287 bitki, aynı sha256.
