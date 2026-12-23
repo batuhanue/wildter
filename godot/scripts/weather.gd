@@ -39,3 +39,14 @@ static func next_rain(day: int, minutes: float, within := 48.0) -> float:
 	for i in range(floori(t / BLOCK) - 1, floori((t + within * 60) / BLOCK) + 1):
 		var s := spell(i); if s and s[1] - 20 > t: return maxf(0, (s[0] - t) / 60)
 	return INF
+
+## What the truck's radio says when the engine starts: the next day of sky in a few words.
+static func forecast(day: int, minutes: float) -> String:
+	var t := (day - 1) * 1440 + minutes; var clock := func(m: float) -> String: var h := roundi(m / 30) * 30 % 1440; return "%02d:%s" % [h / 60, "30" if h % 60 else "00"]
+	for i in range(floori(t / BLOCK) - 1, floori((t + 1440) / BLOCK) + 1):
+		var s := spell(i)
+		if s.is_empty() or s[1] - 20 <= t: continue
+		if s[0] <= t: return "yağmur %s gibi diner" % clock.call(s[1])
+		if s[0] > t + 1440: break
+		return "%s%s sularında %s" % ["yarın " if floori(s[0] / 1440) > day - 1 else "", clock.call(s[0]), "fırtına" if s[2] > .8 else "hafif yağmur" if s[2] < .55 else "yağmur"]
+	return "yarına kadar yağmur yok"

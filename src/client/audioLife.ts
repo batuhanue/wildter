@@ -127,6 +127,81 @@ LIFE.burst=r=>{
  return x
 }
 
+/** The farm jack's pin dropping into the next hole. */
+LIFE.clack=r=>{
+ const x=new Float32Array(Math.round(r*.3)),w=noise(107);let a=0
+ for(let i=0;i<x.length;i++){
+  let s=0;for(const [at,g] of [[0,.45],[.055,1]]){const t=i/r-at;if(t<0)continue;a+=(w()-a)*.5;s+=g*(a*Math.exp(-t/.004)*1.1+Math.sin(TAU*1460*t)*Math.exp(-t/.018)*.3+Math.sin(TAU*2380*t)*Math.exp(-t/.011)*.2+Math.sin(TAU*310*t)*Math.exp(-t/.03)*.45)}
+  x[i]=s*.8
+ }
+ return x
+}
+/** A wheel nut giving way: a dry creak and a tick. */
+LIFE.nut=r=>{
+ const x=new Float32Array(Math.round(r*.34)),w=noise(109);let a=0,b=0
+ for(let i=0;i<x.length;i++){const t=i/r,v=w();a+=(v-a)*.6;b+=(a-b)*.15;const c=Math.exp(-(((t-.05)/.035)**2)),g=.35+.65*Math.max(0,Math.sin(TAU*(150-220*t)*t))**4;x[i]=(a-b)*c*g*1.3+Math.sin(TAU*(610+300*t)*t)*c*g*.22+(t>.13?(a*Math.exp(-(t-.13)/.004)+Math.sin(TAU*1900*(t-.13))*Math.exp(-(t-.13)/.012)*.3)*.6:0)}
+ return x
+}
+/** An oar: the lock creaks, the blade goes in and the water swirls round it. */
+LIFE.dip=r=>{
+ const x=new Float32Array(Math.round(r*.95)),w=noise(127);let a=0,b=0,c=0
+ for(let i=0;i<x.length;i++){
+  const t=i/r,v=w();a+=(v-a)*.3;b+=(v-b)*.045;c+=(v-c)*.12
+  const creak=Math.exp(-(((t-.07)/.05)**2))*Math.max(0,Math.sin(TAU*(88+60*t)*t))**6,inn=Math.exp(-(((t-.13)/.045)**2)),swirl=Math.exp(-(((t-.42)/.2)**2))*(.7+.3*Math.sin(TAU*(7+5*t)*t))
+  x[i]=(Math.sin(TAU*430*t)*creak*.1+(c-b)*creak*.5+(a-b)*inn*.55+Math.sin(TAU*(190+260*t)*t)*inn*.1+(c-b)*swirl*.6)*Math.min(1,(.95-t)*9)
+ }
+ return x
+}
+/** The blade comes out and drips. */
+LIFE.lift=r=>{
+ const x=new Float32Array(Math.round(r*.8)),w=noise(131);let a=0,b=0
+ for(let i=0;i<x.length;i++){
+  const t=i/r,v=w();a+=(v-a)*.42;b+=(v-b)*.1;let s=(a-b)*Math.exp(-(((t-.05)/.04)**2))*.32
+  for(let k=0;k<7;k++){const u=t-.12-k*.075-(k*k%5)*.013;if(u>0&&u<.05)s+=Math.sin(TAU*(1150+k*37%400+u*6500)*u)*Math.exp(-u/.009)*.11*(1-k*.1)}
+  x[i]=s
+ }
+ return x
+}
+/** A wooden bottom over gravel. */
+LIFE.scrape=r=>{
+ const x=new Float32Array(Math.round(r*1.3)),w=noise(137);let a=0,b=0,g=0
+ for(let i=0;i<x.length;i++){
+  const t=i/r,v=w();a+=(v-a)*.22;b+=(v-b)*.03;if(v>.985)g=1;g*=.9965
+  x[i]=((a-b)*(.35+.65*g)+b*1.5*(.5+.5*Math.sin(TAU*9*t)))*Math.sin(Math.PI*Math.min(1,t/1.3))**.6*.7
+ }
+ return x
+}
+/** The hull against a post, and a step onto its boards. */
+LIFE.bump=r=>{
+ const x=new Float32Array(Math.round(r*.5)),w=noise(139);let a=0
+ for(let i=0;i<x.length;i++){const t=i/r;a+=(w()-a)*.2;x[i]=(Math.sin(TAU*118*t)*Math.exp(-t/.09)*.6+Math.sin(TAU*263*t)*Math.exp(-t/.05)*.3+a*Math.exp(-t/.012)*.9)*Math.min(1,(.5-t)*20)}
+ return x
+}
+LIFE.board=r=>{
+ const x=new Float32Array(Math.round(r*.9)),w=noise(149);let a=0
+ for(let i=0;i<x.length;i++){let s=0;for(const [at,g] of [[0,.7],[.34,1]]){const t=i/r-at;if(t<0)continue;a+=(w()-a)*.16;s+=g*(Math.sin(TAU*96*t)*Math.exp(-t/.08)*.6+Math.sin(TAU*205*t)*Math.exp(-t/.045)*.25+a*Math.exp(-t/.02)*.5)}x[i]=s*Math.min(1,(.9-i/r)*12)}
+ return x
+}
+/** A heavy wheel set down on the ground. */
+LIFE.thud=r=>{
+ const x=new Float32Array(Math.round(r*.6)),w=noise(113);let a=0
+ for(let i=0;i<x.length;i++){let s=0;for(const [at,g] of [[0,1],[.17,.3]]){const t=i/r-at;if(t<0)continue;a+=(w()-a)*.1;s+=g*(Math.sin(TAU*(74-46*Math.min(.5,t))*t)*Math.exp(-t/.07)*.9+a*Math.exp(-t/.03)*2)}x[i]=s*.85}
+ return x
+}
+/** The truck's radio: the squelch opens, a voice too far away to make out, the squelch closes. */
+LIFE.radio=r=>{
+ const long=2.3,x=new Float32Array(Math.round(r*long)),w=noise(127);let ph=0,a=0,b=0,y1=0,y2=0
+ for(let i=0;i<x.length;i++){
+  const t=i/r,v=w();a+=(v-a)*.6;b+=(v-b)*.12;const hiss=(a-b)*.16
+  // Syllables of uneven length on a falling line, squeezed through a small speaker.
+  const syl=Math.max(0,Math.sin(TAU*(3.9*t+.35*Math.sin(TAU*.8*t))))**.6*(t>.3&&t<1.98?1:0)*(Math.abs(t-1.16)<.09?0:1)
+  ph+=(128-14*(t-.3)+16*Math.sin(TAU*1.7*t))/r;const f=ph%1,src=f<.5?1-4*f*(1-f):-.4+v*.25
+  const hz=720+520*Math.sin(TAU*2.3*t+1),k=Math.exp(-Math.PI*170/r),q=2*k*Math.cos(TAU*hz/r)*y1-k*k*y2+src*(1-k);y2=y1;y1=q
+  const click=Math.exp(-(((t-.05)/.006)**2))*.5-Math.exp(-(((t-2.12)/.01)**2))*.6
+  x[i]=Math.tanh((q*syl*2.6+hiss*(t<2.12?1:.0)+click)*1.4)*.55*Math.min(1,t*60)*Math.min(1,(long-t)*20)
+ }
+ return x
+}
 /** A mallet on the head of a steel pipe: the blow in the ground, the pipe ringing over it. */
 LIFE.peg=r=>{
  const x=new Float32Array(Math.round(r*.34)),w=noise(71);let a=0
@@ -236,6 +311,7 @@ export class LifeSound{
   for(const id of game.heard.splice(0))this.at(id,eye,.55,1,3)
   // The compressor, a valve let open, a tyre that has just been cut; diesel from the pump or out of the can.
   const kit=game.drive.kit,fuel=game.fuel,b=game.chassis.translation(),id=fuel.pouring?'glug':fuel.nozzle?.flow?'flow':kit.blowing>0?'pump':kit.blowing<0||kit.hole.some((h,i)=>h&&kit.cold[i]>.5)?'hiss':''
+  for(const w of kit.spare.heard.splice(0))this.at(w,{x:b.x,y:b.y,z:b.z},w==='thud'?.8:.55,.94+Math.random()*.12,5)
   for(const i of kit.pops.splice(0))this.at('burst',{x:b.x,y:b.y,z:b.z},.9,.95+i*.03,8)
   if(fuel.clicks){fuel.clicks=0;this.at('click',b,.5*k,1,4)}
   // Rain outside, on the roof of the cab, and on the canvas a walker stands under. Thunder follows a storm now and then.

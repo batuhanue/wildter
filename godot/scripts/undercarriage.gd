@@ -13,7 +13,7 @@ func _ready() -> void:
 		ring.append(row)
 	for i in 96: for k in 4:
 		for q in [[i, k], [i, (k + 1) % 4], [i + 1, k], [i, (k + 1) % 4], [i + 1, (k + 1) % 4], [i + 1, k]]: st.set_normal(ring[q[0]][q[1]][1]); st.add_vertex(ring[q[0]][q[1]][0])
-	var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; m.roughness = .69; m.metallic = .15; m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/painted.gdshader"); m.set_shader_parameter("rough", .69); m.set_shader_parameter("metal", .4)
 	for p in [[rods, rod, 34], [coils, st.commit(), 4]]:
 		var mm: MultiMesh = p[0]; mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = p[1]; mm.instance_count = p[2]; mm.visible_instance_count = 0
 		var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = m; o.custom_aabb = AABB(Vector3(-1.2, -1.3, -2.4), Vector3(2.4, 2, 4.8)); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(o)

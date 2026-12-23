@@ -9,12 +9,17 @@ var cold := PackedFloat64Array([14, 14, 14, 14]); var hole: Array[bool] = [false
 var pump := {} ## {wheel, goal, rest}: stands by a wheel until every sound tyre has reached its goal
 var mending := {} ## {wheel, t}
 var stowed := true; var boards: Array[Vector3] = [] ## on the truck, in the hands (neither), or lying at x, heading y, z
-var pops: Array[int] = []; var messages: Array[String] = []; var asked := 14.0
+var pops: Array[int] = []; var messages: Array[String] = []; var asked := 14.0; var spare := Spare.new() ## torn sidewalls, the fifth wheel and the jack
 
 ## Towed home: nobody is left standing on a flat tyre.
 func rescue() -> void:
 	for i in 4: if hole[i]: hole[i] = false; cold[i] = asked
-	pump = {}; mending = {}
+	pump = {}; mending = {}; spare.reset()
+## New tyres from the stack at a workshop: every torn one, and the one on the tailgate.
+func worn() -> int: return spare.torn.count(true) + int(not spare.good)
+func renew() -> void:
+	for i in 4: if spare.torn[i]: hole[i] = false; cold[i] = asked
+	spare.reset()
 
 func step(dt: float, setup: Dictionary, touch: Array[bool], squash: PackedFloat64Array, kind: PackedInt32Array, speed: float) -> void:
 	if setup.psi != asked:
@@ -23,12 +28,14 @@ func step(dt: float, setup: Dictionary, touch: Array[bool], squash: PackedFloat6
 	for i in 4:
 		# Rock cuts a tyre that is squeezed onto its rim; one run nearly empty is pinched by any hard ground.
 		if not hole[i] and touch[i] and (kind[i] == 4 and squash[i] > .146 or cold[i] < 9.5 and squash[i] > .15 and kind[i] != 3 and kind[i] != 6):
-			hole[i] = true; pops.append(i); messages.append("%s lastik patladı · yanına gidip onar" % WHERE[i])
+			# Taken at speed the edge goes through the side of the tyre, where no plug holds.
+			spare.torn[i] = kind[i] == 4 and absf(speed) > Spare.JACK.rip; hole[i] = true; pops.append(i); messages.append(("%s lastiğin yanağı yırtıldı · tekerleği değiştir" if spare.torn[i] else "%s lastik patladı · yanına gidip onar") % WHERE[i])
 		if hole[i]: cold[i] = maxf(0, cold[i] - PUMP.leak * dt)
 	if absf(speed) > .8: pump = {}; mending = {}
 	if mending:
 		mending.t += dt
 		if mending.t >= PUMP.mend: hole[mending.wheel] = false; pump = {wheel = mending.wheel, goal = asked, rest = 0.0}; mending = {}; messages.append("Delik kapandı · hava basılıyor")
+	if spare.step(dt): hole[spare.job.wheel] = false; cold[spare.job.wheel] = asked
 	if pump.is_empty(): return
 	var busy := false
 	for i in 4:
@@ -82,12 +89,14 @@ static func hose(w: int, i: int) -> PackedVector3Array:
 	for j in n - 1: for q in 4: var v: Vector3 = p[j].cubic_interpolate(p[j + 1], p[maxi(0, j - 1)], p[mini(n - 1, j + 2)], q / 4.0); v.y = maxf(.03, v.y); out.append(v)
 	out.append(p[-1]); return out
 
-func snapshot() -> Dictionary: return {set = asked, cold = Array(cold), hole = hole.map(func(h: bool) -> int: return int(h)), boards = boards.map(func(b: Vector3) -> Array: return [b.x, b.y, b.z])}
+func snapshot() -> Dictionary: return {set = asked, cold = Array(cold), hole = hole.map(func(h: bool) -> int: return int(h)), torn = spare.torn.map(func(h: bool) -> int: return int(h)), spare = int(spare.good), boards = boards.map(func(b: Vector3) -> Array: return [b.x, b.y, b.z])}
 func restore(d: Variant, setup: Dictionary) -> void:
 	if not d is Dictionary: return
 	var c: Variant = d.get("cold"); var h: Variant = d.get("hole"); var b: Variant = d.get("boards")
 	if Things.number(d.get("set")) and d.set >= 8 and d.set <= 36: asked = d.set; setup.psi = asked
 	if c is Array and c.size() == 4 and c.all(Things.number): for i in 4: cold[i] = clampf(c[i], 0, 40)
 	if h is Array and h.size() == 4 and h.all(Things.number): for i in 4: hole[i] = h[i] == 1
+	var w: Variant = d.get("torn"); spare.reset(); spare.good = not Things.number(d.get("spare")) or d.spare != 0
+	if w is Array and w.size() == 4 and w.all(Things.number): for i in 4: spare.torn[i] = w[i] == 1 and hole[i]
 	if b is Array and b.size() == 2 and b.all(func(e: Variant) -> bool: return e is Array and e.size() == 3 and e.all(Things.number) and maxf(absf(e[0]), absf(e[2])) < World.HALF - 4):
 		stowed = false; boards.clear(); for e in b: boards.append(Vector3(e[0], e[1], e[2]))

@@ -54,3 +54,16 @@ export function nextRain(day:number,minutes:number,within=48):number{
  for(let i=Math.floor(t/BLOCK)-1;i<=Math.floor((t+within*60)/BLOCK);i++){const s=spell(i);if(s&&s.to-20>t)return Math.max(0,(s.from-t)/60)}
  return Infinity
 }
+/** What the truck's radio says when the engine starts: the next day of sky in a few words. */
+export const RADIO={rest:180}
+export function forecast(day:number,minutes:number):string{
+ const t=(day-1)*1440+minutes
+ const clock=(m:number)=>{const h=Math.round(m/30)*30%1440;return `${String(Math.floor(h/60)).padStart(2,'0')}:${h%60?'30':'00'}`}
+ for(let i=Math.floor(t/BLOCK)-1;i<=Math.floor((t+1440)/BLOCK);i++){
+  const s=spell(i);if(!s||s.to-20<=t)continue
+  if(s.from<=t)return `yağmur ${clock(s.to)} gibi diner`
+  if(s.from>t+1440)break
+  return `${Math.floor(s.from/1440)>day-1?'yarın ':''}${clock(s.from)} sularında ${s.hard>.8?'fırtına':s.hard<.55?'hafif yağmur':'yağmur'}`
+ }
+ return 'yarına kadar yağmur yok'
+}

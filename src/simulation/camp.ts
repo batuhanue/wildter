@@ -11,6 +11,7 @@ import type {DayCycle,SleepResult} from './time.ts'
 import {CABIN,FINISHED,PLOT_REACH,type LandSystem,type Plot} from './land.ts'
 import {Needs} from './needs.ts'
 import {HUBS,WHERE,lie,type Gear} from './gear.ts'
+import {JACK} from './spare.ts'
 import {Shelter,CLOTH,type ShelterPart} from './shelter.ts'
 import {campgrounds} from '../townPlans.ts'
 import {Campsite,CAMP,LEVEL_NAMES,LOG,PART,PARTS,SIGN,type Need,type Part,type PartId,type Spot} from './campsite.ts'
@@ -67,6 +68,8 @@ export type FocusTarget=
  |{kind:'hand',label:string}
  |{kind:'wheel',wheel:number,side:number,label:string}
  |{kind:'boards',label:string}
+ |{kind:'tyres',label:string}
+ |{kind:'boat',site:Site|null,label:string}
  |{kind:'shelter',what:ShelterPart,i:number,label:string}
  |{kind:'camp',part:Part|null,label:string}
  |{kind:'lamp',site:Site,label:string}
@@ -101,6 +104,13 @@ export class CampSystem {
  land?:LandSystem
  /** Lays the boards at a wheel; the game knows how the truck stands. */
  layBoards?:(wheel:number,side:number)=>void
+ /** The next piece of work on a torn tyre, wired by the game. */
+ change?:(wheel:number)=>string
+ /** A boat on the shore is pushed off, one on the water carries the player; null steps out of it (game.ts). */
+ sail?:(site:Site|null)=>string
+ /** Aboard: whether there is ground to step out on. */
+ aboard:{ashore:boolean}|null=null
+ private away=0
  /** Compressor, plugs and recovery boards of the truck, wired by the game. */
  gear?:Gear
  fuel?:Fuel
@@ -359,6 +369,10 @@ export class CampSystem {
 
  // Best interactive object in front of the on-foot player within reach.
  findTarget(eye:{x:number,y:number,z:number},yaw:number,pitch:number,chassis:R.RigidBody):FocusTarget|null{
+  if(this.aboard){
+   this.focusPoint=null
+   return {kind:'boat',site:null,label:[this.aboard.ashore?'[E] Kayıktan in':'',this.backpack.count('rod')?'[X] Olta at':''].filter(Boolean).join(' · ')}
+  }
   const cp=Math.cos(pitch)
   const fx=Math.sin(yaw)*cp,fy=Math.sin(pitch),fz=Math.cos(yaw)*cp
   let bestScore=1e9,best:FocusTarget|null=null,point:{x:number,y:number,z:number}|null=null
@@ -376,6 +390,7 @@ export class CampSystem {
     bestScore=score;best=make();point={x:tx,y:ty,z:tz}
     // The work in hand goes before what happens to lie beside it.
     const kind=(best as FocusTarget).kind;if(kind==='shelter')bestScore*=.45;else if(kind==='camp')bestScore*=.6;else if(kind==='pickup')bestScore*=.7
+    else if(best.kind==='wheel'&&(this.gear!.spare.job||this.gear!.spare.torn[best.wheel]))bestScore*=.5
    }
   }
 
@@ -472,6 +487,15 @@ export class CampSystem {
   for(const s of this.things.near(eye.x,eye.z,5.5)){
    if(s===this.seated)continue
    const kind=KINDS[s.id],r=Math.max(s.w,s.d)/2,top=s.y+s.h
+   if(kind==='boat'){
+    if(full)continue
+    const wet=surfaceAt(s.x,s.z)==='water'
+    consider(s.x,s.y+.6,s.z,1.6+r,.2,()=>({kind:'boat',site:s,label:wet?'Kayık · [E] Bin':'Kayık · [E] Suya it'}))
+   }else if(kind==='tyres'){
+    // Only a truck with a torn tyre has any business here.
+    const n=this.gear?.worn??0;if(n&&!this.hand)consider(s.x,s.y+.5,s.z,2.4,.35,()=>({kind:'tyres',label:`Lastikçi · ${n} yeni lastik ${n*JACK.price}₺ · [E] Al, taktır`}))
+    continue
+   }
    if(kind==='tree'){
     if(!axe||full||this.fruitTrees.some(t=>t.x===s.x&&t.z===s.z))continue
     consider(s.x,s.y+1.2,s.z,2.1,.45,()=>({kind:'chop',tree:s,label:`${NAMES[s.id]} · [E] Kes`}))
@@ -765,14 +789,16 @@ export class CampSystem {
 
  // The tyres, and the boards on the truck, in the hands or in the mud.
  private findGear(eye:{x:number,z:number},chassis:R.RigidBody,consider:(x:number,y:number,z:number,reach:number,dot:number,make:()=>FocusTarget)=>void){
-  const g=this.gear,p=chassis.translation(),held=this.hand?.id==='boards'
+  const g=this.gear,p=chassis.translation(),held=this.hand?.id==='boards';this.away=Math.hypot(p.x-eye.x,p.z-eye.z)
   if(!g)return
   if(Math.hypot(p.x-eye.x,p.z-eye.z)<4.5&&(!this.hand||held)){
    HUBS.forEach(([x,z],i)=>{
-    const q=this.beside(chassis,x*1.15,z);consider(q.x,Math.min(p.y,height(q.x,q.z)+.36),q.z,1.9,.6,()=>{
+    const q=this.beside(chassis,x*1.15,z);consider(q.x,Math.min(p.y,height(q.x,q.z)+.36),q.z,g.spare.torn[i]||g.spare.job?.wheel===i?2.5:1.9,.6,()=>{
      // Which end of the tyre the player stands at says where the boards go; beside it, outwards from the truck.
      const f=this.beside(chassis,0,1),along=(eye.x-q.x)*(f.x-p.x)+(eye.z-q.z)*(f.z-p.z),side=Math.abs(along)>.35?Math.sign(along):Math.sign(z)
      if(held)return {kind:'wheel',wheel:i,side,label:`[E] Levhaları tekerin ${side>0?'önüne':'arkasına'} koy`}
+     const say=g.spare.label(i)
+     if(say||g.spare.job)return {kind:'wheel',wheel:i,side,label:say??'Önce öteki tekerleği bitir'}
      if(g.mending)return {kind:'wheel',wheel:i,side,label:'Delik kapatılıyor…'}
      if(g.hole[i])return {kind:'wheel',wheel:i,side,label:`${WHERE[i]} lastik patlak · [E] Tıkaçla onar`}
      return {kind:'wheel',wheel:i,side,label:`${WHERE[i]} lastik · ${g.cold[i].toFixed(1).replace('.',',')} psi${g.blowing?` → ${g.pump!.goal}`:''} · [E] İndir · [X] Şişir`}
@@ -816,12 +842,19 @@ export class CampSystem {
   if(target.kind==='wheel'){
    const g=this.gear!
    if(this.hand){this.layBoards?.(target.wheel,target.side);this.hand=null;return 'Levhalar yerinde · yavaşça gaz ver'}
+   if(g.spare.job||g.spare.torn[target.wheel])return this.change?.(target.wheel)??''
    return g.mending?'':g.hole[target.wheel]?g.mend(target.wheel):g.turn(target.wheel,false)
   }
   if(target.kind==='fuel'){
    const [held,say]=this.fuel!.use(target.what,target.i,(this.hand?.id??null) as Held)
    if(held!==(this.hand?.id??null))this.hand=held?{id:held,x:0,y:0,z:0,yaw:0,w:1,h:1,d:1}:null
    return say
+  }
+  if(target.kind==='tyres'){
+   const g=this.gear!,cost=g.worn*JACK.price
+   if(this.away>25)return 'Aracı yanaştır, lastiği burada takalım'
+   if(!this.wallet?.spend(cost))return `Yeterli paran yok (${cost}₺)`
+   g.renew();return 'Yeni lastik takıldı · stepne yerinde'
   }
   if(target.kind==='boards'){
    const g=this.gear!
@@ -859,6 +892,7 @@ export class CampSystem {
    if(c.water<WATER.sip)return 'Fıçı boş · tencereyle göl suyu getir'
    c.water-=WATER.sip;this.needs.drink(30);const was=this.can,say=this.fill(c.water);c.water=Math.max(0,c.water-(this.can-was));return 'Su içtin'+say
   }
+  if(target.kind==='boat')return this.sail?.(target.site)??''
   if(target.kind==='water'){
    if(this.hand)return ''
    if(!this.backpack.remove('pot',1))return this.trunk.count('pot')?'Göl suyu kaynatılmadan içilmez · tencere bagajda':'Göl suyu kaynatılmadan içilmez'
@@ -967,13 +1001,18 @@ export class CampSystem {
  alt(target:FocusTarget|null):string|null{
   if(!target)return null
   if(target.kind==='seat'&&target.site.id==='camp_chair'&&!this.hand){this.things.take(target.site);this.hand=target.site as Placed;return ''}
-  if(target.kind==='wheel'){const g=this.gear!;return this.hand||g.mending||g.hole[target.wheel]?null:g.turn(target.wheel,true)}
+  if(target.kind==='wheel'){const g=this.gear!;return this.hand||g.mending||g.spare.job||g.hole[target.wheel]?null:g.turn(target.wheel,true)}
   if(target.kind==='lantern'){const l=target.site as Placed;l.lit=!l.lit;return l.lit?'Lamba yandı':'Lamba söndü'}
   if(target.kind==='roof'){
    const got=this.backpack.add('wood',Math.min(6,this.roofWood));this.roofWood-=got
    return got?`${got} odun indirildi`:this.roofWood?'Çanta dolu!':'Tavanda odun yok'
   }
   if(target.kind==='fountain'){this.needs.wash();return 'Elini yüzünü yıkadın · tertemizsin'}
+  if(target.kind==='boat'){
+   if(target.site||!this.backpack.count('rod'))return ''
+   // Out on the water the line goes down where the big ones are.
+   this.line=new Angling(this.clock*13+this.nextId,.45);return ''
+  }
   if(target.kind==='water'){
    if(!this.backpack.count('rod')){this.needs.wash();return 'Gölde yıkandın · tertemizsin (balık için marketten olta al)'}
    if(this.hand)return 'Önce elindekini bırak'

@@ -162,6 +162,9 @@ func drive() -> void:
 	var hold_speed := .6 if (handbrake or brake > .3) and all and absf(vel.y) < .35 else .18
 	var hold := maxf(.045, .95 if handbrake else brake * .88) if absf(gas) < .02 and not tethered and flat < hold_speed else 0.0
 	_suspend(up, st, hold); tyre.step(DT, kit.cold, raw, touch, pace, rub, under); kit.step(DT, setup, touch, tyre.squash, under, speed)
+	var jack := kit.spare.hold(self, DT)
+	if jack.has("push"): known += jack.push / mass; apply_impulse(jack.push, jack.at)
+	elif jack: kit.messages.append("Araç krikodan kaydı · yeniden başla")
 	var fw := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]; var sd := fw.duplicate()
 	for i in 4:
 		var k := i ^ 1; var n: Vector3 = normal[i] if touch[i] else Vector3.UP; var f := (b * Vector3(sin(angle[i]), 0, cos(angle[i]))).slide(n).normalized(); var s := n.cross(f); fw[i] = f; sd[i] = s

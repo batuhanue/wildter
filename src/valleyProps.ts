@@ -283,7 +283,7 @@ export function placeProps(api:PropApi){
    if(id==='dock'||id==='rowboat'&&level>-1e8||id==='boathouse'){
     const water=lakeLevel(m.name,x,z)
     const y=id==='dock'?water+.42-h:id==='rowboat'?water-.28:id==='boathouse'?water-.75:water-.9
-    api.site({id,x,y,z,w,h,d,yaw,...id==='boathouse'?{solid:api.wall({x,z,yaw},-w/2,w/2,-d/2,d/2,y,h*.8)}:{}})
+    api.site({id,x,y,z,w,h,d,yaw,...id==='boathouse'?{solid:api.wall({x,z,yaw},-w/2,w/2,-d/2,d/2,y,h*.8)}:id==='dock'?{solid:api.wall({x,z,yaw},-w/2,w/2,-d/2,d/2,y,h)}:{}})
     continue
    }
    // Never in the road or the water, never through a wall.
@@ -585,7 +585,7 @@ export function placeProps(api:PropApi){
   const sx=lx+Math.cos(ang)*rx*.98,sz=lz+Math.sin(ang)*rz*.98
   const dx=-Math.cos(ang),dz=-Math.sin(ang),[w,h,d]=PROP_SIZE.dock
   const x=sx+dx*(d/2-2),z=sz+dz*(d/2-2)
-  api.site({id:'dock',x,y:level+.42-h,z,w,h,d,yaw:alongZ(dx,dz)})
+  const l={x,z,yaw:alongZ(dx,dz)};api.site({id:'dock',...l,y:level+.42-h,w,h,d,solid:api.wall(l,-w/2,w/2,-d/2,d/2,level+.42-h,h)})
   // One boat tied to the dock, one pulled up on the shore beside it.
   const [bw,bh,bd]=MODEL_SIZE.rowboat,along=alongX(dx,dz)
   api.site({id:'rowboat',x:x+dx*4-dz*2.7,y:level-.28,z:z+dz*4+dx*2.7,w:bw,h:bh,d:bd,yaw:along+.05})

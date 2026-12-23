@@ -1,7 +1,7 @@
 class_name GearView extends Node3D
 ## The recovery kit where it is (gearView.ts): boards on the roof rack, under the arm or in the mud, the
 ## compressor with its four hoses, the plug tool in the tread, and what they sound like.
-var game: Game; var boards: Array[Node3D] = []; var pump: Node3D; var tool: Node3D; var roll: Node3D; var lines := MeshInstance3D.new(); var laid := -1; var clock := 0.0; var air := AudioStreamPlayer3D.new(); var level := 0.0
+var game: Game; var boards: Array[Node3D] = []; var pump: Node3D; var tool: Node3D; var roll: Node3D; var jack: Array[Node3D] = []; var lines := MeshInstance3D.new(); var laid := -1; var clock := 0.0; var air := AudioStreamPlayer3D.new(); var level := 0.0
 
 func _one(id: String) -> Node3D:
 	var n := game.scenery.loose(id); n.visible = false; add_child(n)
@@ -9,7 +9,8 @@ func _one(id: String) -> Node3D:
 	return n
 func _late() -> void: # the scenery is ready only after the game
 	for i in 2: boards.append(_one("recovery_board"))
-	pump = _one("compressor"); tool = _one("plug_tool"); roll = _one("plug_kit"); lines.material_override = game.scenery.plain(); lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; lines.visible = false; add_child(lines)
+	pump = _one("compressor"); tool = _one("plug_tool"); roll = _one("plug_kit"); for id in ["jack_bar", "jack_runner", "jack_handle", "cross_wrench"]: jack.append(_one(id))
+	lines.material_override = game.scenery.plain(); lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; lines.visible = false; add_child(lines)
 	air.bus = "Bed"; air.unit_size = 2.5; air.attenuation_filter_cutoff_hz = 20500; add_child(air)
 
 ## A point beside the truck, on the ground, h metres up.
@@ -48,10 +49,14 @@ func update(dt: float) -> void:
 		var deep := minf(1, k * 1.5) * .075 - (maxf(0, sin(t * 7)) * .012 if k < .75 else 0.0) - ((k - .85) * .6 if k > .85 else 0.0)
 		tool.global_transform = Transform3D(Basis.from_euler(Vector3(0, yaw, -s * 1.2)) * Basis(Vector3.UP, sin(t * 7) * .7), _at(yaw, h.x + s * (.2 - deep), h.y + n * .1, .71 - deep * .35))
 		roll.global_transform = Transform3D(Basis(Vector3.UP, yaw + s * 1.35), _at(yaw, s * 1.32, h.y + n * .12, 0))
+	if kit.spare.job.is_empty():
+		game.view.loose = false; for o in jack: o.visible = false
 	_sound(kit, dt)
 
 ## The compressor, a valve let open, a tyre that has just been cut.
 func _sound(kit: Gear, dt: float) -> void:
+	for id in kit.spare.heard: game.sound.shot(id, .8 if id == "thud" else .5, randf_range(.94, 1.06), "Tyres")
+	kit.spare.heard.clear()
 	for i in kit.pops: game.sound.shot("burst", 1.0, .95 + i * .03, "Tyres")
 	kit.pops.clear(); var b := kit.blowing(); var id := "pump" if b > 0 else "hiss" if b < 0 else ""
 	if not id: for i in 4: if kit.hole[i] and kit.cold[i] > .5: id = "hiss"
@@ -61,3 +66,35 @@ func _sound(kit: Gear, dt: float) -> void:
 	elif level == 0 and air.playing: air.stop()
 	if id == "pump": air.pitch_scale = 1.04 - .1 * minf(1, kit.cold[kit.pump.wheel] / 28)
 	elif id: air.pitch_scale = 1
+
+static func _along(keys: Array, k: float) -> Transform3D:
+	var i := 0
+	while i + 2 < keys.size() and k > keys[i + 1][0]: i += 1
+	var a: Transform3D = keys[i][1]; var b: Transform3D = keys[i + 1][1]; var u := smoothstep(0, 1, (k - keys[i][0]) / (keys[i + 1][0] - keys[i][0]))
+	return Transform3D(Basis(a.basis.get_rotation_quaternion().slerp(b.basis.get_rotation_quaternion(), u)), a.origin.lerp(b.origin, u))
+
+## Changing a wheel (gearView.ts): the worn one comes off and lies by the truck, the spare walks round from the
+## tailgate, and in the end the worn one hangs where the spare was. `hubs` are the road wheels in the frame `at`.
+func change(at: Transform3D, hubs: Array) -> void:
+	var s := game.truck.kit.spare
+	if s.job.is_empty() or jack.is_empty(): return
+	var i: int = s.job.wheel; var h := Gear.HUBS[i]; var x := signf(h.x); var z := signf(h.y); var stage: int = s.job.stage; var wait: bool = s.job.wait; var t: float = s.job.t; var k: float = 1.0 if wait else t / Spare.CHANGE[stage].s
+	var yaw := at.basis.get_euler().y; var turn := Basis(Vector3.UP, yaw); var face := func(a: float, b := 0.0) -> Basis: return turn * Basis.from_euler(Vector3(b, a, 0))
+	# The jack: the runner's nose is under the bumper, the handle goes down with each stroke and swings back up.
+	var nose: Vector3 = at * Vector3(x * Spare.JACK.x, Spare.JACK.y, z * Spare.JACK.z); var n := s.stroke(); var u := n - floorf(n); var foot := _at(yaw, x * Spare.JACK.x, z * (Spare.JACK.z + .105), 0); var way: Basis = face.call(PI if z > 0 else 0.0)
+	var up := .95 - 1.25 * (smoothstep(0, 1, u / .59) if u < .59 else 1 - smoothstep(0, 1, (u - .59) / .41)) if stage == 1 and not wait else 1.42
+	jack[0].transform = Transform3D(way, foot); jack[1].transform = Transform3D(way, Vector3(foot.x, nose.y, foot.z)); jack[2].transform = Transform3D(way * Basis(Vector3.RIGHT, up), Vector3(foot.x, nose.y - .075, foot.z)); for j in 3: jack[j].visible = stage > 0
+	# The wrench goes from nut to nut.
+	var hub: Vector3 = (at * hubs[i]).origin; var out := turn * Vector3(x, 0, 0); var nuts := (t - .1) / .55 if stage == 0 and not wait else (t - 3.25) / .32 if stage == 3 else -1.0; jack[3].visible = nuts >= 0 and nuts < 5
+	if jack[3].visible:
+		var a := floorf(nuts) * 2.513; var f := fposmod(nuts, 1)
+		jack[3].transform = Transform3D(turn * Basis(Vector3.UP, 0.0 if x > 0 else PI) * Basis(Vector3.RIGHT, (1 if stage else -1) * smoothstep(0, 1, f * 1.3) * 2.4 + a), hub + out * (.1 + .05 * maxf(0, (f - .82) / .18)) + turn * Vector3(0, sin(a), cos(a)) * .057)
+	game.view.loose = stage == 3 or stage == 2 and (wait or t > 0)
+	if not game.view.loose: return
+	# Where the wheels rest on their way; a wheel here has its axle along Z and its face to -Z.
+	var side: Basis = face.call(-x * PI / 2); var tail := at * Transform3D(Basis(), Spare.HOME); var on := Transform3D(side, hub); var clear := Transform3D(side, hub + out * .34); var lying := Transform3D(face.call(-x * .5, PI / 2), _at(yaw, x * 1.55, h.y - z * 1.02, .15))
+	var round_ := Transform3D(face.call(-x * .7), _at(yaw, x * 1.42, -2.45, .55)); var ready_ := Transform3D(side, _at(yaw, x * 1.5, h.y - z * .1, .45)); var back := at.affine_inverse()
+	if stage == 2 and not wait:
+		hubs[i] = back * _along([[0.0, on], [.13, clear], [.3, lying], [1.0, lying]], k) * Transform3D(Basis(Vector3.UP, x * PI / 2), Vector3.ZERO) # the road wheel's own mesh has its axle along X
+		game.view.spare = back * _along([[0.0, tail], [.3, tail], [.46, round_], [.72, ready_], [.84, clear], [1.0, on]], k)
+	else: game.view.spare = back * _along([[0.0, lying], [.12, lying], [.42, round_], [.7, tail], [1.0, tail]], k if stage == 3 else 0.0)

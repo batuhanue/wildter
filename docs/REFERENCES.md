@@ -207,6 +207,18 @@ takımı 632 üçgendir. Kullanılmayan parça çizilmez. Ultra'da aynı karede 
 
 Aynalanmış parçalar (sağ kapı) pişirilirken üçgen yönü ters çevrilmez; yoksa Godot dış sacı arka yüz sayıp çizmez.
 
+- **Yanak yırtığı, kriko, stepne** (`simulation/spare.ts`, `spare.gd`). Kayayı 6 m/s üstünde alan lastiğin yanağı yırtılır, tıkaç
+  tutmaz. İş dört basıştır: bijon, kriko, tekerlek, indirme. Kriko tampon köşesinin altında bir yay ve sönümdür (150 kN/m, en çok
+  16 kN); aracı gerçekten kaldırır, tekerin yerden kesilmesi fizikten gelir. Eğim %21'i geçerse başlanmaz, araç kayarsa iş baştan
+  alınır. Yeni lastik, kasaba ve benzinlikteki lastik yığınından tanesi 140 ₺. Işık eklenmez; iş sürerken en çok +4 çizim.
+- **Kürekli kayık** (`simulation/rowing.ts`, `client/boatView.ts`; Android'de `rowing.gd`, `boat.gd`). Göllerdeki kayıklar kullanılır.
+  Kürek 1,5 sn'de bir çeker, suda kalma payı %45, kürek başına 300 N; direnç suya göredir, dere kayığı taşır. Gövdenin altı noktası
+  su ister (28 cm su çekimi + 12 cm pay), yoksa kıyıya oturur. Kıyıdaki kayık 20 m'ye kadar suya itilir. İniş yalnız ayak basılacak
+  yer bir adım uzaktaysa. Açıkta atılan olta büyük balığa iner. Web ve Godot aynı girdide 1e-6 içinde aynı (`godot/tests/boat_test.gd`).
+  Maliyet: kayıktayken 3 çizim, iskele yakınında 1, başka yerde 0; kare Ultra'da web 661 çizim / 1,31 M üçgen, Godot 789 / 2,25 M.
+- **Boyalı parçaların gölgesi** (`painted.gdshader`). Ortam ışığını oyunun gölgelendiricileri verdiği için motorun hazır malzemesi gölgede
+  simsiyah kalır. Araca bağlı boyalı parçalar (tavan yükü, dingiller, yaylar) artık aynı gök ışığını alır; web'deki değerlerle (pürüz 0,69, metal 0,4).
+- **Radyo** (`weather.ts` `forecast`). Motor çalışınca, en çok üç oyun saatinde bir, önümüzdeki 24 saatin yağmurunu söyler.
 - **Kompresör.** Her lastiğin kendi soğuk basıncı vardır. Şişirme 0,9, indirme 1,6 psi/s; duraklar 8, 11, 14, 18, 22, 28 psi.
 - **Patlama.** Kayada 146 mm'den fazla ezilen lastik kesilir; 9,5 psi altındaki lastiği 150 mm'den sonra her sert zemin sıkıştırır.
   Hava 1,5 psi/s kaçar. 6 psi altında karkas yarı sertliğe katlanır, tutuş yarıya iner, yuvarlanma direnci büyür.

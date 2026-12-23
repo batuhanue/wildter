@@ -14,6 +14,7 @@ import {createChopView} from './chopView.ts'
 import {createRings} from './waterRings.ts'
 import {createFishView} from './fishView.ts'
 import {createGearView} from './gearView.ts'
+import {createBoatView} from './boatView.ts'
 import {createFuelView} from './fuelView.ts'
 import {Gait} from '../simulation/gait.ts'
 import {roofLoad} from './roofLoad.ts'
@@ -231,10 +232,11 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  // Thrown mud, dirt, grass and water; fewer bits on the low preset.
  const spray=wheelSpray(scene,{low:.4,medium:.7,high:1,ultra:1.2}[quality.name])
  const hand=createHandView(scene,car,game,(id,n)=>landscape?.single(id,n)??null,spray.leaves)
- const gear=detailed&&valley?createGearView(scene,car,game):null,diesel=detailed&&valley?createFuelView(scene,car,game):null
+ const gear=detailed&&valley?createGearView(scene,car,game,wheels):null,diesel=detailed&&valley?createFuelView(scene,car,game):null
  const story=createStoryView(scene,game),yard=landscape?createCampsiteView(scene,game,(id,n)=>landscape.single(id,n)):null
  const chop=createChopView(scene,game,(id,n)=>landscape?.single(id,n)??null)
  const rings=createRings(scene,game),fishing=createFishView(scene,game,rings,spray.drops)
+ const boat=createBoatView(scene,game,id=>landscape?.single(id)??null,rings,spray.drops),afloatEye=V()
  const gait=new Gait(),sitting=V();let settle=1,wasSeat=false,foot=0
  const undergrowth=landscape?brush(game,landscape.near,spray.leaves):null
  const exhaust=createExhaust(scene,car)
@@ -309,7 +311,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   for(const [id,o] of poses)read(game.world.getRigidBody(game.registry.entries.get(id)!.handle),o.last)
   axlePoses.forEach((o,i)=>read(game.drive.axles[i].body,o.last))
   game.drive.wheels.forEach((w,i)=>{spins[i].angle=w.angle;spins[i].rotation=w.rotation;spins[i].length=w.length;spins[i].squash=game.drive.soft.squash[i]})
-  eyeKnown=!!game.walker
+  eyeKnown=!!game.walker;boat.capture()
   if(game.walker){const e=game.walker.eye();eyeLast.set(e.x,e.y,e.z);kick.reset()}
   else{if(poseReset!==game.resets)kick.reset();kick.step(1/60,game.impact)}
   poseTick=game.tick;poseReset=game.resets
@@ -366,7 +368,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   if(walker){
    const at=walker.eye()
    eyeNext.set(at.x,at.y,at.z)
-   const e=eyeKnown&&eyeLast.distanceToSquared(eyeNext)<4?eyeLast.lerp(eyeNext,blend):eyeNext
+   const rowed=boat.carry(cam,pov,blend,afloatEye),e=rowed?afloatEye:eyeKnown&&eyeLast.distanceToSquared(eyeNext)<4?eyeLast.lerp(eyeNext,blend):eyeNext
    // Getting up and sitting down take half a second; the last eye is carried over.
    if(!!walker.seat!==wasSeat){wasSeat=!!walker.seat;settle=0;sitting.copy(cam.position)}
    settle=Math.min(1,settle+dt*2)
@@ -375,6 +377,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    cam.position.set(e.x-cos*gait.x,e.y+gait.y,e.z+sin*gait.x)
    if(settle<1&&sitting.distanceToSquared(cam.position)<16)cam.position.lerpVectors(sitting,cam.position,settle*settle*(3-2*settle))
    cam.quaternion.multiplyQuaternions(turn.setFromAxisAngle(Y,pov.yaw+Math.PI),tilt.setFromAxisAngle(X,pov.pitch+gait.pitch-hand.kick)).multiply(tilt.setFromAxisAngle(Z,gait.roll))
+   if(rowed)boat.lean(cam)
   }else if(cabin){
    // Seated in the truck: the head rides with the body, the mouse only turns it.
    cam.position.copy(driverEye).applyQuaternion(car.quaternion).add(car.position)
@@ -419,7 +422,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   const cycle=game.time.state()
   hand.update(cam,dt,pov.yaw,gait,trunkLast,!!shot);gear?.update(cam,dt,gait,!!shot);diesel?.update(cam,dt,gait,!!shot)
   const trunkAngle=trunkLast=campView.update(cam,dt,nowSec,!!skin,cycle.night,hand.lamp)
-  story.update(cam,nowSec,!!shot);yard?.update(cam,nowSec,!!shot);chop.update(dt,!!shot);fishing.update(cam,dt,nowSec,gait,!!shot);if(seas)rings.tint.copy(seas.horizon.value).lerp(seas.sky.value,.3);rings.update(dt,cam.position);if(rings.rose&&Math.hypot(rings.rose.x-cam.position.x,rings.rose.z-cam.position.z)<18)game.camp.sounds.push('nibble')
+  story.update(cam,nowSec,!!shot);yard?.update(cam,nowSec,!!shot);chop.update(dt,!!shot);boat.update(dt,blend,cam.position);fishing.update(cam,dt,nowSec,gait,!!shot);if(seas)rings.tint.copy(seas.horizon.value).lerp(seas.sky.value,.3);rings.update(dt,cam.position);if(rings.rose&&Math.hypot(rings.rose.x-cam.position.x,rings.rose.z-cam.position.z)<18)game.camp.sounds.push('nibble')
   const tread=trod()
   if(tread!==trodden){
    const [,site]=trodden.split('|'),c=game.camp,gone=site&&site!==tread.split('|')[1];trodden=tread
@@ -432,7 +435,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   freightView.update(cam,nowSec)
   landView.update(cam,cycle.night)
   hardware(cam.position.distanceTo(target),game.drive.steer)
-  skin?.sync(cam.position.distanceTo(target),wheels,cabin,doorAngle,trunkAngle,game.drive.handwheelRad)
+  skin?.sync(cam.position.distanceTo(target),wheels,cabin,doorAngle,trunkAngle,game.drive.handwheelRad,gear?.spare)
   if(walker){focus.copy(cam.position);focus.y-=1.62}else focus.copy(target)
   // Winch cable: a thin dark line from the bumper hook to the anchor, sagging when slack.
   if(game.winch.attached){
@@ -601,7 +604,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   lens3?.dispose();air?.dispose()
   exhaust.dispose()
   campView.dispose()
-  hand.dispose();story.dispose();yard?.dispose();chop.dispose();fishing.dispose();rings.dispose();gear?.dispose();diesel?.dispose()
+  hand.dispose();story.dispose();yard?.dispose();chop.dispose();fishing.dispose();boat.dispose();rings.dispose();gear?.dispose();diesel?.dispose()
   freightView.dispose()
   landView.dispose()
   landscape?.dispose()

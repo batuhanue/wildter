@@ -194,6 +194,8 @@ func show_set() -> void:
 	for n in pads: pads[n].visible = drive and not edit
 	for n in ["enter", "run", "jump", "torch", "bag"]: pads[n].visible = walking and not edit
 	if game.camp.line: pads.run.visible = false; pads.jump.visible = false
+	if game.boat.aboard: pads.jump.visible = false
+	var pull := "Asıl" if game.boat.aboard else "Koş"; if pads.run.text != pull: pads.run.text = pull; pads.run.queue_redraw()
 	pads.quests.visible = not edit
 	pads.pause.visible = not edit; pads.enter.visible = walking and near and not edit; pads.act.visible = walking and acting and pads.act.text != "" and not edit; pads.alt.visible = walking and acting and pads.alt.text != "" and not edit; what.visible = walking and acting and not edit
 	for n in ["brake", "gas"]: pads[n].visible = drive
@@ -210,7 +212,7 @@ func show_set() -> void:
 		for c in [wheel, knob, plate, rail, what]: c.visible = false
 	frame.visible = edit; tip.visible = tip.visible and not edit
 
-var down := false; var auto := true; var hauling := false; var hooked := false; var busy := false
+var down := false; var rowed := false; var auto := true; var hauling := false; var hooked := false; var busy := false
 var seen := Vector3.INF; var marked := Vector3.INF; var routed := 0; var way := {}
 func _small(p: Vector3, h: float, x: float, z: float) -> Vector2: return Vector2((p.x - x) / 1.15, (p.z - z) / 1.15).rotated(h)
 
@@ -249,6 +251,7 @@ func _process(dt: float) -> void:
 	if (game.walker != null) != walking or door != near: if (game.walker != null) != walking: let_go(); turn = 0
 	if (game.walker != null) != walking or door != near: walking = game.walker != null; near = door; arrange(); knob.queue_redraw()
 	if down != (game.fallen > .6): down = not down; show_set()
+	if rowed != game.boat.aboard: rowed = not rowed; show_set()
 	if auto != game.truck.box.auto or hauling != game.winch.attached() or hooked != game.hook or busy == game.freight.active.is_empty(): auto = game.truck.box.auto; hauling = game.winch.attached(); hooked = game.hook; busy = not game.freight.active.is_empty(); show_set()
 	if busy: _task()
 	_offer()

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {weatherAt,spell,nextRain,groundOf,dice} from '../src/simulation/weather.ts'
+import {weatherAt,spell,nextRain,groundOf,dice,forecast} from '../src/simulation/weather.ts'
 
 test('the sky follows the clock and nothing else',()=>{
  for(const [d,m] of [[1,900],[4,130],[12,777]])assert.deepEqual(weatherAt(d,m),weatherAt(d,m))
@@ -29,4 +29,12 @@ test('the forecast agrees with the sky',()=>{
   const t=m+h*60+(h?30:0),w=weatherAt(d+Math.floor(t/1440),t%1440);assert.ok(w.rain>.03||h===0&&w.cloud>.5,`gün ${d} ${m} ${h}`)
  }
  assert.equal(nextRain(1,540),5.5);let s=0;for(let i=0;i<4000;i++)s+=dice(i,1);assert.ok(Math.abs(s/4000-.5)<.03);assert.ok(spell(0)===null)
+})
+
+test('the radio says it in words',()=>{
+ assert.equal(forecast(1,480),'14:30 sularında yağmur');assert.equal(forecast(1,16*60),'yağmur 17:30 gibi diner')
+ for(let d=1;d<40;d++)for(const m of [30,500,900,1300]){
+  const h=nextRain(d,m),say=forecast(d,m);assert.equal(/yok/.test(say),h>24,`${d} ${m} ${h} ${say}`);assert.equal(/diner/.test(say),h===0)
+  if(h>0&&h<=24)assert.equal(/yarın/.test(say),m+h*60>=1440)
+ }
 })

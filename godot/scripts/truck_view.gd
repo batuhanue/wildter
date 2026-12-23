@@ -6,7 +6,7 @@ var mats := {}
 var near := true
 var under := Undercarriage.new()
 var lamps: Array[SpotLight3D] = []
-var low := PackedFloat64Array([0, 0, 0, 0]); var ground := [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]; var twist := 0.0 ## tyre squash, the ground under each, frame twist
+var low := PackedFloat64Array([0, 0, 0, 0]); var ground := [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]; var twist := 0.0; var spares: Array[MeshInstance3D] = []; var spare := Transform3D(); var loose := false ## the fifth wheel, where it is while off the tailgate; tyre squash, the ground under each, frame twist
 var rim := MeshInstance3D.new() ## the lit edge of the driver's door while it can be opened
 ## Door edge and window in the door's own frame: (forward, up), then how far out the panel stands.
 const EDGE := [[-.036, .71], [-.29, 1.24], [-.31, 1.256], [-.80, 1.256], [-.829, 1.23], [-.857, .70], [-.857, .326], [-.73, .03], [-.70, .02], [-.07, .02], [-.036, .05]]
@@ -31,10 +31,10 @@ func _ready() -> void:
 	for p in data.parts:
 		var o := MeshInstance3D.new(); o.mesh = p.mesh; o.material_override = mats["tyre " + p.mat if p.part.begins_with("hub") else p.mat]; o.layers = 1
 		if p.mat == "tinted_glass": o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		parts[p.part].add_child(o)
+		parts[p.part].add_child(o); if p.part.begins_with("trunk") and p.mat == "wheel": spares.append(o)
 	# What rides on the roof rack, and the plate.
 	var load_ := MeshInstance3D.new(); load_.mesh = (load("res://world/scene.res") as Pack).data.load
-	var paint := StandardMaterial3D.new(); paint.vertex_color_use_as_albedo = true; paint.roughness = 1; paint.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	var paint := ShaderMaterial.new(); paint.shader = load("res://shaders/painted.gdshader")
 	load_.material_override = paint; add_child(load_)
 	for x in [0.0]: # one wide beam stands in for the pair, as on the web
 		var l := SpotLight3D.new(); l.light_color = Color("fff1d0"); l.spot_range = 62; l.spot_angle = rad_to_deg(.7); l.spot_attenuation = 1.2; l.spot_angle_attenuation = .8; l.visible = false
@@ -69,6 +69,7 @@ func pose(eye: Vector3, hubs: Array, inside := false, door := 0.0, trunk := 0.0,
 	elif not near and (d < 12.0 or inside): level(true)
 	under.visible = d < 18 and not inside and axles.size() == 2
 	if under.visible: under.pose(axles, wheel * .06)
+	for o in spares: o.transform = o.get_parent().transform.affine_inverse() * spare * Transform3D(Basis(), -Spare.HOME) * data.pivots["trunk%d" % spares.find(o)] if loose else Transform3D()
 	for i in 2:
 		if parts.has("door%d" % i): parts["door%d" % i].transform = data.pivots["door%d" % i] * Transform3D(Basis(Vector3.UP, -door), Vector3.ZERO)
 		if parts.has("trunk%d" % i): parts["trunk%d" % i].transform = data.pivots["trunk%d" % i] * Transform3D(Basis(Vector3.UP, -trunk), Vector3.ZERO)

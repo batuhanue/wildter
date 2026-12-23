@@ -49,7 +49,9 @@ export class Angling{
  private surgeFor=0
  private way=1
  private seed:number
- constructor(seed=1){this.seed=(Math.abs(Math.round(seed))+1)>>>0}
+ private open:number
+ /** `open`: 0..1, how far from the bank the angler is, in a boat. */
+ constructor(seed=1,open=0){this.open=open;this.seed=(Math.abs(Math.round(seed))+1)>>>0}
  private random(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/4294967296}
  private go(p:Phase){this.phase=p;this.t=0}
  /** Button down. */
@@ -92,7 +94,7 @@ export class Angling{
  private plan(least:number){this.fish=null;this.bites=1+Math.floor(this.random()*3);this.next=this.t+least+(3+this.random()*7)/this.keen}
  private choose():Fish{
   // Farther out there is deeper water and bigger fish.
-  const deep=(this.cast-LINE.near)/(LINE.far-LINE.near),w=FISHES.map(k=>k.often*(k.max>3?.4+1.4*deep:1.3-.5*deep)*(1+k.dawn*Math.max(0,this.keen-.8)));let r=this.random()*w.reduce((a,b)=>a+b)
+  const deep=Math.min(1,this.open+(this.cast-LINE.near)/(LINE.far-LINE.near)),w=FISHES.map(k=>k.often*(k.max>3?.4+1.4*deep:1.3-.5*deep)*(1+k.dawn*Math.max(0,this.keen-.8)));let r=this.random()*w.reduce((a,b)=>a+b)
   const k=FISHES[Math.max(0,w.findIndex(v=>(r-=v)<0))],s=this.random()**2.2*(.55+.45*deep),kg=Math.round((k.min+(k.max-k.min)*s)*20)/20
   return {id:k.id,name:k.name,kg,pull:k.pull*(.75+.45*(kg-k.min)/(k.max-k.min)),zone:k.zone}
  }
