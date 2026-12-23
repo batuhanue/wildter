@@ -216,3 +216,17 @@ Aynı karede ölçülen ek yük (web Yüksek, Android Orta):
 |---|---|---|
 | Barınaksız | 359 çizim, 1,54 M üçgen | 405 çizim, 2,257 M üçgen |
 | Bitmiş barınak ve yatak | +3 çizim, üçgen farkı yok (kalkan otlar dengeler) | +12 çizim, +1,3 bin üçgen |
+
+## Balta ve odun (`src/simulation/chop.ts`, `chopView.ts`, `chopHud.ts`; Android'de `chop.gd`, `chop_view.gd`, `chop_arc.gd`)
+
+Üç iş tek zamanlama oyunudur: ağacı devir, gövdenin dallarını temizle, kütüğü odun yap. İbre yarım dairede gidip gelir,
+vuruş yalnız boyalı alandayken keser.
+
+- **Sayılar.** İbre ±74°, gidiş dönüş 3,1 s; boyalı alan devirmede 32°, dalda 36°, odunda 28°. Üst üste her temiz vuruş ibreyi
+  %5 hızlandırır (en çok %20). Orta üçte bir devirmede iki vuruş sayılır. Iska yalnız zaman kaybettirir. Yorgunken alan %20 daralır.
+  Rastgelelik kendi LCG üretecinden gelir, iki platform aynı diziyi kullanır.
+- **Halka ve çentik.** Kesim yüksekliğinde ağacın kendi yüzeyine içeriye ışın atılır, en içteki yüz gövdedir; medyan yarıçap ve
+  19×3 noktalı yüzey bulunur. Çentik bu yüzeye oturan açık renkli bir mercektir. Ağaç modeli değişmez.
+- **Devrilen ağaç.** Kök, eğime yatan gövde ve 4–6 dal bırakır (`things.ts felled`). Dallar bitince gövde 2 m'lik kütüklere bölünür;
+  kütükten her temiz vuruş 65 cm eksiltir ve 2 odun verir. Eğim kayıtta ve çarpışmada da vardır.
+- **Maliyet.** İş sürerken en çok 3 ek çizim (halka, çentik, uçan odunlar), iş yokken sıfır.

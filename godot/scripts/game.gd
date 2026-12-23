@@ -128,6 +128,7 @@ func press(what: String) -> void:
 signal asked(what: String, t: Dictionary) ## a window is wanted: "sleep" or "bag"
 func _told(s: String) -> void: if s: say(s)
 func act() -> void:
+	if camp.work: camp.strike(); return
 	var t := aim
 	if t.get("kind", "") == "stand": walker.seat = Vector3.INF; aim = {}; return
 	if t.is_empty() or not t.e: return
@@ -142,7 +143,7 @@ func act() -> void:
 		_: _told(camp.use(t))
 	_aim()
 
-func _aim() -> void: aim = camp.target(eye_next, yaw, pitch) if walker and camp.work.is_empty() else {}; if walker and walker.seat != Vector3.INF and (aim.is_empty() or not aim.e): aim = {kind = "stand", name = "", icon = "chair", e = "Kalk", x = "", x_icon = ""}
+func _aim() -> void: aim = camp.target(eye_next, yaw, pitch) if walker and not camp.work else {}; if walker and walker.seat != Vector3.INF and (aim.is_empty() or not aim.e): aim = {kind = "stand", name = "", icon = "chair", e = "Kalk", x = "", x_icon = ""}
 
 func toggle_seat() -> void:
 	if walker:
@@ -164,7 +165,7 @@ func stand(p: Vector3, h: float) -> void:
 
 func leave_walk() -> void:
 	if not walker: return
-	walker.queue_free(); walker = null; aim = {}; camp.work = {}; camp.trunk_open = false; camp.torch_on = false; yaw = 0; pitch = 0; door = .65; snap = true; held.clear(); stick = Vector2.ZERO
+	walker.queue_free(); walker = null; aim = {}; camp.work = null; camp.trunk_open = false; camp.torch_on = false; yaw = 0; pitch = 0; door = .65; snap = true; held.clear(); stick = Vector2.ZERO
 
 func look(d: Vector2, k: float) -> void:
 	if not walker and mode != 1: return
@@ -214,6 +215,9 @@ func _physics_process(dt: float) -> void:
 		walker.forward = gas if gas != 0 else -stick.y; walker.strafe = key(KEY_D, KEY_D) - key(KEY_A, KEY_A) + stick.x; walker.yaw = yaw
 		walker.run = (sprint or Input.is_physical_key_pressed(KEY_SHIFT)) and not needs.weak(); needs.step(day, walker.run and walker.speed > 3.5); walker.jump = held.has("jump") or Input.is_physical_key_pressed(KEY_SPACE); needs.resting = walker.seat != Vector3.INF and camp.burning(place(), 6)
 		if walker.seat == Vector3.INF and camp.seated: camp.seated = {}
+		# Work with the axe is put away by walking off, once the stick has been let go of.
+		if camp.work: var going := Vector2(walker.forward, walker.strafe).length() > .35; walker.jump = false; if not going: camp.work.still = true
+		if camp.work and camp.work.still and not camp.work.stroke and Vector2(walker.forward, walker.strafe).length() > .35: camp.work = null
 		var load_ := Things.kg(camp.hand) if camp.hand and Things.kind(camp.hand) == "stone" else 0.0; if load_: walker.run = false
 		walker.step(dt, clampf(load_ / 60, 0, .72) if load_ else .1 if camp.hands_full() else 0.0)
 		truck.throttle = 0; reverse = false; truck.steer_in = 0; truck.brake_in = 1; ramp = 0
@@ -260,6 +264,8 @@ func pose(dt: float) -> void:
 		if not is_nan(camp.face): yaw += angle_difference(yaw, camp.face); camp.face = NAN; pitch = -.08
 		# Sitting down and getting up take a moment.
 		settle = e if snap or settle.distance_to(e) > 3 else settle.lerp(e, 1 - exp(-dt * 7)) if walker.seat != Vector3.INF or settle.distance_to(e) > .12 and walker.speed < .5 else e
+		# The eye goes to where the bit will land, then it is the player's again.
+		if camp.work and camp.work.time < 1.1 and works.cuts.aim != Vector3.INF: var d := works.cuts.aim - e; var q := 1 - exp(-dt * 8); yaw += angle_difference(yaw, atan2(d.x, d.z)) * q; pitch += (maxf(-1.1, atan2(d.y, Vector2(d.x, d.z).length()) - .13) - pitch) * q
 		e = settle; focus = place(); var way := Vector2(sin(yaw), cos(yaw)); var v := Vector2(walker.vx, walker.vz)
 		if not frozen: gait.step(dt, v.dot(way), v.dot(Vector2(-way.y, way.x)), walker.grounded or walker.seat != Vector3.INF, walker.vy); if gait.foot: sound.foot(walker)
 		cam.basis = Basis(Vector3.UP, yaw + PI) * Basis(Vector3.RIGHT, pitch + gait.pitch + works.kick) * Basis(Vector3.BACK, gait.roll); cam.position = e + Vector3(0, gait.y, 0) + cam.basis.x * gait.x

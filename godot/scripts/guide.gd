@@ -20,6 +20,7 @@ static func find(g: Game) -> Vector3:
 		"lake": var s := LifeSound.shore_of(me.x, me.z); return Vector3.INF if s.y < 4 else up({x = s.x, z = s.z}, .6)
 		"axe": return up(sites.call(func(s: Dictionary) -> bool: return s.id == "chop_block"), 1.1)
 		"tree": return up(sites.call(func(s: Dictionary) -> bool: return Things.kind(s) == "tree" and not c._is_fruit(s), 45.0), 2.2)
+		"bough": return up(sites.call(func(s: Dictionary) -> bool: return Things.kind(s) == "bough"), .9)
 		"log": return up(sites.call(func(s: Dictionary) -> bool: return s.id in ["fallen_log", "log_stack"]), .9)
 		"rack": return up(near(c.racks, me, func(k: Dictionary) -> bool: return k.own), 1.9)
 		"pump": return up(near(c.fuel.pumps.map(func(p: Dictionary) -> Dictionary: return {x = p.at.x, z = p.at.z}), me), 1.9)

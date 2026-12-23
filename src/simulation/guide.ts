@@ -37,6 +37,7 @@ export function guide(g:Game):{x:number,y:number,z:number}|null{
   case 'axe':return drop(sites(s=>s.id==='chop_block'),1.1)
   case 'tree':return drop(sites(s=>/spruce|fir|pine|larch|birch|oak/.test(s.id)&&!c.fruitTrees.some(t=>t.x===s.x&&t.z===s.z),45),2.2)
   case 'log':return drop(sites(s=>s.id==='fallen_log'||s.id==='log_stack'),.9)
+  case 'bough':return drop(sites(s=>s.id.startsWith('bough')),.9)
   case 'rack':return drop(c.racks.find(k=>k.own),1.9)
   case 'pump':return drop(near(c.pumps,me),1.9)
   case 'board':return drop(near(c.boards,me),1.9)

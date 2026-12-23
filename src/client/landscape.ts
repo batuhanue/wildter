@@ -260,7 +260,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,miss
         sphere.radius=Math.max(s.w,s.d,s.h)+(under?1.5:6)
         if(!frustum.intersectsSphere(sphere))continue
        }
-       obj.position.set(s.x,s.y,s.z);obj.rotation.y=s.yaw;obj.scale.set(s.w,s.h,s.d)
+       obj.position.set(s.x,s.y,s.z);obj.rotation.set(0,s.yaw,s.tilt??0,'YXZ');obj.scale.set(s.w,s.h,s.d)
        obj.updateMatrix();model.setMatrixAt(n,obj.matrix)
        if(colored)model.setColorAt(n,tint.setHex(s.tint??0xffffff))
        if(++n>=maxCap){canvas.dataset.capped=model.name;break outer}

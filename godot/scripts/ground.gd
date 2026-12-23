@@ -27,7 +27,9 @@ func _ready() -> void:
 func lift(x: float, z: float) -> void:
 	var k := Vector2i(floori(x / CELL), floori(z / CELL)); var l: PackedInt32Array = index.get(k, PackedInt32Array())
 	for j in range(l.size() - 1, -1, -1): if absf(blocks[l[j] * 8 + 1] - x) < .06 and absf(blocks[l[j] * 8 + 3] - z) < .06: l.remove_at(j); index[k] = l; _again(k); return
-func put(b: Array) -> void:
+var lean := {} ## block -> how far a log on a slope leans
+func put(b: Array, tilt := 0.0) -> void:
+	if tilt: lean[blocks.size() / 8] = tilt
 	var k := Vector2i(floori(b[1] / CELL), floori(b[3] / CELL)); var l: PackedInt32Array = index.get(k, PackedInt32Array()); l.append(blocks.size() / 8); index[k] = l; blocks.append_array(PackedFloat32Array(b)); _again(k)
 func _again(k: Vector2i) -> void: if cells.has(k): cells[k].queue_free(); cells[k].process_mode = PROCESS_MODE_DISABLED; cells[k] = cell(k)
 
@@ -69,7 +71,7 @@ func cell(k: Vector2i) -> StaticBody3D:
 		var q: int = i * 8
 		if b[q] == 1: # natural boulders have shoulders; the block is a little narrower than the stone
 			if not rocks: rocks = StaticBody3D.new(); rocks.physics_material_override = solid; rocks.set_meta("stone", true); o.add_child(rocks)
-			rocks.add_child(rock(Vector3(b[q + 4] / .9, b[q + 5], b[q + 6] / .9), Transform3D(Basis(Vector3.UP, b[q + 7]), Vector3(b[q + 1], b[q + 2] - b[q + 5] * .5, b[q + 3])))); continue
+			rocks.add_child(rock(Vector3(b[q + 4] / .9, b[q + 5], b[q + 6] / .9), Transform3D(Basis(Vector3.UP, b[q + 7]) * Basis(Vector3.BACK, lean.get(i, 0.0)), Vector3(b[q + 1], b[q + 2] - b[q + 5] * .5, b[q + 3])))); continue
 		var s := BoxShape3D.new(); s.size = Vector3(b[q + 4], b[q + 5], b[q + 6]).max(Vector3.ONE * .02); s.margin = minf(.01, minf(s.size.x, minf(s.size.y, s.size.z)) * .2)
 		var c := CollisionShape3D.new(); c.shape = s; c.transform = Transform3D(Basis(Vector3.UP, b[q + 7]), Vector3(b[q + 1], b[q + 2], b[q + 3])); o.add_child(c)
 	add_child(o); return o

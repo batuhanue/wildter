@@ -2,7 +2,8 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import type {Game} from '../simulation/game.ts'
 import {KINDS,LIFT,stoneKg,type Placed} from '../simulation/things.ts'
-import {SWING,ROOF} from '../simulation/camp.ts'
+import {ROOF} from '../simulation/camp.ts'
+import {SWING,type Stroke} from '../simulation/chop.ts'
 import {height} from '../world.ts'
 import type {Site} from '../valley.ts'
 import {axeModel,firewood} from './campModels.ts'
@@ -12,13 +13,15 @@ import {pot as potModel} from './storyModels.ts'
 // What the player holds and works with: a stone, the chair or the lantern in front of the camera, the
 // axe in its stroke, the firewood on the roof rack, the chair in the trunk and trees on their way down.
 type Loose=(id:string,count?:number)=>T.InstancedMesh|null
-/** Haft angle over a stroke: raised, back over the shoulder, down into the wood, held, drawn back. */
-export function stroke(t:number){
- const s=(k:number)=>k*k*(3-2*k),at=(a:number,b:number)=>Math.max(0,Math.min(1,(t-a)/(b-a)))
- if(t<.28)return .4-.65*s(at(0,.28))
- if(t<SWING.hit)return -.25+1.8*at(.28,SWING.hit)**2.2
- if(t<.58)return 1.55
- return 1.55-1.15*s(at(.58,SWING.time))
+/** Haft angle: held ready, a short draw back, down into the wood; a stroke that slides off springs back. */
+export function stroke(s:Stroke|null,time:number){
+ const ease=(k:number)=>k*k*(3-2*k),at=(t:number,a:number,b:number)=>Math.max(0,Math.min(1,(t-a)/(b-a))),ready=.1+Math.sin(time*2.2)*.02
+ if(!s)return ready
+ const t=s.t
+ if(t<.08)return ready-.42*ease(at(t,0,.08))
+ if(t<SWING.hit)return ready-.42+(1.87-ready)*at(t,.08,SWING.hit)**1.7
+ if(s.clean)return t<SWING.held?1.45:1.45+(ready-1.45)*ease(at(t,SWING.held,SWING.time))
+ return t<.36?1.45-1*ease(at(t,SWING.hit,.36)):.45+(ready-.45)*ease(at(t,.36,SWING.time+.3))
 }
 /** How far a tree leans, 0..1 of flat, t seconds after the last stroke. */
 export const lean=(t:number)=>Math.min(1,(t/(SWING.fall*.86))**2.7)
@@ -95,18 +98,24 @@ export function createHandView(scene:T.Scene,car:T.Group,game:Game,loose:Loose,c
    kick*=Math.exp(-dt*11)
    axe.visible=!!walker&&!!camp.work&&!shot
    if(axe.visible){
-    const tree=KINDS[camp.work!.site.id]==='tree',a=stroke(camp.swing)
-    q.setFromEuler(e.set(-a,0,0));r.setFromAxisAngle(ahead.set(0,0,1),tree?-.95:-.12)
-    // The grip goes from beside the shoulder to in front of the belt; first stroke it comes up into view.
-    const down=Math.max(0,(a+.25)/1.8),up=camp.work!.hits?1:Math.min(1,camp.swing/.2)
-    m.compose(p.set((tree?.34:.27)-down*.17,-.27-down*.1-(1-up)*.6,-.72),r.multiply(q),k.set(1,1,1)).multiply(basis).premultiply(cam.matrixWorld)
+    const w=camp.work!,job=w.job,a=stroke(w.stroke,w.time),slip=w.stroke&&!w.stroke.clean&&w.stroke.landed?Math.sin(Math.min(1,(w.stroke.t-SWING.hit)/.4)*Math.PI)*.5:0
+    q.setFromEuler(e.set(-a,0,0));r.setFromAxisAngle(ahead.set(0,0,1),(job==='fell'?-.95:job==='limb'?-.4:-.12)-slip)
+    // The grip goes from beside the shoulder to in front of the belt; when the work begins it comes up into view.
+    const down=Math.max(0,(a+.25)/1.8),up=Math.min(1,w.time/.25)
+    m.compose(p.set((job==='fell'?.34:.27)-down*.17,-.27-down*.1-(1-up)*.6,-.72),r.multiply(q),k.set(1,1,1)).multiply(basis).premultiply(cam.matrixWorld)
     axe.matrixAutoUpdate=false;axe.matrix.copy(m);axe.matrixWorldNeedsUpdate=true
    }
    for(const s of camp.struck.splice(0)){
-    kick=.02
-    const f=walker?.feet()??s,x=f.x-s.x,z=f.z-s.z,l=Math.hypot(x,z)||1
-    chips({x:s.x+x/l*.25,y:s.y,z:s.z+z/l*.25,h:.42},[0xc79a63,0xb07f4b,0x8a6340],{x:x/l*7,y:0,z:z/l*7})
-    if(s.leaf)chips({x:s.x,y:s.y+3,z:s.z,h:1.6},[0x5d6f3c,0x7b8a4a],{x:0,y:0,z:0})
+    kick=s.best?.03:s.clean?.021:.009
+    const f=walker?.feet()??s,x=f.x-s.x,z=f.z-s.z,l=Math.hypot(x,z)||1,near=s.job==='fell'?.3:.05
+    chips({x:s.x+x/l*near,y:s.y,z:s.z+z/l*near,h:s.clean?s.best?.62:.44:.14},[0xd7b27c,0xb98a56,0x8a6340],{x:x/l*7,y:0,z:z/l*7})
+    if(s.job==='fell'&&s.clean)chips({x:s.x,y:s.y+3,z:s.z,h:1.6},[0x5d6f3c,0x7b8a4a],{x:0,y:0,z:0})
+    if(s.job==='limb'&&s.clean)chips({x:s.x,y:s.y+.3,z:s.z,h:.7},[0x4f5e3b,0x5f6d41],{x:0,y:0,z:0})
+   }
+   // The ground shakes: needles, bark and earth along the whole trunk.
+   for(const s of camp.landed.splice(0)){
+    const f=walker?.feet()??s;kick=.05*Math.max(.2,1-Math.hypot(f.x-s.x,f.z-s.z)/30)
+    for(let i=0;i<7;i++){const u=1+i*Math.min(1.7,s.h*.12),x=s.x+s.dx*u,z=s.z+s.dz*u;chips({x,y:height(x,z)+.5,z,h:i>3?1.7:1.1},s.leaf?[0x6a773f,0x828a4d,0x6b5540]:[0x4f5e3b,0x5f6d41,0x6b5540],{x:s.dx*3,y:0,z:s.dz*3})}
    }
    this.kick=kick
    for(const [s,mesh] of trees)if(!camp.falls.some(f=>f.site===s)){mesh.removeFromParent();mesh.dispose();trees.delete(s)}

@@ -56,9 +56,23 @@ func _ready() -> void:
 	# The axe from the block, a log into firewood, a tree down.
 	c.bag.clear(); var block: Dictionary = near.call(c.things.all("block")); await face(block.x, block.z, .7, 1.2); check("kütükte balta: " + kind(), kind() == "axe"); g.press("act"); check("balta çantada", c.bag.count("axe") == 1 and block.id == "chop_block_bare")
 	var logs := c.things.all("timber").filter(func(s: Dictionary) -> bool: return s.id == "fallen_log"); var log_: Dictionary = near.call(logs)
-	for r in 2: await face(log_.x, log_.z, .3, 1.4); check("kütük: " + kind(), kind() == "chop"); g.press("act"); await wait(170)
-	check("kütük odun oldu %d" % c.bag.count("wood"), c.bag.count("wood") == 6 and c.things.taken.has(log_.key))
-	var tree: Dictionary = near.call(c.things.all("tree")); await face(tree.x, tree.z, 1.2, 1.1); check("ağaç: " + kind(), kind() == "chop"); g.press("act"); await wait(390); check("ağaç devrilir", c.falls.size() == 1); await wait(130); check("tomruk ve kütük kalır", c.falls.is_empty() and c.things.near(tree.x, tree.z, 9).filter(func(s: Dictionary) -> bool: return Things.kind(s) == "timber").size() >= 3)
+	# Plays the arc without a miss until the piece of work at hand is over.
+	var play := func(until: Callable) -> void:
+		for i in 3000:
+			if until.call(): return
+			var w := c.work; if w and not w.stroke and absf(w.needle() - w.at) < w.wide * .4: c.strike()
+			await wait(1)
+	await face(log_.x, log_.z, .3, 1.4); check("kütük: " + kind(), kind() == "chop"); g.press("act"); check("iş başlar", c.work != null and c.work.job == "split"); for i in 3: await get_tree().process_frame
+	check("balta ve kesim halkası görünür", g.works.axe.visible and g.works.cuts.ring.visible); await play.call(func() -> bool: return c.work == null)
+	check("kütük odun oldu %d" % c.bag.count("wood"), c.bag.count("wood") == 6 and c.things.taken.has(log_.key)); check("odun parçaları uçar", g.works.cuts.bits.size() > 0)
+	var tree: Dictionary = near.call(c.things.all("tree")); await face(tree.x, tree.z, 1.2, 1.1); check("ağaç: " + kind(), kind() == "chop"); g.press("act"); var job := c.work; await wait(30)
+	# A tap beside the painted part costs time, not the tree.
+	job.phase = asin(job.at / 74) + PI * .6; c.strike(); check("boşa vuruş", job.stroke and not job.stroke.clean); await wait(80); check("boşa vuruş kesmez", job.done == 0 and c.work == job); await play.call(func() -> bool: return job.done >= 2); await get_tree().process_frame; await get_tree().process_frame; check("çentik açılır", g.works.cuts.notch.visible and g.works.cuts.trunk.r > .08 and g.works.cuts.trunk.r < .7); await play.call(func() -> bool: return c.falls.size() == 1)
+	check("ağaç devrilir", c.falls.size() == 1 and c.work == null); await wait(130); var lie := func(k: String) -> Array: return c.things.placed.filter(func(s: Dictionary) -> bool: return Things.kind(s) == k)
+	check("gövde ve dalları kalır %d" % lie.call("bough").size(), lie.call("trunk").size() == 1 and lie.call("bough").size() >= 4); var body: Dictionary = lie.call("trunk")[0]
+	for b: Dictionary in lie.call("bough"): if c.things.placed.has(b): c.feet = Vector3(b.x, b.y, b.z); c.work = Chop.new(b, 3); g.walker.global_position = Vector3(b.x, b.y + 1.2, b.z); await play.call(func() -> bool: return c.work == null)
+	check("temiz gövde kütük olur", lie.call("trunk").is_empty() and lie.call("bough").is_empty() and c.things.placed.filter(func(s: Dictionary) -> bool: return s.id == "fallen_log").size() >= 2); check("gövdenin çarpışması kalkar", not g.ground.index.values().any(func(l: PackedInt32Array) -> bool: return Array(l).any(func(q: int) -> bool: return absf(g.ground.blocks[q * 8 + 1] - body.x) < .01 and absf(g.ground.blocks[q * 8 + 3] - body.z) < .01 and absf(g.ground.blocks[q * 8 + 4] - body.w * .88) < .01)))
+	var saved: Dictionary = c.things.snapshot(); check("kayıtta eğim var", saved.placed.all(func(e: Array) -> bool: return e.size() == 11)); c.bag.clear(); c.bag.add("axe"); c.bag.add("wood", 6)
 	# Firewood on the roof.
 	var s_ := c.beside(1.75, -.1); await face(s_.x, s_.z, 1, .01); var rp := c.beside(.95, -.1) + Vector3(0, 1.15, 0); g.yaw = atan2(rp.x - g.place().x, rp.z - g.place().z); g.pitch = atan2(rp.y - g.walker.eye().y, .8); g._aim(); check("tavan: " + kind(), kind() == "roof"); g.press("act"); check("odun tavanda %d" % c.roof, c.roof == 6); 
 	for i in 3: await get_tree().process_frame

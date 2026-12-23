@@ -30,6 +30,17 @@ func _init() -> void:
 			m.a = lerpf(m.get("a", 0.0), n, .5)
 			return m.a * exp(-t / .012) * .9 + sin(TAU * (212 + q * 9) * t) * exp(-t / .05) * .42 + sin(TAU * (468 + q * 21) * t) * exp(-t / .026) * .3 + sin(TAU * 88 * t) * exp(-t / .07) * .4
 		out["chop%d" % q] = synth(.34, false, chop, rng)
+	var glance := func(t: float, n: float, m: Dictionary) -> float: # the bit slides off: a slap on bark, the steel rings
+		m.a = lerpf(m.get("a", 0.0), n, .35); return m.a * exp(-t / .018) * .8 + (sin(TAU * 1730 * t) + .6 * sin(TAU * 2610 * t)) * exp(-t / .06) * .09 + sin(TAU * 150 * t) * exp(-t / .03) * .3
+	out.glance = synth(.3, false, glance, rng)
+	var crack := func(t: float, n: float, m: Dictionary) -> float: # wood that splits right through
+		m.a = lerpf(m.get("a", 0.0), n, .6); var g := 0.0
+		for k: float in [.004, .019, .031, .058, .083]: if t >= k: g += exp(-(t - k) / .0045) * (1 - k * 7)
+		return m.a * g * .8 + sin(TAU * 330 * t) * exp(-t / .03) * .18
+	out.crack = synth(.26, false, crack, rng)
+	var creaking := func(t: float, n: float, m: Dictionary) -> float: # a trunk about to go: slow, dry, a few fibres at a time
+		m.a = lerpf(m.get("a", 0.0), n, .3); return (m.a * .9 + sin(TAU * 410 * t) * .18) * pow(maxf(0, sin(TAU * (26 * t - 9 * t * t) + sin(t * 21))), 10) * pow(sin(PI * minf(1, t / 1.05)), .7) if t < 1.05 else 0.0
+	out.creak = synth(1.1, false, creaking, rng)
 	var timber := func(t: float, n: float, m: Dictionary) -> float:
 		m.a = lerpf(m.get("a", 0.0), n, .3); m.b = lerpf(m.get("b", 0.0), n, .03); var d := t - 1.84
 		var creak := pow(maxf(0, sin(t * t * 34 + sin(t * 9) * 2)), 14) * maxf(0, 1 - t / 1.3); var air := pow(minf(1, t / 1.7), 2) * (1.0 if t < 1.85 else exp(-(t - 1.85) / .3))

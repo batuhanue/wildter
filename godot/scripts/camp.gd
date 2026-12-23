@@ -3,7 +3,6 @@ class_name Camp
 ## the trunk. Holds the rules only; camp_view.gd shows them.
 const RACK := {full = 12, wood = 2, refill = 90.0}
 const ROOF := {max = 12, kg = 8.0, reach = 1.9}
-const SWING := {time = .86, hit = .46, round = 3, tree = 7, fall = 2.1}
 const FIRE := {initial = 180.0, wood = 90.0, brush = 40.0, max = 420.0, warm = 7.5}
 const REACH := {trunk = 2.55, find = 2.65, fire = 2.75, tent = 3.1}
 const COST := 3
@@ -13,7 +12,7 @@ var plots: Plots; var shops := []; var boards := []
 var fuel := Fuel.new(); var things: Things; var needs: Needs; var truck: Truck
 var bag := Bag.new(8); var trunk := Bag.new(12); var trunk_open := false
 var fires: Array[Dictionary] = []; var tents: Array[Dictionary] = []; var racks: Array[Dictionary] = []; var finds: Array[Dictionary] = []; var taps := []; var fruit: Array[Dictionary] = []
-var hand := {}; var roof := 0; var work := {}; var swing := 0.0; var struck := []; var falls := []; var rounds := {}
+var hand := {}; var roof := 0; var work: Chop; var struck := []; var falls := []; var rounds := {}; var landed := []; var chips := [] ## what the view still has to show
 var clock := 0.0; var fishing := 0.0; var messages: Array[String] = []
 var torch_on := false; var charge := 100.0; var torch_clock := -1.0
 var seated := {}; var face := NAN; var feet := Vector3.ZERO; var changed := 0 ## counts what the view has to look at again
@@ -139,11 +138,16 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 		if s == seated: continue
 		var kind := Things.kind(s); var r := maxf(s.w, s.d) / 2
 		match kind:
-			"tree": if axe and not full and not _is_fruit(s): var p := Vector3(s.x, s.y + 1.2, s.z); if _see(p, 2.1, .45): _take("chop", p, "Ağaç", "axe", "Kes", "", "", {site = s})
+			"tree": if axe and not full and not _is_fruit(s): var p := Vector3(s.x, s.y + 1.2, s.z); if _see(p, 2.1, .45): _take("chop", p, Things.NAMES[s.id], "axe", "Kes", "", "", {site = s})
 			"timber":
 				if full: continue
 				var c := cos(s.yaw); var n := sin(s.yaw); var u := clampf((eye.x - s.x) * c - (eye.z - s.z) * n, -s.w / 2, s.w / 2) * .8; var p := Vector3(s.x + u * c, minf(s.y + s.h, s.y + .7), s.z - u * n)
-				if _see(p, 2.4, .3): _take("chop", p, Things.NAMES[s.id] if axe else Things.NAMES[s.id] + " · balta gerek", "axe", "Kır" if axe else "", "", "", {site = s})
+				if _see(p, 2.4, .3): _take("chop", p, Things.NAMES[s.id] if axe else Things.NAMES[s.id] + " · balta gerek", "axe", "Odun yap" if axe else "", "", "", {site = s})
+			"bough": if not full: var p := Vector3(s.x, s.y + s.h * .35, s.z); if _see(p, 2.7, .45): _take("chop", p, "Dal" if axe else "Dal · balta gerek", "axe", "Dalı kes" if axe else "", "", "", {site = s})
+			"trunk":
+				if full: continue
+				var c := cos(s.yaw); var n := sin(s.yaw); var u := clampf((eye.x - s.x) * c - (eye.z - s.z) * n, -s.w / 2, s.w / 2); var p := Vector3(s.x + u * c, s.y + s.h * .6 + u * tan(s.get("tilt", 0.0)), s.z - u * n)
+				if _see(p, 2.4, 1.1): _take("trunk_", p, "Gövde · önce dallarını temizle", "axe", "")
 			"stone":
 				if hand or s.h < .16: continue
 				var p := Vector3(s.x, s.y + s.h * .6, s.z); var kg := Things.kg(s)
@@ -299,7 +303,7 @@ func use(t: Dictionary) -> String:
 			t.tree.ready = clock + 1440; return "+%d elma" % got
 		"chop":
 			if not bag.count("axe"): return "Balta bagajda" if trunk.count("axe") else "Baltan yok · kamptaki kütükte bir tane var"
-			if work.is_empty(): work = {site = t.site, hits = 0}; swing = 0
+			if not work: work = Chop.new(t.site, clock * 7 + t.site.x * 31 + t.site.z * 17)
 		"axe":
 			if not bag.add("axe"): return "Çanta dolu"
 			things.swap(t.site, "chop_block_bare"); tell.call("axe"); return "Balta çantanda"
@@ -383,24 +387,51 @@ func put_down(p: Vector3, yaw: float) -> String:
 	if blocked(x, z, maxf(h.w, h.d) * .3): return "Burada yer yok"
 	things.put({id = h.id, x = x, y = World.height(x, z) - (h.h * .12 if stone else 0.0), z = z, yaw = h.yaw if stone else yaw, w = h.w, h = h.h, d = h.d, tint = h.tint, lit = h.lit}); hand = {}; changed += 1; return ""
 
+## The player strikes: now, wherever the needle is (chop.gd).
+func strike() -> bool: return work != null and work.hit()
 func _axe(dt: float) -> void:
 	for f in falls: f.t += dt
-	while falls and falls[0].t >= SWING.fall: var f: Dictionary = falls.pop_front(); for s in Things.felled(f.site, f.dx, f.dz): things.put(s)
-	if work.is_empty(): return
-	var s: Dictionary = work.site; var tree := Things.kind(s) == "tree"
-	if Vector2(s.x - feet.x, s.z - feet.z).length() > 3.4 + (0.0 if tree else maxf(s.w, s.d) / 2): work = {}; swing = 0; return
-	var before := swing; swing += dt
-	if before < SWING.hit and swing >= SWING.hit: work.hits += 1; struck.append([Vector3(s.x, s.y + (.9 if tree else s.h * .7), s.z), tree])
-	if swing < SWING.time: return
-	swing = 0; if work.hits < (SWING.tree if tree else SWING.round): return
-	work = {}; needs.hygiene = maxf(0, needs.hygiene - 3)
-	if tree: var d := Vector2(s.x - feet.x, s.z - feet.z).normalized(); things.take(s); tell.call("fell"); falls.append({site = s, dx = d.x, dz = d.y, t = 0.0}); messages.append("Ağaç devriliyor!"); return
-	var done: int = rounds.get(s.get("key", str(s.x)), 0) + 1; var wood: int = Things.TIMBER[s.id][1]
-	if done >= Things.TIMBER[s.id][0]: rounds.erase(s.get("key", str(s.x))); things.take(s)
-	else: rounds[s.get("key", str(s.x))] = done
-	var got := bag.add("wood", wood); tell.call("split")
-	for i in range(got, wood): var a: float = i * 2.1 + s.x; _find("wood", feet.x + (s.x - feet.x) * .5 + cos(a) * .35, feet.z + (s.z - feet.z) * .5 + sin(a) * .35, a)
-	messages.append("Çanta dolu · odunlar yere düştü" if got < wood else "+%d odun" % got)
+	while falls and falls[0].t >= Chop.SWING.fall:
+		var f: Dictionary = falls.pop_front(); var left := Things.felled(f.site, f.dx, f.dz)
+		for s in left: things.put(s)
+		if not left.any(func(s: Dictionary) -> bool: return Things.kind(s) == "bough"): tell.call("limb", 9) # over water only bare logs are left to work on
+		landed.append(f)
+	if not work: return
+	var s := work.site; var job := work.job
+	if Vector2(s.x - feet.x, s.z - feet.z).length() > 3.4 + (0.0 if job == "fell" else maxf(s.w, s.d) / 2): work = null; return
+	work.tired = needs.energy < 25; var b := work.step(dt)
+	if b.is_empty(): return
+	var at: Vector3 = Chop.cut_at(s, feet)[0]; struck.append({at = at, job = job, clean = b.clean, best = b.best, creak = job == "fell" and b.clean and work.done < work.need and work.done >= work.need * .6})
+	needs.energy = maxf(0, needs.energy - (.12 if b.clean else .3))
+	if not b.clean or work.done < work.need: return
+	needs.hygiene = maxf(0, needs.hygiene - 1)
+	if job == "fell":
+		var d := Vector2(s.x - feet.x, s.z - feet.z).normalized(); work = null; things.take(s); tell.call("fell"); falls.append({site = s, dx = d.x, dz = d.y, t = 0.0})
+	elif job == "limb":
+		var t := things.trunk_of(s); things.take(s); tell.call("limb"); _give("brush", 1, s); var left: Array = things.boughs(t) if t else []
+		if t and not left:
+			things.take(t)
+			for l in Things.logs(t): things.put(l)
+			messages.append("Gövde temiz · kütükleri odun yap")
+		# On to the next bough an arm's length away; the rest are a few steps along the trunk.
+		var next := Guide.near(left, feet)
+		if next and Vector2(next.x - feet.x, next.z - feet.z).length() < 2.7: work.next(next)
+		else: work = null
+	else:
+		chips.append([at + Vector3(0, .1, 0), s.yaw]); tell.call("split"); _give("wood", Things.CUT.wood, s)
+		if s.id == "fallen_log":
+			var rest := Things.shorter(s, feet); things.take(s)
+			if rest: things.put(rest); work.next(rest)
+			else: work = null
+		else:
+			var id: String = s.get("key", str(s.x)); var n: int = rounds.get(id, 0) + 1
+			if n >= Things.TIMBER[s.id]: rounds.erase(id); things.take(s); work = null
+			else: rounds[id] = n; work.next(s)
+## Into the bag, and on the ground what does not fit.
+func _give(id: String, n: int, s: Dictionary) -> void:
+	var got := bag.add(id, n)
+	for i in range(got, n): var a: float = i * 2.1 + s.x; _find(id, feet.x + (s.x - feet.x) * .5 + cos(a) * .35, feet.z + (s.z - feet.z) * .5 + sin(a) * .35, a)
+	messages.append("Çanta dolu · yere düştü" if got < n else "+%d %s" % [n, "odun" if id == "wood" else "çalı"])
 
 # --- Trunk window ---
 func swap_slot(from_bag: bool, i: int) -> String:

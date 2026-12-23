@@ -524,3 +524,19 @@ body.mobile-ui #toast{top:-4px}
 @media(prefers-reduced-motion:reduce){#toast s{display:none}#strip,#strip button,#quests,#goal.fresh{animation:none!important}}
 body.mobile-ui:has(#quests:not([hidden])) #goal,body.mobile-ui:has(#quests:not([hidden])) #hint{opacity:0}
 body.mobile-ui #quests li.step{font-size:12px;gap:7px}
+/* The arc of the axe work (chopHud.ts). */
+#chop{position:absolute;left:50%;bottom:max(15%,96px);width:260px;transform:translateX(-50%);z-index:4;pointer-events:none;display:grid;justify-items:center;gap:2px;animation:chopIn .22s cubic-bezier(.2,.8,.3,1)}
+#chop[hidden]{display:none}
+#chop svg{display:block;width:100%;overflow:visible;filter:drop-shadow(0 1px 4px #000a)}
+#chop g{transform-origin:0 0;transform-box:view-box}
+#chop .bowl{fill:#11160f8c;stroke:#f4f1e659;stroke-width:1}
+#chop .zone path{fill:#93ab5e}#chop .zone .core{fill:#dbe3a4}
+#chop .needle path{fill:#fbf6e6}
+#chop span{font:500 13px system-ui,sans-serif;color:#f4f1e6;text-shadow:0 1px 3px #000c;min-height:17px}
+#chop.clean .zone,#chop.best .zone{animation:chopHit .3s ease-out}#chop.best .zone path{fill:#f2a24a}
+#chop.miss svg{animation:chopMiss .3s ease-out}#chop.miss .needle path{fill:#d0694f}
+@keyframes chopIn{from{opacity:0;transform:translate(-50%,10px)}}
+@keyframes chopHit{30%{filter:brightness(1.7)}}
+@keyframes chopMiss{20%{transform:translateX(-5px)}50%{transform:translateX(4px)}80%{transform:translateX(-2px)}}
+body.chopping #crosshair,body.chopping #bagHint{opacity:0}
+@media(max-height:520px){#chop{width:210px;bottom:max(14px,env(safe-area-inset-bottom))}}
