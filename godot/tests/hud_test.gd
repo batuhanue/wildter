@@ -52,6 +52,11 @@ func _ready() -> void:
 		get_window().content_scale_size = size; await wait(2); var box := hud.story.goal_box(); check("görev satırı var: " + hud.story.text, hud.story.text != "" and hud.story.goal.visible); for p: Hud.Pad in hud.pads.values(): if p.visible: check("görev satırı %s ile çakışıyor" % p.name_, not p.get_rect().intersects(box))
 		check("ihtiyaçlar haritanın altında", not hud.bars.get_rect().intersects(hud.map.get_rect()) and not hud.bars.get_rect().intersects(Rect2(hud.knob.position, hud.knob.size)))
 	get_window().content_scale_size = Vector2(1600, 720); await wait(2)
+	# Every sign that lies straight on the picture has a dark edge, or it is lost against the sun.
+	for q in ["pause", "seat", "ignition", "cam", "lights", "torch", "bag", "quests"]:
+		var im := (Ui.icon(hud.pads[q].name_, 57, 2.2, "#fff", true) as ImageTexture).get_image(); var dark := 0; var pale := 0
+		for y in im.get_height(): for x in im.get_width(): var dot := im.get_pixel(x, y); dark += int(dot.a > .4 and dot.v < .2); pale += int(dot.a > .8 and dot.v > .9)
+		check("%s simgesinin koyu kenarı var: %d koyu, %d açık" % [q, dark, pale], dark > 150 and pale > 100)
 	await tap("bag"); check("çanta şeridi açılır", hud.story.strip.visible and not hud.knob.visible); var had := game.camp.can; await wait(20); var cell := hud.story._cell(); finger(Vector2(hud.story.size.x * .5 - cell * hud.story.ids.size() * .5 + cell * (hud.story.ids.find("can") + .5), hud.story.size.y - 110), true); await wait(2); check("şeritten su içilir", game.camp.can < had); await tap("bag"); check("şerit kapanır", not hud.story.strip.visible and hud.knob.visible)
 	await tap("quests"); check("görev listesi açılır", hud.story.list.visible); finger(Vector2(400, 400), true); finger(Vector2(400, 400), false); await wait(2); check("dokununca kapanır", not hud.story.list.visible); var gb := hud.story.goal_box().get_center(); finger(gb, true); finger(gb, false); await wait(2); check("satırdan da açılır", hud.story.list.visible); hud.story.show_list(false); await wait(2)
 	var from := game.walker.global_position; var k := hud.knob.position + hud.knob.size * .5; await tap("run"); check("koş", game.sprint)

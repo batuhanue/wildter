@@ -15,10 +15,11 @@ static func font() -> Font:
 	if not font_: font_ = load("res://ui/noto-sans-600.woff2"); font_.fallbacks = [load("res://ui/noto-sans-600-ext.woff2")]
 	return font_
 
-static func icon(name: String, px: int, width := 1.9, color := "#fff") -> Texture2D:
-	var key := "%s/%d/%s/%s" % [name, px, width, color]
+## With a rim it can lie straight on the picture: a dark edge like the one round the writing, in the same texture.
+static func icon(name: String, px: int, width := 1.9, color := "#fff", rim := false) -> Texture2D:
+	var key := "%s/%d/%s/%s/%s" % [name, px, width, color, rim]
 	if not icons.has(key):
-		var i := Image.new(); i.load_svg_from_string("<svg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -1 26 26' width='%d' height='%d' fill='none' stroke='%s' stroke-width='%f' stroke-linecap='round' stroke-linejoin='round'>%s</svg>" % [px, px, color, width, Icons.PATHS[name]])
+		var i := Image.new(); i.load_svg_from_string("<svg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -1 26 26' width='%d' height='%d' fill='none' stroke='%s' stroke-width='%f' stroke-linecap='round' stroke-linejoin='round'>%s</svg>" % [px, px, color, width, ("<g stroke='#12160e' stroke-opacity='.62' stroke-width='%f'>%s</g>" % [width + 2.4, Icons.PATHS[name].replace("stroke-width=\".8\"", "stroke-width=\"3.2\"")] if rim else "") + Icons.PATHS[name]])
 		i.fix_alpha_edges(); i.generate_mipmaps(); icons[key] = ImageTexture.create_from_image(i)
 	return icons[key]
 

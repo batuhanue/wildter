@@ -24,7 +24,7 @@ class Pad extends Control:
 	func area() -> Rect2: return Rect2(position, size).grow(room)
 	func set_state(d: bool, o: bool) -> void:
 		if d != down or o != on: down = d; on = o; queue_redraw()
-	func pic(at: Vector2, c: Color, k := 1.0) -> void: var s := art * k; draw_texture_rect(Ui.icon(name_, int(s * 1.5), 2.2 if kind in ["bare", "tag"] else 1.9), Rect2(at - Vector2(s, s) * .5, Vector2(s, s)), false, c)
+	func pic(at: Vector2, c: Color, k := 1.0) -> void: var s := art * k; draw_texture_rect(Ui.icon(name_, int(s * 1.5), 2.2 if kind in ["bare", "tag"] else 1.9, "#fff", kind in ["bare", "tag"]), Rect2(at - Vector2(s, s) * .5, Vector2(s, s)), false, c)
 	func _draw() -> void:
 		var c := size * .5; var lit := Ui.GLASS.lightened(.22); var ink := Ui.AMBER if on else Ui.INK
 		match kind:
@@ -97,7 +97,7 @@ class Clock extends Control:
 	func _draw() -> void:
 		var y := size.y * .5
 		for s in [-1, 1]: draw_line(Vector2(size.x * .5 + s * 66, y), Vector2(size.x * .5 + s * 104, y), Color(Ui.INK, .6), 2, true)
-		draw_texture_rect(Ui.icon("moon" if night else "sun", 52, 2.2), Rect2(size.x * .5 - 57, y - 14, 28, 28), false, Ui.INK); Ui.write(self, Vector2(size.x * .5 + 17, y), text, 26, Ui.INK, 6)
+		draw_texture_rect(Ui.icon("moon" if night else "sun", 52, 2.2, "#fff", true), Rect2(size.x * .5 - 57, y - 14, 28, 28), false, Ui.INK); Ui.write(self, Vector2(size.x * .5 + 17, y), text, 26, Ui.INK, 6)
 
 class Bars extends Control:
 	const ROWS := [["water", "thirst"], ["eat", "hunger"], ["heat", "warmth"], ["energy", "energy"]]
