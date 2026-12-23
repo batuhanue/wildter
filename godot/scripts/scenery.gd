@@ -22,6 +22,7 @@ const HOUSES := ["barn", "red_cabin", "two_story_house", "balcony_townhouse", "c
 var cover := Cover.new()
 var by := {} ## id -> its table entry
 var extra := {} ## things put down since: id -> {cell: buffer}
+var last := {} ## id -> the light model of it, for the eye far up
 var shapes := {} ## id -> [mesh, material] pairs of the close-up look
 var edits: Array[Callable] = [] ## changes wait until the packing thread is idle
 
@@ -81,6 +82,14 @@ func loose(id: String, tint := [1.0, 1.0, 1.0]) -> Node3D:
 func plain(life := 0) -> ShaderMaterial:
 	var m: ShaderMaterial = shapes.firewood[0][1].duplicate(); m.set_shader_parameter("color", Vector3.ONE); m.set_shader_parameter("single", true); m.set_shader_parameter("band", Vector4(-2, -1, 900, 1000)); m.set_shader_parameter("sway", 0.0); m.set_shader_parameter("life", life); return m
 
+## The paint of one placed model: its pictures, its colour, how it moves, and between which distances it shows.
+func dress(s: Dictionary, p: Dictionary, band: Vector4, invert: bool, solid := false) -> ShaderMaterial:
+	var m := ShaderMaterial.new(); var file: String = "scenery_cut" if p.cut > 0 else "building" if s.station and p.normal else "scenery_two" if p.two else "scenery"
+	m.shader = load("res://shaders/%s.gdshader" % (file + "_solid" if solid and p.cut <= 0 else file))
+	for q in [["albedo", p.albedo], ["bump", p.normal]]: if q[1]: m.set_shader_parameter(q[0], q[1])
+	m.set_shader_parameter("color", Vector3(p.color[0], p.color[1], p.color[2])); m.set_shader_parameter("cut", p.cut); m.set_shader_parameter("painted", p.tint)
+	m.set_shader_parameter("band", band); m.set_shader_parameter("invert", invert); look(s.id, m); return m
+
 ## How far a plant bows: grass and flowers with every gust, woody bushes hardly.
 const LIMP := {heather = .13, berry_bush = .13, fern_plant = .26, tall_grass = .4, grass_clump = .32, cattail_reeds = .22, sapling = .1}
 func look(id: String, m: ShaderMaterial) -> void: # landscape.ts
@@ -115,11 +124,7 @@ func _ready() -> void:
 		var lod: bool = parts.size() > 1; var split := (44.0 if s.id in TREES else 52.0 if s.high > 1 else 38.0) if lod else end; var fade := end * .82
 		var casts: bool = s.station or s.high > 3 or s.id in CAMP
 		for i in parts.size():
-			var p: Dictionary = parts[i]; var far := lod and i > 0; var m := ShaderMaterial.new()
-			m.shader = load("res://shaders/%s.gdshader" % ("scenery_cut" if p.cut > 0 else "building" if s.station and p.normal else "scenery_two" if p.two else "scenery"))
-			for q in [["albedo", p.albedo], ["bump", p.normal]]: if q[1]: m.set_shader_parameter(q[0], q[1])
-			m.set_shader_parameter("color", Vector3(p.color[0], p.color[1], p.color[2])); m.set_shader_parameter("cut", p.cut); m.set_shader_parameter("painted", p.tint)
-			m.set_shader_parameter("band", Vector4(split - 8, split + 8, fade, end) if far else Vector4(-2, -1, split - 8 if lod else fade, split + 8 if lod else end)); m.set_shader_parameter("invert", far); look(s.id, m)
+			var p: Dictionary = parts[i]; var far := lod and i > 0; var m := dress(s, p, Vector4(split - 8, split + 8, fade, end) if far else Vector4(-2, -1, split - 8 if lod else fade, split + 8 if lod else end), far); last[s.id] = p
 			if not far and (Things.KINDS.has(s.id) or s.id in Things.RACKS): shapes[s.id] = shapes.get(s.id, []) + [[p.mesh, m]]
 			batch(p.mesh, s, split - 10 if far else 0.0, end + 2 if far or not lod else split + 10, m, false, Vector2(1, 0) if p.cut > 0 or lod and not far else Vector2(split + 8 if far else -100.0, fade))
 			# Near shadows only, cast by the light model: a shadow shows no more than the outline.
@@ -211,12 +216,17 @@ func apply() -> void:
 		mm.visible_instance_count = n
 	out = []
 
+## Nothing on its way: the lists and the changes to them are as the world is now.
+func rest() -> void:
+	if task >= 0: WorkerThreadPool.wait_for_task_completion(task); task = -1; apply()
+	for f in edits: f.call()
+	edits.clear()
+
 func update(cam: Camera3D, focus: Vector3, now := false) -> void:
 	if task >= 0:
 		if not WorkerThreadPool.is_task_completed(task): return
 		WorkerThreadPool.wait_for_task_completion(task); task = -1; apply()
-	for f in edits: f.call()
-	edits.clear()
+	rest()
 	var eye := cam.global_position; var dir := -cam.global_basis.z
 	if not now and eye.distance_squared_to(last_eye) < 9 and dir.dot(last_dir) > .992: return
 	last_eye = eye; last_dir = dir; var planes := cam.get_frustum()

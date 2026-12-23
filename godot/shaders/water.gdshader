@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode blend_mix,depth_draw_never,cull_back,ambient_light_disabled,specular_disabled,shadows_disabled;
 #include "common.gdshaderinc"
+global uniform float w_aloft;
 uniform sampler2D uNoise : filter_linear_mipmap, repeat_enable;
 uniform vec3 uSky;uniform vec3 uHorizon;uniform vec3 uSunDir;uniform vec3 uGlint;
 varying vec3 vLakeWorld;
@@ -41,6 +42,12 @@ seen=mix(seen*vec3(.27,.33,.19),seen,mix(1.,smoothstep(crown-.012,crown+.012,ref
 float mirror=clamp(fres,0.,.78)*(1.-.7*clamp(wFoam,0.,1.));
 ALBEDO=c*(1.-mirror);ROUGHNESS=1.;SPECULAR=0.;
 EMISSION=c*(1.-mirror)*w_hemi(vec3(0.,1.,0.))+seen*mirror+uGlint*pow(max(dot(refl,uSunDir),0.),260.)*2.2*smoothstep(.2,3.5,eyeDist);
+// On the map: broad strokes of light drifting across the open water, as a brush would lay them.
+if(w_aloft>0.){
+ vec2 bp=wp*vec2(.0046,.021)+vec2(.0021,.0009)*w_time;
+ float a=texture(uNoise,bp).r,b=texture(uNoise,bp*2.7+.31).r,stroke=smoothstep(.56,.64,a*.65+b*.35)*.75*w_aloft*(1.-wRun)*smoothstep(.3,2.4,wDeep);
+ ALBEDO*=1.-stroke;EMISSION=mix(EMISSION,uSky*.2,stroke);
+}
 ALPHA=smoothstep(0.,.03,wDeep+wRun*.02)*clamp(max(1.-exp(-1.5*through),max(fres,wFoam))+.10+wRun*.3,0.,.98);
 W_AIR
 }

@@ -568,7 +568,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    clearAir(performance.now()/1000,lightDir,.36*c.daylight);homeLight(12,0)
    far?.update(performance.now()/1000,lightDir,sun,skyLight,fogCol)
    // Looked down on, a lake shows its own blue: more of the sky in it than a low glance would find.
-   if(seas&&sky){seas.sky.value.copy(sky.mid).multiplyScalar(4.2);seas.horizon.value.copy(fogCol);seas.sun.value.copy(lightDir);seas.above.value=.75}
+   if(seas&&sky){seas.sky.value.copy(sky.mid).multiplyScalar(4.2);seas.horizon.value.copy(fogCol);seas.sun.value.copy(lightDir);seas.above.value=.75;seas.glint.value.setScalar(0)}
    for(const beam of headlights)beam.intensity=0
    landView.update(cam,0,true)
    return lightDir

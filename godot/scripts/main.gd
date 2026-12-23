@@ -9,6 +9,7 @@ var shot := {}
 var frame := 0
 var game: Game
 var hud: Hud
+var above := Overview.new() ## the big map's eye
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--shot="): shot = JSON.parse_string(a.trim_prefix("--shot="))
@@ -39,7 +40,8 @@ func _ready() -> void:
 
 func _screens(layer: CanvasLayer) -> void:
 	var report := Report.new(); report.game = game; add_child(report); var meter := Meter.new(); meter.report = report; meter.position = Vector2(470, 70); layer.add_child(meter); meter.show_it(Prefs.read("meter"))
-	var chart := BigMap.new(); chart.game = game; chart.hud = hud; layer.add_child(chart); var sheet := Sheet.new(); sheet.game = game; sheet.hud = hud; layer.add_child(sheet); game.asked.connect(sheet.open); hud.chart.connect(chart.open)
+	above.day = day; above.land = land; above.scenery = scenery; above.game = game; above.eye = cam; add_child(above)
+	var chart := BigMap.new(); chart.above = above; chart.game = game; chart.hud = hud; layer.add_child(chart); var sheet := Sheet.new(); sheet.game = game; sheet.hud = hud; layer.add_child(sheet); game.asked.connect(sheet.open); hud.chart.connect(chart.open)
 	var menu := Menu.new(); menu.game = game; menu.hud = hud; menu.meter = meter; menu.report = report; layer.add_child(menu); hud.menu.connect(menu.open)
 	if not shot: SaveGame.load_into(game); menu.start()
 	Quality.changed.connect(_video); get_tree().quit_on_go_back = false
@@ -64,6 +66,9 @@ func vec(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 
 func _process(dt: float) -> void:
 	frame += 1
+	if above.on: # the map draws the world through its own eye (big_map.gd)
+		if shot.has("play"): _script()
+		return
 	if game:
 		game.pose(dt); focus = game.focus
 		if shot.has("near"): var t: Transform3D = game.view.global_transform; cam.position = t * vec(shot.near[0]); cam.position.y = maxf(cam.position.y, World.height(cam.position.x, cam.position.z) + .22); cam.look_at(t * vec(shot.near[1])) # a close look: eye and target in the truck's frame
@@ -82,9 +87,10 @@ func _process(dt: float) -> void:
 ## Plays a scripted run for screenshots: play = [[frame, "press" | "touch" | "drag" | "lift" | "shot", ...]].
 func _script() -> void:
 	# Nothing is drawn in 3D between shots, so a long drive takes seconds on a software renderer.
-	if not shot.has("full") and not game.frozen: get_viewport().disable_3d = not shot.play.any(func(s: Array) -> bool: return s[1] == "shot" and frame >= int(s[0]) - 2 and frame <= int(s[0]) + 1)
-	if frame % 6 == 0: land.update(cam.position, focus)
-	scenery.update(cam, focus)
+	if not shot.has("full") and (above.on or not game.frozen): get_viewport().disable_3d = not shot.play.any(func(s: Array) -> bool: return s[1] == "shot" and frame >= int(s[0]) - 2 and frame <= int(s[0]) + 1)
+	if not above.on:
+		if frame % 6 == 0: land.update(cam.position, focus)
+		scenery.update(cam, focus)
 	for s in shot.play:
 		if int(s[0]) != frame: continue
 		match s[1]:
@@ -93,6 +99,10 @@ func _script() -> void:
 				var p := Vector3(s[2], World.height(s[2], s[3]) + .05, s[3]); var d := Vector3(s[4], World.height(s[4], s[5]) + s[6], s[5]) - p - Vector3(0, 1.62, 0); game.leave_walk(); game.stand(p, atan2(d.x, d.z)); game.pitch = atan2(d.y, Vector2(d.x, d.z).length()); game.snap = true
 			"do": var x := Expression.new(); if x.parse(s[2]) == OK: x.execute([], game)
 			"menu": for o in find_children("*", "", true, false): if o is Menu: o.start()
+			"map": # opens the big map; then x z zoom turn of its eye
+				for c in find_children("*", "", true, false): if c is BigMap:
+					c.open()
+					if s.size() > 2: c.at = Vector2(s[2], s[3]); c.goal = s[4]; c.goal_turn = s[5]; c.fly = Vector2.INF; c.settle(); above.level = World.height(s[2], s[3])
 			"touch", "lift": var e := InputEventScreenTouch.new(); e.index = int(s[2]); e.position = Vector2(s[3], s[4]); e.pressed = s[1] == "touch"; _finger(e)
 			"drag": var e := InputEventScreenDrag.new(); e.index = int(s[2]); e.position = Vector2(s[3], s[4]); e.relative = Vector2(s[5], s[6]); _finger(e)
 			"shot": await RenderingServer.frame_post_draw; snap(s[2]); print("shot ", s[2], " ", game.truck.global_position, " km/h ", game.truck.speed * 3.6, " walk ", game.walker != null, " fps ", Engine.get_frames_per_second(), " cizim ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " ucgen ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
