@@ -91,6 +91,7 @@ func picture(name: String) -> Texture2D:
 	return load(p) if ResourceLoader.exists(p) else null
 
 func _init() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://world")) # not in the repository: a fresh copy has none
 	dir = OS.get_cmdline_user_args()[0]
 	bin = FileAccess.get_file_as_bytes(dir + "/world.bin")
 	var w: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "/world.json"))

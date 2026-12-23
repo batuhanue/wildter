@@ -15,5 +15,7 @@ await new Promise(r=>server.on('listening',r))
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??'/opt/pw-browsers/chromium',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']})
 const page=await browser.newPage();page.on('pageerror',e=>console.log('page',e.message));page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,300))})
 await page.goto(site+'/tools/godot/empty.html')
+// A dev server that has never served this page finds its packages now and reloads the page once.
+await page.evaluate(()=>import('/tools/godot/page.ts')).catch(()=>{});await page.waitForTimeout(3000);await page.waitForLoadState()
 console.log(JSON.stringify(await page.evaluate(async url=>(await import('/tools/godot/page.ts')).bake(url),'http://127.0.0.1:'+server.address().port),null,1))
 await browser.close();server.close()

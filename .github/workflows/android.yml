@@ -1,51 +1,95 @@
 name: android
-# Builds the Android APK from the same web build the site ships, and publishes it as the
-# "android-latest" pre-release so it can be downloaded straight onto a phone.
+# Builds the native Android game (Godot, no WebView) from the web game's own world and publishes it as the
+# "android-latest" pre-release, so it can be downloaded straight onto a phone. The steps are tools/godot/README.md's.
 on:
   push:
     branches: [main]
+    paths: ['godot/**', 'src/**', 'public/**', 'tools/godot/**', 'package-lock.json', '.github/workflows/android.yml']
   pull_request:
-    paths: ['android/**', 'capacitor.config.json', 'package.json', 'package-lock.json', '.github/workflows/android.yml']
+    paths: ['.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
+env:
+  GODOT_VERSION: 4.7.2
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
-      # ubuntu-latest ships the Android SDK (ANDROID_HOME); Gradle fetches the platform it needs.
+          java-version: 17
+      # A software Vulkan device: the shaders are compiled ahead of time on it.
+      - run: sudo apt-get update -q && sudo apt-get install -yq xvfb mesa-vulkan-drivers
       - run: npm ci
-      - run: npm run build
-      - run: npx cap sync android
-      - name: Assemble release APK
-        working-directory: android
-        env:
-          VERSION_CODE: ${{ github.run_number }}
-        run: ./gradlew --no-daemon assembleRelease
-      - run: cp android/app/build/outputs/apk/release/app-release.apk wild-terrain.apk
+      - run: npx playwright install --with-deps chromium
+      - id: godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-android
+      - name: Godot and its Android templates
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          base=https://github.com/godotengine/godot/releases/download/$GODOT_VERSION-stable
+          curl -fsSLO $base/Godot_v$GODOT_VERSION-stable_linux.x86_64.zip && unzip -q Godot_*.zip && mv Godot_v$GODOT_VERSION-stable_linux.x86_64 godot && rm Godot_*.zip
+          curl -fsSL -o templates.tpz $base/Godot_v$GODOT_VERSION-stable_export_templates.tpz
+          unzip -qj templates.tpz templates/android_release.apk templates/android_debug.apk templates/version.txt -d templates && rm templates.tpz
+      - name: Put Godot in place
+        run: |
+          echo "$HOME/godot" >> "$GITHUB_PATH"
+          mkdir -p ~/.local/share/godot/export_templates ~/.config/godot
+          ln -s ~/godot/templates ~/.local/share/godot/export_templates/$GODOT_VERSION.stable
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres
+      - name: Bake the world from the web game
+        run: |
+          export CHROMIUM_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
+          node tools/vehicle-pack.mjs
+          npx vite --port 5199 --strictPort > vite.log 2>&1 &
+          for i in $(seq 60); do curl -fso /dev/null localhost:5199/ && break; sleep 1; done
+          node tools/godot/maps.mjs .cache/godot-bake
+          node tools/godot/bake.mjs
+          node tools/godot/life.mjs
+          node tools/godot/cabins.mjs
+          node tools/godot/textures.mjs
+      - name: Cook it for Godot
+        run: |
+          run() { godot --headless --path godot "$@"; }
+          run --import > import.log 2>&1 || true
+          run --script res://tools/cook.gd -- "$PWD/.cache/godot-bake"
+          run --script res://tools/sound.gd
+          run --script res://tools/cabins.gd -- "$PWD/.cache/godot-bake"
+          run --script res://tools/grade.gd
+          run --import >> import.log 2>&1 || true
+          ls -la godot/world
+          for f in models forest maps truck audio life plots grade; do test -s godot/world/$f.res; done
+      - name: Export the signed APK
+        run: |
+          GODOT_ARGS="--rendering-method mobile --audio-driver Dummy" xvfb-run -a sh tools/godot/apk.sh
+          cp godot/build/wildter.apk wildter.apk
+          test "$(stat -c %s wildter.apk)" -gt 50000000
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"/apksigner verify --print-certs wildter.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: wild-terrain-apk
-          path: wild-terrain.apk
+          name: wildter-apk
+          path: wildter.apk
       - name: Publish android-latest
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete android-latest --yes --cleanup-tag || true
-          gh release create android-latest wild-terrain.apk --prerelease --target "$GITHUB_SHA" \
-            --title "Wild Terrain Android (son sürüm)" \
-            --notes "Otomatik derleme: ${GITHUB_SHA::7}. Telefonda wild-terrain.apk dosyasını indirip kur (bilinmeyen kaynaklara izin ver)."
+          gh release create android-latest wildter.apk --prerelease --target "$GITHUB_SHA" \
+            --title "Wildter Android (son sürüm)" \
+            --notes "Otomatik derleme: ${GITHUB_SHA::7}. Yerel Android oyunu, internetsiz çalışır. Telefonda wildter.apk dosyasını indirip kur (bilinmeyen kaynaklara izin ver)."
