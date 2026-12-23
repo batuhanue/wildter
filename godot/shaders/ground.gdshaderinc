@@ -9,6 +9,7 @@ uniform sampler2D uRoadMask : filter_linear, repeat_disable;
 uniform sampler2D uRut : filter_linear, repeat_disable;
 global uniform vec4 uRutWin;
 global uniform vec4 uPatch;
+global uniform float w_aloft;
 
 uniform sampler2D uNoise : filter_linear_mipmap, repeat_enable;
 float wtFbm(vec2 p){return textureLod(uNoise,p/64.0,0.0).r;}
@@ -32,7 +33,14 @@ WtSample sampleArea(int layer,vec2 xz,float scale,float macroNoise){
  float far=smoothstep(42.0,70.0,distance(vTerrainWorld,w_eye));
  if(far>=1.0){
   vec4 pF=texture(uTerrainPbr,vec3(uvB,fl));
-  return WtSample(texture(uTerrainAlbedo,vec3(uvB,fl)).rgb,rotInv*(pF.xy*2.0-1.0)*.6,pF.z,pF.w);
+  vec3 cF=texture(uTerrainAlbedo,vec3(uvB,fl)).rgb;
+  // The map looks straight down on whole pastures, where one tile over and over shows: a larger copy
+  // turned the other way is woven in by the noise, and the grain gives way to the tile's own mean.
+  if(w_aloft>0.0){
+   cF=mix(cF,texture(uTerrainAlbedo,vec3((rotInv*xz)/(scale*4.3)+vec2(.13,.59),fl)).rgb,smoothstep(.38,.62,macroNoise));
+   cF=mix(cF,textureLod(uTerrainAlbedo,vec3(.5,.5,fl),12.0).rgb,.6*w_aloft);
+  }
+  return WtSample(cF,rotInv*(pF.xy*2.0-1.0)*.6,pF.z,pF.w);
  }
  // The octaves interlock in a narrow band; on either side of it one lookup pair is enough.
  if(macroNoise<.36&&far<=0.0){

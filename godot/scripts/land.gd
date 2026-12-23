@@ -16,6 +16,8 @@ var grass_lods: Array[ArrayMesh] = []
 var rut_image: Image
 var rut_tex: ImageTexture
 var painted := Vector2(1e9, 1e9)
+var wire: MeshInstance3D
+var squares: Array[MeshInstance3D] = [] ## the whole ground in 480 m squares, five metres fine, for the big map
 
 func ground_mat(file: String, priority := 0) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % file); m.render_priority = priority
@@ -108,7 +110,7 @@ func plain(m: Dictionary) -> ShaderMaterial:
 
 func build_lines(infra: Dictionary) -> void:
 	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = infra.cables; a[Mesh.ARRAY_TEX_UV] = infra.sway; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, a)
-	var wire := ShaderMaterial.new(); wire.shader = load("res://shaders/wire.gdshader"); instance(m, wire)
+	var line := ShaderMaterial.new(); line.shader = load("res://shaders/wire.gdshader"); wire = instance(m, line)
 	for k in infra:
 		if k == "cables" or k == "sway": continue
 		var s := plain({color = [1, 1, 1]}); s.set_shader_parameter("painted", k != "sign-faces")
@@ -153,6 +155,29 @@ func press(ruts: Ruts) -> void:
 	if not all and ruts.dirty.is_empty(): return
 	painted = corner
 	if ruts.paint(rut_image, Vector2i(roundi((corner.x - 96) * 4), roundi((corner.y - 96) * 4)), all): rut_tex.update(rut_image)
+
+## For the big map: the ground in one fineness, all of it or the finest near by, and the roads with it.
+func spread(near: bool) -> void:
+	if squares.is_empty():
+		var pos := PackedVector3Array(); var idx := PackedInt32Array()
+		for j in 97: for i in 97: pos.append(Vector3(i * 5, 0, j * 5))
+		for j in 96: for i in 96: var a := j * 97 + i; idx.append_array([a, a + 1, a + 97, a + 1, a + 98, a + 97])
+		var uv := PackedVector2Array(); uv.resize(pos.size()); var m := surface(pos, idx, uv)
+		for z in 6: for x in 6:
+			var o := instance(m, mats.ground); var low := 1e9; var top := -1e9
+			for j in 6: for i in 6: var b := chunks[(z * 6 + j) * 36 + x * 6 + i].custom_aabb; low = minf(low, b.position.y); top = maxf(top, b.end.y)
+			o.position = Vector3(x * 480 - 1440, 0, z * 480 - 1440); o.custom_aabb = AABB(Vector3(0, low, 0), Vector3(480, top - low, 480)); squares.append(o)
+			if top - low > 70: o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON # only hills throw a shadow that shows
+	for o in squares: o.visible = not near
+	for i in chunks.size():
+		chunks[i].visible = near
+		if near and level[i]: level[i] = 0; chunks[i].mesh = lods[0]
+	for r in ribbons: var l := 1 if near else 2; r.node.visible = true; r.lod = l; r.node.mesh = r.lods[l]
+	if corner.x < 1e8: corner.x = 1e9; RenderingServer.global_shader_parameter_set("uPatch", Vector4.ZERO)
+
+func fold(eye: Vector3, focus: Vector3) -> void:
+	for o in squares: o.visible = false
+	wire.visible = true; update(eye, focus)
 
 func update(eye: Vector3, focus: Vector3) -> void:
 	var far: float = Quality.current().far

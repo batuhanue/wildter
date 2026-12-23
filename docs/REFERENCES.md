@@ -289,7 +289,7 @@ dört seviye bitince 411 ve 1.450.705. Kalkan otlar parçaların üçgeninden fa
 - Ölçüm araçları: `tools/perf/capture.mjs` + `compare.py` (piksel farkı), `shading.mjs` (parça sayısı), `repack.mjs` (liste yenileme ve liste özeti),
   `tools/foliage/overdraw.mjs`. Android'de aynı kareyi iki kez çekmek için `--shot={"clock":100,…}` rüzgârı durdurur.
 
-## 3B canlı harita (`overview.ts`, `bigMap.ts`, `mapTrees.ts`)
+## 3B canlı harita (`overview.ts`, `bigMap.ts`, `mapTrees.ts`; Android'de `overview.gd`, `big_map.gd`)
 - Harita ayrı bir resim değil, oyunun kendi sahnesidir: aynı arazi, yol, kasaba, su; kamera yukarıdan 22° mercekle bakar.
   Uzaktayken 54°, yaklaşınca 38° eğim. Işık sayısı değişmez, yalnız değerleri değişir; kapanınca oyunun karesi kendini yeniden kurar.
 - Yalnız oyuncunun çevresi için çizilenler (çim, uzak kartlar, gök, tozlar) ada göre gizlenir (`OWN`).
@@ -298,3 +298,8 @@ dört seviye bitince 411 ve 1.450.705. Kalkan otlar parçaların üçgeninden fa
 - Gündüz saat oyunun saati, gece 17.24'te durur: karanlıkta arazi okunmaz.
 - Dokunma süresi olayın kendi saatiyle ölçülür (`e.timeStamp`), yavaş kare dokunuşu yutmasın.
 - Ölçülen yük (Yüksek, 1280×720): bütün harita 176 çizim, 1,31 M üçgen; yakınlık 1,1'de 375 ve 1,85 M; 7'de 712 ve 3,51 M; telefon, 844×390 ×2, 287 ve 4,74 M.
+- Android: eşik ve ölçüler `CSS = 1.85` ile web'in piksellerine bağlıdır. Arazi 36 karede 5 m, yakında en ince parçalar (`land.spread`).
+  Ağaç gölgesi uzakta 4–15 yüzlü gövdeden, yakında modelin kendisinden düşer; Godot gölgeyi her karede yeniden çizdiği için bu,
+  kasaba ölçeğinde 10,0 M üçgeni 5,2 M'ye indirdi. Kare listeleri arka planda dizilir (bu makinede 8–21 ms), oyunun listelerine dokunulmaz.
+- Android'de ölçülen yük (Ultra, 1600×720, gölge dahil): bütün harita 755 çizim, 4,04 M üçgen; kasaba 242 ve 5,19 M; yakın 221 ve 1,81 M.
+  Aynı yerde oyunun kendi karesi 993 çizim ve 3,38 M'dir. Dokunulmayan harita saniyede en çok 30 kare çizer.
