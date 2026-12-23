@@ -49,7 +49,7 @@ export const seedRandom=(seed:number)=>()=>{seed=(Math.imul(seed,1664525)+101390
 import {config} from './simulation/core.ts'
 export type Block={kind:'tree'|'rock'|'fixture'|'station'|'sign'|'bridge',x:number,y:number,z:number,w:number,h:number,d:number,
  // Turned walls: the real box. w and d above are then the box round it, square to the world.
- turn?:{w:number,d:number,yaw:number}}
+ turn?:{w:number,d:number,yaw:number,tilt?:number}}
 export function buildWorld(){
  const n=GRID,verts=new Float32Array((n+1)**2*3),idx=new Uint32Array(n*n*6),blocks:Block[]=[]
  let v=0,q=0

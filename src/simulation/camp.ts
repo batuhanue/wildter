@@ -3,7 +3,8 @@ import {valley,distances} from '../valley.ts'
 import {height,surfaceAt,seedRandom,SIZE,type Block} from '../world.ts'
 import type {Service} from '../townPlans.ts'
 import type {Site} from '../valley.ts'
-import {Things,KINDS,SEAT,TIMBER,NAMES,LIFT,stoneKg,felled,type Placed} from './things.ts'
+import {Things,KINDS,SEAT,TIMBER,CUT,NAMES,LIFT,stoneKg,felled,logs,shorter,boughs,trunkOf,type Placed} from './things.ts'
+import {Chop,SWING,cutAt,type Struck} from './chop.ts'
 import {Inventory,ITEMS,type InventoryItemId} from './inventory.ts'
 import type {DayCycle,SleepResult} from './time.ts'
 import {CABIN,FINISHED,PLOT_REACH,type LandSystem,type Plot} from './land.ts'
@@ -29,8 +30,6 @@ export type Rack={id:string,x:number,y:number,z:number,left:number,at:number,sit
 // A rack holds twelve logs; each press takes two and one grows back every hour and a half.
 export const RACK={full:12,wood:2,refillMin:90} as const
 export const ROOF={max:12,kg:8,reach:1.9} as const
-// One stroke of the axe: how long it takes and when the bit lands.
-export const SWING={time:.86,hit:.46,round:3,tree:7,fall:2.1} as const
 export const SHOP={rod:120,axe:180,battery:12,fish:18} as const
 // The water can and the pot: litres, and seconds over a fire until it may be drunk.
 export const WATER={can:5,sip:.5,pot:3,boil:24,start:1} as const
@@ -54,6 +53,7 @@ export type FocusTarget=
  |{kind:'rack',rack:Rack,label:string}
  |{kind:'board',label:string}
  |{kind:'timber',site:Site,label:string}
+ |{kind:'bough',site:Site,label:string}
  |{kind:'stone',site:Site,label:string}
  |{kind:'seat',site:Site,label:string}
  |{kind:'lantern',site:Site,label:string}
@@ -121,10 +121,14 @@ export class CampSystem {
  // Firewood strapped to the roof rack.
  roofWood=0
  // The stroke in progress: seconds into it, strokes made, what it lands on.
- swing=0
- work:{site:Site,hits:number}|null=null
+ work:Chop|null=null
  // For the view and the ear: where the bit just landed, and trees on their way down.
- struck:{x:number,y:number,z:number,leaf:boolean}[]=[]
+ struck:Struck[]=[]
+ /** What the axe and the wood have just sounded like. */
+ sounds:string[]=[]
+ /** Trees that have just come down, and firewood that has just come off: for the view. */
+ landed:{x:number,z:number,dx:number,dz:number,h:number,leaf:boolean}[]=[]
+ chips:{x:number,y:number,z:number,yaw:number}[]=[]
  falls:{site:Site,dx:number,dz:number,t:number}[]=[]
  // Heading the player should turn to (after sitting down), taken by the client.
  face:number|null=null
@@ -183,7 +187,7 @@ export class CampSystem {
   this.torchOn=false;this.torchCharge=100
   this.needs.reset();this.gear?.reset();this.fuel?.reset()
   this.fishing=0
-  this.hand=null;this.roofWood=0;this.work=null;this.swing=0;this.falls=[];this.seated=null;this.rounds.clear()
+  this.hand=null;this.roofWood=0;this.work=null;this.falls=[];this.landed=[];this.chips=[];this.seated=null;this.rounds.clear()
   for(const t of this.fruitTrees)t.readyAt=0
   this.things.reset()
   for(const s of this.things.all('block'))this.things.swap(s,'chop_block')
@@ -453,12 +457,18 @@ export class CampSystem {
    const kind=KINDS[s.id],r=Math.max(s.w,s.d)/2,top=s.y+s.h
    if(kind==='tree'){
     if(!axe||full||this.fruitTrees.some(t=>t.x===s.x&&t.z===s.z))continue
-    consider(s.x,s.y+1.2,s.z,2.1,.45,()=>({kind:'chop',tree:s,label:'[E] Ağacı baltayla devir'}))
+    consider(s.x,s.y+1.2,s.z,2.1,.45,()=>({kind:'chop',tree:s,label:`${NAMES[s.id]} · [E] Kes`}))
    }else if(kind==='timber'){
     if(full)continue
     // The nearest point of a long stack, not its middle.
     const c=Math.cos(s.yaw),n=Math.sin(s.yaw),dx=eye.x-s.x,dz=eye.z-s.z,u=Math.max(-s.w/2,Math.min(s.w/2,dx*c-dz*n))*.8
-    consider(s.x+u*c,Math.min(top,s.y+.7),s.z-u*n,2.4,.3,()=>({kind:'timber',site:s,label:axe?`${NAMES[s.id]} · [E] Baltayla kır`:`${NAMES[s.id]} · kırmak için balta gerek`}))
+    consider(s.x+u*c,Math.min(top,s.y+.7),s.z-u*n,2.4,.3,()=>({kind:'timber',site:s,label:axe?`${NAMES[s.id]} · [E] Odun yap`:`${NAMES[s.id]} · balta gerek`}))
+   }else if(kind==='bough'){
+    if(full)continue
+    consider(s.x,s.y+s.h*.35,s.z,2.7,.45,()=>({kind:'bough',site:s,label:axe?'[E] Dalı kes':'Dal · balta gerek'}))
+   }else if(kind==='trunk'){
+    const c=Math.cos(s.yaw),n=Math.sin(s.yaw),dx=eye.x-s.x,dz=eye.z-s.z,u=Math.max(-s.w/2,Math.min(s.w/2,dx*c-dz*n))
+    consider(s.x+u*c,s.y+s.h*.6+u*Math.tan(s.tilt??0),s.z-u*n,2.4,1.1,()=>({kind:'timber',site:s,label:'Gövde · önce dallarını temizle'}))
    }else if(kind==='stone'){
     if(this.hand||s.h<.16)continue
     const kg=stoneKg(s)
@@ -660,10 +670,11 @@ export class CampSystem {
    target.tree.readyAt=this.clock+24*60
    return `+${got} elma toplandı · [3] Ye`
   }
-  if(target.kind==='chop'||target.kind==='timber'){
+  if(target.kind==='chop'||target.kind==='timber'||target.kind==='bough'){
    const site=target.kind==='chop'?target.tree:target.site
    if(!this.backpack.count('axe'))return this.trunk.count('axe')?'Balta bagajda · çantana al':'Baltan yok · kamptaki kütükte ya da markette var'
-   if(!this.work){this.work={site,hits:0};this.swing=0}
+   if(target.kind==='timber'&&KINDS[site.id]==='trunk')return ''
+   this.work??=new Chop(site,this.clock*7+site.x*31+site.z*17)
    return ''
   }
   if(target.kind==='axe'){
@@ -934,42 +945,67 @@ export class CampSystem {
   this.hand=null
   return ''
  }
- // The axe: one press works through a round of strokes; a tree comes down at the end of its own.
+ private say(id:string){this.sounds.push(id);if(this.sounds.length>8)this.sounds.shift()}
+ /** The player strikes: now, wherever the needle is (chop.ts). */
+ strike(){return this.work?.hit()??false}
  private stepAxe(dt:number){
   for(const f of this.falls)f.t+=dt
   while(this.falls.length&&this.falls[0].t>=SWING.fall){
    const f=this.falls.shift()!
-   for(const s of felled(f.site,f.dx,f.dz))this.things.put(s)
+   const left=felled(f.site,f.dx,f.dz);for(const s of left)this.things.put(s)
+   // Over water only bare logs are left to work on.
+   if(!left.some(s=>KINDS[s.id]==='bough'))this.tell('limb',9)
+   this.landed.push({x:f.site.x,z:f.site.z,dx:f.dx,dz:f.dz,h:f.site.h,leaf:/birch|oak/.test(f.site.id)})
   }
   const w=this.work
   if(!w)return
-  const before=this.swing;this.swing+=dt
-  if(before<SWING.hit&&this.swing>=SWING.hit){w.hits++;this.struck.push({x:w.site.x,y:w.site.y+(KINDS[w.site.id]==='tree'?.9:w.site.h*.7),z:w.site.z,leaf:KINDS[w.site.id]==='tree'})}
-  if(this.swing<SWING.time)return
-  this.swing=0
-  const tree=KINDS[w.site.id]==='tree'
-  if(w.hits<(tree?SWING.tree:SWING.round))return
-  this.work=null;this.needs.hygiene=Math.max(0,this.needs.hygiene-3)
-  if(tree){
-   const dx=w.site.x-this.from.x,dz=w.site.z-this.from.z,l=Math.hypot(dx,dz)||1
-   this.things.take(w.site);this.tell('fell');this.falls.push({site:w.site,dx:dx/l,dz:dz/l,t:0});this.messages.push('Ağaç devriliyor!')
-   return
+  w.tired=this.needs.energy<25
+  const b=w.step(dt)
+  if(!b)return
+  const s=w.site,job=w.job
+  const at=cutAt(s,this.from);this.struck.push({x:at.x,y:at.y,z:at.z,job,clean:b.clean,best:b.best})
+  this.say(b.best?'best':b.clean?'chop':'glance');if(job==='fell'&&b.clean&&w.done<w.need&&w.done>=w.need*.6)this.say('creak')
+  this.needs.energy=Math.max(0,this.needs.energy-(b.clean?.12:.3))
+  if(!b.clean||w.done<w.need)return
+  this.needs.hygiene=Math.max(0,this.needs.hygiene-1)
+  if(job==='fell'){
+   const dx=s.x-this.from.x,dz=s.z-this.from.z,l=Math.hypot(dx,dz)||1
+   this.work=null;this.things.take(s);this.tell('fell');this.falls.push({site:s,dx:dx/l,dz:dz/l,t:0});this.say('timber')
+  }else if(job==='limb'){
+   const t=trunkOf(this.things,s)
+   this.things.take(s);this.tell('limb');this.give('brush',1,s)
+   const left=t?boughs(this.things,t):[]
+   if(t&&!left.length){this.things.take(t);for(const l of logs(t))this.things.put(l);this.messages.push('Gövde temiz · kütükleri odun yap')}
+   // On to the next bough an arm's length away; the rest are a few steps along the trunk.
+   const next=left.filter(q=>Math.hypot(q.x-this.from.x,q.z-this.from.z)<2.7).sort((p,q)=>Math.hypot(p.x-this.from.x,p.z-this.from.z)-Math.hypot(q.x-this.from.x,q.z-this.from.z))[0]
+   if(next)w.next(next);else this.work=null
+  }else{
+   this.chips.push({x:at.x,y:at.y+.1,z:at.z,yaw:s.yaw});this.tell('split');this.give('wood',CUT.wood,s)
+   if(s.id==='fallen_log'){
+    const rest=shorter(s as Placed,this.from)
+    this.things.take(s);if(rest)this.things.put(rest)
+    if(rest)w.next(rest);else this.work=null
+   }else{
+    const n=(this.rounds.get(s)??0)+1
+    if(n>=TIMBER[s.id]){this.rounds.delete(s);this.things.take(s);this.work=null}else{this.rounds.set(s,n);w.next(s)}
+   }
   }
-  const [rounds,wood]=TIMBER[w.site.id],done=(this.rounds.get(w.site)??0)+1
-  if(done>=rounds){this.rounds.delete(w.site);this.things.take(w.site)}else this.rounds.set(w.site,done)
-  const got=this.backpack.add('wood',wood);this.tell('split')
-  for(let i=got;i<wood;i++){
-   const a=i*2.1+w.site.x,x=this.from.x+(w.site.x-this.from.x)*.5+Math.cos(a)*.35,z=this.from.z+(w.site.z-this.from.z)*.5+Math.sin(a)*.35
-   this.pickups.push({id:'drop-'+this.nextId++,kind:'wood',x,y:height(x,z),z,yaw:a,collected:false,dropped:true})
+ }
+ /** Into the bag, and on the ground what does not fit. */
+ private give(id:'wood'|'brush',n:number,s:Site){
+  const got=this.backpack.add(id,n)
+  for(let i=got;i<n;i++){
+   const a=i*2.1+s.x,x=this.from.x+(s.x-this.from.x)*.5+Math.cos(a)*.35,z=this.from.z+(s.z-this.from.z)*.5+Math.sin(a)*.35
+   this.pickups.push({id:'drop-'+this.nextId++,kind:id,x,y:height(x,z),z,yaw:a,collected:false,dropped:true})
   }
-  this.messages.push(got<wood?'Çanta dolu · odunlar yere düştü':`+${got} odun`)
+  this.messages.push(got<n?'Çanta dolu · yere düştü':`+${n} ${id==='wood'?'odun':'çalı'}`)
  }
  /** Feet of the player, kept by the game: where a stroke comes from. Walking off ends the work. */
  from={x:0,z:0}
  follow(x:number,z:number){
   this.from.x=x;this.from.z=z
   const w=this.work
-  if(w&&Math.hypot(w.site.x-x,w.site.z-z)>3.4+Math.max(w.site.w,w.site.d)/2*(KINDS[w.site.id]==='tree'?0:1)){this.work=null;this.swing=0}
+  if(w&&Math.hypot(w.site.x-x,w.site.z-z)>3.4+Math.max(w.site.w,w.site.d)/2*(w.job==='fell'?0:1))this.work=null
  }
 
  // Transfer helpers between backpack and vehicle trunk.

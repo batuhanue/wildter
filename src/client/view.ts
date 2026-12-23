@@ -8,6 +8,7 @@ import {createTerrainMaterial} from './terrainMaterial.ts'
 import {createSky} from './sky.ts'
 import {createHandView} from './handView.ts'
 import {createStoryView} from './storyView.ts'
+import {createChopView} from './chopView.ts'
 import {createGearView} from './gearView.ts'
 import {createFuelView} from './fuelView.ts'
 import {Gait} from '../simulation/gait.ts'
@@ -250,6 +251,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const hand=createHandView(scene,car,game,(id,n)=>landscape?.single(id,n)??null,spray.leaves)
  const gear=detailed&&valley?createGearView(scene,car,game):null,diesel=detailed&&valley?createFuelView(scene,car,game):null
  const story=createStoryView(scene,game)
+ const chop=createChopView(scene,game,(id,n)=>landscape?.single(id,n)??null)
  const gait=new Gait(),sitting=V();let settle=1,wasSeat=false,foot=0
  const undergrowth=landscape?brush(game,landscape.near,spray.leaves):null
  const exhaust=createExhaust(scene,car)
@@ -439,7 +441,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   const cycle=game.time.state()
   hand.update(cam,dt,pov.yaw,gait,trunkLast,!!shot);gear?.update(cam,dt,gait,!!shot);diesel?.update(cam,dt,gait,!!shot)
   const trunkAngle=trunkLast=campView.update(cam,dt,nowSec,!!skin,cycle.night,hand.lamp)
-  story.update(cam,nowSec,!!shot)
+  story.update(cam,nowSec,!!shot);chop.update(dt,!!shot)
   if(trodden!==game.camp.shelter.done){
    trodden=!trodden
    const at=game.camp.shelter.at
@@ -581,7 +583,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   lens3?.dispose();air?.dispose()
   exhaust.dispose()
   campView.dispose()
-  hand.dispose();story.dispose();gear?.dispose();diesel?.dispose()
+  hand.dispose();story.dispose();chop.dispose();gear?.dispose();diesel?.dispose()
   freightView.dispose()
   landView.dispose()
   landscape?.dispose()
@@ -611,5 +613,5 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   if(renderer instanceof THREE.WebGLRenderer)renderer.dispose()
   renderer.domElement.remove()
  }
- return {cam,scene,ready,step:()=>{const f=foot;foot=0;return f},flown:()=>{const f=flown;flown=null;return f},capture,warm,kick,lens:lens3,terrainTex:terrainSurface?[terrainSurface.uniforms.uTerrainAlbedo.value,terrainSurface.uniforms.uTerrainPbr.value]:[],profiler,setShot,governor,applyQuality,stream:stream?.stats,chunks:chunks?.stats,roads:roadNet?.stats,yards:yards?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
+ return {cam,scene,ready,axeAim:()=>chop.aim,step:()=>{const f=foot;foot=0;return f},flown:()=>{const f=flown;flown=null;return f},capture,warm,kick,lens:lens3,terrainTex:terrainSurface?[terrainSurface.uniforms.uTerrainAlbedo.value,terrainSurface.uniforms.uTerrainPbr.value]:[],profiler,setShot,governor,applyQuality,stream:stream?.stats,chunks:chunks?.stats,roads:roadNet?.stats,yards:yards?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
 }

@@ -484,7 +484,7 @@ export function valleySurface(x:number,z:number):Surface{
 }
 
 // --- Population ---------------------------------------------------------------------------
-export type Site={id:string,x:number,y:number,z:number,yaw:number,w:number,h:number,d:number,tint?:number,solid?:Block}
+export type Site={id:string,x:number,y:number,z:number,yaw:number,w:number,h:number,d:number,tint?:number,/** Leans along its length, radians. */tilt?:number,solid?:Block}
 // Buildings of the hand-made town plans, each turned square to its own piece of road.
 export type Lot={id:Building,town:string,x:number,z:number,w:number,h:number,d:number,yaw:number}
 export const lots:Lot[]=[]

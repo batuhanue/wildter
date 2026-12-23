@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {paint,box,cyl,beam,V} from './procedural.ts'
 import {seedRandom} from '../world.ts'
-import {block as chunk,plank,turned} from './craft.ts'
+import {boughFir,boughLeaf,felledBirch,felledTrunk} from './chopModels.ts'
+import {Mold,block as chunk,plank,turned} from './craft.ts'
 
 // The camp of the design picture, built in flat facets: the bed roll and the lantern of the open
 // tent, a rucksack, a fire ring under a tripod pot, a log to sit on, a chopping
@@ -105,17 +106,25 @@ export const campModels:Record<string,()=>G[][]>={
   return [p]
  },
  chop_block:()=>[block(true)],
- chop_block_bare:()=>[block(false)]
+ chop_block_bare:()=>[block(false)],
+ felled_trunk:()=>[felledTrunk()],
+ felled_birch:()=>[felledBirch()],
+ bough_fir:()=>[boughFir()],
+ bough_leaf:()=>[boughLeaf()]
 }
-/** The axe: head at the origin, haft along +X, bit down. */
+/** The axe: head at the origin, haft along +X, bit down. A curved ash haft worn dark at the grip, a forged head with a ground edge. */
 export function axeModel():G[]{
- const axe=[beam(V(0,0,0),V(.34,.05,0),.036,0x8d6238),beam(V(.34,.05,0),V(.62,.02,0),.034,0x9a6d40)]
- const f=new Facets(9),h=.055,S=0x4b4d4c,E=0xa7aaa7
- const a:P[]=[[-.05,.06,-.026],[.06,.06,-.026],[.06,.06,.026],[-.05,.06,.026]],b:P[]=[[-.05,-.05,-.022],[.05,-.05,-.022],[.05,-.05,.022],[-.05,-.05,.022]],e:P[]=[[-.085,-.2,-h*.06],[.075,-.2,-h*.06],[.075,-.2,h*.06],[-.085,-.2,h*.06]]
- f.quad(a[3],a[2],a[1],a[0],S)
- for(let i=0;i<4;i++){const j=(i+1)%4;f.quad(a[i],a[j],b[j],b[i],S);f.quad(b[i],b[j],e[j],e[i],i%2?S:E)}
- axe.push(f.done())
- return axe
+ const m=new Mold(),n=8,cut:[x:number,y:number,h:number,w:number][]=[[-.045,.004,.021,.012],[.02,.004,.022,.013],[.12,0,.0175,.0115],[.26,-.008,.0165,.011],[.4,-.004,.017,.0115],[.5,.006,.0175,.012],[.575,.004,.02,.0135],[.615,-.008,.027,.0155],[.632,-.012,.02,.012]]
+ const ring=cut.map(([x,y,h,w])=>Array.from({length:n},(_,i)=>{const a=(i+.5)/n*Math.PI*2;return [x,y+Math.sin(a)*h,Math.cos(a)*w] as P}))
+ for(let k=0;k+1<ring.length;k++)for(let i=0;i<n;i++){const j=(i+1)%n;m.face([ring[k][i],ring[k][j],ring[k+1][j],ring[k+1][i]],[(cut[k][0]+cut[k+1][0])/2,(cut[k][1]+cut[k+1][1])/2,0],k<2?0x8d7657:k<4?0xa48c69:k<6?0x7f6a4e:0x6d5a43,.07)}
+ for(const [r,o] of [[ring[0],.1],[ring.at(-1)!,.5]] as const)for(let i=1;i<n-1;i++)m.face([r[0],r[i],r[i+1]],[o,0,0],0xb59b74,.05)
+ // Head: slices from the poll down to the edge. Each: height, from and to along the haft, half thickness.
+ const cutH:[y:number,a:number,b:number,t:number][]=[[.052,-.034,.034,.0145],[.046,-.037,.037,.0165],[.01,-.034,.034,.0205],[-.03,-.031,.031,.0165],[-.07,-.035,.043,.0105],[-.108,-.045,.062,.0055],[-.128,-.05,.072,.0008]]
+ const tone=[0x54585a,0x4c5053,0x565a5c,0x5f6466,0x6c7173,0xa9adab]
+ const Q=(k:number):P[]=>{const [y,a,b,t]=cutH[k];return [[a,y+(k===6?.012:0),-t],[b,y+(k===6?.014:0),-t],[b,y+(k===6?.014:0),t],[a,y+(k===6?.012:0),t]]}
+ for(let k=0;k+1<cutH.length;k++){const A=Q(k),B=Q(k+1),c:P=[0,(cutH[k][0]+cutH[k+1][0])/2,0];for(let i=0;i<4;i++){const j=(i+1)%4;m.face([A[i],A[j],B[j],B[i]],c,tone[k],.05,i%2?.12:0)}}
+ m.face(Q(0),[0,0,0],0x6a6e70,.04)
+ return [m.done()]
 }
 /** A split log for the roof rack, along X. */
 export const firewood=()=>log(.062,.98,77,7)

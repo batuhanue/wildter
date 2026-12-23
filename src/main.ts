@@ -27,6 +27,7 @@ import {panel} from './client/panel.ts'
 import {saves} from './client/saves.ts'
 import {createVitals,iconize} from './client/vitals.ts'
 import {createStoryHud} from './client/storyHud.ts'
+import {createChopHud} from './client/chopHud.ts'
 import {guide} from './simulation/guide.ts'
 import './style.css'
 
@@ -279,7 +280,7 @@ async function start(){
    else prompt(ITEMS[id].desc,2.8)
    syncCampHud()
   }
-  const story=createStoryHud(g,useItem,events.signal)
+  const story=createStoryHud(g,useItem,events.signal),chopHud=createChopHud(g,events.signal)
   const bagKey=()=>{
    if(sleeping)return
    if(invOpen||canAccessTrunk()){story.showStrip(false);setInventoryOpen(!invOpen);return}
@@ -492,6 +493,7 @@ async function start(){
     return
    }
    if(modalOpen())return
+   if(g.camp.work){if(code==='KeyE'||code==='Space')g.camp.strike();return}
    if(code==='KeyE'){
     const target=g.camp.findTarget(g.walker.eye(),pov.yaw,pov.pitch,g.chassis)
     if(target?.kind==='tent'){
@@ -666,7 +668,7 @@ async function start(){
   },options)
   // Drag to look works without pointer lock and on multi-touch screens.
   let drag:{id:number,x:number,y:number}|undefined
-  v.canvas.addEventListener('pointerdown',e=>{if(!drag&&!modalOpen()&&!sleeping&&document.pointerLockElement!==v.canvas)drag={id:e.pointerId,x:e.clientX,y:e.clientY}},options)
+  v.canvas.addEventListener('pointerdown',e=>{if(g.walker&&g.camp.work&&!modalOpen()&&e.button===0){e.preventDefault();g.camp.strike();return}if(!drag&&!modalOpen()&&!sleeping&&document.pointerLockElement!==v.canvas)drag={id:e.pointerId,x:e.clientX,y:e.clientY}},options)
   v.canvas.addEventListener('pointermove',e=>{
    if(!drag||drag.id!==e.pointerId)return
    turn(e.clientX-drag.x,e.clientY-drag.y,look.drag)
@@ -937,6 +939,9 @@ async function start(){
     if(g.walker&&!modalOpen()&&!sleeping){
      const sat=!!g.walker.seat
     const focusTarget=g.camp.work?null:g.camp.findTarget(g.walker.eye(),pov.yaw,pov.pitch,g.chassis)
+    // The eye goes to where the bit will land, then it is the player's again.
+    const cut=g.camp.work&&g.camp.work.time<1.1?v.axeAim():null
+    if(cut){const eye=g.walker.eye(),x=cut.x-eye.x,z=cut.z-eye.z,k=1-Math.exp(-dt*8),y=Math.atan2(x,z)-pov.yaw;pov.yaw+=Math.atan2(Math.sin(y),Math.cos(y))*k;pov.pitch+=(Math.max(-1.1,Math.atan2(cut.y-eye.y,Math.hypot(x,z))-.13)-pov.pitch)*k}
     if(g.camp.face!==null){pov.yaw=g.camp.face;pov.pitch=-.06;g.camp.face=null}
      targetLabel=focusTarget?.label??''
      el('crosshair').classList.toggle('active',!!focusTarget)
@@ -950,7 +955,9 @@ async function start(){
      }
     }
     if(now-guideAt>250){guideAt=now;g.guide=guide(g)}
-    mobile?.sync(g,targetLabel)
+    chopHud.update(!!mobile?.active,!g.walker||modalOpen()||sleeping)
+    document.body.classList.toggle('chopping',!!g.camp.work)
+    mobile?.sync(g,g.camp.work?'Vur':targetLabel)
     if(net?.online){
      const o=net.online
      if(valley)o.soil=g.drive.ruts

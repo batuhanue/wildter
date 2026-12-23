@@ -108,7 +108,7 @@ export class Game {
   // Natural boulders have shoulders; the block is a little narrower than the stone.
   const hull=b.kind==='rock'?R.ColliderDesc.convexHull(rockHull(w/.9,b.h,d/.9)):null
   const desc=hull?hull.setTranslation(b.x,b.y-b.h/2,b.z):R.ColliderDesc.cuboid(w/2,b.h/2,d/2).setTranslation(b.x,b.y,b.z)
-  if(t)desc.setRotation({x:0,y:Math.sin(t.yaw/2),z:0,w:Math.cos(t.yaw/2)})
+  if(t){const a=Math.cos(t.yaw/2),b=Math.sin(t.yaw/2),p=Math.cos((t.tilt??0)/2),q=Math.sin((t.tilt??0)/2);desc.setRotation({x:b*q,y:b*p,z:a*q,w:a*p})}
   const c=this.world.createCollider(desc);this.colliderOf.set(b,c);return c
  }
  private syncColliders(x:number,z:number){
@@ -417,6 +417,9 @@ export class Game {
   if(this.drive.train.stalled&&this.ignition.phase==='RUNNING'){this.drive.train.stalled=false;this.drive.train.shift(0);this.ignition.change('OFF')}
   if(!running)this.drive.rpm=this.drive.train.rpm
   if(this.walker){
+   // Work with the axe is put away by walking off, once the keys have been let go of.
+   const axe=this.camp.work,going=Math.hypot(this.walk.forward,this.walk.strafe)>.35
+   if(axe){if(!going)axe.still=true;else if(axe.still&&!axe.stroke)this.camp.work=null}
    const h=this.camp.hand,load=h&&KINDS[h.id]==='stone'?Math.min(.72,.15+stoneKg(h)/900):0
    this.walker.step(this.camp.work?{...this.walk,forward:0,strafe:0,jump:false}:load?{...this.walk,run:false,jump:false}:this.walk,FIXED_DT,load)
    if(!this.walker.seat)this.camp.stand()

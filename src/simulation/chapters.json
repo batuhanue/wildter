@@ -14,7 +14,8 @@
   {"id": "odunluk", "name": "Kendi odunluğun", "xp": 150, "steps": [
    {"on": "axe", "text": "Kütükteki baltayı al", "at": "axe"},
    {"on": "fell", "text": "Bir ağaç devir", "at": "tree"},
-   {"on": "split", "n": 3, "text": "Kütükleri odun yap", "at": "log"},
+   {"on": "limb", "n": 4, "text": "Gövdenin dallarını temizle", "at": "bough"},
+   {"on": "split", "n": 6, "text": "Kütükleri odun yap", "at": "log"},
    {"on": "stack", "n": 12, "text": "Odunları kamptaki odunluğa diz", "at": "rack"}]},
   {"id": "aksam", "name": "Akşam yemeği", "xp": 150, "steps": [
    {"on": "fish", "n": 2, "text": "Gölden balık tut", "at": "lake"},

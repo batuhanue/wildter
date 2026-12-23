@@ -3,9 +3,10 @@ class_name CampView extends Node3D
 ## chips, falling trees, firewood on the roof and the chair in the trunk. One pooled light serves whatever burns nearest.
 const FLAMES := 4
 var game: Game; var kick := 0.0; var tongues: Array[MeshInstance3D] = []; var glass: Array[MeshInstance3D] = []; var held := Node3D.new(); var shown := {}
-var axe: Node3D; var stack := MultiMeshInstance3D.new(); var chair: Node3D; var trees := {}; var lift := 0.0; var sway := 0.0; var turn := 0.0; var smoke := 0.0; var strokes := 0; var fallen := 0; var steam := 0.0; var torch := SpotLight3D.new(); var pot: Node3D
+var axe: Node3D; var stack := MultiMeshInstance3D.new(); var chair: Node3D; var trees := {}; var lift := 0.0; var sway := 0.0; var turn := 0.0; var smoke := 0.0; var strokes := 0; var fallen := 0; var steam := 0.0; var torch := SpotLight3D.new(); var pot: Node3D; var cuts := ChopView.new() ## the ring, the notch and the pieces
 
 func _ready() -> void:
+	cuts.game = game; add_child(cuts)
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 2:
 		var d := Vector3(cos(i * PI / 2 + .5), 0, sin(i * PI / 2 + .5)) * .46
@@ -23,12 +24,15 @@ func _late() -> void: # the scenery is ready only after the game
 	for i in mm.instance_count: var c := i % 4; var r := i / 4; mm.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(i * 1.3, (i * 3 % 5 - 2) * .018, 0)), Vector3((i * 7 % 5 - 2) * .012, 1.335 + r * .118, .115 + c * .128 + (r % 2) * .012))); mm.set_instance_custom_data(i, Color.WHITE)
 	stack.multimesh = mm; stack.material_override = p[1]; stack.visible = false; stack.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON; game.view.add_child(stack)
 
-## Haft angle over a stroke: raised, back over the shoulder, down into the wood, held, drawn back.
-static func stroke(t: float) -> float:
-	if t < .28: return .4 - .65 * smoothstep(0, .28, t)
-	if t < Camp.SWING.hit: return -.25 + 1.8 * pow((t - .28) / (Camp.SWING.hit - .28), 2.2)
-	return 1.55 if t < .58 else 1.55 - 1.15 * smoothstep(.58, Camp.SWING.time, t)
-static func lean(t: float) -> float: return minf(1, pow(t / (Camp.SWING.fall * .86), 2.7))
+## Haft angle: held ready, a short draw back, down into the wood; a stroke that slides off springs back.
+static func stroke(s: Dictionary, time: float) -> float:
+	var ready := .1 + sin(time * 2.2) * .02; if not s: return ready
+	var t: float = s.t; var q := Chop.SWING
+	if t < .08: return ready - .42 * smoothstep(0, .08, t)
+	if t < q.hit: return ready - .42 + (1.87 - ready) * pow((t - .08) / (q.hit - .08), 1.7)
+	if s.clean: return lerpf(1.45, ready, smoothstep(q.held, q.time, t))
+	return 1.45 - smoothstep(q.hit, .36, t) if t < .36 else lerpf(.45, ready, smoothstep(.36, q.time + .3, t))
+static func lean(t: float) -> float: return minf(1, pow(t / (Chop.SWING.fall * .86), 2.7))
 
 func update(dt: float) -> void:
 	if not axe: if game.scenery.shapes.is_empty(): return 
@@ -76,14 +80,25 @@ func update(dt: float) -> void:
 	stack.visible = c.roof > 0; stack.multimesh.visible_instance_count = c.roof
 	chair.visible = game.tail > .03 and c.trunk.count("chair") > 0; if chair.visible: chair.global_transform = game.view.global_transform * Transform3D(Basis(Vector3.UP, -1.2) * Basis.from_scale(Vector3(.5, .62, .34)), Vector3(.5, .12, -1.42))
 	# The axe, its chips and trees on their way down.
-	axe.visible = w != null and not c.work.is_empty()
+	axe.visible = w != null and c.work != null
 	if axe.visible:
-		var tree := Things.kind(c.work.site) == "tree"; var a := stroke(c.swing); var down := maxf(0, (a + .25) / 1.8); var rise := 1.0 if c.work.hits else minf(1, c.swing / .2)
-		axe.transform = view * Transform3D(Basis(Vector3.BACK, -.95 if tree else -.12) * Basis(Vector3.RIGHT, -a), Vector3((.34 if tree else .27) - down * .17, -.27 - down * .1 - (1 - rise) * .6, -.72)) * Transform3D(Basis(Vector3.UP, Vector3.BACK, Vector3.RIGHT), Vector3.ZERO)
+		var job := c.work.job; var hit := c.work.stroke; var a := stroke(hit, c.work.time); var down := maxf(0, (a + .25) / 1.8); var rise := minf(1, c.work.time / .25)
+		var slip: float = sin(minf(1, (hit.t - Chop.SWING.hit) / .4) * PI) * .5 if hit and not hit.clean and hit.landed else 0.0
+		axe.transform = view * Transform3D(Basis(Vector3.BACK, {fell = -.95, limb = -.4, split = -.12}[job] - slip) * Basis(Vector3.RIGHT, -a), Vector3((.34 if job == "fell" else .27) - down * .17, -.27 - down * .1 - (1 - rise) * .6, -.72)) * Transform3D(Basis(Vector3.UP, Vector3.BACK, Vector3.RIGHT), Vector3.ZERO)
 	for s in c.struck:
-		kick = -.02; game.sound.shot("chop%d" % (randi() % 3), 1.1, randf_range(.95, 1.05), "Bed"); var to := Vector3(game.place().x - s[0].x, 0, game.place().z - s[0].z).normalized()
-		game.fx.leaves(s[0] + to * .25, [0xc79a63, 0xb07f4b, 0x8a6340], to * 7, .42); if s[1]: game.fx.leaves(s[0] + Vector3(0, 3, 0), [0x5d6f3c, 0x7b8a4a], Vector3.ZERO, 1.6)
+		var say := "best" if s.best else "chop" if s.clean else "glance"; var v := randf_range(.95, 1.05); kick = -.03 if s.best else -.021 if s.clean else -.009; var to := Vector3(game.place().x - s.at.x, 0, game.place().z - s.at.z).normalized()
+		game.sound.shot("glance" if say == "glance" else "chop%d" % (randi() % 3), .75 if say == "glance" else 1.25 if s.best else 1.05, v * (.92 if s.best else 1.0), "Bed")
+		if s.best: game.sound.shot("crack", .7, v, "Bed")
+		if s.creak: game.sound.shot("creak", .85, v, "Bed")
+		game.fx.leaves(s.at + to * (.3 if s.job == "fell" else .05), [0xd7b27c, 0xb98a56, 0x8a6340], to * 7, (.62 if s.best else .44) if s.clean else .14)
+		if s.clean and s.job == "fell": game.fx.leaves(s.at + Vector3(0, 3, 0), [0x5d6f3c, 0x7b8a4a], Vector3.ZERO, 1.6)
+		if s.clean and s.job == "limb": game.fx.leaves(s.at + Vector3(0, .3, 0), [0x4f5e3b, 0x5f6d41], Vector3.ZERO, .7)
 	c.struck.clear()
+	# The ground shakes: needles, bark and earth along the whole trunk.
+	for f in c.landed:
+		var s: Dictionary = f.site; kick = -.05 * maxf(.2, 1 - Vector2(eye.x - s.x, eye.z - s.z).length() / 30); Input.vibrate_handheld(90, .7); var leaf: bool = s.id in ["birch", "birch_bent", "oak"]
+		for i in 7: var u: float = 1 + i * minf(1.7, s.h * .12); var x: float = s.x + f.dx * u; var z: float = s.z + f.dz * u; game.fx.leaves(Vector3(x, World.height(x, z) + .5, z), [0x6a773f, 0x828a4d, 0x6b5540] if leaf else [0x4f5e3b, 0x5f6d41, 0x6b5540], Vector3(f.dx, 0, f.dz) * 3, 1.7 if i > 3 else 1.1)
+	c.landed.clear(); cuts.update(dt)
 	for f in c.falls:
 		var s: Dictionary = f.site
 		if not trees.has(s.key): var n := game.scenery.loose(s.id, s.tint); add_child(n); trees[s.key] = [n, f]; game.sound.shot("timber", 1.2, 1.0, "Bed"); for o in n.get_children(): o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON

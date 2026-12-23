@@ -12,8 +12,8 @@ var last_eye := Vector3(1e9, 0, 0)
 var last_dir := Vector3.ZERO
 
 const TREES := ["spruce", "fir", "scots_pine", "larch", "birch", "birch_bent", "oak"]
-const CAMP := ["camp_tent", "tent_gear", "backpack", "camp_fire", "log_seat", "log_stack", "chop_block"]
-const STONES := ["mossy_rock", "pebble", "boulder", "fallen_log", "tree_stump"]
+const CAMP := ["camp_tent", "tent_gear", "backpack", "camp_fire", "log_seat", "log_stack", "chop_block", "felled_trunk", "felled_birch", "bough_fir", "bough_leaf"]
+const STONES := ["mossy_rock", "pebble", "boulder", "fallen_log", "tree_stump", "felled_trunk", "felled_birch"]
 const CLOTH := ["stall", "stall_green", "stall_yellow", "parasol", "flagpole", "clothesline"]
 const GLAZED := ["green_cabin", "wooden_cabin", "stone_house", "market", "repair_shop"]
 const HOUSES := ["barn", "red_cabin", "two_story_house", "balcony_townhouse", "church", "shed"]
@@ -25,7 +25,8 @@ var edits: Array[Callable] = [] ## changes wait until the packing thread is idle
 
 ## Where a thing is drawn, as MultiMesh wants it.
 static func row(s: Dictionary) -> PackedFloat32Array:
-	var c := cos(s.yaw); var n := sin(s.yaw); return PackedFloat32Array([c * s.w, 0, n * s.d, s.x, 0, s.h, 0, s.y, -n * s.w, 0, c * s.d, s.z, s.tint[0], s.tint[1], s.tint[2], 1])
+	var c := cos(s.yaw); var n := sin(s.yaw); var u := cos(s.get("tilt", 0.0)); var v := sin(s.get("tilt", 0.0))
+	return PackedFloat32Array([c * u * s.w, -c * v * s.h, n * s.d, s.x, v * s.w, u * s.h, 0, s.y, -n * u * s.w, n * v * s.h, c * s.d, s.z, s.tint[0], s.tint[1], s.tint[2], 1])
 
 func edit(f: Callable) -> void:
 	edits.append(f); last_eye.x = 1e9
@@ -37,7 +38,7 @@ func _write(s: Dictionary, r: PackedFloat32Array) -> void:
 
 func _none(s: Dictionary) -> PackedFloat32Array: 
 	var r := row(s); r[7] = -500
-	for j in [0, 2, 5, 8, 10]: r[j] = 0
+	for j in [0, 1, 2, 4, 5, 8, 9, 10]: r[j] = 0
 	return r
 
 func show_thing(s: Dictionary) -> void:
@@ -105,7 +106,7 @@ func _ready() -> void:
 	var models: Dictionary = (load("res://world/models.res") as Pack).data; var k: float = Quality.current().reach
 	for s in World.t.sites: by[s.id] = s
 	for id in Things.KINDS.keys() + Things.RACKS + Things.FINDS:
-		if not by.has(id) and models.has(id): by[id] = {id = id, station = false, buffer = PackedFloat32Array(), cells = {}, high = 1.0, big = 1.0}; World.t.sites.append(by[id])
+		if not by.has(id) and models.has(id): by[id] = {id = id, station = false, buffer = PackedFloat32Array(), cells = {}, high = 1.2 if Things.KINDS.get(id, "") in ["trunk", "bough"] else 1.0, big = 1.0}; World.t.sites.append(by[id])
 	for id in ["axe", "pole", "mallet", "pot", "bedroll", "firewood", "compressor", "recovery_board", "plug_tool", "plug_kit", "jerrycan", "fuel_side", "fuel_side_open", "fuel_nozzle", "fuel_holster", "fuel_holster_bare"]: shapes[id] = _plain(models[id][0])
 	for s in World.t.sites:
 		var parts: Array = models[s.id]; var tall: bool = s.high > 5 or s.id in TREES; var end: float = (260 if s.station else 215 if tall else 135 if s.high > 1 else 85) * k

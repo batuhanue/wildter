@@ -29,6 +29,38 @@ export function chop(rate:number,seed:number){
  }
  return x
 }
+/** The bit slides off: a slap on bark, the steel rings. */
+export function glance(rate:number){
+ const x=new Float32Array(Math.round(rate*.3));let a=0,s=61
+ for(let i=0;i<x.length;i++){
+  const t=i/rate;s=(Math.imul(s,1664525)+1013904223)>>>0
+  a+=((s/2147483648-1)-a)*.35
+  x[i]=a*Math.exp(-t/.018)*.8+(Math.sin(2*Math.PI*1730*t)+.6*Math.sin(2*Math.PI*2610*t))*Math.exp(-t/.06)*.09+Math.sin(2*Math.PI*150*t)*Math.exp(-t/.03)*.3
+ }
+ return x
+}
+/** Wood that splits right through. */
+export function crack(rate:number){
+ const x=new Float32Array(Math.round(rate*.26));let a=0,s=37
+ for(let i=0;i<x.length;i++){
+  const t=i/rate;s=(Math.imul(s,1664525)+1013904223)>>>0
+  const w=s/2147483648-1;a+=(w-a)*.6
+  let g=0;for(const k of [.004,.019,.031,.058,.083])if(t>=k)g+=Math.exp(-(t-k)/.0045)*(1-k*7)
+  x[i]=a*g*.8+Math.sin(2*Math.PI*330*t)*Math.exp(-t/.03)*.18
+ }
+ return x
+}
+/** A trunk about to go: slow, dry, a few fibres at a time. */
+export function creak(rate:number){
+ const x=new Float32Array(Math.round(rate*1.1));let a=0,s=143
+ for(let i=0;i<x.length;i++){
+  const t=i/rate;s=(Math.imul(s,1664525)+1013904223)>>>0
+  a+=((s/2147483648-1)-a)*.3
+  const pull=Math.max(0,Math.sin(2*Math.PI*(26*t-9*t*t)+Math.sin(t*21)))**10
+  x[i]=(a*.9+Math.sin(2*Math.PI*410*t)*.18)*pull*Math.sin(Math.PI*Math.min(1,t/1.05))**.7
+ }
+ return x
+}
 export function timber(rate:number){
  const x=new Float32Array(Math.round(rate*2.9));let a=0,b=0,s=91
  for(let i=0;i<x.length;i++){
@@ -55,8 +87,6 @@ export function slam(rate:number,crash:boolean){
 }
 export class BodySound{
  private made=new Map<string,AudioBuffer>()
- private strokes=0
- private trees=0
  private hits=-1
  private bus:AudioBus
  constructor(bus:AudioBus){this.bus=bus}
@@ -74,10 +104,12 @@ export class BodySound{
   const i=game.impact
   if(this.hits>=0&&i.hits>this.hits){const part=Math.min(1,i.force/8);this.play(i.crashed?'crash':'slam',r=>slam(r,i.crashed),.2+1.1*part,1.12-.24*part+Math.random()*.06)}
   this.hits=i.hits
-  const s=camp.work?camp.work.hits:0
-  if(s>this.strokes)this.play('chop'+n,r=>chop(r,n),1.25,.95+Math.random()*.1)
-  this.strokes=s
-  if(camp.falls.length>this.trees)this.play('timber',timber,1.5,1)
-  this.trees=camp.falls.length
+  for(const id of camp.sounds.splice(0)){
+   const v=.95+Math.random()*.1
+   if(id==='timber')this.play('timber',timber,1.5,1)
+   else if(id==='creak')this.play('creak',creak,.9,v)
+   else if(id==='glance')this.play('glance',glance,.8,v)
+   else{this.play('chop'+n,r=>chop(r,n),id==='best'?1.4:1.2,id==='best'?v*.92:v);if(id==='best')this.play('crack',crack,.75,v)}
+  }
  }
 }

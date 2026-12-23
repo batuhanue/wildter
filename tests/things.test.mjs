@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import R from '@dimforge/rapier3d-compat'
 import {useValley} from '../src/valley.ts'
 import {Game} from '../src/simulation/game.ts'
-import {RACK,ROOF,SWING} from '../src/simulation/camp.ts'
-import {stoneKg,LIFT} from '../src/simulation/things.ts'
+import {RACK,ROOF} from '../src/simulation/camp.ts'
+import {stoneKg,LIFT,TIMBER,CUT,boughs} from '../src/simulation/things.ts'
 import {saveGame,loadGame} from '../src/simulation/save.ts'
 import {Gait} from '../src/simulation/gait.ts'
 import {toScreen,toWorld} from '../src/client/mapView.ts'
@@ -22,7 +22,8 @@ function look(s,d=1.5,h=.4){
  }
  assert.fail('cannot aim at '+s.id)
 }
-const work=()=>{for(let i=0;i<60*12&&(g.camp.work||g.camp.falls.length);i++)g.camp.step(1/60)}
+// Plays the arc without a miss until the axe is put away.
+const work=(until=()=>false)=>{for(let i=0;i<60*60&&!until()&&(g.camp.work||g.camp.falls.length);i++){const w=g.camp.work;if(w&&!w.stroke&&Math.abs(w.needle-w.zone.at)<w.zone.wide*.4)g.camp.strike();g.camp.step(1/60)}}
 
 test('camps: the hearth lights with wood and matches; the tent of another camp sleeps and stays',()=>{
  g.camp.backpack.add('matches',1);g.camp.backpack.add('brush',2)
@@ -56,11 +57,20 @@ test('stones: a small one lifts with its collider and lies where it is put; a cl
 test('axe: from the block, through a fallen log and a tree; wood goes on the roof with its weight',()=>{
  const block=near('chop_block');g.camp.interact(look(block),1);assert.equal(g.camp.backpack.count('axe'),1);assert.equal(block.id,'chop_block_bare')
  const log=near('log_stack'),before=g.camp.backpack.count('wood')
- g.camp.interact(look(log),1);assert(g.camp.work);work();assert.equal(g.camp.backpack.count('wood'),before+3)
+ g.camp.interact(look(log),1);assert(g.camp.work);work();assert.equal(g.camp.backpack.count('wood'),before+TIMBER.log_stack*CUT.wood)
  const tree=g.terrain.sites.filter(s=>s.id==='spruce').sort((a,b)=>Math.hypot(a.x-98,a.z-44)-Math.hypot(b.x-98,b.z-44))[0]
- g.camp.interact(look(tree,1.3-Math.max(tree.w,tree.d)/2,.1),1);let n=0,t=0;g.camp.struck.length=0;while(g.camp.work&&t<20){g.camp.step(1/60);n+=g.camp.struck.splice(0).length;t+=1/60}
- assert.equal(n,SWING.tree);assert(!g.terrain.blocks.includes(tree.solid),'way is clear');work()
- assert(g.camp.things.placed.filter(s=>s.id==='fallen_log').length>=2);assert(g.camp.things.placed.some(s=>s.id==='tree_stump'))
+ g.camp.interact(look(tree,1.3-Math.max(tree.w,tree.d)/2,.1),1);const job=g.camp.work;assert.equal(job.job,'fell')
+ // A tap beside the painted part costs time, not the tree.
+ for(let i=0;i<30;i++)g.camp.step(1/60);job.phase=Math.asin(job.zone.at/74)+Math.PI*.6;assert(Math.abs(job.needle-job.zone.at)>job.zone.wide);g.camp.strike();for(let i=0;i<80;i++)g.camp.step(1/60);assert.equal(job.done,0)
+ work(()=>g.camp.work!==job);assert.equal(job.done,job.need);assert(!g.terrain.blocks.includes(tree.solid),'way is clear');work(()=>!g.camp.falls.length)
+ const lie=id=>g.camp.things.placed.filter(s=>s.id===id);assert(lie('tree_stump').length)
+ const trunk=lie('felled_trunk')[0];assert(trunk);assert(g.terrain.blocks.includes(trunk.solid))
+ // Bare first, then it is logs.
+ const arms=boughs(g.camp.things,trunk);assert(arms.length>=2);assert(!lie('fallen_log').length)
+ for(const b of arms)if(lie('bough_fir').includes(b)){g.camp.interact({kind:'bough',site:b,label:''},1);work(()=>!lie('bough_fir').includes(b))}
+ g.camp.work=null;assert(!lie('felled_trunk').length);assert(!g.terrain.blocks.includes(trunk.solid));const logs=lie('fallen_log');assert(logs.length>=2)
+ const had=g.camp.backpack.count('wood'),long=logs[0].w;g.camp.backpack.remove('wood',99);g.camp.interact({kind:'timber',site:logs[0],label:''},1);work(()=>g.camp.backpack.count('wood')>0)
+ assert.equal(g.camp.backpack.count('wood'),CUT.wood);assert(!lie('fallen_log').includes(logs[0])||logs[0].w<long);g.camp.work=null;g.camp.backpack.add('wood',had)
  const kg=g.chassis.mass(),wood=g.camp.backpack.count('wood');g.camp.interact({kind:'roof'},1);assert.equal(g.camp.roofWood,Math.min(ROOF.max,wood));g.step({})
  assert(Math.abs(g.chassis.mass()-kg-g.camp.roofWood*ROOF.kg)<1)
 })
