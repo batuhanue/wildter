@@ -107,13 +107,13 @@ export function wheelSpray(scene:T.Scene,budget=1){
     colors.water.push(new T.Color(STYLE.water.colors[Math.floor(rand()*3)]))
    }
   },
-  /** Leaves and petals off a bush the truck runs through. */
-  leaves(s:{x:number,y:number,z:number,h:number},tints:number[],vel:{x:number,y:number,z:number}){
-   const n=Math.floor(3+s.h*14*Math.min(1,Math.hypot(vel.x,vel.z)/6))
+  /** Leaves and petals off a bush the truck runs through; `dust` for what a saw throws: many small crumbs. */
+  leaves(s:{x:number,y:number,z:number,h:number},tints:number[],vel:{x:number,y:number,z:number},dust=false){
+   const n=Math.floor((dust?6:3)+s.h*14*Math.min(1,Math.hypot(vel.x,vel.z)/6))
    for(let i=0;i<n&&pools.solid.length<solid.instanceMatrix.count;i++){
     const k=.15+rand()*.35
     pools.solid.push({life:0,max:.9+rand()*1.2,x:s.x+(rand()-.5)*s.h,y:s.y+rand()*s.h,z:s.z+(rand()-.5)*s.h,
-     vx:vel.x*k+(rand()-.5)*1.7,vy:.8+rand()*1.7,vz:vel.z*k+(rand()-.5)*1.7,ground:s.y,size:.02+rand()*.025,blade:true,landed:false,rx:rand()*6.3,ry:rand()*6.3,spin:(rand()-.5)*14})
+     vx:vel.x*k+(rand()-.5)*1.7,vy:.8+rand()*1.7,vz:vel.z*k+(rand()-.5)*1.7,ground:dust?s.y-1.4:s.y,size:dust?.004+rand()*.007:.02+rand()*.025,blade:!dust,landed:false,rx:rand()*6.3,ry:rand()*6.3,spin:(rand()-.5)*14})
     colors.solid.push(new T.Color(tints[Math.floor(rand()*tints.length)]))
    }
   },

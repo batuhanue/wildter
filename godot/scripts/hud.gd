@@ -304,7 +304,7 @@ func _on(n: String) -> bool:
 
 func _holds() -> void:
 	game.held.clear()
-	if fingers.values().has("act") or fingers.values().has("rod") or tapped > 0: game.held.hold = 1.0
+	if fingers.values().has("act") or fingers.values().has("rod") or fingers.values().has("axe") or tapped > 0: game.held.hold = 1.0
 	for f in fingers.values(): if f in ["gas", "brake", "jump", "reel", "pay"]: game.held["back" if f == "gas" and game.reverse else f] = pads[f].level if f in ["gas", "brake"] else 1.0
 
 ## How far a pedal is down: low on the pad is a little, near its top is all of it.
@@ -334,7 +334,7 @@ func _input(e: InputEvent) -> void:
 			if hit == "" and task.visible and Rect2(task.position, task.size).has_point(e.position): game.asked.emit("jobs", {}); return
 			if hit == "" and story.goal.visible and story.text and story.goal_box().has_point(e.position): story.show_list(true); return
 			# While the axe is out the whole screen strikes.
-			if walking and game.camp.work and hit in ["", "act", "jump"]: fingers[e.index] = "axe"; game.press("act"); return
+			if walking and game.camp.work and hit in ["", "act", "jump"]: fingers[e.index] = "axe"; game.press("act"); _holds(); return
 			# So it is with the rod; while the float rests a finger may still look round, and only a short tap strikes.
 			if walking and game.camp.line and hit in ["", "jump"]:
 				from = e.position; since = Time.get_ticks_msec(); var rests: bool = game.camp.line.phase == "wait" and not game.camp.line.biting(); fingers[e.index] = "tap" if rests else "rod"; _holds(); return

@@ -83,11 +83,12 @@ func _land(o: Vector2) -> void:
 	_put(Ui.label("Ev: %d odun, %d metal ve %s usta ücreti." % [Plots.WOOD, Plots.METAL, Freight.lira(Plots.FEE)], 19, Ui.FADED), o + Vector2(2, 420))
 
 func _shop() -> void:
-	var c := game.camp; var f := game.freight; var o := _sheet(990, 610, "Market", note if note else "Kasada " + Freight.lira(f.money)); note = ""; var x := 0.0
+	var c := game.camp; var f := game.freight; var o := _sheet(990, 610, "Market", note if note else "Kasada " + Freight.lira(f.money)); note = ""; var x := 0.0; var y := 8.0; _put(Ui.label("Testere", 24), o + Vector2(0, 236))
 	for id in Freight.SHOP:
-		var own: int = c.bag.count(id) + c.trunk.count(id); var once: bool = id in ["rod", "axe"] and own > 0
-		_ware(id, "sende %d" % own, o + Vector2(x, 8), "Var" if once else Freight.lira(Freight.SHOP[id]), once or f.money < Freight.SHOP[id], func() -> void: _act(f.buy(id, c.bag, c.trunk))); x += 187
-	x = 0; _put(Ui.label("Sat", 24), o + Vector2(0, 236))
+		if id == "saw": x = 0; y = 276 # the saw and its fuel stand in a corner of their own
+		var own: int = c.bag.count(id) + c.trunk.count(id); var once: bool = id in Freight.ONCE and own > 0
+		_ware(id, "sende %d" % own, o + Vector2(x, y), "Var" if once else Freight.lira(Freight.SHOP[id]), once or f.money < Freight.SHOP[id], func() -> void: _act(f.buy(id, c.bag, c.trunk))); x += 187
+	x = 561; _put(Ui.label("Sat", 24), o + Vector2(x, 236))
 	for id in Freight.CATCH:
 		var n := c.bag.count(id); _ware(id, "%d adet · tanesi %s" % [n, Freight.lira(Freight.CATCH[id])], o + Vector2(x, 276), "Sat · " + Freight.lira(n * Freight.CATCH[id]) if n else "Yok", n == 0, func() -> void: _act(c.sell(f, id))); x += 187
 func _ware(id: String, more: String, at: Vector2, price: String, off: bool, act: Callable) -> void:

@@ -1,5 +1,6 @@
 import type {Game} from '../simulation/game.ts'
 import {ARC,type Chop} from '../simulation/chop.ts'
+import {Saw} from '../simulation/saw.ts'
 
 // The arc of the axe work: a bowl with one painted part and a needle that never stops. It is built
 // once; while there is work only the needle's and the painted part's angles are written.
@@ -13,7 +14,7 @@ export function createChopHud(g:Game,signal:AbortSignal){
  root.innerHTML=`<svg viewBox="-130 -14 260 150"><path class="bowl" d="${slice(-ARC.reach-6,ARC.reach+6,R-W,R)}"/><g class="zone"><path/><path class="core"/></g><g class="needle"><path d="M-1.300 30L1.300 30L2 ${R+9}L-2 ${R+9}Z"/></g></svg><span></span>`
  document.body.append(root)
  const zone=root.querySelector<SVGElement>('.zone')!,[wide,core]=zone.querySelectorAll('path'),needle=root.querySelector<SVGElement>('.needle')!,tip=root.querySelector('span')!
- let was:Chop|null=null,width=0,struck=false,learnt=0,shown=''
+ let was:Chop|null=null,width=0,struck=false,learnt=0,sawn=0,shown=''
  signal.addEventListener('abort',()=>root.remove())
  return {
   /** Every frame. `touch`: which word the hint uses. */
@@ -25,12 +26,15 @@ export function createChopHud(g:Game,signal:AbortSignal){
     width=w.zone.wide;wide.setAttribute('d',slice(-width/2,width/2,R-W-2,R+2));core.setAttribute('d',slice(-width*ARC.core/2,width*ARC.core/2,R-W-2,R+2))
    }
    zone.style.transform=turn(-w.zone.at);needle.style.transform=turn(-w.needle)
-   const s=w.stroke
+   const s=w.stroke,saw=w instanceof Saw?w:null
+   // The saw has no strokes: the needle turns red while the bar is stuck.
+   if(saw){const bad=saw.stuck>0;if(bad!==struck){struck=bad;root.classList.toggle('miss',bad);if(!bad)root.classList.remove('miss');else if(touch)navigator.vibrate?.(30)}if(saw.done>sawn)sawn=saw.done}
+   else
    if(!!s?.landed!==struck){
     struck=!!s?.landed;root.classList.remove('clean','best','miss')
     if(s&&struck){void root.offsetWidth;root.classList.add(s.best?'best':s.clean?'clean':'miss');if(s.clean)learnt++;if(touch)navigator.vibrate?.(s.best?26:s.clean?16:7)}
    }
-   const text=learnt<3?touch?'Yeşilde dokun':'Yeşilde vur  ·  E ya da tık':''
+   const text=saw?sawn<4?touch?'Basılı tut  ·  boğulmadan bırak':'E basılı tut  ·  boğulmadan bırak':'':learnt<3?touch?'Yeşilde dokun':'Yeşilde vur  ·  E ya da tık':''
    if(text!==shown){shown=text;tip.textContent=text}
   }
  }

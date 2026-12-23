@@ -16,6 +16,7 @@ import {MISFIRE} from './simulation/drivetrain.ts'
 import {Game} from './simulation/game.ts'
 import {CLEAR,groundOf} from './simulation/weather.ts'
 import {CAMP_COST,GOODS,SHOP} from './simulation/camp.ts'
+import {Saw} from './simulation/saw.ts'
 import {FINISHED,CABIN} from './simulation/land.ts'
 import {ITEMS,type InventoryItemId} from './simulation/inventory.ts'
 import {FixedClock,FrameGate,InputState,Action} from './simulation/core.ts'
@@ -714,7 +715,7 @@ async function start(){
    else casting=false
   }
   document.addEventListener('pointerup',letGo,options);document.addEventListener('pointercancel',letGo,options)
-  v.canvas.addEventListener('pointerdown',e=>{if(g.walker&&g.camp.work&&!modalOpen()&&e.button===0){e.preventDefault();g.camp.strike();return}const rod=g.walker&&!modalOpen()&&e.button===0?g.camp.line:null;if(rod){if(rod.phase!=='wait'||rod.biting||document.pointerLockElement===v.canvas)casting=true;else tap={id:e.pointerId,x:e.clientX,y:e.clientY,at:performance.now()}}if(!drag&&!modalOpen()&&!sleeping&&document.pointerLockElement!==v.canvas)drag={id:e.pointerId,x:e.clientX,y:e.clientY}},options)
+  v.canvas.addEventListener('pointerdown',e=>{if(g.walker&&g.camp.work&&!modalOpen()&&e.button===0){e.preventDefault();casting=true;g.camp.strike();return}const rod=g.walker&&!modalOpen()&&e.button===0?g.camp.line:null;if(rod){if(rod.phase!=='wait'||rod.biting||document.pointerLockElement===v.canvas)casting=true;else tap={id:e.pointerId,x:e.clientX,y:e.clientY,at:performance.now()}}if(!drag&&!modalOpen()&&!sleeping&&document.pointerLockElement!==v.canvas)drag={id:e.pointerId,x:e.clientX,y:e.clientY}},options)
   v.canvas.addEventListener('pointermove',e=>{
    if(!drag||drag.id!==e.pointerId)return
    turn(e.clientX-drag.x,e.clientY-drag.y,look.drag)
@@ -923,7 +924,7 @@ async function start(){
        const k=input.keys,on=(...c:string[])=>c.some(x=>k.has(x)||[...input.pointers.values()].includes(x))
        pov.yaw+=(Number(on('ArrowLeft'))-Number(on('ArrowRight')))*look.keys/60
        g.walk={forward:Number(on('KeyW','ArrowUp'))-Number(on('KeyS','ArrowDown')),
-        strafe:Number(on('KeyD'))-Number(on('KeyA')),run:on('ShiftLeft','ShiftRight'),jump:on('Space'),yaw:pov.yaw,pitch:pov.pitch,hold:k.has('KeyE')||!!g.camp.line&&(casting||k.has('Space'))||!!mobile?.using||(input.pad.buttons[2]??0)>.5}
+        strafe:Number(on('KeyD'))-Number(on('KeyA')),run:on('ShiftLeft','ShiftRight'),jump:on('Space'),yaw:pov.yaw,pitch:pov.pitch,hold:k.has('KeyE')||(!!g.camp.line||!!g.camp.work)&&(casting||k.has('Space'))||!!mobile?.using||(input.pad.buttons[2]??0)>.5}
        if(mobile&&(mobile.walk.forward||mobile.walk.strafe)){
         g.walk.forward=mobile.walk.forward;g.walk.strafe=mobile.walk.strafe
         if(mobile.walk.run)g.walk.run=true
@@ -1009,7 +1010,7 @@ async function start(){
     chopHud.update(!!mobile?.active,!g.walker||modalOpen()||sleeping);fishHud.update(!!mobile?.active,!g.walker||modalOpen()||sleeping)
     document.body.classList.toggle('fishing',!!g.camp.line)
     document.body.classList.toggle('chopping',!!g.camp.work)
-    mobile?.sync(g,g.camp.work?'Vur':g.camp.line?'Olta':targetLabel)
+    mobile?.sync(g,g.camp.work?g.camp.work instanceof Saw?'Kes':'Vur':g.camp.line?'Olta':targetLabel)
     if(net?.online){
      const o=net.online
      if(valley)o.soil=g.drive.ruts

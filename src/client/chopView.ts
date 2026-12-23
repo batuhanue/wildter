@@ -2,6 +2,7 @@ import * as T from 'three'
 import type {Game} from '../simulation/game.ts'
 import type {Site} from '../valley.ts'
 import {cutAt,type Chop} from '../simulation/chop.ts'
+import {Saw} from '../simulation/saw.ts'
 import {height} from '../world.ts'
 import {bare} from './craft.ts'
 import {firewood} from './campModels.ts'
@@ -68,9 +69,10 @@ export function createChopView(scene:T.Scene,game:Game,loose:(id:string,count?:n
   const i=Math.max(0,Math.min(COLS-1.001,(x+1)/2*(COLS-1))),j=Math.max(0,Math.min(ROWS-1.001,(y+1)/2*(ROWS-1))),i0=Math.floor(i),j0=Math.floor(j),s=f.skin,g=(p:number,r:number)=>s[r*COLS+p]
   return (g(i0,j0)*(1-i+i0)+g(i0+1,j0)*(i-i0))*(1-j+j0)+(g(i0,j0+1)*(1-i+i0)+g(i0+1,j0+1)*(i-i0))*(j-j0)
  }
- const carve=(f:NonNullable<typeof trunk>,part:number)=>{
+ // The axe opens a notch, the saw a cut no wider than its chain.
+ const carve=(f:NonNullable<typeof trunk>,part:number,saw=false)=>{
   if(part<=0){notch.visible=false;return}
-  const wide=.42+.58*part,tall=.3+.7*part;let i=0
+  const wide=saw?.92:.42+.58*part,tall=saw?.075:.3+.7*part;let i=0
   const P=(v:T.Vector3,x:number,s:number)=>{const y=s*tall*(1-x*x)**.7,t=f.face+x*wide*SPAN,l=skinAt(f,x*wide,y)+(s?.012:.008);return v.set(f.x+Math.sin(t)*l,f.y+y*HALF,f.z+Math.cos(t)*l)}
   const n=new T.Vector3()
   for(let j=0;j+1<COLS;j++)for(const s of [1,-1]){
@@ -86,6 +88,8 @@ export function createChopView(scene:T.Scene,game:Game,loose:(id:string,count?:n
  return {
   /** Where the eye should rest, or null. */
   aim:null as T.Vector3|null,
+  /** The trunk being felled, as felt. */
+  get trunk(){return trunk},
   update(dt:number,shot:boolean){
    const job=camp.work,f=game.walker?.feet()
    for(const s of camp.chips.splice(0))for(const side of [-1,1]){
@@ -119,7 +123,7 @@ export function createChopView(scene:T.Scene,game:Game,loose:(id:string,count?:n
    if(job.job==='fell'&&!trunk){trunk=feel(job.site)}
    if(drawn!==job.done){
     drawn=job.done
-    if(trunk){band(new T.Vector3(trunk.x,trunk.y,trunk.z),new T.Vector3(0,1,0),trunk.r+.09,job.need,job.done,CREAM,trunk.face+Math.PI/2);carve(trunk,job.done/job.need)}
+    if(trunk){band(new T.Vector3(trunk.x,trunk.y,trunk.z),new T.Vector3(0,1,0),trunk.r+.09,job.need,job.done,CREAM,trunk.face+Math.PI/2);carve(trunk,job.done/job.need,job instanceof Saw)}
     else{
      const s=job.site,r=job.job==='limb'?.11:s.id==='fallen_log'?s.d/2+.045:0;notch.visible=false
      if(r)band(new T.Vector3(at.x,job.job==='limb'?at.y:s.y+s.h*.5+(at.y-s.y-s.h*.5),at.z),new T.Vector3(at.dx,at.dy,at.dz),r,RING,RING,CREAM,0,.012);else ring.visible=false

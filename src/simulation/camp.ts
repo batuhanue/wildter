@@ -5,6 +5,7 @@ import type {Service} from '../townPlans.ts'
 import type {Site} from '../valley.ts'
 import {Things,KINDS,SEAT,TIMBER,CUT,NAMES,LIFT,stoneKg,felled,logs,shorter,boughs,trunkOf,type Placed} from './things.ts'
 import {Chop,SWING,cutAt,type Struck} from './chop.ts'
+import {Saw} from './saw.ts'
 import {Angling,FISHES,kilo,portions} from './angling.ts'
 import {Inventory,ITEMS,type InventoryItemId} from './inventory.ts'
 import type {DayCycle,SleepResult} from './time.ts'
@@ -33,9 +34,9 @@ export type Rack={id:string,x:number,y:number,z:number,left:number,at:number,sit
 // A rack holds twelve logs; each press takes two and one grows back every hour and a half.
 export const RACK={full:12,wood:2,refillMin:90} as const
 export const ROOF={max:12,kg:8,reach:1.9} as const
-export const SHOP={rod:120,axe:180,battery:12,nails:25,canvas:350,fish:18,smokedFish:45} as const
-export type Goods='rod'|'axe'|'battery'|'nails'|'canvas'
-export const GOODS:Goods[]=['canvas','nails','axe','rod','battery']
+export const SHOP={rod:120,axe:180,battery:12,saw:950,mix:35,nails:25,canvas:350,fish:18,smokedFish:45} as const
+export type Goods='rod'|'axe'|'battery'|'nails'|'canvas'|'saw'|'mix'
+export const GOODS:Goods[]=['canvas','nails','axe','saw','mix','rod','battery']
 const NEEDS_NAME:Record<string,string>={stone:'taş',wood:'odun',metal:'boru',canvas:'bez',nails:'çivi'}
 // The water can and the pot: litres, and seconds over a fire until it may be drunk.
 export const WATER={can:5,sip:.5,pot:3,boil:24,start:1} as const
@@ -136,6 +137,8 @@ export class CampSystem {
  // Flashlight: on/off and the charge (0-100) of the battery in it. Lit only on foot.
  torchOn=false
  torchCharge=100
+ /** Share of the motor saw's tank. */
+ sawFuel=1
  walking=false
  private torchClock=-1
  things:Things
@@ -209,7 +212,7 @@ export class CampSystem {
   this.backpack.clear()
   this.trunk.clear()
   this.pack();this.takeDown();this.can=WATER.start
-  this.torchOn=false;this.torchCharge=100
+  this.torchOn=false;this.torchCharge=100;this.sawFuel=1
   this.needs.reset();this.gear?.reset();this.fuel?.reset()
   this.line=null;this.record=null
   this.hand=null;this.roofWood=0;this.work=null;this.falls=[];this.landed=[];this.chips=[];this.seated=null;this.rounds.clear()
@@ -483,7 +486,7 @@ export class CampSystem {
    if(Math.abs(s.x-eye.x)>4||Math.abs(s.z-eye.z)>4)continue
    consider(s.x,s.y+1.1,s.z,3,.2,()=>({kind:'shop',shop:s,label:this.shopLabel()}))
   }
-  const axe=this.backpack.count('axe')>0,full=!!this.hand&&this.hand.id!=='oil_lantern'
+  const axe=this.backpack.count('axe')+this.backpack.count('saw')>0,full=!!this.hand&&this.hand.id!=='oil_lantern'
   for(const s of this.things.near(eye.x,eye.z,5.5)){
    if(s===this.seated)continue
    const kind=KINDS[s.id],r=Math.max(s.w,s.d)/2,top=s.y+s.h
@@ -534,7 +537,7 @@ export class CampSystem {
     if(full)continue
     const c=this.campsite,l=c.level
     consider(s.x,s.y+.9,s.z,2.6,.35,()=>({kind:'sign',site:s,label:`${l>1?LEVEL_NAMES[l]:'Kampın'} · ${c.open.length?'eksik: '+c.open.map(p=>p.name.toLocaleLowerCase('tr')).join(', '):'tamam'} · [X] ${this.armed?'Bir daha bas, topla':'Kampı topla'}`}))
-   }else if(kind==='block'&&!axe&&s.id==='chop_block'&&!this.backpack.count('axe')&&!this.trunk.count('axe'))
+   }else if(kind==='block'&&s.id==='chop_block'&&!this.backpack.count('axe')&&!this.trunk.count('axe'))
     consider(s.x,s.y+.7,s.z,2.4,.3,()=>({kind:'axe',site:s,label:'[E] Baltayı al'}))
   }
   if(!best&&this.nearWater(eye)){
@@ -909,9 +912,10 @@ export class CampSystem {
   }
   if(target.kind==='chop'||target.kind==='timber'||target.kind==='bough'){
    const site=target.kind==='chop'?target.tree:target.site
-   if(!this.backpack.count('axe'))return this.trunk.count('axe')?'Balta bagajda · çantana al':'Baltan yok · kamptaki kütükte ya da markette var'
+   const saw=this.backpack.count('saw')>0&&(this.sawFuel>0||this.refuel())
+   if(!saw&&!this.backpack.count('axe'))return this.backpack.count('saw')?'Testerenin yakıtı bitti · marketten yakıt al':this.trunk.count('saw')?'Testere bagajda · çantana al':this.trunk.count('axe')?'Balta bagajda · çantana al':'Baltan yok · kamptaki kütükte ya da markette var'
    if(target.kind==='timber'&&KINDS[site.id]==='trunk')return ''
-   this.work??=new Chop(site,this.clock*7+site.x*31+site.z*17)
+   const seed=this.clock*7+site.x*31+site.z*17;this.work??=saw?new Saw(site,seed):new Chop(site,seed)
    return ''
   }
   if(target.kind==='axe'){
@@ -1068,7 +1072,7 @@ export class CampSystem {
   return 'Market · [E] Alışveriş'
  }
  /** Things one has only one of. */
- owned(id:Goods){return (id==='rod'||id==='axe')&&this.has(id)}
+ owned(id:Goods){return (id==='rod'||id==='axe'||id==='saw')&&this.has(id)}
  buy(id:Goods){
   const name=ITEMS[id].name
   if(this.owned(id))return `${name} zaten var`
@@ -1216,6 +1220,11 @@ export class CampSystem {
  private say(id:string){this.sounds.push(id);if(this.sounds.length>8)this.sounds.shift()}
  /** The player strikes: now, wherever the needle is (chop.ts). */
  strike(){return this.work?.hit()??false}
+ /** A bottle of mix into the saw's tank. */
+ private refuel(){
+  if(!this.backpack.remove('mix',1))return false
+  this.sawFuel=1;const n=this.backpack.count('mix');this.messages.push(`Testereye yakıt kondu · ${n?`${n} şişe kaldı`:'son şişeydi'}`);return true
+ }
  private stepAxe(dt:number){
   for(const f of this.falls)f.t+=dt
   while(this.falls.length&&this.falls[0].t>=SWING.fall){
@@ -1228,12 +1237,17 @@ export class CampSystem {
   const w=this.work
   if(!w)return
   w.tired=this.needs.energy<25
+  const saw=w instanceof Saw?w:null;if(saw)saw.down=this.holding
   const b=w.step(dt)
+  if(saw){
+   this.sawFuel=Math.max(0,this.sawFuel-saw.burnt);saw.burnt=0
+   if(!this.sawFuel&&!this.refuel()&&!b){this.work=null;this.messages.push('Testerenin yakıtı bitti · marketten yakıt al');return}
+  }
   if(!b)return
   const s=w.site,job=w.job
   const at=cutAt(s,this.from);this.struck.push({x:at.x,y:at.y,z:at.z,job,clean:b.clean,best:b.best})
-  this.say(job==='nail'?b.clean?'peg':'glance':b.best?'best':b.clean?'chop':'glance');if(job==='fell'&&b.clean&&w.done<w.need&&w.done>=w.need*.6)this.say('creak')
-  this.needs.energy=Math.max(0,this.needs.energy-(b.clean?.12:.3))
+  if(!saw)this.say(job==='nail'?b.clean?'peg':'glance':b.best?'best':b.clean?'chop':'glance');if(job==='fell'&&b.clean&&w.done<w.need&&w.done>=w.need*.6)this.say('creak')
+  this.needs.energy=Math.max(0,this.needs.energy-(saw?.05:b.clean?.12:.3))
   if(job==='nail'&&this.nailing){
    const p=this.nailing;this.campsite.nails[p.id]=w.done
    if(w.done>=w.need){this.work=null;this.nailing=null;this.finish(p)}
@@ -1382,7 +1396,7 @@ export class CampSystem {
    can:Math.round(this.can*100)/100,shelter:this.shelter.snapshot(),
    tents:this.tents.filter(t=>!t.fixed&&t.id!=='shelter').map(t=>({x:t.x,z:t.z,yaw:t.yaw})),
    needs:this.needs.snapshot(),gear:this.gear?.snapshot(),fuel:this.fuel?.snapshot(),
-   torch:Math.round(this.torchCharge),record:this.record?[this.record.name,this.record.kg]:null,
+   torch:Math.round(this.torchCharge),saw:+this.sawFuel.toFixed(3),record:this.record?[this.record.name,this.record.kg]:null,
    fruit:this.fruitTrees.filter(t=>t.readyAt>this.clock).map(t=>[t.id,Math.round(t.readyAt-this.clock)])}
  }
  restore(data:unknown){
@@ -1402,6 +1416,7 @@ export class CampSystem {
   fill(this.backpack,d.backpack)
   fill(this.trunk,d.trunk)
   this.needs.restore(d.needs);this.gear?.restore(d.gear,SIZE/2-4);this.fuel?.restore(d.fuel,SIZE/2-4)
+  if(num(d.saw))this.sawFuel=Math.max(0,Math.min(1,d.saw as number))
   if(num(d.torch))this.torchCharge=Math.max(0,Math.min(100,d.torch as number))
   if(Array.isArray(d.record)&&num(d.record[1])){const k=FISHES.find(k=>k.name===d.record![0]);if(k)this.record={name:k.name,kg:Math.max(0,Math.min(k.max,d.record[1] as number))}}
   if(num(d.can))this.can=Math.max(0,Math.min(WATER.can,d.can as number))

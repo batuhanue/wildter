@@ -1,7 +1,7 @@
 class_name StoryHud extends Control
 ## What the screen says about the story and the bag (storyHud.ts): the step at hand under the clock, a tick where
 ## the clock is when a mission is done, the list on the right and the strip of things at the bottom.
-const ORDER := ["can", "cookedFish", "smokedFish", "fruit", "flashlight", "matches", "brush", "wood", "metal", "nails", "canvas", "tarp", "pot", "axe", "rod", "fish", "chair", "lantern", "battery"]
+const ORDER := ["can", "cookedFish", "smokedFish", "fruit", "flashlight", "matches", "brush", "wood", "metal", "nails", "canvas", "tarp", "pot", "axe", "saw", "mix", "rod", "fish", "chair", "lantern", "battery"]
 const NOTE := Color("f2c98f"); const DONE := Color("86c95f"); const OPEN := Color("d8574a"); const NIGHT := Color("0b110e")
 var game: Game; var hud: Hud
 var goal := Layer.new(); var toast := Layer.new(); var strip := Layer.new(); var list := Layer.new(); var mark := Layer.new()
@@ -70,7 +70,7 @@ func _strip(on: Layer) -> void:
 	on.draw_set_transform(Vector2.ZERO)
 func note(id: String) -> String:
 	var c := game.camp; var n := c.bag.count(id)
-	return "%s / %d L" % [Camp.litres(c.can), Camp.WATER.can] if id == "can" else ("açık · %%%d" if c.torch_on else "%%%d") % ceili(c.charge) if id == "flashlight" else "×%d" % n if n > 1 else ""
+	return "%s / %d L" % [Camp.litres(c.can), Camp.WATER.can] if id == "can" else ("açık · %%%d" if c.torch_on else "%%%d") % ceili(c.charge) if id == "flashlight" else "depo %%%d" % ceili(c.tank * 100) if id == "saw" else "×%d" % n if n > 1 else ""
 ## A tap on the strip: true when it was for it.
 func tap(p: Vector2) -> bool:
 	if list.visible: show_list(false); return true
