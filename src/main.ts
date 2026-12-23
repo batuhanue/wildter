@@ -720,7 +720,8 @@ async function start(){
    sound=a;remoteSound=list=>{try{a.remote(list)}catch(error){console.warn(error);remoteSound=undefined}}
   }).catch(console.warn)
   // The game stands still behind the full map, so the truck is exactly where it was left.
-  const drawMap=createMap(el,g.terrain.sites,g,{open:()=>{if(modalOpen()||sleeping||menu.open||paused)return false;pause();rest(true);return true},close:()=>{rest(false);resume()}},events.signal)
+  const drawMap=createMap(el,g.terrain.sites,g,{open:()=>{if(modalOpen()||sleeping||menu.open||paused)return false;pause();rest(true);return true},close:()=>{rest(false);resume()}},events.signal,v.overview)
+  if(import.meta.env.DEV)Object.assign((window as unknown as {__wildter:object}).__wildter,{map:drawMap.big})
   // Online: sign-in, other players' trucks and engines. Loaded after the valley so a
   // missing or slow server never holds up single-player.
   let others:ReturnType<typeof import('./client/remoteView.ts').remoteView>|undefined
@@ -731,7 +732,7 @@ async function start(){
    events.signal.addEventListener('abort',()=>{net?.dispose();others?.dispose()})
    menu.refresh()
   }).catch(e=>{saveRead();console.warn(e)})
-  const mapOpen=()=>drawMap.open
+  const mapOpen=()=>drawMap.big.open
   function pause(){
    paused=true
    if(document.pointerLockElement)document.exitPointerLock()
@@ -883,7 +884,7 @@ async function start(){
   let wantMap=false,guideAt=0
   function frame(now:number){
    if(paused||disposed)return
-   if(wantMap){wantMap=false;drawMap.show(true);if(paused)return}
+   if(wantMap){wantMap=false;drawMap.big.show(true);if(paused)return}
    // Frame cap: skip whole refreshes (physics catches up on the next drawn one).
    if(!gate.due(now,frameCap.fps)){frameId=requestAnimationFrame(frame);return}
    try{

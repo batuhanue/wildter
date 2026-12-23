@@ -9,6 +9,7 @@ import {sharpen} from './quality.ts'
 import {COVER,COVER_CELL,plantCell} from '../cover.ts'
 import {RACKS,thinRack} from './rackLogs.ts'
 import {procedural} from './procedural.ts'
+import {mapTree} from './mapTrees.ts'
 import {dissolve,dissolveDepth,eye,gust,type Band,type Look} from './fade.ts'
 
 // Draw distances tuned to the valley's GTA-style atmospheric fog wall:
@@ -40,6 +41,9 @@ type Batch={
  maxCap:number
  /** What stands at each place of the instance list now, so only what changed is written and uploaded. */
  drawn:(Site|undefined)[]
+ /** The same thing drawn at any distance, for the map. */
+ always():T.InstancedMesh
+ high:number
 }
 /** The things of one square of ground. `made` is worked out once: their matrices and colours, a sphere round them all. */
 type Cell=Site[]&{made?:Made}
@@ -190,7 +194,17 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,miss
      inst.customDepthMaterial=depth
      inst.receiveShadow=true;inst.instanceMatrix.setUsage(T.DynamicDrawUsage)
      if(hasTint){inst.setColorAt(0,tint.setHex(0xffffff));inst.instanceColor!.setUsage(T.DynamicDrawUsage)}
-     scene.add(inst);batches.push({model:inst,id,grid,cover:!!under,from:far?split-b:0,to:far||!lods?end:split+b,maxCap,drawn:[]})
+     const always=()=>{
+      // Same shaders as in the game, so opening the map compiles nothing new.
+      const wide:Band={inFrom:-2,inTo:-1,outFrom:1e8,outTo:2e8,invert:false,final:band.final}
+      const face=dissolve(lit.clone(),wide,look),shade=dissolveDepth(wide,material,look);dispose.add(face).add(shade)
+      const m=new T.InstancedMesh(g,face,items.length+64)
+      m.name=id+'-map';m.count=0;m.frustumCulled=false;m.receiveShadow=true;m.castShadow=building||tree||high>1;m.customDepthMaterial=shade
+      m.instanceMatrix.setUsage(T.DynamicDrawUsage)
+      if(hasTint)m.setColorAt(0,tint.setHex(0xffffff))
+      return m
+     }
+     scene.add(inst);batches.push({model:inst,id,grid,cover:!!under,from:far?split-b:0,to:far||!lods?end:split+b,maxCap,drawn:[],always,high:building?1e3:high})
     }
     if(closed)return
     for(const s of late.get(id)??[])push(grid,s,CELL)
@@ -205,6 +219,9 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,miss
  const push=(g:Map<number,Cell>,s:Site,size:number)=>{const k=cellKey(Math.floor(s.x/size),Math.floor(s.z/size)),l=g.get(k);if(l){l.push(s);l.made=undefined}else g.set(k,[s])}
  const drop=(g:Map<number,Cell>|undefined,s:Site,size:number)=>{const l=g?.get(cellKey(Math.floor(s.x/size),Math.floor(s.z/size))),i=l?.indexOf(s)??-1;if(i>=0){l!.splice(i,1);l!.made=undefined}}
  const wanted=new Set(ids)
+ // The map's own copies: the lightest model of everything that stands in the valley.
+ const survey=new Map<string,{batch:Batch,mesh:T.InstancedMesh}>()
+ let leaf:T.MeshLambertMaterial|undefined
  const ready=Promise.all(Array.from({length:4},worker)).then(()=>{if(!closed)canvas.dataset.scenery=errors?'partial':'ready'})
  return {
   ready,
@@ -241,6 +258,32 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,miss
    for(let i=Math.floor((x-r)/COVER_CELL);i<=Math.floor((x+r)/COVER_CELL);i++)for(let j=Math.floor((z-r)/COVER_CELL);j<=Math.floor((z+r)/COVER_CELL);j++)
     for(const g of cover.values())for(const s of g.get(cellKey(i,j))??[])if((s.x-x)**2+(s.z-z)**2<r*r)out.push(s)
    return out
+  },
+  /** Lists what the map's camera sees: `px` is how many pixels a metre covers, `slack` how far the view may still move; `trees` as full models or as light ones. */
+  overview(group:T.Group,view:T.Frustum,slack:number,px:number,trees:boolean){
+   for(const b of batches){const s=survey.get(b.id);if(!b.cover&&s?.batch!==b&&(!s||batches.indexOf(b)>batches.indexOf(s.batch))){if(s){s.mesh.removeFromParent();s.mesh.dispose()}const mesh=b.always();survey.set(b.id,{batch:b,mesh});group.add(mesh)}}
+   for(const id of TREE)if(survey.has(id)&&!survey.has('far '+id)){
+    const {batch,mesh}=survey.get(id)!,far=new T.InstancedMesh(mapTree(id),leaf??=new T.MeshLambertMaterial({vertexColors:true,flatShading:true}),mesh.instanceMatrix.count)
+    dispose.add(far.geometry).add(leaf);far.name=id+'-map-far';far.frustumCulled=false;far.castShadow=far.receiveShadow=true;far.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    if(mesh.instanceColor)far.setColorAt(0,tint.setHex(0xffffff))
+    survey.set('far '+id,{batch,mesh:far});group.add(far)
+   }
+   for(const [id,{batch,mesh}] of survey){
+    const show=TREE.has(id)?trees:id.startsWith('far ')?!trees:batch.high*px>3
+    let n=0
+    if(show){
+     const matrix=mesh.instanceMatrix.array,color=mesh.instanceColor?.array,room=mesh.instanceMatrix.count
+     for(const cell of batch.grid.values()){
+      if(!cell.length)continue
+      const m=made(cell,6);let out=false
+      for(const {normal:q,constant} of view.planes)if(q.x*m.x+q.y*m.y+q.z*m.z+constant<-m.r-slack){out=true;break}
+      if(out)continue
+      const k=Math.min(m.count,room-n);matrix.set(k<m.count?m.matrix.subarray(0,k*16):m.matrix,n*16);color?.set(k<m.count?m.color.subarray(0,k*3):m.color,n*3);n+=k
+     }
+     if(n){markRange(mesh.instanceMatrix,0,n);if(mesh.instanceColor)markRange(mesh.instanceColor,0,n)}
+    }
+    mesh.count=n;mesh.visible=n>0
+   }
   },
   update(cam:T.PerspectiveCamera){
    // The dissolve shader reads the eye every frame; instance lists refresh only when camera moves/turns.
@@ -316,6 +359,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,miss
    for(const m of placeholders.values())m.removeFromParent()
    box.dispose();mat.dispose()
    for(const b of batches){b.model.removeFromParent();b.model.dispose()}
+   for(const {mesh} of survey.values()){mesh.removeFromParent();mesh.dispose()}
    dispose.forEach(t=>t.dispose())
   }
  }

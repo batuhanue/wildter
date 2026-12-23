@@ -61,16 +61,16 @@ function build(s:Sheet){
 
 /** Lakes, the river and the brooks. Still colour from real depth, a painted reflection of sky and wood. */
 export function water(scene:T.Scene,time:{value:number}){
- const sky={value:new T.Color(0x78b1db)},horizon={value:new T.Color(0xc9d8d6)},sun={value:new T.Vector3(0,1,0)},glint={value:new T.Color(1,1,1)}
+ const sky={value:new T.Color(0x78b1db)},horizon={value:new T.Color(0xc9d8d6)},sun={value:new T.Vector3(0,1,0)},glint={value:new T.Color(1,1,1)},above={value:0}
  const mat=new T.MeshLambertMaterial({color:0xffffff,transparent:true,depthWrite:false})
  mat.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{uLakeTime:time,uNoise:{value:noiseTexture()},uSky:sky,uHorizon:horizon,uSunDir:sun,uGlint:glint})
+  Object.assign(shader.uniforms,{uLakeTime:time,uNoise:{value:noiseTexture()},uSky:sky,uHorizon:horizon,uSunDir:sun,uGlint:glint,uAbove:above})
   shader.vertexShader=shader.vertexShader
    .replace('#include <common>','#include <common>\nattribute float aShore;varying float vShore;varying vec3 vLakeWorld;')
    .replace('#include <project_vertex>','#include <project_vertex>\nvLakeWorld=(modelMatrix*vec4(transformed,1.0)).xyz;vShore=aShore;')
   shader.fragmentShader=shader.fragmentShader
    .replace('#include <common>',`#include <common>
-uniform float uLakeTime;uniform sampler2D uNoise;uniform vec3 uSky,uHorizon,uSunDir,uGlint;
+uniform float uLakeTime;uniform sampler2D uNoise;uniform vec3 uSky,uHorizon,uSunDir,uGlint;uniform float uAbove;
 varying float vShore;varying vec3 vLakeWorld;
 float wRun,wDeep,wFoam;
 float ripple(vec2 p){return texture2D(uNoise,p*.021+uLakeTime*vec2(.0031,.0017)).r+.6*texture2D(uNoise,p.yx*.047-uLakeTime*vec2(.0042,.0026)).r;}`)
@@ -106,11 +106,17 @@ vec3 seen=mix(uHorizon*vec3(.44,.56,.62),uSky*.62,smoothstep(0.,.3,refl.y));
 seen=mix(seen*vec3(.27,.33,.19),seen,mix(1.,smoothstep(crown-.012,crown+.012,refl.y),.85*(1.-wRun)));
 outgoingLight=mix(outgoingLight,seen,clamp(fres,0.,.78)*(1.-.7*clamp(wFoam,0.,1.)));
 outgoingLight+=uGlint*pow(max(dot(refl,uSunDir),0.),260.)*2.2*smoothstep(.2,3.5,eyeDist);
+// On the map: broad strokes of light drifting across the open water, as a brush would lay them.
+if(uAbove>0.){
+ vec2 bp=wp*vec2(.0046,.021)+vec2(.0021,.0009)*uLakeTime;
+ float a=texture2D(uNoise,bp).r,b=texture2D(uNoise,bp*2.7+.31).r,stroke=smoothstep(.56,.64,a*.65+b*.35);
+ outgoingLight=mix(outgoingLight,uSky*.2,stroke*uAbove*(1.-wRun)*smoothstep(.3,2.4,wDeep));
+}
 diffuseColor.a=smoothstep(0.,.03,wDeep+wRun*.02)*clamp(max(1.-exp(-1.5*through),max(fres,wFoam))+.10+wRun*.3,0.,.98);
 #include <opaque_fragment>`)
  }
  for(const s of [...lakes.map(lake),river(),...streams.map(brook)]){
   const m=new T.Mesh(build(s),mat);m.name='water';m.renderOrder=3;m.matrixAutoUpdate=false;scene.add(m)
  }
- return {sky,horizon,sun,glint}
+ return {sky,horizon,sun,glint,above}
 }

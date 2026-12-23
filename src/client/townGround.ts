@@ -86,6 +86,6 @@ export function townGround(scene:T.Scene,material:T.Material){
   scene.add(mesh);meshes.push({mesh,center:g.boundingSphere!.center.clone()})
   stats.meshes++;stats.triangles+=pos.length/9
  }
- return {stats,update(cam:T.Camera){for(const m of meshes)m.mesh.visible=Math.hypot(m.center.x-cam.position.x,m.center.z-cam.position.z)<(m.mesh.name==='town-paint'?220:420)},
+ return {stats,update(cam:T.Camera,all=false){for(const m of meshes)m.mesh.visible=all||Math.hypot(m.center.x-cam.position.x,m.center.z-cam.position.z)<(m.mesh.name==='town-paint'?220:420)},
   dispose(){for(const m of meshes){m.mesh.removeFromParent();m.mesh.geometry.dispose()}}}
 }

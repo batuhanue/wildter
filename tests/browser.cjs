@@ -44,6 +44,15 @@ async function exercise(url,cpu){
   // M opens the full map over the game and closes it again; the small one stays.
   await p.keyboard.press('m')
   await p.waitForSelector('#bigMap canvas',{state:'visible'})
+  // The game stands still behind it; a tap puts a mark down and the road to it is worked out.
+  const frozen=(await sample()).tick
+  await p.mouse.wheel(0,-240)
+  const spot=p.viewportSize()
+  await p.mouse.click(Math.round(spot.width*.62),Math.round(spot.height*.4))
+  await until(()=>/İşaretin .* yol/.test(document.querySelector('.mapFoot span').textContent))
+  await p.click('.mapFoot button')
+  await until(()=>/dokun/.test(document.querySelector('.mapFoot span').textContent))
+  assert.equal((await sample()).tick,frozen)
   await p.keyboard.press('m')
   await p.waitForSelector('#bigMap',{state:'hidden'})
   await p.waitForSelector('#minimap')
