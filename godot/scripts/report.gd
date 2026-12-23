@@ -1,0 +1,125 @@
+class_name Report extends Node
+## The performance report: what the phone did since the game was opened, as one JSON file for tuning the game without
+## touching the picture. Every ten seconds a row, for every setting a summary, and the worst single frames. The rows
+## also go line by line in a file of their own, so a session that ended in a crash can still be read the next time.
+const LINES := "user://report.jsonl"; const BEFORE := "user://report-before.jsonl"
+const EVERY := 10.0; const ROWS := 1440; const JOLTS := 150; const BUCKETS := 400 ## half milliseconds
+var game: Game; var on := false; var clock := 0.0; var last := 0; var opening := {}; var rows := []; var jolts := []; var sets := {}; var news := []
+var frames := PackedFloat32Array(); var gpu := 0.0; var cpu := 0.0; var timed := 0; var line: FileAccess; var pipes := 0; var calm := 0.0; var status := 0; var headroom := -1.0
+var app: Object; var power: Object; var battery: Object; var sdk := 0
+
+func _ready() -> void:
+	process_mode = PROCESS_MODE_ALWAYS
+	if Engine.has_singleton("AndroidRuntime"):
+		app = Engine.get_singleton("AndroidRuntime").getActivity(); sdk = JavaClassWrapper.wrap("android.os.Build$VERSION").SDK_INT; battery = app.getSystemService("batterymanager")
+		if sdk >= 30: power = app.getSystemService("power")
+	opening = {saat = Time.get_datetime_string_from_system(), motor_hazir_sn = _r(Time.get_ticks_msec() / 1000.0, 2)}; opening.merge(heat())
+	Quality.changed.connect(func() -> void: note("ayar: " + setting())); set_on(Prefs.read("report"))
+
+## Time spent in another app is no slow frame.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED: last = 0; calm = 0; note("uygulamaya dönüldü")
+	elif what == NOTIFICATION_APPLICATION_PAUSED: note("arka plana alındı")
+
+func set_on(v: bool) -> void:
+	if v == on: return
+	on = v; last = 0; measure()
+	if on:
+		if FileAccess.file_exists(LINES): DirAccess.rename_absolute(LINES, BEFORE)
+		line = FileAccess.open(LINES, FileAccess.WRITE); _put({cihaz = device(), acilis = opening}); note("ayar: " + setting())
+	elif line: line.close(); line = null
+
+## The graphics chip is timed only while somebody reads it.
+func measure(also := false) -> void: RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), on or also)
+
+static func _r(v: float, n := 1) -> float: return snappedf(v, pow(10, -n))
+func setting() -> String: return "%s · %d fps · gölge %s" % [Quality.current().label, Quality.fps, Quality.PRESETS[Quality.ORDER[Quality.shade()]].label]
+func note(what: String) -> void: if on: news.append({sn = _r(clock), ne = what}); _put(news.back())
+func _put(d: Dictionary) -> void: if line: line.store_line(JSON.stringify(d)); line.flush()
+
+func device() -> Dictionary:
+	var win := DisplayServer.window_get_size(); var mem := OS.get_memory_info()
+	return {model = OS.get_model_name(), sistem = OS.get_name() + " " + OS.get_version(), sdk = sdk, islemci = OS.get_processor_name(), cekirdek = OS.get_processor_count(), bellek_mb = int(mem.physical / 1048576), ekran_karti = RenderingServer.get_video_adapter_name(), surucu = RenderingServer.get_video_adapter_api_version(), cizim_yolu = RenderingServer.get_current_rendering_method(), ekran = [win.x, win.y], ekran_hz = _r(DisplayServer.screen_get_refresh_rate()), oyun = ProjectSettings.get_setting("application/config/version", ""), motor = Engine.get_version_info().string}
+
+## Battery warmth in degrees, its charge and current, and how near the phone is to slowing itself down.
+func heat() -> Dictionary:
+	var d := {}; if not app: return d
+	var b: Object = app.registerReceiver(null, JavaClassWrapper.wrap("android.content.IntentFilter").IntentFilter("android.intent.action.BATTERY_CHANGED"))
+	if b: d.pil_c = b.getIntExtra("temperature", -10) / 10.0; d.pil_yuzde = b.getIntExtra("level", -1); d.sarjda = b.getIntExtra("plugged", 0) != 0
+	if battery: d.akim_ma = roundi(battery.getIntProperty(2) / 1000.0)
+	if power:
+		var was := status; headroom = power.getThermalHeadroom(10); status = power.getCurrentThermalStatus(); d.isi_payi = _r(headroom, 2) if is_finite(headroom) else -1.0; d.isi_durumu = status
+		if status != was: note("ısı durumu %d → %d" % [was, status])
+	return d
+
+func _process(_dt: float) -> void:
+	if not on or not game: return
+	var t := Time.get_ticks_usec(); var ms := (t - last) / 1000.0; var first := last == 0; last = t; if first: return
+	clock += ms / 1000; frames.append(ms); var id := get_viewport().get_viewport_rid(); var rs := RenderingServer; var g := rs.viewport_get_measured_render_time_gpu(id); var c := rs.viewport_get_measured_render_time_cpu(id) + rs.get_frame_setup_time_cpu(); gpu += g; cpu += c; timed += 1
+	# Menus stand still at thirty frames: they are in the rows, not in the summary of a setting.
+	if game.frozen: calm = 0
+	else:
+		calm += ms / 1000; var k := setting(); if not sets.has(k): var h := PackedInt32Array(); h.resize(BUCKETS + 1); sets[k] = {h = h, n = 0, ms = 0.0, gpu = 0.0, cpu = 0.0, late = 0, jolts = 0, worst = 0.0, from = clock}
+		var s: Dictionary = sets[k]; var goal := 1000.0 / Quality.fps
+		if calm > 1:
+			s.h[mini(BUCKETS, int(ms * 2))] += 1; s.n += 1; s.ms += ms; s.gpu += g; s.cpu += c; s.worst = maxf(s.worst, ms); if ms > goal * 1.25: s.late += 1
+			if ms > maxf(50, goal * 2.5): s.jolts += 1; _jolt(ms, g, c)
+	pipes = _pipes(); if _sum >= EVERY: _row()
+	_sum += ms / 1000
+var _sum := 0.0
+
+func _pipes() -> int:
+	var n := 0.0
+	for m in [Performance.PIPELINE_COMPILATIONS_MESH, Performance.PIPELINE_COMPILATIONS_SURFACE, Performance.PIPELINE_COMPILATIONS_DRAW, Performance.PIPELINE_COMPILATIONS_SPECIALIZATION]: n += Performance.get_monitor(m)
+	return int(n)
+func _where() -> Dictionary:
+	var p := game.walker.global_position if game.walker else game.truck.global_position
+	return {nerede = "menü" if game.frozen else "yaya" if game.walker else "araç", x = roundi(p.x), z = roundi(p.z), kmh = roundi(absf(game.truck.speed) * 3.6), saat = "%02d:%02d" % [int(game.day.minutes) / 60 % 24, int(game.day.minutes) % 60]}
+
+func _jolt(ms: float, g: float, c: float) -> void:
+	var d := {sn = _r(clock), ms = _r(ms), gpu_ms = _r(g), cizim_ms = _r(c), oyun_ms = _r(Performance.get_monitor(Performance.TIME_PROCESS) * 1000), fizik_ms = _r(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000), yeni_golgelendirici = _pipes() - pipes}; d.merge(_where()); jolts.append(d)
+	if jolts.size() > JOLTS: jolts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.ms > b.ms); jolts.resize(JOLTS - 30)
+
+func _row() -> void:
+	frames.sort(); var n := frames.size(); var rs := RenderingServer; var mb := func(m: int) -> int: return roundi(Performance.get_monitor(m) / 1048576)
+	var d := {sn = _r(clock), ayar = setting(), fps = _r(n / _sum), fps_dusuk1 = _r(1000 / frames[int(n * .99)]), en_kotu_ms = _r(frames[n - 1]), gpu_ms = _r(gpu / timed, 2), cizim_ms = _r(cpu / timed, 2), oyun_ms = _r(Performance.get_monitor(Performance.TIME_PROCESS) * 1000, 2), fizik_ms = _r(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000, 2), cizim = rs.get_rendering_info(rs.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), ucgen = rs.get_rendering_info(rs.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), goruntu_mb = mb.call(Performance.RENDER_VIDEO_MEM_USED), bellek_mb = mb.call(Performance.MEMORY_STATIC), golgelendirici = pipes}
+	d.merge(_where()); d.merge(heat()); rows.append(d); _put(d); frames.clear(); _sum = 0; gpu = 0; cpu = 0; timed = 0; last = Time.get_ticks_usec()
+	# A very long session keeps every second row of its older half.
+	if rows.size() > ROWS: var old := rows.slice(0, ROWS / 2); rows = range(0, old.size(), 2).map(func(i: int) -> Dictionary: return old[i]) + rows.slice(ROWS / 2)
+
+func summary() -> Array:
+	var l := []
+	for k in sets:
+		var s: Dictionary = sets[k]; if s.n < 30: continue
+		var at := func(p: float) -> float: # how long the slowest frames took
+			var left := int(s.n * p); for i in range(BUCKETS, -1, -1): left -= s.h[i]; if left < 0: return (i + 1) / 2.0
+			return .5
+		var warm := rows.filter(func(r: Dictionary) -> bool: return r.ayar == k and r.has("pil_c")).map(func(r: Dictionary) -> float: return r.pil_c)
+		var d := {ayar = k, sure_sn = _r(s.ms / 1000), fps_ortalama = _r(s.n * 1000 / s.ms), fps_dusuk1 = _r(1000 / at.call(.01)), fps_dusuk01 = _r(1000 / at.call(.001)), en_kotu_ms = _r(s.worst), hedefi_kacan_kare_yuzde = _r(100.0 * s.late / s.n, 2), takilma = s.jolts, gpu_ms = _r(s.gpu / s.n, 2), cizim_ms = _r(s.cpu / s.n, 2)}
+		if warm: d.pil_c = {ilk = warm[0], son = warm.back(), en_yuksek = warm.max()}
+		l.append(d)
+	return l
+
+## Why Android closed the game the last times: out of memory, not answering, a crash.
+func ends() -> Array:
+	if sdk < 30: return []
+	var l := []; var got: Object = app.getSystemService("activity").getHistoricalProcessExitReasons(app.getPackageName(), 0, 5); if not got: return l
+	for i in int(got.size()): var e: Object = got.call("get", i); l.append({zaman = Time.get_datetime_string_from_unix_time(int(e.getTimestamp() / 1000)), sebep = e.getReason(), aciklama = str(e.getDescription()), bellek_mb = int(e.getPss() / 1024)})
+	return l
+
+func whole() -> Dictionary:
+	var before := []
+	if FileAccess.file_exists(BEFORE):
+		for s in FileAccess.get_file_as_string(BEFORE).split("\n", false).slice(-400): var d: Variant = JSON.parse_string(s); if d: before.append(d)
+	return {rapor = 1, cihaz = device(), acilis = opening, simdi = heat(), sure_sn = _r(clock), ayarlar = summary(), takilmalar = jolts, olaylar = news, satirlar = rows, kapanmalar = ends(), onceki_oturum = before}
+
+## Writes the file where the phone keeps its downloads; returns where it went, or nothing.
+func save() -> String:
+	var body := JSON.stringify(whole(), " "); var name_ := "wildter-rapor-%s.json" % Time.get_datetime_string_from_system().replace(":", "").replace("T", "-")
+	for dir in [OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS), "user://"]:
+		if not dir: continue
+		var f := FileAccess.open(dir.path_join(name_), FileAccess.WRITE); if not f: continue
+		f.store_string(body); var fine := f.get_error() == OK; f.close(); if not fine: continue
+		if dir != "user://": return "İndirilenler: " + name_
+	# No way into the downloads: the text itself goes along.
+	DisplayServer.clipboard_set(body); return "Rapor panoya kopyalandı"

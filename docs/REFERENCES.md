@@ -248,3 +248,13 @@ vuruş yalnız boyalı alandayken keser.
 - **Devrilen ağaç.** Kök, eğime yatan gövde ve 4–6 dal bırakır (`things.ts felled`). Dallar bitince gövde 2 m'lik kütüklere bölünür;
   kütükten her temiz vuruş 65 cm eksiltir ve 2 odun verir. Eğim kayıtta ve çarpışmada da vardır.
 - **Maliyet.** İş sürerken en çok 3 ek çizim (halka, çentik, uçan odunlar), iş yokken sıfır.
+
+## Android performans raporu (`godot/scripts/report.gd`)
+
+- Ayarlar → Oyun → "Performans raporu". Açıkken her 10 saniyede bir satır, ayar başına özet ve en kötü tek kareler tutulur;
+  "Raporu indir" hepsini İndirilenler'e tek JSON olarak yazar. Kapalıyken yalnızca açılıştaki sıcaklık okunur.
+- Okuma sırası: `ayarlar` (hangi ayarda fps, %1, %0,1, hedefi kaçıran kare, pil sıcaklığı) → `takilmalar` (`gpu_ms`,
+  `oyun_ms`, `fizik_ms`, `yeni_golgelendirici`: takılmanın nereden geldiği) → `satirlar` (zamanla ısınma, konuma göre yük).
+- `gpu_ms` hedefin altındayken fps düşükse darboğaz işlemcidir. `isi_payi` 1'e yaklaşınca telefon kendini yavaşlatır.
+- Satırlar aynı anda `user://report.jsonl` dosyasına yazılır; oyun atarsa bir sonraki rapor `onceki_oturum` ve
+  Android'in verdiği `kapanmalar` sebebiyle gelir.
