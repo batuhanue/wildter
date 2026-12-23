@@ -526,6 +526,8 @@ async function start(){
    if(modalOpen())return
    if(g.camp.work){if(code==='KeyE'||code==='Space')g.camp.strike();return}
    if(g.camp.line){if(code==='KeyX')g.camp.stow();return}
+   // Nothing is built, lit or pitched in a boat.
+   if(g.camp.aboard&&(code==='Digit1'||code==='Numpad1'))return
    if(code==='KeyE'){
     const target=g.camp.findTarget(g.walker.eye(),pov.yaw,pov.pitch,g.chassis)
     if(target?.kind==='tent'){
@@ -580,6 +582,7 @@ async function start(){
   const toggleHandbrake=()=>{if(!paused&&!g.walker&&!modalOpen())gearbox(g,'KeyP',prompt)}
   const seat=()=>{
    if(paused||sleeping)return
+   if(g.camp.aboard){const m=g.camp.sail?.(null);if(m)prompt(m,1.8);return}
    if(g.walker?.seat){g.walker.seat=undefined;return}
    if(invOpen)setInventoryOpen(false)
    if(sleepPickerTent)closeSleepPicker()
@@ -992,7 +995,7 @@ async function start(){
     if(pull){const eye=g.walker.eye(),x=pull.x-eye.x,z=pull.z-eye.z,k=1-Math.exp(-dt*2.2),y=Math.atan2(x,z)-pov.yaw;pov.yaw+=Math.atan2(Math.sin(y),Math.cos(y))*k;pov.pitch+=(Math.atan2(pull.y-eye.y,Math.hypot(x,z))+.05-pov.pitch)*k}
     if(g.camp.face!==null){pov.yaw=g.camp.face;pov.pitch=-.06;g.camp.face=null}
      targetLabel=focusTarget?.label??''
-     el('crosshair').classList.toggle('active',!!focusTarget)
+     el('crosshair').classList.toggle('active',!!targetLabel)
      if(notice<=0){
       const hint=focusTarget?focusTarget.label:sat?'Oturuyorsun · kalkmak için yürü':g.near()?'[F] Araca bin':''
       if(hint!==lastHint){

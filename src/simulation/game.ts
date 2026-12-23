@@ -3,7 +3,7 @@ import {LiveAxle,unsprungKg} from './liveAxle.ts'
 import {Impact,bodyOn,sprung} from './impact.ts'
 import {SoilMesh} from './soilMesh.ts'
 import {rockHull} from './rockHull.ts'
-import {valley,type Site} from '../valley.ts'
+import {valley,waterLevel,type Site} from '../valley.ts'
 import {Ignition} from './ignition.ts'
 import {FILLER,Fuel} from './fuel.ts'
 import {dynamics} from './telemetry.ts'
@@ -11,10 +11,11 @@ import R from '@dimforge/rapier3d-compat'
 import {Drive,angles} from './drive.ts'
 import {Winch} from './winch.ts'
 import {HOME} from '../home.ts'
-import {Afloat} from './afloat.ts'
+import {Afloat,flowAt} from './afloat.ts'
 import {Walker,type WalkInput} from './walker.ts'
 import {CampSystem,ROOF} from './camp.ts'
-import {KINDS,stoneKg} from './things.ts'
+import {KINDS,stoneKg,type Placed} from './things.ts'
+import {BOAT,Boat,launch,room,type Water} from './rowing.ts'
 import {CABIN,FINISHED,LandSystem} from './land.ts'
 import {Story} from './story.ts'
 import {windAt} from './wind.ts'
@@ -22,7 +23,7 @@ import {campgrounds} from '../townPlans.ts'
 import {DayCycle} from './time.ts'
 import {Freight,FREIGHT} from './freight.ts'
 import {ThermalSystem} from './thermal.ts'
-import {CLEAR,groundOf,weatherAt,type Weather} from './weather.ts'
+import {CLEAR,RADIO,forecast,groundOf,weatherAt,type Weather} from './weather.ts'
 import {buildWorld,height,roadX,laneX,lanes,SIZE,surfaceAt,type Block} from '../world.ts'
 import {soilAt} from './ruts.ts'
 import {Quaternion,Vector3} from 'three'
@@ -44,6 +45,8 @@ export class Game {
  // +1 reel in, −1 pay out, 0 hold (set by the client each frame).
  winchWind=0
  ignition=new Ignition()
+ /** When the radio last spoke, in game minutes. */
+ radio=-1e9
  fuel=new Fuel()
  private dry=false
  time=new DayCycle()
@@ -146,6 +149,78 @@ export class Game {
  mark:{x:number,z:number}|null=null
  /** The truck in water: how deep it stands, how full it is. */
  readonly afloat=new Afloat()
+ /** The boat under way: with the player aboard, or sliding down the bank to `to`. */
+ boat:{hull:Boat,site:Placed,level:number,aboard:boolean,to:{x:number,z:number}|null}|null=null
+ private hullShape=new R.Cuboid(.68,.22,1.8)
+ private readonly waters:Water={
+  level:waterLevel,bed:height,flow:flowAt,
+  free:(x,z,yaw)=>!this.world.intersectionWithShape({x,y:waterLevel(x,z)+.42,z},{x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)},this.hullShape,R.QueryFilterFlags.EXCLUDE_SENSORS,undefined,this.walker?.collider)
+ }
+ /** [E] at a boat: off the shore, aboard, and out of it again. */
+ private sail(site:Site|null){
+  if(!site)return this.ashore()
+  if(this.boat||!this.walker)return ''
+  const hull=new Boat(site.x,site.z,site.yaw-Math.PI/2),w=this.waters
+  if(room(w,hull.x,hull.z,hull.yaw)>=0){
+   this.camp.things.take(site);const s=this.camp.things.out={id:site.id,x:site.x,y:site.y,z:site.z,yaw:site.yaw,w:site.w,h:site.h,d:site.d,...site.tint!==undefined?{tint:site.tint}:{}}
+   this.boat={hull,site:s,level:w.level(hull.x,hull.z),aboard:true,to:null};this.camp.aboard={ashore:true};this.heard.push('board')
+   return '[W] Kürek çek · [A] [D] Dön'
+  }
+  // Its own collider stands where it lies: out of the way before the place is looked for.
+  this.camp.things.take(site)
+  const to=launch(w,hull.x,hull.z,hull.yaw)
+  if(!to){this.camp.things.put({...site},!!site.solid);return 'Su çok uzak'}
+  const s=this.camp.things.out={id:site.id,x:site.x,y:site.y,z:site.z,yaw:site.yaw,w:site.w,h:site.h,d:site.d,tilt:site.tilt??0,...site.tint!==undefined?{tint:site.tint}:{}}
+  this.boat={hull,site:s,level:w.level(to.x,to.z),aboard:false,to};this.heard.push('scrape')
+  return ''
+ }
+ private stepBoat(){
+  const b=this.boat!,h=b.hull,w=this.waters
+  if(b.to){
+   // Down the bank at a walking push, settling onto the water.
+   const dx=b.to.x-h.x,dz=b.to.z-h.z,l=Math.hypot(dx,dz),go=Math.min(l,1.6*FIXED_DT);if(l>1e-4){h.x+=dx/l*go;h.z+=dz/l*go}
+   const top=w.level(h.x,h.z),lie=Math.max(height(h.x,h.z)-.06,b.level-BOAT.draft)
+   b.site.y+=(lie-b.site.y)*.2;b.site.tilt=(b.site.tilt??0)*.96;b.site.x=h.x;b.site.z=h.z
+   if(l<.02&&top>-1e8){b.site.y=b.level-BOAT.draft;this.moor();this.heard.push('dip')}
+   return
+  }
+  const quiet=!!this.camp.line||!!this.camp.work
+  h.step(w,quiet?0:this.walk.forward,quiet?0:this.walk.strafe,this.walk.run,FIXED_DT);this.heard.push(...h.heard.splice(0))
+  const level=w.level(h.x,h.z);if(level>-1e8)b.level+=(level-b.level)*.1
+  Object.assign(b.site,{x:h.x,z:h.z,y:b.level-BOAT.draft,yaw:h.yaw+Math.PI/2})
+  const s=Math.sin(h.yaw),c=Math.cos(h.yaw),walker=this.walker!
+  walker.rigid.setTranslation({x:h.x+s*BOAT.seat,y:b.level+.95,z:h.z+c*BOAT.seat},false)
+  walker.seat={x:h.x+s*BOAT.seat,y:b.level+BOAT.eye+h.bob+h.pitch*BOAT.seat,z:h.z+c*BOAT.seat};walker.depth=0;walker.swim=false
+  if(this.tick%12===0)this.camp.aboard={ashore:h.speed<1.2&&!!this.landing()}
+ }
+ /** Ground, a pier or shallows within a stride of the boat; the driest and nearest. */
+ private landing(){
+  const b=this.boat;if(!b)return null
+  const h=b.hull,s=Math.sin(h.yaw),c=Math.cos(h.yaw);let best:{x:number,y:number,z:number}|null=null,worth=-9
+  for(const [a,l] of [[-.7,1.45],[-.7,-1.45],[.5,1.5],[.5,-1.5],[-.7,2],[-.7,-2],[2.55,0],[2.3,.8],[2.3,-.8],[-2.5,0]]){
+   const x=h.x+s*a+c*l,z=h.z+c*a-s*l;if(Math.max(Math.abs(x),Math.abs(z))>SIZE/2-3)continue
+   const hit=this.world.castRay(new R.Ray({x,y:b.level+1.7,z},{x:0,y:-1,z:0}),3.4,true,R.QueryFilterFlags.EXCLUDE_SENSORS|R.QueryFilterFlags.EXCLUDE_DYNAMIC,undefined,this.walker?.collider)
+   const y=Math.max(height(x,z),hit?b.level+1.7-hit.timeOfImpact:-1e9),dry=y-b.level
+   if(dry< -.95||dry>1.1)continue
+   const score=Math.min(.3,dry)-Math.hypot(a+.7,l)*.12;if(score<=worth)continue
+   if(!this.standsAt({x,y,z}))continue
+   worth=score;best={x,y,z}
+  }
+  return best
+ }
+ private standsAt(p:{x:number,y:number,z:number}){
+  return !this.world.intersectionWithShape({x:p.x,y:p.y+.97,z:p.z},{x:0,y:0,z:0,w:1},new R.Capsule(.55,.3),undefined,undefined,this.walker?.collider)
+ }
+ private ashore(){
+  const to=this.landing();if(!to||!this.walker)return 'Kıyıya ya da iskeleye yanaş'
+  this.walker.seat=undefined;this.walker.rigid.setTranslation({x:to.x,y:to.y+.87,z:to.z},false);this.walker.vx=this.walker.vz=this.walker.vy=0
+  this.moor();this.heard.push('board');return ''
+ }
+ /** The boat is let lie where it is, a thing of the valley again. */
+ private moor(){
+  const b=this.boat;if(!b)return
+  this.boat=null;this.camp.aboard=null;this.camp.things.out=null;this.camp.things.put(b.site,true)
+ }
  /** Where the mission goes on, and sounds the screen asks for. */
  guide:{x:number,y:number,z:number}|null=null
  heard:string[]=[]
@@ -205,6 +280,8 @@ export class Game {
   this.camp.land=this.land
   const kit=this.camp.gear=this.drive.kit;this.camp.fuel=this.fuel;this.fuel.pumps=this.camp.pumps;this.fuel.messages=this.drive.kit.messages
   this.camp.layBoards=(wheel,side)=>{const p=b.translation(),q=b.rotation();kit.lay(p.x,p.z,Math.atan2(2*(q.w*q.y+q.x*q.z),1-2*(q.y*q.y+q.x*q.x)),wheel,side)}
+  this.camp.sail=site=>this.sail(site)
+  this.camp.change=wheel=>{const q=b.rotation(),v=b.linvel();return kit.spare.press(wheel,1-2*(q.x*q.x+q.z*q.z),Math.hypot(v.x,v.z))}
   const freight=this.freight
   this.camp.wallet=this.fuel.wallet={get:()=>freight.money,spend:n=>{if(freight.money<n)return false;freight.money-=n;return true}}
   const story=this.story
@@ -372,9 +449,10 @@ export class Game {
  }
  board(){
   if(!this.walker)return false
+  this.moor()
   if(this.camp.hand)this.camp.putDown(this.walker.feet(),this.walk.yaw)
   this.camp.stand();this.camp.work=null;this.camp.stow()
-  this.walker.dispose();this.walker=undefined
+  this.walker.dispose();this.walker=undefined;this.drive.kit.spare.job=null
   return true
  }
  near(){
@@ -401,7 +479,7 @@ export class Game {
   this.land.step(FIXED_DT)
   if(this.seatPending){
    this.seatPending=false
-   if(this.walker){if(this.near())this.board()}
+   if(this.walker){if(this.near()){if(this.drive.kit.spare.lift)this.camp.messages.push('Araç krikoda · önce tekerleği bitir');else this.board()}}
    else this.leave()
   }
   if(this.walker){input.throttle=input.steer=0;input.brake=1}
@@ -414,11 +492,14 @@ export class Game {
    if(!this.fuel.tank){if(this.ignition.phase==='RUNNING')this.ignition.change('OFF');this.dry=this.ignition.failNext=true}
    else if(this.dry)this.dry=this.ignition.failNext=false
   }
-  const running=this.ignition.step(FIXED_DT)
+  const cold=this.ignition.phase,running=this.ignition.step(FIXED_DT)
+  // The radio comes on with the engine: a word about the sky, not more than every three hours.
+  if(valley&&running&&cold==='CATCHING'){const t=this.time.day*1440+this.time.minutes;if(Math.abs(t-this.radio)>=RADIO.rest){this.radio=t;this.heard.push('radio');this.camp.messages.push('Radyo: '+forecast(this.time.day,this.time.minutes))}}
   if(!running)input.throttle=0
   else if(valley){this.fuel.burn(FIXED_DT,this.drive.train.engineNm*this.drive.train.omegaE/1000);input.throttle*=this.fuel.gulp(this.tick*FIXED_DT)}
   const misfires=this.drive.train.misfires
   this.drive.update(b,v,input,this.world,running,this.winch.attached)
+  if(!this.drive.kit.spare.hold(b,FIXED_DT))this.camp.messages.push('Araç krikodan kaydı · yeniden başla')
   // A misfire jolts the engine on its mounts: a small roll kick about the truck's long axis.
   if(this.drive.train.misfires!==misfires){
    const q=b.rotation(),x=2*(q.x*q.z+q.w*q.y),y=2*(q.y*q.z-q.w*q.x),z=1-2*(q.x*q.x+q.y*q.y)
@@ -437,7 +518,8 @@ export class Game {
     const f=this.walker.feet();rod.aim(f.x,f.z,this.walk.yaw)
    }
    const h=this.camp.hand,load=h&&KINDS[h.id]==='stone'?Math.min(.72,.15+stoneKg(h)/900):0
-   this.walker.step(this.camp.work||this.camp.line?{...this.walk,forward:0,strafe:0,jump:false}:load?{...this.walk,run:false,jump:false}:this.walk,FIXED_DT,load)
+   this.walker.step(this.camp.work||this.camp.line||this.boat?.aboard?{...this.walk,forward:0,strafe:0,jump:false}:load?{...this.walk,run:false,jump:false}:this.walk,FIXED_DT,load)
+   if(this.boat)this.stepBoat()
    if(!this.walker.seat)this.camp.stand()
    const f=this.walker.feet();this.camp.follow(f.x,f.z)
    // The hand: an arm's length ahead and below the eye.

@@ -1,5 +1,6 @@
 import type {Soil} from './ruts.ts'
 import {height} from '../world.ts'
+import {JACK,Spare} from './spare.ts'
 
 // The tools that get an off-roader home, worked by hand beside the truck: a compressor with a hose to
 // every valve, plugs for a cut tyre and a pair of recovery boards. Mirrored in godot/scripts/gear.gd.
@@ -22,12 +23,17 @@ export class Gear{
  /** Tyres that just let go, for the ear. */
  pops:number[]=[]
  messages:string[]=[]
+ /** The torn sidewalls, the fifth wheel and the jack. */
+ spare=new Spare()
  private set=14
  private setup:{psi:number}
  constructor(setup:{psi:number}){this.setup=setup;this.set=setup.psi;this.cold.fill(this.set)}
- reset(){this.cold.fill(this.set);this.hole.fill(false);this.pump=this.mending=null;this.stowed=true;this.boards=[];this.pops.length=0}
+ reset(){this.cold.fill(this.set);this.hole.fill(false);this.pump=this.mending=null;this.stowed=true;this.boards=[];this.pops.length=0;this.spare.reset()}
  /** Towed home: nobody is left standing on a flat tyre. */
- rescue(){for(let i=0;i<4;i++)if(this.hole[i]){this.hole[i]=false;this.cold[i]=this.set};this.pump=this.mending=null}
+ rescue(){for(let i=0;i<4;i++)if(this.hole[i]){this.hole[i]=false;this.cold[i]=this.set};this.pump=this.mending=null;this.spare.reset()}
+ /** New tyres from the stack at a workshop: every torn or cut one, and the one on the tailgate. */
+ get worn(){return this.spare.torn.filter(Boolean).length+(this.spare.good?0:1)}
+ renew(){for(let i=0;i<4;i++)if(this.spare.torn[i]){this.hole[i]=false;this.cold[i]=this.set}this.spare.reset()}
  /** `setup.psi` is what the owner asked for in the settings; the compressor writes it back when it is done. */
  step(dt:number,wheels:readonly {contact:boolean,squash:number,kind:Soil}[],speed:number){
   const setup=this.setup
@@ -35,13 +41,16 @@ export class Gear{
   wheels.forEach((w,i)=>{
    // Rock cuts a tyre that is squeezed onto its rim; one run nearly empty is pinched by any hard ground.
    if(!this.hole[i]&&w.contact&&(w.kind==='rock'&&w.squash>.146||this.cold[i]<9.5&&w.squash>.15&&w.kind!=='mud'&&w.kind!=='water')){
-    this.hole[i]=true;this.pops.push(i);this.messages.push(`${WHERE[i]} lastik patladı · yanına gidip onar`)
+    // Taken at speed the edge goes through the side of the tyre, where no plug holds.
+    const rip=this.spare.torn[i]=w.kind==='rock'&&Math.abs(speed)>JACK.rip
+    this.hole[i]=true;this.pops.push(i);this.messages.push(rip?`${WHERE[i]} lastiğin yanağı yırtıldı · tekerleği değiştir`:`${WHERE[i]} lastik patladı · yanına gidip onar`)
    }
    if(this.hole[i])this.cold[i]=Math.max(0,this.cold[i]-PUMP.leak*dt)
   })
   if(Math.abs(speed)>.8){this.pump=null;this.mending=null}
   const m=this.mending
   if(m&&(m.t+=dt)>=PUMP.mend){this.mending=null;this.hole[m.wheel]=false;this.pump={wheel:m.wheel,goal:this.set,rest:0};this.messages.push('Delik kapandı · hava basılıyor')}
+  if(this.spare.step(dt)){const w=this.spare.job!.wheel;this.hole[w]=false;this.cold[w]=this.set}
   const p=this.pump
   if(p){
    let busy=false
@@ -81,14 +90,16 @@ export class Gear{
   }
   return false
  }
- snapshot(){const r=(v:number)=>Math.round(v*1000)/1000;return {set:this.set,cold:this.cold.map(r),hole:this.hole.map(Number),stowed:this.boards.length?0:1,boards:this.boards.map(b=>[r(b.x),r(b.z),r(b.yaw)])}}
+ snapshot(){const r=(v:number)=>Math.round(v*1000)/1000;return {set:this.set,cold:this.cold.map(r),hole:this.hole.map(Number),torn:this.spare.torn.map(Number),spare:this.spare.good?1:0,stowed:this.boards.length?0:1,boards:this.boards.map(b=>[r(b.x),r(b.z),r(b.yaw)])}}
  restore(d:unknown,limit:number){
-  const q=d as {set?:unknown,cold?:unknown,hole?:unknown,boards?:unknown}|null,num=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)
+  const q=d as {set?:unknown,cold?:unknown,hole?:unknown,torn?:unknown,spare?:unknown,boards?:unknown}|null,num=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)
   if(!q||typeof q!=='object')return
   const cold=q.cold,hole=q.hole
   if(num(q.set)&&q.set>=8&&q.set<=36)this.set=this.setup.psi=q.set
   if(Array.isArray(cold)&&cold.length===4&&cold.every(num))this.cold=cold.map(v=>Math.max(0,Math.min(40,v)))
   if(Array.isArray(hole)&&hole.length===4)this.hole=hole.map(v=>v===1)
+  this.spare.reset();this.spare.good=q.spare!==0
+  if(Array.isArray(q.torn)&&q.torn.length===4)this.spare.torn=q.torn.map((v,i)=>v===1&&this.hole[i])
   const b=Array.isArray(q.boards)?q.boards.filter(e=>Array.isArray(e)&&e.length===3&&e.every(num)&&Math.max(Math.abs(e[0]),Math.abs(e[1]))<limit):[]
   if(b.length===2){this.stowed=false;this.boards=b.map(([x,z,yaw])=>({x,z,yaw}))}
  }

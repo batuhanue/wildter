@@ -57,6 +57,7 @@ func near_water(p: Vector3) -> bool:
 func burning(p: Vector3, r: float) -> bool: return fires.any(func(f: Dictionary) -> bool: return f.lit and Vector2(f.x - p.x, f.z - p.z).length() < r)
 
 var rain := 0.0 ## how hard it rains now, 0 to 1 (Weather)
+var sail: Callable ## a boat on the shore is pushed off, one on the water carries the player, {} steps out of it (boat.gd)
 ## Under the canvas the player tied, or under the awning of the camp.
 func roofed(x: float, z: float) -> bool: return shelter.done() and not shelter.at.is_empty() and Cover.trodden([shelter.at, false], x, z) or campsite.roofed(x, z)
 
@@ -123,7 +124,8 @@ func _see(p: Vector3, reach: float, least: float) -> bool:
 	_score = s; return true
 func _take(kind: String, p: Vector3, name_: String, icon: String, e: String, x := "", x_icon := "", more := {}) -> void:
 	_best = {kind = kind, at = p, name = name_, icon = icon, e = e, x = x, x_icon = x_icon}.merged(more)
-	if kind == "shelter" or kind == "find": _score *= .45 if kind == "shelter" else .7 # the work in hand goes before what happens to lie beside it
+	if kind == "wheel" and icon == "jack": _score *= .5
+	elif kind == "shelter" or kind == "find": _score *= .45 if kind == "shelter" else .7 # the work in hand goes before what happens to lie beside it
 
 func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 	_eye = eye; _way = Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)); _score = 1e9; _best = {}; var held: String = hand.get("id", ""); var full := hands_full(); var axe := bag.count("axe") > 0; var wood := bag.count("wood")
@@ -164,6 +166,8 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 		if s == seated: continue
 		var kind := Things.kind(s); var r := maxf(s.w, s.d) / 2
 		match kind:
+			"boat": if not full: var p := Vector3(s.x, s.y + .6, s.z); if _see(p, 1.6 + r, .2): _take("boat", p, "Kayık", "boat", "Bin" if World.kind(s.x, s.z) == 6 else "Suya it", "", "", {site = s})
+			"tyres": var worn := truck.kit.worn(); var p := Vector3(s.x, s.y + .5, s.z); if worn and not full and _see(p, 2.4, .35): _take("tyres", p, "Lastikçi · %s" % Freight.lira(worn * Spare.JACK.price), "tyre", "Yeni lastik" if worn == 1 else "%d yeni lastik" % worn) # only a truck with a torn tyre has any business here
 			"tree": if axe and not full and not _is_fruit(s): var p := Vector3(s.x, s.y + 1.2, s.z); if _see(p, 2.1, .45): _take("chop", p, Things.NAMES[s.id], "axe", "Kes", "", "", {site = s})
 			"timber":
 				if full: continue
@@ -379,10 +383,12 @@ func _gear(eye: Vector3, held: String) -> void:
 		var ahead := Basis(Vector3.UP, truck.global_basis.get_euler().y).z
 		for i in 4:
 			var h := Gear.HUBS[i]; var p := beside(h.x * 1.15, h.y); p.y = minf(o.y, World.height(p.x, p.z) + .36)
-			if not _see(p, 1.9, .6): continue
+			if not _see(p, 2.5 if k.spare.torn[i] or k.spare.job.get("wheel", -1) == i else 1.9, .6): continue # a wheel being changed is worked on from further out
 			# Which end of the tyre the player stands at says where the boards go; beside it, outwards from the truck.
 			var along := (eye - p).dot(ahead); var side := int(signf(along if absf(along) > .35 else h.y)); var more := {wheel = i, side = side}; var name_: String = Gear.WHERE[i]
 			if mine: _take("wheel", p, name_ + " lastik", "boards", "Önüne koy" if side > 0 else "Arkasına koy", "", "", more)
+			elif k.spare.job: _take("wheel", p, "Önce öteki tekerleği bitir" if k.spare.job.wheel != i else name_ + " tekerlek" if k.spare.job.wait else Spare.CHANGE[k.spare.job.stage].now, "jack", Spare.CHANGE[k.spare.job.stage].next if k.spare.job.wait and k.spare.job.wheel == i else "", "", "", more)
+			elif k.spare.torn[i]: _take("wheel", p, name_ + (" · yanağı yırtık" if k.spare.good else " · stepne de yırtık"), "jack", "Değiştir" if k.spare.good else "", "", "", more)
 			elif k.mending: _take("wheel", p, "Delik kapatılıyor…", "tyre", "", "", "", more)
 			elif k.hole[i]: _take("wheel", p, name_ + " · patlak", "tyre", "Onar", "", "", more)
 			else: _take("wheel", p, "%s · %s psi%s" % [name_, ("%.1f" % k.cold[i]).replace(".", ","), " → %d" % k.pump.goal if k.blowing() else ""], "minus", "İndir", "Şişir", "plus", more)
@@ -411,9 +417,16 @@ func use(t: Dictionary) -> String:
 		"wheel":
 			var k := truck.kit
 			if hand: k.lay(truck.global_position, truck.global_basis.get_euler().y, t.wheel, t.side); hand = {}; return "Levhalar yerinde · yavaşça gaz ver"
+			if k.spare.job or k.spare.torn[t.wheel]: return k.spare.press(t.wheel, truck.global_basis.y.y, truck.linear_velocity.length())
 			if k.mending: return ""
 			if k.hole[t.wheel]: k.mend(t.wheel); return ""
 			return k.turn(t.wheel, false)
+		"boat": return sail.call(t.get("site", {})) if sail.is_valid() else ""
+		"tyres":
+			var cost: int = truck.kit.worn() * Spare.JACK.price; var o := truck.global_position
+			if Vector2(o.x - feet.x, o.z - feet.z).length() > 25: return "Aracı yanaştır, lastiği burada takalım"
+			if plots.purse.money < cost: return "Yeterli paran yok (%s)" % Freight.lira(cost)
+			plots.purse.money -= cost; truck.kit.renew(); return "Yeni lastik takıldı · stepne yerinde"
 		"boards":
 			if hand: hand = {}; truck.kit.stowed = true; return "Levhalar yerine takıldı"
 			truck.kit.stowed = false; truck.kit.boards.clear(); hand = {id = "boards", w = 1.0, h = 1.0, d = 1.0, yaw = 0.0, tint = [1.0, 1.0, 1.0], lit = false}
@@ -496,7 +509,7 @@ func use(t: Dictionary) -> String:
 func alt(t: Dictionary) -> String:
 	match t.get("kind", ""):
 		"seat": if hand.is_empty() and t.site.id == "camp_chair": _pick(t.site)
-		"wheel": if hand.is_empty() and truck.kit.mending.is_empty() and not truck.kit.hole[t.wheel]: return truck.kit.turn(t.wheel, true)
+		"wheel": if hand.is_empty() and truck.kit.mending.is_empty() and truck.kit.spare.job.is_empty() and not truck.kit.hole[t.wheel]: return truck.kit.turn(t.wheel, true)
 		"lantern": t.site.lit = not t.site.lit; changed += 1
 		"hand": hand.lit = not hand.lit
 		"roof": var got := bag.add("wood", mini(6, roof)); roof -= got; return "%d odun indirildi" % got if got else "Çanta dolu"
@@ -517,6 +530,7 @@ func alt(t: Dictionary) -> String:
 		"barrel":
 			if campsite.water < 3: return "Fıçıda yıkanacak kadar su yok"
 			campsite.water -= 3; needs.hygiene = 100; return "Yıkandın · tertemizsin"
+		"boat": if bag.count("rod") and not t.has("site"): line = Angling.new(int(clock * 13) + changed, .45) # out on the water the line goes down where the big ones are
 		"water":
 			if not bag.count("rod"): needs.hygiene = 100; return "Yıkandın"
 			if hand: return "Önce elindekini bırak"

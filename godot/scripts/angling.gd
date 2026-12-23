@@ -13,7 +13,8 @@ var tension := .3; var at := .5; var wide := .3; var fish := {}; var heard: Arra
 var x := 0.0; var z := 0.0; var yaw := 0.0; var bank: float = LINE.close
 var _speed := 0.0; var _next := 0.0; var _bites := 0; var _over := 0.0; var _under := 0.0; var _surge := 0.0; var _surge_for := 0.0; var _way := 1.0; var _seed := 1; var _keen := 1.0
 
-func _init(seed_ := 1) -> void: _seed = (absi(seed_) + 1) & 0xffffffff
+var open := 0.0 ## 0..1: how far from the bank the angler is, in a boat
+func _init(seed_ := 1, open_ := 0.0) -> void: open = open_; _seed = (absi(seed_) + 1) & 0xffffffff
 func _random() -> float: _seed = (_seed * 1664525 + 1013904223) & 0xffffffff; return _seed / 4294967296.0
 func _go(p: String) -> void: phase = p; t = 0
 static func keen(minutes: float) -> float: var h := minutes / 60; return .55 + .75 * maxf(maxf(0, 1 - absf(h - 6.3) / 2.6), maxf(0, 1 - absf(h - 19.2) / 2.6))
@@ -51,7 +52,7 @@ func settle(wet: Callable, minutes: float) -> void:
 func _plan(least: float) -> void: fish = {}; _bites = 1 + int(_random() * 3); _next = t + least + (3 + _random() * 7) / _keen
 func _choose() -> Dictionary:
 	# Farther out there is deeper water and bigger fish.
-	var deep: float = (cast - LINE.near) / (LINE.far - LINE.near); var w := FISHES.map(func(k: Dictionary) -> float: return k.often * (.4 + 1.4 * deep if k.max > 3 else 1.3 - .5 * deep) * (1 + k.dawn * maxf(0, _keen - .8)))
+	var deep: float = minf(1, open + (cast - LINE.near) / (LINE.far - LINE.near)); var w := FISHES.map(func(k: Dictionary) -> float: return k.often * (.4 + 1.4 * deep if k.max > 3 else 1.3 - .5 * deep) * (1 + k.dawn * maxf(0, _keen - .8)))
 	var r: float = _random() * w.reduce(func(a: float, b: float) -> float: return a + b); var i := 0
 	for j in w.size(): r -= w[j]; if r < 0: i = j; break
 	var k: Dictionary = FISHES[i]; var s := pow(_random(), 2.2) * (.55 + .45 * deep); var kg: float = roundf((k.min + (k.max - k.min) * s) * 20) / 20

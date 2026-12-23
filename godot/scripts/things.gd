@@ -4,7 +4,7 @@ class_name Things
 const KINDS := {mossy_rock = "stone", boulder = "stone", pebble = "stone", fallen_log = "timber", log_stack = "timber", tree_stump = "timber", log_pile = "timber",
 	spruce = "tree", fir = "tree", scots_pine = "tree", larch = "tree", birch = "tree", birch_bent = "tree", oak = "tree", felled_trunk = "trunk", felled_birch = "trunk", bough_fir = "bough", bough_leaf = "bough", bench = "seat", camp_chair = "seat", log_seat = "seat", picnic_table = "seat",
 	camp_fire = "fire", fire_pit = "fire", camp_tent = "tent", oil_lantern = "lantern", wood_rack = "rack", chop_block = "block", chop_block_bare = "block",
-	camp_table = "seat", lantern_post = "lamp", smoke_rack = "smoker", smoke_rack_full = "smoker", water_barrel = "barrel", camp_sign = "sign", camp_deck = "part", camp_awning = "part"}
+	camp_table = "seat", lantern_post = "lamp", smoke_rack = "smoker", smoke_rack_full = "smoker", water_barrel = "barrel", camp_sign = "sign", camp_deck = "part", camp_awning = "part", tyre_stack = "tyres", rowboat = "boat"}
 const RACKS := ["wood_rack_10", "wood_rack_8", "wood_rack_6", "wood_rack_4", "wood_rack_2", "wood_rack_0"]
 const FINDS := ["pickup_brush", "pickup_wood", "pickup_metal", "pickup_pallet"]
 const SEAT := {bench = .47, camp_chair = .43, log_seat = .55, picnic_table = .46, camp_table = .44}
@@ -16,7 +16,7 @@ const LIFT := {hand = 45.0, roll = 1600.0}
 var scenery: Scenery; var ground: Ground; var brush: Brush ## what has to know; tests may leave them out
 var sites := {} ## id -> the world's own instances
 var live := {} ## "id/i" -> thing, for those looked at so far
-var taken := {}; var gone := []; var placed: Array[Dictionary] = []
+var taken := {}; var gone := []; var placed: Array[Dictionary] = []; var out := {} ## `out`: in use and drawn by itself (the boat under way), lost to nobody when the game is saved
 
 static func kg(s: Dictionary) -> float: return 2500 * .45 * s.w * s.h * s.d
 static func kind(s: Dictionary) -> String: return "rack" if s.id in RACKS else KINDS.get(s.id, "")
@@ -74,7 +74,7 @@ func swap(s: Dictionary, id: String) -> void:
 	if scenery: scenery.show_thing(s)
 
 func snapshot() -> Dictionary:
-	return {gone = gone.map(func(g: Array) -> Array: return [g[0], snappedf(g[1], .001), snappedf(g[2], .001)]), placed = placed.filter(func(s: Dictionary) -> bool: return not s.has("own")).map(func(s: Dictionary) -> Array: return [s.id, s.x, s.y, s.z, s.yaw, s.w, s.h, s.d, s.tint, int(s.lit), snappedf(s.get("tilt", 0.0), .001)])}
+	return {gone = gone.map(func(g: Array) -> Array: return [g[0], snappedf(g[1], .001), snappedf(g[2], .001)]), placed = (placed.filter(func(s: Dictionary) -> bool: return not s.has("own")) + ([out] if out else [])).map(func(s: Dictionary) -> Array: return [s.id, s.x, s.y, s.z, s.yaw, s.w, s.h, s.d, s.tint, int(s.lit), snappedf(s.get("tilt", 0.0), .001)])}
 
 static func number(v: Variant) -> bool: return (v is float or v is int) and is_finite(v) and absf(v) <= 1e7
 func restore(q: Variant) -> void:

@@ -72,3 +72,38 @@ export function plugKit():G[]{
  g.push(put(turned([[.017,0],[.019,.004],[.019,.05],[.012,.058],[.012,.068],[0,.068]],8,(k)=>k>2?DARK:0xb9a566),.112,.012,.02))
  shade(g);return g
 }
+const JACKRED=0x86402f
+/** The farm jack's bar on its foot, 1.24 m tall, standing on y=0; the truck is towards +Z. */
+export function jackBar():G[]{
+ fresh()
+ const g:G[]=[block(.13,.014,.19,0,.009,0,CAST,{c:.004}),block(.07,.03,.09,0,.028,0,CAST,{c:.008}),block(.017,1.2,.042,0,.64,0,DARK,{c:.004,wear:.4})]
+ for(let i=0;i<18;i++)g.push(block(.019,.018,.018,0,.12+i*.061,0,0x17181a,{c:.004,wear:0}))
+ // The clamp on top and its bolt.
+ g.push(block(.05,.075,.06,0,1.215,.004,JACKRED,{c:.01}),lie(turned([[0,-.045],[.009,-.045],[.009,.045],[0,.045]],6,STEEL),0,1.215,.02))
+ shade(g);return g
+}
+/** What climbs the bar: two linked castings, the nose that takes the bumper (its top at y=0) and the pins. */
+export function jackRunner():G[]{
+ fresh()
+ const g:G[]=[block(.062,.13,.082,0,-.05,.002,JACKRED,{c:.014}),block(.058,.07,.076,0,-.19,.002,JACKRED,{c:.012}),
+  block(.05,.026,.12,0,-.014,.088,JACKRED,{c:.007}),block(.044,.05,.05,0,-.045,.058,JACKRED,{c:.01,rx:.5}),
+  block(.014,.13,.02,.034,-.125,-.03,STEEL,{c:.004}),block(.014,.13,.02,-.034,-.125,-.03,STEEL,{c:.004})]
+ for(const y of [-.03,-.09,-.19])g.push(lie(turned([[0,-.043],[.008,-.043],[.008,.043],[0,.043]],6,STEEL),0,y,.012))
+ // The lever that turns it round to go down, and the spring behind.
+ g.push(block(.012,.012,.055,.036,-.075,-.055,DARK,{c:.003,rx:-.5}),pipe([[-.02,-.02,-.05],[-.02,-.1,-.062],[-.02,-.17,-.05]],.007,STEEL,6))
+ shade(g);return g
+}
+/** The handle: pivot at the origin, out along −Z. */
+export function jackHandle():G[]{
+ fresh()
+ const g:G[]=[block(.05,.05,.07,0,0,-.03,JACKRED,{c:.012}),pipe([[0,0,-.05],[0,0,-.4],[0,.002,-.76]],.0145,DARK,8),turned([[0,-.075],[.014,-.075],[.0185,-.066],[.0175,0],[.0185,.062],[.013,.072],[0,.072]],8,RUBBER,{wobble:.05}).rotateX(Math.PI/2).translate(0,.002,-.71)]
+ shade(g);return g
+}
+/** A cross wrench: the socket in use points along −X from the origin, the cross stands .3 m out. */
+export function crossWrench():G[]{
+ fresh()
+ const g:G[]=[pipe([[0,0,0],[.3,0,0],[.47,0,0]],.009,STEEL,7),pipe([[.24,-.21,0],[.24,0,0],[.24,.21,0]],.009,STEEL,7),block(.036,.036,.036,.24,0,0,CAST,{c:.01})]
+ const socket=()=>turned([[.011,-.03],[.0165,-.03],[.0165,.012],[.01,.022],[.01,.03]],6,DARK)
+ g.push(socket().rotateZ(-Math.PI/2).translate(.012,0,0),socket().rotateZ(Math.PI/2).translate(.46,0,0),socket().translate(.24,-.2,0),socket().rotateX(Math.PI).translate(.24,.2,0))
+ shade(g);return g
+}

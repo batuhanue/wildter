@@ -112,6 +112,14 @@ export async function loadSkin(renderer:T.WebGLRenderer){
     hubs:[0,1,2,3].map(j=>find('hub'+i+'_'+j))
    }
   })
+  // The fifth wheel hangs on the tailgate until somebody takes it off.
+  scene.updateMatrixWorld(true)
+  const spares=levels.map(l=>{
+   const mesh=l.trunk?.children.find(o=>o instanceof T.Mesh&&o.material.name==='wheel')
+   if(!mesh)return null
+   const c=new T.Box3().setFromObject(mesh).getCenter(new T.Vector3())
+   return {mesh,home:mesh.parent!,root:l.root,local:mesh.matrix.clone(),rest:new T.Matrix4().makeTranslation(-c.x,-c.y,-c.z).multiply(mesh.matrixWorld)}
+  })
   const glasses=new Set<T.MeshStandardMaterial>()
   let tint:T.Material|undefined;scene.traverse(o=>{if(o instanceof T.Mesh&&o.material.name==='tinted_glass')tint=o.material})
   if(tint)for(const l of levels)glazeDoors(l.root,tint)
@@ -125,9 +133,13 @@ export async function loadSkin(renderer:T.WebGLRenderer){
   const select=shadowLod(levels[0].root,levels[1].root)
   return {
    scene,
-   sync(distance:number,wheels:T.Group[],inside=false,door=0,trunk=0,handwheelRad=0){
+   sync(distance:number,wheels:T.Group[],inside=false,door=0,trunk=0,handwheelRad=0,spare?:T.Matrix4|null){
     select(distance,inside)
     for(const g of glasses)g.opacity=inside?.1:.4
+    for(const s of spares)if(s){
+     if(spare){if(s.mesh.parent!==s.root)s.root.add(s.mesh);s.mesh.matrixAutoUpdate=false;s.mesh.matrix.multiplyMatrices(spare,s.rest);s.mesh.matrixWorldNeedsUpdate=true}
+     else if(s.mesh.parent!==s.home){s.home.add(s.mesh);s.local.decompose(s.mesh.position,s.mesh.quaternion,s.mesh.scale);s.mesh.matrixAutoUpdate=true}
+    }
     for(const active of levels){
      if(active.door)active.door.rotation.y=-door
      if(active.trunk)active.trunk.rotation.y=-trunk

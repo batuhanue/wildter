@@ -37,10 +37,10 @@ static func row(s: Dictionary) -> PackedFloat32Array:
 func edit(f: Callable) -> void:
 	edits.append(f); last_eye.x = 1e9
 
-func _write(s: Dictionary, r: PackedFloat32Array) -> void:
-	var b: PackedFloat32Array = by[s.home].buffer
-	for j in 16: b[s.i * 16 + j] = r[j]
-	by[s.home].buffer = b
+func _write(home: String, i: int, r: PackedFloat32Array) -> void: # by value: the thing itself may have moved on before this runs
+	var b: PackedFloat32Array = by[home].buffer
+	for j in 16: b[i * 16 + j] = r[j]
+	by[home].buffer = b
 
 func _none(s: Dictionary) -> PackedFloat32Array: 
 	var r := row(s); r[7] = -500
@@ -48,7 +48,7 @@ func _none(s: Dictionary) -> PackedFloat32Array:
 	return r
 
 func show_thing(s: Dictionary) -> void:
-	if s.has("i") and s.id == s.home: edit(_write.bind(s, row(s))); return
+	if s.has("i") and s.id == s.home: edit(_write.bind(s.home, s.i, row(s))); return
 	var id: String = s.id; var r := row(s); var k := Vector2i(floori(s.x / CELL), floori(s.z / CELL))
 	edit(func() -> void:
 		if not extra.has(id): extra[id] = {}
@@ -58,7 +58,7 @@ func hide_thing(s: Dictionary, brush: Brush) -> void:
 	if s.has("loose"):
 		var at := Things.spot(s.x, s.z); var k := Vector2i(floori(s.x / CELL), floori(s.z / CELL)); brush.lose(at, k); edit(func() -> void: cover.lost[at] = true; cover.cells.erase(k)); return
 	if s.has("i") and s.id == s.home:
-		edit(_write.bind(s, _none(s)))
+		edit(_write.bind(s.home, s.i, _none(s)))
 		if Things.KINDS[s.id] == "tree": edit(_card.bind(s.x, s.z))
 		return
 	var id: String = s.id; var x: float = s.x; var z: float = s.z; var k := Vector2i(floori(x / CELL), floori(z / CELL))
@@ -132,7 +132,7 @@ func _ready() -> void:
 	for s in World.t.sites: by[s.id] = s
 	for id in Things.KINDS.keys() + Things.RACKS + Things.FINDS:
 		if not by.has(id) and models.has(id): by[id] = {id = id, station = false, buffer = PackedFloat32Array(), cells = {}, high = 1.2 if Things.KINDS.get(id, "") in ["trunk", "bough", "lamp", "smoker", "barrel", "part", "sign"] else 1.0, big = 1.0}; World.t.sites.append(by[id])
-	for id in ["axe", "pole", "mallet", "pot", "bedroll", "firewood", "rod_piece", "rod_ring", "rod_grip", "float", "fish_perch", "fish_trout", "fish_carp", "fish_pike", "compressor", "recovery_board", "plug_tool", "plug_kit", "jerrycan", "fuel_side", "fuel_side_open", "fuel_nozzle", "fuel_holster", "fuel_holster_bare"]: shapes[id] = _plain(models[id][0])
+	for id in ["axe", "pole", "mallet", "pot", "bedroll", "firewood", "rod_piece", "rod_ring", "rod_grip", "float", "fish_perch", "fish_trout", "fish_carp", "fish_pike", "compressor", "recovery_board", "plug_tool", "jack_bar", "jack_runner", "jack_handle", "cross_wrench", "oar", "rowlock", "plug_kit", "jerrycan", "fuel_side", "fuel_side_open", "fuel_nozzle", "fuel_holster", "fuel_holster_bare"]: shapes[id] = _plain(models[id][0])
 	for s in World.t.sites:
 		var parts: Array = models[s.id]; var tall: bool = s.high > 5 or s.id in TREES; var end: float = (260 if s.station else 215 if tall else 135 if s.high > 1 else 85) * k
 		var lod: bool = parts.size() > 1; var split := (44.0 if s.id in TREES else 52.0 if s.high > 1 else 38.0) if lod else end; var fade := end * .82
