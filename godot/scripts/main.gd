@@ -40,7 +40,7 @@ func _ready() -> void:
 	land.update(cam, focus); scenery.update(cam, focus, true)
 
 func _screens(layer: CanvasLayer) -> void:
-	var report := Report.new(); report.game = game; add_child(report); var meter := Meter.new(); meter.report = report; meter.position = Vector2(470, 70); layer.add_child(meter); meter.show_it(Prefs.read("meter")); var tour := Tour.new(); tour.main = self; tour.report = report; tour.meter = meter; tour.position = Vector2(560, 150); layer.add_child(tour)
+	var report := Report.new(); report.game = game; add_child(report); var meter := Meter.new(); meter.report = report; meter.position = Vector2(24, 262); layer.add_child(meter); meter.show_it(Prefs.read("meter")); var tour := Tour.new(); tour.main = self; tour.report = report; tour.meter = meter; tour.position = Vector2(560, 150); layer.add_child(tour)
 	above.day = day; above.land = land; above.scenery = scenery; above.game = game; above.eye = cam; add_child(above)
 	var chart := BigMap.new(); chart.above = above; chart.game = game; chart.hud = hud; layer.add_child(chart); var sheet := Sheet.new(); sheet.game = game; sheet.hud = hud; layer.add_child(sheet); game.asked.connect(sheet.open); hud.chart.connect(chart.open)
 	var menu := Menu.new(); menu.game = game; menu.hud = hud; menu.meter = meter; menu.report = report; menu.tour = tour; layer.add_child(menu); hud.menu.connect(menu.open)

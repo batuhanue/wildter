@@ -303,3 +303,30 @@ dikdörtgene açılması gerekir. Maliyetin ne kadarının uzak kartta olduğu �
 - **Fizik doğruluğu**: çözücünün 24 000 rastgele adımda bütün çıktıları eskisiyle bit bit aynı; web'deki asıl çözücüyle
   72 durumun hepsi aynı. Beş sürüşün sonunda araç aynı koordinatta durur. İz ağı, sıfırdan kurulanla her noktada aynı.
 - **Sınama**: `godot/tests/ruts_test.gd` (33 kontrol), `dynamics_test.gd`. **Geri alma**: üç dosyanın bir önceki sürümü.
+
+### P1-2 Telefon raporu 2.3'ün okunması (S26 Ultra)
+- **Oturum**: 192 sn oyun, Ultra, 60 fps hedefi, 3120×1440. Ortalama 52,6 fps, %1 23,5, %0,1 19,4, en kötü kare 55,6 ms; karelerin
+  %17,06'sı hedefi kaçırdı. Pil 35,1 → 41,7 °C, ısı durumu 42. saniyeden sonra 2. **Sürdürülebilir 60 fps hedefi tutmuyor.**
+- **2.1'e göre**: fizik tepesi 10–16 ms → 3–8 ms, sürüşte 37–46 fps → 42–59 fps. 2.1 oturumu daha uzun ve sıcaktı; birebir karşılaştırma değildir.
+- **Darboğaz**: betik + fizik + çizim kare başına 7–8 ms; ekran kartı ortalama 16,02 ms. Kartın 17–19 ms olduğu satırlar 42–48 fps,
+  14,6 ms'nin altındakiler 58–59 fps. 60 Hz panelde 16,7 ms'yi az aşan kare 33 ms bekler.
+- **Kart ölçümü güvenilmez çıktı**: aynı katman iki turda 5,68 ve 0,76 ms verdi; bazıları eksiye düştü. Kare sınırı açıkken iş azalınca
+  kart saatini düşürüyor. ADPF ipucu denemesi de sonuçsuz; kapalı kalır.
+
+### P1-3 Doğru gösterge ve güvenilir "Kartı ölç" (Android)
+- **Sorun**: göstergedeki "oyun" ve "fizik" son saniyenin en kötüsüydü, "oyun" ekran kartını beklemeyi de sayıyordu; satır görev yazısına biniyordu.
+- **Çözüm**: kare başına gerçek betik ve fizik süresi (`report.gd worked`); gösterge küçük haritanın altında, beş kısa satır.
+  "Kartı ölç" sırasında kare sınırı kalkar, dört tur yapılır, ortanca alınır; bitince sınır geri gelir. Ölçüm bu sürede telefonu daha çok yorar.
+- **Sınama**: `hud_test.gd` her katmanın ve kare sınırının geri geldiğine bakar. Telefonda henüz denenmedi.
+
+### P2-6 Üçgenler köşeleri yeniden kullanacak sırada (Android)
+- **Sorun**: aynı üçgen için gereğinden çok köşe hesaplanıyordu: 2,7–3,5 milyon üçgene 7–9,5 milyon köşe.
+- **Neden**: `cook.gd` üçgen sıralamasını yalnız normal dokusu olan modellere uyguluyordu; ağaç ve bitkiler ham sırayla kaydediliyordu.
+- **Çözüm**: `godot/tools/order.gd`. Bit bit aynı köşeler birleşir, üçgenler komşularını izler. İki yüz aynı derinliğe düşerse sonra çizilen
+  görünür; bu yüzden değen, kesişen, üst üste binen ve modelin %2'sinden yakın geçen bütün çiftler kendi aralarındaki sırayı korur.
+- **Ölçü** (iki Ultra sahne, 16 köşelik bellek modeli, aynı üçgenler): bitki ve nesnelerde 4,85 → 3,96 M ve 5,47 → 4,29 M köşe (%18 ve %22);
+  bütün sahnede 7,09 → 6,18 M ve 9,56 → 8,35 M (%13). Bu bir sayım modelidir, süre değildir. **Telefonda henüz ölçülmedi.**
+- **Görüntü**: altı sahnede (yol, çayır, kasaba, gece, orman, kır) fark 0 piksel.
+- **Denendi, alınmadı**: kısıtsız sıralama bitkilerde %40 kazandırıyordu ama 465 ve 1247 pikseli değiştirdi; daha gevşek kısıtlar 1–18 piksel bıraktı.
+- **Bedel**: dünyayı pişirmek 7 sn yerine yaklaşık 2,5 dk sürer; oyunun açılışına etkisi yok.
+- **Sınama**: `godot/tests/order_test.gd` (6 kontrol). **Geri alma**: `cook.gd mesh()` içindeki `Order.tidy(a)` satırı.

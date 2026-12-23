@@ -7,6 +7,7 @@ const EVERY := 10.0; const ROWS := 1440; const JOLTS := 150; const BUCKETS := 40
 var game: Game; var on := false; var clock := 0.0; var last := 0; var opening := {}; var rows := []; var jolts := []; var sets := {}; var news := []
 var frames := PackedFloat32Array(); var gpu := 0.0; var cpu := 0.0; var timed := 0; var line: FileAccess; var pipes := 0; var calm := 0.0; var status := 0; var headroom := -1.0
 var began := 0; var passed := 0; var steps := 0; var turns := 0 ## microseconds
+var worked := Vector2i.ZERO ## all of both since the start: scripts of the frames, physics steps (meter.gd)
 var layers := [] ## what each layer of the picture costs (tour.gd)
 var app: Object; var power: Object; var battery: Object; var sdk := 0
 
@@ -64,8 +65,8 @@ func heat() -> Dictionary:
 ## The first script of every physics step and the end of all of them; then the scripts of the frame until it is drawn.
 func _physics_process(_dt: float) -> void: if began == 0: began = Time.get_ticks_usec()
 func _stepped() -> void:
-	passed = Time.get_ticks_usec(); if began: steps += passed - began; began = 0
-func _drawn() -> void: if passed: turns += Time.get_ticks_usec() - passed; passed = 0
+	passed = Time.get_ticks_usec(); if began: steps += passed - began; worked.y += passed - began; began = 0
+func _drawn() -> void: if passed: var t := Time.get_ticks_usec() - passed; turns += t; worked.x += t; passed = 0
 
 func _process(_dt: float) -> void:
 	if not on or not game: return
