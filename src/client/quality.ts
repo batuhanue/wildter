@@ -30,10 +30,11 @@ function stored():PresetName|null{
 // Phones start a step lower: soft shadows cost battery and heat.
 const coarse=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches
 export const quality={name:stored()??(coarse?'medium':'high')}
-// Frame-rate cap: 30 fps on phones by default (half the GPU work, far less heat), 60 elsewhere.
+// Frame-rate cap: 60 everywhere. 30 stays in the menu for whoever wants a longer battery; nothing picks
+// it for the player.
 const FPS='wildter.fps'
 function storedFps(){try{const v=Number(localStorage.getItem(FPS));if(v===30||v===60)return v}catch{}return null}
-export const frameCap={fps:storedFps()??(coarse?30:60)}
+export const frameCap={fps:storedFps()??60}
 export function setFps(fps:number){frameCap.fps=fps===30?30:60;try{localStorage.setItem(FPS,String(frameCap.fps))}catch{}}
 export const current=()=>presets[quality.name]
 export function choose(name:PresetName){

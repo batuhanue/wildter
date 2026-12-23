@@ -64,7 +64,8 @@ simulation('F04 contact manifold and dynamic crate displacement',g=>{
 simulation('F07 clock, malformed controls, blocked and invalid spawns',g=>{
  const clock=new FixedClock()
  clock.advance(2,()=>{})
- assert.equal(clock.tick,6);assert(Math.abs(clock.dropped-1.9)<1e-6)
+ // Six steps now, four more wait for the next frames; only what is past maxFrame is lost.
+ assert.equal(clock.tick,6);assert(Math.abs(clock.dropped-(2-.15-1/60))<1e-6);assert(Math.abs(clock.remainder-4/60)<1e-6)
  const state=new InputState()
  state.keys.add('ArrowUp');state.pointers.set(7,'KeyD')
  assert.equal(state.read(2).steer,-1);state.clear()

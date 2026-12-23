@@ -1,0 +1,36 @@
+{
+ "schema": "wildter-quality/1",
+ "locked": "2026-12-23",
+ "commit": "9ac74adbc090098566faeb1b5889801e3a6aa783",
+ "rule": "Bu değerler tabandır. Kod bunların altına inemez; yükseltmek serbesttir. Çözünürlük ve ön ayar kendiliğinden değişmez.",
+ "resolution": {"scale": 1, "cap": null, "dynamic": false, "upscaler": null, "frameGeneration": false},
+ "web": {
+  "presets": {
+   "low": {"shadowMap": 1024, "softShadows": false, "fog": 0.0042, "far": 620, "reach": 0.85},
+   "medium": {"shadowMap": 1024, "softShadows": false, "fog": 0.003, "far": 820, "reach": 1},
+   "high": {"shadowMap": 2048, "softShadows": false, "fog": 0.0022, "far": 1050, "reach": 1.25},
+   "ultra": {"shadowMap": 4096, "softShadows": true, "fog": 0.0016, "far": 1350, "reach": 1.55}
+  },
+  "reachBase": {"building": 260, "tall": 215, "medium": 135, "small": 85},
+  "undergrowthReach": 110,
+  "meadow": {"spacing": 0.3, "radius": 56, "fadeFrom": 34, "blades": 5},
+  "terrainRanges": [140, 260, 400, 700],
+  "roadRanges": [70, 220],
+  "rutTexture": 768,
+  "forestCard": {"width": 192, "height": 256, "alphaTest": 0.38, "species": 7},
+  "anisotropy": 8
+ },
+ "android": {
+  "presets": {
+   "low": {"shadow": 1024, "soft": 0, "fog": 0.0042, "far": 620, "reach": 0.85, "msaa": 1, "grass": 0.5, "cover": 0.6, "parallax": false, "aniso": 1},
+   "medium": {"shadow": 2048, "soft": 1, "fog": 0.003, "far": 820, "reach": 1, "msaa": 1, "grass": 0.8, "cover": 0.8, "parallax": false, "aniso": 2},
+   "high": {"shadow": 2048, "soft": 2, "fog": 0.0022, "far": 1050, "reach": 1.25, "msaa": 1, "grass": 1, "cover": 1, "parallax": false, "aniso": 3},
+   "ultra": {"shadow": 4096, "soft": 3, "fog": 0.0016, "far": 1350, "reach": 1.55, "msaa": 2, "grass": 2, "cover": 1, "parallax": true, "aniso": 4}
+  },
+  "terrainRanges": [140, 260, 400, 700],
+  "undergrowthReach": 110,
+  "rutTexture": 768,
+  "forestCardAlphaTest": 0.38
+ },
+ "simulation": {"hz": 60, "catchUpSeconds": 0.15}
+}

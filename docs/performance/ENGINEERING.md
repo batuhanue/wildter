@@ -1,0 +1,127 @@
+# Kaliteden ödün vermeden sürdürülebilir performans
+
+Amaç daha düşük kaliteli bir Wildter'ı hızlandırmak değil; aynı ya da daha iyi görüntüyü daha az işlem,
+daha az bellek trafiği ve daha az enerjiyle üretmek. Bu belge denetimin, darboğaz haritasının, mimarinin,
+yol haritasının ve her değişikliğin raporunun tek yeridir. Ölçülmemiş hiçbir şey ölçülmüş gibi yazılmaz.
+
+## 1. Kalite anayasası
+
+[QUALITY_CONTRACT.json](QUALITY_CONTRACT.json) kilitli tabandır; `tests/quality.test.mjs` her derlemede
+web ve Android kaynaklarını ona karşı denetler. Değerler yükselebilir, düşemez.
+
+- Çözünürlük ekranın kendi çözünürlüğüdür. Üst sınır, iç ölçek, dinamik çözünürlük, SGSR/FSR, kare üretimi yok.
+- Doku, gölge haritası, görüş mesafesi, bitki yoğunluğu, sis, su, ışık, parçacık, çok örnekleme azalmaz.
+- Isınınca ne kalite ne hedef kare hızı düşer. Donanım yetmiyorsa bu açıkça raporlanır.
+- Eşdeğer optimizasyon (B-E) sıfır piksel farkı ister. Görsel iyileştirme (B-Q) ayrı ölçülür ve ayrı onaylanır.
+- 60 kare her cihazda varsayılandır; 30 yalnız oyuncunun menüdeki seçimidir.
+
+## 2. Denetim (9ac74ad üzerinde yeniden doğrulandı)
+
+| # | Bulgu | Yer | Durum |
+|---|---|---|---|
+| 1 | Kare kapısı son çizime göre ölçüyordu: 60 seçiliyken 90 Hz'de 45, 144 Hz'de 72, 165 Hz'de 55 kare | `src/main.ts` | P0'da düzeldi |
+| 2 | 150 ms'lik takılmada 50 ms oyun zamanı siliniyordu | `src/simulation/core.ts` FixedClock | P0'da düzeldi |
+| 3 | Harita ve şasi göstergesi 2x piksel yoğunluğunda kesiliyordu | `map.ts`, `drivetrainHud.ts` | P0'da düzeldi |
+| 4 | Sahnede çözünürlük sınırı ve otomatik kalite düşürme | `view.ts`, `quality.gd` | #84'te kalkmıştı, artık testle kilitli |
+| 5 | Kamera her kıpırdadığında bütün bitki listeleri baştan kurulup GPU'ya yükleniyor; liste aynıysa bile | `landscape.ts update()`, `scenery.gd apply()` | P2 |
+| 6 | Her arazi parçası beş indeks tamponunun kendi kopyasını taşıyor | `bigTerrain.ts` | P2 |
+| 7 | Yakın yol şeridinin ince ağı ana iş parçacığında, 70 m'ye girince kuruluyor | `land.gd fine()` | P4 |
+| 8 | Bazı güncellemeler saate değil kare sayısına bağlı | `main.gd` | P2 |
+| 9 | Gösterge ögeleri değişmese de her kare yazılıyor | `main.ts` | P2 |
+| 10 | Teker izi dokusunda içerik karşılaştırması yok | `bigTerrain.ts` izler | P3 |
+| 11 | Uzak orman kartının yarıdan fazlası boş, ama yaprak kesimi için taranıyor | `impostors.ts`, `forest.gdshader` | F0–F3, §5 |
+| 12 | Rüzgâr saati 3600 saniyede başa sarıyor: saatte bir faz sıçraması | `landscape.ts`, `day.gd` | F5 |
+| 13 | Isı yalnız rapor açıkken okunuyor; oyun kipi bildirimi yok | `report.gd`, Android bildirimi | P6 |
+| 14 | Android denetimi `src/**` değişince çalışmıyor | `.github/workflows/android.yml` | P6 (Godot derlemesiyle değişecek) |
+
+## 3. Darboğaz haritası
+
+Bu ortamda gerçek ekran kartı yok; süreler yazılımsal çizicidendir ve telefon için kanıt sayılmaz. Çizim
+çağrısı, üçgen, parça (fragment) ve bayt sayıları ise cihazdan bağımsızdır, kararlar onlarla verilir.
+
+| Sistem | Bugün bilinen | Telefonda ölçülecek |
+|---|---|---|
+| Sahne | Yüksek, kamp: 411–448 çizim, 1,45–1,54 M üçgen. Android Ultra, kamp: 777–790 çizim, 3,4 M üçgen | GPU süresi, bant genişliği |
+| Üst üste boyama (F0, 640×360, Yüksek) | Yakın bitki ekranın 3,3–4,6 katını kaplıyor, 0,5–0,7'si görünüyor. Uzak kart 0,7–1,1 katını kaplıyor, görüneni 0,00 | Parça sayacı, GPU süresi |
+| Bitki listeleri | Hareket ederken saniyede en çok 7 yenileme, her birinde tüm gruplar | İşlemci süresi, yükleme baytı |
+| Kare ritmi | §2/1, benzetimle doğrulandı | `presented` kare aralıkları, panel kipi |
+| Fizik | 60 Hz sabit adım, tek kaynak `dynamics.mjs` | Adım süresi p95 |
+| Isı ve pil | Veri yok | Android performans raporu (JSON): 5/15/30/60 dk |
+
+## 4. Mimari
+
+1. **Sözleşme**: §1. Her aşamanın önünde durur.
+2. **Zaman**: `FrameGate` hangi ekran yenilemesinin çizileceğini mutlak takvimle seçer; `FixedClock` fiziği
+   sabit adımla sürer. Biri ötekinin hatasını saklamaz.
+3. **Değişim numarası**: listeler, dokular ve göstergeler girdileri değişmedikçe yeniden kurulmaz, yüklenmez.
+4. **Görünmeyeni çizmemek**: yalnız muhafazakâr eleme. Kuşkulu olan çizilir.
+5. **Ölçüm**: aynı kare, aynı kamera, aynı saat; ham piksel farkı + parça sayımı + çizim/üçgen sayısı.
+   Telefonda uygulamanın kendi raporu.
+6. **Isı**: gözlem ve önceden hazırlık işlerinin ertelenmesi. Görüntüye yazma yetkisi yok.
+
+## 5. Bitki örtüsü (F0–F6)
+
+Wildter'ın rüzgârı zaten köşe gölgelendiricisinde ve iki oyunda ortak kaynaktan (`air.ts`) gelir; yeniden
+icat edilmez. Yedi türlü uzak kart atlasının gerçek mip zinciri `tools/foliage/analyze-alpha.mjs` ile okundu
+(kart 192×256, eşik .38). Yüzdeler: *görünen alan / o düzeye kadar güvenli destek / dışbükey örtü*.
+
+| Tür | mip 0 | mip 2 | mip 4 | mip 6 |
+|---|---:|---:|---:|---:|
+| Ladin | 37/48/63 | 39/56/67 | 44/76/82 | 42/100/100 |
+| Göknar | 37/46/71 | 39/55/74 | 42/76/88 | 42/100/100 |
+| Sarıçam | 26/35/76 | 27/45/79 | 34/68/92 | 33/96/100 |
+| Karaçam (larch) | 25/44/75 | 28/55/78 | 35/78/89 | 17/100/100 |
+| Huş | 39/49/74 | 41/58/77 | 45/78/90 | 42/100/100 |
+| Eğik huş | 35/47/72 | 37/57/76 | 42/77/88 | 33/96/100 |
+| Meşe | 47/54/71 | 48/61/75 | 54/83/91 | 67/100/100 |
+
+Sonuç: tek bir sabit siluet ya küçük mip'lerde yaprak keser ya hiç kazandırmaz. Küçülen kartın yeniden tam
+dikdörtgene açılması gerekir. Maliyetin ne kadarının uzak kartta olduğu ölçülmeden geometri değişmez.
+
+| Aşama | İş | Kabul |
+|---|---|---|
+| F0 | Parça sayımı (`tools/foliage/overdraw.mjs`), A1 referans kareleri | Aynı karede iki koşu birebir |
+| F1 | Atlas alfa/mip desteği | Yukarıdaki tablo; atlas değişirse yeniden |
+| F2 | Mip'e göre açılan siluet | Sıfır piksel farkı, yoksa eski kart kalır |
+| F3 | Liste ve tampon yüklemeleri | Aynı ağaç kimlikleri, daha az bayt |
+| F4 | Maskeli gövde/dal/yaprak hareketi (B-Q) | Gölge ve LOD ile uyum, maliyeti ayrı |
+| F5 | Ortak alan, 3600 s sınırı | Sınırda sıçrama yok |
+| F6 | Telefonda 60 dk, en az 5 eşleşmiş çift | Cihaz verisi |
+
+## 6. Yol haritası
+
+| Aşama | İçerik | Ölçü |
+|---|---|---|
+| P0 | Sözleşme, kare takvimi, saat, tam çözünürlüklü harita | Test + benzetim |
+| P1 | Piksel karşılaştırma (fark, SSIM, PSNR, ısı haritası), telemetri | A/A sıfır fark |
+| P2 | Değişmeyeni yüklememek, paylaşılan indeksler, göstergeler | Bayt/yenileme, çizim, işlemci süresi |
+| P3 | Çizim hattı: iz dokusu, eşdeğer gölgelendirici işi, bitki örtüsü F2–F3 | Parça, örnekleme, piksel farkı |
+| P4 | Açık dünya: şeritleri önceden kurma, yükleme zirvesi | En uzun kare, bellek zirvesi |
+| P5 | Fizik ve oyun mantığı | Adım süresi, ayırma sayısı, aynı sonuç |
+| P6 | Android: ekran kipi, oyun kipi, ısı ve ipucu oturumu, CI | Cihaz raporu |
+| P7 | 60 dk sürdürülebilirlik | §1 + cihaz raporu |
+| P8 | Görsel geliştirme (F4–F5 dahil) | B-Q |
+| P9 | Son doğrulama | Tüm sahne listesi |
+
+## 7. Raporlar
+
+### P0-1 Kare takvimi
+- **Sorun**: 60 seçiliyken 90/144/165 Hz ekranlarda 45/72/55 kare; 30 seçiliyken 144 Hz'de 28,8.
+- **Neden**: kapı `şimdi − son çizim < 16,7 − 4 ms` diye soruyordu; geç kalan her kare sonrakini de geciktiriyordu.
+- **Kaynak**: Android Frame Pacing (Swappy) ilkesi: kareler sabit takvime göre verilir.
+- **Çözüm**: `FrameGate` (`src/simulation/core.ts`). Ekranın yenileme aralığını ortanca ile öğrenir, kareyi
+  mutlak takvime göre seçer. Oran tam bölünüyorsa ekranın saatine yaslanır; 59,94 Hz'de kare atlamaz.
+- **Ölçüm (benzetim, 20 s, ±0,3 ms oynama)**: 59,94/60/60,5/90/119,88/120/144/165/240 Hz'in hepsinde seçilen hızın
+  %1'i içinde. 90 Hz'de kareler 11 ve 22 ms aralıkla gelir; eşit aralık için panelin 60/120'ye geçmesi gerekir (P6).
+- **Görüntü**: değişmez. **Enerji**: 144 Hz'de saniyede 72 yerine 60 kare; pil etkisi ölçülmedi.
+- **Geri alma**: `gate.due` satırı.
+
+### P0-2 Zaman kaybetmeyen saat
+- **Sorun**: 150 ms'lik takılmanın 50 ms'si siliniyor, oyun saatinin gerisinde kalıyordu.
+- **Çözüm**: bir karede en çok 6 adım kuralı aynı; kalan adımlar sonraki karelere taşınır, yalnız 167 ms'yi aşan atılır.
+- **Test**: `physics.test.mjs` F07, `quality.test.mjs`. Fizik adımı ve sırası aynı.
+
+### P0-3 Tam çözünürlüklü harita ve gösterge
+- **Sorun**: 3x telefon ekranında harita ve şasi göstergesi 2x çiziliyordu.
+- **Çözüm**: sınır kalktı. **Bedel**: 3x ekranda bu iki tuvalde 2,25 kat piksel (küçük harita saniyede 20 kez).
+- **Test**: tarayıcı testi 3x ekranda sahne ve haritanın her pikseli aldığını denetler.
