@@ -61,6 +61,7 @@ export function drivetrainHud(canvas:HTMLCanvasElement){
   }
  }
 
+ let drawn:number[]=[]
  return (g:Game,now:number)=>{
   if(now-last<33)return
   const dt=Math.min(.1,(now-last)/1000);last=now
@@ -78,6 +79,12 @@ export function drivetrainHud(canvas:HTMLCanvasElement){
   rearSpider+=(w[RL].omega-w[RR].omega)*dt*slow*4;frontSpider+=(w[FL].omega-w[FR].omega)*dt*slow*4
   flow=(flow+dt*(.6+d.rpm/1200))%1
 
+  // A truck at rest with its engine off gives the same picture again: leave the one that is there.
+  const glow=running&&torque.some(k=>k>.03)
+  const state=[+running,+front,+rear,t.range==='4L'?1:0,+t.lockFront,+t.lockRear,+d.handbrake,fan,frontShaft,rearShaft,frontDiff,rearDiff,frontSpider,rearSpider,glow?flow:-1,
+   ...torque,...w.flatMap((x,i)=>[x.rotation*4,x.length*20,+x.contact,+(x.length<.095),+(x.barN>120),x.slip*4,x.angle*4,+(d.tcBrake[i]>0)])]
+  if(state.length===drawn.length&&state.every((v,i)=>Math.abs(v-drawn[i])<.004))return
+  drawn=state
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H)
   const cx=W/2,fy=26,ry=H-26,ax=W/2-18,ey=fy+34,ty=ry-34
   const fK=front?Math.max(torque[FL],torque[FR]):0,rK=rear?Math.max(torque[RL],torque[RR]):0

@@ -271,17 +271,19 @@ export function groundPatch(scene:T.Scene,verts:Float32Array,material:T.Material
  const px=RUT_PX,tile=RUT.tile/RUT.res,data=uniforms.uRut.value.image.data as Uint8Array
  // The 192 m texture continues beyond the displaced patch for normal-only marks.
  const margin=(px*RUT.res-span)/2
+ const sheet=new Uint8Array(tile*tile)
  let ox=1e9,oz=1e9,seen=-1,lastUpload=-Infinity
  function fill(ti:number,tj:number){
   const bx=(ti*RUT.tile-ox+margin)/RUT.res,bz=(tj*RUT.tile-oz+margin)/RUT.res
   if(bx>=px||bz>=px||bx+tile<=0||bz+tile<=0)return false
-  for(let z=Math.max(0,bz);z<Math.min(px,bz+tile);z++)
-   data.fill(82,z*px+Math.max(0,bx),z*px+Math.min(px,bx+tile))
-  ruts.tile(ti,tj,false)?.forEach((mm,o)=>{
-   const x=bx+o%tile,z=bz+Math.floor(o/tile)
-   if(x>=0&&z>=0&&x<px&&z<px)data[z*px+x]=Math.round((mm+160)*.51)
-  })
-  return true
+  // A press of less than two millimetres is the same grey: only a tile whose picture changed is sent.
+  let changed=false
+  sheet.fill(82);ruts.tile(ti,tj,false)?.forEach((mm,o)=>{sheet[o]=Math.round((mm+160)*.51)})
+  for(let z=Math.max(0,bz);z<Math.min(px,bz+tile);z++)for(let x=Math.max(0,bx);x<Math.min(px,bx+tile);x++){
+   const grey=sheet[(z-bz)*tile+x-bx],k=z*px+x
+   if(data[k]!==grey){data[k]=grey;changed=true}
+  }
+  return changed
  }
  const stats={moves:0,uploads:0}
  return {

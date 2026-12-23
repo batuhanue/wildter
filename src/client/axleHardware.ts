@@ -10,7 +10,7 @@ export function axleHardware(car:T.Group,beams:T.Mesh[]){
  const up=new T.Vector3(0,1,0),dir=new T.Vector3(),mid=dir.clone(),scale=dir.clone()
  const q=new T.Quaternion(),m=new T.Matrix4(),ink=new T.Color()
  const start=new T.Vector3(),end=start.clone(),last=start.clone(),p=start.clone()
- let count=0
+ let count=0,was:number[]=[]
  function rod(a:T.Vector3,b:T.Vector3,r:number,color:number){
   dir.subVectors(b,a)
   const len=dir.length()
@@ -23,6 +23,11 @@ export function axleHardware(car:T.Group,beams:T.Mesh[]){
  return (distance:number,angle:number)=>{
   parts.visible=distance<18&&beams.length===2
   if(!parts.visible)return
+  // 283 rods follow the two axles: while those hold still (three hundredths of a millimetre), so does everything here.
+  const pose=[angle,...beams.flatMap(b=>[...b.position.toArray(),b.quaternion.x,b.quaternion.y,b.quaternion.z,b.quaternion.w])]
+  if(was.length&&pose.every((v,i)=>Math.abs(v-was[i])<3e-5))return
+  was=pose
+  const before=count
   count=0
   beams.forEach((axle,j)=>{
    const z=axle.position.z,d=j?1:-1
@@ -47,6 +52,6 @@ export function axleHardware(car:T.Group,beams:T.Mesh[]){
    }
   })
   parts.count=count;parts.instanceMatrix.needsUpdate=true
-  if(parts.instanceColor)parts.instanceColor.needsUpdate=true
+  if(parts.instanceColor&&count!==before)parts.instanceColor.needsUpdate=true // the colours never change, only how many
  }
 }

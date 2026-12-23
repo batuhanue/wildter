@@ -149,7 +149,7 @@ vec3 objectNormal=vec3(0.,1.,0.);`).replace('#include <begin_vertex>',`#include 
   shader.fragmentShader=shader.fragmentShader.replace('#include <lights_lambert_pars_fragment>',leafLight.replace('mu*mu*.5','mu*mu*.3')).replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
  }
  const chunks=new Map<string,T.Mesh>()
- let tufts=0
+ let tufts=0,told=-1
  const jumped=new T.Vector3(1e6,0,0)
  let job:{i:number,j:number,it:ReturnType<typeof buildChunk>}|null=null
  const key=(x:number,z:number)=>x+','+z
@@ -208,7 +208,7 @@ vec3 objectNormal=vec3(0.,1.,0.);`).replace('#include <begin_vertex>',`#include 
     m.visible=near<meadow.radius
     m.geometry.setDrawRange(0,Math.ceil(count/V*thin(near))*V)
    }
-   if(canvas)canvas.dataset.grass=String(tufts)
+   if(canvas&&told!==tufts)canvas.dataset.grass=String(told=tufts)
   },
   /** Something was built or taken down there: the turf around it grows anew. */
   redo(x:number,z:number,r:number){

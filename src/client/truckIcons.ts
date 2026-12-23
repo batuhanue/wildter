@@ -22,7 +22,7 @@ export function truckIcons(host:HTMLElement,act:{ignition:()=>void,park:()=>void
  host.replaceChildren(key,park,hook)
  const art=key.firstElementChild as SVGElement
  // Key position in degrees, its spring state, and the crank angle in firing strokes.
- let turn=0,x=0,v=0,stroke=0,last=''
+ let turn=0,x=0,v=0,stroke=0,last='',shown=''
  const set=(b:HTMLElement,state:string)=>{if(b.dataset.state!==state)b.dataset.state=state}
  return (g:Game,dt:number)=>{
   const ph=g.ignition.phase,cranking=ph==='CRANKING'||ph==='FAILED'&&g.ignition.elapsed<.25
@@ -38,9 +38,10 @@ export function truckIcons(host:HTMLElement,act:{ignition:()=>void,park:()=>void
    v+=(-2600*x-22*v)*h;x+=v*h
   }
   const live=Math.abs(x)>.02||Math.abs(v)>.5
-  art.style.transform=`rotate(${(turn+x*2.2).toFixed(1)}deg) translateX(${live?(x*.16).toFixed(2):0}px)`
+  const pose=`rotate(${(turn+x*2.2).toFixed(1)}deg) translateX(${live?(x*.16).toFixed(2):0}px)`
+  if(pose!==shown)art.style.transform=shown=pose
   set(key,cranking?'crank':ph==='CATCHING'||ph==='RUNNING'?'on':ph==='FAILED'?'fail':'off')
   set(park,g.drive.handbrake?'on':'off')
-  hook.hidden=!g.winch.attached
+  if(hook.hidden===g.winch.attached)hook.hidden=!g.winch.attached
  }
 }

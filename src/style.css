@@ -137,7 +137,6 @@ dialog.account .google{display:flex;justify-content:center;min-height:44px;align
 dialog.account .error{color:#f0b58e;min-height:1em;margin:6px 0}
 dialog.account button{display:block;width:100%;margin-top:8px;padding:11px 14px;border-radius:22px;border:0;background:#a5c595;color:#1c2d22;font:600 14px system-ui,sans-serif;cursor:pointer}
 
-dialog.account button.googleNative{background:#fff;color:#1f1f1f}
 dialog.account .dev{display:flex;gap:8px;align-items:center;margin:6px 0}
 dialog.account .dev input{flex:1;padding:10px 12px;border-radius:20px;border:1px solid #ccd5c14d;background:#0e1814;color:#f8f5e8;font:inherit}
 dialog.account .dev button{width:auto;margin:0;white-space:nowrap}
@@ -156,7 +155,8 @@ header{left:24px;right:24px;top:18px;justify-content:center}
 .vGear strong{font-size:28px;font-weight:600;min-width:34px;text-align:center;background:#ffffff12;border-radius:8px;padding:2px 4px}
 .vGear>div{flex:1;display:grid;gap:3px}
 .vRpm{height:5px;border-radius:3px;background:#ffffff1a;overflow:hidden}
-.vRpm i{display:block;height:100%;width:0;background:linear-gradient(90deg,#a9d98a,#ffd36a 70%,#ff6a4c);transition:width .2s}
+/* Bars that move all the time grow by scaling: a changing width would lay the page out again on every frame. */
+.vRpm i{display:block;height:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,#a9d98a,#ffd36a 70%,#ff6a4c);transition:transform .2s}
 #drivetrain{align-self:center;display:block}
 .vRow{display:flex;justify-content:space-between;gap:6px}
 .vFlags span{color:#ff9d7a;margin-left:4px}
@@ -319,7 +319,7 @@ body.big-map>:not(#bigMap):not(:has(#game)):not(#game):not(script){visibility:hi
 #vitals{position:absolute;z-index:4;display:flex;gap:12px;pointer-events:none;transition:opacity .6s}
 #vitals.calm{opacity:.85}
 .vital{position:relative;width:40px;height:26px;color:#f4f1e6;filter:drop-shadow(0 1px 3px #0009);transition:transform .3s,opacity .4s}
-.vital em{position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:2px;background:#0b110e8c;overflow:hidden}.vital u{display:block;height:100%;background:currentColor;transition:width .5s}
+.vital em{position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:2px;background:#0b110e8c;overflow:hidden}.vital u{display:block;height:100%;transform-origin:left;background:currentColor;transition:transform .5s}
 .vital i{position:absolute;left:50%;top:0;width:18px;height:18px;margin-left:-9px;display:block}
 .vital i svg{width:100%;height:100%;display:block}
 .vital.ok{opacity:.8}

@@ -105,9 +105,10 @@ export function createExhaust(scene:THREE.Scene,car:THREE.Object3D){
    age[i]=early;life[i]=o.life*(.75+.5*rand())
    start[i]=o.size*(.8+.4*rand());grow[i]=o.grow*(.75+.5*rand())
    peak[i]=o.alpha*(.8+.4*rand());shade[i]=Math.min(1,Math.max(0,o.shade+(rand()-.5)*.08))
-   seed[i]=j
+   seed[i]=j;fresh=true
   }
  }
+ let fresh=true // a puff keeps its shade and its shape from the pipe to the end
  function update(game:Game,dt:number,daylight:number,heightPx:number,fovY:number){
   dt=Math.min(dt,.1);frame=dt
   const t=game.drive.train,phase=game.ignition.phase
@@ -166,8 +167,8 @@ export function createExhaust(scene:THREE.Scene,car:THREE.Object3D){
   }
   points.visible=alive>0
   if(!alive)return
-  aPos.needsUpdate=aSize.needsUpdate=aAlpha.needsUpdate=aShade.needsUpdate=aAge.needsUpdate=true
-  geo.attributes.aSeed.needsUpdate=true
+  aPos.needsUpdate=aSize.needsUpdate=aAlpha.needsUpdate=aAge.needsUpdate=true
+  if(fresh){fresh=false;aShade.needsUpdate=true;geo.attributes.aSeed.needsUpdate=true}
   mat.uniforms.uScale.value=heightPx/(2*Math.tan(fovY*Math.PI/360))
   // Lit by the sky: grey at night, never pure black against a dark scene.
   const l=.25+.75*daylight
