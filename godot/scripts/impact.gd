@@ -16,13 +16,13 @@ var nose := 0.0; var side := 0.0 ## what came down first: -1..1, front and left 
 var knock := Vector3.ZERO; var twist := Vector3.ZERO ## this step's speed change that nothing explains, and the change of turning
 var crash := {count = 0, closing = 0.0, dv = 0.0, impulse = 0.0, yaw = 0.0, from = Vector3.FORWARD}
 var v := Vector3.ZERO; var down := 4
-var last := Vector3.INF; var spin := Vector3.ZERO; var start := Vector3.ZERO; var since := 9.0; var gone := 0.0; var quiet := 0.0
+var last := Vector3.INF; var spin := Vector3.ZERO; var start := Vector3.ZERO; var since := 9.0; var gone := 0.0; var belly := 0.0; var quiet := 0.0
 
 static func grip(kind: int, wet := 0.0) -> float: return .65 * MU[kind] * (1 - .3 * wet) ## bare metal keeps 65 % of the tyre's friction
 static func bounce(kind: int) -> float: return .08 if kind == 0 or kind == 4 else .03
 
 ## Set down somewhere: settling on the springs is not a landing.
-func reset() -> void: air = 0; landed = 0; nose = 0; side = 0; gone = 0; since = 9; quiet = 1.2; down = 4; last = Vector3.INF; knock = Vector3.ZERO; twist = Vector3.ZERO
+func reset() -> void: air = 0; landed = 0; nose = 0; side = 0; gone = 0; belly = 0; since = 9; quiet = 1.2; down = 4; last = Vector3.INF; knock = Vector3.ZERO; twist = Vector3.ZERO
 func _strike(n: float, c: bool) -> void:
 	if quiet <= 0: hits += 1; force = n; crashed = c
 
@@ -31,14 +31,18 @@ func step(dt: float, vel: Vector3, known: Vector3, turn_: Vector3, b: Basis, tou
 	if before == Vector3.INF: spin = turn; return
 	var r := vel - before - known; knock = r * b; twist = turn - spin; spin = turn
 	# Touchdown: only the speed into the slope counts, so a landing along a descent is a soft one.
-	if down == 0: air += dt; gone += Vector2(vel.x, vel.z).length() * dt
+	if down == 0:
+		air += dt; gone += Vector2(vel.x, vel.z).length() * dt
+		# Wheels up but held by something: the truck lies on its side or roof, it does not fly.
+		belly = belly + dt if r.length() > .08 else maxf(0, belly - dt)
+		if belly > .1: air = 0; gone = 0
 	else:
 		var into := -before.dot(ground)
 		if air > .12 and into > .8 and quiet <= 0:
 			landed = into * sqrt(kg / KG) * GIVE[kind]; var t := touch.map(func(o): return float(o))
 			nose = (t[0] + t[1] - t[2] - t[3]) / down; side = (t[1] + t[3] - t[0] - t[2]) / down; time = air; metres = gone
 			if landed > 1.6: _strike(landed, false)
-		air = 0; gone = 0
+		air = 0; gone = 0; belly = 0
 	# Crash: opened by a sharp knock across the ground, then watched for 150 ms as the lab does.
 	var flat := Vector2(knock.x, knock.z).length(); var hit := r.length()
 	if since > .4 and flat > .6:

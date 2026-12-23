@@ -34,8 +34,8 @@ func step(dt: float, i: Impact) -> void:
 		var n := i.landed; var part := minf(1, n / 6); landed = maxf(landed, n); add(minf(.85, n * .115)); buzz = maxf(buzz, minf(1, n / 8))
 		punch = minf(9, punch + n * .9); sv[1] -= minf(4.2, n * .6); sv[3] -= i.nose * part * .55; sv[4] += i.side * part * .8
 	# Where the flight will be going a moment from now, so the landing is in the picture before it comes.
-	fall = atan2(4 - v.y, maxf(4, Vector2(v.x, v.z).length()))
-	if i.air > 0: way = atan2(v.x, v.z)
+	fall = atan2(4 - v.y, maxf(4, Vector2(v.x, v.z).length())) * smoothstep(2, 8, Vector2(v.x, v.z).length())
+	if i.air > 0 and Vector2(v.x, v.z).length() > 2: way = atan2(v.x, v.z)
 	trauma = maxf(0, trauma - dt * 1.35)
 
 ## Once a frame: how far the camera is off its place.

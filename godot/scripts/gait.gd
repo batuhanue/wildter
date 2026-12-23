@@ -15,6 +15,6 @@ func step(dt: float, forward: float, strafe: float, grounded: bool, vy: float) -
 	elif not was: fall -= minf(2.2, maxf(0, -air - 1.2) * .34); air = 0
 	was = grounded; fall += (-dip * 190 - fall * 19) * dt; dip += fall * dt
 	var run := clampf((v - 3) / 2.5, 0, 1); var p := fmod(phase, 1); var a := amount; var arc := pow(sin(PI * p), .8) - .62; var bounce := -cos(TAU * (p - .08)) * .5
-	rest += dt; y = a * ((1 - run) * .026 * arc + run * .05 * bounce) + dip + (1 - a) * .0035 * sin(rest * 1.5)
-	var sway := sin(PI * phase); x = a * sway * (.017 + .006 * run); roll = -a * sway * (.0032 + .003 * run) - side * .0035
+	rest += dt; y = a * ((1 - run) * .034 * arc + run * .05 * bounce) + dip + (1 - a) * .0035 * sin(rest * 1.5)
+	var sway := sin(PI * phase); x = a * sway * (.023 + .007 * run); roll = -a * sway * (.0042 + .003 * run) - side * .0035
 	pitch = a * .0035 * sin(TAU * p) * (1 + run) - ahead * .0012 + dip * .12

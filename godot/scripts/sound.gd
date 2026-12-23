@@ -110,7 +110,7 @@ func _tyres(t: Truck, dt: float) -> void:
 func _place(t: Truck, cabin: bool, dt: float) -> void:
 	var s: Dictionary = game.day.state; var x := clampf(1 - s.daylight + s.get("twilight", 0.0) * .6, 0, 1); _want("amb_meadow_day", cos(x * PI / 2) * .55, 1, "Bed", .6); _want("amb_dusk_meadow", sin(x * PI / 2) * .55, 1, "Bed", .6)
 	var v := 0.0 if game.walker else absf(t.speed); _want("wind", .05 + minf(.5, v * v / 900), .8 + minf(.6, v * .018), "Bed", .3)
-	var e := game.cam.global_position; var gust := Day.wind(e.x, e.z, fmod(Time.get_ticks_msec() / 1000.0, 3600.0)); _want("breeze", (.1 + .75 * gust) * (.2 if cabin else 1.0), .82 + .3 * gust, "Bed", .3) # the gust that runs through the grass around the ear
+	var e := game.cam.global_position; var gust := Day.wind(e.x, e.z, fmod(Time.get_ticks_msec() / 1000.0, 3600.0)); _want("breeze", (.05 + .2 * gust) * (.2 if cabin else 1.0), .9 + .16 * gust, "Bed", .5) # the gust that runs through the grass around the ear
 	_want("fire", fire * 1.6, 1, "Bed", .2)
 	if game.door > door: shot("door", .5, randf_range(.95, 1.05), "Tyres")
 	door = game.door
