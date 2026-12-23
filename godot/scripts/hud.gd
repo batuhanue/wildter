@@ -130,6 +130,7 @@ func _ready() -> void:
 	pad("lock", "tag", Vector2(118, 50), 34, "Kilit", 2)
 	for n in [["hook", "hook"], ["reel", "reel"], ["pay", "pay"], ["up", "up"], ["down", "lower"]]: pad(n[0], "box", Vector2(84, 84), 44, "", 5); pads[n[0]].name_ = n[1]
 	pad("enter", "main", Vector2(160, 160), 60, "Araca bin", 4); pads.enter.name_ = "door"; pad("run", "round", Vector2(92, 92), 38, "Koş", 6); pad("jump", "round", Vector2(92, 92), 38, "Zıpla", 6)
+	pad("rescue", "main", Vector2(160, 160), 60, "Doğrult", 4)
 	pad("act", "main", Vector2(160, 160), 56, "", 4); pad("alt", "round", Vector2(104, 104), 38, "", 5); pad("torch", "bare", Vector2(64, 56), 38); pad("bag", "bare", Vector2(64, 56), 38)
 	knob.draw.connect(_stick); frame.set_anchors_and_offsets_preset(PRESET_FULL_RECT); frame.mouse_filter = MOUSE_FILTER_IGNORE; frame.draw.connect(_frames); add_child(frame)
 	game.said.connect(func(t: String, s: float) -> void: tip.text = t; tip_time = s)
@@ -180,6 +181,7 @@ func arrange() -> void:
 	knob.size = Vector2(184, 184) * grow; knob.position = Vector2(l + 30, low - 14 - knob.size.y)
 	pads.act.position = Vector2(right - 276, low - 172); pads.alt.position = Vector2(right - 392, low - 116); what.size = Vector2(320, 34); what.position = Vector2(right - 356, low - 212)
 	pads.enter.position = Vector2(right - 270, low - 190) if not acting else Vector2(right - 276, low - 380); pads.jump.position = Vector2(right - 96, low - 98); pads.run.position = Vector2(right - 96, low - 208)
+	pads.rescue.position = Vector2(s.x * .5 - 80, low - 250)
 	tip.size = Vector2(s.x * .4, 50); tip.position = Vector2(s.x * .3, low - 110); show_set(); frame.queue_redraw()
 
 func _shift(g: String, s: Vector2) -> Vector2: return (spots.get(g, Vector2.ZERO) as Vector2) * s
@@ -196,11 +198,12 @@ func show_set() -> void:
 	pads.hook.visible = drive and not edit and (game.hook or hauling); for n in ["reel", "pay"]: pads[n].visible = drive and not edit and hauling
 	task.visible = busy and not edit
 	for n in ["left", "right"]: pads[n].visible = drive and steer == "arrows"
+	pads.rescue.visible = not walking and not edit and down
 	wheel.visible = drive and steer == "wheel"; knob.visible = walking and not edit; bars.visible = knob.visible; map.visible = not edit; clock.visible = not edit
 	for c in [strip, gauge, plate, rail]: c.visible = drive and not edit
 	frame.visible = edit; tip.visible = tip.visible and not edit
 
-var auto := true; var hauling := false; var hooked := false; var busy := false
+var down := false; var auto := true; var hauling := false; var hooked := false; var busy := false
 var seen := Vector3.INF; var marked := Vector3.INF; var routed := 0; var way := {}
 func _small(p: Vector3, h: float, x: float, z: float) -> Vector2: return Vector2((p.x - x) / 1.15, (p.z - z) / 1.15).rotated(h)
 
@@ -238,6 +241,7 @@ func _process(dt: float) -> void:
 	var door := game.walker != null and game.near_truck()
 	if (game.walker != null) != walking or door != near: if (game.walker != null) != walking: let_go(); turn = 0
 	if (game.walker != null) != walking or door != near: walking = game.walker != null; near = door; arrange(); knob.queue_redraw()
+	if down != (game.fallen > .6): down = not down; show_set()
 	if auto != game.truck.box.auto or hauling != game.winch.attached() or hooked != game.hook or busy == game.freight.active.is_empty(): auto = game.truck.box.auto; hauling = game.winch.attached(); hooked = game.hook; busy = not game.freight.active.is_empty(); show_set()
 	if busy: _task()
 	_offer()

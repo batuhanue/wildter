@@ -4,6 +4,7 @@ import type {Sound} from './audioBus.ts'
 import type {Game} from '../simulation/game.ts'
 import type {Party} from './herdView.ts'
 import {surfaceAt} from '../world.ts'
+import {lakes} from '../valley.ts'
 
 // Voices of the valley, made here: cattle, sheep, a cow bell, crows, the church clock, someone at work
 // behind a workshop door, running water. tools/godot/life.mjs writes out the same ones for the Android game.
@@ -40,13 +41,48 @@ for(let q=0;q<3;q++){
 // Hum, prime, minor third, fifth, nominal: what makes a cast bell sound like one.
 LIFE.bell=r=>ring(r,4.5,[[147,.2,3],[294,.34,1.9],[350,.24,1.4],[441,.14,1],[588,.3,.9],[882,.12,.5],[1180,.07,.35]],.12,5)
 LIFE.flap=r=>{const x=new Float32Array(Math.round(r*1.3)),w=noise(8);let a=0;for(let i=0;i<x.length;i++){const t=i/r;a+=(w()-a)*.22;x[i]=a*Math.max(0,Math.sin(t*TAU*(9-t*2)))**3*Math.exp(-t/.55)*1.6}return x}
-/** Wind in grass and needles: soft noise, breathing a little. Loops; how loud follows the gust that bends the grass. */
-LIFE.breeze=r=>{
+/** Small waves running up a shore: soft noise that swells and falls back. Loops; heard only near a lake. */
+LIFE.shore=r=>{
  const n=Math.round(r*6),x=new Float32Array(n),w=noise(31);let a=0,b=0,c=0
  for(let i=0;i<n;i++){const t=i/n*TAU;a+=(w()-a)*(.16+.07*Math.sin(t*2)+.05*Math.sin(t*5+1));b+=(a-b)*.03;c+=(a-b-c)*.5;x[i]=c*(.75+.18*Math.sin(t*3)+.12*Math.sin(t*7+2))}
  const over=Math.round(r*.25);for(let i=0;i<over;i++){const k=i/over;x[i]=x[i]*k+x[n-over+i]*(1-k)}
  return x
 }
+/** Wind in grass and needles: a thin, dark hush that never swells like surf. Loops. */
+LIFE.breeze=r=>{
+ const n=Math.round(r*9),x=new Float32Array(n),w=noise(67);let a=0,b=0,c=0,d=0,q=.5,to=.5
+ for(let i=0;i<n;i++){
+  if(i%Math.round(r*.35)===0)to=.5+w()*.5
+  q+=(to-q)*4/r;const v=w();a+=(v-a)*(.055+.03*q);b+=(a-b)*.012;c+=(v-c)*.6;d+=(c-d)*.3
+  x[i]=(a-b)*(.5+.12*q)+(c-d)*.018*q
+ }
+ const over=Math.round(r*.5);for(let i=0;i<over;i++){const k=i/over;x[i]=x[i]*Math.sqrt(k)+x[n-over+i]*Math.sqrt(1-k)}
+ return x.subarray(0,n-over)
+}
+/** An insect going past the ear: wings beating against the air, higher coming than going. */
+const buzz=(hz:number,long:number,soft:number,seed:number)=>(r:number)=>{
+ const n=Math.round(r*long),x=new Float32Array(n),w=noise(seed);let ph=0,a=0,y=0
+ for(let i=0;i<n;i++){
+  const t=i/n*2-1,near=1/(1+t*t*14),way=1-.055*t/Math.sqrt(.03+t*t);a+=(w()-a)*.002
+  ph+=hz*way*(1+a*1.6+.012*Math.sin(i/r*TAU*(5+seed%3)))/r
+  const f=ph%1,v=Math.sin(TAU*f)+.55*Math.sin(TAU*2*f+.7)+.32*Math.sin(TAU*3*f+1.9)+.16*Math.sin(TAU*5*f);y+=(v-y)*soft
+  x[i]=y*.42*near*Math.min(1,(1-Math.abs(t))*6)*(.86+.14*Math.sin(i/r*TAU*23))
+ }
+ return x
+}
+LIFE.fly0=buzz(196,2.3,.5,71);LIFE.fly1=buzz(174,3.1,.45,73);LIFE.bee=buzz(232,3.6,.22,79)
+/** Nearest point of a lake's edge and how far it is; below zero out on the water. */
+export function shoreOf(x:number,z:number){
+ let best={x:0,z:0,d:Infinity}
+ for(const l of lakes){
+  if(l.name==='Bataklık'||l.rx<20)continue
+  const dx=x-l.x,dz=z-l.z,n=Math.hypot(dx/l.rx,dz/l.rz)||1e-6,d=Math.hypot(dx,dz)*(1-1/n)
+  if(d<best.d)best={x:l.x+dx/n,z:l.z+dz/n,d}
+ }
+ return best
+}
+/** Waves grow louder all the way from 110 m to the edge. */
+export const surf=(d:number)=>{const k=Math.max(0,Math.min(1,1-(d-3)/107));return k*k*(.6+.4*k)}
 /** Water over stones: a hiss under many small falling bubbles. Loops. */
 LIFE.brook=r=>{
  const n=Math.round(r*5),x=new Float32Array(n),w=noise(12);let a=0,b=0
@@ -104,7 +140,7 @@ type Place={x:number,y:number,z:number}
 const dist=(a:Place,b:{x:number,z:number})=>Math.hypot(a.x-b.x,a.z-b.z)
 export class LifeSound{
  private made=new Map<string,AudioBuffer>()
- private breeze?:Sound
+ private breeze?:Sound;private waves?:{sound:Sound,pan:PannerNode};private wing=9
  private brook?:{sound:Sound,pan:PannerNode};private look=0;private near:[Place,number]|null=null
  private air?:{id:string,sound:Sound,pan:PannerNode}
  private hour=-1;private strikes=0;private next=0;private wait=4;private call=6;private clock=0
@@ -153,7 +189,23 @@ export class LifeSound{
   if(this.air){this.air.pan.positionX.value=b.x;this.air.pan.positionY.value=b.y;this.air.pan.positionZ.value=b.z;this.air.sound.set((id==='pump'?.5:id==='glug'?.55:.34)*k,id==='pump'?1.04-.1*Math.min(1,kit.cold[kit.pump!.wheel]/28):1,.08)}
   // The gust you hear is the one that runs through the grass around you.
   if(!this.breeze)this.breeze=this.bus.play(this.buffer('breeze'),true,this.bus.master,()=>{})
-  const g=windAt(eye.x,eye.z,performance.now()/1000%3600);this.breeze.set((.1+.75*g)*k*k,.82+.3*g,.3)
+  const g=windAt(eye.x,eye.z,performance.now()/1000%3600);this.breeze.set((.05+.2*g)*k*k,.9+.16*g,.5)
+  // A lake is heard from afar and grows with every step toward it.
+  const s=shoreOf(eye.x,eye.z),loud=surf(s.d)
+  if(loud>.004){
+   if(!this.waves){const n=this.bus.ctx.createPanner();n.distanceModel='linear';n.rolloffFactor=0;n.panningModel='equalpower';n.connect(this.bus.master);this.waves={pan:n,sound:this.bus.play(this.buffer('shore'),true,n,()=>n.disconnect())}}
+   const t=this.bus.ctx.currentTime,p=this.waves.pan,by=s.d<2?0:1
+   p.positionX.setTargetAtTime(eye.x+(s.x-eye.x)*by,t,.5);p.positionY.setTargetAtTime(eye.y-1,t,.5);p.positionZ.setTargetAtTime(eye.z+(s.z-eye.z)*by+.01,t,.5)
+   this.waves.sound.set(loud*(.4+.35*g)*k*k,.84+.22*g,.4)
+  }else if(this.waves){this.waves.sound.stop(1);this.waves=undefined}
+  // Now and then, on a still warm day, a fly or a bee goes past. Rarely: it is a guest, not a loop.
+  if((this.wing-=dt)<=0){
+   this.wing=22+Math.random()*40
+   if(!cabin&&game.walker&&day.daylight>.55&&g<.55&&surfaceAt(eye.x,eye.z)==='grass'){
+    const a=Math.random()*TAU,p={x:eye.x+Math.cos(a)*1.4,y:eye.y+.2-Math.random()*.7,z:eye.z+Math.sin(a)*1.4}
+    this.at(['fly0','bee','fly1'][q],p,.085,.94+Math.random()*.12,1.4)
+   }
+  }
   // Running water where a stream or the river is close.
   if((this.look-=dt)<=0){
    this.look=.8;this.near=null
@@ -165,5 +217,5 @@ export class LifeSound{
    this.brook.sound.set(.34*k,1,.6)
   }else if(this.brook){this.brook.sound.stop(1);this.brook=undefined}
  }
- dispose(){this.breeze?.stop(.05);this.brook?.sound.stop(.05);this.air?.sound.stop(.05)}
+ dispose(){this.breeze?.stop(.05);this.waves?.sound.stop(.05);this.brook?.sound.stop(.05);this.air?.sound.stop(.05)}
 }

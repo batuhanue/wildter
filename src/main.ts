@@ -1004,7 +1004,7 @@ async function start(){
      if(surface.label!==ground){ground=surface.label;el('surface').textContent=ground;groundShown=now}
      el('surface').classList.toggle('quiet',now-groundShown>3500)
      syncClock();syncThermal()
-     if(!g.walker&&notice<=0)prompt(g.ignition.phase==='OFF'?'Motor kapalı · çalıştırmak için I':'')
+     if(!g.walker&&notice<=0)prompt(g.fallen>.6?'Araç devrildi · doğrultmak için R':g.ignition.phase==='OFF'?'Motor kapalı · çalıştırmak için I':'')
      {const h=heading;syncJobs(actor,2*(h.x*h.z+h.w*h.y),1-2*(h.x*h.x+h.y*h.y))}
      const m={rms:Math.sqrt(squared/frames),roll:g.telemetry().roll,lane:g.lane,mass:g.chassis.mass(),mode:v.mode,tick:clock.tick,active,frames,steps,render,physics,elapsed:now-last,
        x:p.x,z:p.z,speed,throttle,dropped:clock.dropped,backlog:clock.peakBacklog,resets:g.resets,foot:!!g.walker,contacts:g.contacts().filter(Boolean).length}

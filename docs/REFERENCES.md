@@ -68,6 +68,8 @@ three.js 0.180 `WebGLRenderer` + Rapier kullanır; motor değiştirme planı yok
 - Tek rüzgâr: `WIND_GLSL` içindeki esinti cepheleri ot, çalı, ağaç, kumaş, uzak ağaç kartı ve zemindeki
   açık bandı birlikte hareket ettirir. Aynı esintinin işlemci kopyası (`windAt`, Godot'ta `Day.wind`) rüzgâr
   sesini sürer; biri değişirse öteki de değişmeli.
+- Rüzgâr sesi ince ve karanlıktır, kabarıp sönmez; kabaran eski ses dalgadır ve yalnız göle 110 m'den itibaren
+  yaklaştıkça artar (`shoreOf`, `surf`). Sinek ve arı yürürken, gündüz, çayırda, rüzgâr azken 22-62 saniyede bir geçer.
 - Sis katmanlıdır (alçakta yoğun), gün saatine bağlıdır. Bulut gölgesi güneş ışığını böler, `clouds` ile ayarlanır.
 - Yaprak arkadan ışık alınca parlar (`LEAF_GLSL`). Güneş huzmeleri (`beams.ts`) en az 6 ağaçlı hücrelerde
   toplamalı düzlemlerdir, düşük ayarda yoktur.
@@ -134,6 +136,11 @@ aynı formüller Godot'ta `godot/scripts/impact.gd` ve `kick.gd`. Biri değişir
 - **Zemin ağı `FIX_INTERNAL_EDGES` ile kurulur.** Yoksa düz yolda bile lastik, iki üçgenin görünmeyen kenarına takılıp
   488 kN'luk yan darbe alıyor ve araç takla atıyordu. Ek maliyet sayfa başına 0,14 ms.
 - **Kamera:** uçuşta çatının üstüne yatar ve inilecek yeri gösterir, konunca ufka döner. Sarsıntı gerçek darbeden gelir.
+- **Takip kamerası** (`src/simulation/chase.ts`, `godot/scripts/chase.gd`): araç yan yatınca ya da burnu dikilince yön
+  aracın burnundan değil kaydığı yönden okunur, tekerleri basınca saniyede en çok 150° döner. Engel ışını aracın
+  akslarını saymaz. Yer yoksa kamera çatının üstüne çıkar, **araç asla gizlenmez**: farlar aracın çocuğudur, gizlenirse
+  ışık sayısı değişir ve bütün gölgelendiriciler yeniden derlenir (oyun donuyordu). Tekerleri havada ama yere değen
+  araç "uçuyor" sayılmaz.
 - Alınmadı: labın viraj çubuğu sertliği (arazide aks çaprazını öldürüyor), hareket bulanıklığı (telefonda pahalı).
 - Testler: `tests/landing.test.mjs`, `tests/kick.test.mjs`, `godot/tests/kick_test.gd`.
 

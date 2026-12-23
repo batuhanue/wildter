@@ -29,10 +29,10 @@ export class Gait{
   // Walking: an arc over the standing leg. Running: a longer, rounder bounce.
   const arc=Math.sin(Math.PI*p)**.8-.62,bounce=-Math.cos(2*Math.PI*(p-.08))*.5
   this.rest+=dt
-  this.y=a*((1-run)*.026*arc+run*.05*bounce)+this.dip+(1-a)*.0035*Math.sin(this.rest*1.5)
+  this.y=a*((1-run)*.034*arc+run*.05*bounce)+this.dip+(1-a)*.0035*Math.sin(this.rest*1.5)
   const sway=Math.sin(Math.PI*this.phase)
-  this.x=a*sway*(.017+.006*run)
-  this.roll=-a*sway*(.0032+.003*run)-this.side*.0035
+  this.x=a*sway*(.023+.007*run)
+  this.roll=-a*sway*(.0042+.003*run)-this.side*.0035
   this.pitch=a*.0035*Math.sin(2*Math.PI*p)*(1+run)-this.ahead*.0012+this.dip*.12
  }
 }

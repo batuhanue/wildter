@@ -2,10 +2,12 @@ class_name LifeSound extends Node3D
 ## Voices of the valley where they come from: cattle, crows, the church clock, workshops, water (audioLife.ts).
 var game: Game; var pool: Array[AudioStreamPlayer3D] = []; var turn := 0; var brook := AudioStreamPlayer3D.new(); var churches := PackedVector3Array(); var shops := PackedVector3Array()
 var call_ := 6.0; var hour := -1; var strikes := 0; var next := 0.0; var wait := 4.0; var look := 0.0; var wet := 0.0
+var waves := AudioStreamPlayer3D.new(); var wing := 9.0
 
 func _ready() -> void:
 	for i in 7: var p := AudioStreamPlayer3D.new(); p.bus = "Bed"; p.attenuation_filter_cutoff_hz = 20500; add_child(p); pool.append(p)
 	brook.bus = "Bed"; brook.unit_size = 5; brook.attenuation_filter_cutoff_hz = 20500; brook.stream = game.sound.clips.brook; add_child(brook)
+	waves.bus = "Bed"; waves.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED; waves.attenuation_filter_cutoff_hz = 20500; waves.stream = game.sound.clips.shore; waves.volume_db = -80; add_child(waves)
 	for s in World.t.sites:
 		if not s.id in ["church", "workshop", "repair_shop", "lumber_mill"]: continue
 		var b: PackedFloat32Array = s.buffer
@@ -19,8 +21,9 @@ func closest(l: PackedVector3Array, eye: Vector3, r: float) -> Vector3:
 	return Vector3.INF
 
 func _process(dt: float) -> void:
-	if game.frozen: brook.stream_paused = true; return
-	brook.stream_paused = false; var eye := game.cam.global_position; var q := str(randi() % 3); var h: float = game.day.state.hours
+	brook.stream_paused = game.frozen; waves.stream_paused = game.frozen
+	if game.frozen: return
+	_shore(dt); var eye := game.cam.global_position; var q := str(randi() % 3); var h: float = game.day.state.hours
 	if game.crows.flown != Vector3.INF: at("flap", game.crows.flown, .7, 1, 8); at("caw" + q, game.crows.flown, .4, randf_range(.95, 1.05), 9); game.crows.flown = Vector3.INF
 	call_ -= dt
 	if call_ <= 0:
@@ -43,6 +46,31 @@ func _process(dt: float) -> void:
 	brook.volume_db = linear_to_db(maxf(1e-4, lerpf(db_to_linear(brook.volume_db), wet, 1 - exp(-dt * 2))))
 	if wet > 0 and not brook.playing: brook.play(randf() * 4)
 	elif wet == 0 and brook.playing and brook.volume_db < -55: brook.stop()
+
+## Nearest point of a lake's edge (x, z) and how far it is (y); below zero out on the water.
+static func shore_of(x: float, z: float) -> Vector3:
+	var best := Vector3(0, INF, 0)
+	for l in World.t.lakes:
+		if l.name == "Bataklık" or l.rx < 20: continue
+		var to := Vector2(x - l.x, z - l.z); var n := maxf(1e-6, Vector2(to.x / l.rx, to.y / l.rz).length()); var d := to.length() * (1 - 1 / n)
+		if d < best.y: best = Vector3(l.x + to.x / n, d, l.z + to.y / n)
+	return best
+## Waves grow louder all the way from 110 m to the edge.
+static func surf(d: float) -> float: var k := clampf(1 - (d - 3) / 107, 0, 1); return k * k * (.6 + .4 * k)
+
+func _shore(dt: float) -> void:
+	var eye := game.cam.global_position; var s := shore_of(eye.x, eye.z); var loud := surf(s.y); var gust := Day.wind(eye.x, eye.z, fmod(Time.get_ticks_msec() / 1000.0, 3600.0)); var cabin := game.walker == null and game.mode == 1
+	var to := loud * (.4 + .35 * gust) * (.2 if cabin else 1.0)
+	waves.volume_db = linear_to_db(maxf(1e-4, lerpf(db_to_linear(waves.volume_db), to, 1 - exp(-dt * 2.5)))); waves.pitch_scale = .84 + .22 * gust
+	if s.y > 2: waves.position = Vector3(s.x, eye.y - 1, s.z)
+	else: waves.position = eye + Vector3(0, -1, .1)
+	if to > .002 and not waves.playing: waves.play(randf() * 5)
+	elif to <= .002 and waves.playing and waves.volume_db < -55: waves.stop()
+	# Now and then, on a still warm day, a fly or a bee goes past. Rarely: it is a guest, not a loop.
+	wing -= dt
+	if wing > 0: return
+	wing = randf_range(22, 62)
+	if game.walker and game.day.state.daylight > .55 and gust < .55 and World.kind(eye.x, eye.z) == 5: at(["fly0", "bee", "fly1"].pick_random(), eye + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * 1.4 + Vector3(0, .2 - randf() * .7, 0), .085, randf_range(.94, 1.06), 1.4)
 
 func _water(eye: Vector3) -> void:
 	wet = 0

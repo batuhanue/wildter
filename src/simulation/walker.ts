@@ -51,8 +51,10 @@ export class Walker {
   let x=f.x*input.forward+r.x*input.strafe,z=f.z*input.forward+r.z*input.strafe
   const length=Math.hypot(x,z)
   if(length>1){x/=length;z/=length}
-  const speed=(input.run?body.run:body.walk)*(1-slow),k=1-Math.exp(-dt*(this.grounded?length>.05?9:12:2.5))
+  const speed=(input.run?body.run:body.walk)*(1-slow),k=1-Math.exp(-dt*(this.grounded?length>.05?11:20:2.5)),still=this.grounded&&length<=.05
   this.vx+=(x*speed-this.vx)*k;this.vz+=(z*speed-this.vz)*k
+  // Feet planted: the last of the speed is held by the soles, on a slope too.
+  if(still&&Math.hypot(this.vx,this.vz)<.35)this.vx=this.vz=0
   if(this.grounded&&input.jump)this.vy=body.jump
   this.vy-=body.gravity*dt
   const desired={x:this.vx*dt,y:this.vy*dt,z:this.vz*dt}

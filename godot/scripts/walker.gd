@@ -25,8 +25,11 @@ func step(dt: float, slow := 0.0) -> void:
 	if d.length() > 1: d = d.normalized()
 	if grounded and jump: vy = 4.6
 	vy -= 9.81 * 1.7 * dt
-	var was := global_position; var k := 1 - exp(-dt * ((9.0 if d.length() > .05 else 12.0) if grounded else 2.5)); var top := (5.8 if run else 2.6) * (1 - slow)
-	vx += (d.x * top - vx) * k; vz += (d.z * top - vz) * k; velocity = Vector3(vx, vy, vz)
+	var was := global_position; var k := 1 - exp(-dt * ((11.0 if d.length() > .05 else 20.0) if grounded else 2.5)); var top := (5.8 if run else 2.6) * (1 - slow)
+	vx += (d.x * top - vx) * k; vz += (d.z * top - vz) * k
+	# Feet planted: the last of the speed is held by the soles, on a slope too.
+	if grounded and d.length() <= .05 and Vector2(vx, vz).length() < .35: vx = 0; vz = 0
+	velocity = Vector3(vx, vy, vz)
 	# A kerb or a porch step up to 40 cm: try the same move from higher up, then settle down onto it.
 	var go := Vector3(velocity.x, 0, velocity.z) * dt
 	if grounded and go.length() > .001 and test_move(global_transform, go):

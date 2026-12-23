@@ -53,7 +53,7 @@ func _init() -> void:
 	var life := root + "/../../.cache/godot-bake/life/"
 	for f in DirAccess.get_files_at(life):
 		var raw := FileAccess.get_file_as_bytes(life + f); var v := AudioStreamWAV.new(); v.format = AudioStreamWAV.FORMAT_16_BITS; v.mix_rate = RATE; var len_ := raw.size() / 2
-		if f in ["brook.s16", "breeze.s16", "pump.s16", "hiss.s16", "flow.s16", "glug.s16"]: v.loop_mode = AudioStreamWAV.LOOP_FORWARD; v.loop_end = len_ - 4
+		if f in ["brook.s16", "breeze.s16", "shore.s16", "pump.s16", "hiss.s16", "flow.s16", "glug.s16"]: v.loop_mode = AudioStreamWAV.LOOP_FORWARD; v.loop_end = len_ - 4
 		v.data = raw; out[f.get_basename()] = v
 	assert(out.has("moo0"), "run tools/godot/life.mjs first")
 	# Straight-cut reverse idler: one triangle wave, pitched by engine speed.

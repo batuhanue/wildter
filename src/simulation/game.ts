@@ -251,10 +251,7 @@ export class Game {
    const x=roadX(z)
    return {x,y:height(x,z)+1.35,z}
   })]
-  const p=candidates.find(p=>p&&!invalid(p)&&Math.max(Math.abs(p.x),Math.abs(p.z))<SIZE/2-3&&
-   Math.abs(p.y-height(p.x,p.z)-(this.lane===14&&p.x===laneX(14)?7.35:1.35))<.1&&
-   !this.terrain.blocks.some(o=>o.y+o.h/2>p.y-1.3&&Math.abs(o.x-p.x)<o.w/2+1.2&&Math.abs(o.z-p.z)<o.d/2+2.2)&&
-   !this.crates.some(c=>{const a=c.translation();return Math.abs(a.x-p.x)<2.2&&Math.abs(a.z-p.z)<3.2&&Math.abs(a.y-p.y)<2.3}))
+  const p=candidates.find(p=>p&&this.room(p))
   if(!p)throw Error('Güvenli başlangıç alanı bulunamadı')
   // Place a fresh truck just above the highest tyre footprint, not half
   // a metre in the air. Preserve explicitly requested recovery positions.
@@ -271,6 +268,28 @@ export class Game {
   this.camp.trunkOpen=false;this.camp.trunkTarget=0
   this.resets++
   this.board()
+ }
+ private room(p:R.Vector){
+  return !invalid(p)&&Math.max(Math.abs(p.x),Math.abs(p.z))<SIZE/2-3&&
+   Math.abs(p.y-height(p.x,p.z)-(this.lane===14&&p.x===laneX(14)?7.35:1.35))<.1&&
+   !this.terrain.blocks.some(o=>o.y+o.h/2>p.y-1.3&&Math.abs(o.x-p.x)<o.w/2+1.2&&Math.abs(o.z-p.z)<o.d/2+2.2)&&
+   !this.crates.some(c=>{const a=c.translation();return Math.abs(a.x-p.x)<2.2&&Math.abs(a.z-p.z)<3.2&&Math.abs(a.y-p.y)<2.3})
+ }
+ /** Seconds the truck has lain on its side or roof without getting anywhere. */
+ fallen=0
+ /** Puts the truck back on its wheels where it lies, or at the nearest free spot; the way it was headed is kept. */
+ rescue(){
+  const b=this.chassis,o=b.translation(),q=b.rotation(),yaw=Math.atan2(2*(q.x*q.z+q.w*q.y),1-2*(q.x*q.x+q.y*q.y))
+  if(valley&&this.lane<0&&!invalid(o))for(const r of [0,2,4,7,11,16])for(let i=0;i<(r?10:1);i++){
+   const x=o.x+Math.sin(i*.628)*r,z=o.z+Math.cos(i*.628)*r,p={x,y:height(x,z)+1.35,z}
+   if(!this.room(p))continue
+   this.reset(p)
+   const c=Math.cos(yaw),s=Math.sin(yaw)
+   b.setTranslation({x,y:Math.max(...car.axles.map(([ax,y,az])=>height(x+ax*c+az*s,z-ax*s+az*c)-y+car.rest+car.radius+.035)),z},true)
+   this.turn(yaw)
+   return
+  }
+  this.reset()
  }
  turn(yaw:number){
   this.chassis.setRotation({x:0,y:Math.sin(yaw/2),z:0,w:Math.cos(yaw/2)},true)
@@ -337,7 +356,7 @@ export class Game {
    else this.leave()
   }
   if(this.walker){input.throttle=input.steer=0;input.brake=1}
-  if(input.actions&Action.reset||invalid(b.translation())){this.drive.kit.rescue();this.fuel.rescue();this.reset()}
+  if(input.actions&Action.reset||invalid(b.translation())){this.drive.kit.rescue();this.fuel.rescue();this.rescue()}
   if(valley){
    const p=b.translation(),q=b.rotation(),yaw=Math.atan2(2*(q.w*q.y+q.x*q.z),1-2*(q.y*q.y+q.x*q.x)),v=b.linvel(),s=Math.sin(yaw),c=Math.cos(yaw)
    this.fuel.step(FIXED_DT,this.walker?this.walker.feet():null,{x:p.x+FILLER[0]*c+FILLER[2]*s,z:p.z-FILLER[0]*s+FILLER[2]*c},Math.hypot(v.x,v.z))
@@ -396,6 +415,7 @@ export class Game {
   b.resetForces(false)
   b.resetTorques(false)
   if(invalid(b.translation()))this.reset()
+  {const q=b.rotation(),v=b.linvel();this.fallen=1-2*(q.x*q.x+q.z*q.z)<.45&&Math.hypot(v.x,v.y,v.z)<1.5?this.fallen+FIXED_DT:0}
   {const p=b.translation(),lv=b.linvel(),q=b.rotation()
    this.freight.step(FIXED_DT,{x:p.x,y:p.y,z:p.z,vx:lv.x,vy:lv.y,vz:lv.z,up:1-2*(q.x*q.x+q.z*q.z),onFoot:!!this.walker})
    this.syncCargo()}

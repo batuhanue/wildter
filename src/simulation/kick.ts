@@ -63,8 +63,8 @@ export class Kick{
    this.punch=Math.min(9,this.punch+n*.9);sv[1]-=Math.min(4.2,n*.6);sv[3]-=i.nose*part*.55;sv[4]+=i.side*part*.8
   }
   // Where the flight will be going a moment from now, so the landing is in the picture before it comes.
-  this.fall=Math.atan2(4-v.y,Math.max(4,Math.hypot(v.x,v.z)))
-  if(i.air>0)this.way=Math.atan2(v.x,v.z)
+  this.fall=Math.atan2(4-v.y,Math.max(4,Math.hypot(v.x,v.z)))*ease(2,8,Math.hypot(v.x,v.z))
+  if(i.air>0&&Math.hypot(v.x,v.z)>2)this.way=Math.atan2(v.x,v.z)
   this.trauma=Math.max(0,this.trauma-dt*1.35)
  }
  add(n:number){this.trauma=Math.min(1,this.trauma+n)}

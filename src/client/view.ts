@@ -24,6 +24,7 @@ import {lensSplat} from './lensSplat.ts'
 import {motes} from './motes.ts'
 import {beamPower,beams as sunbeams} from './beams.ts'
 import {Kick} from '../simulation/kick.ts'
+import {Chase} from '../simulation/chase.ts'
 import {createNightStalker} from './nightStalker.ts'
 import {grass,meadow as meadowRule} from './grass.ts'
 import {streamTerrain} from './stream.ts'
@@ -307,6 +308,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const axlePoses=game.drive.axles.map(()=>({last:pose(),next:pose()}))
  const spins=game.drive.wheels.map(()=>({angle:0,rotation:0,length:0,squash:0}))
  const eyeLast=V(),eyeNext=V()
+ const chase=new Chase()
  let trail=0,rise=0,pull=0
  const FORE=V(0,0,1)
  let poseTick=-1,poseReset=-1,eyeKnown=false
@@ -372,7 +374,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    wheels[i].rotation.set(0,steer,w.axleRoll,'ZXY')
    wheels[i].children[0].rotation.x=roll
   })
-  const f=V(0,0,1).applyQuaternion(car.quaternion),yaw=Math.atan2(f.x,f.z)
+  const f=V(0,0,1).applyQuaternion(car.quaternion)
   const target=car.position.clone(),origin=target.clone().add(V(0,.85,0))
   const walker=game.walker,cabin=!walker&&mode===1
   if(lastWalk!==!!walker&&lastReset===game.resets)doorClock=.65
@@ -398,9 +400,10 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    const offset=mode===0?V(0,2,-5.7):mode===3?V(0,2.35,-4.6):V(0,7.1,-13.5)
    const snap=lastReset!==game.resets||lastMode!==mode||lastWalk
    // It swings behind the truck and floats over the bumps, but never drops back with speed.
-   if(snap){trail=yaw;rise=target.y;pull=0}
+   if(snap){chase.reset(Math.atan2(f.x,f.z));trail=chase.course;rise=target.y;pull=0}
+   const going=game.chassis.linvel();chase.head(dt,f,V(0,1,0).applyQuaternion(car.quaternion).y,going.x,going.z)
    // In flight it follows where the truck is going, not where it is turning.
-   const off=Math.atan2(Math.sin(kick.way-yaw),Math.cos(kick.way-yaw)),head=yaw+(Math.abs(off)<1.2?off*kick.fly:0),lean=kick.dive*kick.amount
+   const head=chase.ahead(dt,kick.way,kick.fly),lean=kick.dive*kick.amount
    trail+=Math.atan2(Math.sin(head-trail),Math.cos(head-trail))*(1-Math.exp(-dt*5))
    rise+=(target.y-rise)*(1-Math.exp(-dt*11))
    pull+=(Math.min(.75,Math.abs(game.drive.speed)*.03)-pull)*(1-Math.exp(-dt*2))
@@ -410,8 +413,10 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    cam.position.copy(held).add(offset.applyAxisAngle(Y,trail))
    cam.position.y=Math.max(cam.position.y,height(cam.position.x,cam.position.z)+.65)
    const dir=cam.position.clone().sub(origin),distance=dir.length()
-   const hit=game.world.castRay(new R.Ray(origin,dir.normalize()),distance,true,undefined,undefined,undefined,game.chassis)
-   if(hit)cam.position.copy(origin).addScaledVector(dir,Math.max(.1,hit.timeOfImpact-.35))
+   // The axles and tyres are bodies of their own: the ray must not stop at the truck itself.
+   const hit=game.world.castRay(new R.Ray(origin,dir.normalize()),distance,true,R.QueryFilterFlags.EXCLUDE_SENSORS,undefined,undefined,undefined,c=>{const b=c.parent();return !b||b.handle!==game.chassis.handle&&!game.drive.axles.some(a=>a.body.handle===b.handle)})
+   const room=chase.reach(dt,distance,hit?Math.max(.1,hit.timeOfImpact-.35):distance)
+   if(room<distance-.01){cam.position.copy(origin).addScaledVector(dir,room);cam.position.y+=Chase.lift(room)}
    cam.lookAt(held.add(V(0,mode===0?.42:.85,mode===3?1.2:4).applyAxisAngle(X,lean).applyAxisAngle(Y,head)))
   }
   // The truck's knocks reach the camera; the driver's own head feels less of them.
@@ -425,7 +430,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   lastReset=game.resets;lastMode=mode;lastWalk=!!walker
   lens(!!walker||cabin,mode===0,walker||shot?0:kick.fov*(cabin?.4:1))
   // Without the textured skin the graybox cab would block the driver's view.
-  car.visible=walker?true:cabin?!!skin:cam.position.distanceTo(origin)>2
+  // Hiding the truck would hide its headlights with it, and a changed light count recompiles every shader.
+  car.visible=!cabin||!!skin
   const nowSec=performance.now()/1000
   const cycle=game.time.state()
   hand.update(cam,dt,pov.yaw,gait,trunkLast,!!shot);gear?.update(cam,dt,gait,!!shot);diesel?.update(cam,dt,gait,!!shot)
@@ -507,7 +513,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   sky?.update(cam,nowSec,cycle,fogCol)
   far?.update(nowSec,lightDir,sun,skyLight,fogCol)
   if(seas&&sky){seas.sky.value.copy(sky.mid);seas.horizon.value.copy(fogCol);seas.sun.value.copy(lightDir);seas.glint.value.copy(sun.color).multiplyScalar(cycle.sunElevation>=-.02?1.6*cycle.daylight:.35)}
-  truck.at.value.copy(car.position);truck.way.value.set(Math.sin(yaw),Math.cos(yaw))
+  truck.at.value.copy(car.position);{const n=Math.atan2(f.x,f.z);truck.way.value.set(Math.sin(n),Math.cos(n))}
   landscape?.update(cam)
   undergrowth?.update()
   forest?.update(cam,density)

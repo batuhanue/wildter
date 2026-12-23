@@ -38,9 +38,10 @@ export class Impact{
  private start:V={x:0,y:0,z:0}
  private since=9
  private gone=0
+ private belly=0
  private quiet=0
  /** Set down somewhere: settling on the springs is not a landing. */
- reset(){this.air=this.landed=this.nose=this.side=this.gone=0;this.since=9;this.quiet=1.2;this.down=4;this.last=undefined;this.knock={x:0,y:0,z:0};this.twist={x:0,y:0,z:0}}
+ reset(){this.air=this.landed=this.nose=this.side=this.gone=this.belly=0;this.since=9;this.quiet=1.2;this.down=4;this.last=undefined;this.knock={x:0,y:0,z:0};this.twist={x:0,y:0,z:0}}
  private strike(n:number,crashed:boolean){if(this.quiet>0)return;this.hits++;this.force=n;this.crashed=crashed}
  step(dt:number,s:Touch){
   const {v,known:k,left:l,up:u,fwd:f}=s,dot=(a:V,b:V)=>a.x*b.x+a.y*b.y+a.z*b.z,before=this.last
@@ -51,7 +52,12 @@ export class Impact{
   this.knock={x:dot(r,l),y:dot(r,u),z:dot(r,f)}
   this.twist={x:turn.x-this.spin.x,y:turn.y-this.spin.y,z:turn.z-this.spin.z};this.spin=turn
   // Touchdown: only the speed into the slope counts, so a landing along a descent is a soft one.
-  if(!down){this.air+=dt;this.gone+=Math.hypot(v.x,v.z)*dt}
+  if(!down){
+   this.air+=dt;this.gone+=Math.hypot(v.x,v.z)*dt
+   // Wheels up but held by something: the truck lies on its side or roof, it does not fly.
+   this.belly=Math.hypot(r.x,r.y,r.z)>.08?this.belly+dt:Math.max(0,this.belly-dt)
+   if(this.belly>.1)this.air=this.gone=0
+  }
   else{
    const n=s.ground??u,into=-dot(before,n)
    if(this.air>.12&&into>.8&&this.quiet<=0){
@@ -60,7 +66,7 @@ export class Impact{
     this.flight={time:this.air,metres:this.gone}
     if(this.landed>1.6)this.strike(this.landed,false)
    }
-   this.air=this.gone=0
+   this.air=this.gone=this.belly=0
   }
   // Crash: opened by a sharp knock across the ground, then watched for 150 ms as the lab does.
   const flat=Math.hypot(this.knock.x,this.knock.z),hit=Math.hypot(r.x,r.y,r.z)
