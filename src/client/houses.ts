@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {seedRandom} from '../world.ts'
 import {box,beam,V,paint} from './procedural.ts'
+import {GATE} from '../simulation/barn.ts'
+import {block,pipe,turned} from './craft.ts'
 
 // Houses built in code to stand beside the painted models: board by board, each with its own
 // shade, rot and sun marks painted into the vertices. No texture, one draw call per kind.
@@ -30,16 +32,19 @@ function slab(f:Face,turn:number,u:number,y:number,out:number,w:number,h:number,
  const side=turn%2===1
  return weather(new T.BoxGeometry(side?t:w,h,side?w:t).translate(...f(u,y,out)),hex,vary,foot)
 }
+/** A doorway left open in a wall: half its width, and its head. */
+type Gap={half:number,top:number}
 /** Upright boards from y0 up to a top line; gable walls pass a sloping top. */
-function boards(f:Face,turn:number,w:number,y0:number,top:(u:number)=>number,hex:number,step=.34):Part[]{
+function boards(f:Face,turn:number,w:number,y0:number,top:(u:number)=>number,hex:number,step=.34,gap?:Gap):Part[]{
  const n=Math.max(1,Math.round(w/step)),s=w/n,out:Part[]=[]
  // A dark panel behind closes the gaps between the boards.
  const B=[f(-w/2,y0,-.03),f(w/2,y0,-.03),f(w/2,top(w/2),-.03),f(0,top(0),-.03),f(-w/2,top(-w/2),-.03)],back=new T.BufferGeometry()
  back.setAttribute('position',new T.Float32BufferAttribute([B[0],B[1],B[2],B[0],B[2],B[3],B[0],B[3],B[4]].flat(),3));back.computeVertexNormals()
- out.push(weather(back,new T.Color(hex).multiplyScalar(.55).getHex(),0))
+ if(!gap)out.push(weather(back,new T.Color(hex).multiplyScalar(.55).getHex(),0))
  for(let i=0;i<n;i++){
-  const a=-w/2+i*s,b=a+s,ha=top(a),hb=top(b),t=rng()*.025
-  const q=[[a,y0,t],[b,y0,t],[b,hb,t],[a,ha,t]].map(([u,y,o])=>f(u,y,o))
+  const a=-w/2+i*s,b=a+s,ha=top(a),hb=top(b),t=rng()*.025,lo=gap&&Math.abs(a+s/2)<gap.half?gap.top:y0
+  const q=[[a,lo,t],[b,lo,t],[b,hb,t],[a,ha,t]].map(([u,y,o])=>f(u,y,o))
+  if(gap){const e=[[a,lo],[b,lo],[b,hb],[a,ha]].map(([u,y])=>f(u,y,-.03)),k=new T.BufferGeometry();k.setAttribute('position',new T.Float32BufferAttribute([e[0],e[1],e[2],e[0],e[2],e[3]].flat(),3));k.computeVertexNormals();out.push(weather(k,new T.Color(hex).multiplyScalar(.55).getHex(),0))}
   // The ridge can fall inside a board: a fifth point keeps the gable's tip.
   const mid=a<0&&b>0&&top(0)>Math.max(ha,hb)?f(0,top(0),t):null
   const tri=mid?[q[0],q[1],q[2],q[0],q[2],mid,q[0],mid,q[3]]:[q[0],q[1],q[2],q[0],q[2],q[3]]
@@ -48,11 +53,11 @@ function boards(f:Face,turn:number,w:number,y0:number,top:(u:number)=>number,hex
  }
  return out
 }
-function footing(w:number,d:number,h:number,x=0,z=0):Part[]{
+function footing(w:number,d:number,h:number,x=0,z=0,gap?:Gap):Part[]{
  const out:Part[]=[]
  for(let turn=0;turn<4;turn++){
   const f=face(turn,(turn%2?w:d)/2+.03,x,z),l=turn%2?d:w,n=Math.round(l/.62)
-  for(let i=0;i<n;i++)out.push(slab(f,turn,-l/2+(i+.5)*l/n,h/2,0,l/n*.98,h*(.9+.16*rng()),.1+.06*rng(),STONE[Math.floor(rng()*4)],.1,.3))
+  for(let i=0;i<n;i++)if(!gap||turn!==1||Math.abs(-l/2+(i+.5)*l/n)>gap.half)out.push(slab(f,turn,-l/2+(i+.5)*l/n,h/2,0,l/n*.98,h*(.9+.16*rng()),.1+.06*rng(),STONE[Math.floor(rng()*4)],.1,.3))
  }
  return out
 }
@@ -110,10 +115,10 @@ function chimney(x:number,z:number,y0:number,y1:number,t=.72):Part[]{
 const corners=(w:number,d:number,y0:number,h:number,x=0,z=0)=>[-1,1].flatMap(a=>[-1,1].map(b=>weather(new T.BoxGeometry(.2,h,.2).translate(x+a*w/2,y0+h/2,z+b*d/2),TRIM,.05)))
 
 /** House with its gables left and right. */
-function body(w:number,d:number,y0:number,eave:number,rise:number,hex:number,x=0,z=0):Part[]{
+function body(w:number,d:number,y0:number,eave:number,rise:number,hex:number,x=0,z=0,gap?:Gap):Part[]{
  const flat=()=>eave,slope=(u:number)=>eave+rise*(1-Math.abs(u)/(d/2))
  return [...boards(face(0,d/2,x,z),0,w,y0,flat,hex),...boards(face(2,d/2,x,z),2,w,y0,flat,hex),
-  ...boards(face(1,w/2,x,z),1,d,y0,slope,hex),...boards(face(3,w/2,x,z),3,d,y0,slope,hex),...corners(w,d,y0,eave-y0,x,z)]
+  ...boards(face(1,w/2,x,z),1,d,y0,slope,hex,.34,gap),...boards(face(3,w/2,x,z),3,d,y0,slope,hex),...corners(w,d,y0,eave-y0,x,z)]
 }
 function steps(x:number,z:number,h:number,w:number):Part[]{
  return [0,1].map(i=>weather(new T.BoxGeometry(w+.3*i,h*(1-i*.5),.38).translate(x,h*(1-i*.5)/2,z+.19+i*.38),STONE[i],.08,.2))
@@ -192,22 +197,28 @@ const build={
   p.push(...steps(-1.6,d/2,y0,1.4))
   return p
  },
- // Red barn as on every farm here: stone base, white crosses on the doors, a lean-to at the side.
+ // Red barn as on every farm here: stone base, white crosses on the doors, a lean-to at the side. The front doors hang on
+ // a rail and slide (barn_door, simulation/barn.ts); what is behind them is barn_inside, drawn while they are open.
  barn(){
   const w=8.2,d=12.4,y0=.95,e=4.3,rise=3.1,p:Part[]=[]
-  for(const g of [...footing(d,w,y0),...body(d,w,y0,e,rise,0x8d3a2c),...roof(d,w,e,rise,0x6b675f,.5,0,0,.62)])p.push(g.rotateY(-Math.PI/2))
+  for(const g of [...footing(d,w,y0,0,0,GATE),...body(d,w,y0,e,rise,0x8d3a2c,0,0,GATE),...roof(d,w,e,rise,0x6b675f,.5,0,0,.62)])p.push(g.rotateY(-Math.PI/2))
   const f=face(0,d/2),b=face(2,d/2),cross=(g:Face,t:number,u:number,y:number,W:number,H:number,at=.07)=>{
    p.push(slab(g,t,u,y,.03,W,H,.07,0x7c3125,.06,.25))
    for(const s of [-1,1])p.push(slab(g,t,u+s*W/2,y,at,.17,H,.08,TRIM,.05,.2),slab(g,t,u,y+s*H/2,at,W+.17,.17,.08,TRIM,.05,.2),
     beam(V(...g(u-s*W/2,y-H/2,at)),V(...g(u+s*W/2,y+H/2,at)),.13,TRIM))
   }
-  for(const s of [-1,1]){cross(f,0,s*1.08,1.75,1.95,3.1);cross(b,2,s*1.08,1.75,1.95,3.1)}
+  for(const s of [-1,1])cross(b,2,s*1.08,1.75,1.95,3.1)
+  // The doorway: trimmed posts and head, the rail with its brackets, a board over it against the rain.
+  for(const s of [-1,1])p.push(slab(f,0,s*(GATE.half+.07),GATE.top/2,.02,.16,GATE.top,.09,TRIM,.05,.2))
+  p.push(slab(f,0,0,GATE.top+.07,.02,GATE.half*2+.3,.16,.09,TRIM,.05,0),slab(f,0,0,GATE.rail,.19,8.1,.07,.03,0x3a3c3d,.04,0),
+   weather(new T.BoxGeometry(8.2,.04,.44).rotateX(.42).translate(0,GATE.rail+.26,d/2+.2),0x6b675f,.08,0))
+  for(const u of [-3.7,-1.85,0,1.85,3.7])p.push(slab(f,0,u,GATE.rail-.02,.09,.07,.07,.18,0x3a3c3d,.05,0))
   cross(f,0,0,5,1.4,1.4);p.push(...win(b,2,0,5,.9,.9))
   const r=face(1,w/2);for(const u of [-4,-1.3,1.3,4])p.push(...win(r,1,u,2.7,.9,.8))
   // Lean-to for hay and tools.
-  const lx=-w/2-1.45
+  const lx=-w/2-1.506
   for(const z of [-5.2,-1.75,1.75,5.2])p.push(box(.2,2.5,.2,-w/2-2.75,1.25,z,0x6d5a45,.08),beam(V(-w/2-2.75,1.8,z),V(-w/2-1.9,2.75,z),.12,0x6d5a45))
-  for(let i=0;i<16;i++)p.push(weather(new T.BoxGeometry(3.25,.09,12.2/16+.01).rotateZ(.31).translate(lx,3.05,-6.1+(i+.5)*12.2/16),0x6b675f,.13,0))
+  for(let i=0;i<16;i++)p.push(weather(new T.BoxGeometry(3.13,.09,12.2/16+.01).rotateZ(.31).translate(lx,3.05,-6.1+(i+.5)*12.2/16),0x6b675f,.13,0))
   for(const [z,y] of [[-4.2,.45],[-3,.45],[-3.6,1.3]])p.push(box(1.1,.8,1.1,-w/2-1.2,y,z,0xbf9f58,.1))
   return p
  },
@@ -233,8 +244,105 @@ const build={
  }
 } satisfies Record<string,()=>Part[]>
 
+/** One leaf of the sliding door, hung on two rollers. Origin at its middle, 0 at the sill of the barn. */
+function leaf():Part[]{
+ const p:Part[]=[],w=GATE.leaf,h=3.1,y=1.75,n=7,f=face(0,0)
+ for(let i=0;i<n;i++)p.push(slab(f,0,-w/2+(i+.5)*w/n,y,rng()*.008,w/n-.012,h,.05,0x7c3125,.09,.25))
+ p.push(slab(f,0,0,y,-.02,w-.02,h-.02,.02,0x3f1c17,0,0))
+ for(const s of [-1,1])p.push(slab(f,0,s*(w/2-.06),y,.045,.17,h,.05,TRIM,.05,.2),slab(f,0,0,y+s*(h/2-.07),.045,w-.02,.17,.05,TRIM,.05,.2))
+ p.push(slab(f,0,0,y,.045,w-.3,.16,.05,TRIM,.05,0))
+ for(const s of [-1,1])p.push(beam(V(-w/2+.12,y+s*(h/2-.14),.045),V(w/2-.12,y+s*.1,.045),.12,TRIM))
+ // Straps up to the rollers, and a wrought handle.
+ for(const s of [-1,1])p.push(slab(f,0,s*.62,3.38,.075,.07,.5,.018,0x33363a,.04,0),plain(turned([[0,-.03],[.085,-.03],[.06,0],[.085,.03],[0,.03]],10,0x54585a)).rotateX(Math.PI/2).translate(s*.62,GATE.rail+.1,.04))
+ for(const s of [-1,1])p.push(plain(pipe([[s*.78,1.18,.07],[s*.78,1.2,.13],[s*.78,1.52,.13],[s*.78,1.54,.07]],.014,0x33363a,5)))
+ return p
+}
+// The parts of craft.ts carry other attributes than these: only what a house has.
+const plain=(g:Part):Part=>{
+ const q=g.index?g.toNonIndexed():g;for(const k of Object.keys(q.attributes))if(!['position','normal','color','uv'].includes(k))q.deleteAttribute(k)
+ if(!q.attributes.uv)q.setAttribute('uv',new T.BufferAttribute(new Float32Array(q.attributes.position.count*2),2));return q
+}
+/** The barn from within: lined walls, frame, threshing floor, a hay loft at the back, and what a farm keeps under it. */
+function inside():Part[]{
+ const w=8.2,d=12.4,e=4.3,rise=3.1,p:Part[]=[],POST=0x7a5e42,PLANK=0x8a7053,HAY=[0xc2a35c,0xb7964f,0xcbb06a],IRON=0x3a3c3d,F=GATE.floor
+ // Lining, seen from the inside: the same walls turned round.
+ const slope=(u:number)=>e+rise*(1-Math.abs(u)/(w/2))-.1
+ for(const t of [0,2])p.push(...boards(face((t+2)%4,-(w/2-.08)),(t+2)%4,d-.1,F,()=>e,0x86694c,.42))
+ p.push(...boards(face(3,-(d/2-.08)),3,w-.1,F,slope,0x86694c,.42,GATE),...boards(face(1,-(d/2-.08)),1,w-.1,F,slope,0x86694c,.42))
+ for(const g of p)g.rotateY(-Math.PI/2)
+ // Floor of worn planks on the packed earth.
+ p.push(box(w-.2,.04,d-.1,0,F-.05,0,0x33291f,0))
+ for(let i=0;i<41;i++)for(const s of [-1,1])p.push(box(4,.05,.285,s*2.01,F-.012+rng()*.008,-6.05+i*.3025,PLANK,.13))
+ // Frames: posts, tie beams with braces, rafters up to the ridge.
+ for(let i=0;i<5;i++){
+  const z=-6+i*3
+  for(const s of [-1,1]){
+   p.push(box(.2,e-F,.2,s*(w/2-.24),(e+F)/2,z,POST,.07),beam(V(s*(w/2-.24),3.15,z),V(s*(w/2-1.25),e-.12,z),.13,POST),beam(V(s*(w/2-.1),e-.02,z),V(0,e+rise-.14,z),.15,POST))
+  }
+  p.push(box(w-.3,.2,.18,0,e-.06,z,POST,.07),beam(V(0,e,z),V(0,e+rise-.2,z),.14,POST))
+ }
+ for(let i=0;i<4;i++)for(const s of [-1,1])p.push(beam(V(s*(w/2-.1),e-.02,-4.5+i*3),V(0,e+rise-.14,-4.5+i*3),.1,POST))
+ for(const s of [-1,1])p.push(beam(V(s*w/4,e+rise/2-.09,-6.1),V(s*w/4,e+rise/2-.09,6.1),.13,POST))
+ // Loft: joists on two posts, boards, hay up to the roof and hanging over the edge; the ladder.
+ const L=2.78,z1=GATE.loft
+ for(const s of [-1,1])p.push(box(.2,L-F,.2,s*1.5,(L+F)/2,z1+.12,POST,.07),beam(V(s*1.5,L-.6,z1+.12),V(s*2.3,L-.1,z1+.12),.12,POST))
+ p.push(box(w-.3,.22,.2,0,L-.02,z1+.12,POST,.07))
+ for(let i=0;i<6;i++)p.push(box(.11,.16,4.4,-3.6+i*1.44,L+.01,z1-2.2,POST,.07))
+ for(let i=0;i<13;i++)p.push(box(w-.26,.05,.33,0,L+.12,z1+.16-i*.345,PLANK,.12))
+ const hay=(x:number,y:number,z:number,r:number,h:number,i:number)=>{
+  const g=plain(turned([[r,0],[r*.97,h*.3],[r*.74,h*.68],[r*.36,h*.93],[0,h]],11,()=>HAY[Math.floor(rng()*3)],{vary:.09,wobble:.3})).rotateY(i*2.1).translate(x,y,z),a=g.attributes.position
+  // Pressed against the back wall and the slope of the roof.
+  for(let j=0;j<a.count;j++){const u=Math.max(-3.95,Math.min(3.95,a.getX(j)));a.setXYZ(j,u,Math.min(a.getY(j),slope(u)-.22),Math.max(-6.05,a.getZ(j)))}
+  g.computeVertexNormals();p.push(g)
+ }
+ for(const [i,[x,z,r,h]] of [[-2.5,-4.7,1.5,1.75],[-.5,-5.1,1.45,2.2],[1.7,-4.7,1.6,1.95],[3,-5.3,1,1.1],[-3.2,-3.1,.8,.75],[.5,-3.4,1.05,.95],[2.6,-3,.85,.6]].entries())hay(x,L+.13,z,r,h,i)
+ // Wisps over the edge and on the floor under it.
+ for(let i=0;i<54;i++){
+  const low=i>20,x=(rng()-.5)*(low?5.5:7),z=low?z1+1.6*(rng()-.25):z1+.29,y=low?F+.02:L+.08-rng()*.2,a=rng()*3.14,q=low?.05+rng()*.25:1.1+rng()*.5,l=.22+rng()*.3
+  p.push(beam(V(x,y,z),V(x+Math.cos(a)*l*Math.cos(q),y+(low?Math.sin(q)*.06:-Math.sin(q)*l),z+Math.sin(a)*l*(low?1:.15)),.016,HAY[i%3]))
+ }
+ for(const s of [-1,1])p.push(beam(V(2.6+s*.22,F,z1+1.05),V(2.6+s*.22,L+.95,z1+.2),.07,PLANK));for(let i=0;i<9;i++)p.push(beam(V(2.36,F+.35+i*.34,z1+.98-i*.079),V(2.84,F+.35+i*.34,z1+.98-i*.079),.045,PLANK))
+ // Bales under the loft, two rows and one that slid off.
+ const bale=(x:number,y:number,z:number,a:number)=>{for(const g of [block(1.06,.46,.52,0,0,0,HAY[Math.floor(rng()*3)],{c:.05,vary:.08}),...[-.28,.28].map(u=>block(.02,.475,.535,u,0,0,0x6d5f45,{c:.045}))])p.push(plain(g).rotateY(a).translate(x,y,z))}
+ for(let k=0;k<3;k++)for(let i=0;i<3-(k===2?1:0);i++)for(let j=0;j<2;j++)bale(-3.35+i*1.1+(k%2)*.06,F+.24+k*.47,-5.75+j*.56+(k%2)*.05,(rng()-.5)*.09)
+ bale(-1.5,F+.24,-4.3,.7)
+ // Stall for the calf: a rail with two boards, trough and hay rack.
+ for(const z of [-5.95,-4.2])p.push(box(.14,1.35,.14,1.55,F+.67,z,POST,.07));for(const y of [.45,.85,1.22])p.push(box(.05,.17,1.8,1.55,F+y,-5.07,PLANK,.12))
+ for(const s of [-1,1])p.push(box(.05,.34,1.3,2.85+s*.24,F+.45,-5.2,PLANK,.1),box(.5,.34,.05,2.85,F+.45,-5.2+s*.63,PLANK,.1),box(.42,.3,.08,2.85,F+.15,-5.2+s*.45,POST,.08));p.push(box(.44,.05,1.24,2.85,F+.36,-5.2,PLANK,.1),box(.42,.12,1.2,2.85,F+.5,-5.2,HAY[1],.12))
+ // Bench along the right wall: vice, drawer, saw, plane and a tin; tools on the wall over it.
+ const bx=w/2-.62
+ p.push(box(.72,.09,2.5,bx,F+.88,2.3,0x8a7152,.07),box(.6,.05,2.2,bx,F+.3,2.3,PLANK,.1));for(const z of [1.2,3.4])for(const s of [-1,1])p.push(box(.1,.84,.1,bx+s*.28,F+.42,z,POST,.07))
+ p.push(plain(block(.2,.16,.13,bx-.24,F+1.01,1.45,0x4f6470,{c:.02})),plain(block(.07,.18,.17,bx-.4,F+1.03,1.45,0x4f6470,{c:.015})),plain(pipe([[bx-.44,F+.98,1.36],[bx-.44,F+.98,1.54]],.012,IRON,6)),
+  plain(turned([[.09,0],[.09,.17],[.085,.19],[0,.19]],10,0x7e8a80)).translate(bx+.1,F+.93,3.1),plain(turned([[.06,0],[.06,.13],[.055,.14],[0,.14]],9,0x9c4a34)).translate(bx+.2,F+.93,2.85),plain(block(.09,.08,.26,bx-.05,F+.97,2.5,0x9b7a4d,{c:.015,ry:.4})),
+  plain(block(.36,.4,.3,bx+.02,F+.53,2.9,0x8a7a5a,{c:.02})),plain(block(.3,.24,.4,bx,F+.45,1.9,0x5d6f63,{c:.02})))
+ const wx=w/2-.13
+ p.push(box(.05,.12,2.6,wx,2,2.3,PLANK,.08))
+ // Shovel, fork, scythe and a coil of rope, each on its peg.
+ const shaft=(z:number,y:number,l:number)=>plain(pipe([[wx-.05,y,z],[wx-.05,y-l,z]],.017,0xa48a62,6))
+ p.push(shaft(1.3,2.1,1.05),plain(block(.02,.3,.22,wx-.05,.95,1.3,0x6f7677,{c:.03})),shaft(1.75,2.1,1.1),plain(pipe([[wx-.05,1.0,1.63],[wx-.05,1.0,1.87]],.01,IRON,5)))
+ for(const k of [-.12,0,.12])p.push(plain(pipe([[wx-.05,1.02,1.75+k],[wx-.09,.72,1.75+k*.9]],.008,IRON,5)))
+ p.push(shaft(2.3,2.12,1.15),plain(pipe([[wx-.05,2.06,2.3],[wx-.06,2.08,2.55],[wx-.07,2,2.85],[wx-.08,1.85,3.08]],.016,0x7d8486,5)))
+ p.push(plain(turned([[.1,-.03],[.19,-.03],[.2,0],[.19,.03],[.1,.03],[.09,0],[.1,-.03]],12,0xb49b6c)).rotateZ(Math.PI/2).translate(wx-.07,1.75,3.35))
+ // By the left wall: barrel, sacks of feed, churns, a cart wheel, a lantern on the beam.
+ const lx=-w/2+.5
+ p.push(plain(turned([[.27,0],[.33,.25],[.345,.45],[.33,.65],[.27,.88],[.25,.88],[.25,.84],[0,.84]],12,k=>k>5?0x4d3b29:0x7a5b3c,{vary:.07})).translate(lx,F,3.9));for(const y of [.2,.68])p.push(plain(turned([[.335,-.025],[.345,0],[.335,.025]],12,IRON)).translate(lx,F+y,3.9))
+ for(const [i,[x,y,z,a]] of [[lx,0,2.8,.1],[lx+.05,0,2.15,-.2],[lx+.02,.27,2.5,.25]].entries())p.push(plain(turned([[0,-.36],[.16,-.35],[.24,-.2],[.25,0],[.24,.22],[.15,.36],[.06,.38],[0,.36]],9,[0xb3a27f,0xa8966f,0xbcae8d][i],{vary:.06,wobble:.12})).rotateX(Math.PI/2).scale(1,.62,1).rotateY(1.57+a).translate(x+.05,F+.15+y,z))
+ for(const z of [.95,1.42])p.push(plain(turned([[.17,0],[.175,.42],[.1,.56],[.1,.66],[.125,.68],[.125,.72],[0,.74]],11,0x9aa09f,{vary:.05})).translate(lx-.05,F,z))
+ p.push(plain(turned([[.52,-.035],[.6,-.035],[.6,.035],[.52,.035],[.52,-.035]],18,0x6b5237)).rotateZ(Math.PI/2).rotateZ(.16).translate(-w/2+.33,F+.62,-.55));for(let i=0;i<5;i++)p.push(beam(V(0,-.54,0),V(0,.54,0),.045,0x6b5237).rotateX(i*.628).rotateZ(.16).translate(-w/2+.33,F+.62,-.55))
+ p.push(plain(turned([[0,0],[.075,0],[.08,.03],[.055,.05],[.06,.17],[.075,.2],[.04,.26],[0,.27]],9,k=>k===3||k===4?0xb9a77a:0x53463a)).translate(.6,e-.62,3),plain(pipe([[.6,e-.36,3],[.6,e-.12,3]],.006,IRON,4)))
+ // Light comes in through the doorway and dies away toward the loft and the corners.
+ for(const g of p){
+  const a=g.attributes.position,c=g.attributes.color
+  for(let i=0;i<a.count;i++){
+   const x=a.getX(i),y=a.getY(i),z=a.getZ(i),far=Math.min(1,Math.max(0,(6-z)/11)),k=(1.14-.52*far)*(1-.22*Math.max(0,(y-2.6)/4.6))*(1-.14*Math.max(0,(Math.abs(x)-2.4)/1.7))
+   c.setXYZ(i,c.getX(i)*k,c.getY(i)*k,c.getZ(i)*k)
+  }
+ }
+ return p
+}
+
 export const houses:Record<string,()=>Part[][]>={}
-for(const [id,make] of Object.entries(build))houses[id]=()=>{rng=seedRandom(id.length*131+7);const p=make();if(GUTTERS[id])p.push(...gutters(id));return [p]}
+for(const [id,make] of Object.entries({...build,barn_door:leaf,barn_inside:inside}))houses[id]=()=>{rng=seedRandom(id.length*131+7);const p=make();if(GUTTERS[id])p.push(...gutters(id));return [p]}
 /** Real size of each house in metres, so the plans and the solid boxes match the model. */
 export function measure(id:keyof typeof build){
  const b=new T.Box3();for(const g of houses[id]()[0]){g.computeBoundingBox();b.union(g.boundingBox!)}

@@ -59,7 +59,7 @@ func hide_thing(s: Dictionary, brush: Brush) -> void:
 		var at := Things.spot(s.x, s.z); var k := Vector2i(floori(s.x / CELL), floori(s.z / CELL)); brush.lose(at, k); edit(func() -> void: cover.lost[at] = true; cover.cells.erase(k)); return
 	if s.has("i") and s.id == s.home:
 		edit(_write.bind(s.home, s.i, _none(s)))
-		if Things.KINDS[s.id] == "tree": edit(_card.bind(s.x, s.z))
+		if Things.KINDS.get(s.id, "") == "tree": edit(_card.bind(s.x, s.z))
 		return
 	var id: String = s.id; var x: float = s.x; var z: float = s.z; var k := Vector2i(floori(x / CELL), floori(z / CELL))
 	edit(func() -> void:
@@ -130,16 +130,16 @@ func one(mesh: Mesh, site: Dictionary, mat: Material, look: Dictionary, solid: b
 func _ready() -> void:
 	var models: Dictionary = (load("res://world/models.res") as Pack).data; var k: float = Quality.current().reach
 	for s in World.t.sites: by[s.id] = s
-	for id in Things.KINDS.keys() + Things.RACKS + Things.FINDS:
+	for id in Things.KINDS.keys() + Things.RACKS + Things.FINDS + ["barn_inside"]:
 		if not by.has(id) and models.has(id): by[id] = {id = id, station = false, buffer = PackedFloat32Array(), cells = {}, high = 1.2 if Things.KINDS.get(id, "") in ["trunk", "bough", "lamp", "smoker", "barrel", "part", "sign"] else 1.0, big = 1.0}; World.t.sites.append(by[id])
-	for id in ["axe", "pole", "mallet", "pot", "bedroll", "firewood", "rod_piece", "rod_ring", "rod_grip", "float", "fish_perch", "fish_trout", "fish_carp", "fish_pike", "compressor", "recovery_board", "plug_tool", "jack_bar", "jack_runner", "jack_handle", "cross_wrench", "oar", "rowlock", "motor_saw", "saw_link", "plug_kit", "jerrycan", "fuel_side", "fuel_side_open", "fuel_nozzle", "fuel_holster", "fuel_holster_bare"]: shapes[id] = _plain(models[id][0])
+	for id in ["axe", "pole", "mallet", "pot", "bedroll", "firewood", "rod_piece", "rod_ring", "rod_grip", "float", "fish_perch", "fish_trout", "fish_carp", "fish_pike", "compressor", "recovery_board", "plug_tool", "jack_bar", "jack_runner", "jack_handle", "cross_wrench", "oar", "rowlock", "motor_saw", "saw_link", "vent", "plug_kit", "jerrycan", "fuel_side", "fuel_side_open", "fuel_nozzle", "fuel_holster", "fuel_holster_bare"]: shapes[id] = _plain(models[id][0])
 	for s in World.t.sites:
 		var parts: Array = models[s.id]; var tall: bool = s.high > 5 or s.id in TREES; var end: float = (260 if s.station else 215 if tall else 135 if s.high > 1 else 85) * k
 		var lod: bool = parts.size() > 1; var split := (44.0 if s.id in TREES else 52.0 if s.high > 1 else 38.0) if lod else end; var fade := end * .82
 		var casts: bool = s.station or s.high > 3 or s.id in CAMP
 		for i in parts.size():
 			var p: Dictionary = parts[i]; var far := lod and i > 0; var m := dress(s, p, Vector4(split - 8, split + 8, fade, end) if far else Vector4(-2, -1, split - 8 if lod else fade, split + 8 if lod else end), far); last[s.id] = p
-			if not far and (Things.KINDS.has(s.id) or s.id in Things.RACKS): shapes[s.id] = shapes.get(s.id, []) + [[p.mesh, m]]
+			if not far and (Things.KINDS.has(s.id) or s.id in Things.RACKS or s.id == "barn_door"): shapes[s.id] = shapes.get(s.id, []) + [[p.mesh, m]]
 			batch(p.mesh, s, m)
 			# Near shadows only, cast by the light model: a shadow shows no more than the outline.
 			if casts and (not lod or i == 1 or s.station):

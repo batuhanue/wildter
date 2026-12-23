@@ -94,7 +94,8 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,miss
    if(performance.now()-t0>budget)return false
   }
  }
- const ids=[...byId.keys(),...COVER]
+ // What is behind the barn doors is built with the rest, so that opening one makes nothing new.
+ const ids=[...byId.keys(),...COVER,...byId.has('barn_door')?['barn_inside']:[]]
  /** `slack` is what the view test below adds round a single thing. */
  function made(l:Cell,slack:number):Made{
   if(l.made?.count===l.length)return l.made
@@ -142,7 +143,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,miss
      if(!list){list=[];grid.set(k,list)}
      list.push(s)
     }
-    const building=items[0]?.solid?.kind==='station'
+    const building=items[0]?.solid?.kind==='station'||id.startsWith('barn_')
     const end=under?coverReach*(id==='turf'?.5:id==='bell_spikes'||id==='berry_bush'||id==='sapling'||id==='arnica'?1:.8):building?reach.building:tree?reach.tall:high>5?reach.tall:high>1?reach.medium:reach.small
     const lods=meshes.length>1
     const split=lods?(under?17:tree?44:high>1?52:38):end

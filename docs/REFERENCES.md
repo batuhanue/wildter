@@ -352,3 +352,17 @@ düşürmez. Hedef, `Engine.max_fps` ile verilir ve ekran tazelemesinden hızlı
   üstünde damla halkaları olur ve gökyüzünün iki rengini yansıtır.
 - Oluklar evin çatısında gerçekte olduğu yerdedir ve su iniş borusunun ağzından akar (`houses.ts` `gutters`).
 - Işık sayısı değişmez; şimşek yalnız sestir. Kuru havada yağmurun çizimleri kapalıdır.
+
+## Ambarlar, çatı fırıldakları ve batı deresi (`src/simulation/barn.ts`, `barnView.ts`, `ventView.ts`; Android'de `barn.gd`, `barn_view.gd`, `vent_view.gd`)
+- Kapı raylıdır, dışa açılmaz: önündeki araca, kar yığınına ya da şeve takılmaz. İki kanat arka arkaya itilir, 2,1 saniyede yol alır.
+  Kapı aralığında araç ya da oyuncu varken kapanmaz.
+- Ambarın tek kutuluk çarpışması, duvarlar ve bir kapı kutusuyla değişir. Zemin haritası, ot ve saçılan eşya hâlâ eski kutuya bakar
+  (`Block.plot`), bu yüzden dünyanın geri kalanında hiçbir şey yer değiştirmez.
+- Duran kanat vadinin öteki eşyaları gibi listeden çizilir; yalnız yürürken ayrı bir çizimi olur. İç mekân (7.753 üçgen) yalnız kapı açıkken
+  ya da göz içerideyken listededir. Model ölçüleri ile çarpışma sayıları `tests/barn.test.mjs` içinde karşılaştırılır.
+- Yağmur damlası, ortası ambarın çatısı altına düşüyorsa çizilmez (`dryAt`). Karar damlanın ortasına göre verilir: köşe köşe bakılınca yarısı
+  gizlenen çizgi ekran boyunca uzuyordu.
+- Fırıldaklar rüzgârla dönen havalandırma başlıklarıdır; sırtın en yüksek yerinde durur, çünkü sıcak hava orada toplanır. Yakındakilerin
+  hepsi tek çizimdir, dönüş köşe gölgelendiricisindedir. Hız rüzgârı birkaç saniye geriden izler.
+- Çamlıgöl'ün batı deresi dünya kurulduktan sonra eklenir (`late`): ormanın rastgele dizisi bozulmasın diye. Yalnız dere yatağında kalan 19
+  nesne kalktı, 139 dere taşı geldi.

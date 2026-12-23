@@ -57,10 +57,10 @@ render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, skip_ve
 ${note}#include "fx.gdshaderinc"
 uniform vec3 u_eye; uniform float u_now = 0.0; uniform float u_hard = 0.0; uniform vec3 u_light = vec3(1.0);
 `
-writeFileSync('godot/shaders/rain.gdshader',`${wetHead}uniform float u_px = 0.001;
+writeFileSync('godot/shaders/rain.gdshader',`${wetHead}uniform float u_px = 0.001; uniform vec4 u_dry = vec4(0.0, 0.0, 0.0, 1.0); uniform vec3 u_roof = vec3(0.0);
 varying vec3 vP;${gd(RAIN_VERTEX)}
 void vertex() {
-	vec3 at; float a; rainDrop(VERTEX.xy, float(INSTANCE_ID), u_eye, u_now, u_px, u_hard, at, a); vP = vec3(VERTEX.xy, a);
+	vec3 at; float a; rainDrop(VERTEX.xy, float(INSTANCE_ID), u_eye, u_now, u_px, u_hard, u_dry, u_roof, at, a); vP = vec3(VERTEX.xy, a);
 	VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz; if (a < 0.004) POSITION = vec4(3.0, 3.0, 0.5, 1.0); else POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
 }
 void fragment() { ALBEDO = u_light; ALPHA = vP.z * 0.8 * (1.0 - vP.x * vP.x) * smoothstep(0.0, 0.5, vP.y) * (1.0 - smoothstep(0.8, 1.0, vP.y)); }
