@@ -190,6 +190,19 @@ dikdörtgene açılması gerekir. Maliyetin ne kadarının uzak kartta olduğu �
 - **Görüntü**: çayır 0 piksel, orman 1 ve 63, gece 20 (en çok 1/255), kasaba 58 (en çok 13/255). Kasabadaki pikseller 30 m halkasında; eski
   gölgelendirici orada türevi tanımsız bir dalın içinde alıyordu. **Telefon**: henüz ölçülmedi.
 
+### P2-5 Bitki listesi zamanında gelir, durunca daralır (Android)
+- **Sorun 1**: kamera hızlı dönünce görüş payı genişler, ama oyuncu durunca liste geniş kalıyordu: görünmeyen ağaç ve otlar, 3 m yürünene ya da
+  5 derece dönülene kadar her karede işleniyordu. Araçtan her inişte ve ekranı her hızlı kaydırışta oluyordu.
+- **Sorun 2**: liste işi düşük öncelikliydi. Godot düşük öncelikli işlere çekirdeklerin yaklaşık üçte birini verir; gölgelendirici derlemesi o yeri
+  doldurunca liste bekliyordu (bu makinede yazılım çiziciyle 36 saniye). Beklerken hem eski geniş liste çiziliyor hem de yeni görüş geç doluyordu.
+- **Çözüm**: göz durunca liste bir kez dar payla yeniden kurulur; liste, yaklaşan yolun kesiti ve haritanın listesi yüksek öncelikle çalışır
+  (`scenery.gd`, `land.gd`, `overview.gd`).
+- **Ölçüm** (Ultra, 640x288, bu makinede, kampta araçtan inip durunca; önce → sonra): 4.549.440 → 2.905.141 üçgen, 799 → 798 çizim. Bütün düşük
+  öncelikli çekirdekler doluyken liste: 4 saniyede gelmiyordu → 72 ms.
+- **Bedel**: hızlı bir hareketten sonra bir liste kurulumu daha (arka planda).
+- **Görüntü**: aynı karede 0 piksel fark. **Sınama**: `godot/tests/lists_test.gd`, 13 denetim (eski kod 7 hata verir). **Telefon**: henüz ölçülmedi.
+- **Geri alma**: üç dosyanın önceki hali.
+
 ### P2-4 Paralaks zeminde bir tam okuma (web + Android)
 - **Sorun**: yakındaki zemin, paralaks için bütün katmanları fazladan okuyordu.
 - **Çözüm**: ilk bakıştan yalnız yükseklik alınır, kaydırılan yerde bir tam okuma yapılır (`terrainMaterial.ts`, `patch.gdshader`).
@@ -276,3 +289,17 @@ dikdörtgene açılması gerekir. Maliyetin ne kadarının uzak kartta olduğu �
 - **Çözüm**: iz derinliği iki milimetreden az değişip aynı griye denk gelirse o kare parçası yeniden gönderilmez (`ruts.gd`).
   Aks çubukları da yalnız aks ya da direksiyon oynayınca kurulur (`undercarriage.gd`).
 - **Görüntü**: gönderilen baytlar aynı; fark yok.
+
+### P5-3 Sürüş fiziğinin en ağır üç parçası (Android)
+- **Sorun**: telefon raporunda araç çamurda 2–4 km/sa ile ilerlerken tek fizik adımı 12–14 ms'ye çıkmıştı. Aynı noktada (35, 440)
+  adımın içi ölçüldü: ortalama 2 ms'nin 0,52'si lastik ve aktarma çözücüsü, 0,37'si izin basılması, 0,33'ü iz karesinin ağıydı.
+- **Çözüm**
+  - `dynamics.gd`: bir adım boyunca değişmeyen değerler (teker açısı, zemin katsayıları, temas alanı, batma) sekiz alt adımda
+    yeniden hesaplanmaz; diferansiyel turları yerel değişkenlerle döner. İşlem sırası `dynamics.mjs` ile aynıdır.
+  - `ruts.gd`: iz basılırken fayans bir kez aranır; her kare hangi noktasının oynadığını bilir.
+  - `ground.gd`: 200 üçgen baştan kurulmaz, yalnız oynayan noktalar yazılır.
+- **Ölçü** (bu makine): çözücü 441 → 259 µs (24 000 adım). Adımdaki bütün betik, beş noktada ortanca 2,04–2,42 ms → 1,51–2,03 ms
+  (noktadan noktaya %16–21 az). Telefonda henüz ölçülmedi.
+- **Fizik doğruluğu**: çözücünün 24 000 rastgele adımda bütün çıktıları eskisiyle bit bit aynı; web'deki asıl çözücüyle
+  72 durumun hepsi aynı. Beş sürüşün sonunda araç aynı koordinatta durur. İz ağı, sıfırdan kurulanla her noktada aynı.
+- **Sınama**: `godot/tests/ruts_test.gd` (33 kontrol), `dynamics_test.gd`. **Geri alma**: üç dosyanın bir önceki sürümü.

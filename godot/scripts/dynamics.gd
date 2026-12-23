@@ -42,13 +42,36 @@ static func torque(rpm: float) -> float:
 			return a[1] + (b[1] - a[1]) * clampf((rpm - a[0]) / (b[0] - a[0]), 0.0, 1.0)
 	return 0.0
 
-func _along(i: int, co: float, sn: float) -> float:
-	var a := steer[i]; return ((vx * co + vy * sn) - r * py[i]) * cos(a) + ((-vx * sn + vy * co) + r * px[i]) * sin(a) + du[i]
 func _slip(o: float, v: float) -> float: return (R * o - v) / maxf(.55, maxf(absf(R * o), absf(v)))
+
+# What stays the same through the eight steps of a tick is worked out once, in _ready_tick. The order of every sum and
+# product is that of dynamics.mjs, so the numbers are the same to the last bit.
+var _cos := PackedFloat64Array([0, 0, 0, 0]); var _sin := PackedFloat64Array([0, 0, 0, 0]); var _inv_x := PackedFloat64Array([0, 0, 0, 0]); var _inv_y := PackedFloat64Array([0, 0, 0, 0])
+var _peak := PackedFloat64Array([0, 0, 0, 0]); var _length := PackedFloat64Array([0, 0, 0, 0]); var _deep := PackedFloat64Array([0, 0, 0, 0]); var _rr := PackedFloat64Array([0, 0, 0, 0])
+var _hard: Array[Array] = [[], [], [], []]; var _soft: Array[Array] = [[], [], [], []]
+var _yielding := false; var _mud := false
+var _J := PackedFloat64Array([0, 0, 0, 0]); var _L := PackedFloat64Array([0, 0, 0, 0]) ## impulses so far in a step: to each wheel; through the centre, front, rear, clutch
+
+func _ready_tick() -> void:
+	_yielding = false; _mud = false
+	for i in 4:
+		var name := kind[i]; var N := load_[i]; var a := steer[i]; var ca := cos(a); var sa := sin(a); var hard: Array = HARD.get(name, []); var soft: Array = SOFT.get(name, [])
+		_cos[i] = ca; _sin[i] = sa; _hard[i] = hard; _soft[i] = soft; var is_soft := not soft.is_empty()
+		if N > 0.0:
+			if is_soft: _yielding = true
+			if name == "mud": _mud = true
+		var bx := px[i] * sa - py[i] * ca; var by := px[i] * ca + py[i] * sa; _inv_x[i] = 1.0 / M + bx * bx / IZ; _inv_y[i] = 1.0 / M + by * by / IZ
+		var peak := 0.0; var length := 0.0; var deep := 0.0; var rr := 0.0
+		if N > 0.0 and name != "air":
+			var A := clampf(N / (air[i] * 6894.76 * .85 + 21000.0), .012, .24); length = clampf(A / .28, .08, .8)
+			if is_soft: peak = soft[0] * A + N * tan(soft[1] / RAD); deep = clampf(pow(N / (A * soft[3]), 1.0 / soft[4]), 0.0, .32)
+			else: peak = hard[0] * N; rr = hard[3] * roll[i]
+		_peak[i] = peak; _length[i] = length; _deep[i] = deep; _rr[i] = rr
 
 func advance() -> void:
 	vx = 0; vy = 0; r = 0; yaw = 0
 	for i in 4: ix[i] = 0; iy[i] = 0; fx_[i] = 0
+	_ready_tick()
 	for s in 8: _step()
 
 func _step() -> void:
@@ -59,18 +82,14 @@ func _step() -> void:
 	if auto_box and G != 0.0:
 		speed_ratio = clampf(absf(G * (c0 * (w[0] + w[1]) + c2 * (w[2] + w[3]))) / maxf(1.0, e), 0.0, 1.0)
 		G *= 2.1 - 1.1 * minf(speed_ratio, .86) / .86
-	var yielding := false; var mud := false
-	for i in 4:
-		if load_[i] > 0.0:
-			if SOFT.has(kind[i]): yielding = true
-			if kind[i] == "mud": mud = true
 	if g > 0.0: g = 1.0 - pow(1.0 - g, 1.0 + 2.5 * clampf(1.0 - rpm / 5700.0, 0.0, 1.0))
-	var way := -1.0 if G < 0.0 else 1.0; var free := gas > 85.0 and mud
+	var way := -1.0 if G < 0.0 else 1.0; var free := gas > 85.0 and _mud
 	if tcs:
 		var mx := 0.0
 		if not free and _seen:
+			var from := .48 if _yielding else .18
 			for i in 4:
-				if (c0 if i < 2 else c2) != 0.0 and load_[i] > 0.0: mx = maxf(mx, clampf((slip[i] * way - (.48 if yielding else .18)) / .55, 0.0, 1.0))
+				if (c0 if i < 2 else c2) != 0.0 and load_[i] > 0.0: mx = maxf(mx, clampf((slip[i] * way - from) / .55, 0.0, 1.0))
 		g *= 1.0 - .68 * mx
 	cut = g
 	var burn := 0.0 if off else (g * torque(rpm) + clampf((850.0 - rpm) / 400.0, 0.0, 1.0) * 100.0) * clampf((5700.0 - rpm) / 350.0, 0.0, 1.0)
@@ -78,12 +97,12 @@ func _step() -> void:
 	e = maxf(0.0, e + et / IE * DT)
 	var mag := sqrt(vx * vx + vy * vy)
 	if mag > .001: vx -= .46 * mag * vx / M * DT; vy -= .46 * mag * vy / M * DT
-	var J := PackedFloat64Array([0, 0, 0, 0])
+	var fore := vx * co + vy * sn; var left := -vx * sn + vy * co; var push := 1700.0 * brake / 100.0; var grab := .45 if _yielding else .16
 	for i in 4:
-		var o := w[i]; var k := _slip(o, _along(i, co, sn)); var tc := 0.0
-		if tcs and not free and (c0 if i < 2 else c2) != 0.0: tc = clampf((k * way - (.45 if yielding else .16)) / .45, 0.0, 1.0) * 750.0
+		var o := w[i]; var u := (fore - r * py[i]) * _cos[i] + (left + r * px[i]) * _sin[i] + du[i]; var ro := R * o; var k := (ro - u) / maxf(.55, maxf(absf(ro), absf(u))); var tc := 0.0
+		if tcs and not free and (c0 if i < 2 else c2) != 0.0: tc = clampf((k * way - grab) / .45, 0.0, 1.0) * 750.0
 		var ab := 1.0 - .82 * clampf((-k - .17) / .55, 0.0, 1.0) if abs_ else 1.0
-		var cap := ((2800.0 if park and i >= 2 else 0.0) + 1700.0 * brake / 100.0 * ab * (1.0 if i < 2 else .78) + tc) * DT
+		var cap := ((2800.0 if park and i >= 2 else 0.0) + push * ab * (1.0 if i < 2 else .78) + tc) * DT
 		var b := clampf(-o * IW, -cap, cap); braked[i] = -b / DT; o += b / IW
 		var d := (4.0 + .12 * absf(o)) * DT; w[i] = o + clampf(-o * IW, -d, d) / IW
 	var bite := clampf((rpm - 560.0) / 420.0, 0.0, 1.0) * (.95 if gas > 1.0 else clampf((rpm - 800.0) / 350.0, 0.0, 1.0)) if own_clutch else engage / 100.0; var clutch := 440.0 * bite * DT
@@ -91,33 +110,28 @@ func _step() -> void:
 		var pump := 290.0 * minf(1.25, (rpm / 2300.0) * (rpm / 2300.0)) * clampf((1.0 - speed_ratio) / .12, 0.0, 1.0); var locked := speed_ratio > .9 and rpm > 1250.0
 		bite = 1.0 if locked else clampf(pump / 440.0, 0.0, 1.0); clutch = (440.0 if locked else pump) * DT
 	engagement = bite
-	var L := PackedFloat64Array([0, 0, 0, 0]) # impulses so far: centre, front, rear, clutch
-	for n in 6: _solve(G, c0, c2, cc, clutch, J, L)
+	_J.fill(0); _L.fill(0); var heavy := 1.0 / IE + G * G * cc / IW
+	_solve(6, G, c0, c2, heavy, clutch)
 	for i in 4:
-		var name := kind[i]; var N := load_[i]; var hard: Array = HARD.get(name, []); var soft: Array = SOFT.get(name, [])
-		var is_soft := not soft.is_empty(); var ow := w[i]; var u := _along(i, co, sn); var a := steer[i]; var ca := cos(a); var sa := sin(a)
-		var v := -((vx * co + vy * sn) - r * py[i]) * sa + ((-vx * sn + vy * co) + r * px[i]) * ca + dv[i]
-		var peak := 0.0; var length := 0.0; var deep := 0.0; var rr := 0.0; var sp := .15; var sl := 0.0; var side := 1.0; var scrub := 1.0
-		if N > 0.0 and name != "air":
-			var A := clampf(N / (air[i] * 6894.76 * .85 + 21000.0), .012, .24); length = clampf(A / .28, .08, .8)
-			if is_soft:
-				var z := clampf(pow(N / (A * soft[3]), 1.0 / soft[4]), 0.0, .32)
-				peak = soft[0] * A + N * tan(soft[1] / RAD); deep = z; rr = soft[5] + maxf(sink[i], z) * .65
-			else: peak = hard[0] * N; rr = hard[3] * roll[i]
-		if hard: sp = hard[1]; sl = hard[2]; side = hard[4]; scrub = hard[5]
-		var k := _slip(ow, u); var target := clampf(deep * (1.0 + absf(k) * .65), 0.0, .32) if is_soft and N > 0.0 else 0.0
+		var N := load_[i]; var soft := _soft[i]; var is_soft := not soft.is_empty(); var ow := w[i]; var ca := _cos[i]; var sa := _sin[i]
+		var ahead := (vx * co + vy * sn) - r * py[i]; var aside := (-vx * sn + vy * co) + r * px[i]; var u := ahead * ca + aside * sa + du[i]; var v := -ahead * sa + aside * ca + dv[i]
+		var peak := _peak[i]; var length := _length[i]; var rr := _rr[i]; var sp := .15; var sl := 0.0; var side := 1.0; var scrub := 1.0; var bed := 1.0; var worn := 0.0
+		if is_soft: bed = soft[2]; worn = soft[6]
+		elif _hard[i]: var hard := _hard[i]; sp = hard[1]; sl = hard[2]; side = hard[4]; scrub = hard[5]
+		var target := 0.0
+		if is_soft and N > 0.0: var rk := R * ow; target = clampf(_deep[i] * (1.0 + absf((rk - u) / maxf(.55, maxf(absf(rk), absf(u)))) * .65), 0.0, .32)
 		sink[i] += clampf((target - sink[i]) * DT * 3.0, -DT * .16, DT * .16)
-		if name == "mud": peak *= 1.0 + .7 * clampf((absf(ow) * R - 2.5) / 8.0, 0.0, 1.0)
+		if is_soft and kind[i] == "mud": peak *= 1.0 + .7 * clampf((absf(ow) * R - 2.5) / 8.0, 0.0, 1.0)
 		peak *= scale[i]; limit[i] = peak
 		if is_soft: rr = soft[5] * minf(1.0, absf(u) / 2.0) + .65 * rut[i]
-		var bx := px[i] * sa - py[i] * ca; var by := px[i] * ca + py[i] * sa; var inv_x := 1.0 / M + bx * bx / IZ; var inv_y := 1.0 / M + by * by / IZ
+		var inv_x := _inv_x[i]; var inv_y := _inv_y[i]
 		# Both directions draw on one budget: see `shear` in dynamics.mjs. y is the slip angle's share, fixed for the step.
 		var den := maxf(.7, absf(u)); var ta := v / den; var y := ta * 2.5 if is_soft else ta / side; var fx := clampf(fx_[i], -peak, peak); var fy := 0.0
 		if peak > 0.0:
-			var lo := -peak; var hi := peak; var glo := -2.0 * peak; var ghi := 2.0 * peak; var last := 0; var kw := R * DT / IW; var ku := DT * inv_x; var sx := 1.0 if is_soft else sp
+			var lo := -peak; var hi := peak; var glo := -2.0 * peak; var ghi := 2.0 * peak; var last := 0; var kw := R * DT / IW; var ku := DT * inv_x; var sx := 1.0 if is_soft else sp; var yy := y * y
 			for n in 12:
-				var rw := R * (ow - kw * fx); var gv := u + fx * ku; var x := (rw - gv) / maxf(.55, maxf(absf(rw), absf(gv))) / sx; var q := sqrt(x * x + y * y); var share := 0.0
-				if q > 1e-9: share = x * (((1.0 - exp(-q * length / soft[2])) * (1.0 - soft[6] * clampf((q - .35) / .65, 0.0, 1.0))) / q if is_soft else 2.0 - q if q <= 1.0 else (1.0 - (1.0 - sl - (scrub - sl) * y * y / q / q) * (1.0 - exp(-2.1 * (q - 1.0)))) / q)
+				var rw := R * (ow - kw * fx); var gv := u + fx * ku; var x := (rw - gv) / maxf(.55, maxf(absf(rw), absf(gv))) / sx; var q := sqrt(x * x + yy); var share := 0.0
+				if q > 1e-9: share = x * (((1.0 - exp(-q * length / bed)) * (1.0 - worn * clampf((q - .35) / .65, 0.0, 1.0))) / q if is_soft else 2.0 - q if q <= 1.0 else (1.0 - (1.0 - sl - (scrub - sl) * y * y / q / q) * (1.0 - exp(-2.1 * (q - 1.0)))) / q)
 				var g_ := fx - peak * share
 				if absf(g_) < .25: break
 				if g_ > 0.0:
@@ -127,19 +141,19 @@ func _step() -> void:
 					lo = fx; glo = g_; if last < 0: ghi *= .5
 					last = -1
 				fx = (lo * ghi - hi * glo) / (ghi - glo)
-		if peak > 0.0 and ta != 0.0:
-			var x := _slip(ow - R * fx * DT / IW, u + fx * DT * inv_x) / (1.0 if is_soft else sp); var q := sqrt(x * x + y * y); var side_ := 0.0
-			if q > 1e-9: side_ = y * (((1.0 - exp(-q * length / soft[2])) * (1.0 - soft[6] * clampf((q - .35) / .65, 0.0, 1.0))) / q if is_soft else 2.0 - q if q <= 1.0 else (1.0 - (1.0 - sl - (scrub - sl) * y * y / q / q) * (1.0 - exp(-2.1 * (q - 1.0)))) / q)
-			# The walls of a rut lean on the tyre whatever its tread is doing.
-			var hold := peak * (side_ / ta + (minf(.45, rut[i] * 3.0) * minf(1.0 / absf(ta), 5.5) if is_soft else 0.0)); fy = -ta * hold / (1.0 + DT * inv_y * hold / den)
-		var roll := -signf(u) * minf(N * rr, absf(u) / maxf(DT * inv_x, 1e-6))
-		w[i] -= R * fx * DT / IW; ix[i] += (fx + roll) * DT; iy[i] += fy * DT; fx_[i] = fx
-		var gx := ca * (fx + roll) - sa * fy; var gy := sa * (fx + roll) + ca * fy
+			if ta != 0.0:
+				var x := _slip(ow - R * fx * DT / IW, u + fx * DT * inv_x) / (1.0 if is_soft else sp); var q := sqrt(x * x + yy); var side_ := 0.0
+				if q > 1e-9: side_ = y * (((1.0 - exp(-q * length / bed)) * (1.0 - worn * clampf((q - .35) / .65, 0.0, 1.0))) / q if is_soft else 2.0 - q if q <= 1.0 else (1.0 - (1.0 - sl - (scrub - sl) * y * y / q / q) * (1.0 - exp(-2.1 * (q - 1.0)))) / q)
+				# The walls of a rut lean on the tyre whatever its tread is doing.
+				var hold := peak * (side_ / ta + (minf(.45, rut[i] * 3.0) * minf(1.0 / absf(ta), 5.5) if is_soft else 0.0)); fy = -ta * hold / (1.0 + DT * inv_y * hold / den)
+		var drag := -signf(u) * minf(N * rr, absf(u) / maxf(DT * inv_x, 1e-6)); var along := fx + drag
+		w[i] -= R * fx * DT / IW; ix[i] += along * DT; iy[i] += fy * DT; fx_[i] = fx
+		var gx := ca * along - sa * fy; var gy := sa * along + ca * fy
 		vx += (gx * co - gy * sn) * DT / M; vy += (gx * sn + gy * co) * DT / M; r += (px[i] * gy - py[i] * gx) * DT / IZ
-	for n in 12: _solve(G, c0, c2, cc, clutch, J, L)
+	_solve(12, G, c0, c2, heavy, clutch); fore = vx * co + vy * sn; left = -vx * sn + vy * co
 	for i in 4:
-		slip[i] = _slip(w[i], _along(i, co, sn)); drive[i] = J[i] / DT; angle[i] += w[i] * DT
-	_seen = true; yaw += r * DT; e = clampf(e, 0.0, 6500.0 * TAU / 60.0); ct = L[3] / DT
+		slip[i] = _slip(w[i], (fore - r * py[i]) * _cos[i] + (left + r * px[i]) * _sin[i] + du[i]); drive[i] = _J[i] / DT; angle[i] += w[i] * DT
+	_seen = true; yaw += r * DT; e = clampf(e, 0.0, 6500.0 * TAU / 60.0); ct = _L[3] / DT
 	cs = e - G * (c0 * (w[0] + w[1]) + c2 * (w[2] + w[3]))
 
 ## Where the driver's hands put the front wheels: `steerAim` in dynamics.mjs. nose and tail are the tangents of the ways
@@ -150,21 +164,26 @@ static func steer_aim(input: float, speed: float, nose: float, tail: float, mu: 
 	var cap := lerpf(lock, minf(lock, best), fast); var out := atan(tail); var loose := (out - clampf(out, -.09, .09)) * fast
 	return clampf(input * cap + loose * (1.0 - absf(input)), -lock, lock)
 
-func _solve(G: float, c0: float, c2: float, cc: float, clutch: float, J: PackedFloat64Array, L: PackedFloat64Array) -> void:
-	if G != 0.0:
-		var d := clampf((e - G * (c0 * (w[0] + w[1]) + c2 * (w[2] + w[3]))) / (1.0 / IE + G * G * cc / IW), -clutch - L[3], clutch - L[3])
-		if e - d / IE < 0.0: d = e * IE
-		L[3] += d; e -= d / IE; var a := G * c0 * d; var b := G * c2 * d
-		w[0] += a / IW; w[1] += a / IW; w[2] += b / IW; w[3] += b / IW; J[0] += a; J[1] += a; J[2] += b; J[3] += b
-	var share := .5 * (bias - 1.0) / (bias + 1.0)
-	if centre:
-		var x := -.5 * (w[0] + w[1] - w[2] - w[3]) * IW
-		if centre == 1: var cap := (35.0 + absf(L[3] * G / DT) * share) * DT; x = clampf(x, -cap - L[0], cap - L[0])
-		L[0] += x; x *= .5; w[0] += x / IW; w[1] += x / IW; w[2] -= x / IW; w[3] -= x / IW; J[0] += x; J[1] += x; J[2] -= x; J[3] -= x
-	if front: _axle(0, front, share, J, L)
-	if rear: _axle(2, rear, share, J, L)
-
-func _axle(i: int, mode: int, share: float, J: PackedFloat64Array, L: PackedFloat64Array) -> void:
-	var n := 1 + i / 2; var x := -(w[i] - w[i + 1]) * IW * .5
-	if mode == 1: var cap := (35.0 + absf((J[i] + J[i + 1]) / DT) * share) * DT; x = clampf(x, -cap - L[n], cap - L[n])
-	L[n] += x; w[i] += x / IW; w[i + 1] -= x / IW; J[i] += x; J[i + 1] -= x
+## Clutch, centre and axle differentials, `times` rounds over. `heavy`: what the clutch feels of the engine and the wheels.
+func _solve(times: int, G: float, c0: float, c2: float, heavy: float, clutch: float) -> void:
+	var w0 := w[0]; var w1 := w[1]; var w2 := w[2]; var w3 := w[3]; var j0 := _J[0]; var j1 := _J[1]; var j2 := _J[2]; var j3 := _J[3]; var l0 := _L[0]; var l1 := _L[1]; var l2 := _L[2]; var l3 := _L[3]
+	var en := e; var share := .5 * (bias - 1.0) / (bias + 1.0); var g0 := G * c0; var g2 := G * c2
+	for n in times:
+		if G != 0.0:
+			var d := clampf((en - G * (c0 * (w0 + w1) + c2 * (w2 + w3))) / heavy, -clutch - l3, clutch - l3)
+			if en - d / IE < 0.0: d = en * IE
+			l3 += d; en -= d / IE; var a := g0 * d; var b := g2 * d; var aw := a / IW; var bw := b / IW
+			w0 += aw; w1 += aw; w2 += bw; w3 += bw; j0 += a; j1 += a; j2 += b; j3 += b
+		if centre:
+			var x := -.5 * (w0 + w1 - w2 - w3) * IW
+			if centre == 1: var cap := (35.0 + absf(l3 * G / DT) * share) * DT; x = clampf(x, -cap - l0, cap - l0)
+			l0 += x; x *= .5; var xw := x / IW; w0 += xw; w1 += xw; w2 -= xw; w3 -= xw; j0 += x; j1 += x; j2 -= x; j3 -= x
+		if front:
+			var x := -(w0 - w1) * IW * .5
+			if front == 1: var cap := (35.0 + absf((j0 + j1) / DT) * share) * DT; x = clampf(x, -cap - l1, cap - l1)
+			l1 += x; var xw := x / IW; w0 += xw; w1 -= xw; j0 += x; j1 -= x
+		if rear:
+			var x := -(w2 - w3) * IW * .5
+			if rear == 1: var cap := (35.0 + absf((j2 + j3) / DT) * share) * DT; x = clampf(x, -cap - l2, cap - l2)
+			l2 += x; var xw := x / IW; w2 += xw; w3 -= xw; j2 += x; j3 -= x
+	w[0] = w0; w[1] = w1; w[2] = w2; w[3] = w3; _J[0] = j0; _J[1] = j1; _J[2] = j2; _J[3] = j3; _L[0] = l0; _L[1] = l1; _L[2] = l2; _L[3] = l3; e = en

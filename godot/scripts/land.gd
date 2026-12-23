@@ -236,7 +236,7 @@ func _ribbon(r: Dictionary, eye: Vector3, bare: float) -> void:
 	var l := 0 if d < 70 and close else 1 if d < 220 else 2; var s := l + (3 if d > bare else 0) + (6 if d < float(Quality.current().far) else 0)
 	# The near cut of a road that comes closer is worked out in the background: 60 m ahead, well before it is shown.
 	if d < 130 and close and l != 0 and r.lods[0] == null and not r.has("task"):
-		var made := []; r.made = made; r.task = WorkerThreadPool.add_task(_cut.bind(r.src, made), false, "road")
+		var made := []; r.made = made; r.task = WorkerThreadPool.add_task(_cut.bind(r.src, made), true, "road")
 	if s == r.get("seen", -1): return
 	r.seen = s; r.node.visible = s >= 6; r.node.material_override = r.mats[1 if d > bare else 0]
 	if l != r.lod:

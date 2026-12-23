@@ -63,7 +63,7 @@ func _pack(g: Vector4) -> void:
 	var near := .816 * s.y / g.z < 140; land.spread(near); land.wire.visible = g.z > 1.6 * CSS
 	var job := _sort.bind(cam.get_frustum(), slack, g.z, wood, near)
 	if first: job.call(); _show()
-	else: task = WorkerThreadPool.add_task(job)
+	else: task = WorkerThreadPool.add_task(job, true, "map")
 
 ## On a worker: what stands on the squares in view, list by list.
 func _sort(planes: Array[Plane], slack: float, px: float, trees: bool, near: bool) -> void:

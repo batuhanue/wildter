@@ -60,6 +60,18 @@ func square(i: int, j: int) -> PackedVector3Array:
 		var a := y * 11 + u; f.append(p[a]); f.append(p[a + 1]); f.append(p[a + 11]); f.append(p[a + 1]); f.append(p[a + 12]); f.append(p[a + 11])
 	return f
 
+## Moves only the nodes that changed (each belongs to up to six corners of the faces); the rest is as `square` made it.
+func _patch(q: Vector2i, nodes: PackedInt32Array) -> void:
+	var f: PackedVector3Array = fine[q]; var h := World.heights; var o := q.y * World.SIDE + q.x; var A := h[o]; var B := h[o + 1]; var C := h[o + World.SIDE]; var D := h[o + World.SIDE + 1]; var gx := q.x * 10 - 5760; var gz := q.y * 10 - 5760
+	for n in nodes:
+		var u := n % 11; var y := n / 11; var v := A + (B - A) * u * .1 + (C - A) * y * .1 if u + y <= 10 else D + (C - D) * (1 - u * .1) + (B - D) * (1 - y * .1)
+		var p := Vector3((gx + u) * .25, v - ruts.node(gx + u, gz + y) * .001, (gz + y) * .25); var a := (y * 10 + u) * 6
+		if u < 10 and y < 10: f[a] = p
+		if u > 0 and y < 10: f[a - 5] = p; f[a - 3] = p
+		if u < 10 and y > 0: f[a - 58] = p; f[a - 55] = p
+		if u > 0 and y > 0: f[a - 62] = p
+	fine[q] = f
+
 func tile(k: Vector2i) -> StaticBody3D:
 	var o := StaticBody3D.new(); o.physics_material_override = soil; o.collision_layer = 1; o.set_meta("ground", true)
 	for q in squares(k): if ruts.squares.has(q): _part(o, q)
@@ -99,7 +111,7 @@ func _sync(have: Dictionary, size: float, reach: float, p: Vector3, make: Callab
 		var c := Vector2((k.x + .5) * size - p.x, (k.y + .5) * size - p.z)
 		if maxf(absf(c.x), absf(c.y)) > reach + size * 1.5:
 			have[k].queue_free(); have.erase(k)
-			if size == TILE: for q in squares(k): parts.erase(q)
+			if size == TILE: for q in squares(k): parts.erase(q); if stale.has(q): stale.erase(q); fine.erase(q)
 	for k in want:
 		if not have.has(k):
 			have[k] = make.call(k)
@@ -113,12 +125,15 @@ func ready_at(p: Vector3) -> bool:
 func update(p: Vector3, all := false) -> void:
 	_sync(tiles, TILE, 22.0, p, tile, all); _sync(cells, CELL, 40.0, p, cell, all)
 	for q in ruts.touched:
-		fine.erase(q)
-		if tiles.has(home(q)): stale[q] = true
+		if not tiles.has(home(q)): fine.erase(q)
+		elif stale.has(q): stale[q].append_array(ruts.touched[q])
+		else: stale[q] = ruts.touched[q]
 	ruts.touched.clear()
 	for n in stale.size() if all else mini(1, stale.size()): # one square a tick, the nearest first
 		var best := Vector2i.ZERO; var d := INF
 		for q in stale: var e := Vector2(q.x * World.CELL - World.HALF + 1.25 - p.x, q.y * World.CELL - World.HALF + 1.25 - p.z).length_squared(); if e < d: d = e; best = q
-		stale.erase(best); var o: StaticBody3D = tiles.get(home(best)); if not o: continue
-		if parts.has(best): fine[best] = square(best.x, best.y); parts[best].set_faces(fine[best])
+		var moved: PackedInt32Array = stale[best]; stale.erase(best); var o: StaticBody3D = tiles.get(home(best)); if not o: fine.erase(best); continue
+		if fine.has(best) and moved.size() < 80: _patch(best, moved)
+		else: fine[best] = square(best.x, best.y)
+		if parts.has(best): parts[best].set_faces(fine[best])
 		else: _part(o, best); _rest(o, home(best))
