@@ -38,7 +38,7 @@ const sway=(amount:number)=>`
 {
  vec3 at=instanceMatrix[3].xyz;
  float tall=length(instanceMatrix[1].xyz);
- vec3 push=${amount>.03?'windLean':'windTree'}(position,at,tall,uGust,${amount.toFixed(4)});
+ vec3 push=${amount>.03?'windLean':'windTree'}(position,at,tall,uGust,${amount.toFixed(4)}${amount>.03?'':',aBough'});
  transformed+=vec3(dot(instanceMatrix[0].xyz,push)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),push.y/tall,dot(instanceMatrix[2].xyz,push)/dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz));
 ${amount>.03?`// Undergrowth gives way to the truck: it lies down under it and leans off its sides.
  vec2 off=at.xz-uTruck.xz,p=vec2(off.x*uWay.y-off.y*uWay.x,dot(off,uWay));
@@ -134,7 +134,7 @@ export function dissolve<M extends T.Material>(material:M,band:Band,look:Look={}
  material.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms)
   shader.vertexShader=shader.vertexShader
-   .replace('#include <common>','#include <common>'+header+(look.sway||look.cloth?WIND_GLSL:'')+(look.panes?'\nvarying float vHome;varying float vPane;':''))
+   .replace('#include <common>','#include <common>'+header+(look.sway||look.cloth?WIND_GLSL:'')+(look.sway&&look.sway<=.03?'\nattribute vec4 aBough;':'')+(look.panes?'\nvarying float vHome;varying float vPane;':''))
    .replace('#include <begin_vertex>','#include <begin_vertex>'+vertex+(look.sway?sway(look.sway):'')+(look.cloth?cloth:'')+(look.paint?own:'')+(look.panes==='map'?wallVertex:look.panes?paneVertex:''))
   shader.fragmentShader=shader.fragmentShader
    .replace('#include <common>','#include <common>'+fragmentHeader+(look.panes?'\nuniform vec2 uHomes;varying float vHome;varying float vPane;':''))

@@ -31,6 +31,8 @@ import {RACKS,thinRack} from '../../src/client/rackLogs.ts'
 import {CampSystem} from '../../src/simulation/camp.ts'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {tone} from '../../src/client/tone.ts'
+import {boughs} from '../../src/client/treeWind.ts'
+import {TREE} from '../../src/client/landscape.ts'
 import {roofLoad} from '../../src/client/roofLoad.ts'
 import {vista} from '../../src/client/vista.ts'
 import {noiseTexture} from '../../src/client/noiseTexture.ts'
@@ -147,7 +149,9 @@ export async function bake(url:string){
    const mt=m.material as T.MeshStandardMaterial
    if(!normalise&&mt.map)await png(id+'_'+i+'.png',mt.map)
    if(mt.color)tone(id,mt.color)
-   parts.push({...geometry(m.geometry,mx),mat:look(mt),lod:normalise||COVER.includes(id)?i:0,proc:!normalise})
+   // The bough of every point, for the wind (treeWind.ts): baked in the unit box, as the web game does.
+   let wind={};if(TREE.has(id)){const b=boughs(m.geometry.clone().applyMatrix4(mx??new T.Matrix4())).getAttribute('aBough');wind={bough:put(b.array,'u8')}}
+   parts.push({...geometry(m.geometry,mx),...wind,mat:look(mt),lod:normalise||COVER.includes(id)?i:0,proc:!normalise})
   }
   models[id]=parts
  }

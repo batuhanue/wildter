@@ -36,8 +36,24 @@ func start() -> void:
 	var rows := []
 	for k in found: var v: Array = found[k]; rows.append({katman = k, gpu_ms = Report._r((v[0] + v[1]) * .5, 2), olcumler = v.map(func(x: float) -> float: return Report._r(x, 2))})
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.gpu_ms > b.gpu_ms)
-	var d := {tumu_gpu_ms = Report._r(mean, 2), ayar = report.setting(), katmanlar = rows}; d.merge(report._where()); d.merge(report.heat()); report.layers.append(d); report._put({tur = d}); report.measure(meter.visible)
+	var hints := await _hints()
+	var d := {hiz_ipucu = hints, tumu_gpu_ms = Report._r(mean, 2), ayar = report.setting(), katmanlar = rows}; d.merge(report._where()); d.merge(report.heat()); report.layers.append(d); report._put({tur = d}); report.measure(meter.visible)
 	text = "Ekran kartı ölçüldü; raporu indirebilirsin"; busy = false; await get_tree().create_timer(4).timeout; if not busy: visible = false
+
+## The same view for some seconds without and with the system's performance hints, twice: frame time, work and current.
+func _hints() -> Array:
+	var hint := PaceHint.new(); add_child(hint); var l := []
+	for r in ROUNDS * 2:
+		text = "İşlemci ölçülüyor %d/%d" % [r + 1, ROUNDS * 2]; var with := r % 2 == 1
+		if with and not hint.start(): l.append({yok = true}); break
+		for i in rest: await get_tree().process_frame
+		var n := 0; var work := 0.0; var most := 0.0; var amps := 0.0; var from := Time.get_ticks_usec(); var was := from; var id := get_viewport().get_viewport_rid()
+		while n < take * 9:
+			await get_tree().process_frame
+			var now := Time.get_ticks_usec(); most = maxf(most, (now - was) / 1000.0); was = now; n += 1; work += RenderingServer.viewport_get_measured_render_time_cpu(id) + RenderingServer.get_frame_setup_time_cpu() + Performance.get_monitor(Performance.TIME_PROCESS) * 1000
+			if n % 30 == 0 and report.battery: amps += report.battery.getIntProperty(2) / 1000.0
+		l.append({ipucu = with, kare_ms = Report._r((was - from) / 1000.0 / n, 2), en_uzun_ms = Report._r(most), islemci_ms = Report._r(work / n, 2), akim_ma = roundi(amps / maxi(1, n / 30))}); hint.stop()
+	hint.queue_free(); return l
 
 func _take() -> float:
 	for i in rest: await get_tree().process_frame

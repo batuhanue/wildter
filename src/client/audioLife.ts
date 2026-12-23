@@ -1,4 +1,4 @@
-import {windAt} from './air.ts'
+import {WIND_TURN,windAt} from './air.ts'
 import type {AudioBus} from './audioBus.ts'
 import type {Sound} from './audioBus.ts'
 import type {Game} from '../simulation/game.ts'
@@ -253,7 +253,7 @@ export class LifeSound{
   if(this.air){this.air.pan.positionX.value=b.x;this.air.pan.positionY.value=b.y;this.air.pan.positionZ.value=b.z;this.air.sound.set((id==='pump'?.5:id==='glug'?.55:.34)*k,id==='pump'?1.04-.1*Math.min(1,kit.cold[kit.pump!.wheel]/28):1,.08)}
   // The gust you hear is the one that runs through the grass around you.
   if(!this.breeze)this.breeze=this.bus.play(this.buffer('breeze'),true,this.bus.master,()=>{})
-  const g=windAt(eye.x,eye.z,performance.now()/1000%3600);this.breeze.set((.05+.2*g)*k*k,.9+.16*g,.5)
+  const g=windAt(eye.x,eye.z,performance.now()/1000%WIND_TURN);this.breeze.set((.05+.2*g)*k*k,.9+.16*g,.5)
   // A lake is heard from afar and grows with every step toward it.
   const s=shoreOf(eye.x,eye.z),loud=surf(s.d)
   if(loud>.004){

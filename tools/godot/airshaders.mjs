@@ -13,7 +13,7 @@ ${note}#include "fx.gdshaderinc"
 uniform float u_day = 1.0; uniform vec3 u_sun = vec3(0.0, 1.0, 0.0); uniform float u_near = 0.7; uniform vec3 u_eye;
 varying flat vec4 vCol;${gd(MOTE_VERTEX)}
 void vertex() {
-	vec3 at; vec4 col; mote(VERTEX.xy, float(INSTANCE_ID), u_eye, mod(w_time, 3600.0), u_day, u_sun, u_near, at, col); vCol = vec4(w_raw(col.rgb), col.a);
+	vec3 at; vec4 col; mote(VERTEX.xy, float(INSTANCE_ID), u_eye, w_time, u_day, u_sun, u_near, at, col); vCol = vec4(w_raw(col.rgb), col.a);
 	VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz; if (col.a < 0.004) POSITION = vec4(3.0, 3.0, 0.5, 1.0); else POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
 }
 void fragment() { ALBEDO = vCol.rgb; ALPHA = vCol.a; }
