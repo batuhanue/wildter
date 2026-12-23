@@ -43,3 +43,11 @@ func choose(k: String, f := fps, dark := -1) -> void:
 	name_ = k; fps = f; auto = false; own_shade = dark; Engine.max_fps = f
 	for p in [["preset", k], ["fps", f], ["shadow", dark]]: Prefs.write(p[0], p[1], "video")
 	changed.emit()
+
+## The fastest the screen can go. What it does right now says little: with a menu open it idles at thirty.
+static func top_rate() -> float:
+	var best := DisplayServer.screen_get_refresh_rate()
+	if Engine.has_singleton("AndroidRuntime"):
+		var app: Object = Engine.get_singleton("AndroidRuntime").getActivity(); var modes: Variant = app.getWindowManager().getDefaultDisplay().getSupportedModes()
+		if modes: for m in modes: best = maxf(best, m.getRefreshRate())
+	return best

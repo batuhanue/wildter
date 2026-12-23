@@ -84,11 +84,12 @@ func low(k: Vector2i) -> Dictionary:
 		else: out[bed][kind].append([x, z, h, id])
 	return out
 
-## The 8 m beds in reach and in view, nearest first: [distance, plants].
-func beds(eye: Vector3, list: Array, planes: Array[Plane], view: Scenery) -> Array:
-	var res := []; var reach := REACH * float(Quality.current().cover)
+## The 8 m beds in reach and in view, nearest first, told as Scenery.pack tells its squares.
+func beds(eye: Vector3, list: Array, planes: Array[Plane], slip: float, swing: float) -> Array:
+	var res := []; var reach := REACH * float(Quality.current().cover) + slip
 	for e in list:
 		if e[0] - 23 > reach: break
+		if e[4] > 0: continue
 		var k: Vector2i = e[1]
 		if not cells.has(k): cells[k] = plant(k)
 		for i in 16:
@@ -96,8 +97,8 @@ func beds(eye: Vector3, list: Array, planes: Array[Plane], view: Scenery) -> Arr
 			if bed.is_empty(): continue
 			var c := Vector3(k.x * CELL + (i % 4 + .5) * BED, 0, k.y * CELL + (i / 4 + .5) * BED); var d := Vector2(c.x - eye.x, c.z - eye.z).length()
 			if d - 6 > reach: continue
-			c.y = World.height(c.x, c.z) + .5
-			if d < 14 or view.seen(planes, c, 11.0): res.append([d, bed])
+			c.y = World.height(c.x, c.z) + .5; var gap := Scenery.outside(planes, c); var out := gap - 9 - slip - (d + 6) * swing
+			if out < 2: res.append([d, bed, 1e9, 5.7, out, gap + 9 - slip - maxf(0, d - 6) * swing])
 	if cells.size() > 160:
 		var ex := floori(eye.x / CELL); var ez := floori(eye.z / CELL)
 		for k in cells.keys(): if maxi(absi(k.x - ex), absi(k.y - ez)) > 6: cells.erase(k)

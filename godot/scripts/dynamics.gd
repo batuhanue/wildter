@@ -10,8 +10,8 @@ const IZ := 2950.0
 const FINAL := 4.1
 const RAD := 180.0 / PI
 const ENGINE := [[0.0, 0.0], [500.0, 95.0], [850.0, 165.0], [1500.0, 235.0], [2500.0, 275.0], [3500.0, 265.0], [4500.0, 220.0], [5200.0, 130.0], [5700.0, 0.0]]
-# hard: mu, peak, slide, rr. soft: c, tan phi, K, k, n, rr, wear.
-const HARD := {rock = [.90, .11, .73, .025], asphalt = [1.03, .10, .78, .014], gravel = [.68, .19, .78, .035], ice = [.09, .07, .55, .012], wet = [.42, .13, .69, .022]}
+# hard: mu, peak, slide, rr, side, scrub. soft: c, tan phi, K, k, n, rr, wear.
+const HARD := {rock = [.90, .11, .73, .025, .19, .86], asphalt = [1.03, .10, .78, .014, .17, .86], gravel = [.68, .19, .78, .035, .26, .95], ice = [.09, .07, .55, .012, .11, .7], wet = [.42, .13, .69, .022, .20, .8]}
 const SOFT := {mud = [1800.0, 19.0, .064, 180000.0, 1.12, .08, .39], sand = [350.0, 30.0, .045, 310000.0, 1.08, .055, .25]}
 
 # Settings
@@ -48,7 +48,7 @@ func _slip(o: float, v: float) -> float: return (R * o - v) / maxf(.55, maxf(abs
 
 func advance() -> void:
 	vx = 0; vy = 0; r = 0; yaw = 0
-	for i in 4: ix[i] = 0; iy[i] = 0
+	for i in 4: ix[i] = 0; iy[i] = 0; fx_[i] = 0
 	for s in 8: _step()
 
 func _step() -> void:
@@ -97,34 +97,42 @@ func _step() -> void:
 		var name := kind[i]; var N := load_[i]; var hard: Array = HARD.get(name, []); var soft: Array = SOFT.get(name, [])
 		var is_soft := not soft.is_empty(); var ow := w[i]; var u := _along(i, co, sn); var a := steer[i]; var ca := cos(a); var sa := sin(a)
 		var v := -((vx * co + vy * sn) - r * py[i]) * sa + ((-vx * sn + vy * co) + r * px[i]) * ca + dv[i]
-		var peak := 0.0; var length := 0.0; var deep := 0.0; var rr := 0.0; var sp := .15; var sl := 0.0
+		var peak := 0.0; var length := 0.0; var deep := 0.0; var rr := 0.0; var sp := .15; var sl := 0.0; var side := 1.0; var scrub := 1.0
 		if N > 0.0 and name != "air":
 			var A := clampf(N / (air[i] * 6894.76 * .85 + 21000.0), .012, .24); length = clampf(A / .28, .08, .8)
 			if is_soft:
 				var z := clampf(pow(N / (A * soft[3]), 1.0 / soft[4]), 0.0, .32)
 				peak = soft[0] * A + N * tan(soft[1] / RAD); deep = z; rr = soft[5] + maxf(sink[i], z) * .65
 			else: peak = hard[0] * N; rr = hard[3] * roll[i]
-		if hard: sp = hard[1]; sl = hard[2]
+		if hard: sp = hard[1]; sl = hard[2]; side = hard[4]; scrub = hard[5]
 		var k := _slip(ow, u); var target := clampf(deep * (1.0 + absf(k) * .65), 0.0, .32) if is_soft and N > 0.0 else 0.0
 		sink[i] += clampf((target - sink[i]) * DT * 3.0, -DT * .16, DT * .16)
 		if name == "mud": peak *= 1.0 + .7 * clampf((absf(ow) * R - 2.5) / 8.0, 0.0, 1.0)
 		peak *= scale[i]; limit[i] = peak
 		if is_soft: rr = soft[5] * minf(1.0, absf(u) / 2.0) + .65 * rut[i]
 		var bx := px[i] * sa - py[i] * ca; var by := px[i] * ca + py[i] * sa; var inv_x := 1.0 / M + bx * bx / IZ; var inv_y := 1.0 / M + by * by / IZ
-		var lat := peak if is_soft else peak * clampf(1.0 - maxf(0.0, absf(k) - sp) / .5, .3, 1.0); var den := maxf(.7, absf(u))
-		var fy := clampf(-v / den * lat * 5.5, -lat, lat) / (1.0 + DT * inv_y * lat * 5.5 / den)
-		var bound := sqrt(maxf(0.0, peak * peak - fy * fy)); var lo := -bound; var hi := bound
-		if bound > 0.0:
-			var kw := R * DT / IW; var ku := DT * inv_x
-			for n in 14:
-				var f := (lo + hi) * .5; var rw := R * (ow - kw * f); var gv := u + f * ku
-				var kk := (rw - gv) / maxf(.55, maxf(absf(rw), absf(gv))); var ak := absf(kk); var share: float
-				if is_soft: share = (1.0 - exp(-ak * length / soft[2])) * (1.0 - soft[6] * clampf((ak - .35) / .65, 0.0, 1.0))
+		# Both directions draw on one budget: see `shear` in dynamics.mjs. y is the slip angle's share, fixed for the step.
+		var den := maxf(.7, absf(u)); var ta := v / den; var y := ta * 2.5 if is_soft else ta / side; var fx := clampf(fx_[i], -peak, peak); var fy := 0.0
+		if peak > 0.0:
+			var lo := -peak; var hi := peak; var glo := -2.0 * peak; var ghi := 2.0 * peak; var last := 0; var kw := R * DT / IW; var ku := DT * inv_x; var sx := 1.0 if is_soft else sp
+			for n in 12:
+				var rw := R * (ow - kw * fx); var gv := u + fx * ku; var x := (rw - gv) / maxf(.55, maxf(absf(rw), absf(gv))) / sx; var q := sqrt(x * x + y * y); var share := 0.0
+				if q > 1e-9: share = x * (((1.0 - exp(-q * length / soft[2])) * (1.0 - soft[6] * clampf((q - .35) / .65, 0.0, 1.0))) / q if is_soft else 2.0 - q if q <= 1.0 else (1.0 - (1.0 - sl - (scrub - sl) * y * y / q / q) * (1.0 - exp(-2.1 * (q - 1.0)))) / q)
+				var g_ := fx - peak * share
+				if absf(g_) < .25: break
+				if g_ > 0.0:
+					hi = fx; ghi = g_; if last > 0: glo *= .5
+					last = 1
 				else:
-					var q := ak / sp; share = q * (2.0 - q) if q <= 1.0 else sl + (1.0 - sl) * exp(-2.1 * (q - 1.0))
-				if f > clampf(signf(kk) * peak * share, -bound, bound): hi = f
-				else: lo = f
-		var fx := (lo + hi) * .5; var roll := -signf(u) * minf(N * rr, absf(u) / maxf(DT * inv_x, 1e-6))
+					lo = fx; glo = g_; if last < 0: ghi *= .5
+					last = -1
+				fx = (lo * ghi - hi * glo) / (ghi - glo)
+		if peak > 0.0 and ta != 0.0:
+			var x := _slip(ow - R * fx * DT / IW, u + fx * DT * inv_x) / (1.0 if is_soft else sp); var q := sqrt(x * x + y * y); var side_ := 0.0
+			if q > 1e-9: side_ = y * (((1.0 - exp(-q * length / soft[2])) * (1.0 - soft[6] * clampf((q - .35) / .65, 0.0, 1.0))) / q if is_soft else 2.0 - q if q <= 1.0 else (1.0 - (1.0 - sl - (scrub - sl) * y * y / q / q) * (1.0 - exp(-2.1 * (q - 1.0)))) / q)
+			# The walls of a rut lean on the tyre whatever its tread is doing.
+			var hold := peak * (side_ / ta + (minf(.45, rut[i] * 3.0) * minf(1.0 / absf(ta), 5.5) if is_soft else 0.0)); fy = -ta * hold / (1.0 + DT * inv_y * hold / den)
+		var roll := -signf(u) * minf(N * rr, absf(u) / maxf(DT * inv_x, 1e-6))
 		w[i] -= R * fx * DT / IW; ix[i] += (fx + roll) * DT; iy[i] += fy * DT; fx_[i] = fx
 		var gx := ca * (fx + roll) - sa * fy; var gy := sa * (fx + roll) + ca * fy
 		vx += (gx * co - gy * sn) * DT / M; vy += (gx * sn + gy * co) * DT / M; r += (px[i] * gy - py[i] * gx) * DT / IZ
@@ -133,6 +141,14 @@ func _step() -> void:
 		slip[i] = _slip(w[i], _along(i, co, sn)); drive[i] = J[i] / DT; angle[i] += w[i] * DT
 	_seen = true; yaw += r * DT; e = clampf(e, 0.0, 6500.0 * TAU / 60.0); ct = L[3] / DT
 	cs = e - G * (c0 * (w[0] + w[1]) + c2 * (w[2] + w[3]))
+
+## Where the driver's hands put the front wheels: `steerAim` in dynamics.mjs. nose and tail are the tangents of the ways
+## the two axles travel, mu and side_ the grip under the front wheels and the slip its tyres peak at.
+static func steer_aim(input: float, speed: float, nose: float, tail: float, mu: float, side_: float) -> float:
+	var v := absf(speed); var slow := maxf(0.0, 1.0 - v / 7.0); var lock := .54 + .11 * slow * slow; var fast := clampf((speed - 3.0) / 3.0, 0.0, 1.0)
+	var best := maxf(2.7 * mu * 9.81 / maxf(1.0, v * v) + .05, atan(nose) * signf(input) + atan(side_) * 1.05)
+	var cap := lerpf(lock, minf(lock, best), fast); var out := atan(tail); var loose := (out - clampf(out, -.09, .09)) * fast
+	return clampf(input * cap + loose * (1.0 - absf(input)), -lock, lock)
 
 func _solve(G: float, c0: float, c2: float, cc: float, clutch: float, J: PackedFloat64Array, L: PackedFloat64Array) -> void:
 	if G != 0.0:

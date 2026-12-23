@@ -28,12 +28,23 @@ function axleKin(a){ // two side-view links, in chassis coordinates
 }
 function springPoints(i,k){let a=ax[i],y=side[i];return [B([axleX[a]+.04,y*.59,-.05]),k.point([0,y*.59,.09])]}
 const staticLen=Math.hypot(.04,P.body0-.05-P.axle0-.09), preload=P.ms*P.g/4;
-const surfaces={rock:{name:'Kuru kaya',color:'#797b6d',mu:.90,peak:.11,slide:.73,rr:.025},asphalt:{name:'Asfalt',color:'#444e51',mu:1.03,peak:.10,slide:.78,rr:.014},gravel:{name:'Çakıl',color:'#8b806b',mu:.68,peak:.19,slide:.78,rr:.035},ice:{name:'Buz',color:'#80a6b4',mu:.09,peak:.07,slide:.55,rr:.012},wet:{name:'Islak kaya',color:'#596c6a',mu:.42,peak:.13,slide:.69,rr:.022},mud:{name:'Çamur',color:'#67513c',soft:true,c:1800,phi:19,K:.064,k:180000,n:1.12,rr:.08,wear:.39},sand:{name:'Kum',color:'#a18c65',soft:true,c:350,phi:30,K:.045,k:310000,n:1.08,rr:.055,wear:.25},air:{name:'Havada',color:'#182329',mu:0,peak:.15,slide:0,rr:0}};
+const surfaces={rock:{name:'Kuru kaya',color:'#797b6d',mu:.90,peak:.11,side:.19,scrub:.86,slide:.73,rr:.025},asphalt:{name:'Asfalt',color:'#444e51',mu:1.03,peak:.10,side:.17,scrub:.86,slide:.78,rr:.014},gravel:{name:'Çakıl',color:'#8b806b',mu:.68,peak:.19,side:.26,scrub:.95,slide:.78,rr:.035},ice:{name:'Buz',color:'#80a6b4',mu:.09,peak:.07,side:.11,scrub:.7,slide:.55,rr:.012},wet:{name:'Islak kaya',color:'#596c6a',mu:.42,peak:.13,side:.20,scrub:.8,slide:.69,rr:.022},mud:{name:'Çamur',color:'#67513c',soft:true,c:1800,phi:19,K:.064,k:180000,n:1.12,rr:.08,wear:.39},sand:{name:'Kum',color:'#a18c65',soft:true,c:350,phi:30,K:.045,k:310000,n:1.08,rr:.055,wear:.25},air:{name:'Havada',color:'#182329',mu:0,peak:.15,slide:0,rr:0}};
 function engine(rpm){let pts=[[0,0],[500,95],[850,165],[1500,235],[2500,275],[3500,265],[4500,220],[5200,130],[5700,0]];for(let i=1;i<pts.length;i++)if(rpm<=pts[i][0])return lerp(pts[i-1][1],pts[i][1],clamp((rpm-pts[i-1][0])/(pts[i][0]-pts[i-1][0]),0,1));return 0}
 function steer(c,i){if(i>1)return 0;let a=c.steer/450*34/rad;if(Math.abs(a)<1e-6)return 0;return Math.sign(a)*Math.atan(P.L/(P.L/Math.tan(Math.abs(a))-Math.sign(a)*XY[i][1]))}
 function slip(w,v){return (P.R*w-v)/Math.max(.55,Math.abs(P.R*w),Math.abs(v))}
 function ground(s,N,psi,sink){if(N<=0||s===surfaces.air)return {peak:0,length:0,sink:0,rr:0};let A=clamp(N/(psi*6894.76*.85+21000),.012,.24),length=clamp(A/.28,.08,.8);if(!s.soft)return {peak:s.mu*N,length,sink:0,rr:s.rr};let z=clamp(Math.pow(N/(A*s.k),1/s.n),0,.32);return {peak:s.c*A+N*Math.tan(s.phi/rad),length,sink:z,rr:s.rr+Math.max(sink,z)*.65}}
 function tire(s,m,k){let a=Math.abs(k);if(m.peak<=0||a===0)return 0;let u=a/s.peak,f=s.soft?(1-Math.exp(-a*m.length/s.K))*(1-s.wear*clamp((a-.35)/.65,0,1)):u<=1?u*(2-u):s.slide+(1-s.slide)*Math.exp(-2.1*(u-1));return Math.sign(k)*m.peak*f}
+/** Shares of the peak force along and across one live tyre, from its slip ratio k and the tangent of its slip angle.
+ * Both draw on one budget: the rubber shears along a single direction, so a wheel that spins or locks past its peak has
+ * little left to hold the truck's line, and a wheel already sliding sideways pulls less. Dragged sideways the shoulder
+ * ploughs into the ground, so past the peak it keeps more (`scrub`) than a wheel sliding along its tread (`slide`). */
+function shear(s,m,k,ta){
+ if(m.peak<=0)return [0,0]
+ const x=s.soft?k:k/s.peak,y=s.soft?ta*2.5:ta/s.side,u=Math.sqrt(x*x+y*y)
+ if(u<1e-9)return [0,0]
+ const f=s.soft?(1-Math.exp(-u*m.length/s.K))*(1-s.wear*clamp((u-.35)/.65,0,1))/u:u<=1?2-u:(1-(1-s.slide-(s.scrub-s.slide)*y*y/u/u)*(1-Math.exp(-2.1*(u-1))))/u
+ return [x*f,y*f]
+}
 const F=[.5,.5,0,0],R=[0,0,.5,.5],A=[.25,.25,.25,.25],DF=[1,-1,0,0],DR=[0,0,1,-1],DC=[.5,.5,-.5,-.5];function carrier(c){return c.drive==='rwd'?R:c.drive==='fwd'?F:A}
 function fresh(c){return {c:{...c,manual:c.manual.slice()},t:0,x:0,y:0,yaw:0,vx:0,vy:0,r:0,q:[P.body0,0,0,P.axle0,0,P.axle0,0],v:Array(7).fill(0),w:[0,0,0,0],angle:[0,0,0,0],e:850*2*Math.PI/60,sink:[0,0,0,0],prevLen:Array(4).fill(staticLen),prevDef:Array(4).fill(P.R-P.axle0),temps:Array(4).fill(24),platform:[0,0,0,0],liftActual:0,ruts:new Map(),rutMax:0,tele:[],power:{},dist:0,loss:0,frontT:0,rearT:0,ratio:0,ct:0,et:0,cs:0,belly:0,hoist:0,maxLoad:0,airTime:0,peakRoll:0,peakPitch:0}}
 function contact(s,i,k){
@@ -92,15 +103,33 @@ function physics(s,c,dt=P.dt,settle=false){
  for(let j=0;j<6;j++)solve();let sloss=0,soilLoss=0,net=0;
  // actual dynamic tyre load from suspension, no quasi-static Fz reassignment
  for(let i=0;i<4;i++){
-  // Combined slip (live): a wheel spinning or locked past its peak loses side grip, so power
-  // oversteer, handbrake turns and locked-wheel slides happen instead of the tyre holding its line.
   let o=data[i],a=localV(i),j=3+ax[i]*2,pos=worldXY(s,o.ct.p[0],o.ct.p[1]),mat=live?o.kind:terrainMat(s,...pos),sf=surfaces[mat],m=ground(sf,N[i],o.psi||c.psi,s.sink[i]),ow=s.w[i],k=slip(ow,a.u),target=sf.soft&&N[i]>0?clamp(m.sink*(1+Math.abs(k)*.65),0,.32):0;s.sink[i]+=clamp((target-s.sink[i])*dt*3,-dt*.16,dt*.16);
   // Mud tyres clear their tread by throwing the mud out: wheel speed buys grip back.
   if(live&&mat==='mud')m.peak*=1+.7*clamp((Math.abs(ow)*P.R-2.5)/8,0,1)
   if(live){m.peak*=o.scale;o.limit=m.peak;if(!sf.soft)m.rr*=o.roll??1;if(sf.soft)m.rr=sf.rr*Math.min(1,Math.abs(a.u)/2)+.65*o.rut}
-  let n=o.ct.n,forward=norm(sub([a.cs,a.ss,0],mul(n,dot([a.cs,a.ss,0],n)))),lateral=norm(cross(n,forward)),bx=c.guide?0:a.x*a.ss-a.y*a.cs,by=c.guide?0:a.x*a.cs+a.y*a.ss,invX=bench?0:1/P.m+bx*bx/P.Iz,invY=bench?0:1/P.m+by*by/P.Iz,lat=live&&!sf.soft?m.peak*clamp(1-Math.max(0,Math.abs(slip(s.w[i],a.u))-sf.peak)/.5,.3,1):m.peak,fy=clamp(-a.v/Math.max(.7,Math.abs(a.u))*lat*5.5,-lat,lat)/(1+dt*invY*lat*5.5/Math.max(.7,Math.abs(a.u))),bound=Math.sqrt(Math.max(0,m.peak*m.peak-fy*fy)),lo=-bound,hi=bound;
-  for(let j=0;j<14;j++){let f=(lo+hi)/2,kk=slip(s.w[i]-P.R*f*dt/P.Iw,a.u+f*dt*invX),pred=clamp(tire(sf,m,kk),-bound,bound);if(f>pred)hi=f;else lo=f}
-  let fx=(lo+hi)/2,rr=-Math.sign(a.u)*Math.min(N[i]*m.rr,Math.abs(a.u)/Math.max(dt*invX,1e-6)),ft=add(mul(forward,fx+rr),mul(lateral,fy)),nf=mul(n,N[i]);s.w[i]-=P.R*fx*dt/P.Iw;
+  let n=o.ct.n,forward=norm(sub([a.cs,a.ss,0],mul(n,dot([a.cs,a.ss,0],n)))),lateral=norm(cross(n,forward)),bx=c.guide?0:a.x*a.ss-a.y*a.cs,by=c.guide?0:a.x*a.cs+a.y*a.ss,invX=bench?0:1/P.m+bx*bx/P.Iz,invY=bench?0:1/P.m+by*by/P.Iz,den=Math.max(.7,Math.abs(a.u)),ta=a.v/den,fy=0,bound=m.peak
+  if(!live){fy=clamp(-ta*m.peak*5.5,-m.peak,m.peak)/(1+dt*invY*m.peak*5.5/den);bound=Math.sqrt(Math.max(0,m.peak*m.peak-fy*fy))}
+  let lo=-bound,hi=bound,fx=0
+  if(live){
+   // Force and slip settle each other within the step. Starting from the last answer the root takes a few looks, not 14.
+   let glo=-2*bound,ghi=2*bound,side=0;fx=clamp(o.Fx??0,lo,hi)
+   for(let j=0;j<12&&bound>0;j++){
+    const g=fx-m.peak*shear(sf,m,slip(s.w[i]-P.R*fx*dt/P.Iw,a.u+fx*dt*invX),ta)[0]
+    if(Math.abs(g)<.25)break
+    if(g>0){hi=fx;ghi=g;if(side>0)glo*=.5;side=1}else{lo=fx;glo=g;if(side<0)ghi*=.5;side=-1}
+    fx=(lo*ghi-hi*glo)/(ghi-glo)
+   }
+  }else{
+   for(let j=0;j<14;j++){let f=(lo+hi)/2,kk=slip(s.w[i]-P.R*f*dt/P.Iw,a.u+f*dt*invX),pred=clamp(tire(sf,m,kk),-bound,bound);if(f>pred)hi=f;else lo=f}
+   fx=(lo+hi)/2
+  }
+  if(live&&ta){
+   // The walls of a rut lean on the tyre whatever its tread is doing.
+   const wall=sf.soft?Math.min(.45,o.rut*3)*Math.min(1/Math.abs(ta),5.5):0
+   const hold=m.peak*(shear(sf,m,slip(s.w[i]-P.R*fx*dt/P.Iw,a.u+fx*dt*invX),ta)[1]/ta+wall)
+   fy=-ta*hold/(1+dt*invY*hold/den)
+  }
+  let rr=-Math.sign(a.u)*Math.min(N[i]*m.rr,Math.abs(a.u)/Math.max(dt*invX,1e-6)),ft=add(mul(forward,fx+rr),mul(lateral,fy)),nf=mul(n,N[i]);s.w[i]-=P.R*fx*dt/P.Iw;
   // normal's horizontal component opposes step / slope, tire shear has vertical component
   if(live){o.ix+=(fx+rr)*dt;o.iy+=fy*dt}
   bodyForce(ft[0]+nf[0],ft[1]+nf[1],o.ct.p);if(!live){VF[j]+=ft[2];VF[j+1]+=(o.ct.w[1]-kin[ax[i]].pos[1])*ft[2]}
@@ -119,7 +148,7 @@ function physics(s,c,dt=P.dt,settle=false){
  if(![s.x,s.y,s.e,s.r,...q,...v,...s.w].every(Number.isFinite)||Math.abs(q[0])>30||Math.max(...[q[1],q[2],q[4],q[6]].map(Math.abs))>1.10){s.invalid='Modelin geometri sınırı aşıldı; devrilme/yan yüz çarpışması bu prototipte çözülmüyor.';throw Error(s.invalid)}return s
 }
 function settled(c){let b=fresh(c),init={...c,gas:0,brake:0,gear:0,lift:0,manual:[0,0,0,0]};for(let j=0;j<600;j++)physics(b,init,P.dt,true);b.c=c;b.t=0;b.dist=b.loss=b.airTime=b.maxLoad=b.peakRoll=b.peakPitch=0;return b}
-export {fresh,physics,settled,ground,tire,surfaces,axleKin,steer,slip}
+export {fresh,physics,settled,ground,tire,shear,surfaces,axleKin,steer,slip}
 export function defaults(){
  return {scenario:'flat',gas:0,brake:0,steer:0,height:.42,spring:30,comp:2600,reb:4200,psi:18,sway:15,engage:100,bias:3,lift:0,manual:[0,0,0,0],gear:1,range:'high',drive:'4lock',front:'open',rear:'open',clutch:'auto',guide:false,tcs:true,abs:true}
 }
@@ -130,6 +159,18 @@ export function advance(s,c,inputs){
  s.x=s.y=s.yaw=s.vx=s.vy=s.r=0
  for(let i=0;i<8;i++)physics(s,c)
  s.live=null
+}
+/** Road-wheel angle the driver's hands ask for. At speed the rim is not geared down to a fixed few degrees: a full turn
+ * of it holds the front tyres at the slip where they give their best on this ground, so the truck always turns as
+ * tightly as the ground lets it and never scrubs past that. `nose` and `tail` are the directions (tangents) in which the front
+ * and rear axles travel over the ground; `mu` and `side` the grip under the front wheels and the slip its tyres peak at.
+ * Once the tail steps out, caster swings the front wheels along the travel and steering into the slide starts there. */
+export function steerAim(input,speed,nose,tail,mu,side){
+ const v=Math.abs(speed),low=Math.max(0,1-v/7),lock=.54+.11*low*low,fast=clamp((speed-3)/3,0,1)
+ const best=Math.max(P.L*mu*P.g/Math.max(1,v*v)+.05,Math.atan(nose)*Math.sign(input)+Math.atan(side)*1.05)
+ const cap=lerp(lock,Math.min(lock,best),fast)
+ const out=Math.atan(tail),loose=(out-clamp(out,-.09,.09))*fast
+ return clamp(input*cap+loose*(1-Math.abs(input)),-lock,lock)
 }
 /** Water on the hull. The body is a leaking box: `under` 0..1 is how much of it is below the surface at one
  * corner, u the corner's speed against the flow along the body [forward, side, up]. Returns newtons, same axes. */

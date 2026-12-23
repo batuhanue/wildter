@@ -142,8 +142,11 @@ func drive() -> void:
 	var brake := (1.0 if inter else brake_in) if box.auto else maxf(brake_in, -gas)
 	var omega := PackedFloat64Array([lab.w[1], lab.w[0], lab.w[3], lab.w[2]])
 	pedal = brake; box.step(DT, (0.0 if inter else gas) if box.auto else maxf(0, gas), brake, omega, speed)
-	var low := maxf(0, 1 - fast / 7); var cap := (.54 + .11 * low * low) / (1 + (fast / 17) * (fast / 17)); var blend := .15 / (1 + fast * .08)
-	handwheel += (steer_in * 2.5 * PI - handwheel) * blend; steer += (steer_in * cap - steer) * blend
+	# The front wheels are held at the slip the ground under them pays best for (Dynamics.steer_aim).
+	var blend := .15 / (1 + fast * .05); var across := vel.dot(b.x); var turn := angular_velocity.dot(up) * 1.35; var den := maxf(1, fast); var held_ := 0.0; var most := 0.0; var best := 0.0
+	for i in 2: if touch[i] and load_[i] > 0: held_ += load_[i]; most += lab.limit[i ^ 1]; best += load_[i] * (Dynamics.HARD[lab.kind[i ^ 1]][4] if Dynamics.HARD.has(lab.kind[i ^ 1]) else .22)
+	var aim := Dynamics.steer_aim(steer_in, speed, (across + turn) / den, (across - turn) / den, most / held_ if held_ > 0 else .7, best / held_ if held_ > 0 else .26)
+	handwheel += (steer_in * 2.5 * PI - handwheel) * blend; steer += (aim - steer) * blend
 	var dir := signf(box.target) if box.target else signf(gas)
 	if fast < .25 and absf(gas) < .05: hill_hold = 2.0
 	elif speed * dir > 1: hill_hold = 0.0

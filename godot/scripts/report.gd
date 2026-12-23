@@ -6,10 +6,12 @@ const LINES := "user://report.jsonl"; const BEFORE := "user://report-before.json
 const EVERY := 10.0; const ROWS := 1440; const JOLTS := 150; const BUCKETS := 400 ## half milliseconds
 var game: Game; var on := false; var clock := 0.0; var last := 0; var opening := {}; var rows := []; var jolts := []; var sets := {}; var news := []
 var frames := PackedFloat32Array(); var gpu := 0.0; var cpu := 0.0; var timed := 0; var line: FileAccess; var pipes := 0; var calm := 0.0; var status := 0; var headroom := -1.0
+var began := 0; var passed := 0; var steps := 0; var turns := 0 ## microseconds
+var layers := [] ## what each layer of the picture costs (tour.gd)
 var app: Object; var power: Object; var battery: Object; var sdk := 0
 
 func _ready() -> void:
-	process_mode = PROCESS_MODE_ALWAYS
+	process_mode = PROCESS_MODE_ALWAYS; process_physics_priority = -4096; get_tree().process_frame.connect(_stepped); RenderingServer.frame_pre_draw.connect(_drawn)
 	if Engine.has_singleton("AndroidRuntime"):
 		app = Engine.get_singleton("AndroidRuntime").getActivity(); sdk = JavaClassWrapper.wrap("android.os.Build$VERSION").SDK_INT; battery = app.getSystemService("batterymanager")
 		if sdk >= 30: power = app.getSystemService("power")
@@ -38,12 +40,19 @@ func note(what: String) -> void: if on: news.append({sn = _r(clock), ne = what})
 func _put(d: Dictionary) -> void: if line: line.store_line(JSON.stringify(d)); line.flush()
 
 func device() -> Dictionary:
-	var win := DisplayServer.window_get_size(); var mem := OS.get_memory_info()
-	return {model = OS.get_model_name(), sistem = OS.get_name() + " " + OS.get_version(), sdk = sdk, islemci = OS.get_processor_name(), cekirdek = OS.get_processor_count(), bellek_mb = int(mem.physical / 1048576), ekran_karti = RenderingServer.get_video_adapter_name(), surucu = RenderingServer.get_video_adapter_api_version(), cizim_yolu = RenderingServer.get_current_rendering_method(), ekran = [win.x, win.y], ekran_hz = _r(DisplayServer.screen_get_refresh_rate()), oyun = ProjectSettings.get_setting("application/config/version", ""), motor = Engine.get_version_info().string}
+	var win := DisplayServer.window_get_size()
+	return {model = OS.get_model_name(), sistem = OS.get_name() + " " + OS.get_version(), sdk = sdk, islemci = OS.get_processor_name() if sdk < 31 else str(JavaClassWrapper.wrap("android.os.Build").SOC_MODEL), cekirdek = OS.get_processor_count(), bellek_mb = told("/proc/meminfo", "MemTotal:") / 1024, ekran_karti = RenderingServer.get_video_adapter_name(), surucu = RenderingServer.get_video_adapter_api_version(), cizim_yolu = RenderingServer.get_current_rendering_method(), ekran = [win.x, win.y], oyun = ProjectSettings.get_setting("application/config/version", ""), motor = Engine.get_version_info().string}
+
+## A line of a text file the system writes as it is read, such as /proc/self/status.
+static func told(path: String, what: String) -> int:
+	var f := FileAccess.open(path, FileAccess.READ); if not f: return 0
+	for i in 80:
+		var l := f.get_line(); if l.begins_with(what): return int(l.trim_prefix(what))
+	return 0
 
 ## Battery warmth in degrees, its charge and current, and how near the phone is to slowing itself down.
 func heat() -> Dictionary:
-	var d := {}; if not app: return d
+	var d := {ekran_hz = _r(DisplayServer.screen_get_refresh_rate()), bellek_mb = told("/proc/self/status", "VmRSS:") / 1024}; if not app: return d
 	var b: Object = app.registerReceiver(null, JavaClassWrapper.wrap("android.content.IntentFilter").IntentFilter("android.intent.action.BATTERY_CHANGED"))
 	if b: d.pil_c = b.getIntExtra("temperature", -10) / 10.0; d.pil_yuzde = b.getIntExtra("level", -1); d.sarjda = b.getIntExtra("plugged", 0) != 0
 	if battery: d.akim_ma = roundi(battery.getIntProperty(2) / 1000.0)
@@ -51,6 +60,12 @@ func heat() -> Dictionary:
 		var was := status; headroom = power.getThermalHeadroom(10); status = power.getCurrentThermalStatus(); d.isi_payi = _r(headroom, 2) if is_finite(headroom) else -1.0; d.isi_durumu = status
 		if status != was: note("ısı durumu %d → %d" % [was, status])
 	return d
+
+## The first script of every physics step and the end of all of them; then the scripts of the frame until it is drawn.
+func _physics_process(_dt: float) -> void: if began == 0: began = Time.get_ticks_usec()
+func _stepped() -> void:
+	passed = Time.get_ticks_usec(); if began: steps += passed - began; began = 0
+func _drawn() -> void: if passed: turns += Time.get_ticks_usec() - passed; passed = 0
 
 func _process(_dt: float) -> void:
 	if not on or not game: return
@@ -77,13 +92,13 @@ func _where() -> Dictionary:
 	return {nerede = "menü" if game.frozen else "yaya" if game.walker else "araç", x = roundi(p.x), z = roundi(p.z), kmh = roundi(absf(game.truck.speed) * 3.6), saat = "%02d:%02d" % [int(game.day.minutes) / 60 % 24, int(game.day.minutes) % 60]}
 
 func _jolt(ms: float, g: float, c: float) -> void:
-	var d := {sn = _r(clock), ms = _r(ms), gpu_ms = _r(g), cizim_ms = _r(c), oyun_ms = _r(Performance.get_monitor(Performance.TIME_PROCESS) * 1000), fizik_ms = _r(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000), yeni_golgelendirici = _pipes() - pipes}; d.merge(_where()); jolts.append(d)
+	var d := {sn = _r(clock), ms = _r(ms), gpu_ms = _r(g), cizim_ms = _r(c), oyun_tepe_ms = _r(Performance.get_monitor(Performance.TIME_PROCESS) * 1000), fizik_tepe_ms = _r(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000), yeni_golgelendirici = _pipes() - pipes}; d.merge(_where()); jolts.append(d)
 	if jolts.size() > JOLTS: jolts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.ms > b.ms); jolts.resize(JOLTS - 30)
 
 func _row() -> void:
 	frames.sort(); var n := frames.size(); var rs := RenderingServer; var mb := func(m: int) -> int: return roundi(Performance.get_monitor(m) / 1048576)
-	var d := {sn = _r(clock), ayar = setting(), fps = _r(n / _sum), fps_dusuk1 = _r(1000 / frames[int(n * .99)]), en_kotu_ms = _r(frames[n - 1]), gpu_ms = _r(gpu / timed, 2), cizim_ms = _r(cpu / timed, 2), oyun_ms = _r(Performance.get_monitor(Performance.TIME_PROCESS) * 1000, 2), fizik_ms = _r(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000, 2), cizim = rs.get_rendering_info(rs.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), ucgen = rs.get_rendering_info(rs.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), goruntu_mb = mb.call(Performance.RENDER_VIDEO_MEM_USED), bellek_mb = mb.call(Performance.MEMORY_STATIC), golgelendirici = pipes}
-	d.merge(_where()); d.merge(heat()); rows.append(d); _put(d); frames.clear(); _sum = 0; gpu = 0; cpu = 0; timed = 0; last = Time.get_ticks_usec()
+	var d := {sn = _r(clock), ayar = setting(), fps = _r(n / _sum), fps_dusuk1 = _r(1000 / frames[int(n * .99)]), en_kotu_ms = _r(frames[n - 1]), gpu_ms = _r(gpu / timed, 2), cizim_ms = _r(cpu / timed, 2), oyun_ms = _r(turns / 1000.0 / timed, 2), fizik_ms = _r(steps / 1000.0 / timed, 2), oyun_tepe_ms = _r(Performance.get_monitor(Performance.TIME_PROCESS) * 1000, 2), fizik_tepe_ms = _r(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000, 2), cizim = rs.get_rendering_info(rs.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), ucgen = rs.get_rendering_info(rs.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), goruntu_mb = mb.call(Performance.RENDER_VIDEO_MEM_USED), golgelendirici = pipes}
+	d.merge(_where()); d.merge(heat()); rows.append(d); _put(d); frames.clear(); _sum = 0; gpu = 0; cpu = 0; timed = 0; steps = 0; turns = 0; last = Time.get_ticks_usec()
 	# A very long session keeps every second row of its older half.
 	if rows.size() > ROWS: var old := rows.slice(0, ROWS / 2); rows = range(0, old.size(), 2).map(func(i: int) -> Dictionary: return old[i]) + rows.slice(ROWS / 2)
 
@@ -111,7 +126,7 @@ func whole() -> Dictionary:
 	var before := []
 	if FileAccess.file_exists(BEFORE):
 		for s in FileAccess.get_file_as_string(BEFORE).split("\n", false).slice(-400): var d: Variant = JSON.parse_string(s); if d: before.append(d)
-	return {rapor = 1, cihaz = device(), acilis = opening, simdi = heat(), sure_sn = _r(clock), ayarlar = summary(), takilmalar = jolts, olaylar = news, satirlar = rows, kapanmalar = ends(), onceki_oturum = before}
+	return {rapor = 2, cihaz = device(), acilis = opening, simdi = heat(), sure_sn = _r(clock), ayarlar = summary(), katmanlar = layers, takilmalar = jolts, olaylar = news, satirlar = rows, kapanmalar = ends(), onceki_oturum = before}
 
 ## Writes the file where the phone keeps its downloads; returns where it went, or nothing.
 func save() -> String:

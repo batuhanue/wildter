@@ -1,5 +1,6 @@
 class_name Day extends Node3D
 ## Sun, moon, fog, sky and exposure. Numbers from time.ts, view.ts and sky.ts.
+const SHADED := 58.0 ## how deep into the picture the sun shadow reaches
 var speed := 1.2
 var minutes := 9.0 * 60.0
 var day := 1
@@ -41,7 +42,7 @@ func _ready() -> void:
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 58.0
+	sun.directional_shadow_max_distance = SHADED
 	sun.directional_shadow_fade_start = .9
 	sun.directional_shadow_pancake_size = 20.0
 	sun.shadow_bias = .03; sun.shadow_normal_bias = .6; sun.shadow_blur = 1.0
@@ -58,7 +59,7 @@ func _ready() -> void:
 
 static func since() -> float: return held if held >= 0 else Time.get_ticks_msec() / 1000.0
 ## Seconds for wind, water and mist, the same everywhere in one frame's shaders and on the CPU.
-static func clock() -> float: return fmod(since(), 3600.0)
+static func clock() -> float: return fmod(since(), 36000.0) # longer than any sitting: at the turn every gust would jump
 
 func calc(at := minutes) -> Dictionary:
 	var h := at / 60.0; var a := (h - 6.0) / 24.0 * TAU; var s := sin(a); var c := cos(a)

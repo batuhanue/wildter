@@ -18,16 +18,18 @@ void vertex() {
 }
 void fragment() {
 	vec3 n0;
-	WtSample wtSurf = evaluateWildterTerrain(vTerrainWorld.xz, n0);
+	vec2 at = vTerrainWorld.xz;
 	if (parallax) {
 		vec3 toEye = w_eye - vTerrainWorld;
 		float dist = length(toEye);
 		if (dist < 30.0) {
 			vec3 v = toEye / dist;
 			float k = (1.0 - smoothstep(18.0, 30.0, dist)) * 0.06;
-			wtSurf = evaluateWildterTerrain(vTerrainWorld.xz - v.xz / max(v.y, 0.25) * (wtSurf.h - 0.5) * k, n0);
+			// Only the height of this first look is used, so the compiler drops its colours and their fetches.
+			at -= v.xz / max(v.y, 0.25) * (evaluateWildterTerrain(at, n0).h - 0.5) * k;
 		}
 	}
+	WtSample wtSurf = evaluateWildterTerrain(at, n0);
 	rutShade(wtSurf, n0, vTerrainWorld.xz, vGrad);
 	// The bow of the grass, seen from afar: a paler band that travels over the meadows.
 	wtSurf.col *= 1.0 + 0.3 * smoothstep(1.02, 1.2, wtSurf.col.g / max(wtSurf.col.r, 0.001)) * (windGust(vTerrainWorld.xz, w_time) - 0.3);

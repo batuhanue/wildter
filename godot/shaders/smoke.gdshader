@@ -28,14 +28,14 @@ void vertex() {
 			size = 0.62 * t.z * (0.55 + x * 1.65) * (1.0 - x * x); alpha = 0.38;
 		}
 	}
-	vLook = vec4(alpha, g.z, seed, x); vTint = vec4(COLOR.rgb, kind);
+	vLook = vec4(alpha, kind > 0.5 ? COLOR.r : g.z, seed, x); vTint = vec4(kind > 0.5 ? w_raw(COLOR.rgb) : COLOR.rgb, kind); // dust is of one colour all over
 	VERTEX = (VIEW_MATRIX * vec4(p, 1.0)).xyz + vec3((UV - 0.5) * size, 0.0) * vec3(1.0, -1.0, 1.0);
 }
 void fragment() {
 	vec2 p = (UV - 0.5) * vec2(1.0, -1.0);
 	if (vTint.a > 0.5) {
-		float lump = 0.12 * sin(atan(p.y, p.x) * 5.0 + vTint.r * 20.0), a = 1.0 - smoothstep(0.15, 1.0 + lump, length(p) * 2.0);
-		ALBEDO = w_raw(vTint.rgb); ALPHA = a * a * vLook.x;
+		float lump = 0.12 * sin(atan(p.y, p.x) * 5.0 + vLook.y * 20.0), a = 1.0 - smoothstep(0.15, 1.0 + lump, length(p) * 2.0);
+		ALBEDO = vTint.rgb; ALPHA = a * a * vLook.x;
 	} else {
 		float a = vLook.z * 6.283 + vLook.w * 0.8;
 		vec2 q = (mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * p * 4.0 + vLook.z * 23.0) / 8.0;
