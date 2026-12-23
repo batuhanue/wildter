@@ -18,6 +18,7 @@ uniform vec3 uMid;
 uniform vec3 uHorizon;
 uniform vec3 uSunColor;
 uniform float uNight;
+uniform float uCloud = 0.0;
 
 
 
@@ -30,6 +31,11 @@ float skyClouds(vec2 p){
  return textureLod(uNoise,q*.0125,0.).r*.62+textureLod(uNoise,q*.041+.4,0.).r*.26+textureLod(uNoise,q*.12,0.).r*.12;
 }
 
+// The ceiling of a rainy day: soft lumps, without the streaks of fair weather.
+float rainClouds(vec2 p){
+ p+=(vec2(textureLod(uNoise,p*.014+.3,0.).r,textureLod(uNoise,p*.014+.7,0.).r)-.5)*1.1;
+ return textureLod(uNoise,p*.022,0.).r*.56+textureLod(uNoise,p*.055+.4,0.).r*.29+textureLod(uNoise,p*.15,0.).r*.15;
+}
 void fragment(){
  vec3 dir=normalize(vDir);
  float h=clamp(dir.y,0.0,1.0);
@@ -82,6 +88,17 @@ void fragment(){
     col+=mix(vec3(1.,.86,.7),vec3(.78,.88,1.),fract(starSeed*913.))*(.25+(starSeed-.985)*66.)*twinkle*starMask*pt*1.5;
    }
   }
+ }
+
+ // Rain clouds: they gather from torn patches into one low ceiling, darker in the bellies, and it takes
+ // the sun, the moon and the stars with it. Never read on a clear day.
+ if(uCloud>.002&&dir.y>-.02){
+  vec2 uv=dir.xz/(h+.2)*1.5+vec2(w_time*.011,w_time*.006);
+  float n=rainClouds(uv+3.),belly=rainClouds(uv*1.7+vec2(w_time*.008,9.));
+  float cover=smoothstep(0.,.24,n-mix(.68,.02,uCloud))*smoothstep(-.02,.1,dir.y);
+  vec3 grey=mix(uHorizon,uMid,.16)*mix(.66,1.06,smoothstep(.36,.62,belly*.55+n*.45))*mix(1.,.8,h);
+  grey+=uSunColor*pow(mu,9.)*.12*dayMask*(1.-.6*uCloud);
+  col=mix(col,grey,cover);
  }
 
  ALBEDO=col*w_gain;

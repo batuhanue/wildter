@@ -99,6 +99,10 @@ w_rain={
 "type": "float",
 "value": 0.0
 }
+w_sky={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 uRutWin={
 "type": "vec4",
 "value": Vector4(0, 0, 192, 0)

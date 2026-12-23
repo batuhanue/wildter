@@ -84,6 +84,12 @@ static func bare(s: Dictionary, x: float, z: float) -> bool:
 		if absf(i) < p.w / 2 + .1 and absf(j) < p.d / 2 + .1: return true
 	return false
 
+## Under the awning: dry in the rain.
+func roofed(x: float, z: float) -> bool:
+	if at.is_empty() or not done.has("awning"): return false
+	var p: Dictionary = PARTS.filter(func(q: Dictionary) -> bool: return q.id == "awning")[0]; var o := place(p, at); var c := cos(o.yaw); var n := sin(o.yaw)
+	return absf((x - o.x) * c - (z - o.z) * n) < p.w / 2 and absf((x - o.x) * n + (z - o.z) * c) < p.d / 2
+
 func clear() -> void: at = {}; done = {}; put = {}; nails = {}; ghost = {}; work = {}; water = 0; fish = 0; hung = 0; lit = false; sites = {}
 func snapshot() -> Variant:
 	if at.is_empty() and put.is_empty(): return null

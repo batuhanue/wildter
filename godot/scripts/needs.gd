@@ -14,8 +14,8 @@ func step(day: Day, running := false, dirty := 0.0) -> void:
 	hygiene = maxf(0, hygiene - 100 * h / 40 * (1 + (.5 if running else 0.0) + dirty)); var starving := hunger <= 0 or thirst <= 0
 	energy = minf(100, energy + h * 6.25) if resting else maxf(0, energy - 100 * h / 22 * ((1.8 if running else 1.0) + float(starving)))
 
-func heat(dt: float, day: Day, inside: bool, engine: bool, fire := false, wet := false) -> void:
-	var air: float = 1 + day.state.daylight * 16 + day.state.twilight * 2 - (8.0 if wet else 0.0); var d := 1.6
+func heat(dt: float, day: Day, inside: bool, engine: bool, fire := false, rain := 0.0) -> void:
+	var air: float = 1 + day.state.daylight * 16 + day.state.twilight * 2 - (0.0 if inside else 8 * rain); var d := 1.6
 	if inside: d = 6.5 if engine else 1.8 if warmth < 85 else 0.0
 	elif fire: d = 7.0
 	elif air < 12: d = -(12 - air) * .24

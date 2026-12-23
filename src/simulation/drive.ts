@@ -430,10 +430,11 @@ export class Drive {
     target:Math.min(w.grip,w.appliedGrip+blend*(target-w.appliedGrip))
    if(physical){
     const material=sample?.kind
+    // The curve of wet rock carries the loss itself.
     const kind=!valid?'air':this.boarded[i]?'rock':w.surface==='Kum'?'sand':w.surface==='Kar'?'ice':material==='mud'||material==='water'?'mud':material==='rock'&&this.scenario==='wet'?'wet':
      material==='asphalt'||material==='rock'?material:'gravel'
     const [x,,z]=car.axles[i]
-    const o:Contact={kind,rut:this.sink[i]*this.soft.plough[i],normal:valid?w.load:0,scale:w.grip>0?w.appliedGrip/w.grip*this.soft.grip[i]:0,psi:this.soft.psi[i],roll:this.soft.roll[i],
+    const o:Contact={kind,rut:this.sink[i]*this.soft.plough[i],normal:valid?w.load:0,scale:kind==='wet'?this.soft.grip[i]:w.grip>0?w.appliedGrip/w.grip*this.soft.grip[i]:0,psi:this.soft.psi[i],roll:this.soft.roll[i],
      power:w.powerW,steer:w.angle,du:vx,dv:vy,ct:{w:[z,x,0],p:[z,x,0],n:[0,0,1]},
      ix:0,iy:0,limit:0,drive:0,brake:0,slip:0,Fx:0,Fy:0,RR:0}
     const k=i^1

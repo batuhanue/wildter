@@ -53,9 +53,9 @@ vec3 leafThrough(vec3 paint,vec3 view,vec3 light){
 }`
 
 /** Mist through the day: thick at dawn, some at dusk and in the night, a breath of it at noon. */
-export function mistAt(hours:number,night:number,wet=false){
+export function mistAt(hours:number,night:number,wet=0){
  const bell=(at:number,w:number)=>Math.exp(-(((hours-at)/w)**2))
- return .0008+.021*bell(6.3,1.9)+.008*bell(20,1.7)+.005*night+(wet?.0024:0)
+ return .0008+.021*bell(6.3,1.9)+.008*bell(20,1.7)+.005*night+.0024*wet
 }
 
 // Plain arrays: three copies vectors into every material, but passes these on as they are, so one

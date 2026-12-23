@@ -124,6 +124,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,uDirtColor*(.8+.4*nDirt),dirtMix);`)
     if(r>0&&DIRT_COLOR[kind]!==undefined)target.setHex(DIRT_COLOR[kind])
     n++
    }
+   // The rain washes the truck.
+   if(game.sky.rain){rate-=.16*game.sky.rain;n++}
    if(n){
     const u=uniforms.uDirt
     u.value=Math.min(1,Math.max(0,u.value+rate/4*step*.12))

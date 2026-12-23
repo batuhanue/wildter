@@ -83,6 +83,24 @@ function roof(w:number,d:number,y:number,rise:number,hex:number,over=.45,x=0,z=0
  out.push(weather(new T.BoxGeometry(W,.12,.3).translate(x,y+rise+.1,z),hex,.1,0))
  return out
 }
+// Gutters under both eaves and a downpipe at one end of each, all inside the roof's own outline.
+const ZINC=0x5a5f60
+const GUTTERS:Record<string,{w:number,d:number,eave:number,rise:number,over:number,turned?:boolean,z?:number}>={
+ two_story_house:{w:8.4,d:6.4,eave:5.5,rise:2.1,over:.45},balcony_townhouse:{w:7.6,d:6.6,eave:5.6,rise:2.4,over:.45,turned:true},
+ barn:{w:12.4,d:8.2,eave:4.3,rise:3.1,over:.5,turned:true},church:{w:9.2,d:6.6,eave:4.2,rise:3.1,over:.4,turned:true,z:-1.4}}
+/** Where the water leaves the pipes, in metres on the model: x, y, z and the way it runs (SPOUTS in rainView.ts). */
+export const mouth=(id:string)=>{
+ const g=GUTTERS[id];return [1,-1].map(s=>{const x=s*(g.w/2-.16),z=s*(g.d/2+.27),a=s>0?0:Math.PI;return g.turned?[-z,.3,x+(g.z??0),a-Math.PI/2]:[x,.3,z,a]})
+}
+function gutters(id:string):Part[]{
+ const {w,d,eave,rise,over,turned,z=0}=GUTTERS[id],out:Part[]=[],drop=rise*(over/(d/2)),y=eave-drop-.03,b=d/2+over-.09
+ for(const s of [1,-1]){
+  const x=s*(w/2-.16),wall=s*(d/2+.1)
+  out.push(weather(new T.BoxGeometry(w+over*1.7,.1,.13).translate(0,y,s*b),ZINC,.08,0),
+   beam(V(x,y-.04,s*b),V(x,y-.38,wall),.085,ZINC),beam(V(x,y-.36,wall),V(x,.42,wall),.085,ZINC),beam(V(x,.44,wall),V(x,.32,s*(d/2+.27)),.085,ZINC))
+ }
+ return turned?out.map(g=>g.rotateY(-Math.PI/2).translate(0,0,z)):out
+}
 function chimney(x:number,z:number,y0:number,y1:number,t=.72):Part[]{
  const out:Part[]=[],n=Math.max(2,Math.round((y1-y0)/.34))
  for(let i=0;i<n;i++)out.push(weather(new T.BoxGeometry(t*(1+.05*rng()),(y1-y0)/n*.98,t*(1+.05*rng())).translate(x,y0+(i+.5)*(y1-y0)/n,z),STONE[i%4],.1,0))
@@ -216,7 +234,7 @@ const build={
 } satisfies Record<string,()=>Part[]>
 
 export const houses:Record<string,()=>Part[][]>={}
-for(const [id,make] of Object.entries(build))houses[id]=()=>{rng=seedRandom(id.length*131+7);return [make()]}
+for(const [id,make] of Object.entries(build))houses[id]=()=>{rng=seedRandom(id.length*131+7);const p=make();if(GUTTERS[id])p.push(...gutters(id));return [p]}
 /** Real size of each house in metres, so the plans and the solid boxes match the model. */
 export function measure(id:keyof typeof build){
  const b=new T.Box3();for(const g of houses[id]()[0]){g.computeBoundingBox();b.union(g.boundingBox!)}

@@ -21,7 +21,7 @@ var walker: Walker; var afloat := Afloat.new() ## the truck in water
 var scenery: Scenery
 var gait := Gait.new()
 var camp: Camp; var works := CampView.new(); var tools := GearView.new(); var diesel := FuelView.new() ## what the player does by hand, and how it looks
-var freight: Freight; var plots: Plots; var winch := Winch.new(); var trade := TradeView.new(); var kick := Kick.new(); var felt := 0; var air := Air.new(); var hook := false; var riding := Vector2i(-1, -1) ## work, land, the cable, and what is on the roof
+var freight: Freight; var plots: Plots; var winch := Winch.new(); var trade := TradeView.new(); var kick := Kick.new(); var felt := 0; var air := Air.new(); var rain := Rain.new(); var hook := false; var riding := Vector2i(-1, -1) ## work, land, the cable, and what is on the roof
 var aim := {} ## what the eye is on
 var mark := Vector3.INF ## place put on the map
 var story := Story.new(); var roofs := ShelterView.new(); var yard := CampsiteView.new(); var guide := Vector3.INF; var heard: Array[String] = [] ## the missions, the roof as it is built, where the step at hand is, sounds the screen asks for
@@ -47,7 +47,7 @@ var needs := Needs.new(); var quick := 1.0
 
 func _ready() -> void:
 	add_child(ground); truck.ruts = ground.ruts; add_child(truck); add_child(view); add_child(fx); add_child(brush); sound.game = self; add_child(sound); add_child(herds); crows.game = self; add_child(crows); life.game = self; add_child(life)
-	var things := Things.new(); things.scenery = scenery; things.ground = ground; things.brush = brush; camp = Camp.new(things, needs, truck); works.game = self; add_child(works); tools.game = self; add_child(tools); diesel.game = self; add_child(diesel); roofs.game = self; add_child(roofs); yard.game = self; add_child(yard); freight = Freight.new(); plots = Plots.new(freight); camp.plots = plots; camp.fuel.purse = freight; trade.game = self; add_child(trade); add_child(air); camp.tell = story.tell; story.pay = func(n: int) -> void: freight.money += n
+	var things := Things.new(); things.scenery = scenery; things.ground = ground; things.brush = brush; camp = Camp.new(things, needs, truck); works.game = self; add_child(works); tools.game = self; add_child(tools); diesel.game = self; add_child(diesel); roofs.game = self; add_child(roofs); yard.game = self; add_child(yard); freight = Freight.new(); plots = Plots.new(freight); camp.plots = plots; camp.fuel.purse = freight; trade.game = self; add_child(trade); add_child(air); rain.game = self; add_child(rain); camp.tell = story.tell; story.pay = func(n: int) -> void: freight.money += n
 	story.fact = _fact
 	reset(Vector3(NAN, 0, 0)); go_home(); recall()
 
@@ -213,7 +213,8 @@ func _physics_process(dt: float) -> void:
 	if camp.hand.get("id", "") == "nozzle" and fuel.nozzle.is_empty(): camp.hand = {}
 	if phase == "RUNNING": fuel.burn(dt, truck.lab.et * truck.lab.e / 1000); phase = "RUNNING" if fuel.tank > 0 else "OFF"
 	truck.running = phase == "RUNNING"
-	needs.heat(dt, day, walker == null, truck.running, walker != null and camp.burning(place(), Camp.FIRE.warm))
+	if camp.rain == 0 and day.weather.y > 0 and day.hold == null: camp.messages.append("Yağmur başladı · yerler kayganlaşır")
+	camp.rain = day.weather.y; truck.wetness = Weather.ground(day.weather); needs.heat(dt, day, walker == null, truck.running, walker != null and camp.burning(place(), Camp.FIRE.warm), 0.0 if walker and camp.roofed(walker.global_position.x, walker.global_position.z) else day.weather.y)
 	var gas := key(KEY_W, KEY_UP) + float(held.get("gas", 0)) - key(KEY_S, KEY_DOWN) - float(held.get("back", 0)); gas = clampf(gas, -1, 1)
 	if walker:
 		walker.forward = gas if gas != 0 else -stick.y; walker.strafe = key(KEY_D, KEY_D) - key(KEY_A, KEY_A) + stick.x; walker.yaw = yaw
@@ -308,7 +309,7 @@ func pose(dt: float) -> void:
 	view.lights(maxf(day.state.night, .5) if lamps == 1 else 0.0 if lamps == 0 else day.state.night, phase == "RUNNING")
 	RenderingServer.global_shader_parameter_set("w_car", at); RenderingServer.global_shader_parameter_set("w_car_way", Vector3(sin(heading), 0, cos(heading)))
 	fx.town(cam.position, day.state.night, dt)
-	works.update(0.0 if frozen else dt); tools.update(0.0 if frozen else dt); diesel.update(0.0 if frozen else dt); roofs.update(); yard.update(); trade.update(dt); air.update(self, 0.0 if frozen else dt, not first, inside)
+	works.update(0.0 if frozen else dt); tools.update(0.0 if frozen else dt); diesel.update(0.0 if frozen else dt); roofs.update(); yard.update(); trade.update(dt); air.update(self, 0.0 if frozen else dt, not first, inside); rain.update(0.0 if frozen else dt, 0.0 if day.aloft else day.weather.y, inside)
 	if not frozen: herds.step(minf(dt, .1), self)
 	herds.draw()
 	if not frozen: fx.drive(self, dt)

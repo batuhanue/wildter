@@ -6,6 +6,7 @@ import {Profiler} from './profiler.ts'
 import {infrastructure} from './infrastructure.ts'
 import {createTerrainMaterial} from './terrainMaterial.ts'
 import {createSky} from './sky.ts'
+import {rainfall} from './rainView.ts'
 import {createHandView} from './handView.ts'
 import {createStoryView} from './storyView.ts'
 import {createCampsiteView} from './campsiteView.ts'
@@ -121,27 +122,6 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  geo.dispose()
   const mountainMat=material(valley?0x627265:0x919a9e);
  if(!valley)for(let i=0;i<23;i++){const a=i/23*Math.PI*2;const m=new THREE.Mesh(new THREE.ConeGeometry(32+rng()*45,50+rng()*85,5),mountainMat);m.position.set(Math.sin(a)*220,-1,Math.cos(a)*220);m.rotation.y=rng()*6;scene.add(m)}
- // A single reusable line batch. Keep falling drops world-aligned as the car moves.
- const rain=detailed?new THREE.LineSegments(new THREE.BufferGeometry(),
-  new THREE.LineBasicMaterial({color:0xc6d6dc,transparent:true,opacity:.27,depthWrite:false})):null
- if(rain){
-  const random=seedRandom(209),pos=new Float32Array(900*6)
-  for(let i=0;i<pos.length;i+=6){
-   pos[i]=pos[i+3]=random()*32;pos[i+1]=pos[i+4]=random()*20;pos[i+2]=pos[i+5]=random()*32
-  }
-  rain.geometry.setAttribute('position',new THREE.BufferAttribute(pos,3))
-  rain.frustumCulled=false;rain.visible=false;scene.add(rain)
-  rain.material.onBeforeCompile=shader=>{
-   shader.uniforms.rainTime=lakeTime
-   shader.vertexShader='uniform float rainTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-    vec3 box=vec3(32.,20.,32.);
-    vec3 wind=vec3(1.8,-13.,.65);
-    vec3 offset=mod(position+rainTime*wind-cameraPosition+.5*box,box)-.5*box;
-    vec3 transformed=cameraPosition+offset;
-    if(dot(offset,offset)>4.)transformed+=wind*float(gl_VertexID%2)*.014;
-   `)
-  }
- }
  const lakeTime={value:0}
  const lakeMat=new THREE.MeshStandardMaterial({color:0x71aeb3,roughness:1})
  const lake=new THREE.Mesh(new THREE.CircleGeometry(34,72),lakeMat);lake.rotation.x=-Math.PI/2;lake.scale.set(1,1.22,1);lake.position.set(65,-1.8,55)
@@ -261,6 +241,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  // The setting is remembered; someone who asked the system for less motion starts low.
  const kick=new Kick();{const s=localStorage.getItem('wildter.shake');kick.amount=s!==null&&+s>=0&&+s<=1?+s:matchMedia('(prefers-reduced-motion: reduce)').matches?.3:1}
  const shafts=detailed&&quality.name!=='low'?sunbeams(scene,game.terrain.sites,TREE):null
+ const rain=detailed?rainfall(scene,game.terrain.sites,seas?rings:null,quality.name):null,pale=new THREE.Color(),greyFog=new THREE.Color(0x96a2aa),greySky=new THREE.Color(0xc2ccd2)
  const lens3=detailed?lensSplat(scene):null,air=detailed?motes(scene,{low:120,medium:220,high:320,ultra:460}[quality.name]):null
  const nightStalker=detailed?createNightStalker(scene,game.terrain.sites):null
  let disposed=false
@@ -291,7 +272,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   renderer.setPixelRatio(pixelRatio())
   renderer.setSize(w,h)
  }
- let trunkLast=0,lastReset=-1,lastMode=-1,lastWalk=false,lensFps=false,doorClock=0
+ let drip=0,trunkLast=0,lastReset=-1,lastMode=-1,lastWalk=false,lensFps=false,doorClock=0
  const turn=new THREE.Quaternion(),tilt=new THREE.Quaternion(),Y=V(0,1,0),X=V(1,0,0),Z=V(0,0,1)
  // Driver's eye in the truck frame: above the seat headrest (.685), below the roof (1.09), behind the wheel.
  const driverEye=V(.34,.85,.05),turn2=V()
@@ -467,7 +448,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
 
   // Dynamic day-night atmosphere, GTA-style valley fog density, directional sun/moon light, and auto headlights
   daylight(cycle)
-  if(valley)(scene.fog as THREE.FogExp2).density=density+cycle.twilight*.0012+cycle.night*.0016+(game.drive.scenario==='wet'?.002:0)
+  if(valley)(scene.fog as THREE.FogExp2).density=density+cycle.twilight*.0012+cycle.night*.0016+.0014*game.sky.rain
   // The shadow camera follows in whole shadow-map texels, counted from where it already is.
   // Counting from the world origin fails here: the sun turns all day, and a kilometre from the
   // origin even a thousandth of a degree slides the whole grid by several texels a frame, which
@@ -494,18 +475,16 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   if(valley){
    const x=cam.position.x,z=cam.position.z,up=cycle.sunElevation>=-.02
    // Haze towards the sun takes its colour, as the sky does there.
-   shine.copy(up?sun.color:moonCol).convertLinearToSRGB();shafts?.tint.copy(shine);shine.multiplyScalar(up?.34*cycle.daylight+.3*cycle.twilight:.1)
-   const haze=mistAt(cycle.hours,cycle.night,game.drive.scenario==='wet'),shade=.36*cycle.daylight
+   shine.copy(up?sun.color:moonCol).convertLinearToSRGB();shafts?.tint.copy(shine);shine.multiplyScalar((up?.34*cycle.daylight+.3*cycle.twilight:.1)*(1-.8*game.sky.cloud))
+   const haze=mistAt(cycle.hours,cycle.night,game.sky.rain),open=1-game.sky.cloud,shade=.36*cycle.daylight*open
    airTick(nowSec,dt,waterDist(x,z)<1?waterLevel(x,z):valleyHeight(x,z),haze,lightDir,shade,shine)
-   shafts?.update(cam.position,nowSec,lightDir,up?beamPower(lightDir.y,cycle.daylight,haze):0,shade)
+   shafts?.update(cam.position,nowSec,lightDir,up?beamPower(lightDir.y,cycle.daylight,haze)*open:0,shade)
   }
-  if(rain){
-   rain.visible=game.drive.scenario==='wet'
-   rain.material.opacity=.12+.15*cycle.daylight
-  }
-  sky?.update(cam,nowSec,cycle,fogCol)
-  far?.update(nowSec,lightDir,sun,skyLight,fogCol)
-  if(seas&&sky){seas.sky.value.copy(sky.mid);seas.horizon.value.copy(fogCol);seas.sun.value.copy(lightDir);seas.glint.value.copy(sun.color).multiplyScalar(cycle.sunElevation>=-.02?1.6*cycle.daylight:.35)}
+  // Rain shows by the light behind it: the haze of the hour, a little brighter.
+  rain?.update(cam,nowSec,dt,game.sky.rain,pale.copy(fogCol).multiplyScalar(1.15).addScalar(.02+.1*cycle.daylight),cabin,renderer.domElement.height)
+  sky?.update(cam,nowSec,cycle,fogCol,game.sky.cloud)
+  far?.update(nowSec,lightDir,sun,skyLight,fogCol,game.sky.cloud)
+  if(seas&&sky){seas.sky.value.copy(sky.mid);seas.horizon.value.copy(fogCol);seas.sun.value.copy(lightDir);seas.glint.value.copy(sun.color).multiplyScalar((cycle.sunElevation>=-.02?1.6*cycle.daylight:.35)*(1-.9*game.sky.cloud))}
   truck.at.value.copy(car.position);{const n=Math.atan2(f.x,f.z);truck.way.value.set(Math.sin(n),Math.cos(n))}
   landscape?.update(cam)
   undergrowth?.update()
@@ -519,14 +498,16 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   chunks?.update(cam)
   roadNet?.update(cam)
   yards?.update(cam)
-  if(terrainSurface)terrainSurface.uniforms.uRain.value=game.drive.scenario==='wet'?1:game.drive.scenario==='damp'?.5:0
+  if(terrainSurface){const u=terrainSurface.uniforms;u.uRain.value=game.sky.wet;u.uPour.value=game.sky.rain;u.uSkyLow.value.copy(fogCol);if(sky)u.uSkyHigh.value.copy(sky.mid)}
   patch?.update(focus)
   stream?.update(cam,focus,walker?{x:0,z:0}:game.chassis.linvel())
   groundContact.update(game,car,dt,cycle.daylight,wheels)
   look?.update(game,car,dt,cycle.daylight,wheels)
   spray.update(game,car,dt,cycle.daylight)
+  if(lens3&&!walker&&!cabin&&(drip+=dt*game.sky.rain*1.3)>=1){drip=Math.random()*.5;lens3.hit('water')}
   lens3?.update(game,kick,dt,nowSec,cam.aspect,cycle.daylight,!walker&&!cabin)
-  air?.update(cam.position,nowSec,cycle.daylight,lightDir,cabin?2.6:.7)
+  // Dust, pollen and wings stay down in the rain.
+  air?.update(cam.position,nowSec,cycle.daylight,lightDir,cabin?2.6:.7,game.sky.rain)
   exhaust.update(game,dt,cycle.daylight,renderer.domElement.height,cam.fov)
   nightStalker?.update(cam,dt,cycle.hours,nowSec)
   lamps?.update(cam,cycle.night,dt)
@@ -536,7 +517,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   profiler.end()
  }
  /** Air, sky light, sun or moon for an hour of the day. */
- function daylight(cycle:DayState){
+ function daylight(cycle:DayState,above=false){
   fogCol.copy(nightFog).lerp(dayFog,cycle.daylight).lerp(duskFog,cycle.twilight*.72)
   scene.fog!.color.copy(fogCol)
   ;(scene.background as THREE.Color).copy(fogCol)
@@ -553,8 +534,15 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    sun.color.copy(moonCol)
    sun.intensity=(valley?1.3:.52)*THREE.MathUtils.clamp((cycle.moonDir.y+.1)/.4,0,1)+.14
   }
+  // A closed sky takes most of the sun and spreads what is left; the picture opens up a little for it.
+  const grey=above?0:game.sky.cloud
+  if(grey>0){
+   const day=cycle.daylight
+   fogCol.lerp(pale.copy(nightFog).lerp(greyFog,day),.72*grey);(scene.background as THREE.Color).copy(fogCol);scene.fog!.color.copy(fogCol)
+   skyLight.color.lerp(greySky,.6*grey*day);skyLight.intensity*=1+.06*grey*day;sun.intensity*=1-.78*grey
+  }
   if(renderer instanceof THREE.WebGLRenderer){
-   renderer.toneMappingExposure=THREE.MathUtils.lerp(valley?1.08:1.0,valley?1:1.22,cycle.daylight)
+   renderer.toneMappingExposure=THREE.MathUtils.lerp(valley?1.08:1.0,valley?1:1.22,cycle.daylight)*(1+.08*grey*cycle.daylight)
   }
  }
  const mapSun=new THREE.Color(0xfff8ea)
@@ -564,7 +552,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   light(){
    // By day the map has the hour's own light; the night would hide the land, so it keeps the evening's.
    const c=game.time.state(Math.min(17.4*60,Math.max(8*60,game.time.minutes)))
-   daylight(c);renderer.toneMappingExposure*=1.16;sun.color.lerp(mapSun,.55);terrainSurface!.uniforms.uAloft.value=.6
+   daylight(c,true);renderer.toneMappingExposure*=1.16;sun.color.lerp(mapSun,.55);terrainSurface!.uniforms.uAloft.value=.6
    clearAir(performance.now()/1000,lightDir,.36*c.daylight);homeLight(12,0)
    far?.update(performance.now()/1000,lightDir,sun,skyLight,fogCol)
    // Looked down on, a lake shows its own blue: more of the sky in it than a low glance would find.
@@ -605,7 +593,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  function dispose(){
   disposed=true
   herd?.dispose();birds?.dispose()
-  if(rain){rain.removeFromParent();rain.geometry.dispose();rain.material.dispose()}
+  rain?.dispose()
   nightStalker?.dispose()
   groundContact.dispose()
   look?.dispose()

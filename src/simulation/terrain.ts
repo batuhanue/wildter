@@ -17,10 +17,10 @@ function material(kind:Surface,wetGrip:number,softness:number,sinkResistance:num
 export const materials=Object.freeze({
  asphalt:material('asphalt',2.10,0,1,.08,.12),
  gravel:material('gravel',1.40,.15,.84,.55,.32),
- dirt:material('dirt',.96,.4,.6,.38,.68),
- mud:material('mud',.36,.9,.12,.5,.95),
+ dirt:material('dirt',1.1,.4,.6,.38,.68),
+ mud:material('mud',.42,.9,.12,.5,.95),
  rock:material('rock',1.02,0,1,.78,.08),
- grass:material('grass',.78,.32,.68,.33,.55),
+ grass:material('grass',.92,.32,.68,.33,.55),
  water:material('water',.6,.45,.5,.18,1)
 })
 

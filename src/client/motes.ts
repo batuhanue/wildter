@@ -45,6 +45,6 @@ export function motes(scene:T.Scene,count:number){
 void main(){vec3 at;mote(position.xy,aId,uEye,uTime,uDay,uSun,uNear,at,vCol);gl_Position=vCol.a<.004?vec4(3.,3.,.5,1.):projectionMatrix*viewMatrix*vec4(at,1.);}`,
  fragmentShader:`varying vec4 vCol;void main(){gl_FragColor=vCol;}`})
  const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;mesh.renderOrder=4;scene.add(mesh)
- return {mesh,update(eye:T.Vector3,now:number,day:number,sun:T.Vector3,near:number){u.uEye.value.copy(eye);u.uTime.value=now%3600;u.uDay.value=day;u.uSun.value.copy(sun);u.uNear.value=near},
+ return {mesh,update(eye:T.Vector3,now:number,day:number,sun:T.Vector3,near:number,rain=0){geo.instanceCount=Math.round(count*Math.max(0,1-3*rain));mesh.visible=geo.instanceCount>0;u.uEye.value.copy(eye);u.uTime.value=now%3600;u.uDay.value=day;u.uSun.value.copy(sun);u.uNear.value=near},
   dispose(){mesh.removeFromParent();geo.dispose();mat.dispose()}}
 }

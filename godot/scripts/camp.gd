@@ -56,6 +56,10 @@ func near_water(p: Vector3) -> bool:
 	return World.kind(p.x, p.z) == 6
 func burning(p: Vector3, r: float) -> bool: return fires.any(func(f: Dictionary) -> bool: return f.lit and Vector2(f.x - p.x, f.z - p.z).length() < r)
 
+var rain := 0.0 ## how hard it rains now, 0 to 1 (Weather)
+## Under the canvas the player tied, or under the awning of the camp.
+func roofed(x: float, z: float) -> bool: return shelter.done() and not shelter.at.is_empty() and Cover.trodden([shelter.at, false], x, z) or campsite.roofed(x, z)
+
 func step(dt: float, now: float, on_foot: bool) -> void:
 	clock = now; _torch(on_foot); _axe(dt); _step_camp(dt)
 	for k in racks: if not k.own and k.left < RACK.full and clock - k.at >= RACK.refill: var n := floori((clock - k.at) / RACK.refill); k.left = mini(RACK.full, k.left + n); k.at += n * RACK.refill; _dress(k)
@@ -63,7 +67,10 @@ func step(dt: float, now: float, on_foot: bool) -> void:
 		if f.get("pot", WATER.boil) < WATER.boil:
 			f.pot += dt
 			if f.pot >= WATER.boil: messages.append("Su kaynadı · bidona doldur"); tell.call("boil")
-		f.fuel = maxf(0, f.fuel - dt); if f.fuel <= 0: f.lit = false
+		# Rain eats an open fire three times as fast; under a roof it burns as always.
+		f.fuel = maxf(0, f.fuel - dt * (1 + 2 * rain if rain > .05 and not roofed(f.x, f.z) else 1.0)); if f.fuel <= 0: f.lit = false
+	# The barrel stands open to the sky: a shower fills it.
+	if rain > .05 and campsite.done.has("barrel"): campsite.water = minf(Campsite.BARREL, campsite.water + rain * dt * .16)
 	if line: _line(dt)
 
 ## One tick with the rod: the button is `holding`, the float asks the ground where it fell.

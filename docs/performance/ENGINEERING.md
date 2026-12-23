@@ -202,3 +202,11 @@ dikdörtgene açılması gerekir. Maliyetin ne kadarının uzak kartta olduğu �
 - **Ölçüm** (düzenleyici sürümü, bu makinede; önce → sonra): %95 dilim 3,08 → 2,14 ms ve 2,88 → 1,90 ms; en uzun adım 3,59 → 3,03 ve 3,97 → 2,45.
   Ortalama değişmedi (1,67 / 1,66 ve 1,27 / 1,31).
 - **Telefon**: henüz ölçülmedi. **Geri alma**: dosyanın önceki hali.
+
+### V-1 Yağmurun maliyeti (web + Android)
+- **Ne eklendi**: hava durumu, yağmur, ıslak zemin ve birikinti, alçak bulut, oluklar. Kural: kuru havada bedava, yağmurda birkaç çizim.
+- **Ölçüm** (web, Ultra, 960x540, üç kasaba karesi, kuru → yağmurlu): çizim 638 → 639, 593 → 594, 670 → 671; üçgen +2.826 ile +2.830.
+  Düşen damlaların tacı ve oluk suyu yakındaysa iki çizim daha. Evlerin olukları ev başına 96 üçgen.
+- **Birikinti** ayrı yüzey değil, zemin gölgelendiricisinin içindedir; yer kuruyken o dala girilmez.
+- **Görüntü** (kuru hava, Ultra, 640x360, önce/sonra): orman içi ve kenarı 0 piksel, vadi 2 piksel (1/255), kasabada yalnız yeni oluklar.
+- **Telefon**: henüz ölçülmedi.

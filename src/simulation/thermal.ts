@@ -59,9 +59,10 @@ export class ThermalSystem {
   return heat
  }
 
- step(dt:number,pos:{x:number,y:number,z:number},inVehicle:boolean,engineRunning:boolean,fires:Campfire[],cycle:DayState){
+ step(dt:number,pos:{x:number,y:number,z:number},inVehicle:boolean,engineRunning:boolean,fires:Campfire[],cycle:DayState,rain=0){
   if(!Number.isFinite(dt)||dt<=0)return
-  this.ambientC=this.ambientAt(pos.x,pos.z,cycle)
+  // Rain on the back takes the warmth of a mild day; a roof or the cab keeps it off.
+  this.ambientC=Math.round((this.ambientAt(pos.x,pos.z,cycle)-(inVehicle?0:8*rain))*10)/10
   this.fireBonus=this.fireHeatAt(pos.x,pos.z,fires)
   this.sheltered=inVehicle
 

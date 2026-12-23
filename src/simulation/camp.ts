@@ -113,6 +113,8 @@ export class CampSystem {
  boards:Shop[]=[]
  // Game minutes since day 1 00:00, set by the game each step (fruit regrowth, chop cooldowns).
  clock=0
+ /** How hard it rains now, 0 to 1 (weather.ts). */
+ rain=0
  // Money for the shops (the freight account), wired by the game.
  wallet?:{get():number,spend(n:number):boolean}
  // Feedback raised outside an interaction (a fish biting), drained by the HUD.
@@ -220,10 +222,13 @@ export class CampSystem {
   for(const k of this.racks)if(!k.own&&k.left<RACK.full&&this.clock-k.at>=RACK.refillMin){const n=Math.floor((this.clock-k.at)/RACK.refillMin);k.left=Math.min(RACK.full,k.left+n);k.at+=n*RACK.refillMin;this.dress(k)}
   for(const fire of this.fires){
    if(!fire.lit)continue
-   fire.fuel=Math.max(0,fire.fuel-dt)
+   // Rain eats an open fire three times as fast; under a roof it burns as always.
+   fire.fuel=Math.max(0,fire.fuel-dt*(this.rain>.05&&!this.roofed(fire.x,fire.z)?1+2*this.rain:1))
    if(fire.pot!==undefined&&fire.pot<WATER.boil&&(fire.pot+=dt)>=WATER.boil){this.messages.push('Su kaynadı · bidona doldur');this.tell('boil')}
    if(fire.fuel<=0)fire.lit=false
   }
+  // The barrel stands open to the sky: a shower fills it.
+  if(this.rain>.05&&this.campsite.done.has('barrel'))this.campsite.water=Math.min(CAMP.barrel,this.campsite.water+this.rain*dt*.16)
   this.stepLine(dt);this.stepCampsite(dt)
  }
 
@@ -696,6 +701,8 @@ export class CampSystem {
  }
  /** No undergrowth grows through a roof, a floor or a fire. */
  bare(x:number,z:number){return this.shelter.bare(x,z)||this.campsite.bare(x,z)}
+ /** Under the canvas the player tied, or under the awning of the camp: dry in the rain. */
+ roofed(x:number,z:number){return this.shelter.bare(x,z)||this.campsite.roofed(x,z)}
 
  // --- The shelter: a place for it, its poles, the canvas -----------------------------------
  private looked={x:1e9,z:0,yaw:0,why:null as string|null}

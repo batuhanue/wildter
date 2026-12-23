@@ -231,7 +231,27 @@ float reliefAt(vec2 p){
  float e=min(min(p.x-uPatch.x,uPatch.z-p.x),min(p.y-uPatch.y,uPatch.w-p.y));
  return d*smoothstep(0.0,4.0,e);
 }
-void rutShade(inout WtSample wtSurf,inout vec3 wtWorldN,vec2 xz0,vec2 grad){
+// Rings of drops on standing water: each cell of two grids has one drop at a time.
+vec2 dropRings(vec2 p,float t){
+ vec2 g=vec2(0.0);
+ for(int i=0;i<2;i++){
+  vec2 q=p*(3.1+1.3*float(i))+7.3*float(i),c=floor(q),f=fract(q)-.5;
+  float r=fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453),k=fract(t*(1.1+.5*r)+r);
+  vec2 at=(vec2(fract(r*17.0),fract(r*31.0))-.5)*.4;float d=length(f-at),w=d-k*.38;
+  g+=(f-at)/max(d,.02)*sin(w*44.0)*exp(-w*w*260.0)*(1.0-k);
+ }
+ return g;
+}
+// What standing water mirrors: the sky's own two colours, strongest at a low look. a: how much.
+vec4 poolMirror(vec3 v,vec3 n,float pool){
+ float f=(.08+.92*pow(1.0-clamp(dot(v,n),0.0,1.0),4.0))*pool;
+ return vec4(mix(w_fog,w_sky.rgb,smoothstep(0.0,.55,reflect(-v,n).y)),f);
+}
+#define W_POOL if(pool>.01){vec4 m=poolMirror(normalize(w_eye-vTerrainWorld),wn,pool);ALBEDO*=1.0-m.a;EMISSION=EMISSION*(1.0-m.a)+m.rgb*m.a;}
+// Bare ground tells itself by its colour: grass is greener than it is red.
+float bareGround(vec3 c){return 1.0-smoothstep(.93,1.01,c.g/max(c.r,.001));}
+// Returns how much water stands here; `puddle` says how readily the ground holds it.
+float rutShade(inout WtSample wtSurf,inout vec3 wtWorldN,vec2 xz0,vec2 grad,float puddle){
  vec2 xz=xz0;
  const float e=.2;
  // Four of the five lookups are only needed inside the window that holds tracks.
@@ -245,12 +265,24 @@ void rutShade(inout WtSample wtSurf,inout vec3 wtWorldN,vec2 xz0,vec2 grad){
  float pressed=smoothstep(.008,.09,r),lip=smoothstep(0.0,.03,-r);
  wtSurf.col*=mix(1.0,.5,pressed)*mix(1.0,1.1,lip);
  float pool=w_rain*smoothstep(.018,.07,r)*smoothstep(.76,.99,wtWorldN.y);
+ if(w_rain>.01){
+  // Water stands where the land lies level and the ground is beaten hard, never in the grass.
+  float lie=smoothstep(.985,.9985,wtWorldN.y)*puddle;
+  if(lie>.01){
+   // Broad hollows with a broken shore, stones standing out of them, and soaked ground all round.
+   float dip=wtFbm(xz*.29+vec2(3.0,11.0))+(wtFbm(xz*1.7)-.5)*.16-(wtSurf.h-.5)*.09-mix(.8,.605,w_rain);
+   pool=max(pool,lie*smoothstep(0.0,.045,dip));
+   wtSurf.col*=1.0-.3*lie*smoothstep(-.09,.0,dip);
+  }
+ }
  wtSurf.col=mix(wtSurf.col,wtSurf.col*vec3(.58,.70,.84),pool);
  wtSurf.col*=mix(1.0,.77,w_rain);
  wtSurf.rough=mix(mix(wtSurf.rough,.43,pressed*.8),.32,w_rain*.68);
  wtSurf.rough=mix(wtSurf.rough,.115,pool);
  wtSurf.nxz*=1.0-.94*pool;
+ if(pool*w_sky.a>.02)wtSurf.nxz+=dropRings(xz,w_time)*.3*pool*min(1.0,w_sky.a*1.6);
  wtWorldN=normalize(mix(wtWorldN,vec3(0.,1.,0.),pool*.85));
+ return pool;
 }
 
 vec3 wtBaseNormal(vec2 xz,out vec4 nTex){

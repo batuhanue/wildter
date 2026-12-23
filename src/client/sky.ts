@@ -16,6 +16,7 @@ export function createSky(scene:T.Scene,sunOffset:T.Vector3,fogColor:T.Color,rad
   uSunColor:{value:new T.Color(0xffe6b3)},
   uNight:{value:0},
   uTime:{value:0},
+  uCloud:{value:0},
   uNoise:{value:noiseTexture()}
  }
  const mat=new T.ShaderMaterial({
@@ -41,6 +42,7 @@ uniform vec3 uHorizon;
 uniform vec3 uSunColor;
 uniform float uNight;
 uniform float uTime;
+uniform float uCloud;
 varying vec3 vDir;
 
 float skyHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -52,6 +54,11 @@ float skyClouds(vec2 p){
  return textureLod(uNoise,q*.0125,0.).r*.62+textureLod(uNoise,q*.041+.4,0.).r*.26+textureLod(uNoise,q*.12,0.).r*.12;
 }
 
+// The ceiling of a rainy day: soft lumps, without the streaks of fair weather.
+float rainClouds(vec2 p){
+ p+=(vec2(textureLod(uNoise,p*.014+.3,0.).r,textureLod(uNoise,p*.014+.7,0.).r)-.5)*1.1;
+ return textureLod(uNoise,p*.022,0.).r*.56+textureLod(uNoise,p*.055+.4,0.).r*.29+textureLod(uNoise,p*.15,0.).r*.15;
+}
 void main(){
  vec3 dir=normalize(vDir);
  float h=clamp(dir.y,0.0,1.0);
@@ -106,6 +113,17 @@ void main(){
   }
  }
 
+ // Rain clouds: they gather from torn patches into one low ceiling, darker in the bellies, and it takes
+ // the sun, the moon and the stars with it. Never read on a clear day.
+ if(uCloud>.002&&dir.y>-.02){
+  vec2 uv=dir.xz/(h+.2)*1.5+vec2(uTime*.011,uTime*.006);
+  float n=rainClouds(uv+3.),belly=rainClouds(uv*1.7+vec2(uTime*.008,9.));
+  float cover=smoothstep(0.,.24,n-mix(.68,.02,uCloud))*smoothstep(-.02,.1,dir.y);
+  vec3 grey=mix(uHorizon,uMid,.16)*mix(.66,1.06,smoothstep(.36,.62,belly*.55+n*.45))*mix(1.,.8,h);
+  grey+=uSunColor*pow(mu,9.)*.12*dayMask*(1.-.6*uCloud);
+  col=mix(col,grey,cover);
+ }
+
  gl_FragColor=vec4(col,1.0);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -132,9 +150,9 @@ void main(){
 
  return {
   mid:uniforms.uMid.value,
-  update(cam:T.Camera,time:number,cycle?:DayState,horizon?:T.Color){
+  update(cam:T.Camera,time:number,cycle?:DayState,horizon?:T.Color,cloud=0){
    mesh.position.copy(cam.position)
-   uniforms.uTime.value=time
+   uniforms.uTime.value=time;uniforms.uCloud.value=cloud
    if(horizon)uniforms.uHorizon.value.copy(horizon)
    if(!cycle)return
    uniforms.uSunDir.value.set(cycle.sunDir.x,cycle.sunDir.y,cycle.sunDir.z)
@@ -144,7 +162,8 @@ void main(){
    tmpMid.copy(cNightMid).lerp(cDayMid,cycle.daylight).lerp(cDuskMid,cycle.twilight*.82)
    tmpSun.copy(cDaySun).lerp(cDuskSun,cycle.twilight)
    uniforms.uZenith.value.copy(tmpZenith)
-   uniforms.uMid.value.copy(tmpMid)
+   // The colour the water mirrors greys with the sky.
+   uniforms.uMid.value.copy(tmpMid).lerp(uniforms.uHorizon.value,.75*cloud)
    uniforms.uSunColor.value.copy(tmpSun)
   },
   dispose(){

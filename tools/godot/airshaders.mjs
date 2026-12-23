@@ -1,9 +1,10 @@
-// Writes the wind, mist, sunbeam, lens and mote shaders of the phone build from the web's own GLSL, so both stay one text.
+// Writes the wind, mist, sunbeam, lens, rain and mote shaders of the phone build from the web's own GLSL, so both stay one text.
 import {writeFileSync} from 'node:fs'
 import {SPLAT} from '../../src/client/lensSplat.ts'
 import {MOTE_VERTEX} from '../../src/client/motes.ts'
 import {AIR_GLSL,LEAF_GLSL,WIND_GLSL} from '../../src/client/air.ts'
 import {BEAM_GLSL} from '../../src/client/beams.ts'
+import {POUR,RAIN_VERTEX,SPLASH} from '../../src/client/rainView.ts'
 const gd=s=>s.replace(/(?<![\w.])(\d+)\.(?!\d)/g,'$1.0').replace(/(?<![\w\d])\.(\d)/g,'0.$1')
 const note='// Written by tools/godot/airshaders.mjs from the web game; do not edit here.\n'
 writeFileSync('godot/shaders/mote.gdshader',`shader_type spatial;
@@ -50,4 +51,30 @@ void vertex() {
 	vP = vec3(VERTEX.xy, a); VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz; if (a < 0.006) POSITION = vec4(3.0, 3.0, 0.5, 1.0); else POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
 }
 void fragment() { ALBEDO = tint * w_gain; ALPHA = vP.z * beamShape(vP.xy); }
+`)
+const wetHead=`shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, skip_vertex_transform;
+${note}#include "fx.gdshaderinc"
+uniform vec3 u_eye; uniform float u_now = 0.0; uniform float u_hard = 0.0; uniform vec3 u_light = vec3(1.0);
+`
+writeFileSync('godot/shaders/rain.gdshader',`${wetHead}uniform float u_px = 0.001;
+varying vec3 vP;${gd(RAIN_VERTEX)}
+void vertex() {
+	vec3 at; float a; rainDrop(VERTEX.xy, float(INSTANCE_ID), u_eye, u_now, u_px, u_hard, at, a); vP = vec3(VERTEX.xy, a);
+	VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz; if (a < 0.004) POSITION = vec4(3.0, 3.0, 0.5, 1.0); else POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
+}
+void fragment() { ALBEDO = u_light; ALPHA = vP.z * 0.8 * (1.0 - vP.x * vP.x) * smoothstep(0.0, 0.5, vP.y) * (1.0 - smoothstep(0.8, 1.0, vP.y)); }
+`)
+writeFileSync('godot/shaders/crown.gdshader',`${wetHead}varying vec4 vP;${gd(SPLASH)}
+void vertex() {
+	// Not a real transform: birth, seed and size stand in the first row.
+	float k = (u_now - MODEL_MATRIX[0].y) / 0.26, size = MODEL_MATRIX[2].x; vec3 spot = MODEL_MATRIX[3].xyz, to = u_eye - spot; to.y = 0.0; to = normalize(to + vec3(1e-4, 0.0, 0.0));
+	vP = vec4(VERTEX.xy, k, MODEL_MATRIX[1].x); vec3 at = spot + vec3(to.z, 0.0, -to.x) * VERTEX.x * size + vec3(0.0, (VERTEX.y - 0.09) * size * 1.25, 0.0) + to * 0.03;
+	VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz; if (k < 0.0 || k >= 1.0) POSITION = vec4(3.0, 3.0, 0.5, 1.0); else POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
+}
+void fragment() { float a = splashAt(vP.xy, vP.z, vP.w); if (a < 0.01) discard; ALBEDO = u_light; ALPHA = a * 0.55; }
+`)
+writeFileSync('godot/shaders/pour.gdshader',`${wetHead}${gd(POUR)}
+void vertex() { VERTEX = (VIEW_MATRIX * MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() { ALBEDO = u_light; ALPHA = min(1.0, pourAt(UV, u_now) * (0.35 + u_hard)); }
 `)

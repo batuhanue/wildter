@@ -323,3 +323,15 @@ düşürmez. Hedef, `Engine.max_fps` ile verilir ve ekran tazelemesinden hızlı
   direksiyonda ön tekerler sürtünmez, arka kayınca ters direksiyona yer kalır. 3–6 m/sn arasında tam kilide geçer.
 - Ölçü (düz model, çayır tutuşu, tam direksiyon): ilk savrulma 57/86/108 km/sa'te 0,17/0,25/0,33 → 0,15/0,15/0,17 sn. Çayırda dönüşü artık
   zemin (yaklaşık 0,5 g), asfaltta devrilme sınırı (yaklaşık 0,8 g) belirler.
+
+## Hava durumu ve yağmur (`src/simulation/weather.ts`, `src/client/rainView.ts`; Android'de `weather.gd`, `rain.gd`)
+- Hava, saatin bir işlevidir (`weatherAt(gün, dakika)`): kayıt tutulmaz, iki sürümde aynı gün aynı sağanak yağar, `nextRain` hava tahminini
+  aynı işlevden okur. İlk sabah açıktır, ilk sağanak birinci gün 14.30'da başlar. 300 günde zamanın %15'i yağmurlu, %21'i kapalıdır.
+- Sıra gerçekteki gibidir: önce bulut toplanır, sonra yağar, yer yağmurdan sonra saatlerce kurur. Tutuş yer ıslaklığına bakar
+  (`groundOf`), gökyüzüne değil. Islak toprak, çamur ve ot kayganlaşır; ıslak kaya ve asfalt eğrisini `dynamics` içinden alır.
+- Damlalar tek çizimdir: gözün çevresindeki kutuda sabit konumlar, zamanla aşağı kayıp kutuda döner (Tatarchuk, "Artist-Directable
+  Real-Time Rain Rendering", 2006'daki iz çizgisi fikri). Yere düşenlerin tacı ve olukların suyu da birer çizim.
+- Su birikintisi ayrı bir yüzey değildir: zemin gölgelendiricisi çukur payını, asfaltta tekerlek izini kullanır; kıyısı kırık, çevresi koyu,
+  üstünde damla halkaları olur ve gökyüzünün iki rengini yansıtır.
+- Oluklar evin çatısında gerçekte olduğu yerdedir ve su iniş borusunun ağzından akar (`houses.ts` `gutters`).
+- Işık sayısı değişmez; şimşek yalnız sestir. Kuru havada yağmurun çizimleri kapalıdır.
