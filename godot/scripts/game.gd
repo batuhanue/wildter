@@ -14,6 +14,9 @@ var brush := Brush.new()
 var sound := Sound.new()
 var herds := Herds.new(); var crows := Crows.new(); var life := LifeSound.new()
 var fallen := 0.0 ## seconds the truck has lain on its side or roof
+var mired := 0.0; var ashore := Transform3D(); var landed := false ## seconds it has stood in water it cannot leave; where it last stood dry
+var about: Array[Dictionary] = [] ## things nearby that something can be done with
+var chocked := true; var rested := 0.0 ## left without its handbrake it rolls until it has come to rest
 var chase := Chase.new(); var trail := 0.0; var rise := 0.0; var pull := 0.0 ## chase camera: heading, height and stretch it has caught up with
 var low := PackedFloat64Array([0, 0, 0, 0]); var squash_was := PackedFloat64Array([0, 0, 0, 0]); var squash_now := squash_was ## tyre squash as drawn, and a tick ago
 var drawn: Array[Transform3D] = [] ## truck and axles as drawn this frame
@@ -60,7 +63,7 @@ func reset(at: Vector3, heading := 0.0) -> void:
 	if is_nan(at.x): at = Vector3(HOME.truck[0], 0, HOME.truck[1]); heading = HOME.truck[2]
 	var b := Basis(Vector3.UP, heading); var y := -INF
 	for i in 4: var w := b * Vector3(-.81 if i % 2 == 0 else .81, 0, 1.25 if i < 2 else -1.25) + at; y = maxf(y, World.height(w.x, w.z))
-	at.y = y + .13 + .3 + .43 + .035; ground.update(at, true); truck.place(Transform3D(b, at)); afloat.flood = 0; brush.step(truck, fx, sound, false, true); leave_walk(); snap = true; winch.release(); kick.reset(); if air.glass.multimesh: air.clean()
+	at.y = y + .13 + .3 + .43 + .035; ground.update(at, true); truck.place(Transform3D(b, at)); afloat.flood = 0; chocked = true; brush.step(truck, fx, sound, false, true); leave_walk(); snap = true; winch.release(); kick.reset(); if air.glass.multimesh: air.clean()
 	_capture(); _capture()
 
 func go_home() -> void: phase = "OFF"; stand(Vector3(HOME.x, World.height(HOME.x, HOME.z), HOME.z), HOME.yaw)
@@ -77,6 +80,8 @@ func _fact(what: String) -> float:
 		"stock": return own.map(func(p: Dictionary) -> float: return 100.0 if p.stage else 50.0 * p.wood / Plots.WOOD + 50.0 * p.metal / Plots.METAL).max() if own else 0.0
 		"built": return float(own.any(func(p: Dictionary) -> bool: return p.stage >= Plots.DONE))
 		"level": return story.level()
+		"accept": return float(not freight.active.is_empty())
+		"load": return freight.logs
 		"soft", "hard":
 			for v in truck.kit.cold: psi += v / 4
 			return float(psi < 18 if what == "soft" else psi > 25)
@@ -108,11 +113,16 @@ func press(what: String) -> void:
 		"ignition":
 			if phase == "RUNNING": phase = "STOPPING"; clock = 0
 			elif phase == "OFF": phase = "CRANKING"; clock = 0
-		"2H", "4H", "4L": truck.box.mode = what
-		"reverse": reverse = not reverse
+		"2H", "4H", "4L": # out of reverse as well: the lever stands in one place only
+			truck.box.mode = what; reverse = false; if not truck.box.auto and truck.box.target < 0: truck.box.shift(1)
+		"reverse":
+			if truck.box.auto: reverse = true
+			elif absf(truck.speed) < 1.5: truck.box.shift(-1)
+			else: say("Önce dur")
 		"run": sprint = not sprint
 		"act": act()
 		"alt" when camp.line: camp.line = null; _aim()
+		"alt" when aim.get("kind", "") == "den": walker.seat = camp.enter(camp.den, not camp.lying); _aim()
 		"alt": var t := aim; if t: _told(camp.alt(t)); _aim()
 		"torch": _told(camp.toggle_torch())
 		"lights": lamps = 0 if lamps_on() else 1
@@ -124,7 +134,42 @@ func press(what: String) -> void:
 		"winch":
 			if winch.attached(): winch.release()
 			elif not winch.attach(truck): say("Vinç: önünde 28 m içinde ağaç ya da kaya yok")
-		"rescue": truck.kit.rescue(); camp.fuel.rescue(); freight.spill("Araç kurtarıldı · tomruklar geride kaldı"); var p := truck.global_position; reset(p, atan2(truck.global_basis.z.x, truck.global_basis.z.z)); say("Araç kurtarıldı")
+		"rescue": rescue()
+
+## The lever of the transfer gate: a range, or R.
+func lever() -> String: return "reverse" if (reverse if truck.box.auto else truck.box.target < 0) else truck.box.mode
+func drowned() -> bool: var p := truck.global_position; return World.water_level(p.x, p.z) > p.y - .45
+## What the rescue button would do now, or nothing.
+func plight() -> String:
+	if fallen > .6: return "Doğrult"
+	if mired > 2 and place().distance_to(truck.global_position) < 40: return "Sudan çıkar"
+	return "Kurtar" if not walker and phase == "OFF" and camp.fuel.tank <= 0 and camp.fuel.can <= 0 else ""
+func rescue() -> void:
+	if walker and camp.hands_full(): say("Önce elindekini bırak"); return
+	var wet := drowned(); var p := truck.global_position; var h := atan2(truck.global_basis.z.x, truck.global_basis.z.z)
+	truck.kit.rescue(); camp.fuel.rescue(); freight.spill("Araç kurtarıldı · tomruklar geride kaldı")
+	if wet: var t := _bank(p); p = t.origin; h = t.basis.get_euler().y
+	camp.den = {}; mired = 0; reset(p, h); say("Araç sudan çıkarıldı" if wet else "Araç kurtarıldı")
+	if phase == "OFF": press("ignition")
+## Dry ground for a drowned truck: where it stood before it drove in, looking away from the water, else the nearest
+## level spot that is free.
+func _bank(p: Vector3) -> Transform3D:
+	if landed and Vector2(ashore.origin.x - p.x, ashore.origin.z - p.z).length() < 160: return Transform3D(ashore.basis * Basis(Vector3.UP, PI), ashore.origin)
+	for d in range(6, 200, 4): for i in 24:
+		var a := i * TAU / 24; var x := p.x + sin(a) * d; var z := p.z + cos(a) * d
+		if maxf(absf(x), absf(z)) > World.HALF - 14 or not dry(x, z, 4) or World.normal(x, z).y < .975: continue
+		ground.update(Vector3(x, 0, z), true)
+		if not camp.blocked(x, z, 2.4): return Transform3D(Basis(Vector3.UP, a), Vector3(x, 0, z))
+	return Transform3D(Basis(Vector3.UP, HOME.truck[2]), Vector3(HOME.truck[0], 0, HOME.truck[1]))
+static func dry(x: float, z: float, r: float) -> bool:
+	for i in 8: var u := x + sin(i * PI / 4) * r; var v := z + cos(i * PI / 4) * r; if World.kind(u, v) == 6 or World.water_level(u, v) > World.height(u, v): return false
+	return World.kind(x, z) != 6
+## Where the truck stands in water, and where it last stood out of it.
+func _wade(dt: float) -> void:
+	var v := truck.linear_velocity.length()
+	if drowned(): mired = 0.0 if v > 1.5 else mired + dt if phase == "OFF" or absf(truck.throttle) > .3 else mired; return
+	mired = 0; if Engine.get_physics_frames() % 30 or truck.global_basis.y.y < .9 or truck.touch.has(false): return
+	var t := truck.global_transform; if (not landed or t.origin.distance_to(ashore.origin) > 2) and dry(t.origin.x, t.origin.z, 5): ashore = Transform3D(Basis(Vector3.UP, atan2(t.basis.z.x, t.basis.z.z)), t.origin); landed = true
 
 signal asked(what: String, t: Dictionary) ## a window is wanted: "sleep" or "bag"
 func _told(s: String) -> void: if s: say(s)
@@ -136,17 +181,21 @@ func act() -> void:
 	if t.is_empty() or not t.e: return
 	match t.kind:
 		"seat": walker.seat = camp.sit(t.site, walker.global_position)
-		"tent": asked.emit("sleep", t)
+		"tent":
+			if camp.hands_full(): say("Önce elindekini bırak"); return
+			walker.seat = camp.enter(t.tent)
+		"den": asked.emit("sleep", {tent = camp.den})
 		"shop", "board": asked.emit("shop" if t.kind == "shop" else "jobs", t)
 		"plot":
 			if t.plot.stage >= Plots.DONE: asked.emit("sleep", {tent = t.plot})
-			else: _told(plots.use(t.plot, camp.bag))
+			else: _told(camp.at_plot(t.plot))
 		"trunk": camp.trunk_open = true; asked.emit("bag", t)
 		_: _told(camp.use(t))
 	_aim()
 
 func _aim() -> void:
 	if walker and camp.line: aim = {kind = "rod", name = "", icon = "rod", e = "", x = "Kaldır", x_icon = "rod"}; return
+	if walker and camp.den: aim = {kind = "den", name = "Çadır" if camp.den.id != "shelter" else "Barınak", icon = "moon", e = "Uyu", x = "Otur" if camp.lying else "Uzan", x_icon = "tent" if camp.lying else "bed"}; return
 	if boat.aboard: aim = {kind = "boat", name = "", icon = "boat", e = "Kayıktan in" if boat.ashore else "", x = "Olta at" if camp.bag.count("rod") else "", x_icon = "rod"}; return
 	aim = camp.target(eye_next, yaw, pitch) if walker and not camp.work else {}; if walker and walker.seat != Vector3.INF and (aim.is_empty() or not aim.e): aim = {kind = "stand", name = "", icon = "chair", e = "Kalk", x = "", x_icon = ""}
 
@@ -165,14 +214,16 @@ func toggle_seat() -> void:
 	for o in DOORS:
 		var p: Vector3 = truck.global_position + b * Vector3(o[0], 0, o[1]); p.y = maxf(World.height(p.x, p.z), truck.global_position.y - .6)
 		if not Walker.clear(get_world_3d().direct_space_state, p): continue
-		door = .65; stand(p, h); return
+		door = .65; stand(p, h); chocked = false; rested = 0
+		if not truck.handbrake and absf(truck.global_basis.z.y) > .05: say("El freni inik · araç kayıyor", 3)
+		return
 
 func stand(p: Vector3, h: float) -> void:
 	walker = Walker.new(); add_child(walker); walker.global_position = p; yaw = h; pitch = 0; stick = Vector2.ZERO; held.clear(); wheel = NAN; eye_last = walker.eye(); eye_next = eye_last
 
 func leave_walk() -> void:
 	if not walker: return
-	boat.moor(); walker.queue_free(); walker = null; aim = {}; camp.work = null; camp.line = null; camp.trunk_open = false; camp.torch_on = false; yaw = 0; pitch = 0; door = .65; snap = true; held.clear(); stick = Vector2.ZERO
+	boat.moor(); walker.queue_free(); walker = null; aim = {}; camp.den = {}; camp.work = null; camp.line = null; camp.trunk_open = false; camp.torch_on = false; yaw = 0; pitch = 0; door = .65; snap = true; held.clear(); stick = Vector2.ZERO
 
 func look(d: Vector2, k: float) -> void:
 	if not walker and mode != 1: return
@@ -200,7 +251,12 @@ func _physics_process(dt: float) -> void:
 	_capture(); clock += dt; camp.feet = place(); camp.holding = held.has("hold") or walker != null and (Input.is_physical_key_pressed(KEY_E) or (camp.line != null or camp.work != null) and (Input.is_physical_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not DisplayServer.is_touchscreen_available())); camp.step(dt, (day.day - 1) * 1440 + day.minutes, walker != null)
 	for m in camp.messages: say(m, 3)
 	for m in truck.kit.messages + camp.fuel.messages: say(m, 3)
-	truck.kit.messages.clear(); camp.fuel.messages.clear(); camp.messages.clear(); if Engine.get_physics_frames() % 6 == 0: _aim()
+	truck.kit.messages.clear(); camp.fuel.messages.clear(); camp.messages.clear()
+	if Engine.get_physics_frames() % 6 == 0:
+		if Engine.get_physics_frames() % 12 == 0:
+			if walker and not camp.work and not camp.line and camp.den.is_empty() and not boat.aboard: about = camp.nearby(eye_next, yaw, pitch)
+			elif about: about.clear()
+		_aim()
 	freight.step(dt, truck.global_position, truck.linear_velocity, truck.global_basis.y.y, walker != null); plots.step(dt)
 	for m in freight.said: say(m, 4)
 	freight.said.clear(); var on_roof := Vector2i(camp.roof, freight.logs)
@@ -220,12 +276,13 @@ func _physics_process(dt: float) -> void:
 	if phase == "RUNNING": fuel.burn(dt, truck.lab.et * truck.lab.e / 1000); phase = "RUNNING" if fuel.tank > 0 else "OFF"
 	truck.running = phase == "RUNNING"
 	if camp.rain == 0 and day.weather.y > 0 and day.hold == null: camp.messages.append("Yağmur başladı · yerler kayganlaşır")
-	camp.rain = day.weather.y; truck.wetness = Weather.ground(day.weather); needs.heat(dt, day, walker == null, truck.running, walker != null and camp.burning(place(), Camp.FIRE.warm), 0.0 if walker and camp.roofed(walker.global_position.x, walker.global_position.z) else day.weather.y)
+	camp.rain = day.weather.y; truck.wetness = Weather.ground(day.weather); needs.heat(dt, day, walker == null or not camp.den.is_empty(), walker == null and truck.running, walker != null and camp.burning(place(), Camp.FIRE.warm), 0.0 if walker and camp.roofed(walker.global_position.x, walker.global_position.z) else day.weather.y)
 	var gas := key(KEY_W, KEY_UP) + float(held.get("gas", 0)) - key(KEY_S, KEY_DOWN) - float(held.get("back", 0)); gas = clampf(gas, -1, 1)
 	if walker:
 		walker.forward = gas if gas != 0 else -stick.y; walker.strafe = key(KEY_D, KEY_D) - key(KEY_A, KEY_A) + stick.x; walker.yaw = yaw
-		walker.run = (sprint or Input.is_physical_key_pressed(KEY_SHIFT)) and not needs.weak(); needs.step(day, walker.run and walker.speed > 3.5); walker.jump = held.has("jump") or Input.is_physical_key_pressed(KEY_SPACE); needs.resting = walker.seat != Vector3.INF and camp.burning(place(), 6)
+		walker.run = (sprint or Input.is_physical_key_pressed(KEY_SHIFT)) and not needs.weak(); needs.step(day, walker.run and walker.speed > 3.5); walker.jump = held.has("jump") or Input.is_physical_key_pressed(KEY_SPACE); needs.resting = walker.seat != Vector3.INF and (camp.lying and not camp.den.is_empty() or camp.burning(place(), 6))
 		if walker.seat == Vector3.INF and camp.seated: camp.seated = {}
+		if walker.seat == Vector3.INF and camp.den: camp.den = {}; _aim()
 		# Work with the axe is put away by walking off, once the stick has been let go of.
 		if camp.work: var going := Vector2(walker.forward, walker.strafe).length() > .35; walker.jump = false; if not going: camp.work.still = true
 		if camp.work and camp.work.still and not camp.work.stroke and Vector2(walker.forward, walker.strafe).length() > .35: camp.work = null
@@ -242,7 +299,9 @@ func _physics_process(dt: float) -> void:
 			if over > .12: walker.yaw = atan2(c.x - f.x, c.z - f.z); walker.forward = minf(.8, .25 + over)
 		walker.step(dt, clampf(load_ / 60, 0, .72) if load_ else .1 if camp.hands_full() else 0.0)
 		if boat.hull: boat.tick(dt, row.x, row.y, walker.run)
-		truck.throttle = 0; reverse = false; truck.steer_in = 0; truck.brake_in = 1; ramp = 0
+		truck.throttle = 0; reverse = false; truck.steer_in = 0; ramp = 0
+		# Nobody holds the brake now: without the handbrake it rolls down the slope, and is left alone once it has stopped.
+		rested = rested + dt if truck.linear_velocity.length() < .04 else 0.0; chocked = chocked or rested > 1.5; truck.brake_in = 1.0 if chocked else 0.0
 	else:
 		needs.step(day)
 		# The pedal on the screen is where the finger puts it; keys build up over time.
@@ -255,12 +314,12 @@ func _physics_process(dt: float) -> void:
 		truck.throttle = ramp * fuel.gulp(clock) if truck.running else 0.0; truck.brake_in = 1.0 if Input.is_physical_key_pressed(KEY_SPACE) else float(held.get("brake", 0))
 		truck.steer_in = wheel if not is_nan(wheel) else key(KEY_A, KEY_LEFT) - key(KEY_D, KEY_RIGHT)
 	# The ground is only solid around the player: a truck left farther away stands still until they come back.
-	var away := walker != null and Vector2(walker.global_position.x - truck.global_position.x, walker.global_position.z - truck.global_position.z).length() > 17 or walker != null and not ground.ready_at(truck.global_position)
+	var away := walker != null and Vector2(walker.global_position.x - truck.global_position.x, walker.global_position.z - truck.global_position.z).length() > (17.0 if chocked or truck.handbrake else 24.0) or walker != null and not ground.ready_at(truck.global_position)
 	if away != truck.freeze: for b: RigidBody3D in [truck] + truck.axles: b.freeze = away
 	ground.update(place()); brush.step(truck, fx, sound, walker == null); truck.tethered = winch.attached()
-	if not away and afloat.step(truck, dt): phase = "OFF"; truck.running = false; say("Motor su aldı · araç sudan çıkınca yeniden çalıştır", 4)
+	if not away and afloat.step(truck, dt): phase = "OFF"; truck.running = false; say("Motor su aldı · vinç aküyle çekmeye devam eder" if winch.attached() else "Motor su aldı · araç sudan çıkınca yeniden çalıştır", 4)
 	if not away: truck.drive(); winch.step(truck, 0 if walker else int(held.has("reel") or Input.is_physical_key_pressed(KEY_Z)) - int(held.has("pay") or Input.is_physical_key_pressed(KEY_X)), dt)
-	_palm(dt); _watch()
+	_palm(dt); _watch(); if not away: _wade(dt)
 	fallen = fallen + dt if truck.global_basis.y.y < .45 and truck.linear_velocity.length() < 1.5 else 0.0
 	var p := truck.global_position
 	if not p.is_finite() or p.y < -18 or maxf(absf(p.x), absf(p.z)) > World.HALF - 3: reset(Vector3(NAN, 0, 0))

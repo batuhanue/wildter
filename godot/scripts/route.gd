@@ -63,4 +63,9 @@ func route(from: Vector3, to: Vector3) -> Dictionary:
 	if dist[s] == INF: return direct
 	var way := PackedVector2Array([a]); var at := s
 	while at >= 0: way.append(p[at]); at = back[at]
-	way.append(b); return {points = way, length = a.distance_to(p[s]) + dist[s] + p[e].distance_to(b)}
+	way.append(b); var long := a.distance_to(p[s]) + dist[s] + p[e].distance_to(b)
+	# The nearest point of a road may lie behind: the line joins the road beside the player instead of turning back for it.
+	for i: int in [1, way.size() - 2]:
+		var j: int = 2 if i == 1 else i - 1; if way.size() < 5: break
+		var from_ := a if i == 1 else b; var q := Geometry2D.get_closest_point_to_segment(from_, way[i], way[j]); long += from_.distance_to(q) - from_.distance_to(way[i]) - q.distance_to(way[i]); way[i] = q
+	return {points = way, length = long}

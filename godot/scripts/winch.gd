@@ -1,7 +1,8 @@
 class_name Winch
 ## Front winch (winch.ts): a cable from the bumper hook to a tree, rock or wall ahead. It pulls and never pushes; the
-## drum slows with load and stalls at its rated pull. Electric, so the engine has to run.
-const REACH := 28.0; const HOOK := Vector3(0, .05, 2.05); const RATED := 42000.0; const LINE := .55; const PAYOUT := 1.2; const STIFF := 260000.0; const DAMP := 24000.0
+## drum slows with load and stalls at its rated pull. Electric: with the engine dead, drowned in a lake, the battery
+## still turns it, only slower.
+const REACH := 28.0; const HOOK := Vector3(0, .05, 2.05); const RATED := 42000.0; const LINE := .55; const PAYOUT := 1.2; const STIFF := 260000.0; const DAMP := 24000.0; const BATTERY := .55
 var anchor := Vector3.INF; var length := 0.0; var tension := 0.0
 func attached() -> bool: return anchor != Vector3.INF
 
@@ -24,7 +25,7 @@ func step(t: Truck, wind: int, dt: float) -> void:
 	var h := t.global_transform * HOOK; var way := anchor - h; var d := maxf(way.length(), 1e-6); way /= d; var r := h - t.global_position; var com := t.global_basis * t.center_of_mass
 	var closing := (t.linear_velocity + t.angular_velocity.cross(r - com)).dot(way)
 	if wind < 0: length = minf(REACH, length + PAYOUT * dt)
-	elif wind > 0 and t.running: length = maxf(1.5, length - LINE * maxf(0, 1 - tension / RATED) * dt)
+	elif wind > 0: length = maxf(1.5, length - LINE * (1.0 if t.running else BATTERY) * maxf(0, 1 - tension / RATED) * dt)
 	if wind > 0 and d < length: length = maxf(1.5, d) # slack comes in at once
 	var x := d - length; tension = clampf(STIFF * x - DAMP * closing, 0, RATED * (1.6 if t.running or wind == 0 else 1.0)) if x > 0 else 0.0
 	if STIFF * x > RATED * 1.6: length += x - RATED * 1.6 / STIFF # past that the brake slips

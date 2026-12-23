@@ -252,9 +252,8 @@ dikdörtgene açılması gerekir. Maliyetin ne kadarının uzak kartta olduğu �
 
 ### P6-1 Android'e iş süresini bildirmek (ADPF ipucu oturumu): deney
 - **Fikir**: oyun her karede işinin ne kadar sürdüğünü sisteme bildirir; sistem saat hızını ona göre seçer.
-- **Çözüm**: `pace_hint.gd` oturumu yalnız "Kartı ölç" turunda açar; ipucusuz ve ipuçlu ikişer dilim ölçülür, rapora `hiz_ipucu` yazılır
-  (kare, en uzun kare, işlemci süresi, akım). Oyunda **kapalıdır**.
-- **Telefon**: henüz ölçülmedi. Kazanç görülmezse alınmaz.
+- **Telefon** (S26 Ultra, iki rapor): 2.3'te ipucusuz 18,33 / 18,44 ms, ipuçlu 16,65 / 24,18 ms. 2.4'te dörder dilimin ortalaması
+  ipucusuz 18,09 ms, ipuçlu 19,17 ms. **Kazanç yok; alınmadı**, `pace_hint.gd` silindi.
 - **Bakılıp alınmayanlar**: Game Mode ayar dosyası manifest ister, hazır Godot şablonu buna izin vermez (uygulama sınıfı zaten "oyun").
   Isı durumu yalnız okunur ve rapora yazılır; oyun ısınınca kaliteyi ya da kare hedefini düşürmez. Swappy ayarına dokunulmadı.
 
@@ -330,3 +329,19 @@ dikdörtgene açılması gerekir. Maliyetin ne kadarının uzak kartta olduğu �
 - **Denendi, alınmadı**: kısıtsız sıralama bitkilerde %40 kazandırıyordu ama 465 ve 1247 pikseli değiştirdi; daha gevşek kısıtlar 1–18 piksel bıraktı.
 - **Bedel**: dünyayı pişirmek 7 sn yerine yaklaşık 2,5 dk sürer; oyunun açılışına etkisi yok.
 - **Sınama**: `godot/tests/order_test.gd` (6 kontrol). **Geri alma**: `cook.gd mesh()` içindeki `Order.tidy(a)` satırı.
+
+### P1-4 Telefon raporu 2.4'ün okunması (S26 Ultra)
+- **Özet yanıltıcı**: "Ultra 60 fps, ortalama 58,9" içinde "Kartı ölç"ün sınırsız kareleri de var (ilk 40 sn, 120 Hz). Ölçüm dışı sekiz
+  satırın (70–140. sn) ortalaması **55 fps, ekran kartı 15,6 ms**, satırların %1 düşükleri 22–28 fps. 60 fps hâlâ sürdürülemiyor.
+- **2.3'e göre, yakın yerler** (ısı payı ,92–,94): (226, 131) 17,23 → 15,50 ms ve 48,7 → 56,8 fps; (251, 232) 16,74 → 15,62 ms ve 51,5 → 54,8 fps.
+  2.4'te pil 1 °C kadar serindi; iyileşmenin ne kadarı üçgen sırasından, ne kadarı ısıdan geliyor bu veriyle ayrılamaz.
+- **Panel**: 60 Hz'de en kötü kareler 45–56 ms, 120 fps ayarında (panel 120 Hz, telefon daha sıcak) 31–39 ms; satırların %1 düşükleri 22–28 yerine 30–36 fps.
+- **Katmanlar**: araç yürürken ölçüldüğü için kaba. En pahalısı yakın zemin (1,74 ms); hepsinin toplamı 5 ms kadar, tüm kare 11,8 ms.
+  Kalanın çoğu tek katmana ait değil: bir katman kalkınca arkasındaki boyanıyor. Boş sahnenin bedeli bilinmiyor, 2.5 ölçer.
+
+### P1-5 "Kartı ölç": duran dünya, boş sahne, panel karşılaştırması (Android)
+- **Çözüm**: ölçüm boyunca dünya durur; kareler ayar özetine girmez, satırda "ölçüm" yazar. "hepsi birden" satırı bütün katmanlar kapalıyken
+  kalan bedeli verir. Sonunda 60 fps hedefi panel 60 ve 120 Hz iken dörder dilim ölçülür (kare, p99, geciken, akım).
+- **Neden panel**: 60 Hz'de 16,7 ms'yi az aşan kare 33 ms sürer, 120 Hz'de 25 ms. Çizilen kare sayısı ve görüntü değişmez.
+  Kazanç ve akım telefonda görülmeden oyunda açılmaz. **Henüz ölçülmedi.**
+- **Sınama**: `hud_test.gd`. **Geri alma**: `tour.gd`.

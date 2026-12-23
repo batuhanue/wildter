@@ -231,6 +231,31 @@ Aynalanmış parçalar (sağ kapı) pişirilirken üçgen yönü ters çevrilmez
   %70 gaz, 4 sn): levhasız 0,27 m, 8 psi ile 4,1 m, levhayla 8,4 m.
 - Testler: `tests/gear.test.mjs`, `godot/tests/camp_test.gd`, `tyretrace.mjs` (inen lastik dahil).
 
+## Oyuncu isteğiyle değişenler (yalnız Android, 2.5)
+
+- **Vites kapısı** (`gate.gd`). 2H, 4H, 4L alt alta, R 4H'den sağa ayrılan yolun ucunda: geri vites ayrı bir düğme değil, aynı
+  kolun bir yeridir. Aralık seçmek geriden çıkarır. Topuz yay ile yol boyunca gider (sertlik 260, sönüm 22; uçta 5 birim taşar), hızıyla uzar,
+  geldiği yol söner, oturduğu yerde halka açılır ve telefon tıklar. Durunca yeniden çizilmez. Parmak kapının içinde sürüklenebilir.
+- **Kucak** (`camp.gd` `armful`). Odun, çalı ve boru çantasız taşınır, en çok 6 parça. Odunluk, ateş, tavan, bagaj, inşaat ve kamp
+  parçaları önce kucaktan alır; bırakınca tek tek yere dizilir ve kayda girer. Çanta doluyken düğme doğrudan "Kucakla" olur.
+- **Çadırın içi** (`camp.enter`). Otur, uzan, uyu; yüz kapıya döner. İçeride yağmur ıslatmaz, damlalar çizilmez, brandaya vuran ses duyulur.
+- **Beyaz nokta.** Yalnız bakılan şeyle bir iş yapılabiliyorsa görünür.
+- **Görev koşulları** (`story.gd` `HELD`). Balta, branda, alınan iş, yük ve odunluk sırası gelmeden yapıldıysa sayılır; eski kayıtlar da düzelir.
+- **Sudan çıkarma.** Araç suya girmeden son durduğu kuru yere döner, yoksa 200 m içindeki en yakın düz ve boş kıyıya. Vinç motor ölünce aküyle
+  0,55 katı hızda çeker (ölçüm: 12 sn'de 3,2 m).
+- **El freni.** İnik bırakılan araç durana kadar kayar, 1,5 sn kıpırdamazsa yerinde kalır. Kayıttan ve yeni oyunda sabit başlar.
+- **Yalnız çizgi** (`lines.gd`, `gate.gd`, `hud.gd` `Pad`). Vites, direksiyon, yürüme çubuğu, gaz ve fren camsız, tek çizgidir. Gazın okları
+  basış kadar sırayla yanar, geride aşağı döner. Düğmeler yayla basılır, dokununca halka yayılır, durumu değişince zıplar. Tik halkasızdır.
+- **Nesnenin üstündeki ikon** (`prompts.gd`). 5,5 m içindeki en çok 6 şey kendi ikonunu taşır. Bakılanın ikonu büyür, eylemleri yanından kayarak
+  açılır; ikona ya da yazıya dokunmak eylemi yapar. Yerler 12 fizik adımında bir taranır, çizim yalnız bir şey görünürken sürer.
+- **Kontrolcü** (`joy.gd`). Web'in düzenini izler. Sürüş: RT gaz, LT fren, sol çubuk direksiyon, yön tuşları vites kolu, B el freni, X vinç,
+  A çek/kurtar/çalıştır, LB/RB kilit ve kamera (düz viteste küçült/büyüt), L3 far, R3 yakın kamera, Y in. Yürüyüş: X eylem, B ikinci eylem,
+  A zıpla, L3 koş, LB fener, RB çanta, yukarı görevler, Y bin. View kısa kamera, uzun harita. Kontrolcü tutulurken dokunma düğmeleri çekilir,
+  yazıların önünde tuşun harfi durur; ekrana dokununca geri gelirler. Godot 4.7'de `ui_accept` için kontrolcü tuşu yoktur, A elle eklenir.
+- **Haritanın yönü** (`big_map.gd`). Büyük harita hep kuzey yukarıda açılıyordu; güneye bakan oyuncunun sağı solda kalıyordu. Artık bakılan yön
+  yukarıda açılır, kuzey düğmesi durur. Yol çizgisi geride kalan yol noktasına dönmez, oyuncunun yanından başlar (`route.gd`).
+- Testler: `godot/tests/hands_test.gd`, `hud_test.gd`, `joy_test.gd` (iki harita dört yönde gerçek kamerayla karşılaştırılır).
+
 ## Görevler ve barınak (`src/simulation/story.ts`, `shelter.ts`, `guide.ts`; Android'de aynı adlı `.gd` dosyaları)
 
 Bölüm, görev ve adımlar tek veri dosyasındadır: `src/simulation/chapters.json`. Android bire bir aynı kopyayı okur
