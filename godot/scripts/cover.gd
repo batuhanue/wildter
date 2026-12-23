@@ -12,7 +12,7 @@ const GRASS := [0xc3c9a0, 0xb4bd92, 0xcfcda2, 0xa9b48c, 0xbcbf98]
 var ids: Array; var side: int; var start: PackedInt32Array; var plants: PackedByteArray
 var mul := PackedInt64Array(); var add := PackedInt64Array() ## the random row after n draws
 var tints := {}
-var bare := {} ## the ground under the player's roof {x, z, yaw}: nothing tall grows through the bed
+var bare := [] ## trodden ground: [{x, z, yaw}, is it the camp]; nothing tall grows through the bed, a floor or a fire
 var lost := {} ## stones carried off (Things.spot)
 var cells := {} ## cell: 16 beds of 8 m, each {id: buffer}
 
@@ -38,6 +38,11 @@ static func size(id: String, open: bool, g: float) -> float:
 		"grass_clump": return .2 + .16 * g
 	return .13 + .17 * g * g
 
+static func trodden(q: Array, x: float, z: float) -> bool:
+	var s: Dictionary = q[0]; if absf(x - s.x) > 8 or absf(z - s.z) > 8: return false
+	if q[1]: return Campsite.bare(s, x, z)
+	var c := cos(s.yaw); var n := sin(s.yaw); var dx: float = x - s.x; var dz: float = z - s.z; return absf(dx * c - dz * n) < 1.35 and absf(dx * n + dz * c) < 1.3
+
 func plant(k: Vector2i) -> Array:
 	var out := []; for i in 16: out.append({})
 	var j := (k.y + side / 2) * side + k.x + side / 2
@@ -51,7 +56,7 @@ func plant(k: Vector2i) -> Array:
 		var grow := ((mul[o + 4] * seed_ + add[o + 4]) & M) / 4294967296.0; var turn := ((mul[o + 5] * seed_ + add[o + 5]) & M) / 4294967296.0 * 6.283; var tone := ((mul[o + 6] * seed_ + add[o + 6]) & M) / 4294967296.0
 		var h := .45 if v >> 15 else size(id, code >= n, grow); var x := (k.x + u) * CELL; var z := (k.y + w) * CELL; var s: Array = SHAPE[id]
 		if lost and id in ["pebble", "boulder"] and lost.has(Things.spot(x, z)): continue
-		if bare and not id in ["pebble", "boulder"]: var dx: float = x - bare.x; var dz: float = z - bare.z; var bc := cos(bare.yaw); var bs := sin(bare.yaw); if absf(dx * bc - dz * bs) < 1.35 and absf(dx * bs + dz * bc) < 1.3: continue
+		if bare and not id in ["pebble", "boulder"] and bare.any(trodden.bind(x, z)): continue
 		var row: Array = tints[id]; var t: Color = row[int(tone * row.size())]
 		var c := cos(turn); var sn := sin(turn); var a: float = h * s[0] * (.9 + .2 * tone); var d: float = h * s[1] * (1.1 - .2 * tone)
 		var bed: Dictionary = out[int(w * 4) * 4 + int(u * 4)]

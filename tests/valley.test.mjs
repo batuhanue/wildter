@@ -1,3 +1,4 @@
+import {PARTS} from '../src/simulation/campsite.ts'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -25,7 +26,9 @@ test('village asset integrity, deterministic clearances',()=>{
  const glb=[...new Set([...ids,...COVER])].filter(id=>!(id in PROP_SIZE)&&!(id in houses)&&!(id in flora)||fs.existsSync('public/valley/'+id+'.glb'))
  for(const id of [...Object.keys(BUILDINGS),...Object.keys(MODEL_SIZE)])assert(ids.has(id),'placed '+id)
  assert.deepEqual(glb.sort(),Object.keys(report).sort())
- assert(Object.keys(PROP_SIZE).every(id=>ids.has(id)),'every prop placed')
+ // What the player builds is not there before they have built it.
+ const made=new Set([...PARTS.map(p=>p.thing),'camp_sign','smoke_rack_full'])
+ assert(Object.keys(PROP_SIZE).every(id=>ids.has(id)||made.has(id)),'every prop placed')
  for(const id of glb){
   const b=fs.readFileSync('public/valley/'+id+'.glb')
   assert.equal(createHash('sha256').update(b).digest('hex'),report[id].sha256)

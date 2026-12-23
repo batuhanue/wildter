@@ -4,29 +4,31 @@ import type {Site} from '../valley.ts'
 // The placed things a player can use by hand: stones to lift, timber to chop, seats, camp fires,
 // tents, lanterns, wood racks. They are the same instances the scenery draws; taking one away or
 // putting one down tells the view and the colliders through the hooks. Mirrored in things.gd.
-export type ThingKind='stone'|'timber'|'tree'|'seat'|'fire'|'tent'|'lantern'|'rack'|'block'|'trunk'|'bough'
+export type ThingKind='stone'|'timber'|'tree'|'seat'|'fire'|'tent'|'lantern'|'rack'|'block'|'trunk'|'bough'|'lamp'|'smoker'|'barrel'|'sign'|'part'
 export const KINDS:Record<string,ThingKind>={
  mossy_rock:'stone',boulder:'stone',pebble:'stone',
  fallen_log:'timber',log_stack:'timber',tree_stump:'timber',log_pile:'timber',
  spruce:'tree',fir:'tree',scots_pine:'tree',larch:'tree',birch:'tree',birch_bent:'tree',oak:'tree',
  felled_trunk:'trunk',felled_birch:'trunk',bough_fir:'bough',bough_leaf:'bough',
  bench:'seat',camp_chair:'seat',log_seat:'seat',picnic_table:'seat',
- camp_fire:'fire',fire_pit:'fire',camp_tent:'tent',oil_lantern:'lantern',wood_rack:'rack',chop_block:'block',chop_block_bare:'block'
+ camp_fire:'fire',fire_pit:'fire',camp_tent:'tent',oil_lantern:'lantern',wood_rack:'rack',chop_block:'block',chop_block_bare:'block',
+ camp_table:'seat',lantern_post:'lamp',smoke_rack:'smoker',smoke_rack_full:'smoker',water_barrel:'barrel',camp_sign:'sign',camp_deck:'part',camp_awning:'part'
 }
 // Seat surface over the ground, metres.
-export const SEAT:Record<string,number>={bench:.47,camp_chair:.43,log_seat:.55,picnic_table:.46}
+export const SEAT:Record<string,number>={bench:.47,camp_chair:.43,log_seat:.55,picnic_table:.46,camp_table:.44}
 // Timber: clean strokes each piece takes. A single log loses a length of `cut` metres with each.
 export const TIMBER:Record<string,number>={fallen_log:3,log_stack:6,tree_stump:1,log_pile:15}
 export const CUT={long:.65,wood:2} as const
 export const NAMES:Record<string,string>={fallen_log:'Devrik kütük',log_stack:'Kütük yığını',tree_stump:'Ağaç kütüğü',log_pile:'Tomruk istifi',felled_trunk:'Devrilen gövde',felled_birch:'Devrilen gövde',bough_fir:'Dal',bough_leaf:'Dal',
  spruce:'Ladin',fir:'Köknar',scots_pine:'Sarıçam',larch:'Karaçam',birch:'Huş',birch_bent:'Huş',oak:'Meşe',
- bench:'Bank',camp_chair:'Kamp sandalyesi',log_seat:'Kütük',picnic_table:'Piknik masası'}
+ bench:'Bank',camp_chair:'Kamp sandalyesi',log_seat:'Kütük',picnic_table:'Piknik masası',camp_table:'Masa'}
 /** Weight of a stone; the model fills about half of its box. */
 export const stoneKg=(s:Site)=>2500*.45*s.w*s.h*s.d
 export const LIFT={hand:45,roll:1600} as const
 const CELL=16,key=(x:number,z:number)=>(Math.floor(x/CELL)+4096)*8192+Math.floor(z/CELL)+4096
 export type Gone=[id:string,x:number,z:number]
-export type Placed=Site&{lit?:boolean}
+/** `own`: a piece of the player's camp, saved by the camp itself (campsite.ts). */
+export type Placed=Site&{lit?:boolean,own?:boolean}
 
 export class Things{
  private grid=new Map<number,Site[]>()
@@ -64,8 +66,8 @@ export class Things{
   if(i>=0)l!.splice(i,1)
   this.solid(s.solid,undefined);this.view?.(s,null)
  }
- put(s:Placed){
-  if(['stone','timber','trunk'].includes(KINDS[s.id])){
+ put(s:Placed,solid=false){
+  if(solid||['stone','timber','trunk'].includes(KINDS[s.id])){
    const c=Math.abs(Math.cos(s.yaw)),n=Math.abs(Math.sin(s.yaw)),w=s.w*.88,d=s.d*.88
    s.solid={kind:'rock',x:s.x,z:s.z,y:s.y+s.h*.455,h:s.h*.91,w:w*c+d*n,d:w*n+d*c,turn:{w,d,yaw:s.yaw,tilt:s.tilt}}
   }else s.solid=undefined
@@ -82,7 +84,7 @@ export class Things{
  }
  snapshot(){
   const r=(v:number)=>Math.round(v*1000)/1000
-  return {gone:this.gone.map(([id,x,z])=>[id,r(x),r(z)]),placed:this.placed.map(s=>[s.id,r(s.x),r(s.y),r(s.z),r(s.yaw),r(s.w),r(s.h),r(s.d),s.tint??0xffffff,s.lit?1:0,r(s.tilt??0)])}
+  return {gone:this.gone.map(([id,x,z])=>[id,r(x),r(z)]),placed:this.placed.filter(s=>!s.own).map(s=>[s.id,r(s.x),r(s.y),r(s.z),r(s.yaw),r(s.w),r(s.h),r(s.d),s.tint??0xffffff,s.lit?1:0,r(s.tilt??0)])}
  }
  restore(d:unknown,limit:number){
   const q=d as {gone?:unknown,placed?:unknown}|null,num=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=16777215

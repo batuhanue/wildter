@@ -295,10 +295,13 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem,campsit
     if(nearest>36){nearest=0;glow.color.setHex(0xffb768);glow.position.copy(lamp);glow.intensity=(1.6+night*5.4)*flicker;glow.distance=19}
    }
    for(const s of camp.things.near(cx,cz,46)){
-    if(s.id!=='oil_lantern'||!(s as {lit?:boolean}).lit||n>=24)continue
-    flames.setMatrixAt(n++,flameAt.makeTranslation(s.x,s.y+s.h*.47,s.z))
-    const d=(s.x-cx)**2+(s.z-cz)**2
-    if(d<nearest){nearest=d;glow.color.setHex(0xffb768);glow.position.set(s.x,s.y+s.h*.6,s.z);glow.intensity=(1.6+night*5.4)*flicker;glow.distance=19}
+    const post=s.id==='lantern_post'
+    if(!post&&s.id!=='oil_lantern'||!(s as {lit?:boolean}).lit||n>=24)continue
+    // On its post the lantern hangs from the arm.
+    const x=s.x+(post?Math.cos(s.yaw)*s.w*.4:0),z=s.z-(post?Math.sin(s.yaw)*s.w*.4:0),up=post?.795:.47
+    flames.setMatrixAt(n++,flameAt.makeTranslation(x,s.y+s.h*up,z))
+    const d=(x-cx)**2+(z-cz)**2
+    if(d<nearest){nearest=d;glow.color.setHex(0xffb768);glow.position.set(x,s.y+s.h*(up+(post?-.02:.13)),z);glow.intensity=(1.6+night*5.4)*flicker;glow.distance=19}
    }
    glow.userData.busy=nearest<1e9;if(nearest===1e9&&!spare)glow.intensity=0;if(nearest<1e9)glow.decay=1.5
    flames.count=n;if(n)flames.instanceMatrix.needsUpdate=true

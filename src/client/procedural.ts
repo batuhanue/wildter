@@ -5,6 +5,7 @@ import {townModels} from './townModels.ts'
 import {houses} from './houses.ts'
 import {flora} from './flora.ts'
 import {campModels} from './campModels.ts'
+import {campsiteModels} from './campsiteModels.ts'
 import {machines} from './machines.ts'
 import {yard} from './yard.ts'
 import {fresh,shade} from './craft.ts'
@@ -92,7 +93,7 @@ const models:Record<string,()=>Part[][]>={
 }
 
 export const procedural:Record<string,()=>T.Mesh[]>={}
-for(const [id,build] of Object.entries({...models,...townModels,...houses,...flora,...campModels,...machines,...yard})){
+for(const [id,build] of Object.entries({...models,...townModels,...houses,...flora,...campModels,...campsiteModels,...machines,...yard})){
  procedural[id]=()=>{
   seed=1;fresh()
   const geos=normalise(build(),id,!(id in flora)&&!id.startsWith('crop_'))

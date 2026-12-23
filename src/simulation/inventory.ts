@@ -1,6 +1,6 @@
 // Slot- and stack-based inventory container shared by the player's backpack and the vehicle's trunk.
 
-export type InventoryItemId='matches'|'brush'|'wood'|'metal'|'tarp'|'can'|'pot'|'fruit'|'fish'|'cookedFish'|'rod'|'axe'|'flashlight'|'battery'|'chair'|'lantern'
+export type InventoryItemId='matches'|'brush'|'wood'|'metal'|'tarp'|'can'|'pot'|'fruit'|'fish'|'cookedFish'|'smokedFish'|'canvas'|'nails'|'rod'|'axe'|'flashlight'|'battery'|'chair'|'lantern'
 
 export type ItemDef={
  id:InventoryItemId
@@ -43,6 +43,9 @@ export const ITEMS:Record<InventoryItemId,ItemDef>={
  fruit:{id:'fruit',name:'Elma',short:'Elma',maxStack:6,weight:.2,desc:'Meyve ağaçlarından toplanır. Biraz doyurur, biraz da susuzluk giderir.'},
  fish:{id:'fish',name:'Çiğ Balık',short:'Balık',maxStack:4,weight:.6,desc:'Yanan kamp ateşinde pişirilmeli.'},
  cookedFish:{id:'cookedFish',name:'Pişmiş Balık',short:'Pişmiş',maxStack:4,weight:.5,desc:'İyice doyurur.'},
+ smokedFish:{id:'smokedFish',name:'Tütsülenmiş Balık',short:'Tütsülü',maxStack:8,weight:.4,desc:'Bozulmaz, doyurur. Markette çiğ balıktan iyi para eder.'},
+ canvas:{id:'canvas',name:'Çadır Bezi',short:'Bez',maxStack:1,weight:6,desc:'Kendi kampının çadırı ve tentesi için.'},
+ nails:{id:'nails',name:'Çivi Kutusu',short:'Çivi',maxStack:6,weight:.8,desc:'Odunluk, masa, teras: kampta ne çakılacaksa.'},
  rod:{id:'rod',name:'Olta',short:'Olta',maxStack:1,weight:1,desc:'Göl ve dere kıyısında balık tutmak için.'},
  axe:{id:'axe',name:'Balta',short:'Balta',maxStack:1,weight:1.6,desc:'Ağaçtan odun keser.'},
  flashlight:{id:'flashlight',name:'El Feneri',short:'Fener',maxStack:1,weight:.4,desc:'[L] ile aç/kapat. Bir pil yaklaşık 4 oyun saati yakar.'},

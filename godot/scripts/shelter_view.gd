@@ -3,7 +3,7 @@ class_name ShelterView extends Node3D
 ## cords as one mesh, the bed under it and the mallet in the hand. Nothing is drawn while there is none of it.
 const CORD := Color("cdbb8d"); const CREAM := Color("f4ecd2"); const RED := Color("c65a48")
 var game: Game; var poles: Array[Node3D] = []; var plan: Array[MeshInstance3D] = []; var rings: Array[MeshInstance3D] = []; var glass := StandardMaterial3D.new(); var bed: Node3D; var mallet: Node3D
-var canvas := MeshInstance3D.new(); var mesh := ArrayMesh.new(); var index := PackedInt32Array(); var tint := PackedColorArray(); var was := -1; var _cell := Vector2i.ZERO; var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray()
+var canvas := MeshInstance3D.new(); var mesh := ArrayMesh.new(); var index := PackedInt32Array(); var tint := PackedColorArray(); var was := -1; var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray()
 
 func _late() -> void:
 	bed = game.tools._one("bedroll"); mallet = game.tools._one("mallet"); glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; glass.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED; glass.disable_fog = true
@@ -35,10 +35,6 @@ func update() -> void:
 		var driven: bool = w.get("what", "") == "plant" and w.i == i; var up: bool = s.at.size() > 0 and (s.planted[i] or driven); poles[i].visible = up; plan[i].visible = site.size() > 0 and not s.planted[i]; rings[i].visible = plan[i].visible
 		if up: var b: float = w.t * 4 + .35 if driven else 0.0; poles[i].transform = _stand(i, s.at, Shelter.SUNK * maxf(0, 1 - (floorf(b) + minf(1, fmod(b, 1) * 7)) / 4.4) if driven else 0.0)
 		if plan[i].visible: plan[i].transform = _stand(i, site); rings[i].transform = Transform3D(Basis.from_scale(Vector3(1, .12, 1) * (1 + .08 * sin(now * 4 + i))), s.foot(i, site) + Vector3(0, .05, 0))
-	if bed.visible != s.done():
-		var at := s.at.duplicate() if s.done() else {}; var was_: Vector2i = _cell
-		if at: _cell = Vector2i(floori(at.x / Cover.CELL), floori(at.z / Cover.CELL)); was_ = _cell
-		var cover: Cover = game.scenery.cover; game.scenery.edit(func() -> void: cover.bare = at; for i in 9: cover.cells.erase(was_ + Vector2i(i % 3 - 1, i / 3 - 1)))
 	bed.visible = s.done()
 	if bed.visible: var k := cos(s.at.yaw); var d := sin(s.at.yaw); var x: float = s.at.x - .45 * k + .1 * d; var z: float = s.at.z + .45 * d + .1 * k; bed.transform = Transform3D(Basis(Vector3.UP, s.at.yaw + PI), Vector3(x, World.height(x, z), z))
 	mallet.visible = w.get("what", "") == "plant" and game.walker != null

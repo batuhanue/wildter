@@ -12,9 +12,9 @@ var last_eye := Vector3(1e9, 0, 0)
 var last_dir := Vector3.ZERO
 
 const TREES := ["spruce", "fir", "scots_pine", "larch", "birch", "birch_bent", "oak"]
-const CAMP := ["camp_tent", "tent_gear", "backpack", "camp_fire", "log_seat", "log_stack", "chop_block", "felled_trunk", "felled_birch", "bough_fir", "bough_leaf"]
+const CAMP := ["camp_tent", "tent_gear", "backpack", "camp_fire", "log_seat", "log_stack", "chop_block", "felled_trunk", "felled_birch", "bough_fir", "bough_leaf", "camp_table", "lantern_post", "smoke_rack", "smoke_rack_full", "water_barrel", "camp_awning", "camp_sign"]
 const STONES := ["mossy_rock", "pebble", "boulder", "fallen_log", "tree_stump", "felled_trunk", "felled_birch"]
-const CLOTH := ["stall", "stall_green", "stall_yellow", "parasol", "flagpole", "clothesline"]
+const CLOTH := ["stall", "stall_green", "stall_yellow", "parasol", "flagpole", "clothesline", "camp_awning"]
 const GLAZED := ["green_cabin", "wooden_cabin", "stone_house", "market", "repair_shop"]
 const HOUSES := ["barn", "red_cabin", "two_story_house", "balcony_townhouse", "church", "shed"]
 var cover := Cover.new()
@@ -106,7 +106,7 @@ func _ready() -> void:
 	var models: Dictionary = (load("res://world/models.res") as Pack).data; var k: float = Quality.current().reach
 	for s in World.t.sites: by[s.id] = s
 	for id in Things.KINDS.keys() + Things.RACKS + Things.FINDS:
-		if not by.has(id) and models.has(id): by[id] = {id = id, station = false, buffer = PackedFloat32Array(), cells = {}, high = 1.2 if Things.KINDS.get(id, "") in ["trunk", "bough"] else 1.0, big = 1.0}; World.t.sites.append(by[id])
+		if not by.has(id) and models.has(id): by[id] = {id = id, station = false, buffer = PackedFloat32Array(), cells = {}, high = 1.2 if Things.KINDS.get(id, "") in ["trunk", "bough", "lamp", "smoker", "barrel", "part", "sign"] else 1.0, big = 1.0}; World.t.sites.append(by[id])
 	for id in ["axe", "pole", "mallet", "pot", "bedroll", "firewood", "rod_piece", "rod_ring", "rod_grip", "float", "fish_perch", "fish_trout", "fish_carp", "fish_pike", "compressor", "recovery_board", "plug_tool", "plug_kit", "jerrycan", "fuel_side", "fuel_side_open", "fuel_nozzle", "fuel_holster", "fuel_holster_bare"]: shapes[id] = _plain(models[id][0])
 	for s in World.t.sites:
 		var parts: Array = models[s.id]; var tall: bool = s.high > 5 or s.id in TREES; var end: float = (260 if s.station else 215 if tall else 135 if s.high > 1 else 85) * k
@@ -118,7 +118,7 @@ func _ready() -> void:
 			for q in [["albedo", p.albedo], ["bump", p.normal]]: if q[1]: m.set_shader_parameter(q[0], q[1])
 			m.set_shader_parameter("color", Vector3(p.color[0], p.color[1], p.color[2])); m.set_shader_parameter("cut", p.cut); m.set_shader_parameter("painted", p.tint)
 			m.set_shader_parameter("band", Vector4(split - 8, split + 8, fade, end) if far else Vector4(-2, -1, split - 8 if lod else fade, split + 8 if lod else end)); m.set_shader_parameter("invert", far); look(s.id, m)
-			if not far and Things.KINDS.has(s.id): shapes[s.id] = shapes.get(s.id, []) + [[p.mesh, m]]
+			if not far and (Things.KINDS.has(s.id) or s.id in Things.RACKS): shapes[s.id] = shapes.get(s.id, []) + [[p.mesh, m]]
 			batch(p.mesh, s, split - 10 if far else 0.0, end + 2 if far or not lod else split + 10, m, false, Vector2(1, 0) if p.cut > 0 or lod and not far else Vector2(split + 8 if far else -100.0, fade))
 			# Near shadows only, cast by the light model: a shadow shows no more than the outline.
 			if casts and (not lod or i == 1 or s.station):

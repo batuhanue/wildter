@@ -3,14 +3,15 @@ class_name Things
 ## wood racks. They are the instances the scenery draws; taking or putting one tells the view and the colliders.
 const KINDS := {mossy_rock = "stone", boulder = "stone", pebble = "stone", fallen_log = "timber", log_stack = "timber", tree_stump = "timber", log_pile = "timber",
 	spruce = "tree", fir = "tree", scots_pine = "tree", larch = "tree", birch = "tree", birch_bent = "tree", oak = "tree", felled_trunk = "trunk", felled_birch = "trunk", bough_fir = "bough", bough_leaf = "bough", bench = "seat", camp_chair = "seat", log_seat = "seat", picnic_table = "seat",
-	camp_fire = "fire", fire_pit = "fire", camp_tent = "tent", oil_lantern = "lantern", wood_rack = "rack", chop_block = "block", chop_block_bare = "block"}
+	camp_fire = "fire", fire_pit = "fire", camp_tent = "tent", oil_lantern = "lantern", wood_rack = "rack", chop_block = "block", chop_block_bare = "block",
+	camp_table = "seat", lantern_post = "lamp", smoke_rack = "smoker", smoke_rack_full = "smoker", water_barrel = "barrel", camp_sign = "sign", camp_deck = "part", camp_awning = "part"}
 const RACKS := ["wood_rack_10", "wood_rack_8", "wood_rack_6", "wood_rack_4", "wood_rack_2", "wood_rack_0"]
 const FINDS := ["pickup_brush", "pickup_wood", "pickup_metal", "pickup_pallet"]
-const SEAT := {bench = .47, camp_chair = .43, log_seat = .55, picnic_table = .46}
+const SEAT := {bench = .47, camp_chair = .43, log_seat = .55, picnic_table = .46, camp_table = .44}
 const TIMBER := {fallen_log = 3, log_stack = 6, tree_stump = 1, log_pile = 15} ## clean strokes each piece takes; a single log loses a length of CUT.long with each
 const CUT := {long = .65, wood = 2}
 const NAMES := {fallen_log = "Devrik kütük", log_stack = "Kütük yığını", tree_stump = "Ağaç kütüğü", log_pile = "Tomruk istifi", felled_trunk = "Devrilen gövde", felled_birch = "Devrilen gövde", bough_fir = "Dal", bough_leaf = "Dal",
-	spruce = "Ladin", fir = "Köknar", scots_pine = "Sarıçam", larch = "Karaçam", birch = "Huş", birch_bent = "Huş", oak = "Meşe", bench = "Bank", camp_chair = "Kamp sandalyesi", log_seat = "Kütük", picnic_table = "Piknik masası"}
+	spruce = "Ladin", fir = "Köknar", scots_pine = "Sarıçam", larch = "Karaçam", birch = "Huş", birch_bent = "Huş", oak = "Meşe", bench = "Bank", camp_chair = "Kamp sandalyesi", log_seat = "Kütük", picnic_table = "Piknik masası", camp_table = "Masa"}
 const LIFT := {hand = 45.0, roll = 1600.0}
 var scenery: Scenery; var ground: Ground; var brush: Brush ## what has to know; tests may leave them out
 var sites := {} ## id -> the world's own instances
@@ -58,9 +59,11 @@ func take(s: Dictionary) -> void:
 	if ground: ground.lift(s.x, s.z)
 	if scenery: scenery.hide_thing(s, brush)
 
-func put(s: Dictionary) -> void:
+## `solid`: a piece of the player's camp the truck stops at (campsite.gd); such pieces are saved by the camp itself.
+func put(s: Dictionary, solid := false) -> void:
 	s.erase("i"); s.erase("key"); s.erase("loose"); s.home = s.id; placed.append(s)
 	if ground and kind(s) in ["stone", "timber", "trunk"]: ground.put([1, s.x, s.y + s.h * .455, s.z, s.w * .88, s.h * .91, s.d * .88, s.yaw], s.get("tilt", 0.0))
+	if ground and solid: ground.put([2, s.x, s.y + s.h * .455, s.z, s.w * .88, s.h * .91, s.d * .88, s.yaw])
 	if scenery: scenery.show_thing(s)
 
 ## Same thing, another look (a rack with less wood on it).
@@ -71,7 +74,7 @@ func swap(s: Dictionary, id: String) -> void:
 	if scenery: scenery.show_thing(s)
 
 func snapshot() -> Dictionary:
-	return {gone = gone.map(func(g: Array) -> Array: return [g[0], snappedf(g[1], .001), snappedf(g[2], .001)]), placed = placed.map(func(s: Dictionary) -> Array: return [s.id, s.x, s.y, s.z, s.yaw, s.w, s.h, s.d, s.tint, int(s.lit), snappedf(s.get("tilt", 0.0), .001)])}
+	return {gone = gone.map(func(g: Array) -> Array: return [g[0], snappedf(g[1], .001), snappedf(g[2], .001)]), placed = placed.filter(func(s: Dictionary) -> bool: return not s.has("own")).map(func(s: Dictionary) -> Array: return [s.id, s.x, s.y, s.z, s.yaw, s.w, s.h, s.d, s.tint, int(s.lit), snappedf(s.get("tilt", 0.0), .001)])}
 
 static func number(v: Variant) -> bool: return (v is float or v is int) and is_finite(v) and absf(v) <= 1e7
 func restore(q: Variant) -> void:

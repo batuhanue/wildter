@@ -3,6 +3,7 @@ import {campgrounds} from '../townPlans.ts'
 import {height} from '../world.ts'
 import type {Game} from './game.ts'
 import type {Site} from '../valley.ts'
+import {PART,type PartId} from './campsite.ts'
 
 /** Nearest point of a lake's edge and how far it is; below zero out on the water. */
 export function shoreOf(x:number,z:number){
@@ -38,7 +39,8 @@ export function guide(g:Game):{x:number,y:number,z:number}|null{
   case 'tree':return drop(sites(s=>/spruce|fir|pine|larch|birch|oak/.test(s.id)&&!c.fruitTrees.some(t=>t.x===s.x&&t.z===s.z),45),2.2)
   case 'log':return drop(sites(s=>s.id==='fallen_log'||s.id==='log_stack'),.9)
   case 'bough':return drop(sites(s=>s.id.startsWith('bough')),.9)
-  case 'rack':return drop(c.racks.find(k=>k.own),1.9)
+  case 'rack':return drop(near(c.racks,me,k=>!!k.own),1.9)
+  case 'part':{const p=PART[g.story.step!.step.has as PartId],o=c.campsite;return o.at?drop(p?o.place(p):o.at,p?Math.min(2,p.h*.75):1.6):null}
   case 'pump':return drop(near(c.pumps,me),1.9)
   case 'board':return drop(near(c.boards,me),1.9)
   case 'shop':return drop(near(c.shops,me),1.9)

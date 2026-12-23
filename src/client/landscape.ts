@@ -26,7 +26,7 @@ const ring=(cell:number,n:number)=>{
 const cells=ring(CELL,10),coverCells=ring(COVER_CELL,6)
 export const TREE=new Set(['spruce','fir','scots_pine','larch','birch','birch_bent','oak'])
 // Low things that still need their shadow: the camp is looked at from close by.
-const CAMP=new Set(['camp_tent','tent_gear','backpack','camp_fire','log_seat','log_stack','chop_block'])
+const CAMP=new Set(['camp_tent','tent_gear','backpack','camp_fire','log_seat','log_stack','chop_block','camp_table','lantern_post','smoke_rack','smoke_rack_full','water_barrel','camp_awning','camp_sign'])
 const STONE=new Set(['mossy_rock','pebble','boulder','fallen_log','tree_stump'])
 const cellKey=(cx:number,cz:number)=>(cx+512)*1024+(cz+512)
 
@@ -46,7 +46,7 @@ export function terrainUV(g:T.BufferGeometry){
  g.setAttribute('uv',new T.BufferAttribute(uv,2))
 }
 // Models with loose cloth, and packed houses whose panes are told by colour (fade.ts).
-const PAINTED=new Set(['parked_car','tractor','container','shed']),CLOTH=new Set(['stall','stall_green','stall_yellow','parasol','flagpole','clothesline']),GLAZED=new Set(['green_cabin','wooden_cabin','stone_house','market','repair_shop'])
+const PAINTED=new Set(['parked_car','tractor','container','shed']),CLOTH=new Set(['stall','stall_green','stall_yellow','parasol','flagpole','clothesline','camp_awning']),GLAZED=new Set(['green_cabin','wooden_cabin','stone_house','market','repair_shop'])
 // How far a plant bows: grass and flowers with every gust, woody bushes hardly.
 const LIMP:Record<string,number>={heather:.13,berry_bush:.13,fern_plant:.26,tall_grass:.4,grass_clump:.32,cattail_reeds:.22,sapling:.1}
 export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,missing:(id:string,x:number,z:number)=>boolean=()=>false){
@@ -70,7 +70,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,miss
     const k=cellKey(sowing.cx,sowing.cz)
     planted.set(k,[sowing.cx,sowing.cz]);sowing=null
     for(const [id,l] of extra)for(const p of l)if(cellKey(Math.floor(p.x/COVER_CELL),Math.floor(p.z/COVER_CELL))===k){const g=cover.get(id)!,q=g.get(k);if(q)q.push(p);else g.set(k,[p])}
-    for(const p of s.value){if((p.id==='boulder'||p.id==='pebble')&&missing(p.id,p.x,p.z))continue;const g=cover.get(p.id)!,l=g.get(k);if(l)l.push(p);else g.set(k,[p])}
+    for(const p of s.value){if(missing(p.id,p.x,p.z))continue;const g=cover.get(p.id)!,l=g.get(k);if(l)l.push(p);else g.set(k,[p])}
     return true
    }
    if(performance.now()-t0>budget)return false

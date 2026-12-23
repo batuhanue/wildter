@@ -46,7 +46,7 @@ func _bag() -> void:
 	var c := game.camp; var both := c.trunk_open; var o := _sheet(980 if both else 660, 520, "Çanta", note if note else "Taşımak için eşyaya dokun" if both else "Fener pili %%%d" % roundi(c.charge) if c.bag.count("flashlight") else ""); note = ""; _slots(c.bag, true, o, 4, both)
 	if both: _put(Ui.label("Bagaj", 24), o + Vector2(476, -42)); _slots(c.trunk, false, o + Vector2(476, 0), 4, true)
 	var x := 0.0; var y := 344.0 if both else 254.0
-	for r in [["Ye", "eat", func() -> void: _say(c.eat()); draw_(), c.bag.count("fruit") + c.bag.count("cookedFish") > 0], ["İç", "water", func() -> void: _say(c.drink()); draw_(), c.bag.count("can") > 0], ["Ateş kur", "fire", _build, maxi(c.bag.count("wood"), c.bag.count("brush")) >= Camp.COST]]:
+	for r in [["Ye", "eat", func() -> void: _say(c.eat()); draw_(), c.bag.count("fruit") + c.bag.count("cookedFish") + c.bag.count("smokedFish") > 0], ["İç", "water", func() -> void: _say(c.drink()); draw_(), c.bag.count("can") > 0], ["Ateş kur", "fire", _build, maxi(c.bag.count("wood"), c.bag.count("brush")) >= Camp.COST]]:
 		var b := Ui.button(r[0], r[2], false, r[1], 21, Vector2(140, 58)); b.disabled = not r[3]; b.modulate.a = 1.0 if r[3] else .4; _put(b, o + Vector2(x, y)); x += b.size.x + 10
 	if not both: _put(Ui.label("Ateş 3 çalı ya da 3 odun ister.", 18, Ui.FADED), o + Vector2(2, y + 72))
 
@@ -83,13 +83,17 @@ func _land(o: Vector2) -> void:
 	_put(Ui.label("Ev: %d odun, %d metal ve %s usta ücreti." % [Plots.WOOD, Plots.METAL, Freight.lira(Plots.FEE)], 19, Ui.FADED), o + Vector2(2, 420))
 
 func _shop() -> void:
-	var c := game.camp; var f := game.freight; var o := _sheet(700, 420, "Market", note if note else "Kasada " + Freight.lira(f.money)); note = ""; var x := 0.0
+	var c := game.camp; var f := game.freight; var o := _sheet(990, 610, "Market", note if note else "Kasada " + Freight.lira(f.money)); note = ""; var x := 0.0
 	for id in Freight.SHOP:
-		var own: int = c.bag.count(id) + c.trunk.count(id); _card(o + Vector2(x, 8), Vector2(150, 250)); _pic(Bag.ITEMS[id][2], o + Vector2(x + 47, 28), 56)
-		for t in [[Bag.ITEMS[id][0], 21, Ui.INK, 96], ["sende %d" % own, 17, Ui.FADED, 126]]: var w := Ui.label(t[0], t[1], t[2]); w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(w, o + Vector2(x, t[3]), Vector2(150, 28))
-		var once: bool = id in ["rod", "axe"] and own > 0; var b := Ui.button("Var" if once else Freight.lira(Freight.SHOP[id]), func() -> void: _act(f.buy(id, c.bag, c.trunk)), not once, "", 21, Vector2(126, 56)); b.disabled = once or f.money < Freight.SHOP[id]; b.modulate.a = .4 if b.disabled else 1.0; _put(b, o + Vector2(x + 12, 184)); x += 162
-	var n := c.bag.count("fish"); _card(o + Vector2(x, 8), Vector2(150, 250)); _pic("fish", o + Vector2(x + 47, 28), 56); var sell := Ui.button("Sat · " + Freight.lira(n * Freight.FISH) if n else "Balık yok", func() -> void: _act(c.sell(f)), n > 0, "", 20, Vector2(126, 56)); sell.disabled = n == 0; sell.modulate.a = 1.0 if n else .4; _put(sell, o + Vector2(x + 12, 184))
-	for t in [["Çiğ balık", 21, Ui.INK, 96], ["%d adet · tanesi %s" % [n, Freight.lira(Freight.FISH)], 15, Ui.FADED, 126]]: var w := Ui.label(t[0], t[1], t[2]); w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(w, o + Vector2(x, t[3]), Vector2(150, 28))
+		var own: int = c.bag.count(id) + c.trunk.count(id); var once: bool = id in ["rod", "axe"] and own > 0
+		_ware(id, "sende %d" % own, o + Vector2(x, 8), "Var" if once else Freight.lira(Freight.SHOP[id]), once or f.money < Freight.SHOP[id], func() -> void: _act(f.buy(id, c.bag, c.trunk))); x += 187
+	x = 0; _put(Ui.label("Sat", 24), o + Vector2(0, 236))
+	for id in Freight.CATCH:
+		var n := c.bag.count(id); _ware(id, "%d adet · tanesi %s" % [n, Freight.lira(Freight.CATCH[id])], o + Vector2(x, 276), "Sat · " + Freight.lira(n * Freight.CATCH[id]) if n else "Yok", n == 0, func() -> void: _act(c.sell(f, id))); x += 187
+func _ware(id: String, more: String, at: Vector2, price: String, off: bool, act: Callable) -> void:
+	_card(at, Vector2(176, 204)); _pic(Bag.ITEMS[id][2], at + Vector2(64, 14), 48)
+	for t in [[Bag.ITEMS[id][0], 19, Ui.INK, 68], [more, 15, Ui.FADED, 94]]: var w := Ui.label(t[0], t[1], t[2]); w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(w, at + Vector2(0, t[3]), Vector2(176, 26))
+	var b := Ui.button(price, act, not off, "", 20, Vector2(152, 56)); b.disabled = off; b.modulate.a = .4 if off else 1.0; _put(b, at + Vector2(12, 136))
 
 func _drive(v: String) -> void:
 	var b := game.truck.box

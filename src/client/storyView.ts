@@ -77,10 +77,11 @@ export function createStoryView(scene:T.Scene,game:Game){
    rope.count=ropes;if(ropes)rope.instanceMatrix.needsUpdate=true
    bed.visible=s.done
    if(s.done&&s.at){const c=Math.cos(s.at.yaw),d=Math.sin(s.at.yaw),x=s.at.x-.45*c+.1*d,z=s.at.z+.45*d+.1*c;bed.position.set(x,height(x,z),z);bed.rotation.y=s.at.yaw+Math.PI}
-   hammer.visible=!!w&&w.what==='plant'&&!!game.walker&&!shot
+   const c=camp.campsite.work
+   hammer.visible=(!!w&&w.what==='plant'||!!c)&&!!game.walker&&!shot
    if(hammer.visible){
     // Up slowly, down fast: the blow lands as the count goes over.
-    const f=(w!.t*4+.35)%1,up=f<.18?0:f<.8?Math.sin((f-.18)/.62*Math.PI/2):1-((f-.8)/.2)**2,show=Math.min(1,w!.t*9)
+    const f=((w?w.t*4:c!.t*6)+.35)%1,up=f<.18?0:f<.8?Math.sin((f-.18)/.62*Math.PI/2):1-((f-.8)/.2)**2,show=Math.min(1,(w??c!).t*9)
     n.compose(p.set(.25,-.4+.12*up-.4*(1-show),-.72),q.setFromEuler(e.set(-.95+1.35*up,.12,-.1)),k.setScalar(.72)).premultiply(cam.matrixWorld);hammer.matrix.copy(n);hammer.matrixWorldNeedsUpdate=true
    }
    // The mark steps back when the player is there.

@@ -14,7 +14,7 @@ import {settle} from './simulation/save.ts'
 import {saved,serverUrl} from './net/auth.ts'
 import {MISFIRE} from './simulation/drivetrain.ts'
 import {Game} from './simulation/game.ts'
-import {CAMP_COST} from './simulation/camp.ts'
+import {CAMP_COST,GOODS,SHOP} from './simulation/camp.ts'
 import {FINISHED,CABIN} from './simulation/land.ts'
 import {ITEMS,type InventoryItemId} from './simulation/inventory.ts'
 import {FixedClock,InputState,Action} from './simulation/core.ts'
@@ -92,6 +92,7 @@ async function start(){
  el('sleepFade').classList.remove('active')
  el('prompt').hidden=true
  el('jobModal').hidden=true
+ el('shopModal').hidden=true
  document.body.dataset.pov='drive'
  // Filled in once the game exists; the menu itself is up before anything is loaded.
  let net:import('./client/account.ts').Account|undefined
@@ -165,8 +166,9 @@ async function start(){
   // Head direction for first-person views: world yaw on foot, relative to the cab when seated.
   let casting=false
   const pov={yaw:g.walker?g.walk.yaw:0,pitch:0}
+  if(import.meta.env.DEV)Object.assign((window as unknown as {__wildter:object}).__wildter,{pov})
   let mobile:MobileController|undefined
-  let idle=0,walking=false,notice=0,lastHint='',invOpen=false,jobsOpen=false,sleepPickerTent:string|null=null,sleeping=false
+  let idle=0,walking=false,notice=0,lastHint='',invOpen=false,jobsOpen=false,shopOpen=false,sleepPickerTent:string|null=null,sleeping=false
   let sleepPlan:{mode:'hours',hours:number}|{mode:'until',targetHour:number}={mode:'until',targetHour:7}
   const sleepTimers:number[]=[]
   // [E] style key hints become key caps; touch screens hide them (the buttons say it).
@@ -274,7 +276,7 @@ async function start(){
    if(sleeping)return
    const c=g.camp
    if(id==='can')prompt(c.drink(),2.4)
-   else if(id==='fruit'||id==='cookedFish')prompt(c.eat(),2.4)
+   else if(id==='fruit'||id==='cookedFish'||id==='smokedFish')prompt(c.eat(),2.4)
    else if(!g.walker)prompt(ITEMS[id].desc,2.6)
    else if(id==='flashlight')onFootAct('KeyL')
    else if((id==='brush'||id==='wood')&&c.backpack.count(id)>=CAMP_COST.wood&&!c.fires.some(f=>Math.hypot(f.x-g.walker!.feet().x,f.z-g.walker!.feet().z)<6))onFootAct('Digit1')
@@ -286,12 +288,12 @@ async function start(){
   const bagKey=()=>{
    if(sleeping)return
    if(invOpen||canAccessTrunk()){story.showStrip(false);setInventoryOpen(!invOpen);return}
-   if(jobsOpen||sleepPickerTent)return
+   if(jobsOpen||shopOpen||sleepPickerTent)return
    const on=!story.strip
    if(on&&document.pointerLockElement)document.exitPointerLock()
    story.showStrip(on)
   }
-  const modalOpen=()=>invOpen||jobsOpen||sleepPickerTent!==null
+  const modalOpen=()=>invOpen||jobsOpen||shopOpen||sleepPickerTent!==null
   // --- Freight: job board and HUD card ---
   const money=(n:number)=>n.toLocaleString('tr-TR')+' ₺'
   const km=(m:number)=>m<950?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km'
@@ -338,6 +340,27 @@ async function start(){
     renderJobs()
    }
   }
+  // The market: what it sells, then what it takes. A thing one has only one of says so.
+  const renderShop=()=>{
+   el('shopMoney').textContent=`Kasa ${money(g.freight.money)}`
+   const row=(id:InventoryItemId,note:string,label:string,off:boolean,act:()=>string)=>{
+    const d=document.createElement('div');d.className='jobCard shopCard'
+    d.innerHTML=`<i>${itemIcons[id]}</i><div><strong>${ITEMS[id].name}</strong><small>${note}</small></div>`
+    const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=off
+    b.addEventListener('click',()=>{prompt(act(),2.4);renderShop();syncCampHud()});d.append(b);return d
+   }
+   const section=(t:string)=>Object.assign(document.createElement('div'),{className:'jobSection',textContent:t}),c=g.camp
+   el('shopList').replaceChildren(section('AL'),...GOODS.map(id=>row(id,ITEMS[id].desc,c.owned(id)?'Var':`${SHOP[id]} ₺`,c.owned(id)||g.freight.money<SHOP[id],()=>c.buy(id))),
+    section('SAT'),...(['fish','smokedFish'] as const).map(id=>{const n=c.backpack.count(id);return row(id,n?`${n} adet · tanesi ${SHOP[id]} ₺`:`Tanesi ${SHOP[id]} ₺`,n?`+${n*SHOP[id]} ₺`:'Yok',!n,()=>c.sell(id))}))
+  }
+  const setShopOpen=(open:boolean)=>{
+   if(sleeping)return
+   if(open){setInventoryOpen(false);closeSleepPicker()}
+   shopOpen=open;el('shopModal').hidden=!open
+   if(!open)return
+   input.clear();mobile?.clear();if(document.pointerLockElement)document.exitPointerLock();renderShop()
+  }
+  if(import.meta.env.DEV)Object.assign((window as unknown as {__wildter:object}).__wildter,{shop:setShopOpen})
   const syncJobs=(actor:{x:number,z:number},fx:number,fz:number)=>{
    const f=g.freight,job=f.active,stop=f.target,hud=el('jobHud')
    el('jobMoney').textContent=money(f.money)
@@ -504,6 +527,7 @@ async function start(){
      return
     }
     if(target?.kind==='board'){setJobsOpen(true);return}
+    if(target?.kind==='shop'){setShopOpen(true);return}
     if(target?.kind==='seat'){g.sit(target.site);return}
     if(target?.kind==='hand'&&g.camp.hand?.id!=='oil_lantern'){const m=g.camp.putDown(g.walker.feet(),pov.yaw);if(m)prompt(m,2);return}
     if(target?.kind==='plot'){
@@ -614,6 +638,8 @@ async function start(){
   el('jobHud').addEventListener('click',()=>setJobsOpen(true),options)
   el('closeJobs').addEventListener('click',()=>setJobsOpen(false),options)
   el('jobModal').addEventListener('click',e=>{if(e.target===el('jobModal'))setJobsOpen(false)},options)
+  el('closeShop').addEventListener('click',()=>setShopOpen(false),options)
+  el('shopModal').addEventListener('click',e=>{if(e.target===el('shopModal'))setShopOpen(false)},options)
   el('invModal').addEventListener('click',e=>{if(e.target===el('invModal'))setInventoryOpen(false)},options)
   el('closeSleep').addEventListener('click',closeSleepPicker,options)
   el('cancelSleep').addEventListener('click',closeSleepPicker,options)
@@ -766,6 +792,7 @@ async function start(){
    }
    if(e.code==='Escape'&&modalOpen()){
     e.preventDefault()
+    if(shopOpen){setShopOpen(false);return}
     if(jobsOpen)setJobsOpen(false)
     if(invOpen)setInventoryOpen(false)
     if(sleepPickerTent)closeSleepPicker()
@@ -780,7 +807,7 @@ async function start(){
     if(!e.repeat&&e.code==='KeyG'&&g.walker)setInventoryOpen(false)
     return
    }
-   if(jobsOpen)return
+   if(jobsOpen||shopOpen)return
    if(story.strip&&/^(Digit|Numpad)[1-9]$/.test(e.code)){if(!e.repeat)story.pick(Number(e.code.slice(-1))-1);return}
    if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()
    if(!e.repeat&&e.code==='KeyU'&&!modalOpen())tuning?.open()

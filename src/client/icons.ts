@@ -26,6 +26,9 @@ export const icons={
  tarp:svg('<path d="M4 6.500q8 3.400 16 0-1.600 5.700 0 11-8-3-16 0 1.500-5.500 0-11z"/><path d="M4 6.500 2.500 5M20 6.500 21.500 5M4 17.500 2.500 19M20 17.500l1.500 1.500"/>'),
  can:svg('<path d="M6 8.500 9 6h8.500q1.500 0 1.500 1.500v12q0 1.500-1.500 1.500h-10Q6 21 6 19.500z"/><path d="M10 6V3.500h3.500V6M6 14.500h13"/>'),
  pot:svg('<path d="M5.500 9.500h13v8q0 2.500-2.500 2.500H8q-2.500 0-2.500-2.500zM3 11.500h2.500M18.500 11.500H21"/><path d="M9.500 6.500q1-1.200 0-2.500M14 6.500q1-1.200 0-2.500"/>'),
+ canvas:svg('<path d="M12 4.500 3 19h18z"/><path d="M12 4.500V19M12 11l-3.500 8M12 4.500l1.600-1.700"/>'),
+ nails:svg('<path d="M5 4.500h5M7.500 4.500V15l-1 3.500"/><path d="M13.500 8.500 18 6.200M15.800 7.400l4.600 9.200.300 3.600"/>'),
+ smoked:svg('<path d="M4 4.500h16M12 4.500v2.200"/><path d="M12 6.700c3.600 2.600 3.900 7 1.300 9.900l2.200 3.400h-7l2.200-3.400C8.100 13.700 8.400 9.300 12 6.700z"/>'),
  fish:svg('<path d="M3.5 12c3-4.5 9-5.5 13 0-4 5.5-10 4.5-13 0zM16.5 12l4-3.500v7z"/><path d="M7.5 11.200h.01"/>'),
  rod:svg('<path d="M4 20 18 4M18 4c2.5 3 2.5 7 1 10"/><path d="M19 14a1.7 1.7 0 1 1-2.6 1.5"/><circle cx="8.5" cy="15" r="1.6"/>'),
  axe:svg('<path d="M5 20 15 7"/><path d="M12.5 4.500c3-1 6 .5 7.5 4-1.8-.3-3.3.2-4.5 1.500z"/>'),
@@ -38,5 +41,5 @@ export const icons={
 }
 // Inventory item → icon.
 export const itemIcons:Record<string,string>={matches:icons.match,wood:icons.wood,metal:icons.pipe,brush:icons.twig,tarp:icons.tarp,can:icons.can,pot:icons.pot,
- fruit:icons.food,fish:icons.fish,cookedFish:icons.eat,rod:icons.rod,axe:icons.axe,flashlight:icons.torch,battery:icons.battery,chair:icons.chair,lantern:icons.lantern}
+ fruit:icons.food,fish:icons.fish,cookedFish:icons.eat,smokedFish:icons.smoked,canvas:icons.canvas,nails:icons.nails,rod:icons.rod,axe:icons.axe,flashlight:icons.torch,battery:icons.battery,chair:icons.chair,lantern:icons.lantern}
 export type IconId=keyof typeof icons

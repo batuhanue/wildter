@@ -336,7 +336,7 @@ func _input(e: InputEvent) -> void:
 			if walking and game.camp.line and hit in ["", "jump"]:
 				from = e.position; since = Time.get_ticks_msec(); var rests: bool = game.camp.line.phase == "wait" and not game.camp.line.biting(); fingers[e.index] = "tap" if rests else "rod"; _holds(); return
 			fingers[e.index] = hit if hit else "look"; _holds(); early = false
-			if hit == "act" and game.aim.get("kind", "") == "shelter": early = true; game.press("act") # it goes on for as long as the finger is down
+			if hit == "act" and (game.aim.get("kind", "") == "shelter" or game.aim.get("kind", "") == "camp" and game.aim.part.get("how", "") == "raise"): early = true; game.press("act") # it goes on for as long as the finger is down
 			if hit == "stick": _move(e.position)
 			elif hit in ["gas", "brake"]: _press(hit, e.position.y)
 		else:

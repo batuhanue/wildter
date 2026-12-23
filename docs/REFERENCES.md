@@ -258,3 +258,22 @@ vuruş yalnız boyalı alandayken keser.
 - `gpu_ms` hedefin altındayken fps düşükse darboğaz işlemcidir. `isi_payi` 1'e yaklaşınca telefon kendini yavaşlatır.
 - Satırlar aynı anda `user://report.jsonl` dosyasına yazılır; oyun atarsa bir sonraki rapor `onceki_oturum` ve
   Android'in verdiği `kapanmalar` sebebiyle gelir.
+
+## Oyuncunun kampı (`src/simulation/campsite.ts`, `campsiteView.ts`, `campsiteModels.ts`; Android'de `campsite.gd`, `campsite_view.gd`)
+
+Kamp dört seviyedir: Kamp yeri → İlk kamp (ocak, çadır, odunluk) → Yerleşik kamp (masa, fener direği, tütsü rafı) →
+Ana kamp (teras, su fıçısı, tente). Ardından ahşap ev gelir. Görev zinciri ve kurma sırası aynı listeden okunur.
+
+- **Yer seçimi.** Bez çantadayken 6,6 m ileride kampın planı görünür. Yol (2,2 m), su, engel, eğim, satılık arsa, başka kamp (30 m)
+  ve evler (24 m) kampı engeller; sebep ekranda yazar. Dere, orman açıklığı ve yayla serbesttir.
+- **Üç kurma işi.** Taş elle dizilir; bez basılı tutarak gerilir; ahşap parça baltadaki ibreyle çakılır (boyalı alan 30°).
+  Malzeme önce elden, sonra araç 18 m içindeyse bagaj ve tavandan alınır.
+- **Yarım parça.** Modelin üçgenleri yüksekliğe göre sıralanır, malzeme ve çivi payı kadarı çizilir: iskelet yerden yükselir.
+  Biten parça dünyanın toplu çizimine geçer ve kurulum görünümünde yer kaplamaz.
+- **İşlev.** Tütsü 4 oyun saati sürer; tütsülenmiş balık bozulmaz, 45 ₺ eder ama susatır. Fıçı 40 L süzülmüş su tutar.
+  Fener direği sabit ışık havuzunu kullanır, ışık sayısı değişmez.
+- **Taşıma.** Tabeladan toplanır; malzeme durur, yeni yerde yalnız son çivi çakılır.
+- **Ezilmiş zemin (Android).** Ot, 16×16 m'lik iki alan için tek 160×80 piksel R8 resme bakar (12,5 KB, yalnız kamp değişince yazılır).
+
+Aynı karede ölçülen yük (web Yüksek): parçalardan önce 444 çizim, 1.538.631 üçgen; yarısı kurulmuşken 448 ve 1.538.395;
+dört seviye bitince 411 ve 1.450.705. Kalkan otlar parçaların üçgeninden fazladır.

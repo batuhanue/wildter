@@ -39,8 +39,28 @@
    {"has": "soft", "text": "Yanında dur, lastiklerin havasını indir", "at": "truck"},
    {"on": "summit", "text": "Dağ Gölü kampına çık", "at": "summit"},
    {"has": "hard", "text": "Dönüş için lastikleri yeniden şişir", "at": "truck"}]},
+  {"id": "yenikamp", "name": "Kendi kampın", "xp": 300, "steps": [
+   {"has": "tentmoney", "n": 375, "text": "Çadır için para biriktir", "at": "job"},
+   {"has": "tentkit", "n": 2, "text": "Marketten çadır bezi ve çivi al", "at": "shop"},
+   {"has": "camp", "text": "Beğendiğin düzlükte yere bak, kampını kur"},
+   {"has": "hearth", "n": 4, "text": "Ocağa dört taş taşı", "at": "part"},
+   {"has": "tent", "text": "Çadırı kur: bez ve dört boru", "at": "part"},
+   {"has": "rack", "text": "Odunluğu çak: altı odun, çivi", "at": "part"},
+   {"on": "sleep", "text": "Yeni kampında uyu", "at": "part"}]},
   {"id": "nakliye", "name": "Nakliyeci", "xp": 250, "steps": [
-   {"on": "deliver", "n": 3, "text": "Üç sefer daha tamamla", "at": "job"},
+   {"on": "deliver", "n": 3, "text": "Üç sefer daha tamamla", "at": "job"}]},
+  {"id": "yerlesik", "name": "Yerleşik kamp", "xp": 300, "pay": 80, "steps": [
+   {"has": "table", "text": "Masayı yap: sekiz odun, çivi", "at": "part"},
+   {"has": "lamp", "text": "Fener direğini dik", "at": "part"},
+   {"has": "smoke", "text": "Tütsü rafını çak", "at": "part"},
+   {"on": "smoke", "n": 4, "text": "Dört balık tütsüle", "at": "part"},
+   {"on": "sellsmoked", "n": 4, "text": "Tütsülenmiş balıkları markete sat", "at": "shop"}]},
+  {"id": "anakamp", "name": "Ana kamp", "xp": 350, "steps": [
+   {"has": "roofkit", "text": "Tente için çadır bezi al", "at": "shop"},
+   {"has": "deck", "text": "Çadırın önüne teras çak", "at": "part"},
+   {"has": "barrel", "text": "Su fıçısını kur", "at": "part"},
+   {"has": "awning", "text": "Masanın üstüne tente ger", "at": "part"}]},
+  {"id": "birikim", "name": "Birikim", "xp": 200, "steps": [
    {"has": "money", "n": 1200, "text": "Arsa için para biriktir", "at": "job"}]},
   {"id": "arsa", "name": "Kendi toprağın", "xp": 300, "steps": [
    {"has": "plot", "text": "Beğendiğin arsayı satın al", "at": "plot"}]},
@@ -49,7 +69,6 @@
   {"id": "ev", "name": "Ahşap ev", "xp": 400, "steps": [
    {"has": "built", "text": "Ustaya parayı öde, evin bitmesini bekle", "at": "plot"},
    {"on": "sleephome", "text": "Kendi evinde uyu", "at": "plot"},
-   {"has": "level", "n": 9, "text": "Seviye 9'a ulaş"}]}
- ]},
+   {"has": "level", "n": 9, "text": "Seviye 9'a ulaş"}]}]},
  {"id": "kuzey", "name": "Kuzey", "missions": []}
 ]

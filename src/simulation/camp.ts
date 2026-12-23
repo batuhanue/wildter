@@ -13,6 +13,7 @@ import {Needs} from './needs.ts'
 import {HUBS,WHERE,lie,type Gear} from './gear.ts'
 import {Shelter,CLOTH,type ShelterPart} from './shelter.ts'
 import {campgrounds} from '../townPlans.ts'
+import {Campsite,CAMP,LEVEL_NAMES,LOG,PART,PARTS,SIGN,type Need,type Part,type PartId,type Spot} from './campsite.ts'
 import {FILLER,ISLAND,type Fuel,type Held,type Pump} from './fuel.ts'
 
 // Authoritative on-foot trunk, inventory storage, foraging, campfire (with burn timer & stoking) and tent state.
@@ -22,7 +23,7 @@ import {FILLER,ISLAND,type Fuel,type Held,type Pump} from './fuel.ts'
 export type ItemKind='brush'|'wood'|'metal'|'pallet'
 export type Pickup={id:string,kind:ItemKind,x:number,y:number,z:number,yaw:number,collected:boolean,dropped?:boolean}
 export type Campfire={id:string,x:number,y:number,z:number,yaw:number,lit:boolean,litAt:number,fuel:number,maxFuel:number,collider?:R.Collider,fixed?:boolean,pot?:number}
-export type Tent={id:string,x:number,y:number,z:number,yaw:number,collider?:R.Collider,fixed?:boolean}
+export type Tent={id:string,x:number,y:number,z:number,yaw:number,collider?:R.Collider,fixed?:boolean,own?:boolean}
 // Survival world: taps on the water tanks, fruit trees, market doors, firewood racks, job boards.
 export type Fountain={id:string,x:number,y:number,z:number}
 export type FruitTree={id:string,x:number,y:number,z:number,r:number,readyAt:number}
@@ -31,7 +32,10 @@ export type Rack={id:string,x:number,y:number,z:number,left:number,at:number,sit
 // A rack holds twelve logs; each press takes two and one grows back every hour and a half.
 export const RACK={full:12,wood:2,refillMin:90} as const
 export const ROOF={max:12,kg:8,reach:1.9} as const
-export const SHOP={rod:120,axe:180,battery:12,fish:18} as const
+export const SHOP={rod:120,axe:180,battery:12,nails:25,canvas:350,fish:18,smokedFish:45} as const
+export type Goods='rod'|'axe'|'battery'|'nails'|'canvas'
+export const GOODS:Goods[]=['canvas','nails','axe','rod','battery']
+const NEEDS_NAME:Record<string,string>={stone:'taş',wood:'odun',metal:'boru',canvas:'bez',nails:'çivi'}
 // The water can and the pot: litres, and seconds over a fire until it may be drunk.
 export const WATER={can:5,sip:.5,pot:3,boil:24,start:1} as const
 // Flashlight: game minutes one battery lasts.
@@ -64,6 +68,11 @@ export type FocusTarget=
  |{kind:'wheel',wheel:number,side:number,label:string}
  |{kind:'boards',label:string}
  |{kind:'shelter',what:ShelterPart,i:number,label:string}
+ |{kind:'camp',part:Part|null,label:string}
+ |{kind:'lamp',site:Site,label:string}
+ |{kind:'smoker',site:Site,label:string}
+ |{kind:'barrel',site:Site,label:string}
+ |{kind:'sign',site:Site,label:string}
  |{kind:'fuel',what:'pump'|'filler'|'can',i:number,label:string}
 
 export const CAMP_COST={wood:3,metal:3} as const
@@ -137,6 +146,8 @@ export class CampSystem {
  private seated:Site|null=null
  /** The roof the player builds by hand. */
  shelter=new Shelter()
+ /** The camp they found and build up where they like. */
+ campsite=new Campsite()
  /** Litres of drinking water in the can. */
  can:number=WATER.start
  /** The use button is down (the game says so every tick). */
@@ -191,6 +202,7 @@ export class CampSystem {
   this.line=null;this.record=null
   this.hand=null;this.roofWood=0;this.work=null;this.falls=[];this.landed=[];this.chips=[];this.seated=null;this.rounds.clear()
   for(const t of this.fruitTrees)t.readyAt=0
+  this.lower();this.campsite.clear();this.stash=0;this.racks=this.racks.filter(k=>k.id!=='camp-rack')
   this.things.reset()
   for(const s of this.things.all('block'))this.things.swap(s,'chop_block')
   for(const k of this.racks){k.left=k.own?0:RACK.full;this.dress(k)}
@@ -212,7 +224,7 @@ export class CampSystem {
    if(fire.pot!==undefined&&fire.pot<WATER.boil&&(fire.pot+=dt)>=WATER.boil){this.messages.push('Su kaynadı · bidona doldur');this.tell('boil')}
    if(fire.fuel<=0)fire.lit=false
   }
-  this.stepLine(dt)
+  this.stepLine(dt);this.stepCampsite(dt)
  }
 
  // The valley says where its taps, shops, racks and boards are; the lab has one of the first two.
@@ -236,10 +248,10 @@ export class CampSystem {
   return surfaceAt(p.x,p.z)==='water'
  }
  eat(){
-  const id=this.backpack.count('cookedFish')?'cookedFish':this.backpack.count('fruit')?'fruit':null
+  const id=this.backpack.count('cookedFish')?'cookedFish':this.backpack.count('smokedFish')?'smokedFish':this.backpack.count('fruit')?'fruit':null
   if(!id)return this.backpack.count('fish')?'Çiğ balık yenmez · önce yanan ateşte pişir':'Yiyecek yok · meyve topla ya da balık tut'
   this.backpack.remove(id,1);this.needs.eat(id);if(id==='cookedFish')this.tell('eatfish')
-  return id==='fruit'?`Elma yedin · tokluk %${Math.round(this.needs.hunger)}`:`Pişmiş balık yedin · tokluk %${Math.round(this.needs.hunger)}`
+  return id==='fruit'?`Elma yedin · tokluk %${Math.round(this.needs.hunger)}`:`${id==='smokedFish'?'Tütsülenmiş':'Pişmiş'} balık yedin · tokluk %${Math.round(this.needs.hunger)}`
  }
  drink(){
   if(!this.backpack.count('can'))return 'Su bidonu bagajda'
@@ -358,7 +370,7 @@ export class CampSystem {
    if(score<bestScore){
     bestScore=score;best=make();point={x:tx,y:ty,z:tz}
     // The work in hand goes before what happens to lie beside it.
-    const kind=(best as FocusTarget).kind;if(kind==='shelter')bestScore*=.45;else if(kind==='pickup')bestScore*=.7
+    const kind=(best as FocusTarget).kind;if(kind==='shelter')bestScore*=.45;else if(kind==='camp')bestScore*=.6;else if(kind==='pickup')bestScore*=.7
    }
   }
 
@@ -381,6 +393,10 @@ export class CampSystem {
   this.findGear(eye,chassis,consider);this.findFuel(eye,chassis,consider,(x,y,z)=>((x-eye.x)*fx+(y-eye.y)*fy+(z-eye.z)*fz)/(Math.hypot(x-eye.x,y-eye.y,z-eye.z)||1))
 
   if(!this.hand&&this.shelter.work){const w=this.shelter.work;this.shelter.ghost=null;return {kind:'shelter',what:w.what==='plant'?'post':'tie',i:w.i,label:w.what==='plant'?'Direk dikiliyor':'Köşe bağlanıyor'}}
+  if(valley){
+   if(this.campsite.work){const p=PART[this.campsite.work.id];return {kind:'camp',part:p,label:p.name+' kuruluyor'}}
+   this.findCampsite(eye,yaw,pitch,chassis,consider)
+  }
   if(!this.hand)this.findShelter(eye,yaw,pitch,chassis,consider)
 
   // 2) Placed campfires (burn timer, stoking with wood, lighting/extinguishing)
@@ -412,7 +428,7 @@ export class CampSystem {
    consider(tent.x+dx*in_,tent.y+.65,tent.z+dz*in_,CAMP_REACH.tent-(tent.fixed?.6:0),.24,()=>({
     kind:'tent',
     tent,
-    label:tent.fixed?'[E] Çadırda uyu':tent.id==='shelter'?'[E] Barınakta uyu · [X] Topla':`[E] Çadırda uyu · [X] Çadırı topla (+${CAMP_COST.metal} boru)`
+    label:tent.own?'Çadırın · [E] Uyu':tent.fixed?'[E] Çadırda uyu':tent.id==='shelter'?'[E] Barınakta uyu · [X] Topla':`[E] Çadırda uyu · [X] Çadırı topla (+${CAMP_COST.metal} boru)`
    }))
   }
 
@@ -475,6 +491,20 @@ export class CampSystem {
    }else if(kind==='lantern'){
     if(this.hand)continue
     consider(s.x,s.y+.2,s.z,2.6,.3,()=>({kind:'lantern',site:s,label:`Gaz lambası · [E] Eline al · [X] ${(s as Placed).lit?'Söndür':'Yak'}`}))
+   }else if(kind==='lamp'){
+    if(full)continue
+    consider(s.x,s.y+1.5,s.z,2.7,.3,()=>({kind:'lamp',site:s,label:`Fener direği · [E] ${(s as Placed).lit?'Söndür':'Yak'}`}))
+   }else if(kind==='smoker'){
+    if(full)continue
+    const c=this.campsite,left=Math.ceil((CAMP.cure-(this.clock-c.hung))/60),n=this.backpack.count('fish')
+    consider(s.x,s.y+1,s.z,2.7,.3,()=>({kind:'smoker',site:s,label:c.fish?left>0?`Tütsü rafı · ${c.fish} balık · ${left} saat sonra hazır`:`${c.fish} balık tütsülendi · [E] Al`:n?`Tütsü rafı · [E] ${Math.min(n,CAMP.smoke)} balığı as`:'Tütsü rafı · çiğ balık as'}))
+   }else if(kind==='barrel'){
+    if(full&&this.hand!.id!=='pot')continue
+    consider(s.x,s.y+.8,s.z,2.6,.25,()=>({kind:'barrel',site:s,label:`Su fıçısı · ${Math.floor(this.campsite.water)} L · ${this.hand?.id==='pot'?'[E] Göl suyunu süzgece dök':'[E] İç, bidonu doldur · [X] Yıkan'}`}))
+   }else if(kind==='sign'){
+    if(full)continue
+    const c=this.campsite,l=c.level
+    consider(s.x,s.y+.9,s.z,2.6,.35,()=>({kind:'sign',site:s,label:`${l>1?LEVEL_NAMES[l]:'Kampın'} · ${c.open.length?'eksik: '+c.open.map(p=>p.name.toLocaleLowerCase('tr')).join(', '):'tamam'} · [X] ${this.armed?'Bir daha bas, topla':'Kampı topla'}`}))
    }else if(kind==='block'&&!axe&&s.id==='chop_block'&&!this.backpack.count('axe')&&!this.trunk.count('axe'))
     consider(s.x,s.y+.7,s.z,2.4,.3,()=>({kind:'axe',site:s,label:'[E] Baltayı al'}))
   }
@@ -502,6 +532,11 @@ export class CampSystem {
   }
 
   if(!best&&!this.hand&&this.shelter.ghost)best={kind:'shelter',what:'site',i:0,label:this.shelter.ghost.ok?'[E] Basılı tut · Barınağı buraya kur':this.shelter.ghost.why}
+  if(this.campsite.ghost){
+   // The camp comes before the first roof once there is canvas for it, and before what lies about: that is picked up looking down.
+   const g=this.campsite.ghost;this.shelter.ghost=null
+   if(!best||['shelter','stone','pickup'].includes((best as FocusTarget).kind)){point=null;best={kind:'camp',part:null,label:g.ok?'[E] Kampı buraya kur':g.why}}else this.campsite.ghost=null
+  }
   if(best&&(best as FocusTarget).kind!=='shelter')this.shelter.ghost=null
   if(!best&&this.hand){
    const h=this.hand
@@ -518,6 +553,149 @@ export class CampSystem {
   return null
  }
  private took(id:InventoryItemId){if(id==='tarp')this.tell('tarp')}
+
+ // --- The player's own camp (campsite.ts): a place, its pieces, what they are for -----------------
+ private spotted={x:1e9,z:0,yaw:0,why:''}
+ /** The truck stands by: what is in it and on its roof is at hand for the work. */
+ private handy=false
+ private armed=0
+ private has_(n:Need){
+  if(n==='stone')return this.hand&&KINDS[this.hand.id]==='stone'?1:0
+  return this.backpack.count(n)+(this.handy?this.trunk.count(n)+(n==='wood'?this.roofWood:0):0)
+ }
+ private spend_(n:Need,k:number){
+  if(n==='stone'){this.hand=null;return}
+  k-=this.backpack.remove(n,k);if(k>0)k-=this.trunk.remove(n,k);if(k>0&&n==='wood')this.roofWood-=k
+ }
+ private findCampsite(eye:{x:number,y:number,z:number},yaw:number,pitch:number,chassis:R.RigidBody,consider:(x:number,y:number,z:number,reach:number,dot:number,make:()=>FocusTarget)=>void){
+  const c=this.campsite,p=chassis.translation(),stone=!!this.hand&&KINDS[this.hand.id]==='stone';c.ghost=null
+  if(c.at){
+   if(Math.hypot(c.at.x-eye.x,c.at.z-eye.z)>14)return
+   this.handy=Math.hypot(p.x-c.at.x,p.z-c.at.z)<18
+   if(this.hand&&!stone)return
+   for(const q of c.open){
+    if(stone!==(q.how==='lay'))continue
+    // The nearest side of a big piece, not its middle.
+    const o=c.place(q),dx=eye.x-o.x,dz=eye.z-o.z,l=Math.hypot(dx,dz)||1,k=Math.min(l,Math.min(q.w,q.d)*.42)/l,x=o.x+dx*k,z=o.z+dz*k
+    consider(x,height(x,z)+Math.min(.75,q.h*.6),z,2.9,.3,()=>({kind:'camp',part:q,label:this.campLabel(q)}))
+   }
+   return
+  }
+  const kit=this.backpack.count('canvas')>0||c.put.tent?.canvas
+  if(!kit||this.hand||pitch>-.1||pitch<-.6)return
+  const x=eye.x+Math.sin(yaw)*CAMP.ahead,z=eye.z+Math.cos(yaw)*CAMP.ahead,l=this.spotted
+  if(Math.hypot(l.x-x,l.z-z)>.2||Math.abs(l.yaw-yaw)>.05)this.spotted={x,z,yaw,why:this.campground({x,z,yaw},p)}
+  c.ghost={...this.spotted,ok:!this.spotted.why}
+ }
+ /** Why no camp can be founded there; empty when it can. */
+ campground(s:Spot,truck:{x:number,z:number}):string{
+  if(Math.max(Math.abs(s.x),Math.abs(s.z))>SIZE/2-14)return 'Harita sınırına çok yakın'
+  if(campgrounds.some(([,x,z])=>Math.hypot(x-s.x,z-s.z)<30))return 'Burada zaten bir kamp var'
+  if(this.land?.plots.some(q=>Math.hypot(q.x-s.x,q.z-s.z)<16))return 'Burası satılık arsa'
+  if(this.blocks.some(b=>Math.min(b.w,b.d)>3&&b.h>2.2&&Math.hypot(b.x-s.x,b.z-s.z)<24))return 'Evlere çok yakın, kasabadan uzaklaş'
+  const near=this.blocks.filter(b=>Math.abs(b.x-s.x)<9+b.w/2&&Math.abs(b.z-s.z)<9+b.d/2)
+  let low=1e9,high=-1e9
+  for(const q of [...PARTS,SIGN,LOG]){
+   const f=Campsite.foot(q,s,.15),h=f.map(v=>height(v.x,v.z)),n=Math.ceil(Math.max(q.w,q.d)/.8)
+   low=Math.min(low,h[0]);high=Math.max(high,h[0])
+   if(Math.max(...h)-Math.min(...h)>.2+Math.max(q.w,q.d)*.13)return 'Zemin eğri, daha düz bir yer seç'
+   for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){
+    const a=f[1],b=f[2],d=f[4],x=a.x+(b.x-a.x)*i/n+(d.x-a.x)*j/n,z=a.z+(b.z-a.z)*i/n+(d.z-a.z)*j/n
+    if(surfaceAt(x,z)==='water')return 'Suya çok yakın'
+    if(near.some(o=>Math.abs(x-o.x)<o.w/2+.1&&Math.abs(z-o.z)<o.d/2+.1))return 'Engel var, açık bir düzlük seç'
+   }
+   if(distances(f[0].x,f[0].z).edge<2.2)return 'Yola çok yakın'
+   if(Math.hypot(f[0].x-truck.x,f[0].z-truck.z)<Math.max(q.w,q.d)/2+2.2)return 'Aracı biraz uzağa çek'
+  }
+  return high-low>1.3?'Zemin eğri, daha düz bir yer seç':''
+ }
+ private campLabel(p:Part){
+  const c=this.campsite,lack=c.lack(p)
+  if(!lack.length)return `${p.name} · ${p.how==='nail'?`${c.nails[p.id]??0}/${p.blows} · [E] Çak`:'[E] Basılı tut · Ger'}`
+  return `${p.name} · ${lack.map(([n])=>`${NEEDS_NAME[n]} ${c.laid(p,n)}/${p.need[n]}`).join(' · ')}${lack.some(([n])=>this.has_(n)>0)?' · [E] Koy':''}`
+ }
+ private useCampsite(p:Part|null):string{
+  const c=this.campsite
+  if(!p){
+   if(!c.ghost?.ok)return ''
+   c.at={x:c.ghost.x,z:c.ghost.z,yaw:c.ghost.yaw};c.ghost=null;this.raise('sign');this.say('peg')
+   for(const q of PARTS)if(q.how==='lay'&&!c.lack(q).length)this.finish(q)
+   this.tell('found');return 'Kamp yeri senin'
+  }
+  const lack=c.lack(p)
+  if(!lack.length){
+   if(p.how==='raise')c.work={id:p.id,t:.05}
+   else{this.nailing=p;this.work=new Chop(c.site(p),this.clock*7+p.w*31);this.work.need=p.blows;this.work.done=c.nails[p.id]??0}
+   return ''
+  }
+  let got=0
+  for(const [n,k] of lack){const m=Math.min(k,this.has_(n));if(m<=0)continue;this.spend_(n,m);c.lay(p,n,m);got+=m}
+  if(!got)return 'Malzeme yok · '+lack.map(([n,k])=>`${k} ${NEEDS_NAME[n]}`).join(', ')
+  this.say(p.how==='lay'?'stone':'glance')
+  if(p.how==='lay'&&!c.lack(p).length)this.finish(p)
+  return ''
+ }
+ private nailing:Part|null=null
+ /** A piece is done: it becomes a thing of the valley. */
+ private finish(p:Part){
+  const c=this.campsite,was=c.level
+  c.done.add(p.id);this.raise(p.id);this.say('best');this.tell('camp')
+  if(p.id==='barrel'&&!c.water)c.water=CAMP.first
+  if(c.level>was)this.messages.push(`${LEVEL_NAMES[c.level]} · kamp seviyesi ${c.level}`)
+ }
+ private raise(id:PartId|'sign'){
+  const c=this.campsite,o=id==='sign'?SIGN:PART[id],s=c.site(o)
+  if(id==='smoke'&&c.fish)s.id='smoke_rack_full'
+  if(id==='lamp')s.lit=c.lit
+  this.things.put(s,id==='sign'?false:PART[id].solid);c.sites.set(id,s)
+  const at={x:s.x,y:s.y,z:s.z,yaw:s.yaw}
+  if(id==='hearth'){
+   this.fires.push({...at,id:'camp-fire',lit:false,litAt:0,fuel:0,maxFuel:FIRE_BURN.max,fixed:true})
+   const l=c.site(LOG);this.things.put(l,true);c.sites.set('log',l)
+  }
+  if(id==='tent')this.tents.push({...at,id:'camp-tent',fixed:true,own:true})
+  if(id==='rack'){
+   const k:Rack={id:'camp-rack',x:s.x+Math.sin(s.yaw)*1.1,y:s.y,z:s.z+Math.cos(s.yaw)*1.1,left:this.stash,at:0,site:s,own:true};this.stash=0;this.racks.push(k);this.dress(k)
+  }
+ }
+ private stash=0
+ /** Everything comes down and goes into the truck: put up again elsewhere it only has to be nailed. */
+ private strike_():string{
+  const c=this.campsite
+  if(!this.handy)return 'Aracı kampa yaklaştır'
+  if(!this.armed){this.armed=6;return 'Kampı toplamak için bir daha bas'}
+  this.lower();this.stash=this.racks.find(k=>k.id==='camp-rack')?.left??0;this.racks=this.racks.filter(k=>k.id!=='camp-rack')
+  for(const p of c.done)if(PART[p].how==='nail')c.nails[p]=PART[p].blows-1
+  c.done.clear();c.at=null;this.armed=0
+  return 'Kamp toplandı · başka bir düzlükte yeniden kur'
+ }
+ private lower(){
+  const c=this.campsite
+  for(const s of c.sites.values())this.things.take(s)
+  c.sites.clear();c.work=null;this.nailing=null
+  this.fires=this.fires.filter(f=>f.id!=='camp-fire');this.tents=this.tents.filter(t=>t.id!=='camp-tent')
+ }
+ private stepCampsite(dt:number){
+  const c=this.campsite,w=c.work;this.armed=Math.max(0,this.armed-dt)
+  if(!w)return
+  const p=PART[w.id],o=c.place(p),far=Math.hypot(o.x-this.from.x,o.z-this.from.z)>3.6+Math.max(p.w,p.d)/2,was=w.t
+  w.t+=this.holding&&!far?dt/CAMP.raise:-dt*1.4
+  if(w.t<=0||far)c.work=null
+  else if(w.t>=1){c.work=null;this.finish(p)}
+  else if(Math.floor(w.t*6+.35)>Math.floor(was*6+.35))this.say(Math.floor(w.t*6+.35)%3?'peg':'canvas')
+ }
+ /** How far a piece of the camp is, or what is bought for it: for the story. */
+ campFact(what:string):number{
+  const c=this.campsite,had=(id:PartId,n:'canvas'|'nails')=>this.backpack.count(n)+this.trunk.count(n)+(c.put[id]?.[n]??0)>0||c.done.has(id)
+  if(what==='camp')return c.at?1:0
+  if(what==='tentkit')return Number(had('tent','canvas'))+Number(had('rack','nails'))
+  if(what==='tentmoney'||what==='roofmoney'){const p=what==='tentmoney'?'tent':'awning';return had(p,'canvas')?1e6:this.wallet?.get()??0}
+  if(what==='roofkit')return Number(had('awning','canvas'))
+  if(what==='hearth')return c.done.has('hearth')?4:c.laid(PART.hearth,'stone')
+  return PART[what as PartId]&&c.done.has(what as PartId)?1:0
+ }
+ /** No undergrowth grows through a roof, a floor or a fire. */
+ bare(x:number,z:number){return this.shelter.bare(x,z)||this.campsite.bare(x,z)}
 
  // --- The shelter: a place for it, its poles, the canvas -----------------------------------
  private looked={x:1e9,z:0,yaw:0,why:null as string|null}
@@ -651,6 +829,29 @@ export class CampSystem {
    return `Palet kırıldı · +${got} odun`
   }
   if(target.kind==='shelter'){this.useShelter(target.what,target.i);return ''}
+  if(target.kind==='camp')return this.useCampsite(target.part)
+  if(target.kind==='lamp'){const l=target.site as Placed;l.lit=this.campsite.lit=!l.lit;return ''}
+  if(target.kind==='sign')return this.campsite.open.length?'Sıradaki · '+this.campsite.open.map(p=>`${p.name}: ${this.campsite.lack(p).map(([n,k])=>`${k} ${NEEDS_NAME[n]}`).join(', ')||'kur'}`).join(' · '):'Kampın tamam'
+  if(target.kind==='smoker'){
+   const c=this.campsite
+   if(c.fish){
+    if(this.clock-c.hung<CAMP.cure)return ''
+    const got=this.backpack.add('smokedFish',c.fish);if(!got)return 'Çanta dolu'
+    c.fish-=got;this.tell('smoke',got);if(!c.fish)this.things.swap(target.site,'smoke_rack');return `+${got} tütsülenmiş balık`
+   }
+   const n=Math.min(this.backpack.count('fish'),CAMP.smoke);if(!n)return 'Asacak çiğ balığın yok'
+   if(!this.backpack.remove('brush',1)&&!this.backpack.remove('wood',1))return 'Duman için bir çalı ya da odun gerek'
+   this.backpack.remove('fish',n);c.fish=n;c.hung=this.clock;this.things.swap(target.site,'smoke_rack_full');this.tell('hang',n);return `${n} balık asıldı · 4 saatte hazır`
+  }
+  if(target.kind==='barrel'){
+   const c=this.campsite
+   if(this.hand?.id==='pot'){
+    if(c.water>CAMP.barrel-.1)return 'Fıçı dolu'
+    this.hand=null;if(!this.backpack.add('pot',1))this.trunk.add('pot',1);c.water=Math.min(CAMP.barrel,c.water+WATER.pot);this.say('plop');return `Fıçıda ${Math.floor(c.water)} L süzülmüş su var`
+   }
+   if(c.water<WATER.sip)return 'Fıçı boş · tencereyle göl suyu getir'
+   c.water-=WATER.sip;this.needs.drink(30);const was=this.can,say=this.fill(c.water);c.water=Math.max(0,c.water-(this.can-was));return 'Su içtin'+say
+  }
   if(target.kind==='water'){
    if(this.hand)return ''
    if(!this.backpack.remove('pot',1))return this.trunk.count('pot')?'Göl suyu kaynatılmadan içilmez · tencere bagajda':'Göl suyu kaynatılmadan içilmez'
@@ -712,7 +913,6 @@ export class CampSystem {
    k.left-=got;this.dress(k)
    return `+${got} odun`
   }
-  if(target.kind==='shop')return this.buy('rod')
   if(target.kind==='pickup'){
    if(target.item.collected)return ''
    if(!this.backpack.canAdd(target.item.kind==='pallet'?'wood':target.item.kind,1)){
@@ -772,22 +972,24 @@ export class CampSystem {
    if(this.hand)return 'Önce elindekini bırak'
    this.line=new Angling(this.clock*13+this.nextId);return ''
   }
-  if(target.kind==='shop')return this.buy('axe')
+  if(target.kind==='sign')return this.strike_()
+  if(target.kind==='barrel'){const c=this.campsite;if(c.water<3)return 'Fıçıda yıkanacak kadar su yok';c.water-=3;this.needs.wash();return 'Yıkandın · tertemizsin'}
   if(target.kind==='rack'&&target.rack.own){
    const k=target.rack,got=this.backpack.add('wood',Math.min(6,k.left));k.left-=got;this.dress(k)
    return got?`${got} odun alındı`:k.left?'Çanta dolu!':'Odunluk boş'
   }
   return null
  }
- // [G] at open water: wash. At a shop: sell the catch.
+ // [G] at open water: wash.
  wash(target:FocusTarget|null):string|null{
   if(target?.kind==='water'){this.needs.wash();return 'Gölde yıkandın · tertemizsin'}
-  if(target?.kind==='shop'){
-   const n=this.backpack.count('fish');if(!n)return 'Satacak çiğ balığın yok'
-   this.backpack.remove('fish',n);this.wallet?.spend(-n*SHOP.fish);this.tell('sell',n)
-   return `${n} balık satıldı · +${n*SHOP.fish}₺`
-  }
   return null
+ }
+ /** The shop takes the whole catch, raw or smoked. */
+ sell(id:'fish'|'smokedFish'='fish'):string{
+  const n=this.backpack.count(id);if(!n)return id==='fish'?'Satacak çiğ balığın yok':'Tütsülenmiş balığın yok'
+  this.backpack.remove(id,n);this.wallet?.spend(-n*SHOP[id]);this.tell(id==='fish'?'sell':'sellsmoked',n)
+  return `${n} balık satıldı · +${n*SHOP[id]}₺`
  }
  // [L] on foot: flashlight on/off. A dead battery is swapped for a spare from the backpack.
  toggleTorch():string{
@@ -817,13 +1019,13 @@ export class CampSystem {
   else{this.torchOn=false;this.messages.push('Fenerin pili bitti · marketten pil al')}
  }
  shopLabel(){
-  const have=(id:'rod'|'axe')=>this.backpack.count(id)||this.trunk.count(id)
-  return `Market · [E] Olta ${have('rod')?'✓':SHOP.rod+'₺'} · [X] ${have('axe')?'Pil '+SHOP.battery:'Balta '+SHOP.axe}₺ · [G] Balık sat ${SHOP.fish}₺`
+  return 'Market · [E] Alışveriş'
  }
- buy(id:'rod'|'axe'|'battery'){
-  if(id==='axe'&&(this.backpack.count('axe')||this.trunk.count('axe')))id='battery'
-  const name={rod:'Olta',axe:'Balta',battery:'Pil'}[id]
-  if(id!=='battery'&&(this.backpack.count(id)||this.trunk.count(id)))return `${name} zaten var`
+ /** Things one has only one of. */
+ owned(id:Goods){return (id==='rod'||id==='axe')&&this.has(id)}
+ buy(id:Goods){
+  const name=ITEMS[id].name
+  if(this.owned(id))return `${name} zaten var`
   if(!this.backpack.canAdd(id,1))return 'Çanta dolu! Eşyaları bagaja bırak [Tab]'
   const price=SHOP[id]
   if(!this.wallet?.spend(price))return `${name} ${price}₺ · paran yetmiyor (${Math.round(this.wallet?.get()??0)}₺)`
@@ -858,7 +1060,7 @@ export class CampSystem {
  ):{ok:boolean,message:string,result?:SleepResult}{
   const tent=this.tents.find(t=>t.id===tentId)
   if(!tent)return {ok:false,message:'Çadır bulunamadı'}
-  if(!tent.fixed)this.tell('sleep')
+  if(!tent.fixed||tent.own)this.tell('sleep')
   return this.sleep(dayCycle,option)
  }
  // Sleep anywhere with a roof: a tent or a finished cabin.
@@ -984,8 +1186,13 @@ export class CampSystem {
   if(!b)return
   const s=w.site,job=w.job
   const at=cutAt(s,this.from);this.struck.push({x:at.x,y:at.y,z:at.z,job,clean:b.clean,best:b.best})
-  this.say(b.best?'best':b.clean?'chop':'glance');if(job==='fell'&&b.clean&&w.done<w.need&&w.done>=w.need*.6)this.say('creak')
+  this.say(job==='nail'?b.clean?'peg':'glance':b.best?'best':b.clean?'chop':'glance');if(job==='fell'&&b.clean&&w.done<w.need&&w.done>=w.need*.6)this.say('creak')
   this.needs.energy=Math.max(0,this.needs.energy-(b.clean?.12:.3))
+  if(job==='nail'&&this.nailing){
+   const p=this.nailing;this.campsite.nails[p.id]=w.done
+   if(w.done>=w.need){this.work=null;this.nailing=null;this.finish(p)}
+   return
+  }
   if(!b.clean||w.done<w.need)return
   this.needs.hygiene=Math.max(0,this.needs.hygiene-1)
   if(job==='fell'){
@@ -1119,6 +1326,7 @@ export class CampSystem {
   return {backpack:slots(this.backpack),trunk:slots(this.trunk),
    collected:this.pickups.filter(p=>p.collected).map(p=>p.id),
    fires:this.fires.filter(f=>!f.fixed).map(f=>({x:f.x,z:f.z,yaw:f.yaw,lit:f.lit,fuel:f.fuel})),
+   campsite:this.campsite.snapshot(),stash:this.stash,
    camps:this.fires.filter(f=>f.fixed&&(f.lit||f.fuel>0)).map(f=>[f.id,Math.round(f.fuel),f.lit?1:0]),
    things:this.things.snapshot(),roof:this.roofWood,
    hand:this.hand?[this.hand.id,this.hand.w,this.hand.h,this.hand.d,this.hand.tint??0xffffff]:null,
@@ -1166,6 +1374,8 @@ export class CampSystem {
   for(const p of this.pickups)p.collected=collected.has(p.id)
   const list=(v:unknown,n:number)=>Array.isArray(v)?(v as unknown[]).slice(0,n).filter(Array.isArray) as unknown[][]:[]
   this.things.restore(d.things,SIZE/2)
+  this.campsite.restore(d.campsite,SIZE/2-10);if(num(d.stash))this.stash=Math.max(0,Math.min(RACK.full,Math.floor(d.stash)))
+  if(this.campsite.at){this.raise('sign');for(const id of this.campsite.done)this.raise(id)}
   if(num(d.roof))this.roofWood=Math.max(0,Math.min(ROOF.max,Math.floor(d.roof as number)))
   for(const [id,fuel,lit] of list(d.camps,40)){const f=this.fires.find(f=>f.id===id);if(f&&num(fuel)){f.fuel=Math.max(0,Math.min(f.maxFuel,fuel as number));f.lit=!!lit&&f.fuel>0}}
   for(const [id,left,ago] of list(d.racks,200)){const k=this.racks.find(k=>k.id===id);if(k&&num(left)&&num(ago)){k.left=Math.max(0,Math.min(RACK.full,Math.floor(left as number)));k.at=this.clock-(ago as number);this.dress(k)}}
