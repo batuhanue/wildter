@@ -272,11 +272,13 @@ func update(cam: Camera3D, focus: Vector3, now := false) -> void:
 		WorkerThreadPool.wait_for_task_completion(task); task = -1; apply()
 	rest()
 	var eye := cam.global_position; var dir := -cam.global_basis.z
-	if not now and eye.distance_squared_to(last_eye) < 9 and dir.dot(last_dir) > .9962 and wide < slip * .1 + swing + .3: return # and once a quick turn is over, without its wide margins
+	# Once a quick turn is over the lists are packed again without its wide margins, and a last time when the eye has come to rest.
+	if not now and eye.distance_squared_to(last_eye) < 9 and dir.dot(last_dir) > .9962 and wide < slip * .1 + swing + (.02 if slip <= 3.51 and swing <= .11 else .3): return
 	last_eye = eye; last_dir = dir; wide = slip * .1 + swing; var planes := cam.get_frustum()
 	var bare := Land.unshaded(cam) + slip
 	if now: pack(eye, focus, planes, slip, swing, bare); apply()
-	else: task = WorkerThreadPool.add_task(pack.bind(eye, focus, planes, slip, swing, bare))
+	# High priority: a third of the cores do all the low work, and shaders being compiled can keep those for seconds.
+	else: task = WorkerThreadPool.add_task(pack.bind(eye, focus, planes, slip, swing, bare), true, "scenery")
 
 func _exit_tree() -> void:
 	if task >= 0: WorkerThreadPool.wait_for_task_completion(task)

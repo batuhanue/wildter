@@ -29,7 +29,7 @@ func draw_() -> void:
 
 func _sheet(w: float, h: float, title: String, more: String) -> Vector2:
 	var s := get_viewport_rect().size; var o := Vector2((s.x - w) * .5, (s.y - h) * .5); var p := Panel.new(); p.add_theme_stylebox_override("panel", Ui.box(Color("1b1f16ee"), 20, Ui.EDGE, 0)); _put(p, o, Vector2(w, h)); _put(Ui.label(title, 32), o + Vector2(32, 20)); _put(Ui.label(more, 20, Ui.FADED), o + Vector2(34, 62))
-	var b := Ui.button("", close, false, "close", 28, Vector2(58, 54), true); b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(b, o + Vector2(w - 82, 24)); return o + Vector2(32, 106)
+	var b := Ui.button("", close, false, "close", 28, Vector2(58, 54), true); b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(b, o + Vector2(w - 90, 24)); b.position.x = o.x + w - 32 - maxf(58, b.get_combined_minimum_size().x); return o + Vector2(32, 106)
 
 func _slots(b: Bag, from_bag: bool, o: Vector2, across: int, both: bool) -> void:
 	for i in b.slots.size():
@@ -43,11 +43,11 @@ func _slots(b: Bag, from_bag: bool, o: Vector2, across: int, both: bool) -> void
 func _say(s: String) -> void: if s: game.say(s); note = s
 var note := ""
 func _bag() -> void:
-	var c := game.camp; var both := c.trunk_open; var o := _sheet(980 if both else 660, 520, "Çanta", note if note else "Taşımak için eşyaya dokun" if both else "Fener pili %%%d" % roundi(c.charge) if c.bag.count("flashlight") else ""); note = ""; _slots(c.bag, true, o, 4, both)
+	var c := game.camp; var both := c.trunk_open; var o := _sheet(980 if both else 504, 540 if both else 484, "Çanta", note if note else "Taşımak için eşyaya dokun" if both else "Fener pili %%%d" % roundi(c.charge) if c.bag.count("flashlight") else ""); note = ""; _slots(c.bag, true, o, 4, both)
 	if both: _put(Ui.label("Bagaj", 24), o + Vector2(476, -42)); _slots(c.trunk, false, o + Vector2(476, 0), 4, true)
 	var x := 0.0; var y := 344.0 if both else 254.0
 	for r in [["Ye", "eat", func() -> void: _say(c.eat()); draw_(), c.bag.count("fruit") + c.bag.count("cookedFish") + c.bag.count("smokedFish") > 0], ["İç", "water", func() -> void: _say(c.drink()); draw_(), c.bag.count("can") > 0], ["Ateş kur", "fire", _build, maxi(c.bag.count("wood"), c.bag.count("brush")) >= Camp.COST]]:
-		var b := Ui.button(r[0], r[2], false, r[1], 21, Vector2(140, 58)); b.disabled = not r[3]; b.modulate.a = 1.0 if r[3] else .4; _put(b, o + Vector2(x, y)); x += b.size.x + 10
+		var b := Ui.button(r[0], r[2], false, r[1], 21, Vector2(172 if r[1] == "fire" else 124, 58)); b.disabled = not r[3]; b.modulate.a = 1.0 if r[3] else .4; _put(b, o + Vector2(x, y)); x += b.size.x + 10
 	if not both: _put(Ui.label("Ateş 3 çalı ya da 3 odun ister.", 18, Ui.FADED), o + Vector2(2, y + 72))
 
 func _build() -> void: var s := game.camp.build(game.place(), game.yaw); close(); game.say(s)
