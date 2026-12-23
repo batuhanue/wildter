@@ -2,7 +2,8 @@ class_name CampView extends Node3D
 ## What the hands do, on screen (campView.ts, handView.ts): flames, lit lanterns, what is carried, the axe and its
 ## chips, falling trees, firewood on the roof and the chair in the trunk. One pooled light serves whatever burns nearest.
 const FLAMES := 4
-const SAY := {cast = ["whip", .8, 1.0], plop = ["plop", .55, 1.0], nibble = ["plop", .16, 1.5], bite = ["gulp", .75, 1.0], hook = ["splash", .8, 1.0], land = ["splash", 1.0, 1.0], run = ["run", .4, 1.0], early = ["plop", .4, 1.0], reel = ["reel", .3, 1.0], snap = ["twang", .8, 1.0], slip = ["plop", .3, .8], gone = ["plop", .3, .8]}
+const SAY := {cast = ["whip", .8, 1.0], plop = ["plop", .55, 1.0], nibble = ["plop", .16, 1.5], bite = ["gulp", .75, 1.0], hook = ["splash", .8, 1.0], land = ["splash", 1.0, 1.0], run = ["run", .4, 1.0], early = ["plop", .4, 1.0], reel = ["reel", .3, 1.0], snap = ["twang", .8, 1.0], slip = ["plop", .3, .8], gone = ["plop", .3, .8],
+	peg = ["peg", .8, 1.0], stone = ["glance", .5, .7], glance = ["glance", .4, 1.0], canvas = ["canvas", .4, 1.0], best = ["crack", .5, 1.1]}
 var game: Game; var kick := 0.0; var tongues: Array[MeshInstance3D] = []; var glass: Array[MeshInstance3D] = []; var held := Node3D.new(); var shown := {}
 var axe: Node3D; var stack := MultiMeshInstance3D.new(); var chair: Node3D; var trees := {}; var lift := 0.0; var sway := 0.0; var turn := 0.0; var smoke := 0.0; var strokes := 0; var fallen := 0; var steam := 0.0; var torch := SpotLight3D.new(); var pot: Node3D; var rod := FishView.new(); var rings := WaterRings.new(); var cuts := ChopView.new() ## the ring, the notch and the pieces
 
@@ -56,11 +57,11 @@ func update(dt: float) -> void:
 	if over:
 		var f: Dictionary = over[0]; var hot := clampf((f.pot / Camp.WATER.boil - .45) / .55, 0, 1); var b := Basis(Vector3.UP, f.site.yaw); pot.transform = Transform3D(b * Basis(Vector3.BACK, sin(now * 31) * .008 if hot >= 1 and f.lit else 0.0), Vector3(f.x, f.y, f.z) + b * Vector3(.36, .3, .34)); steam += dt * 4 * hot
 		while steam > 1: steam -= 1; game.fx._puff(1, pot.position + Vector3(0, .24, 0), Vector3.UP, Vector3.ZERO, dt, [.4, .8, .05, .08, .14, 1.5, .3])
-	var lamps := c.things.placed.filter(func(s: Dictionary) -> bool: return s.id == "oil_lantern" and s.lit); for s in c.things.live.values(): if s.lit and s.id == "oil_lantern" and not c.things.taken.has(s.key): lamps.append(s)
+	var lamps := c.things.placed.filter(func(s: Dictionary) -> bool: return s.id in ["oil_lantern", "lantern_post"] and s.lit); for s in c.things.live.values(): if s.lit and s.id == "oil_lantern" and not c.things.taken.has(s.key): lamps.append(s)
 	var hand := c.hand if w else {}; kick *= exp(-dt * 11); turn = game.yaw if not w else turn; sway += (clampf(angle_difference(turn, game.yaw) * 2.2, -.12, .12) - sway) * (1 - exp(-dt * 9)); turn = game.yaw
 	for i in FLAMES:
 		glass[i].visible = i < lamps.size()
-		if i < lamps.size(): var p := Vector3(lamps[i].x, lamps[i].y + lamps[i].h * .45, lamps[i].z); glass[i].position = p; if eye.distance_to(p) < best: best = eye.distance_to(p); light = p + Vector3(0, .15, 0); power = 5 + sin(now * 9) * .2
+		if i < lamps.size(): var s: Dictionary = lamps[i]; var arm: float = s.w * .4 if s.id == "lantern_post" else 0.0; var p := Vector3(s.x + cos(s.yaw) * arm, s.y + s.h * (.775 if arm else .45), s.z - sin(s.yaw) * arm); glass[i].position = p; if eye.distance_to(p) < best: best = eye.distance_to(p); light = p + Vector3(0, .15, 0); power = 5 + sin(now * 9) * .2
 	# In the hands.
 	if hand != shown:
 		shown = hand; lift = 0; for o in held.get_children(): o.queue_free()
@@ -81,12 +82,16 @@ func update(dt: float) -> void:
 	stack.visible = c.roof > 0; stack.multimesh.visible_instance_count = c.roof
 	chair.visible = game.tail > .03 and c.trunk.count("chair") > 0; if chair.visible: chair.global_transform = game.view.global_transform * Transform3D(Basis(Vector3.UP, -1.2) * Basis.from_scale(Vector3(.5, .62, .34)), Vector3(.5, .12, -1.42))
 	# The axe, its chips and trees on their way down.
-	axe.visible = w != null and c.work != null
+	axe.visible = w != null and c.work != null and c.work.job != "nail"
 	if axe.visible:
 		var job := c.work.job; var hit := c.work.stroke; var a := stroke(hit, c.work.time); var down := maxf(0, (a + .25) / 1.8); var rise := minf(1, c.work.time / .25)
 		var slip: float = sin(minf(1, (hit.t - Chop.SWING.hit) / .4) * PI) * .5 if hit and not hit.clean and hit.landed else 0.0
 		axe.transform = view * Transform3D(Basis(Vector3.BACK, {fell = -.95, limb = -.4, split = -.12}[job] - slip) * Basis(Vector3.RIGHT, -a), Vector3((.34 if job == "fell" else .27) - down * .17, -.27 - down * .1 - (1 - rise) * .6, -.72)) * Transform3D(Basis(Vector3.UP, Vector3.BACK, Vector3.RIGHT), Vector3.ZERO)
 	for s in c.struck:
+		if s.job == "nail": # a nail gives no chips, only dust from the board
+			kick = -.012 if s.clean else -.006; game.sound.shot("peg" if s.clean else "glance", .8 if s.clean else .55, randf_range(.95, 1.05), "Bed")
+			if s.clean: game.fx.leaves(s.at + Vector3(0, .05, 0), [0xc9a676, 0xa98556], Vector3.ZERO, .12)
+			continue
 		var say := "best" if s.best else "chop" if s.clean else "glance"; var v := randf_range(.95, 1.05); kick = -.03 if s.best else -.021 if s.clean else -.009; var to := Vector3(game.place().x - s.at.x, 0, game.place().z - s.at.z).normalized()
 		game.sound.shot("glance" if say == "glance" else "chop%d" % (randi() % 3), .75 if say == "glance" else 1.25 if s.best else 1.05, v * (.92 if s.best else 1.0), "Bed")
 		if s.best: game.sound.shot("crack", .7, v, "Bed")

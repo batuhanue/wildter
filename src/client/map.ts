@@ -44,8 +44,10 @@ export function createMap(el:(id:string)=>HTMLElement,_sites:Site[],game:Game,ho
   for(const p of camp.land?.plots??[])out.push({x:p.x,z:p.z,kind:p.state.owned?'home':'sale',edge:p.state.owned||p.id===near})
   for(const t of camp.tents)if(!t.fixed)out.push({x:t.x,z:t.z,kind:'tent'})
   for(const f of camp.fires)if(f.lit)out.push({x:f.x,z:f.z,kind:'fire'})
-  // The first camp is the player's own.
-  if(valley)campgrounds.forEach(([,x,z],i)=>out.push({x,z,kind:'camp',edge:i===0}))
+  // The first camp is the player's own, until they found one themselves.
+  const own=camp.campsite.at
+  if(own)out.push({x:own.x,z:own.z,kind:'camp',edge:true})
+  if(valley)campgrounds.forEach(([,x,z],i)=>out.push({x,z,kind:'camp',edge:i===0&&!own}))
   if(!freight.target)for(const o of freight.offers)out.push({x:o.from.x,z:o.from.z,kind:'offer'})
   else out.push({x:freight.target.x,z:freight.target.z,kind:'job',edge:true})
   if(game.walker){const t=game.chassis.translation();out.push({x:t.x,z:t.z,kind:'truck',edge:true})}

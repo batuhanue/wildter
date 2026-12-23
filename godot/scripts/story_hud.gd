@@ -1,7 +1,7 @@
 class_name StoryHud extends Control
 ## What the screen says about the story and the bag (storyHud.ts): the step at hand under the clock, a tick where
 ## the clock is when a mission is done, the list on the right and the strip of things at the bottom.
-const ORDER := ["can", "cookedFish", "fruit", "flashlight", "matches", "brush", "wood", "metal", "tarp", "pot", "axe", "rod", "fish", "chair", "lantern", "battery"]
+const ORDER := ["can", "cookedFish", "smokedFish", "fruit", "flashlight", "matches", "brush", "wood", "metal", "nails", "canvas", "tarp", "pot", "axe", "rod", "fish", "chair", "lantern", "battery"]
 const NOTE := Color("f2c98f"); const DONE := Color("86c95f"); const OPEN := Color("d8574a"); const NIGHT := Color("0b110e")
 var game: Game; var hud: Hud
 var goal := Layer.new(); var toast := Layer.new(); var strip := Layer.new(); var list := Layer.new(); var mark := Layer.new()
@@ -36,7 +36,7 @@ func _goal(on: Layer) -> void:
 	var k := clampf((clock - since) / .45, 0, 1); k = 1 - pow(1 - k, 3); var x := size.x * .5 - _wide() * .5 - 14; var y := 67 - 10 * (1 - k); on.draw_texture_rect(Ui.icon("list", 40, 2.3), Rect2(x, y - 12, 24, 24), false, Color(Ui.AMBER, k)); x += 34
 	x += left(on, Vector2(x, y), text, 21, Color(Ui.INK, k), -1, 6)
 	if num: left(on, Vector2(x + 8, y), num, 21, Color(NOTE, k), -1, 6)
-	var w := game.camp.shelter.work
+	var w := game.camp.shelter.work if game.camp.shelter.work else game.camp.campsite.work
 	if w: var o := Vector2(size.x * .5 - 130, 92); on.draw_style_box(Ui.box(Color("00000078"), 3, Ui.EDGE, 0), Rect2(o, Vector2(260, 6))); if w.t > .02: on.draw_style_box(Ui.box(Ui.AMBER, 3, Ui.EDGE, 0), Rect2(o, Vector2(260 * minf(1, w.t), 6)))
 
 # --- Done: the tick draws itself, crumbs fly off ---
@@ -82,7 +82,7 @@ func use(id: String) -> void:
 	var c := game.camp; var fire: bool = id in ["brush", "wood"] and game.walker != null and c.bag.count(id) >= Camp.COST and not c.fires.any(func(f: Dictionary) -> bool: return Vector2(f.x - c.feet.x, f.z - c.feet.z).length() < 6)
 	match id:
 		"can": game.say(c.drink())
-		"fruit", "cookedFish": game.say(c.eat())
+		"fruit", "cookedFish", "smokedFish": game.say(c.eat())
 		"flashlight" when game.walker: game.press("torch")
 		_: game.say(c.build(game.place(), game.yaw) if fire else Bag.ITEMS[id][3], 2.8); if fire: show_strip(false)
 	key = ""
@@ -131,7 +131,7 @@ func _process(dt: float) -> void:
 	if told: toast.queue_redraw()
 	var i := game.story.turn(); var need := 0.0; var t := ""; var c := ""
 	if i >= 0: var st: Dictionary = game.story.step(); need = Story.need(st); t = st.text; c = "%d/%d" % [int(game.story.count[i]), int(need)] if need > 1 else ""
-	var moving := clock - since < .5 or not game.camp.shelter.work.is_empty()
+	var moving := clock - since < .5 or not game.camp.shelter.work.is_empty() or not game.camp.campsite.work.is_empty()
 	if t != text or c != num or moving or _worked: text = t; num = c; goal.queue_redraw()
 	_worked = moving; goal.visible = not told and not hud.edit
 	if strip.visible:

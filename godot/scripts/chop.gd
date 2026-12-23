@@ -2,12 +2,13 @@ class_name Chop extends RefCounted
 ## The axe work as a game of timing (chop.ts): a needle swings along an arc; the stroke falls when the player says so
 ## and bites only if the needle is over the painted part. One arc fells, clears a trunk of its boughs and makes firewood.
 const SWING := {time = .72, hit = .2, held = .38, fall = 2.1}
-const ARC := {reach = 74.0, fell = 32.0, limb = 36.0, split = 28.0, core = .34, spread = 46.0, period = 3.1}
+const ARC := {reach = 74.0, fell = 32.0, limb = 36.0, split = 28.0, nail = 30.0, core = .34, spread = 46.0, period = 3.1}
 var site: Dictionary; var job: String; var need := 1; var done := 0; var streak := 0 ## clean strokes in a row: the needle goes a little faster with each
 var stroke := {} ## t, clean, best, landed
 var phase := 0.0; var at := 0.0; var wide := 30.0; var tired := false; var time := 0.0; var still := false; var seed_ := 1
 
-static func job_of(s: Dictionary) -> String: return {"tree": "fell", "bough": "limb"}.get(Things.kind(s), "split")
+## Pieces of the player's camp are nailed with the mallet on the same arc.
+static func job_of(s: Dictionary) -> String: return "nail" if s.has("own") else {"tree": "fell", "bough": "limb"}.get(Things.kind(s), "split")
 ## Clean strokes a tree takes: a thick one more.
 static func strokes(s: Dictionary) -> int: return clampi(roundi(s.h * .5), 4, 8)
 
@@ -43,6 +44,8 @@ func step(dt: float) -> Dictionary:
 static func cut_at(s: Dictionary, from: Vector3) -> Array:
 	var c := cos(s.yaw); var n := -sin(s.yaw); var of := job_of(s); var tilt := tan(s.get("tilt", 0.0))
 	if of == "fell": return [Vector3(s.x, s.y + 1.22, s.z), Vector3.UP]
+	if of == "nail": # the side of the piece the carpenter stands at
+		var q := clampf((from.x - s.x) * c + (from.z - s.z) * n, -s.w * .42, s.w * .42); var r := clampf(-(from.x - s.x) * n + (from.z - s.z) * c, -s.d * .42, s.d * .42); return [Vector3(s.x + c * q - n * r, s.y + minf(s.h * .75, 1.15), s.z + n * q + c * r), Vector3.UP]
 	if of == "limb": return [Vector3(s.x - c * s.w * .42, s.y + s.h * .24, s.z - n * s.w * .42), Vector3(c * .9, .42, n * .9)] # where it meets the trunk
 	var u: float = (from.x - s.x) * c + (from.z - s.z) * n; var log_: bool = s.id == "fallen_log"
 	var k: float = (0.0 if s.w < .975 else (1.0 if u > 0 else -1.0) * (s.w / 2 - .65)) if log_ else clampf(u, -s.w * .35, s.w * .35)

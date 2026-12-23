@@ -17,6 +17,7 @@ var clock := 0.0; var line: Angling; var record := []; var _reel := 0.0; var sou
 var torch_on := false; var charge := 100.0; var torch_clock := -1.0
 var seated := {}; var face := NAN; var feet := Vector3.ZERO; var changed := 0 ## counts what the view has to look at again
 var can := WATER.start; var holding := false; var shelter := Shelter.new(); var stakes: Array[StaticBody3D] = [] ## drinking water; the use button is down; the roof under way and its poles
+var campsite := Campsite.new(); var nailing := {}; var handy := false; var armed := 0.0; var stash := 0; var _spotted := {x = INF, z = 0.0, yaw = 0.0, why = ""} ## the own camp; its piece on the arc; the truck stands by; a second press strikes it; logs of a rack taken down
 var tell := func(_what: String, _n := 1.0) -> void: pass ## what was done, for the story
 var fresh := {} ## the finds as the valley first had them
 
@@ -56,7 +57,7 @@ func near_water(p: Vector3) -> bool:
 func burning(p: Vector3, r: float) -> bool: return fires.any(func(f: Dictionary) -> bool: return f.lit and Vector2(f.x - p.x, f.z - p.z).length() < r)
 
 func step(dt: float, now: float, on_foot: bool) -> void:
-	clock = now; _torch(on_foot); _axe(dt)
+	clock = now; _torch(on_foot); _axe(dt); _step_camp(dt)
 	for k in racks: if not k.own and k.left < RACK.full and clock - k.at >= RACK.refill: var n := floori((clock - k.at) / RACK.refill); k.left = mini(RACK.full, k.left + n); k.at += n * RACK.refill; _dress(k)
 	for f in fires: if f.lit:
 		if f.get("pot", WATER.boil) < WATER.boil:
@@ -125,6 +126,9 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 	elif _see(tp, REACH.trunk, .28): _take("trunk", tp, "Bagaj", "bag", "Bagaja bak")
 	_gear(eye, held); _fuel(eye, held); shelter.ghost = {}
 	if held.is_empty(): if shelter.work: var w := shelter.work; _take("shelter", Vector3.INF, "Direk dikiliyor" if w.what == "plant" else "Köşe bağlanıyor", "metal" if w.what == "plant" else "tarp", "Dik" if w.what == "plant" else "Bağla", "", "", {what = "work", i = w.i}); return _best
+	campsite.ghost = {}
+	if campsite.work: var p: Dictionary = Campsite.PART[campsite.work.id]; _take("camp", Vector3.INF, p.name + " kuruluyor", "tent", "Ger", "", "", {part = p}); return _best
+	_find_camp(eye, yaw, pitch)
 	if held.is_empty(): _roof(eye, yaw, pitch)
 	var brush := bag.count("brush")
 	if (wood or roof) and not full: for s in [-1, 1]:
@@ -141,7 +145,7 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 	for t in tents:
 		var d := Vector2(eye.x - t.x, eye.z - t.z); var l := maxf(.001, d.length()); if l > 6: continue
 		var in_ := minf(l, 1.45) / l if t.fixed else 0.0; var p := Vector3(t.x + d.x * in_, t.y + .65, t.z + d.y * in_)
-		if _see(p, REACH.tent - (.6 if t.fixed else 0.0), .24): _take("tent", p, "Barınak" if t.id == "shelter" else "Çadır", "tent", "Uyu", "" if t.fixed else "Topla", "metal", {tent = t})
+		if _see(p, REACH.tent - (.6 if t.fixed else 0.0), .24): _take("tent", p, "Barınak" if t.id == "shelter" else "Çadırın" if t.has("own") else "Çadır", "tent", "Uyu", "" if t.fixed else "Topla", "metal", {tent = t})
 	for f in taps: var p := Vector3(f.x, f.y + .8, f.z); if absf(p.x - eye.x) < 4 and _see(p, 2.8, .2): _take("tap", p, "Su tankı", "water", "İç, doldur", "Yıkan", "clean")
 	for k in racks: var p := Vector3(k.x, k.y + .9, k.z); if absf(p.x - eye.x) < 4 and _see(p, 2.6, .2): _take("rack", p, "Odunluğun · %d/%d" % [k.left, RACK.full] if k.own else "Odunluk · %d odun" % k.left if k.left else "Odunluk boş", "wood", ("Diz" if wood and k.left < RACK.full else "") if k.own else "Odun al" if k.left else "", "Al" if k.own and k.left else "", "wood", {rack = k})
 	for s in shops: var p := Vector3(s.x, s.y + 1.1, s.z); if absf(p.x - eye.x) < 4 and _see(p, 3, .2): _take("shop", p, "Market · " + Freight.lira(plots.purse.money), "shop", "Alışveriş")
@@ -169,6 +173,16 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 				if _see(p, 2 + r, .55): _take("stone", p, "Taş" if kg < Things.LIFT.hand else "Kaya", "stone", "Kaldır" if kg < Things.LIFT.hand else "Yuvarla" if kg < Things.LIFT.roll else "", "", "", {site = s})
 			"seat": if not full: var p := Vector3(s.x, s.y + .5, s.z); if _see(p, 1.9 + r, .3): _take("seat", p, Things.NAMES[s.id], "chair", "Otur", "Eline al" if s.id == "camp_chair" and hand.is_empty() else "", "hand", {site = s})
 			"lantern": if hand.is_empty(): var p := Vector3(s.x, s.y + .2, s.z); if _see(p, 2.6, .3): _take("lantern", p, "Gaz lambası", "lantern", "Eline al", "Söndür" if s.lit else "Yak", "fire", {site = s})
+			"lamp": if not full: var p := Vector3(s.x, s.y + 1.5, s.z); if _see(p, 2.7, .3): _take("lamp", p, "Fener direği", "lantern", "Söndür" if s.lit else "Yak", "", "", {site = s})
+			"smoker":
+				if full: continue
+				var o := campsite; var left := ceili((Campsite.CURE - (clock - o.hung)) / 60); var n := bag.count("fish"); var p := Vector3(s.x, s.y + 1, s.z)
+				if _see(p, 2.7, .3): _take("smoker", p, ("Tütsü rafı · %d balık · %d saat sonra" % [o.fish, left] if left > 0 else "%d balık tütsülendi" % o.fish) if o.fish else "Tütsü rafı" if n else "Tütsü rafı · çiğ balık as", "smoked", ("" if left > 0 else "Al") if o.fish else "%d balığı as" % mini(n, Campsite.SMOKE) if n else "", "", "", {site = s})
+			"barrel": if not full or held == "pot": var p := Vector3(s.x, s.y + .8, s.z); if _see(p, 2.6, .25): _take("barrel", p, "Su fıçısı · %d L" % int(campsite.water), "water", "Süzgece dök" if held == "pot" else "İç, doldur", "" if held == "pot" else "Yıkan", "clean", {site = s})
+			"sign":
+				if full: continue
+				var l := campsite.level(); var rest := campsite.open(); var p := Vector3(s.x, s.y + .9, s.z)
+				if _see(p, 2.6, .35): _take("sign", p, "%s · %s" % [Campsite.LEVELS[l] if l > 1 else "Kampın", "eksik: " + ", ".join(rest.map(func(q: Dictionary) -> String: return q.name.to_lower())) if rest else "tamam"], "tent", "Ne eksik?" if rest else "", "Emin misin?" if armed > 0 else "Kampı topla", "tarp", {site = s})
 			"block": if s.id == "chop_block" and not axe and not trunk.count("axe"): var p := Vector3(s.x, s.y + .7, s.z); if _see(p, 2.4, .3): _take("axe", p, "Balta", "axe", "Baltayı al", "", "", {site = s})
 	for s in finds:
 		if absf(s.x - eye.x) > 2.7 or absf(s.z - eye.z) > 2.7: continue
@@ -177,8 +191,130 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 		var lamp: bool = held == "oil_lantern"; _take("hand", Vector3.INF, "Gaz lambası" if lamp else "Göl suyu · ateşte kaynat" if held == "pot" else "Levhalar" if held == "boards" else "Bidon %s L" % Fuel.litres(fuel.can) if held == "jerrycan" else "Mazot tabancası" if held == "nozzle" else "Sandalye" if held == "camp_chair" else "Taş", "down", "" if held == "nozzle" else "Dök" if held == "pot" else "Yere bırak" if held != "camp_chair" else "Buraya kur", ("Söndür" if hand.lit else "Yak") if lamp else "", "fire")
 	if (_best.is_empty() or _best.kind == "hand" and held != "pot" and not full) and near_water(eye): _take("water", Vector3.INF, "Göl", "pot", "Su al", "Olta at" if bag.count("rod") else "Yıkan", "rod" if bag.count("rod") else "clean")
 	if _best.is_empty() and shelter.ghost: _take("shelter", Vector3.INF, "Barınak" if shelter.ghost.ok else shelter.ghost.why, "tarp", "Buraya kur" if shelter.ghost.ok else "", "", "", {what = "site", i = 0})
-	elif _best and _best.kind != "shelter": shelter.ghost = {}
+	if campsite.ghost: # the camp comes before the first roof once there is canvas for it, and before what lies about: that is picked up looking down
+		var g := campsite.ghost; shelter.ghost = {}
+		if _best.is_empty() or _best.kind in ["shelter", "stone", "find"]: _take("camp", Vector3.INF, "Kamp yeri" if g.ok else g.why, "tent", "Kampı buraya kur" if g.ok else "", "", "", {part = {}})
+		else: campsite.ghost = {}
+	if _best and _best.kind != "shelter": shelter.ghost = {}
 	return _best
+
+# --- The player's own camp (campsite.gd): a place, its pieces, what they are for ---
+const NEED := {stone = "taş", wood = "odun", metal = "boru", canvas = "bez", nails = "çivi"}
+## What is at hand for the work: the truck standing by counts with all that is in it and on its roof.
+func _has(n: String) -> int:
+	if n == "stone": return int(Things.kind(hand) == "stone") if hand else 0
+	return bag.count(n) + (trunk.count(n) + (roof if n == "wood" else 0) if handy else 0)
+func _spend(n: String, k: int) -> void:
+	if n == "stone": hand = {}; return
+	k -= bag.remove(n, k); if k > 0: k -= trunk.remove(n, k)
+	if k > 0 and n == "wood": roof -= k
+func _find_camp(eye: Vector3, yaw: float, pitch: float) -> void:
+	var c := campsite; var o := truck.global_position; var stone: bool = not hand.is_empty() and Things.kind(hand) == "stone"
+	if c.at:
+		if Vector2(c.at.x - eye.x, c.at.z - eye.z).length() > 14: return
+		handy = Vector2(o.x - c.at.x, o.z - c.at.z).length() < 18
+		if hand and not stone: return
+		for q in c.open():
+			if stone != (q.how == "lay"): continue
+			# The nearest side of a big piece, not its middle.
+			var a := Campsite.place(q, c.at); var d := Vector2(eye.x - a.x, eye.z - a.z); var l := maxf(d.length(), .001); var k := minf(l, minf(q.w, q.d) * .42) / l; var p := Vector3(a.x + d.x * k, 0, a.z + d.y * k); p.y = World.height(p.x, p.z) + minf(.75, q.h * .6)
+			if not _see(p, 2.9, .3): continue
+			var need := c.lack(q); var name_: String = q.name; var act := ""
+			if need: name_ += " · " + " · ".join(need.map(func(e: Array) -> String: return "%s %d/%d" % [NEED[e[0]], c.laid(q, e[0]), q.need[e[0]]])); act = "Koy" if need.any(func(e: Array) -> bool: return _has(e[0]) > 0) else ""
+			elif q.how == "nail": name_ += " · %d/%d" % [c.nails.get(q.id, 0), q.blows]; act = "Çak"
+			else: act = "Ger"
+			_take("camp", p, name_, "stone" if stone else "tent" if q.how == "raise" else "nails", act, "", "", {part = q})
+		return
+	if hand or pitch > -.1 or pitch < -.6 or not (bag.count("canvas") or c.put.get("tent", {}).get("canvas", 0)): return
+	var x := eye.x + sin(yaw) * Campsite.AHEAD; var z := eye.z + cos(yaw) * Campsite.AHEAD; var l := _spotted
+	if Vector2(l.x - x, l.z - z).length() > .2 or absf(l.yaw - yaw) > .05: _spotted = {x = x, z = z, yaw = yaw, why = campground({x = x, z = z, yaw = yaw})}
+	c.ghost = _spotted.merged({ok = _spotted.why == ""})
+
+## Why no camp can be founded there; empty when it can.
+func campground(s: Dictionary) -> String:
+	if maxf(absf(s.x), absf(s.z)) > World.HALF - 14: return "Harita sınırına çok yakın"
+	for q in World.t.campgrounds: if Vector2(q[1] - s.x, q[2] - s.z).length() < 30: return "Burada zaten bir kamp var"
+	for q in plots.list: if Vector2(q.x - s.x, q.z - s.z).length() < 16: return "Burası satılık arsa"
+	var near := []; var ground := things.ground
+	if ground:
+		var b := ground.blocks; var g := Ground.CELL
+		for i in range(floori((s.x - 24) / g), floori((s.x + 24) / g) + 1): for j in range(floori((s.z - 24) / g), floori((s.z + 24) / g) + 1): for k in ground.index.get(Vector2i(i, j), PackedInt32Array()):
+			var o: int = k * 8; var far := Vector2(b[o + 1] - s.x, b[o + 3] - s.z).length()
+			if far < 24 and minf(b[o + 4], b[o + 6]) > 3 and b[o + 5] > 2.2: return "Evlere çok yakın, kasabadan uzaklaş"
+			if far < 10 + Vector2(b[o + 4], b[o + 6]).length() / 2: near.append([b[o + 1], b[o + 3], b[o + 4] / 2 + .1, b[o + 6] / 2 + .1, cos(b[o + 7]), sin(b[o + 7])])
+	var low := INF; var high := -INF; var car := truck.global_position
+	for q in Campsite.PARTS + [Campsite.SIGN, Campsite.LOG]:
+		var f := Campsite.foot(q, s, .15); var h := f.map(func(v: Vector2) -> float: return World.height(v.x, v.y)); var n := ceili(maxf(q.w, q.d) / .8); low = minf(low, h[0]); high = maxf(high, h[0])
+		if h.max() - h.min() > .2 + maxf(q.w, q.d) * .13: return "Zemin eğri, daha düz bir yer seç"
+		for i in n + 1: for j in n + 1:
+			var p: Vector2 = f[1] + (f[2] - f[1]) * i / n + (f[4] - f[1]) * j / n
+			if World.kind(p.x, p.y) == 6: return "Suya çok yakın"
+			for o in near: var dx: float = p.x - o[0]; var dz: float = p.y - o[1]; if absf(dx * o[4] - dz * o[5]) < o[2] and absf(dx * o[5] + dz * o[4]) < o[3]: return "Engel var, açık bir düzlük seç"
+		for i in 8: if World.kind(f[0].x + cos(i * PI / 4) * 2.2, f[0].y + sin(i * PI / 4) * 2.2) < 3: return "Yola çok yakın"
+		if Vector2(f[0].x - car.x, f[0].y - car.z).length() < maxf(q.w, q.d) / 2 + 2.2: return "Aracı biraz uzağa çek"
+	return "Zemin eğri, daha düz bir yer seç" if high - low > 1.3 else ""
+
+func _use_camp(p: Dictionary) -> String:
+	var c := campsite
+	if p.is_empty():
+		if not c.ghost.get("ok", false): return ""
+		c.at = {x = c.ghost.x, z = c.ghost.z, yaw = c.ghost.yaw}; c.ghost = {}; _raise("sign"); sounds.append("peg")
+		for q in Campsite.PARTS: if q.how == "lay" and c.lack(q).is_empty(): _finish(q)
+		tell.call("found"); return "Kamp yeri senin"
+	var need := c.lack(p)
+	if need.is_empty():
+		if p.how == "raise": c.work = {id = p.id, t = .05}
+		else: nailing = p; work = Chop.new(Campsite.site(p, c.at), clock * 7 + p.w * 31); work.need = p.blows; work.done = c.nails.get(p.id, 0)
+		return ""
+	var got := 0
+	for e in need: var m := mini(e[1], _has(e[0])); if m > 0: _spend(e[0], m); c.lay(p, e[0], m); got += m
+	if not got: return "Malzeme yok · " + ", ".join(need.map(func(e: Array) -> String: return "%d %s" % [e[1], NEED[e[0]]]))
+	sounds.append("stone" if p.how == "lay" else "glance")
+	if p.how == "lay" and c.lack(p).is_empty(): _finish(p)
+	return ""
+## A piece is done: it becomes a thing of the valley.
+func _finish(p: Dictionary) -> void:
+	var c := campsite; var was := c.level(); c.done[p.id] = true; _raise(p.id); sounds.append("best"); tell.call("camp")
+	if p.id == "barrel" and c.water <= 0: c.water = Campsite.FIRST
+	if c.level() > was: messages.append("%s · kamp seviyesi %d" % [Campsite.LEVELS[c.level()], c.level()])
+func _raise(id: String) -> void:
+	var c := campsite; var o: Dictionary = Campsite.SIGN if id == "sign" else Campsite.PART[id]; var s := Campsite.site(o, c.at)
+	if id == "smoke" and c.fish: s.id = "smoke_rack_full"
+	if id == "lamp": s.lit = c.lit
+	things.put(s, id != "sign" and o.solid); c.sites[id] = s
+	match id:
+		"hearth":
+			fires.append({id = "camp-fire", x = s.x, y = s.y, z = s.z, lit = false, fuel = 0.0, fixed = true, site = s}); var l := Campsite.site(Campsite.LOG, c.at); things.put(l, true); c.sites.log = l
+		"tent": tents.append({id = "camp-tent", x = s.x, y = s.y, z = s.z, yaw = s.yaw, fixed = true, own = true, site = s})
+		"rack": var k := {x = s.x + sin(s.yaw) * 1.1, y = s.y, z = s.z + cos(s.yaw) * 1.1, own = true, camp = true, left = stash, at = 0.0, site = s}; stash = 0; racks.append(k); _dress(k)
+## Everything comes down and goes into the truck: put up again elsewhere it only has to be nailed.
+func _strike_camp() -> String:
+	var c := campsite
+	if not handy: return "Aracı kampa yaklaştır"
+	if armed <= 0: armed = 6; return "Kampı toplamak için bir daha bas"
+	for k in racks: if k.has("camp"): stash = k.left
+	for s in c.sites.values(): things.take(s)
+	c.sites = {}; c.work = {}; nailing = {}; armed = 0
+	fires.assign(fires.filter(func(f: Dictionary) -> bool: return f.id != "camp-fire")); tents.assign(tents.filter(func(t: Dictionary) -> bool: return t.id != "camp-tent")); racks.assign(racks.filter(func(k: Dictionary) -> bool: return not k.has("camp")))
+	for id in c.done: if Campsite.PART[id].how == "nail": c.nails[id] = Campsite.PART[id].blows - 1
+	c.done = {}; c.at = {}; return "Kamp toplandı · başka bir düzlükte yeniden kur"
+func _step_camp(dt: float) -> void:
+	var c := campsite; var w := c.work; armed = maxf(0, armed - dt)
+	if w.is_empty(): return
+	var p: Dictionary = Campsite.PART[w.id]; var o := Campsite.place(p, c.at); var far: bool = Vector2(o.x - feet.x, o.z - feet.z).length() > 3.6 + maxf(p.w, p.d) / 2; var was := int(w.t * 6 + .35); w.t += dt / Campsite.RAISE if holding and not far else -dt * 1.4; var now := int(w.t * 6 + .35)
+	if w.t <= 0 or far: c.work = {}
+	elif w.t >= 1: c.work = {}; _finish(p)
+	elif now > was: sounds.append("peg" if now % 3 else "canvas")
+## How far a piece of the camp is, or what is bought for it: for the story.
+func camp_fact(what: String) -> float:
+	var c := campsite; var had := func(id: String, n: String) -> bool: return bag.count(n) + trunk.count(n) + c.put.get(id, {}).get(n, 0) > 0 or c.done.has(id)
+	match what:
+		"camp": return float(c.at.size() > 0)
+		"tentkit": return float(had.call("tent", "canvas")) + float(had.call("rack", "nails"))
+		"tentmoney", "roofmoney": return 1e6 if had.call("tent" if what == "tentmoney" else "awning", "canvas") else float(plots.purse.money)
+		"roofkit": return float(had.call("awning", "canvas"))
+		"hearth": return 4.0 if c.done.has("hearth") else float(c.laid(Campsite.PART.hearth, "stone"))
+	return float(c.done.has(what))
 
 # --- The shelter: a place for it, its poles, the canvas ---
 var _looked := {x = INF, z = 0.0, yaw = 0.0, why = ""}
@@ -297,6 +433,26 @@ func use(t: Dictionary) -> String:
 			if not bag.count("matches"): return "Kibrit bagajda"
 			f.lit = true; tell.call("light"); return "Ateş yandı"
 		"shelter": _use_roof(t.what, t.i)
+		"camp": return _use_camp(t.part)
+		"lamp": t.site.lit = not t.site.lit; campsite.lit = t.site.lit; changed += 1
+		"sign": return "Sıradaki · " + " · ".join(campsite.open().map(func(p: Dictionary) -> String: var l := campsite.lack(p); return p.name + ": " + (", ".join(l.map(func(e: Array) -> String: return "%d %s" % [e[1], NEED[e[0]]])) if l else "kur")))
+		"smoker":
+			var c := campsite
+			if c.fish:
+				if clock - c.hung < Campsite.CURE: return ""
+				var got := bag.add("smokedFish", c.fish); if not got: return "Çanta dolu"
+				c.fish -= got; tell.call("smoke", got); if not c.fish: things.swap(t.site, "smoke_rack")
+				return "+%d tütsülenmiş balık" % got
+			var n := mini(bag.count("fish"), Campsite.SMOKE); if not n: return "Asacak çiğ balığın yok"
+			if not bag.remove("brush") and not bag.remove("wood"): return "Duman için bir çalı ya da odun gerek"
+			bag.remove("fish", n); c.fish = n; c.hung = clock; things.swap(t.site, "smoke_rack_full"); tell.call("hang", n); return "%d balık asıldı · 4 saatte hazır" % n
+		"barrel":
+			var c := campsite
+			if hand.get("id", "") == "pot":
+				if c.water > Campsite.BARREL - .1: return "Fıçı dolu"
+				hand = {}; _put_away("pot"); c.water = minf(Campsite.BARREL, c.water + WATER.pot); sounds.append("plop"); return "Fıçıda %d L süzülmüş su var" % int(c.water)
+			if c.water < WATER.sip: return "Fıçı boş · tencereyle göl suyu getir"
+			c.water -= WATER.sip; needs.thirst = minf(100, needs.thirst + 30); var was := can; var say := _fill(c.water); c.water = maxf(0, c.water - (can - was)); return "Su içtin" + say
 		"tap": needs.thirst = minf(100, needs.thirst + 60); return "Su içtin" + _fill(WATER.can)
 		"water":
 			if hand: return "Elin dolu"
@@ -350,6 +506,10 @@ func alt(t: Dictionary) -> String:
 			if bag.room("metal") < COST: return "Çantada yer yok"
 			bag.add("metal", COST); tents.erase(t.tent); _unbuild(t.tent); return "Çadır toplandı"
 		"tap": needs.hygiene = 100; return "Yıkandın"
+		"sign": return _strike_camp()
+		"barrel":
+			if campsite.water < 3: return "Fıçıda yıkanacak kadar su yok"
+			campsite.water -= 3; needs.hygiene = 100; return "Yıkandın · tertemizsin"
 		"water":
 			if not bag.count("rod"): needs.hygiene = 100; return "Yıkandın"
 			if hand: return "Önce elindekini bırak"
@@ -365,20 +525,20 @@ func _put_away(id: String) -> void: if not bag.add(id): trunk.add(id)
 func took(id: String) -> void: if id == "tarp": tell.call("tarp")
 func _dress(k: Dictionary) -> void: if k.site: things.swap(k.site, "wood_rack" if k.left >= RACK.full else "wood_rack_%d" % (ceili(k.left / 2.0) * 2))
 func eat() -> String:
-	var id := "cookedFish" if bag.count("cookedFish") else "fruit" if bag.count("fruit") else ""
+	var id := "cookedFish" if bag.count("cookedFish") else "smokedFish" if bag.count("smokedFish") else "fruit" if bag.count("fruit") else ""
 	if not id: return "Çiğ balık yenmez · ateşte pişir" if bag.count("fish") else "Yiyecek yok"
 	bag.remove(id); if id == "cookedFish": tell.call("eatfish")
-	needs.hunger = minf(100, needs.hunger + (38 if id == "cookedFish" else 10)); needs.thirst = minf(100, needs.thirst + (0 if id == "cookedFish" else 6)); return "Afiyet olsun"
+	needs.hunger = minf(100, needs.hunger + {cookedFish = 38, smokedFish = 34, fruit = 10}[id]); needs.thirst = clampf(needs.thirst + {cookedFish = 0, smokedFish = -6, fruit = 6}[id], 0, 100); return "Afiyet olsun"
 func drink() -> String:
 	if not bag.count("can"): return "Su bidonu bagajda"
 	if can < WATER.sip: return "Bidon boş · göl suyunu kaynat ya da su tankından doldur"
 	can = maxf(0, can - WATER.sip); needs.thirst = minf(100, needs.thirst + 22); tell.call("drink"); return "Su içtin · bidonda %s L" % litres(can)
 
-## The shop takes the whole catch.
-func sell(purse: Freight) -> String:
-	var n := bag.count("fish")
+## The shop takes the whole catch, raw or smoked.
+func sell(purse: Freight, id := "fish") -> String:
+	var n := bag.count(id); var pay: int = n * Freight.CATCH[id]
 	if n == 0: return "Satacak balığın yok"
-	bag.remove("fish", n); purse.money += n * Freight.FISH; tell.call("sell", n); return "%d balık satıldı · +%s" % [n, Freight.lira(n * Freight.FISH)]
+	bag.remove(id, n); purse.money += pay; tell.call("sell" if id == "fish" else "sellsmoked", n); return "%d balık satıldı · +%s" % [n, Freight.lira(pay)]
 
 func sit(s: Dictionary, p: Vector3) -> Vector3:
 	var c := cos(s.yaw); var n := sin(s.yaw); var dx: float = p.x - s.x; var dz: float = p.z - s.z; var u := dx * c - dz * n; var side := -1 if dx * n + dz * c < 0 else 1; var at := .02; var look: float = s.yaw
@@ -418,6 +578,10 @@ func _axe(dt: float) -> void:
 	if b.is_empty(): return
 	var at: Vector3 = Chop.cut_at(s, feet)[0]; struck.append({at = at, job = job, clean = b.clean, best = b.best, creak = job == "fell" and b.clean and work.done < work.need and work.done >= work.need * .6})
 	needs.energy = maxf(0, needs.energy - (.12 if b.clean else .3))
+	if job == "nail":
+		campsite.nails[nailing.id] = work.done
+		if work.done >= work.need: work = null; _finish(nailing); nailing = {}
+		return
 	if not b.clean or work.done < work.need: return
 	needs.hygiene = maxf(0, needs.hygiene - 1)
 	if job == "fell":
@@ -494,12 +658,12 @@ func sleep(day: Day, tent: Dictionary, until: float, hours := 0.0) -> float:
 	var h := gone / 60; var warm := fires.any(func(f: Dictionary) -> bool: return f.lit and Vector2(f.x - tent.x, f.z - tent.z).length() < 10); for f in fires: if f.lit: f.fuel = maxf(0, f.fuel - h * 60); f.lit = f.fuel > 0
 	needs.hunger = maxf(0, needs.hunger - 100 * h / 30 * .6); needs.thirst = maxf(0, needs.thirst - 100 * h / 16 * .6); needs.energy = minf(100, needs.energy + h * 12.5); needs.warmth = 100.0 if warm or tent.has("look") else maxf(needs.warmth, 80); needs.last = -1; torch_clock = -1
 	if tent.has("look"): tell.call("sleephome")
-	elif not tent.get("fixed", true): tell.call("sleep")
+	elif not tent.get("fixed", true) or tent.has("own"): tell.call("sleep")
 	return h
 
 func snapshot() -> Dictionary:
-	var racks_ := []; for i in racks.size(): if racks[i].left != (0 if racks[i].own else RACK.full): racks_.append([i, racks[i].left, clock - racks[i].at])
-	return {can = can, record = record, shelter = shelter.snapshot(), bag = bag.save(), trunk = trunk.save(), things = things.snapshot(), hand = hand, gear = truck.kit.snapshot(), fuel = fuel.snapshot(), roof = roof, racks = racks_, charge = charge,
+	var racks_ := []; for i in racks.size(): if not racks[i].has("camp") and racks[i].left != (0 if racks[i].own else RACK.full): racks_.append([i, racks[i].left, clock - racks[i].at])
+	return {campsite = campsite.snapshot(), stash = racks.filter(func(k: Dictionary) -> bool: return k.has("camp")).reduce(func(_n: int, k: Dictionary) -> int: return k.left, stash), can = can, record = record, shelter = shelter.snapshot(), bag = bag.save(), trunk = trunk.save(), things = things.snapshot(), hand = hand, gear = truck.kit.snapshot(), fuel = fuel.snapshot(), roof = roof, racks = racks_, charge = charge,
 		fires = fires.filter(func(f: Dictionary) -> bool: return not f.fixed).map(func(f: Dictionary) -> Array: return [f.x, f.z, f.yaw, f.fuel, int(f.lit)]), tents = tents.filter(func(f: Dictionary) -> bool: return not f.fixed and f.id != "shelter").map(func(f: Dictionary) -> Array: return [f.x, f.z, f.yaw]),
 		camps = fires.filter(func(f: Dictionary) -> bool: return f.fixed and (f.lit or f.fuel > 0)).map(func(f: Dictionary) -> Array: return [f.id, f.fuel, int(f.lit)]), found = fresh.keys(), drops = finds.filter(func(s: Dictionary) -> bool: return s.n < 0).map(func(s: Dictionary) -> Array: return [s.x, s.z, s.yaw]),
 		axe = things.all("block").filter(func(s: Dictionary) -> bool: return s.id == "chop_block_bare").map(func(s: Dictionary) -> Array: return [s.x, s.z]), fruit = fruit.map(func(t: Dictionary) -> float: return maxf(0, t.ready - clock)), needs = [needs.hunger, needs.thirst, needs.hygiene, needs.energy, needs.warmth]}
@@ -509,6 +673,11 @@ func restore(d: Dictionary, now: float) -> void:
 	clock = now; bag.restore(d.get("bag")); trunk.restore(d.get("trunk")); things.restore(d.get("things")); truck.kit.restore(d.get("gear"), truck.setup); fuel.restore(d.get("fuel")); roof = clampi(int(d.get("roof", 0)), 0, ROOF.max); charge = clampf(float(d.get("charge", 100)), 0, 100)
 	var ok := func(e: Variant, n: int) -> bool: return e is Array and e.size() == n and e.slice(1 if e[0] is String else 0).all(Things.number)
 	var h: Variant = d.get("hand"); if h is Dictionary and Things.KINDS.has(h.get("id", "")) and [h.get("w"), h.get("h"), h.get("d"), h.get("yaw")].all(Things.number) and h.get("tint") is Array and h.tint.size() == 3: hand = {id = h.id, w = h.w, h = h.h, d = h.d, yaw = h.yaw, tint = h.tint, lit = bool(h.get("lit", false))}
+	campsite.restore(d.get("campsite"))
+	if Things.number(d.get("stash")): stash = clampi(int(d.stash), 0, RACK.full)
+	if campsite.at:
+		_raise("sign")
+		for id in campsite.done.keys(): _raise(id)
 	for e in d.get("racks", []): if ok.call(e, 3) and int(e[0]) < racks.size(): var k := racks[int(e[0])]; k.left = clampi(int(e[1]), 0, RACK.full); k.at = clock - e[2]; _dress(k)
 	for e in d.get("fires", []): if ok.call(e, 5): _built("fire", e[0], e[1], e[2], clampf(e[3], 0, FIRE.max), e[4] == 1 and e[3] > 0)
 	for e in d.get("tents", []): if ok.call(e, 3): _built("tent", e[0], e[1], e[2], 0, false)

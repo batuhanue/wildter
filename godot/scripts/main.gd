@@ -21,7 +21,7 @@ func _ready() -> void:
 	if shot and not shot.has("play"):
 		day.minutes = shot.minutes; cam.position = vec(shot.eye); cam.look_at(vec(shot.at)); focus = vec(shot.focus)
 	else:
-		game = Game.new(); game.cam = cam; game.day = day; game.scenery = scenery; remove_child(truck); truck.free(); add_child(game); hud = Hud.new(); hud.game = game; var layer := CanvasLayer.new(); layer.add_child(hud); add_child(layer); _screens(layer)
+		game = Game.new(); game.yard.turf = land.mats.grass; game.cam = cam; game.day = day; game.scenery = scenery; remove_child(truck); truck.free(); add_child(game); hud = Hud.new(); hud.game = game; var layer := CanvasLayer.new(); layer.add_child(hud); add_child(layer); _screens(layer)
 		if shot.has("at"): game.reset(Vector3(shot.at[0], 0, shot.at[1]), shot.at[2])
 		game.pose(0.0); focus = game.focus
 		if shot.has("play"): day.minutes = shot.get("minutes", 540)

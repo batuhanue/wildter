@@ -51,6 +51,7 @@ func list() -> Array:
 	for f in c.racks: out.append(["wood", f.x, f.z])
 	for f in c.tents: if not f.fixed: out.append(["tent", f.x, f.z])
 	for f in c.fires: if f.lit: out.append(["fire", f.x, f.z])
+	if game.camp.campsite.at: var own_ := game.camp.campsite.at; out.append(["camp", own_.x, own_.z])
 	for q in hud.camp_list(): out.append(["camp", q.x, q.y])
 	for f in c.shops: out.append(["shop", f.x, f.z])
 	for f in c.fuel.pumps: out.append(["fuel", f.at.x, f.at.z])

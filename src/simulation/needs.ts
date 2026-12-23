@@ -8,7 +8,7 @@ export const NEEDS={
  // Awake hours from rested to exhausted; a night's sleep (8 h) refills it.
  energyHours:22,sleepRefill:12.5,
  // How much each item restores.
- fruit:{hunger:10,thirst:6},cookedFish:{hunger:38,thirst:0},water:{thirst:45},
+ fruit:{hunger:10,thirst:6},cookedFish:{hunger:38,thirst:0},smokedFish:{hunger:34,thirst:-6},water:{thirst:45},
  // Below this a meter slows the player down (no running) and the HUD warns.
  low:15,
 } as const
@@ -48,7 +48,7 @@ export class Needs {
   this.energy=Math.min(100,this.energy+hours*NEEDS.sleepRefill)
   this.last=-1
  }
- eat(item:'fruit'|'cookedFish'){
+ eat(item:'fruit'|'cookedFish'|'smokedFish'){
   const f=NEEDS[item]
   this.hunger=Math.min(100,this.hunger+f.hunger)
   this.thirst=Math.min(100,this.thirst+f.thirst)

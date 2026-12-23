@@ -8,7 +8,7 @@ import {height} from '../world.ts'
 import type {Site} from '../valley.ts'
 import {axeModel,firewood} from './campModels.ts'
 import {bare} from './craft.ts'
-import {pot as potModel} from './storyModels.ts'
+import {mallet as malletModel,pot as potModel} from './storyModels.ts'
 
 // What the player holds and works with: a stone, the chair or the lantern in front of the camera, the
 // axe in its stroke, the firewood on the roof rack, the chair in the trunk and trees on their way down.
@@ -37,6 +37,7 @@ export function createHandView(scene:T.Scene,car:T.Group,game:Game,loose:Loose,c
  // The model lies with its head at the origin: grip to the origin, haft up, bit ahead.
  const basis=new T.Matrix4().makeBasis(new T.Vector3(0,1,0),new T.Vector3(0,0,1),new T.Vector3(1,0,0))
  const pot=new T.Mesh(bare(potModel()),painted);pot.frustumCulled=false;pot.matrixAutoUpdate=false;pot.visible=false;scene.add(pot)
+ const mallet=new T.Mesh(bare(malletModel()),painted);mallet.frustumCulled=false;mallet.matrixAutoUpdate=false;mallet.visible=false;scene.add(mallet)
  const roof=new T.InstancedMesh(join([firewood()]),painted,ROOF.max);roof.count=0;roof.castShadow=roof.receiveShadow=true;roof.frustumCulled=false;car.add(roof)
  const m=new T.Matrix4(),q=new T.Quaternion(),r=new T.Quaternion(),p=new T.Vector3(),k=new T.Vector3(),e=new T.Euler(),ahead=new T.Vector3()
  for(let i=0;i<ROOF.max;i++){
@@ -96,7 +97,13 @@ export function createHandView(scene:T.Scene,car:T.Group,game:Game,loose:Loose,c
    roof.count=camp.roofWood;roof.visible=camp.roofWood>0
    // The axe.
    kick*=Math.exp(-dt*11)
-   axe.visible=!!walker&&!!camp.work&&!shot
+   mallet.visible=!!walker&&camp.work?.job==='nail'&&!shot
+   if(mallet.visible){
+    // The same stroke with the short tool: up beside the head, down on the nail.
+    const w=camp.work!,a=stroke(w.stroke,w.time),rise=1-Math.min(1,Math.max(0,(a+.35)/1.8)),up=Math.min(1,w.time/.25),slip=w.stroke&&!w.stroke.clean&&w.stroke.landed?.35:0
+    m.compose(p.set(.23,-.42+.17*rise-(1-up)*.5,-.7),q.setFromEuler(e.set(-1.05+1.5*rise,.12,-.1-slip)),k.setScalar(.72)).premultiply(cam.matrixWorld);mallet.matrix.copy(m);mallet.matrixWorldNeedsUpdate=true
+   }
+   axe.visible=!!walker&&!!camp.work&&camp.work.job!=='nail'&&!shot
    if(axe.visible){
     const w=camp.work!,job=w.job,a=stroke(w.stroke,w.time),slip=w.stroke&&!w.stroke.clean&&w.stroke.landed?Math.sin(Math.min(1,(w.stroke.t-SWING.hit)/.4)*Math.PI)*.5:0
     q.setFromEuler(e.set(-a,0,0));r.setFromAxisAngle(ahead.set(0,0,1),(job==='fell'?-.95:job==='limb'?-.4:-.12)-slip)
@@ -106,6 +113,11 @@ export function createHandView(scene:T.Scene,car:T.Group,game:Game,loose:Loose,c
     axe.matrixAutoUpdate=false;axe.matrix.copy(m);axe.matrixWorldNeedsUpdate=true
    }
    for(const s of camp.struck.splice(0)){
+    if(s.job==='nail'){
+     // A nail gives no chips, only dust from the board.
+     kick=s.clean?.012:.006;if(s.clean)chips({x:s.x,y:s.y+.05,z:s.z,h:.12},[0xc9a676,0xa98556],{x:0,y:0,z:0})
+     continue
+    }
     kick=s.best?.03:s.clean?.021:.009
     const f=walker?.feet()??s,x=f.x-s.x,z=f.z-s.z,l=Math.hypot(x,z)||1,near=s.job==='fell'?.3:.05
     chips({x:s.x+x/l*near,y:s.y,z:s.z+z/l*near,h:s.clean?s.best?.62:.44:.14},[0xd7b27c,0xb98a56,0x8a6340],{x:x/l*7,y:0,z:z/l*7})
@@ -129,7 +141,7 @@ export function createHandView(scene:T.Scene,car:T.Group,game:Game,loose:Loose,c
   },
   dispose(){
    for(const h of [...held.values(),...trees.values()])h.removeFromParent()
-   axe.geometry.dispose();pot.geometry.dispose();pot.removeFromParent();roof.geometry.dispose();painted.dispose();axe.removeFromParent();roof.removeFromParent()
+   axe.geometry.dispose();mallet.geometry.dispose();mallet.removeFromParent();pot.geometry.dispose();pot.removeFromParent();roof.geometry.dispose();painted.dispose();axe.removeFromParent();roof.removeFromParent()
   }
  }
 }

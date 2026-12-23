@@ -9,6 +9,9 @@ uniform sampler2D uRut : filter_linear, repeat_disable;
 global uniform vec4 uRutWin;
 global uniform vec4 uPatch;
 global uniform vec3 w_car;
+// Trodden ground round the player's roof and camp: 16 m each, side by side in one small picture.
+global uniform vec4 w_yards;
+uniform sampler2D yard : filter_nearest, repeat_disable;
 uniform vec2 reach = vec2(34.0, 56.0);
 uniform float step_ = 0.2985;
 uniform float thin_ = 0.8;
@@ -41,6 +44,9 @@ void vertex() {
 	float cov = texture(cover, root / (CELL * float(GRID)) + 0.5).r;
 	// Worn earth, as painted by the ground shader, keeps only a few tufts.
 	float bare = clamp((noise(root * 0.16 + vec2(21.0, 4.0)) - 0.68) / 0.05, 0.0, 1.0);
+	vec2 roof = root - w_yards.xy, camp = root - w_yards.zw;
+	if (max(abs(roof.x), abs(roof.y)) < 8.0) cov *= 1.0 - textureLod(yard, vec2((roof.x + 8.0) / 32.0, (roof.y + 8.0) / 16.0), 0.0).r;
+	if (max(abs(camp.x), abs(camp.y)) < 8.0) cov *= 1.0 - textureLod(yard, vec2((camp.x + 24.0) / 32.0, (camp.y + 8.0) / 16.0), 0.0).r;
 	float corner = VERTEX.y, rank = UV.x;
 	float away = distance(root, w_eye.xz);
 	float keep = 1.0 - thin_ * clamp((away - 9.0) / 34.0, 0.0, 1.0);

@@ -216,7 +216,7 @@ export class Game {
     case 'soft':return psi<18?1:0
     case 'hard':return psi>25?1:0
    }
-   return 0
+   return this.camp.campFact(what)
   }
   this.reset()
  }

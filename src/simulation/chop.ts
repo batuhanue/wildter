@@ -4,14 +4,16 @@ import {KINDS} from './things.ts'
 // The axe work as a game of timing. A needle swings along an arc; the stroke falls when the player
 // says so and bites only if the needle is over the painted part. The same arc does all three jobs:
 // felling a tree, clearing a trunk of its boughs, cutting logs into firewood. Mirrored in chop.gd.
-export type Job='fell'|'limb'|'split'
+export type Job='fell'|'limb'|'split'|'nail'
 export const SWING={time:.72,hit:.2,held:.38,fall:2.1} as const
 /** Degrees: how far the needle goes to either side, how wide the painted part is; seconds there and back. */
-export const ARC={reach:74,fell:32,limb:36,split:28,core:.34,spread:46,period:3.1} as const
+export const ARC={reach:74,fell:32,limb:36,split:28,nail:30,core:.34,spread:46,period:3.1} as const
 export type Stroke={t:number,clean:boolean,best:boolean,landed:boolean}
 export type Struck={x:number,y:number,z:number,job:Job,clean:boolean,best:boolean}
 
-export const jobOf=(s:Site):Job=>KINDS[s.id]==='tree'?'fell':KINDS[s.id]==='bough'?'limb':'split'
+/** Pieces of the player's camp are nailed with the mallet on the same arc. */
+const NAILED=/^(wood_rack|camp_|lantern_post|smoke_rack|water_barrel)/
+export const jobOf=(s:Site):Job=>NAILED.test(s.id)?'nail':KINDS[s.id]==='tree'?'fell':KINDS[s.id]==='bough'?'limb':'split'
 /** Clean strokes a tree takes: a thick one more. */
 export const strokes=(s:Site)=>Math.max(4,Math.min(8,Math.round(s.h*.5)))
 
@@ -77,6 +79,11 @@ export function cutAt(s:Site,from:{x:number,z:number}){
  if(job==='fell')return {x:s.x,y:s.y+1.22,z:s.z,dx:0,dy:1,dz:0}
  // A bough comes off where it meets the trunk.
  if(job==='limb')return {x:s.x-c*s.w*.42,y:s.y+s.h*.24,z:s.z-n*s.w*.42,dx:c*.9,dy:.42,dz:n*.9}
+ if(job==='nail'){
+  // The side of the piece the carpenter stands at.
+  const u=(from.x-s.x)*c+(from.z-s.z)*n,v=(from.x-s.x)*-n+(from.z-s.z)*c,q=Math.max(-s.w*.42,Math.min(s.w*.42,u)),r=Math.max(-s.d*.42,Math.min(s.d*.42,v))
+  return {x:s.x+c*q-n*r,y:s.y+Math.min(s.h*.75,1.15),z:s.z+n*q+c*r,dx:0,dy:1,dz:0}
+ }
  const u=(from.x-s.x)*c+(from.z-s.z)*n,at=s.id==='fallen_log'?(s.w<.975?0:(u>0?1:-1)*(s.w/2-.65)):Math.max(-s.w*.35,Math.min(s.w*.35,u))
  return {x:s.x+c*at,y:s.y+s.h*(s.id==='fallen_log'?.5:.8)+at*tilt,z:s.z+n*at,dx:c,dy:tilt,dz:n}
 }

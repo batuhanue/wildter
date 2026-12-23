@@ -85,7 +85,7 @@ function* buildChunk(cx:number,cz:number,blocked:(x:number,z:number)=>boolean):G
  return g
 }
 
-export function grass(scene:T.Scene,sites:Site[],canvas?:HTMLCanvasElement,soil?:{uRut:{value:T.DataTexture},uRutWin:{value:T.Vector4},uPatch:{value:T.Vector4}}){
+export function grass(scene:T.Scene,sites:Site[],canvas?:HTMLCanvasElement,soil?:{uRut:{value:T.DataTexture},uRutWin:{value:T.Vector4},uPatch:{value:T.Vector4}},built?:(x:number,z:number)=>boolean){
  const solid=sites.flatMap(s=>s.solid&&s.solid.kind!=='tree'?[s.solid]:[])
  // Coarse 32 m buckets keep the per-tuft overlap test local on the 2 km map.
  const buckets=new Map<string,typeof solid>(),B=32
@@ -108,7 +108,7 @@ export function grass(scene:T.Scene,sites:Site[],canvas?:HTMLCanvasElement,soil?
   // A ragged edge: a few tufts reach into the gravel.
   return Math.max(u,v)<Math.sin(x*3.1+z*1.7)*.35
  })
- const blocked=(x:number,z:number)=>worn(x,z)||(buckets.get(Math.floor(x/B)+','+Math.floor(z/B))??[]).some(b=>{
+ const blocked=(x:number,z:number)=>worn(x,z)||!!built?.(x,z)||(buckets.get(Math.floor(x/B)+','+Math.floor(z/B))??[]).some(b=>{
   const pad=b.kind==='station'?2.8:.45
   return Math.abs(x-b.x)<b.w/2+pad&&Math.abs(z-b.z)<b.d/2+pad
  })
@@ -209,6 +209,16 @@ vec3 objectNormal=vec3(0.,1.,0.);`).replace('#include <begin_vertex>',`#include 
     m.geometry.setDrawRange(0,Math.ceil(count/V*thin(near))*V)
    }
    if(canvas)canvas.dataset.grass=String(tufts)
+  },
+  /** Something was built or taken down there: the turf around it grows anew. */
+  redo(x:number,z:number,r:number){
+   const c=meadow.chunk
+   for(let i=Math.floor((x-r)/c);i<=Math.floor((x+r)/c);i++)for(let j=Math.floor((z-r)/c);j<=Math.floor((z+r)/c);j++){
+    const k=key(i,j),old=chunks.get(k);if(job?.i===i&&job.j===j)job=null
+    if(!old)continue
+    const it=buildChunk(i,j,blocked);let s=it.next();while(!s.done)s=it.next()
+    tufts+=(s.value.getAttribute('position').count-old.geometry.getAttribute('position').count)/(3*meadow.blades);old.geometry.dispose();old.geometry=s.value
+   }
   },
   dispose(){
    for(const m of chunks.values()){m.removeFromParent();m.geometry.dispose()}

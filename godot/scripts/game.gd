@@ -24,7 +24,7 @@ var camp: Camp; var works := CampView.new(); var tools := GearView.new(); var di
 var freight: Freight; var plots: Plots; var winch := Winch.new(); var trade := TradeView.new(); var kick := Kick.new(); var felt := 0; var air := Air.new(); var hook := false; var riding := Vector2i(-1, -1) ## work, land, the cable, and what is on the roof
 var aim := {} ## what the eye is on
 var mark := Vector3.INF ## place put on the map
-var story := Story.new(); var roofs := ShelterView.new(); var guide := Vector3.INF; var heard: Array[String] = [] ## the missions, the roof as it is built, where the step at hand is, sounds the screen asks for
+var story := Story.new(); var roofs := ShelterView.new(); var yard := CampsiteView.new(); var guide := Vector3.INF; var heard: Array[String] = [] ## the missions, the roof as it is built, where the step at hand is, sounds the screen asks for
 var _seen := {running = false, job = "", load = false, trips = 0, litres = 0.0}
 var cam: Camera3D
 var day: Day
@@ -47,7 +47,7 @@ var needs := Needs.new(); var quick := 1.0
 
 func _ready() -> void:
 	add_child(ground); truck.ruts = ground.ruts; add_child(truck); add_child(view); add_child(fx); add_child(brush); sound.game = self; add_child(sound); add_child(herds); crows.game = self; add_child(crows); life.game = self; add_child(life)
-	var things := Things.new(); things.scenery = scenery; things.ground = ground; things.brush = brush; camp = Camp.new(things, needs, truck); works.game = self; add_child(works); tools.game = self; add_child(tools); diesel.game = self; add_child(diesel); roofs.game = self; add_child(roofs); freight = Freight.new(); plots = Plots.new(freight); camp.plots = plots; camp.fuel.purse = freight; trade.game = self; add_child(trade); add_child(air); camp.tell = story.tell; story.pay = func(n: int) -> void: freight.money += n
+	var things := Things.new(); things.scenery = scenery; things.ground = ground; things.brush = brush; camp = Camp.new(things, needs, truck); works.game = self; add_child(works); tools.game = self; add_child(tools); diesel.game = self; add_child(diesel); roofs.game = self; add_child(roofs); yard.game = self; add_child(yard); freight = Freight.new(); plots = Plots.new(freight); camp.plots = plots; camp.fuel.purse = freight; trade.game = self; add_child(trade); add_child(air); camp.tell = story.tell; story.pay = func(n: int) -> void: freight.money += n
 	story.fact = _fact
 	reset(Vector3(NAN, 0, 0)); go_home(); recall()
 
@@ -80,7 +80,7 @@ func _fact(what: String) -> float:
 		"soft", "hard":
 			for v in truck.kit.cold: psi += v / 4
 			return float(psi < 18 if what == "soft" else psi > 25)
-	return 0.0
+	return camp.camp_fact(what)
 ## What happened with the truck since the last tick, for the story.
 func _watch() -> void:
 	var s := _seen; var f := freight; var on := phase == "RUNNING"; var job: String = f.active.from.id + f.active.to.id if f.active else ""; var l: float = camp.fuel.nozzle.get("litres", 0.0); var n := Engine.get_physics_frames()
@@ -308,7 +308,7 @@ func pose(dt: float) -> void:
 	view.lights(maxf(day.state.night, .5) if lamps == 1 else 0.0 if lamps == 0 else day.state.night, phase == "RUNNING")
 	RenderingServer.global_shader_parameter_set("w_car", at); RenderingServer.global_shader_parameter_set("w_car_way", Vector3(sin(heading), 0, cos(heading)))
 	fx.town(cam.position, day.state.night, dt)
-	works.update(0.0 if frozen else dt); tools.update(0.0 if frozen else dt); diesel.update(0.0 if frozen else dt); roofs.update(); trade.update(dt); air.update(self, 0.0 if frozen else dt, not first, inside)
+	works.update(0.0 if frozen else dt); tools.update(0.0 if frozen else dt); diesel.update(0.0 if frozen else dt); roofs.update(); yard.update(); trade.update(dt); air.update(self, 0.0 if frozen else dt, not first, inside)
 	if not frozen: herds.step(minf(dt, .1), self)
 	herds.draw()
 	if not frozen: fx.drive(self, dt)

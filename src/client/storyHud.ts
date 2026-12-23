@@ -7,7 +7,7 @@ import {icons,itemIcons} from './icons.ts'
 // What the screen says about the story and the bag: the step at hand under the clock, a tick where the
 // clock is when a mission is done, the list on the right (J) and the strip of things below (Tab).
 // All of it is still DOM: it is written only when something in it has changed.
-const ORDER:InventoryItemId[]=['can','cookedFish','fruit','flashlight','matches','brush','wood','metal','tarp','pot','axe','rod','fish','chair','lantern','battery']
+const ORDER:InventoryItemId[]=['can','cookedFish','smokedFish','fruit','flashlight','matches','brush','wood','metal','nails','canvas','tarp','pot','axe','rod','fish','chair','lantern','battery']
 const CAPTION:Partial<Record<InventoryItemId,(g:Game)=>string>>={
  can:g=>`${g.camp.can.toFixed(1).replace('.',',')} / ${WATER.can} L`,
  flashlight:g=>g.camp.torchOn?`açık · %${Math.ceil(g.camp.torchCharge)}`:`%${Math.ceil(g.camp.torchCharge)}`
