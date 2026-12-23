@@ -350,7 +350,16 @@ export type Near={road:Road,d:number,u:number,s:number,h:number,tx:number,tz:num
 // Runs for every terrain vertex and every placement check. A cell's list is ordered by road, so one
 // pass keeps the best squared distance and builds a result only when the road changes.
 const NONE=new Map<number,Near>()
-export function nearRoads(x:number,z:number){
+// One question about a place asks for its roads and its height several times over: the last answer is kept.
+// Not while this file is still laying the roads.
+let laid=false,roadX=NaN,roadZ=NaN,roadsHere:ReadonlyMap<number,Near>=NONE,groundX=NaN,groundZ=NaN,groundHere=0
+export function nearRoads(x:number,z:number):ReadonlyMap<number,Near>{
+ if(x===roadX&&z===roadZ)return roadsHere
+ const best=roadsBy(x,z)
+ if(laid){roadX=x;roadZ=z;roadsHere=best}
+ return best
+}
+function roadsBy(x:number,z:number){
  const list=cells.get(key(Math.floor(x/CELL),Math.floor(z/CELL)))
  if(!list)return NONE
  const best=new Map<number,Near>()
@@ -433,6 +442,12 @@ function shelf(x:number,z:number,ground:number){
  return ground
 }
 export function valleyHeight(x:number,z:number){
+ if(x===groundX&&z===groundZ)return groundHere
+ const h=heightBy(x,z)
+ if(laid){groundX=x;groundZ=z;groundHere=h}
+ return h
+}
+function heightBy(x:number,z:number){
  const ground=shelf(x,z,natural(x,z))
  let h=ground
  // Roads: cut and fill to the smoothed profile; banks ease back over 9 m, more where the cut is deep.
@@ -476,8 +491,9 @@ export function valleySurface(x:number,z:number):Surface{
  if(area)return areaSurface[area.kind]
  if(onApron(x,z))return 'gravel'
  if(Math.hypot((x+650)/300,(z+780)/210)<1&&fbm(x/40,z/40,2)>.42)return 'mud'
- const h=valleyHeight(x,z),e=1.2
- const slope=Math.hypot(valleyHeight(x+e,z)-valleyHeight(x-e,z),valleyHeight(x,z+e)-valleyHeight(x,z-e))/(2*e)
+ const e=1.2,slope=Math.hypot(valleyHeight(x+e,z)-valleyHeight(x-e,z),valleyHeight(x,z+e)-valleyHeight(x,z-e))/(2*e)
+ // Last, so that whoever asks for the height of the same place next has it at once.
+ const h=valleyHeight(x,z)
  if(slope>.62||h>64||Math.hypot(x-600,z-600)<95)return 'rock'
  if(Math.max(Math.abs(x),Math.abs(z))>HALF-40)return 'rock'
  return 'grass'
@@ -783,3 +799,4 @@ export function populate(rng:()=>number){
  const {wild,...rest}=props
  return {blocks,sites,...rest,herds:pastures(sites,wild,(x,z,r)=>!spots.near(x,z,r,()=>true))}
 }
+laid=true

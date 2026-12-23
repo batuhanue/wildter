@@ -38,7 +38,13 @@ function net(cx:number,cz:number,read:(x:number,z:number)=>number){
 /** One cell, a slice at a time, so planting never holds up a frame. */
 export function* plantCell(cx:number,cz:number,trace?:number[]):Generator<void,Site[]>{
  const rng=seedRandom((cx*83492791^cz*29765729)>>>0),out:Site[]=[],half=SIZE/2-28
- const taken:[number,number,number][]=[]
+ // What has taken root, by square metre: no two plants reach further than that together.
+ const ground:([number,number,number][]|undefined)[]=[],SIDE=COVER_CELL+2,spot=(x:number,z:number)=>(Math.floor(z-cz*COVER_CELL)+1)*SIDE+Math.floor(x-cx*COVER_CELL)+1
+ const taken=(x:number,z:number,R:number)=>{
+  const k=spot(x,z)
+  for(const o of [k,k-1,k+1,k-SIDE,k+SIDE,k-SIDE-1,k-SIDE+1,k+SIDE-1,k+SIDE+1])for(const t of ground[o]??[])if((t[0]-x)**2+(t[1]-z)**2<(t[2]+R)**2)return true
+  return false
+ }
  const near=lots.filter(l=>Math.abs(l.x-(cx+.5)*COVER_CELL)<COVER_CELL+16&&Math.abs(l.z-(cz+.5)*COVER_CELL)<COVER_CELL+16)
  const camps=campgrounds.filter(c=>Math.abs(c[1]-(cx+.5)*COVER_CELL)<COVER_CELL&&Math.abs(c[2]-(cz+.5)*COVER_CELL)<COVER_CELL)
  const at=(size:number,seed:number)=>net(cx,cz,(x,z)=>field(x,z,size,seed))
@@ -47,7 +53,7 @@ export function* plantCell(cx:number,cz:number,trace?:number[]):Generator<void,S
  const trees=net(cx,cz,forestAt);yield
  const roads=net(cx,cz,(x,z)=>Math.min(999,distances(x,z).edge));yield
  for(let i=0;i<TRIES;i++){
-  if(i%70===69)yield
+  if(i%24===23)yield
   const x=(cx+rng())*COVER_CELL,z=(cz+rng())*COVER_CELL,r=rng(),pick=rng(),grow=rng(),turn=rng()*6.283,tone=rng()
   if(Math.abs(x)>half||Math.abs(z)>half)continue
   // A camp is trodden short in the middle, with heather round its rim.
@@ -63,6 +69,8 @@ export function* plantCell(cx:number,cz:number,trace?:number[]):Generator<void,S
   const f=trees(x,z),wood=f>.5
   if(thinned&&!verge&&!(wood&&r<.9)||i>=OPEN&&!wood)continue
   if(road<.55)continue
+  // On top of another plant whatever would grow here: no need to ask the map.
+  if(taken(x,z,0))continue
   const surface=valleySurface(x,z),stone=surface==='rock'
   if(surface!=='grass'&&surface!=='mud'&&!stone||areaAt(x,z)||onApron(x,z,.5))continue
   const w=waterDist(x,z)
@@ -85,8 +93,8 @@ export function* plantCell(cx:number,cz:number,trace?:number[]):Generator<void,S
   const low=id!=='pebble'&&id!=='boulder'&&road<2.2&&h>.45
   if(low)h=.45
   const [sw,sd]=SHAPE[id],R=h*sw*(id==='heather'||id==='bell_spikes'?.27:id==='fern_plant'&&wood?.17:.24)
-  if(taken.some(t=>(t[0]-x)**2+(t[1]-z)**2<(t[2]+R)**2))continue
-  taken.push([x,z,R])
+  if(taken(x,z,R))continue
+  ;(ground[spot(x,z)]??=[]).push([x,z,R])
   // The phone build stores only which tries took root; the rest follows from the same random row.
   // Codes past the list are the shorter fern and grass of open ground.
   trace?.push(i|(open&&id==='fern_plant'?COVER.length:open&&id==='tall_grass'?COVER.length+1:COVER.indexOf(id))<<11|(low?1:0)<<15)

@@ -11,6 +11,7 @@ var sea: ShaderMaterial
 var vista: Array[ShaderMaterial] = []
 var state := {}
 static var gain := 1.0
+static var held := -1.0 ## a picture for comparison holds the wind still
 var wet := false
 var mist := 0.0; var shade := 0.0; var base := NAN ## ground mist: strength, floor; how dark the clouds' shade is
 
@@ -53,6 +54,10 @@ func _ready() -> void:
 		o.mesh = g.mesh; o.material_override = m; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; o.custom_aabb = dome.custom_aabb; add_child(o); vista.append(m)
 	tick(0.0, Vector3.ZERO)
 
+static func since() -> float: return held if held >= 0 else Time.get_ticks_msec() / 1000.0
+## Seconds for wind, water and mist, the same everywhere in one frame's shaders and on the CPU.
+static func clock() -> float: return fmod(since(), 3600.0)
+
 func calc() -> Dictionary:
 	var h := minutes / 60.0; var a := (h - 6.0) / 24.0 * TAU; var s := sin(a); var c := cos(a)
 	var d := Vector3(c * .82 + .18, s * .86, .48 + s * .24).normalized(); var e := d.y
@@ -83,12 +88,12 @@ func tick(dt: float, eye: Vector3) -> void:
 	env.tonemap_exposure = lerpf(1.08, 1.0, c.daylight) / .6 / 1.8 / gain
 	fog = Color(fog.r * gain, fog.g * gain, fog.b * gain); env.background_color = fog.linear_to_srgb()
 	var rs := RenderingServer
-	rs.global_shader_parameter_set("w_eye", eye); rs.global_shader_parameter_set("w_time", fmod(Time.get_ticks_msec() / 1000.0, 3600.0))
+	rs.global_shader_parameter_set("w_eye", eye); rs.global_shader_parameter_set("w_time", clock())
 	rs.global_shader_parameter_set("w_fog", v3(fog)); rs.global_shader_parameter_set("w_fog_density", q.fog + c.twilight * .0012 + c.night * .0016 + (.002 if wet else 0.0))
 	# Mist, the clouds' shade and the glow of the haze towards the sun (air.ts).
 	var up_: bool = c.elevation >= -.02; mist = mist_at(c.hours, c.night, wet); shade = .36 * c.daylight; var land := World.height(eye.x, eye.z) + (1.5 if World.kind(eye.x, eye.z) == 6 else 0.0)
 	base = land if is_nan(base) or absf(land - base) > 60 else base + (land - base) * (1 - exp(-maxf(dt, 0.0) * .25))
-	rs.global_shader_parameter_set("w_mist", Vector4(mist, base, 9, fmod(Time.get_ticks_msec() / 1000.0, 3600.0))); rs.global_shader_parameter_set("w_sunny", Vector4(dir.x, dir.y, dir.z, shade))
+	rs.global_shader_parameter_set("w_mist", Vector4(mist, base, 9, clock())); rs.global_shader_parameter_set("w_sunny", Vector4(dir.x, dir.y, dir.z, shade))
 	var shine: Color = (col if up_ else lin(0x88a8dc)).linear_to_srgb() * (.34 * c.daylight + .3 * c.twilight if up_ else .1); var haze := Color(fog.r / gain, fog.g / gain, fog.b / gain)
 	var lit: Color = haze.linear_to_srgb() + shine; lit.a = 1; rs.global_shader_parameter_set("w_glow", (v3(lit.srgb_to_linear()) - v3(haze)) * gain)
 	rs.global_shader_parameter_set("w_hemi_sky", v3(up) * power); rs.global_shader_parameter_set("w_hemi_ground", v3(down) * power)
@@ -100,7 +105,7 @@ func tick(dt: float, eye: Vector3) -> void:
 		["uZenith", v3(lin(0x060b18).lerp(lin(0x3c6ba6), c.daylight).lerp(lin(0x26355e), c.twilight * .75))], ["uSunColor", v3(lin(0xffe6b3).lerp(lin(0xff8c48), c.twilight))]]: sky.set_shader_parameter(p[0], p[1])
 	for m in vista:
 		m.set_shader_parameter("uSun", dir); m.set_shader_parameter("uLight", v3(col) * force / PI); m.set_shader_parameter("uSky", v3(up) * power / PI * 1.1)
-		if m.get_shader_parameter("cloud"): m.set_shader_parameter("drift", Time.get_ticks_msec() * .00000035)
+		if m.get_shader_parameter("cloud"): m.set_shader_parameter("drift", since() * .00035)
 	if sea:
 		sea.set_shader_parameter("uSky", v3(mid) * gain); sea.set_shader_parameter("uHorizon", v3(fog)); sea.set_shader_parameter("uSunDir", dir)
 		sea.set_shader_parameter("uGlint", v3(col) * (1.6 * c.daylight if c.elevation >= -.02 else .35) * gain)

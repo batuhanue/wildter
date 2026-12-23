@@ -13,7 +13,7 @@ func _ready() -> void:
 
 func _process(_dt: float) -> void:
 	if game.frozen: return
-	var now := fmod(Time.get_ticks_msec() / 1000.0, 3600.0); var eye := game.cam.global_position; var t := game.truck.global_position; var fast := game.truck.linear_velocity.length() > 2.5
+	var now := Day.clock(); var eye := game.cam.global_position; var t := game.truck.global_position; var fast := game.truck.linear_velocity.length() > 2.5
 	for k in parties.size():
 		var b: Array = parties[k][1]; var d := Vector2(b[0] - eye.x, b[2] - eye.z).length_squared(); var up := gone[k] < 0
 		if (fast and Vector2(b[0] - t.x, b[2] - t.z).length_squared() < 256 or d < 49) if up else (d > 22500 and absf(now - gone[k]) > 30):

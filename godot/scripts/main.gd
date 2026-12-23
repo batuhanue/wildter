@@ -12,6 +12,7 @@ var hud: Hud
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--shot="): shot = JSON.parse_string(a.trim_prefix("--shot="))
+	if shot.has("clock"): Day.held = shot.clock; seed(7)
 	var q := Quality.current(); var v := get_viewport()
 	v.msaa_3d = q.msaa
 	var dark: Array = Quality.SHADE[Quality.shade()]; RenderingServer.directional_shadow_atlas_set_size(dark[0], false); RenderingServer.directional_soft_shadow_filter_set_quality(dark[1])

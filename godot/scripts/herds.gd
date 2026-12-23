@@ -62,7 +62,7 @@ func one(b: Beast, dt: float, threats: Array) -> void:
 	b.graze += ((1.0 if b.down and b.speed < .2 else 0.0) - b.graze) * (1 - exp(-dt * 2.2))
 
 func draw() -> void:
-	var n := {cow = 0, sheep = 0, reindeer = 0}; var now := fmod(Time.get_ticks_msec() / 1000.0, 3600.0)
+	var n := {cow = 0, sheep = 0, reindeer = 0}; var now := Day.clock()
 	for b in near:
 		var k: Array = KINDS[b.kind]; var mm: MultiMesh = sets[b.kind].multimesh; var l: float = k[4]; var f := Vector2(sin(b.yaw), cos(b.yaw)) * l * .6; var run: bool = b.speed > k[0] * 1.6
 		var y := World.height(b.at.x, b.at.y) + (absf(sin(b.phase * TAU)) * .09 * b.size if run else 0.0) - .02

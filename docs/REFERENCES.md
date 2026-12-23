@@ -277,3 +277,14 @@ Ana kamp (teras, su fıçısı, tente). Ardından ahşap ev gelir. Görev zincir
 
 Aynı karede ölçülen yük (web Yüksek): parçalardan önce 444 çizim, 1.538.631 üçgen; yarısı kurulmuşken 448 ve 1.538.395;
 dört seviye bitince 411 ve 1.450.705. Kalkan otlar parçaların üçgeninden fazladır.
+
+## Bitki örtüsü ve çizim sırası (`impostors.ts`, `landscape.ts`, `bigTerrain.ts`, `cover.ts`; Android'de `scenery.gd`)
+- Kural: `docs/performance/QUALITY_CONTRACT.json`. Hız kazandıran değişiklik aynı karede piksel piksel karşılaştırılır.
+- three 0.180 opak sıralaması: `renderOrder` → malzeme numarası → derinlik. Malzeme numarası yüklenme sırasına bağlıdır, o yüzden
+  aynı derinlikteki iki yüzeyde kimin göründüğü de öyledir. Sıra değiştirirken listeyi tersten dizip `LessDepth` kullanmak eşitlikleri korur.
+- Sıra: yakın modeller (0) → uzak modeller (0,4) → arazi (900/901) → uzak ağaç kartları (950) → uzak dağlar ve bulutlar (998/999) → gök (1000).
+- Tampon yüklemede `markRange`: çizilmemiş eski aralık yeni aralıkla birleştirilir, yoksa kaybolur.
+- Godot: `MultiMesh.custom_aabb` verilmezse her `buffer` atamasında bütün kopyalar dolaşılır. Paketli diziler başvuruyla taşınır,
+  saklanan liste boyutlandırılmadan önce `duplicate()` ister.
+- Ölçüm araçları: `tools/perf/capture.mjs` + `compare.py` (piksel farkı), `shading.mjs` (parça sayısı), `repack.mjs` (liste yenileme ve liste özeti),
+  `tools/foliage/overdraw.mjs`. Android'de aynı kareyi iki kez çekmek için `--shot={"clock":100,…}` rüzgârı durdurur.

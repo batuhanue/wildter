@@ -6,7 +6,7 @@ import {tone} from './tone.ts'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {type Site} from '../valley.ts'
-import {reach} from './landscape.ts'
+import {markRange,reach} from './landscape.ts'
 import {procedural} from './procedural.ts'
 
 // Far forest: every tree on the map is also drawn as one camera-facing card whose picture
@@ -80,6 +80,9 @@ async function capture(renderer:T.WebGLRenderer){
 export function farForest(scene:T.Scene,renderer:T.WebGLRenderer,sites:Site[]){
  const CELLS=128,order=(s:Site)=>Math.floor(s.x/CELLS)*4096+Math.floor(s.z/CELLS)
  const trees=sites.filter(s=>(SPECIES as readonly string[]).includes(s.id)&&s.h>5).sort((a,b)=>order(a)-order(b))
+ // Drawn last (renderOrder below) but keeping who wins where two stand at the very same depth: the
+ // list runs backwards and only something nearer may cover what is there, so the picture is the same.
+ trees.reverse()
  const box=new T.Box3(),p=new T.Vector3()
  let lastKey=NaN
  const geo=new T.PlaneGeometry(1,1).translate(0,.5,0)
@@ -109,15 +112,20 @@ export function farForest(scene:T.Scene,renderer:T.WebGLRenderer,sites:Site[]){
  inst.instanceMatrix.setUsage(T.DynamicDrawUsage);inst.instanceColor?.setUsage(T.DynamicDrawUsage);speciesAttr.setUsage(T.DynamicDrawUsage)
  const frustum=new T.Frustum(),projection=new T.Matrix4(),lastPos=new T.Vector3(1e9,0,0),lastDir=new T.Vector3(),dir=new T.Vector3()
  let lastDensity=-1
+ // The cells in the buffers now, in order.
+ const packed:typeof cells=[]
  const reachSphere=new T.Sphere()
  inst.frustumCulled=false;inst.castShadow=false;inst.receiveShadow=false
  inst.name='far-forest';inst.visible=false
+ // After the ground (900) and before the sky: hills and near trees hide most of these cards, and a
+ // hidden pixel costs nothing once the depth in front of it is there.
+ inst.renderOrder=950
  const uNear={value:0},uBlend={value:12}
  let closed=false,target:T.WebGLRenderTarget|undefined
  const ready=capture(renderer).then(rt=>{
   if(closed){rt.dispose();return}
   target=rt
-  const mat=new T.MeshLambertMaterial({map:rt.texture,alphaTest:.38,side:T.DoubleSide})
+  const mat=new T.MeshLambertMaterial({map:rt.texture,alphaTest:.38,side:T.DoubleSide,depthFunc:T.LessDepth})
   mat.onBeforeCompile=sh=>{
    sh.uniforms.uGust=gust;sh.uniforms.uNear=uNear;sh.uniforms.uBlend=uBlend
    sh.vertexShader=sh.vertexShader
@@ -171,23 +179,25 @@ diffuseColor.rgb*=mix(.62,.95,smoothstep(0.,.55,vMapUv.y));`)
    frustum.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
    // Past this distance the fog lets less than half a percent through.
    const cut=Math.min(cam.far,2.302/density),near=uNear.value-uBlend.value
-   let at=0
+   let at=0,list=0,first=-1
    for(const c of cells){
     const d=c.sphere.center.distanceTo(cam.position)
     if(d-c.sphere.radius>cut||d+c.sphere.radius<near)continue
     // Slack for the small turns and moves that do not trigger a repack.
     reachSphere.center.copy(c.sphere.center);reachSphere.radius=c.sphere.radius+8+d*.065
     if(!frustum.intersectsSphere(reachSphere))continue
-    const end=c.start+c.count
-    inst.instanceMatrix.array.set(allMatrix.subarray(c.start*16,end*16),at*16)
-    if(allColor)inst.instanceColor!.array.set(allColor.subarray(c.start*3,end*3),at*3)
-    species.set(allSpecies.subarray(c.start,end),at)
-    at+=c.count
+    // Same cells at the head of the list: they are on the graphics card already.
+    if(first>=0||packed[list]!==c){
+     const end=c.start+c.count;if(first<0)first=at
+     inst.instanceMatrix.array.set(allMatrix.subarray(c.start*16,end*16),at*16)
+     if(allColor)inst.instanceColor!.array.set(allColor.subarray(c.start*3,end*3),at*3)
+     species.set(allSpecies.subarray(c.start,end),at)
+     packed[list]=c
+    }
+    list++;at+=c.count
    }
-   inst.count=at
-   for(const [a,size] of [[inst.instanceMatrix,16],[inst.instanceColor,3],[speciesAttr,1]] as const)if(a&&at){
-    a.clearUpdateRanges();a.addUpdateRange(0,at*size);a.needsUpdate=true
-   }
+   packed.length=list;inst.count=at
+   if(first>=0)for(const a of [inst.instanceMatrix,inst.instanceColor,speciesAttr])if(a)markRange(a,first,at)
   },
   dispose(){
    closed=true

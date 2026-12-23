@@ -32,14 +32,26 @@ const cellKey=(cx:number,cz:number)=>(cx+512)*1024+(cz+512)
 
 type Batch={
  model:T.InstancedMesh
- grid:Map<number,Site[]>
+ grid:Map<number,Cell>
  cover:boolean
  id:string
  from:number
  to:number
  maxCap:number
+ /** What stands at each place of the instance list now, so only what changed is written and uploaded. */
+ drawn:(Site|undefined)[]
 }
+/** The things of one square of ground. `made` is worked out once: their matrices and colours, a sphere round them all. */
+type Cell=Site[]&{made?:Made}
+type Made={count:number,matrix:Float32Array,color:Float32Array,x:number,y:number,z:number,r:number}
 
+/** Marks items from `from` up to `to` for upload; what an earlier frame marked but never drew stays marked. */
+export function markRange(a:T.BufferAttribute,from:number,to:number){
+ const size=a.itemSize;let lo=from*size,hi=to*size
+ for(const u of a.updateRanges){lo=Math.min(lo,u.start);hi=Math.max(hi,u.start+u.count)}
+ if(hi<=lo)return
+ a.clearUpdateRanges();a.addUpdateRange(lo,hi-lo);a.needsUpdate=true
+}
 export function terrainUV(g:T.BufferGeometry){
  const p=g.getAttribute('position'),uv=new Float32Array(p.count*2)
  for(let i=0;i<p.count;i++){uv[i*2]=p.getX(i)/SIZE+.5;uv[i*2+1]=p.getZ(i)/SIZE+.5}
@@ -51,13 +63,13 @@ const PAINTED=new Set(['parked_car','tractor','container','shed']),CLOTH=new Set
 const LIMP:Record<string,number>={heather:.13,berry_bush:.13,fern_plant:.26,tall_grass:.4,grass_clump:.32,cattail_reeds:.22,sapling:.1}
 export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,missing:(id:string,x:number,z:number)=>boolean=()=>false){
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
- const batches:Batch[]=[],grids=new Map<string,Map<number,Site[]>>()
+ const batches:Batch[]=[],grids=new Map<string,Map<number,Cell>>()
  // Stones of the undergrowth that were set down somewhere else: kept through replanting.
  const extra=new Map<string,Site[]>()
  const byId=new Map<string,Site[]>()
  for(const s of sites){const l=byId.get(s.id);if(l)l.push(s);else byId.set(s.id,[s])}
  // Undergrowth cells, planted as the camera reaches them (cover.ts) and dropped far behind it.
- const cover=new Map<string,Map<number,Site[]>>(COVER.map(id=>[id,new Map()])),planted=new Map<number,[number,number]>()
+ const cover=new Map<string,Map<number,Cell>>(COVER.map(id=>[id,new Map()])),planted=new Map<number,[number,number]>()
  const coverReach=Math.min(110,reach.small)
  let sowing:{cx:number,cz:number,it:ReturnType<typeof plantCell>}|null=null
  /** Works on the cell in hand (or cx, cz) until it is done or the time is up. */
@@ -77,6 +89,19 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,miss
   }
  }
  const ids=[...byId.keys(),...COVER]
+ /** `slack` is what the view test below adds round a single thing. */
+ function made(l:Cell,slack:number):Made{
+  if(l.made?.count===l.length)return l.made
+  const matrix=new Float32Array(l.length*16),color=new Float32Array(l.length*3),box=new T.Box3(),c=new T.Vector3()
+  l.forEach((s,i)=>{
+   obj.position.set(s.x,s.y,s.z);obj.rotation.set(0,s.yaw,s.tilt??0,'YXZ');obj.scale.set(s.w,s.h,s.d)
+   obj.updateMatrix();obj.matrix.toArray(matrix,i*16);tint.setHex(s.tint??0xffffff).toArray(color,i*3)
+   box.expandByPoint(c.set(s.x,s.y+s.h*.5,s.z))
+  })
+  box.getCenter(c);let r=0
+  for(const s of l)r=Math.max(r,Math.hypot(s.x-c.x,s.y+s.h*.5-c.y,s.z-c.z)+Math.max(s.w,s.d,s.h)+slack)
+  return l.made={count:l.length,matrix,color,x:c.x,y:c.y,z:c.z,r:r+.5}
+ }
  const obj=new T.Object3D(),tint=new T.Color(),frustum=new T.Frustum(),projection=new T.Matrix4(),sphere=new T.Sphere()
  const placeholders=new Map<Site,T.Mesh>()
  const box=new T.BoxGeometry(),mat=new T.MeshStandardMaterial({color:0x937859})
@@ -104,7 +129,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,miss
     }
     if(!meshes.length)throw Error('No mesh')
     const under=cover.get(id),items=byId.get(id)??[],tree=TREE.has(id),high=items[0]?.h??1.8
-    const grid=under??new Map<number,Site[]>();grids.set(id,grid)
+    const grid=under??new Map<number,Cell>();grids.set(id,grid)
     for(const s of items){
      const k=cellKey(Math.floor(s.x/CELL),Math.floor(s.z/CELL))
      let list=grid.get(k)
@@ -147,7 +172,9 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,miss
      // Cap GPU instance buffer to local draw-radius budget instead of full 2km map count.
      const maxCap=under?(far||!!proc?3600:900):Math.min(items.length+64,far?3200:building?140:1600)
      const inst=new T.InstancedMesh(g,material,maxCap)
-     inst.name=id+'-'+i;inst.count=0;inst.frustumCulled=false
+     inst.name=id+'-'+i+(far?'-far':'');inst.count=0;inst.frustumCulled=false
+     // What stands near is drawn first, so the depth test throws out what it hides further off.
+     if(far)inst.renderOrder=.4
      inst.castShadow=!under&&(i===0||!!proc)&&(building||tree||high>3||CAMP.has(id))
      // A tree's shadow shows only its outline: near trees cast the light model instead of the full one.
      if(lods&&!building&&inst.castShadow){inst.castShadow=false;full=inst;fullBand=band}
@@ -163,7 +190,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,miss
      inst.customDepthMaterial=depth
      inst.receiveShadow=true;inst.instanceMatrix.setUsage(T.DynamicDrawUsage)
      if(hasTint){inst.setColorAt(0,tint.setHex(0xffffff));inst.instanceColor!.setUsage(T.DynamicDrawUsage)}
-     scene.add(inst);batches.push({model:inst,id,grid,cover:!!under,from:far?split-b:0,to:far||!lods?end:split+b,maxCap})
+     scene.add(inst);batches.push({model:inst,id,grid,cover:!!under,from:far?split-b:0,to:far||!lods?end:split+b,maxCap,drawn:[]})
     }
     if(closed)return
     for(const s of late.get(id)??[])push(grid,s,CELL)
@@ -175,8 +202,8 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,miss
  }
  // Things put down before their model was in.
  const late=new Map<string,Site[]>()
- const push=(g:Map<number,Site[]>,s:Site,size:number)=>{const k=cellKey(Math.floor(s.x/size),Math.floor(s.z/size)),l=g.get(k);if(l)l.push(s);else g.set(k,[s])}
- const drop=(g:Map<number,Site[]>|undefined,s:Site,size:number)=>{const l=g?.get(cellKey(Math.floor(s.x/size),Math.floor(s.z/size))),i=l?.indexOf(s)??-1;if(i>=0)l!.splice(i,1)}
+ const push=(g:Map<number,Cell>,s:Site,size:number)=>{const k=cellKey(Math.floor(s.x/size),Math.floor(s.z/size)),l=g.get(k);if(l){l.push(s);l.made=undefined}else g.set(k,[s])}
+ const drop=(g:Map<number,Cell>|undefined,s:Site,size:number)=>{const l=g?.get(cellKey(Math.floor(s.x/size),Math.floor(s.z/size))),i=l?.indexOf(s)??-1;if(i>=0){l!.splice(i,1);l!.made=undefined}}
  const wanted=new Set(ids)
  const ready=Promise.all(Array.from({length:4},worker)).then(()=>{if(!closed)canvas.dataset.scenery=errors?'partial':'ready'})
  return {
@@ -184,6 +211,8 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,miss
   /** A thing taken away or put down (simulation/things.ts). */
   change(out:Site|null,into:Site|null){
    dirty=true
+   // The same thing may come back somewhere else, so its lists are written afresh.
+   for(const b of batches)if(b.id===out?.id||b.id===into?.id)b.drawn.length=0
    if(out){
     const l=byId.get(out.id),i=l?.indexOf(out)??-1;if(i>=0)l!.splice(i,1)
     if(cover.has(out.id)){drop(cover.get(out.id),out,COVER_CELL);const e=extra.get(out.id),j=e?.indexOf(out)??-1;if(j>=0)e!.splice(j,1)}
@@ -240,44 +269,46 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,miss
    cam.updateMatrixWorld()
    frustum.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
    const camX=cam.position.x,camZ=cam.position.z
-   for(const {model,grid,cover:under,from,to,maxCap} of batches){
+   for(const {model,grid,cover:under,from,to,maxCap,drawn} of batches){
     const size=under?COVER_CELL:CELL,baseCx=Math.floor(camX/size),baseCz=Math.floor(camZ/size)
-    let n=0
-    const colored=!!model.instanceColor
+    let n=0,first=-1
+    const matrix=model.instanceMatrix.array,color=model.instanceColor?.array
     const min2=Math.max(0,from-2)**2,max2=(to+2)**2
     // Nearest cells first: when the instance cap is reached, only the farthest props drop out.
     outer: for(const [ox,oz,near] of under?coverCells:cells){
      if(near>to+2)break
-     {
-      const cell=grid.get(cellKey(baseCx+ox,baseCz+oz))
-      if(!cell)continue
-      for(let k=0;k<cell.length;k++){
-       const s=cell[k]
-       const dx=camX-s.x,dz=camZ-s.z,d2=dx*dx+dz*dz
-       if(d2>max2||d2<min2)continue
-       if(d2>(under?30:900)){
-        sphere.center.set(s.x,s.y+s.h*.5,s.z)
-        sphere.radius=Math.max(s.w,s.d,s.h)+(under?1.5:6)
-        if(!frustum.intersectsSphere(sphere))continue
-       }
-       obj.position.set(s.x,s.y,s.z);obj.rotation.set(0,s.yaw,s.tilt??0,'YXZ');obj.scale.set(s.w,s.h,s.d)
-       obj.updateMatrix();model.setMatrixAt(n,obj.matrix)
-       if(colored)model.setColorAt(n,tint.setHex(s.tint??0xffffff))
-       if(++n>=maxCap){canvas.dataset.capped=model.name;break outer}
+     const cell=grid.get(cellKey(baseCx+ox,baseCz+oz))
+     if(!cell?.length)continue
+     const m=made(cell,under?1.5:6)
+     // A square wholly out of view, or wholly in it, settles the question for everything that stands there.
+     let side=1
+     for(const {normal:q,constant} of frustum.planes){
+      const d=q.x*m.x+q.y*m.y+q.z*m.z+constant
+      if(d<-m.r){side=-1;break}
+      if(d<m.r)side=0
+     }
+     if(side<0&&near*near>(under?30:900))continue
+     for(let k=0;k<cell.length;k++){
+      const s=cell[k]
+      const dx=camX-s.x,dz=camZ-s.z,d2=dx*dx+dz*dz
+      if(d2>max2||d2<min2)continue
+      if(side<1&&d2>(under?30:900)){
+       sphere.center.set(s.x,s.y+s.h*.5,s.z)
+       sphere.radius=Math.max(s.w,s.d,s.h)+(under?1.5:6)
+       if(!frustum.intersectsSphere(sphere))continue
       }
+      if(drawn[n]!==s){
+       if(first<0)first=n
+       drawn[n]=s
+       for(let j=0,a=n*16,b=k*16;j<16;j++)matrix[a+j]=m.matrix[b+j]
+       if(color)for(let j=0,a=n*3,b=k*3;j<3;j++)color[a+j]=m.color[b+j]
+      }
+      if(++n>=maxCap){canvas.dataset.capped=model.name;break outer}
      }
     }
     model.count=n;model.visible=n>0
-    if(n>0){
-     model.instanceMatrix.clearUpdateRanges()
-     model.instanceMatrix.addUpdateRange(0,n*16)
-     model.instanceMatrix.needsUpdate=true
-     if(colored&&model.instanceColor){
-      model.instanceColor.clearUpdateRanges()
-      model.instanceColor.addUpdateRange(0,n*3)
-      model.instanceColor.needsUpdate=true
-     }
-    }
+    // The list keeps its order, so everything before the first change is already on the graphics card.
+    if(first>=0){markRange(model.instanceMatrix,first,n);if(model.instanceColor)markRange(model.instanceColor,first,n)}
    }
   },
   dispose(){
