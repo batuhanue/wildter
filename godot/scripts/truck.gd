@@ -65,7 +65,7 @@ func carry(more: Array) -> void:
 
 func place(t: Transform3D) -> void:
 	for b in [self] + axles: b.linear_velocity = Vector3.ZERO; b.angular_velocity = Vector3.ZERO
-	global_transform = t; known = Vector3.ZERO; impact.reset(); tyre.reset(); push.fill(0); was_v.fill(Vector3.ZERO); was_w.fill(Vector3.ZERO)
+	wake(); global_transform = t; known = Vector3.ZERO; impact.reset(); tyre.reset(); push.fill(0); was_v.fill(Vector3.ZERO); was_w.fill(Vector3.ZERO)
 	for k in 2: axles[k].global_transform = t * Transform3D(Basis(), Vector3(0, -.13 - REST, Z[k]))
 	lab.w.fill(0); lab.e = 850.0 * TAU / 60.0; steer = 0; handwheel = 0; box.gear = 0; box.target = 0
 
@@ -106,7 +106,7 @@ func _suspend(up: Vector3, st: PhysicsDirectBodyState3D, hold: float) -> void:
 			if n.dot(up) < .18 or f <= best[j] or real[j] <= 0: continue
 			var i := k * 2 + j; best[j] = f; touch[i] = true; normal[i] = n; point[i] = as_.get_contact_collider_position(c); raw[i] = minf(24000, real[j] / n.dot(up)); load_[i] = minf(LIMIT, raw[i])
 			var what := as_.get_contact_collider_object(c); var rock: bool = what != null and what.has_meta("stone"); # gone when its ground was just remade
-			on_board[i] = not kit.boards.is_empty() and kit.on(point[i].x, point[i].z); under[i] = 0 if on_board[i] else 4 if rock else World.kind(point[i].x, point[i].z) # a ribbed plate, not the mud
+			firm[i] = not what is RigidBody3D; on_board[i] = not kit.boards.is_empty() and kit.on(point[i].x, point[i].z); under[i] = 0 if on_board[i] else 4 if rock else World.kind(point[i].x, point[i].z) # a ribbed plate, not the mud
 			if rock and not on_stone[i]: stone = maxf(stone, minf(8, absf(speed)))
 			on_stone[i] = rock
 		# The ball under the wheel stays round. The tyre's squash is a second spring in line with the suspension's: the hub
@@ -137,7 +137,27 @@ func _suspend(up: Vector3, st: PhysicsDirectBodyState3D, hold: float) -> void:
 			oil[i] = clampf(oil[i] + DT * (maxf(0, damper * s) / 2100 - (oil[i] - 24) / 220), 20, 200)
 			if not touch[i]: load_[i] = 0; raw[i] = 0
 
+## Parked with its engine off the truck comes to rest, as in the web game (drive.ts): held by its brakes on four wheels, on
+## something that does not move, Jolt lets it sleep and nothing is worked out until something touches it or is changed.
+var still := 0; var asleep := false; var slept := 0; var lain := []; var firm: Array[bool] = [false, false, false, false]
+func _ask() -> Array: return [throttle, steer_in, brake_in, handbrake, running, tethered, wetness, mass, setup.hash(), box.mode, box.lock_front, box.lock_rear, box.target, kit.cold.duplicate(), kit.boards.size(), kit.spare.job.is_empty()]
+func _rest() -> bool:
+	if not asleep:
+		if still < 120: return false
+		for b: RigidBody3D in [self] + axles: b.linear_velocity = Vector3.ZERO; b.angular_velocity = Vector3.ZERO; b.sleeping = true
+		asleep = true; slept = 0; lain = _ask(); known = Vector3.ZERO; was_v.fill(Vector3.ZERO); was_w.fill(Vector3.ZERO); speed = 0; jolt = 0; stone = 0
+	kit.step(DT, setup, touch, tyre.squash, under, 0); slept += 1
+	if slept % 30 == 0: # tyres and shocks go on cooling
+		tyre.step(DT * 30, kit.cold, raw, touch, pace, rub, under)
+		for i in 4: oil[i] = clampf(oil[i] - DT * 30 * (oil[i] - 24) / 220, 20, 200)
+	if sleeping and axles[0].sleeping and axles[1].sleeping and lain == _ask(): return true
+	wake(); return false
+func wake() -> void:
+	still = 0
+	if asleep: asleep = false; for b: RigidBody3D in [self] + axles: b.sleeping = false
+
 func drive() -> void:
+	if _rest(): return
 	known = Vector3(0, -9.81 * DT, 0); var st := PhysicsServer3D.body_get_direct_state(get_rid()); var b := global_basis; var up := b.y; var vel := linear_velocity
 	speed = vel.dot(b.z); var fast := absf(speed); var gas := throttle
 	var along := signf(box.target) == signf(speed); var inter := box.auto and box.target != 0 and along and gas * signf(speed) < 0 and fast > .45
@@ -191,6 +211,7 @@ func drive() -> void:
 	rpm = lab.e * 30 / PI
 	for i in 4: pace[i] = lab.du[i ^ 1]; rub[i] = absf(lab.ix[i ^ 1] / DT * (lab.w[i ^ 1] * RADIUS - pace[i])) if touch[i] and hold == 0 else 0.0
 	if hold > 0 and all and flat < .04: lab.angle = parked; lab.w.fill(0)
+	still = still + 1 if hold > .1 and not running and lab.e <= 0 and kit.spare.job.is_empty() and all and not on_board.has(true) and not firm.has(false) and absf(handwheel - steer_in * 2.5 * PI) < 1e-3 and vel.length() < .01 and angular_velocity.length() < .01 and axles.all(func(a: RigidBody3D) -> bool: return a.linear_velocity.length() < .015) else 0
 	if hold > 0: return
 	for i in 4:
 		if touch[i]: var j_: Vector3 = fw[i] * lab.ix[i ^ 1] + sd[i] * lab.iy[i ^ 1]; known += j_ / mass; apply_impulse(j_, point[i] - global_position)

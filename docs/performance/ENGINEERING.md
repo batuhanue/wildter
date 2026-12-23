@@ -25,10 +25,10 @@ web ve Android kaynaklarını ona karşı denetler. Değerler yükselebilir, dü
 | 4 | Sahnede çözünürlük sınırı ve otomatik kalite düşürme | `view.ts`, `quality.gd` | #84'te kalkmıştı, artık testle kilitli |
 | 5 | Kamera her kıpırdadığında bütün bitki listeleri baştan kurulup GPU'ya yükleniyor; liste aynıysa bile | `landscape.ts update()`, `scenery.gd apply()` | P2 |
 | 6 | Her arazi parçası beş indeks tamponunun kendi kopyasını taşıyor | `bigTerrain.ts` | P2 |
-| 7 | Yakın yol şeridinin ince ağı ana iş parçacığında, 70 m'ye girince kuruluyor | `land.gd fine()` | P4 |
-| 8 | Bazı güncellemeler saate değil kare sayısına bağlı | `main.gd` | P2 |
-| 9 | Gösterge ögeleri değişmese de her kare yazılıyor | `main.ts` | P2 |
-| 10 | Teker izi dokusunda içerik karşılaştırması yok | `bigTerrain.ts` izler | P3 |
+| 7 | Yakın yol şeridinin ince ağı ana iş parçacığında, 70 m'ye girince kuruluyor | `land.gd fine()` | P4: çözüldü (P4-2) |
+| 8 | Bazı güncellemeler saate değil kare sayısına bağlı | `main.gd` | P2: çözüldü (P4-3) |
+| 9 | Gösterge ögeleri değişmese de her kare yazılıyor | `main.ts` | P2: web bekliyor |
+| 10 | Teker izi dokusunda içerik karşılaştırması yok | `bigTerrain.ts` izler | P3: Android çözüldü (P3-1); web bekliyor |
 | 11 | Uzak orman kartının yarıdan fazlası boş, ama yaprak kesimi için taranıyor | `impostors.ts`, `forest.gdshader` | F0–F3, §5 |
 | 12 | Rüzgâr saati 3600 saniyede başa sarıyor: saatte bir faz sıçraması | `landscape.ts`, `day.gd` | F5 |
 | 13 | Isı yalnız rapor açıkken okunuyor; oyun kipi bildirimi yok | `report.gd`, Android bildirimi | P6 |
@@ -244,3 +244,35 @@ dikdörtgene açılması gerekir. Maliyetin ne kadarının uzak kartta olduğu �
 - **Telefon**: henüz ölçülmedi. Kazanç görülmezse alınmaz.
 - **Bakılıp alınmayanlar**: Game Mode ayar dosyası manifest ister, hazır Godot şablonu buna izin vermez (uygulama sınıfı zaten "oyun").
   Isı durumu yalnız okunur ve rapora yazılır; oyun ısınınca kaliteyi ya da kare hedefini düşürmez. Swappy ayarına dokunulmadı.
+
+### P5-2 Park hâlindeki araç dinlenir (Android)
+- **Sorun**: araç dururken de her fizik adımında bütün süspansiyon, lastik ve aktarma hesabı yapılıyordu.
+- **Kaynak**: `truck.gd`, gövde ve akslarda `can_sleep = false`. Web'de bu dinlenme zaten vardı (`drive.ts`).
+- **Çözüm**: motor kapalı, fren tutuyor, dört teker de kıpırdamayan zemine basıyor ve hız 1 cm/sn'nin altındaysa iki saniye sonra
+  gövdeler uyur, hesap durur. Gaz, direksiyon, fren, vites, yük, hava, ayar, patlak, vinç ya da çarpan bir cisim onu
+  aynı adımda uyandırır. Kriko takılıyken ve lastik inerken uyumaz; uykuda lastik ve amortisör soğumaya devam eder.
+- **Ölçü** (bu makine, başsız Godot): `drive()` 0,40–0,63 ms → 0,005 ms; bütün programın oyun saniyesi başına işlemci süresi
+  151–159 ms → 96–108 ms. Telefonda henüz ölçülmedi.
+- **Fizik doğruluğu**: uyurken yer değiştirme tam 0; uyanınca 4 mm'den az oynar. 400 kg'lık cisim çarpınca itilir.
+- **Sınama**: `godot/tests/rest_test.gd` (19 kontrol). **Geri alma**: `drive()` başındaki `_rest()` satırı.
+
+### P4-2 Yaklaşan yolun ince şeridi arka planda hazırlanır (Android)
+- **Sorun**: yol 70 m'ye girince ince ağı ana iş parçacığında kuruluyordu; tek karede takılma.
+- **Çözüm**: 130 m'de iş parçacığı havuzunda hazırlanır, 70 m'de yalnız gösterilir. Yetişmezse eskisi gibi beklenir; ağ aynıdır.
+- **Ölçü**: bir şeridin hazırlığı bu makinede ortanca 6,5 ms, en çok 7,9 ms (368 şerit); bu süre artık ana iş parçacığında değil.
+- **Geri alma**: `land.gd _ribbon` içindeki `add_task`.
+
+### P4-3 Zemin parçalarının işi karelere bölündü (Android)
+- **Sorun**: saniyede beş kez, 1296 arazi parçasının ve bütün yolların ayrıntı ve malzeme kararı tek karede veriliyordu.
+- **Çözüm**: `Land.step` her karede sıradaki dilimi bakar; her parça yine en geç 0,2 sn'de bir sıra alır, yalnız değişen düğüme yazılır.
+  Oyuncunun altındaki ince zemin yer değiştirince çevresindeki parçalar aynı karede güncellenir. 40 m'den uzun sıçramada hepsi birden yapılır.
+- **Ölçü** (bu makine): tek karede 1,9–2,5 ms → kare başına ortanca 0,19 ms, p99 0,58 ms (1680 kare).
+- **Görüntü**: her durakta bütün parçaların görünürlüğü, ayrıntısı ve malzemesi, yollar ve ot, hepsi birden yapılan hesapla birebir aynı.
+- **Yan kazanç**: "Kartı ölç" turu uzak zemini ve yolları gizlediğinde eski güncelleme onları 0,2 sn içinde geri açıyordu.
+  2.2 ve öncesi raporlarda bu iki katmanın değeri bu yüzden güvenilmezdir.
+- **Sınama**: `godot/tests/land_test.gd` (129 kontrol). **Geri alma**: `main.gd` içinde `land.step` yerine `land.update`.
+
+### P3-1 Teker izi dokusu yalnız renk değişince yüklenir (Android)
+- **Çözüm**: iz derinliği iki milimetreden az değişip aynı griye denk gelirse o kare parçası yeniden gönderilmez (`ruts.gd`).
+  Aks çubukları da yalnız aks ya da direksiyon oynayınca kurulur (`undercarriage.gd`).
+- **Görüntü**: gönderilen baytlar aynı; fark yok.

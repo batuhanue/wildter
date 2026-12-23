@@ -1,8 +1,0 @@
-{
-  "appId": "com.wildterrain.game",
-  "appName": "Wild Terrain",
-  "webDir": "dist",
-  "android": {
-    "backgroundColor": "#26392e"
-  }
-}

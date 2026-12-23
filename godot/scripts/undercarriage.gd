@@ -18,6 +18,7 @@ func _ready() -> void:
 		var mm: MultiMesh = p[0]; mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = p[1]; mm.instance_count = p[2]; mm.visible_instance_count = 0
 		var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = m; o.custom_aabb = AABB(Vector3(-1.2, -1.3, -2.4), Vector3(2.4, 2, 4.8)); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(o)
 
+var was := []
 func rod_(a: Vector3, b: Vector3, r: float, color: int) -> void:
 	var d := b - a; var l := d.length()
 	if l < 1e-4 or n >= rods.instance_count: return
@@ -25,7 +26,8 @@ func rod_(a: Vector3, b: Vector3, r: float, color: int) -> void:
 
 ## axles: their transforms in the truck's frame.
 func pose(axles: Array, steer: float) -> void:
-	n = 0
+	if was.size() and axles[0].is_equal_approx(was[0]) and axles[1].is_equal_approx(was[1]) and is_equal_approx(steer, was[2]): return # the axles hold still: so do the rods
+	was = [axles[0], axles[1], steer]; n = 0
 	for j in 2:
 		var t: Transform3D = axles[j]; var z := t.origin.z; var d := 1 if j else -1
 		rod_(t * Vector3(-.735, 0, 0), t * Vector3(.735, 0, 0), .066, 0x353936); rod_(t * Vector3(0, -.13, 0), t * Vector3(0, .13, 0), .135, 0x41484b)
