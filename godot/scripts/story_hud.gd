@@ -33,7 +33,7 @@ func goal_box() -> Rect2: var w := _wide() + 50; return Rect2(size.x * .5 - w * 
 func _wide() -> float: return Ui.font().get_string_size(text + (" " + num if num else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
 func _goal(on: Layer) -> void:
 	if not text: return
-	var k := clampf((clock - since) / .45, 0, 1); k = 1 - pow(1 - k, 3); var x := size.x * .5 - _wide() * .5 - 14; var y := 67 - 10 * (1 - k); on.draw_texture_rect(Ui.icon("list", 40, 2.3), Rect2(x, y - 12, 24, 24), false, Color(Ui.AMBER, k)); x += 34
+	var k := clampf((clock - since) / .45, 0, 1); k = 1 - pow(1 - k, 3); var x := size.x * .5 - _wide() * .5 - 14; var y := 67 - 10 * (1 - k); on.draw_texture_rect(Ui.icon("list", 40, 2.3, "#fff", true), Rect2(x, y - 12, 24, 24), false, Color(Ui.AMBER, k)); x += 34
 	x += left(on, Vector2(x, y), text, 21, Color(Ui.INK, k), -1, 6)
 	if num: left(on, Vector2(x + 8, y), num, 21, Color(NOTE, k), -1, 6)
 	var w := game.camp.shelter.work if game.camp.shelter.work else game.camp.campsite.work
