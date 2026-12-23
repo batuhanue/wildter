@@ -210,3 +210,37 @@ dikdörtgene açılması gerekir. Maliyetin ne kadarının uzak kartta olduğu �
 - **Birikinti** ayrı yüzey değil, zemin gölgelendiricisinin içindedir; yer kuruyken o dala girilmez.
 - **Görüntü** (kuru hava, Ultra, 640x360, önce/sonra): orman içi ve kenarı 0 piksel, vadi 2 piksel (1/255), kasabada yalnız yeni oluklar.
 - **Telefon**: henüz ölçülmedi.
+
+### F2-1 Uzak kartın boş köşelerini kesmek: denendi, alınmadı
+- **Fikir**: dört köşeli kart yerine resmin çevresinde sekiz nokta; küçülen kart yeniden tam dikdörtgene açılır (mip 0–3, 0–4, tam).
+- **Ölçüm** (web, Ultra, 1920x1080, kartların ekran katı, önce → sonra): tepeden vadi 0,38 → 0,36; yüksekten 0,79 → 0,75; ova ve orman
+  kenarı değişmedi. Bütün sahne 1,6–2,2 kat; kazanç en çok %2. Karşılığında ağaç başına köşe 4 → 8, üçgen 2 → 6.
+- **Neden az**: arkada kalan kartı derinlik zaten eliyor (F3-1), görünenlerin çoğu da kesimin kapandığı kadar küçük.
+- **Görüntü**: aynı sürüm kendisiyle 1 piksel, yeni üçgen düzeni tam dikdörtgende 0 piksel, kesimde 4.376 piksel (en çok 30/255, SSIM 0,99995).
+  Görünen yer kesilmiyor; köşeler başka noktalara gelince çizici doku yerini yeniden yuvarlıyor. F2'nin kabulü sıfır pikseldi.
+- **Karar**: eski kart kaldı. Telefon raporundaki "uzak orman kartları" payı büyük çıkarsa yeniden bakılır.
+
+### F4-1 Dallar tek parça kıpırdar (web + Android, görsel geliştirme)
+- **Sorun**: rüzgâr her köşeyi yerine göre ayrı itiyordu; dal kendi içinde esniyor, taç jöle gibi dalgalanıyordu.
+- **Kaynak**: bitki örtüsü belgesinin F4 aşaması (köşeye yazılı gövde, dal, yaprak payı).
+- **Çözüm**: ağacın birbirine bağlı parçaları bir kez bulunur; her köşeye dört küçük sayı yazılır (`treeWind.ts`, web'de `aBough`, Android'de
+  `CUSTOM0`): gövdeden uzaklık, dalın zamanı, yaprağın gevşekliği, yedek. Dal kendi zamanında tek parça iner kalkar, yaprak ucunda titrer.
+  Gölge ve uzak model aynı işlevi kullanır.
+- **Ölçüm** (tam rüzgârda, 12 m'lik ağacın kenarlarının boyca esnemesi, karekök ortalama, eski → yeni): ladin 5,45 → 2,55, göknar 5,09 → 2,72,
+  karaçam 4,76 → 2,28, eğik huş 4,73 → 2,26, sarıçam 5,37 → 3,72, huş 5,84 → 3,94, meşe 4,08 → 3,75 (yüzde). En çok gidilen yol aynı (0,32–0,44 m).
+- **Bedel**: köşe başına 4 bayt ve bir sinüs fazla (rüzgârın kendisi hariç 3 → 4). Çizim ve üçgen sayısı değişmez.
+- **Sınama**: `tests/tree-wind.test.mjs`. **Telefon**: henüz ölçülmedi. **Geri alma**: `windTree` ve `aBough` eski hali.
+
+### F5-1 Rüzgâr saati sıçramadan başa döner (web + Android)
+- **Sorun**: saat web'de 3.600, Android'de 36.000 saniyede sıfırlanıyordu; o an bütün bitkiler başka bir yere sıçrıyordu.
+- **Çözüm**: rüzgârdaki her dalganın hızı 0,01 rad/s'nin katı; saat 200π saniyede (628 s) döner, dalgalar tam başladıkları yerdedir.
+  Bulut gölgesi ve ışın hüzmeleri için 20.000π saniye (17 saat). Bulut gölgesinin hızı bu yüzden 5,2 / 2,9 yerine 5 / 3 m/s.
+- **Sınama**: `tests/tree-wind.test.mjs` hızları gölgelendirici metninden okur; bozan bir hız eklenirse sınama düşer.
+
+### P6-1 Android'e iş süresini bildirmek (ADPF ipucu oturumu): deney
+- **Fikir**: oyun her karede işinin ne kadar sürdüğünü sisteme bildirir; sistem saat hızını ona göre seçer.
+- **Çözüm**: `pace_hint.gd` oturumu yalnız "Kartı ölç" turunda açar; ipucusuz ve ipuçlu ikişer dilim ölçülür, rapora `hiz_ipucu` yazılır
+  (kare, en uzun kare, işlemci süresi, akım). Oyunda **kapalıdır**.
+- **Telefon**: henüz ölçülmedi. Kazanç görülmezse alınmaz.
+- **Bakılıp alınmayanlar**: Game Mode ayar dosyası manifest ister, hazır Godot şablonu buna izin vermez (uygulama sınıfı zaten "oyun").
+  Isı durumu yalnız okunur ve rapora yazılır; oyun ısınınca kaliteyi ya da kare hedefini düşürmez. Swappy ayarına dokunulmadı.

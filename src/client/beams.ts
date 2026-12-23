@@ -2,7 +2,7 @@
 // only towards the sun. One instanced draw; a beam that would not show costs its four corners.
 import * as T from 'three'
 import type {Site} from '../valley.ts'
-import {AIR_GLSL} from './air.ts'
+import {AIR_GLSL,AIR_TURN} from './air.ts'
 
 export const BEAM_GLSL=`
 // p: corner (x -1..1, y 0..1), root: foot on the ground, k: strength. Gives the place and how bright it is.
@@ -44,7 +44,7 @@ void main(){vec3 at;float a;beam(position.xy,aAt.xyz,aAt.w,cameraPosition,uSun,u
   /** Screen colour of the light. */
   tint:u.uTint.value,
   update(eye:T.Vector3,now:number,sun:T.Vector3,power:number,shade:number){
-   u.uTime.value=now%3600;u.uPower.value=power;u.uSun.value.copy(sun);u.uShade.value=shade;mesh.visible=power>.01&&geo.instanceCount>0
+   u.uTime.value=now%AIR_TURN;u.uPower.value=power;u.uSun.value.copy(sun);u.uShade.value=shade;mesh.visible=power>.01&&geo.instanceCount>0
    if(last.distanceToSquared(eye)<36)return
    last.copy(eye);let n=0
    for(let i=0;i<spots.length&&n<MAX;i+=4)if(Math.abs(spots[i]-eye.x)<66&&Math.abs(spots[i+2]-eye.z)<66)at.setXYZW(n++,spots[i],spots[i+1],spots[i+2],spots[i+3])

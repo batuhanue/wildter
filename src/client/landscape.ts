@@ -10,6 +10,8 @@ import {COVER,COVER_CELL,plantCell} from '../cover.ts'
 import {RACKS,thinRack} from './rackLogs.ts'
 import {procedural} from './procedural.ts'
 import {mapTree} from './mapTrees.ts'
+import {WIND_TURN} from './air.ts'
+import {boughs} from './treeWind.ts'
 import {dissolve,dissolveDepth,eye,gust,type Band,type Look} from './fade.ts'
 
 // Draw distances tuned to the valley's GTA-style atmospheric fog wall:
@@ -173,6 +175,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,miss
       g.translate(-center.x,-(center.y-size.y/2),-center.z)
       g.scale(1/size.x,1/size.y,1/size.z)
      }
+     if(tree)boughs(g)
      // Cap GPU instance buffer to local draw-radius budget instead of full 2km map count.
      const maxCap=under?(far||!!proc?3600:900):Math.min(items.length+64,far?3200:building?140:1600)
      const inst=new T.InstancedMesh(g,material,maxCap)
@@ -289,7 +292,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,miss
    // The dissolve shader reads the eye every frame; instance lists refresh only when camera moves/turns.
    eye.value.copy(cam.position)
    const now=performance.now()
-   gust.value=now/1000%3600
+   gust.value=now/1000%WIND_TURN
    // First frame, and after a jump: plant everything in reach at once. While moving, a slice a frame.
    const ux=Math.floor(cam.position.x/COVER_CELL),uz=Math.floor(cam.position.z/COVER_CELL),fresh=!planted.has(cellKey(ux,uz))
    if(fresh)sowing=null

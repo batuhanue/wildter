@@ -41,7 +41,7 @@ void vertex() {
 	else vTint *= INSTANCE_TINT;
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (sway > 0.0) {
-		at += sway > 0.03 ? windLean(VERTEX, origin, sqrt(s2.y), w_time, sway) : windTree(VERTEX, origin, sqrt(s2.y), w_time, sway);
+		at += sway > 0.03 ? windLean(VERTEX, origin, sqrt(s2.y), w_time, sway) : windTree(VERTEX, origin, sqrt(s2.y), w_time, sway, CUSTOM0);
 		if (sway > 0.03) { // undergrowth gives way to the truck: it lies down under it and leans off its sides
 			vec2 off = origin.xz - w_car.xz, way = w_car_way.xz;
 			vec2 p = vec2(off.x * way.y - off.y * way.x, dot(off, way));

@@ -21,17 +21,23 @@ vec3 windLean(vec3 v,vec3 at,float tall,float t,float soft){
  float lean=soft*(.12+g+.2*(.3+g)*sin(t*2.6+s)),f=soft*(.2+g)*sin(t*6.3+s+v.x*5.+v.z*7.);
  return vec3(.872,0.,.49)*(lean*y)+vec3(-.49,.3,.872)*(f*.11*tall*v.y)-vec3(0.,.45*lean*lean*y,0.);
 }
-// Trees: the stem gives a little, the boughs ride up and down, the outer leaves flicker.
-vec3 windTree(vec3 v,vec3 at,float tall,float t,float soft){
- float g=windGust(at.xz,t),s=at.x*.7+at.z*1.3,r=length(v.xz)*tall;
+// Trees: the stem gives a little, every bough rides up and down as one piece in its own time and streams a little
+// with the gust, and its leaves flicker. b (treeWind.ts): how far out, when, how loose.
+vec3 windTree(vec3 v,vec3 at,float tall,float t,float soft,vec4 b){
+ float g=windGust(at.xz,t),s=at.x*.7+at.z*1.3,r=b.x*.5*tall,a=t*2.1+s+b.y*6.2832;
  float lean=soft*(.15+g+.35*(.3+g)*sin(t*1.2+s));
- float bob=(.25+g)*sin(t*2.1+s+v.y*9.+v.x*4.+v.z*5.)+.4*g*sin(t*5.7+s+v.x*19.+v.z*23.+v.y*13.);
- return vec3(.872,0.,.49)*(lean*v.y*v.y*tall+bob*.012*r)+vec3(0.,bob*.026*r,0.);
+ float bob=(.25+g)*(sin(a)+.3*sin(t*3.4+s*1.7+b.y*12.5664)),f=b.z*(.12+g)*sin(t*5.7+s+v.x*23.+v.z*29.+v.y*19.)*min(.04,.0027*tall);
+ return vec3(.872,0.,.49)*(lean*v.y*v.y*tall+(bob*.3+g*.6)*.024*r)+vec3(0.,bob*.028*r*(.4+.6*b.x),0.)+vec3(-.49,.7,.872)*f;
 }`
+/** Every wave of the wind above runs at a multiple of 0.01 radians a second, so after this many seconds they all
+ *  stand where they began: a clock wound back there makes no plant jump. */
+export const WIND_TURN=200*Math.PI
+/** The same for the slow air below, whose shade also drifts: 17 hours. */
+export const AIR_TURN=20000*Math.PI
 export const AIR_GLSL=`
 // Shade of the clouds on the land: 1 in the sun, 1-k under the middle of a cloud.
 float cloudShade(vec2 p,float t,float k){
- p-=vec2(5.2,2.9)*t;
+ p-=vec2(5.,3.)*t;
  float s=sin(p.x*.0105+1.9*sin(p.y*.0067+1.))+sin(p.y*.0123+1.7*sin(p.x*.0081));
  return 1.-k*smoothstep(.5,1.4,s);
 }
@@ -79,12 +85,12 @@ let floor=NaN
 /** ground: height of the land or water under the eye; clouds: 0..1 how dark their shade is. */
 /** No haze between the map's eye and the land; the mist keeps its own level for the game. */
 export function clearAir(now:number,sun:T.Vector3,clouds:number){
- mist[0]=0;mist[3]=now%3600;sunny[0]=sun.x;sunny[1]=sun.y;sunny[2]=sun.z;sunny[3]=clouds;glow.fill(0)
+ mist[0]=0;mist[3]=now%AIR_TURN;sunny[0]=sun.x;sunny[1]=sun.y;sunny[2]=sun.z;sunny[3]=clouds;glow.fill(0)
 }
 export function airTick(now:number,dt:number,ground:number,strength:number,sun:T.Vector3,clouds:number,shine:T.Color){
  // The mist keeps its level while the eye climbs a bank, and follows over a hill.
  floor=Number.isNaN(floor)||Math.abs(ground-floor)>60?ground:floor+(ground-floor)*(1-Math.exp(-dt*.25))
- mist[0]=strength;mist[1]=floor;mist[3]=now%3600
+ mist[0]=strength;mist[1]=floor;mist[3]=now%AIR_TURN
  sunny[0]=sun.x;sunny[1]=sun.y;sunny[2]=sun.z;sunny[3]=clouds
  glow[0]=shine.r;glow[1]=shine.g;glow[2]=shine.b
 }

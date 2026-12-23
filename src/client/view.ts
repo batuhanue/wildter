@@ -46,7 +46,7 @@ import {config} from '../simulation/core.ts'
 import type {Game} from '../simulation/game.ts'
 import {SoftwareRenderer} from '../software.ts'
 import {installGrade} from './grade.ts'
-import {airTick,clearAir,installAir,mistAt} from './air.ts'
+import {WIND_TURN,airTick,clearAir,installAir,mistAt} from './air.ts'
 import {townGround} from './townGround.ts'
 import {herdView,crows,parties,type Party} from './herdView.ts'
 import {streetLights} from './streetLights.ts'
@@ -571,7 +571,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
    terrainSurface!.uniforms.uAloft.value=0;const wires=scene.getObjectByName('power-cables');if(wires)wires.visible=true
   },
   things:landscape.overview,
-  tick(now){lakeTime.value=now;gust.value=now%3600;clearAir(now,lightDir,.3);infra?.update(now,0);herd?.update(now)}
+  tick(now){lakeTime.value=now;gust.value=now%WIND_TURN;clearAir(now,lightDir,.3);infra?.update(now,0);herd?.update(now)}
  }):null
  // Compile every material behind the loading screen, so nothing stalls the first drive.
  async function warm(){

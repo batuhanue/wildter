@@ -40,6 +40,9 @@ func mesh(p: Dictionary, o := {}) -> ArrayMesh:
 	if o.has("custom"):
 		a[Mesh.ARRAY_CUSTOM0] = o.custom
 		flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	if p.get("bough") != null: # four small numbers a point (treeWind.ts)
+		a[Mesh.ARRAY_CUSTOM0] = arr(p.bough)
+		flags |= Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 	a[Mesh.ARRAY_INDEX] = arr(p.idx)
 	var st := SurfaceTool.new()
 	if o.get("tangents", false) or o.get("weld", false):

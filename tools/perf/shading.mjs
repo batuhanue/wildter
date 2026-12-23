@@ -15,7 +15,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'
 const page=await browser.newPage({viewport:{width:+W,height:+H},deviceScaleFactor:1})
 page.on('pageerror',e=>console.log('HATA',e.message))
 await page.addInitScript(q=>localStorage.setItem('wildter.quality',q),quality)
-await page.goto('http://localhost:5199/?engine=off')
+await page.goto(`http://localhost:${process.env.PORT??5199}/?engine=off`)
 await page.waitForFunction(()=>window.__wildter&&document.body.dataset.phase==='running',null,{timeout:100000})
 await page.evaluate(async()=>{const v=window.__wildter.view;await v.ready;window.__wildter.game.time.minutes=660;v.scene.onBeforeRender=r=>{window.__r=r}})
 const result=[]

@@ -60,7 +60,7 @@ func _ready() -> void:
 
 static func since() -> float: return held if held >= 0 else Time.get_ticks_msec() / 1000.0
 ## Seconds for wind, water and mist, the same everywhere in one frame's shaders and on the CPU.
-static func clock() -> float: return fmod(since(), 36000.0) # longer than any sitting: at the turn every gust would jump
+static func clock() -> float: return fmod(since(), 20000 * PI) # every wave of the wind and the drift of the clouds stand where they began then (AIR_TURN)
 
 func calc(at := minutes) -> Dictionary:
 	var h := at / 60.0; var a := (h - 6.0) / 24.0 * TAU; var s := sin(a); var c := cos(a)

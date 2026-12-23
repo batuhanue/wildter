@@ -15,16 +15,17 @@ vec3 windLean(vec3 v,vec3 at,float tall,float t,float soft){
  float lean=soft*(0.12+g+0.2*(0.3+g)*sin(t*2.6+s)),f=soft*(0.2+g)*sin(t*6.3+s+v.x*5.0+v.z*7.0);
  return vec3(0.872,0.0,0.49)*(lean*y)+vec3(-0.49,0.3,0.872)*(f*0.11*tall*v.y)-vec3(0.0,0.45*lean*lean*y,0.0);
 }
-// Trees: the stem gives a little, the boughs ride up and down, the outer leaves flicker.
-vec3 windTree(vec3 v,vec3 at,float tall,float t,float soft){
- float g=windGust(at.xz,t),s=at.x*0.7+at.z*1.3,r=length(v.xz)*tall;
+// Trees: the stem gives a little, every bough rides up and down as one piece in its own time and streams a little
+// with the gust, and its leaves flicker. b (treeWind.ts): how far out, when, how loose.
+vec3 windTree(vec3 v,vec3 at,float tall,float t,float soft,vec4 b){
+ float g=windGust(at.xz,t),s=at.x*0.7+at.z*1.3,r=b.x*0.5*tall,a=t*2.1+s+b.y*6.2832;
  float lean=soft*(0.15+g+0.35*(0.3+g)*sin(t*1.2+s));
- float bob=(0.25+g)*sin(t*2.1+s+v.y*9.0+v.x*4.0+v.z*5.0)+0.4*g*sin(t*5.7+s+v.x*19.0+v.z*23.0+v.y*13.0);
- return vec3(0.872,0.0,0.49)*(lean*v.y*v.y*tall+bob*0.012*r)+vec3(0.0,bob*0.026*r,0.0);
+ float bob=(0.25+g)*(sin(a)+0.3*sin(t*3.4+s*1.7+b.y*12.5664)),f=b.z*(0.12+g)*sin(t*5.7+s+v.x*23.0+v.z*29.0+v.y*19.0)*min(0.04,0.0027*tall);
+ return vec3(0.872,0.0,0.49)*(lean*v.y*v.y*tall+(bob*0.3+g*0.6)*0.024*r)+vec3(0.0,bob*0.028*r*(0.4+0.6*b.x),0.0)+vec3(-0.49,0.7,0.872)*f;
 }
 // Shade of the clouds on the land: 1 in the sun, 1-k under the middle of a cloud.
 float cloudShade(vec2 p,float t,float k){
- p-=vec2(5.2,2.9)*t;
+ p-=vec2(5.0,3.0)*t;
  float s=sin(p.x*0.0105+1.9*sin(p.y*0.0067+1.0))+sin(p.y*0.0123+1.7*sin(p.x*0.0081));
  return 1.0-k*smoothstep(0.5,1.4,s);
 }
