@@ -4,9 +4,10 @@ class_name Camp
 const RACK := {full = 12, wood = 2, refill = 90.0}
 const ROOF := {max = 12, kg = 8.0, reach = 1.9}
 const SWING := {time = .86, hit = .46, round = 3, tree = 7, fall = 2.1}
-const FIRE := {initial = 180.0, wood = 90.0, max = 420.0, warm = 7.5}
+const FIRE := {initial = 180.0, wood = 90.0, brush = 40.0, max = 420.0, warm = 7.5}
 const REACH := {trunk = 2.55, find = 2.65, fire = 2.75, tent = 3.1}
 const COST := 3
+const WATER := {can = 5.0, sip = .5, pot = 3.0, boil = 24.0, start = 1.0} ## litres, and seconds over the fire
 const TORCH_MINUTES := 240.0
 var plots: Plots; var shops := []; var boards := []
 var fuel := Fuel.new(); var things: Things; var needs: Needs; var truck: Truck
@@ -16,11 +17,15 @@ var hand := {}; var roof := 0; var work := {}; var swing := 0.0; var struck := [
 var clock := 0.0; var fishing := 0.0; var messages: Array[String] = []
 var torch_on := false; var charge := 100.0; var torch_clock := -1.0
 var seated := {}; var face := NAN; var feet := Vector3.ZERO; var changed := 0 ## counts what the view has to look at again
+var can := WATER.start; var holding := false; var shelter := Shelter.new(); var stakes: Array[StaticBody3D] = [] ## drinking water; the use button is down; the roof under way and its poles
+var tell := func(_what: String, _n := 1.0) -> void: pass ## what was done, for the story
 var fresh := {} ## the finds as the valley first had them
 
 func _init(t: Things, n: Needs, car: Truck) -> void:
-	things = t; needs = n; truck = car; trunk.add("matches"); trunk.add("bottle"); trunk.add("rod"); bag.add("flashlight"); bag.add("battery", 2)
-	for s in things.all("fire"): fires.append({id = _id(s), x = s.x, y = s.y, z = s.z, lit = false, fuel = FIRE.initial, fixed = true, site = s})
+	things = t; needs = n; truck = car; for id in ["matches", "tarp", "pot", "rod"]: trunk.add(id)
+	for id in ["can", "flashlight"]: bag.add(id)
+	bag.add("battery", 2)
+	for s in things.all("fire"): fires.append({id = _id(s), x = s.x, y = s.y, z = s.z, lit = false, fuel = 0.0, fixed = true, site = s})
 	for s in things.all("tent"): tents.append({id = _id(s), x = s.x, y = s.y, z = s.z, fixed = true, site = s})
 	var stands := things.all("rack")
 	for q in World.t.services:
@@ -32,7 +37,7 @@ func _init(t: Things, n: Needs, car: Truck) -> void:
 			"board": boards.append(at)
 			"fuel": fuel.pumps.append({at = Vector3(q.x, at.y + Fuel.ISLAND, q.z), yaw = float(q.yaw)})
 			"fruit": at.ready = 0.0; fruit.append(at)
-			"wood": var s := stands.filter(func(s: Dictionary) -> bool: return Vector2(s.x - q.x, s.z - q.z).length() < 2.5); at.left = RACK.full; at.at = 0.0; at.site = s[0] if s else {}; racks.append(at)
+			"wood": var s := stands.filter(func(s: Dictionary) -> bool: return Vector2(s.x - q.x, s.z - q.z).length() < 2.5); var home: Array = World.t.campgrounds[0]; at.own = Vector2(q.x - home[1], q.z - home[2]).length() < 20; at.left = 0 if at.own else RACK.full; at.at = 0.0; at.site = s[0] if s else {}; racks.append(at); _dress(at)
 	for i in World.t.pickups.size(): var p: Array = World.t.pickups[i]; _find(p[0], p[1], p[2], p[3], i)
 
 func _id(s: Dictionary) -> String: return "%s@%d,%d" % [s.id, roundi(s.x), roundi(s.z)]
@@ -53,13 +58,19 @@ func burning(p: Vector3, r: float) -> bool: return fires.any(func(f: Dictionary)
 
 func step(dt: float, now: float, on_foot: bool) -> void:
 	clock = now; _torch(on_foot); _axe(dt)
-	for k in racks: if k.left < RACK.full and clock - k.at >= RACK.refill: var n := floori((clock - k.at) / RACK.refill); k.left = mini(RACK.full, k.left + n); k.at += n * RACK.refill; _dress(k)
-	for f in fires: if f.lit: f.fuel = maxf(0, f.fuel - dt); if f.fuel <= 0: f.lit = false
+	for k in racks: if not k.own and k.left < RACK.full and clock - k.at >= RACK.refill: var n := floori((clock - k.at) / RACK.refill); k.left = mini(RACK.full, k.left + n); k.at += n * RACK.refill; _dress(k)
+	for f in fires: if f.lit:
+		if f.get("pot", WATER.boil) < WATER.boil:
+			f.pot += dt
+			if f.pot >= WATER.boil: messages.append("Su kaynadı · bidona doldur"); tell.call("boil")
+		f.fuel = maxf(0, f.fuel - dt); if f.fuel <= 0: f.lit = false
 	if fishing > 0:
 		fishing -= dt
 		if fishing <= 0:
 			fishing = 0
-			if randf() < .55: messages.append("Balık yakaladın! · Ateşte pişir" if bag.add("fish") else "Balık kaçtı · çantada yer yok")
+			if randf() < .55:
+				if bag.add("fish"): messages.append("Balık yakaladın! · Ateşte pişir"); tell.call("fish")
+				else: messages.append("Balık kaçtı · çantada yer yok")
 			else: messages.append("Balık oltadan kaçtı · tekrar dene")
 
 func _torch(on_foot: bool) -> void:
@@ -88,7 +99,9 @@ func _see(p: Vector3, reach: float, least: float) -> bool:
 	var s := l * (1 + (1 - dot) * 4)
 	if s >= _score: return false
 	_score = s; return true
-func _take(kind: String, p: Vector3, name_: String, icon: String, e: String, x := "", x_icon := "", more := {}) -> void: _best = {kind = kind, at = p, name = name_, icon = icon, e = e, x = x, x_icon = x_icon}.merged(more)
+func _take(kind: String, p: Vector3, name_: String, icon: String, e: String, x := "", x_icon := "", more := {}) -> void:
+	_best = {kind = kind, at = p, name = name_, icon = icon, e = e, x = x, x_icon = x_icon}.merged(more)
+	if kind == "shelter" or kind == "find": _score *= .45 if kind == "shelter" else .7 # the work in hand goes before what happens to lie beside it
 
 func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 	_eye = eye; _way = Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)); _score = 1e9; _best = {}; var held: String = hand.get("id", ""); var full := hands_full(); var axe := bag.count("axe") > 0; var wood := bag.count("wood")
@@ -96,22 +109,27 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 	if held in ["camp_chair", "oil_lantern"]:
 		if _see(tp, REACH.trunk + .3, .2): _take("stow", tp, "Bagaj", "bag", "Bagaja koy")
 	elif _see(tp, REACH.trunk, .28): _take("trunk", tp, "Bagaj", "bag", "Bagaja bak")
-	_gear(eye, held); _fuel(eye, held)
+	_gear(eye, held); _fuel(eye, held); shelter.ghost = {}
+	if held.is_empty(): if shelter.work: var w := shelter.work; _take("shelter", Vector3.INF, "Direk dikiliyor" if w.what == "plant" else "Köşe bağlanıyor", "metal" if w.what == "plant" else "tarp", "Dik" if w.what == "plant" else "Bağla", "", "", {what = "work", i = w.i}); return _best
+	if held.is_empty(): _roof(eye, yaw, pitch)
+	var brush := bag.count("brush")
 	if (wood or roof) and not full: for s in [-1, 1]:
 		var q := beside(s * .95, -.1) + Vector3(0, 1.15, 0)
 		if _see(q, ROOF.reach, .35): _take("roof", q, "Tavan · %d/%d odun" % [roof, ROOF.max], "wood", "Odunu bağla" if wood and roof < ROOF.max else "", "İndir" if roof else "", "wood")
 	for f in fires:
 		var p := Vector3(f.x, f.y + .35, f.z); if absf(p.x - eye.x) > 4 or absf(p.z - eye.z) > 4 or not _see(p, REACH.fire, .25): continue
-		var stoke := "Odun at" if wood and f.fuel < FIRE.max - 1 else ""; var can: bool = f.fixed or bag.count("matches") > 0
-		if f.lit: _take("fire", p, "Kamp ateşi · " + clock_text(f.fuel), "fire", "Balık pişir" if bag.count("fish") else "Söndür", stoke, "wood", {fire = f})
-		elif f.fuel <= 0: _take("fire", p, "Yakıtı bitmiş", "fire", "", stoke, "wood", {fire = f})
-		else: _take("fire", p, "Kamp ateşi" if can else "Kibrit gerek", "fire", "Yak" if can else "", stoke, "wood", {fire = f})
+		var stoke := ("Odun at" if wood else "Çalı at") if wood + brush and f.fuel < FIRE.max - 1 else ""; var s_icon := "wood" if wood else "twig"; var match_ := bag.count("matches") > 0
+		if f.has("pot"): var hot: bool = f.pot >= WATER.boil; _take("fire", p, "Su kaynadı" if hot else "Su ısınıyor · %%%d" % roundi(100 * f.pot / WATER.boil) if f.lit else "Ateş söndü", "bidon" if hot else "fire", "Bidona doldur" if hot else "Yak" if not f.lit and f.fuel > 0 else "", stoke, s_icon, {fire = f})
+		elif held == "pot" and f.lit: _take("fire", p, "Kamp ateşi · " + clock_text(f.fuel), "pot", "Ateşe koy", stoke, s_icon, {fire = f})
+		elif f.lit: _take("fire", p, "Kamp ateşi · " + clock_text(f.fuel), "fire", "Balık pişir" if bag.count("fish") else "Söndür", stoke, s_icon, {fire = f})
+		elif f.fuel <= 0: _take("fire", p, "Ocak boş" if stoke else "Ocak boş · çalı gerek", "fire", "", stoke, s_icon, {fire = f})
+		else: _take("fire", p, "Kamp ateşi" if match_ else "Kibrit bagajda", "fire", "Yak" if match_ else "", stoke, s_icon, {fire = f})
 	for t in tents:
 		var d := Vector2(eye.x - t.x, eye.z - t.z); var l := maxf(.001, d.length()); if l > 6: continue
 		var in_ := minf(l, 1.45) / l if t.fixed else 0.0; var p := Vector3(t.x + d.x * in_, t.y + .65, t.z + d.y * in_)
-		if _see(p, REACH.tent - (.6 if t.fixed else 0.0), .24): _take("tent", p, "Çadır", "tent", "Uyu", "" if t.fixed else "Topla", "metal", {tent = t})
+		if _see(p, REACH.tent - (.6 if t.fixed else 0.0), .24): _take("tent", p, "Barınak" if t.id == "shelter" else "Çadır", "tent", "Uyu", "" if t.fixed else "Topla", "metal", {tent = t})
 	for f in taps: var p := Vector3(f.x, f.y + .8, f.z); if absf(p.x - eye.x) < 4 and _see(p, 2.8, .2): _take("tap", p, "Su tankı", "water", "İç, doldur", "Yıkan", "clean")
-	for k in racks: var p := Vector3(k.x, k.y + .9, k.z); if absf(p.x - eye.x) < 4 and _see(p, 2.6, .2): _take("rack", p, "Odunluk · %d odun" % k.left if k.left else "Odunluk boş", "wood", "Odun al" if k.left else "", "", "", {rack = k})
+	for k in racks: var p := Vector3(k.x, k.y + .9, k.z); if absf(p.x - eye.x) < 4 and _see(p, 2.6, .2): _take("rack", p, "Odunluğun · %d/%d" % [k.left, RACK.full] if k.own else "Odunluk · %d odun" % k.left if k.left else "Odunluk boş", "wood", ("Diz" if wood and k.left < RACK.full else "") if k.own else "Odun al" if k.left else "", "Al" if k.own and k.left else "", "wood", {rack = k})
 	for s in shops: var p := Vector3(s.x, s.y + 1.1, s.z); if absf(p.x - eye.x) < 4 and _see(p, 3, .2): _take("shop", p, "Market · " + Freight.lira(plots.purse.money), "shop", "Alışveriş")
 	for s in boards: var p := Vector3(s.x, s.y + 1.3, s.z); if absf(p.x - eye.x) < 4 and _see(p, 2.8, .25): _take("board", p, "İlan panosu", "board", "İşlere bak")
 	for q in plots.list: if absf(q.x - eye.x) < Plots.REACH + 3.1 and absf(q.z - eye.z) < Plots.REACH + 3.1:
@@ -135,11 +153,60 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 			"block": if s.id == "chop_block" and not axe and not trunk.count("axe"): var p := Vector3(s.x, s.y + .7, s.z); if _see(p, 2.4, .3): _take("axe", p, "Balta", "axe", "Baltayı al", "", "", {site = s})
 	for s in finds:
 		if absf(s.x - eye.x) > 2.7 or absf(s.z - eye.z) > 2.7: continue
-		var p := Vector3(s.x, s.y + .18, s.z); if _see(p, REACH.find, .22): _take("find", p, {wood = "Odun", metal = "Metal parça", pallet = "Palet"}[s.kind], "metal" if s.kind == "metal" else "wood", "Kır" if s.kind == "pallet" else "Topla", "", "", {find = s})
+		var p := Vector3(s.x, s.y + .18, s.z); if _see(p, REACH.find, .22): _take("find", p, "Palet" if s.kind == "pallet" else Bag.ITEMS[s.kind][0], "wood" if s.kind == "pallet" else Bag.ITEMS[s.kind][2], "Kır" if s.kind == "pallet" else "Topla", "", "", {find = s})
 	if _best.is_empty() and hand:
-		var lamp: bool = held == "oil_lantern"; _take("hand", Vector3.INF, "Gaz lambası" if lamp else "Levhalar" if held == "boards" else "Bidon %s L" % Fuel.litres(fuel.can) if held == "jerrycan" else "Mazot tabancası" if held == "nozzle" else "Sandalye" if held == "camp_chair" else "Taş", "down", "" if held == "nozzle" else "Yere bırak" if held != "camp_chair" else "Buraya kur", ("Söndür" if hand.lit else "Yak") if lamp else "", "fire")
-	if _best.is_empty() and near_water(eye): _take("water", Vector3.INF, "Olta suda…" if fishing > 0 else "Su", "water", "İç, doldur" if fishing <= 0 else "", "" if fishing > 0 else "Olta at" if bag.count("rod") else "Yıkan", "rod" if bag.count("rod") else "clean")
+		var lamp: bool = held == "oil_lantern"; _take("hand", Vector3.INF, "Gaz lambası" if lamp else "Göl suyu · ateşte kaynat" if held == "pot" else "Levhalar" if held == "boards" else "Bidon %s L" % Fuel.litres(fuel.can) if held == "jerrycan" else "Mazot tabancası" if held == "nozzle" else "Sandalye" if held == "camp_chair" else "Taş", "down", "" if held == "nozzle" else "Dök" if held == "pot" else "Yere bırak" if held != "camp_chair" else "Buraya kur", ("Söndür" if hand.lit else "Yak") if lamp else "", "fire")
+	if (_best.is_empty() or _best.kind == "hand" and held != "pot" and not full) and near_water(eye): _take("water", Vector3.INF, "Olta suda…" if fishing > 0 else "Göl", "pot", "Su al" if fishing <= 0 else "", "" if fishing > 0 else "Olta at" if bag.count("rod") else "Yıkan", "rod" if bag.count("rod") else "clean")
+	if _best.is_empty() and shelter.ghost: _take("shelter", Vector3.INF, "Barınak" if shelter.ghost.ok else shelter.ghost.why, "tarp", "Buraya kur" if shelter.ghost.ok else "", "", "", {what = "site", i = 0})
+	elif _best and _best.kind != "shelter": shelter.ghost = {}
 	return _best
+
+# --- The shelter: a place for it, its poles, the canvas ---
+var _looked := {x = INF, z = 0.0, yaw = 0.0, why = ""}
+func _roof(eye: Vector3, yaw: float, pitch: float) -> void:
+	var s := shelter; var pipes := bag.count("metal")
+	if s.done(): return
+	if s.at:
+		var up := s.posts() == 4; var tarp := bag.count("tarp") > 0
+		for i in 4:
+			var f := s.foot(i)
+			if not s.planted[i]:
+				if pipes and _see(f + Vector3(0, .25, 0), 2.7, .4): _take("shelter", f, "Direk %d/4" % s.posts(), "metal", "Dik", "", "", {what = "post", i = i})
+			elif up and not s.tied[i] and (s.held >= 0 or not s.out and tarp): var t := s.top(i) - Vector3(0, .1, 0); if _see(t, Shelter.REACH, .2): _take("shelter", t, "Branda %d/4" % s.tied.count(true), "tarp", "Bağla", "", "", {what = "tie", i = i})
+		if s.out and s.held < 0:
+			var j := s.nearest(eye); if _see(s.corner(j), 2.8, .2): _take("shelter", s.corner(j), "Brandanın ucu", "tarp", "Tut", "", "", {what = "cloth", i = j})
+		elif up and not s.out and not tarp: for i in 4: var f := s.foot(i) + Vector3(0, 1, 0); if _see(f, 2, .5): _take("shelter", f, "Branda bagajda", "tarp", "", "", "", {what = "none", i = i})
+		if s.posts(): return
+	# Where the player looks on the ground, the open side towards them.
+	if pipes < 4 or pitch > -.12 or pitch < -1.2: return
+	var d := clampf(1.6 / tan(-pitch), 2.4, 4.2); var x := eye.x + sin(yaw) * d; var z := eye.z + cos(yaw) * d; var l := _looked; var spot := {x = x, z = z, yaw = yaw}
+	if Vector2(l.x - x, l.z - z).length() > .12 or absf(l.yaw - yaw) > .08: _looked = spot.merged({why = _site(x, z, 1.35)}); if not _looked.why and not s.level(spot): _looked.why = "Zemin eğri, daha düz bir yer seç"
+	s.ghost = spot.merged({ok = _looked.why == "", why = _looked.why})
+func _use_roof(what: String, i: int) -> void:
+	var s := shelter
+	match what:
+		"cloth": s.held = i; s.heard.append("canvas")
+		"post": s.begin("plant", i)
+		"tie": if s.out or bag.remove("tarp"): s.begin("tie", i)
+		"site": if s.ghost.get("ok", false): s.at = {x = s.ghost.x, z = s.ghost.z, yaw = s.ghost.yaw}; var l := range(4).map(func(k: int) -> float: return Vector2(s.foot(k).x - feet.x, s.foot(k).z - feet.z).length()); s.begin("plant", l.find(l.min()))
+## Moves the work on, and the canvas with the hand that holds it.
+func step_roof(dt: float, palm: Vector3, gust: float) -> void:
+	var s := shelter
+	if s.at.is_empty(): return
+	s.step(dt, palm, holding, gust)
+	for w in s.did:
+		if w == "slip": messages.append("Branda elinden kaydı"); continue
+		if w == "plant": bag.remove("metal"); _stakes()
+		elif s.done(): _roof_up(); messages.append("Barınak hazır")
+		tell.call(w)
+	s.did.clear()
+func _roof_up() -> void: if not tents.any(func(t: Dictionary) -> bool: return t.id == "shelter"): tents.append({id = "shelter", x = shelter.at.x, y = World.height(shelter.at.x, shelter.at.z), z = shelter.at.z, yaw = shelter.at.yaw + PI, fixed = false})
+## The truck runs into the poles, the player walks between them.
+func _stakes() -> void:
+	for b in stakes: b.queue_free()
+	stakes.clear()
+	if not truck.is_inside_tree() or shelter.at.is_empty(): return
+	for i in 4: if shelter.planted[i]: var b := StaticBody3D.new(); var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(.08, .9, .08); c.shape = x; b.add_child(c); truck.get_parent().add_child(b); b.global_position = shelter.foot(i) + Vector3(0, .45, 0); stakes.append(b)
 
 func _is_fruit(s: Dictionary) -> bool: return fruit.any(func(t: Dictionary) -> bool: return absf(t.x - s.x) < .1 and absf(t.z - s.z) < .1)
 
@@ -197,14 +264,32 @@ func use(t: Dictionary) -> String:
 			bag.remove("wood", n); roof += n; return "%d odun tavana bağlandı" % n
 		"fire":
 			var f: Dictionary = t.fire
-			if f.lit and bag.count("fish"): var n := bag.count("fish"); bag.remove("fish", n); bag.add("cookedFish", n); return "%d balık pişti" % n
+			if f.get("pot", 0.0) >= WATER.boil:
+				if not bag.count("can"): return "Su bidonu bagajda"
+				if can > WATER.can - .1: return "Bidon dolu"
+				f.erase("pot"); _put_away("pot"); var say := "Kaynamış su dolduruldu" + _fill(WATER.pot); tell.call("pour"); return say
+			if f.has("pot") and f.lit: return "Su daha kaynamadı"
+			if f.lit and hand.get("id", "") == "pot": hand = {}; f.pot = 0.0; return "Tencere ateşte"
+			if f.lit and bag.count("fish"):
+				var n := bag.count("fish"); bag.remove("fish", n); var got := bag.add("cookedFish", n); if got < n: bag.add("fish", n - got)
+				tell.call("cook", got); return "%d balık pişti" % got if got else "Çanta dolu"
 			if f.lit: f.lit = false; return "Ateş söndü"
-			if f.fuel <= 0: return "Yakıtı bitti · odun at"
-			if not f.fixed and not bag.count("matches"): return "Kibrit bagajda"
-			f.lit = true; return "Ateş yandı"
-		"tap", "water": if fishing > 0: return ""; needs.thirst = minf(100, needs.thirst + 60); return "Su içtin" + _fill()
+			if f.fuel <= 0: return "Ocak boş · önce çalı ya da odun koy"
+			if not bag.count("matches"): return "Kibrit bagajda"
+			f.lit = true; tell.call("light"); return "Ateş yandı"
+		"shelter": _use_roof(t.what, t.i)
+		"tap": needs.thirst = minf(100, needs.thirst + 60); return "Su içtin" + _fill(WATER.can)
+		"water":
+			if fishing > 0: return ""
+			if hand: return "Elin dolu"
+			if not bag.remove("pot"): return "Göl suyu kaynatılmadan içilmez" + (" · tencere bagajda" if trunk.count("pot") else "")
+			hand = {id = "pot", w = 1.0, h = 1.0, d = 1.0, yaw = 0.0, tint = [1.0, 1.0, 1.0], lit = false}; tell.call("scoop"); return "Tencere doldu · ateşte kaynat"
 		"rack":
-			var k: Dictionary = t.rack; if k.left <= 0: return "Odunluk boş · zamanla dolar"
+			var k: Dictionary = t.rack
+			if k.own:
+				var n := mini(bag.count("wood"), RACK.full - k.left); if n <= 0: return "Odunluk dolu" if k.left >= RACK.full else "Çantada odun yok"
+				bag.remove("wood", n); k.left += n; _dress(k); tell.call("stack", n); return "Odunluğun %d/%d" % [k.left, RACK.full]
+			if k.left <= 0: return "Odunluk boş · zamanla dolar"
 			var got := bag.add("wood", mini(RACK.wood, k.left)); if not got: return "Çanta dolu · odunu bagaja ya da tavana koy"
 			if k.left == RACK.full: k.at = clock
 			k.left -= got; _dress(k); return "+%d odun" % got
@@ -217,13 +302,13 @@ func use(t: Dictionary) -> String:
 			if work.is_empty(): work = {site = t.site, hits = 0}; swing = 0
 		"axe":
 			if not bag.add("axe"): return "Çanta dolu"
-			things.swap(t.site, "chop_block_bare"); return "Balta çantanda"
+			things.swap(t.site, "chop_block_bare"); tell.call("axe"); return "Balta çantanda"
 		"stone", "lantern":
 			if t.kind == "stone" and Things.kg(t.site) >= Things.LIFT.roll: return "Bu kaya elle oynamaz"
 			_pick(t.site); if t.kind == "lantern": hand.lit = true
 		"find":
 			var id: String = "wood" if t.find.kind == "pallet" else t.find.kind; var got := bag.add(id, 4 if t.find.kind == "pallet" else 1); if not got: return "Çanta dolu"
-			_unfind(t.find); return "+%d %s" % [got, "odun" if id == "wood" else "metal"]
+			_unfind(t.find); tell.call(t.find.kind); return "%s · %d" % [Bag.ITEMS[id][0], bag.count(id)]
 		"hand": return put_down(feet, atan2(_way.x, _way.z))
 	return ""
 
@@ -235,10 +320,15 @@ func alt(t: Dictionary) -> String:
 		"hand": hand.lit = not hand.lit
 		"roof": var got := bag.add("wood", mini(6, roof)); roof -= got; return "%d odun indirildi" % got if got else "Çanta dolu"
 		"fire":
-			if not bag.count("wood"): return "Çantada odun yok"
+			var log_ := bag.count("wood") > 0; if not log_ and not bag.count("brush"): return "Çantada çalı ya da odun yok"
 			if t.fire.fuel >= FIRE.max - 1: return "Ateş zaten harlı"
-			bag.remove("wood"); t.fire.fuel = minf(FIRE.max, t.fire.fuel + FIRE.wood); return "Ateşe odun atıldı · " + clock_text(t.fire.fuel)
+			bag.remove("wood" if log_ else "brush"); t.fire.fuel = minf(FIRE.max, t.fire.fuel + (FIRE.wood if log_ else FIRE.brush)); if log_: tell.call("stoke")
+			return ("Ateşe odun atıldı · " if log_ else "Ateşe çalı atıldı · ") + clock_text(t.fire.fuel)
+		"rack": var got := bag.add("wood", mini(6, t.rack.left)); t.rack.left -= got; _dress(t.rack); return "%d odun alındı" % got if got else "Çanta dolu"
 		"tent":
+			if t.tent.id == "shelter":
+				if bag.room("metal") < 4 or not bag.room("tarp"): return "Barınağı toplamak için çantada yer aç"
+				shelter.clear(); _stakes(); tents.erase(t.tent); bag.add("tarp"); bag.add("metal", 4); return "Barınak toplandı · başka bir yere kurabilirsin"
 			if bag.room("metal") < COST: return "Çantada yer yok"
 			bag.add("metal", COST); tents.erase(t.tent); _unbuild(t.tent); return "Çadır toplandı"
 		"tap": needs.hygiene = 100; return "Yıkandın"
@@ -248,17 +338,28 @@ func alt(t: Dictionary) -> String:
 	return ""
 
 func _pick(s: Dictionary) -> void: things.take(s); hand = {id = s.id, w = s.w, h = s.h, d = s.d, yaw = s.yaw, tint = s.tint, lit = s.lit}; changed += 1
-func _fill() -> String:
-	var n := bag.remove("bottle", bag.count("bottle")); var got := bag.add("water", n); if got < n: bag.add("bottle", n - got)
-	return " · %d matara doldu" % got if got else ""
+func _fill(n: float) -> String:
+	if not bag.count("can"): return ""
+	var got := minf(n, WATER.can - can); can += got; return " · bidon %s L" % litres(can) if got > .05 else ""
+static func litres(v: float) -> String: return ("%.1f" % v).replace(".", ",")
+func _put_away(id: String) -> void: if not bag.add(id): trunk.add(id)
+func took(id: String) -> void: if id == "tarp": tell.call("tarp")
 func _dress(k: Dictionary) -> void: if k.site: things.swap(k.site, "wood_rack" if k.left >= RACK.full else "wood_rack_%d" % (ceili(k.left / 2.0) * 2))
 func eat() -> String:
 	var id := "cookedFish" if bag.count("cookedFish") else "fruit" if bag.count("fruit") else ""
 	if not id: return "Çiğ balık yenmez · ateşte pişir" if bag.count("fish") else "Yiyecek yok"
-	bag.remove(id); needs.hunger = minf(100, needs.hunger + (38 if id == "cookedFish" else 10)); needs.thirst = minf(100, needs.thirst + (0 if id == "cookedFish" else 6)); return "Afiyet olsun"
+	bag.remove(id); if id == "cookedFish": tell.call("eatfish")
+	needs.hunger = minf(100, needs.hunger + (38 if id == "cookedFish" else 10)); needs.thirst = minf(100, needs.thirst + (0 if id == "cookedFish" else 6)); return "Afiyet olsun"
 func drink() -> String:
-	if not bag.count("water"): return "Matara boş" if bag.count("bottle") else "Matara bagajda"
-	bag.remove("water"); bag.add("bottle"); needs.thirst = minf(100, needs.thirst + 45); return "Su içtin"
+	if not bag.count("can"): return "Su bidonu bagajda"
+	if can < WATER.sip: return "Bidon boş · göl suyunu kaynat ya da su tankından doldur"
+	can = maxf(0, can - WATER.sip); needs.thirst = minf(100, needs.thirst + 22); tell.call("drink"); return "Su içtin · bidonda %s L" % litres(can)
+
+## The shop takes the whole catch.
+func sell(purse: Freight) -> String:
+	var n := bag.count("fish")
+	if n == 0: return "Satacak balığın yok"
+	bag.remove("fish", n); purse.money += n * Freight.FISH; tell.call("sell", n); return "%d balık satıldı · +%s" % [n, Freight.lira(n * Freight.FISH)]
 
 func sit(s: Dictionary, p: Vector3) -> Vector3:
 	var c := cos(s.yaw); var n := sin(s.yaw); var dx: float = p.x - s.x; var dz: float = p.z - s.z; var u := dx * c - dz * n; var side := -1 if dx * n + dz * c < 0 else 1; var at := .02; var look: float = s.yaw
@@ -273,6 +374,7 @@ func blocked(x: float, z: float, r: float) -> bool:
 
 func put_down(p: Vector3, yaw: float) -> String:
 	if hand.is_empty(): return ""
+	if hand.id == "pot": hand = {}; _put_away("pot"); return "Su döküldü"
 	if hand.id == "boards": truck.kit.drop(p, yaw); hand = {}; return ""
 	if hand.id == "nozzle": return "Tabancayı pompadaki yerine as"
 	if hand.id == "jerrycan": fuel.at = [p.x + sin(yaw) * .7, p.z + cos(yaw) * .7, yaw]; fuel.pouring = false; hand = {}; return ""
@@ -292,11 +394,11 @@ func _axe(dt: float) -> void:
 	if swing < SWING.time: return
 	swing = 0; if work.hits < (SWING.tree if tree else SWING.round): return
 	work = {}; needs.hygiene = maxf(0, needs.hygiene - 3)
-	if tree: var d := Vector2(s.x - feet.x, s.z - feet.z).normalized(); things.take(s); falls.append({site = s, dx = d.x, dz = d.y, t = 0.0}); messages.append("Ağaç devriliyor!"); return
+	if tree: var d := Vector2(s.x - feet.x, s.z - feet.z).normalized(); things.take(s); tell.call("fell"); falls.append({site = s, dx = d.x, dz = d.y, t = 0.0}); messages.append("Ağaç devriliyor!"); return
 	var done: int = rounds.get(s.get("key", str(s.x)), 0) + 1; var wood: int = Things.TIMBER[s.id][1]
 	if done >= Things.TIMBER[s.id][0]: rounds.erase(s.get("key", str(s.x))); things.take(s)
 	else: rounds[s.get("key", str(s.x))] = done
-	var got := bag.add("wood", wood)
+	var got := bag.add("wood", wood); tell.call("split")
 	for i in range(got, wood): var a: float = i * 2.1 + s.x; _find("wood", feet.x + (s.x - feet.x) * .5 + cos(a) * .35, feet.z + (s.z - feet.z) * .5 + sin(a) * .35, a)
 	messages.append("Çanta dolu · odunlar yere düştü" if got < wood else "+%d odun" % got)
 
@@ -308,21 +410,26 @@ func swap_slot(from_bag: bool, i: int) -> String:
 	if id in ["chair", "lantern"]:
 		if hand: return "Elin dolu"
 		trunk.remove(id); var one := {id = "camp_chair", w = .68, h = .94, d = .62} if id == "chair" else {id = "oil_lantern", w = .2, h = .38, d = .18}; hand = one.merged({yaw = 0.0, tint = [1.0, 1.0, 1.0], lit = id == "lantern"}); return ""
-	return "" if trunk.move(i, bag) else "Çanta dolu"
+	if not trunk.move(i, bag): return "Çanta dolu"
+	took(id); return ""
 
 # --- Building ---
 func _look(of: String, id: String) -> Dictionary:
 	var l := things.all(of).filter(func(s: Dictionary) -> bool: return s.id == id); return l[0] if l else {w = 1.2, h = .4, d = 1.2}
-func build(what: String, p: Vector3, yaw: float) -> String:
-	var tent := what == "tent"; var item := "metal" if tent else "wood"; var r := 3.1 if tent else 2.2; var x := p.x + sin(yaw) * r; var z := p.z + cos(yaw) * r; var size := 1.45 if tent else .65
-	if bag.count(item) < COST: return "%d %s gerek (%d/%d)" % [COST, "metal" if tent else "odun", bag.count(item), COST]
+## Why nothing can be set up at a place; empty when it can.
+func _site(x: float, z: float, size: float) -> String:
 	if World.kind(x, z) == 6: return "Suyun içine kurulmaz"
 	if World.normal(x, z).y < .887: return "Zemin çok dik"
 	if blocked(x, z, size): return "Burada yer yok"
 	for q in plots.list: if q.stage and Vector2(q.x - x, q.z - z).length() < size + 4.2: return "Evin dibine kurulmaz"
 	for f in fires: if Vector2(f.x - x, f.z - z).length() < size + 1.1: return "Ateşe çok yakın"
 	for t in tents: if Vector2(t.x - x, t.z - z).length() < size + 1.9: return "Çadıra çok yakın"
-	bag.remove(item, COST); _built(what, x, z, yaw + PI, FIRE.initial, false); return "Çadır kuruldu" if tent else "Ateş hazır"
+	return ""
+func build(p: Vector3, yaw: float) -> String:
+	var item := "brush" if bag.count("brush") >= COST else "wood"; var x := p.x + sin(yaw) * 2.2; var z := p.z + cos(yaw) * 2.2
+	if bag.count(item) < COST: return "Ateş için %d çalı ya da odun gerek" % COST
+	var why := _site(x, z, .65); if why: return why
+	bag.remove(item, COST); _built("fire", x, z, yaw + PI, FIRE.initial if item == "wood" else FIRE.brush * COST, false); return "Ateş hazır"
 func _built(what: String, x: float, z: float, yaw: float, fuel: float, lit: bool) -> void:
 	var tent := what == "tent"; var id := "camp_tent" if tent else "fire_pit"; var k := _look(what, id); var y := World.height(x, z); var s := {id = id, home = "", x = x, y = y, z = z, yaw = yaw, w = k.w, h = k.h, d = k.d, tint = [1.0, 1.0, 1.0]}
 	if things.scenery: things.scenery.show_thing(s)
@@ -339,13 +446,16 @@ func sleep(day: Day, tent: Dictionary, until: float, hours := 0.0) -> float:
 	day.minutes += gone
 	while day.minutes >= 1440: day.minutes -= 1440; day.day += 1
 	var h := gone / 60; var warm := fires.any(func(f: Dictionary) -> bool: return f.lit and Vector2(f.x - tent.x, f.z - tent.z).length() < 10); for f in fires: if f.lit: f.fuel = maxf(0, f.fuel - h * 60); f.lit = f.fuel > 0
-	needs.hunger = maxf(0, needs.hunger - 100 * h / 30 * .6); needs.thirst = maxf(0, needs.thirst - 100 * h / 16 * .6); needs.energy = minf(100, needs.energy + h * 12.5); needs.warmth = 100.0 if warm or tent.has("look") else maxf(needs.warmth, 80); needs.last = -1; torch_clock = -1; return h
+	needs.hunger = maxf(0, needs.hunger - 100 * h / 30 * .6); needs.thirst = maxf(0, needs.thirst - 100 * h / 16 * .6); needs.energy = minf(100, needs.energy + h * 12.5); needs.warmth = 100.0 if warm or tent.has("look") else maxf(needs.warmth, 80); needs.last = -1; torch_clock = -1
+	if tent.has("look"): tell.call("sleephome")
+	elif not tent.get("fixed", true): tell.call("sleep")
+	return h
 
 func snapshot() -> Dictionary:
-	var racks_ := []; for i in racks.size(): if racks[i].left < RACK.full: racks_.append([i, racks[i].left, clock - racks[i].at])
-	return {bag = bag.save(), trunk = trunk.save(), things = things.snapshot(), hand = hand, gear = truck.kit.snapshot(), fuel = fuel.snapshot(), roof = roof, racks = racks_, charge = charge,
-		fires = fires.filter(func(f: Dictionary) -> bool: return not f.fixed).map(func(f: Dictionary) -> Array: return [f.x, f.z, f.yaw, f.fuel, int(f.lit)]), tents = tents.filter(func(f: Dictionary) -> bool: return not f.fixed).map(func(f: Dictionary) -> Array: return [f.x, f.z, f.yaw]),
-		camps = fires.filter(func(f: Dictionary) -> bool: return f.fixed and (f.lit or f.fuel != FIRE.initial)).map(func(f: Dictionary) -> Array: return [f.id, f.fuel, int(f.lit)]), found = fresh.keys(), drops = finds.filter(func(s: Dictionary) -> bool: return s.n < 0).map(func(s: Dictionary) -> Array: return [s.x, s.z, s.yaw]),
+	var racks_ := []; for i in racks.size(): if racks[i].left != (0 if racks[i].own else RACK.full): racks_.append([i, racks[i].left, clock - racks[i].at])
+	return {can = can, shelter = shelter.snapshot(), bag = bag.save(), trunk = trunk.save(), things = things.snapshot(), hand = hand, gear = truck.kit.snapshot(), fuel = fuel.snapshot(), roof = roof, racks = racks_, charge = charge,
+		fires = fires.filter(func(f: Dictionary) -> bool: return not f.fixed).map(func(f: Dictionary) -> Array: return [f.x, f.z, f.yaw, f.fuel, int(f.lit)]), tents = tents.filter(func(f: Dictionary) -> bool: return not f.fixed and f.id != "shelter").map(func(f: Dictionary) -> Array: return [f.x, f.z, f.yaw]),
+		camps = fires.filter(func(f: Dictionary) -> bool: return f.fixed and (f.lit or f.fuel > 0)).map(func(f: Dictionary) -> Array: return [f.id, f.fuel, int(f.lit)]), found = fresh.keys(), drops = finds.filter(func(s: Dictionary) -> bool: return s.n < 0).map(func(s: Dictionary) -> Array: return [s.x, s.z, s.yaw]),
 		axe = things.all("block").filter(func(s: Dictionary) -> bool: return s.id == "chop_block_bare").map(func(s: Dictionary) -> Array: return [s.x, s.z]), fruit = fruit.map(func(t: Dictionary) -> float: return maxf(0, t.ready - clock)), needs = [needs.hunger, needs.thirst, needs.hygiene, needs.energy, needs.warmth]}
 
 ## Into a fresh valley only: the game is started again for another save.
@@ -363,4 +473,10 @@ func restore(d: Dictionary, now: float) -> void:
 	for e in d.get("axe", []): if ok.call(e, 2): for s in things.all("block"): if absf(s.x - e[0]) < .02 and absf(s.z - e[1]) < .02: things.swap(s, "chop_block_bare")
 	var t: Variant = d.get("fruit"); if t is Array: for i in mini(t.size(), fruit.size()): fruit[i].ready = clock + minf(1440, t[i]) if t[i] > 0 else 0.0
 	var n: Variant = d.get("needs"); if n is Array and n.size() == 5 and n.all(Things.number): needs.hunger = clampf(n[0], 0, 100); needs.thirst = clampf(n[1], 0, 100); needs.hygiene = clampf(n[2], 0, 100); needs.energy = clampf(n[3], 0, 100); needs.warmth = clampf(n[4], 5, 100)
+	if Things.number(d.get("can")): can = clampf(d.can, 0, WATER.can)
+	shelter.restore(d.get("shelter")); if shelter.done(): _roof_up()
+	_stakes()
+	# What the truck is packed with is never lost: older saves had none of it, and a pot may have been on a fire.
+	if hand.get("id", "") == "pot": hand = {}
+	for id in ["matches", "can", "pot", "tarp", "rod"]: if not bag.count(id) + trunk.count(id) and not (id == "tarp" and shelter.out): if not trunk.add(id): bag.add(id)
 	needs.last = -1; changed += 1

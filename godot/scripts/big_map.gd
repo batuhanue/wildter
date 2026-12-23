@@ -2,7 +2,7 @@ class_name BigMap extends Control
 ## The whole valley, north up (src/client/map.ts): drag and pinch to look round, tap to put a mark down and the
 ## drive to it is drawn along the roads. Ground, roads and signs share one transform, so nothing can slide.
 const PINK := Color("ff4fa3")
-const FILL := {pin = "e8503f", truck = "3d4a3a", camp = "5d7a48", tent = "7f9a68", fire = "e2762f", water = "3f82b5", wood = "8a6340", job = "ff4fa3", offer = "f2a24a", depot = "8f7a55", shop = "8a5fb0", fuel = "b5452f", sale = "cfae5a", home = "4f8d4a"}
+const FILL := {pin = "e8503f", truck = "3d4a3a", camp = "5d7a48", tent = "7f9a68", fire = "e2762f", water = "3f82b5", wood = "8a6340", job = "ff4fa3", offer = "f2a24a", depot = "8f7a55", shop = "8a5fb0", fuel = "b5452f", sale = "cfae5a", home = "4f8d4a", goal = "f2a24a"}
 const PIC := {truck = "truck", camp = "camp", tent = "tent", fire = "warmth", water = "water", wood = "wood", job = "log", offer = "log", depot = "log", shop = "shop", fuel = "fuel", sale = "coin", home = "home"}
 const FROM := {water = .8, wood = 1.3, tent = .4, fire = .4, depot = .6, shop = .6, sale = .4}
 const MOST := 5.0
@@ -39,7 +39,7 @@ func open() -> void:
 	since = Time.get_ticks_msec(); visible = true; hud.visible = false; game.frozen = true; get_viewport().disable_3d = true; fingers.clear(); at = _me(); zoom = maxf(_least(), 1.1); goal = zoom; _guide(); _hold()
 func close() -> void: visible = false; hud.visible = true; hud.let_go(); game.frozen = false; get_viewport().disable_3d = false
 func _guide() -> void:
-	var to := game.goal(); var own := game.mark != Vector3.INF; way = Route.net().route(game.focus, to) if to != Vector3.INF else {}; foot.text = "%s %s yol" % ["İşaretin" if own else game.freight.target().name, Route.metres(way.length)] if way else "Bir yere dokun, yol çizilsin"; clear.visible = own; _place()
+	var to := game.goal(); var own := game.mark != Vector3.INF; way = Route.net().route(game.focus, to) if to != Vector3.INF else {}; foot.text = "%s %s yol" % ["İşaretin" if own else game.freight.target().get("name", "Göreve"), Route.metres(way.length)] if way else "Bir yere dokun, yol çizilsin"; clear.visible = own; _place()
 func _mark(p: Vector3) -> void: game.mark = p; _guide(); signs.queue_redraw(); ground.queue_redraw()
 
 func _process(_dt: float) -> void:
@@ -59,6 +59,7 @@ func list() -> Array:
 	if j: out.append(["job", j.x, j.z])
 	else: for y in game.freight.offers.map(func(o: Dictionary) -> Dictionary: return o.from): if not out.any(func(m: Array) -> bool: return m[0] == "offer" and m[1] == y.x): out.append(["offer", y.x, y.z])
 	if game.walker: var p := game.truck.global_position; out.append(["truck", p.x, p.z])
+	if game.guide != Vector3.INF: out.append(["goal", game.guide.x, game.guide.z])
 	if game.mark != Vector3.INF: out.append(["pin", game.mark.x, game.mark.z])
 	return out
 
@@ -102,10 +103,15 @@ func _bounds(r: Array) -> Rect2:
 		r.append(b)
 	return r[4]
 
+## The mark of the mission, on the maps and in the world.
+static func lozenge(on: CanvasItem, p: Vector2, r: float, a := 1.0) -> void:
+	for k in [[1.3, Color("2a2115")], [1.0, Color("f2a24a")], [.36, Color("2a2115")]]: var u: float = r * k[0]; on.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -u), p + Vector2(u, 0), p + Vector2(0, u), p - Vector2(u, 0)]), Color(k[1], a))
+
 static func sign_(on: CanvasItem, kind: String, p: Vector2, r: float) -> void:
 	if kind == "pin":
 		var c := p - Vector2(0, r * 1.5); var l := PackedVector2Array(); for i in 17: l.append(c + Vector2.from_angle(PI * .85 + i / 16.0 * PI * 1.3) * r * .95)
 		l.append(p); on.draw_colored_polygon(l, Color("e8503f")); l.append(l[0]); on.draw_polyline(l, Color.WHITE, r * .2, true); on.draw_circle(c, r * .34, Color.WHITE, true, -1, true); return
+	if kind == "goal": lozenge(on, p, r); return
 	on.draw_circle(p, r, Color(FILL[kind]), true, -1, true); on.draw_arc(p, r, 0, TAU, 32, Color("f6f1e2"), r * .18, true); on.draw_texture_rect(Ui.icon(PIC[kind], 44, 2.4), Rect2(p - Vector2(r, r) * .66, Vector2(r, r) * 1.32), false, Color("f6f1e2"))
 
 func _signs() -> void:

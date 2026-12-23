@@ -11,6 +11,8 @@ export type MobileActions={
 
 export type MobileController={
  readonly active:boolean
+ /** The use button is held down. */
+ readonly using:boolean
  readonly walk:{forward:number,strafe:number,run:boolean}
  sync:(game:Game,targetLabel:string)=>void
  clear:()=>void
@@ -38,7 +40,7 @@ export function createMobileControls(
  const walk={forward:0,strafe:0,run:false}
 
  if(!active||!root){
-  return {active:false,walk,sync(){},clear(){}}
+  return {active:false,using:false,walk,sync(){},clear(){}}
  }
 
  root.hidden=false
@@ -208,7 +210,13 @@ export function createMobileControls(
  bindTap('mRange',()=>actions.press('KeyH'))
  bindTap('mIgnition',()=>actions.toggleIgnition())
  bindTap('mInv',()=>actions.toggleInventory())
- bindTap('mUse',()=>actions.press('KeyE'))
+ // Use answers at once and stays down for work that takes a while.
+ let using:number|null=null
+ {const b=document.getElementById('mUse')
+  b?.addEventListener('pointerdown',e=>{if(using!==null||e.button!==0)return;e.preventDefault();using=e.pointerId;b.setPointerCapture(e.pointerId);b.classList.add('pressed');actions.press('KeyE')},options)
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'] as const)b?.addEventListener(ev,e=>{if(using!==e.pointerId)return;using=null;b.classList.remove('pressed')},options)
+  b?.addEventListener('click',e=>{if(e.detail===0)actions.press('KeyE')},options)
+ }
  bindTap('mAlt',()=>actions.press('KeyX'))
 
  const mHandbrake=document.getElementById('mHandbrake')
@@ -245,12 +253,12 @@ export function createMobileControls(
  function clear(){
   centre()
   for(const id of held.keys())input.pointers.delete(id)
-  held.clear();taps.clear()
+  held.clear();taps.clear();using=null
   resetStick()
   for(const b of root!.querySelectorAll('.pressed'))b.classList.remove('pressed')
  }
 
  window.addEventListener('resize',clear,options)
  options.signal.addEventListener('abort',clear,{once:true})
- return {active,walk,sync,clear}
+ return {active,walk,sync,clear,get using(){return using!==null}}
 }

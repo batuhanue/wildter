@@ -1,7 +1,10 @@
 class_name Bag
 ## Slots of stacked items (inventory.ts): the backpack and the trunk.
-const ITEMS := {matches = ["Kibrit", 1, "match"], wood = ["Odun", 6, "wood"], metal = ["Metal", 6, "metal"], bottle = ["Boş matara", 3, "bottle"], water = ["Su", 3, "water"], fruit = ["Elma", 6, "food"], fish = ["Balık", 4, "fish"], cookedFish = ["Pişmiş balık", 4, "eat"],
-	rod = ["Olta", 1, "rod"], axe = ["Balta", 1, "axe"], flashlight = ["Fener", 1, "torch"], battery = ["Pil", 6, "battery"], chair = ["Sandalye", 1, "chair"], lantern = ["Gaz lambası", 1, "lantern"]}
+## id: name, how many to a slot, icon, what it is for
+const ITEMS := {can = ["Su Bidonu", 1, "bidon", "5 litre içme suyu alır. Çeşmeden ya da kaynatılmış suyla dolar."], cookedFish = ["Pişmiş Balık", 4, "eat", "Doyurur."], fruit = ["Elma", 6, "food", "Biraz doyurur, biraz da susuzluğu alır."], flashlight = ["El Feneri", 1, "torch", "Karanlıkta önünü aydınlatır."],
+	matches = ["Kibrit", 1, "match", "Ateşi yakmak için."], brush = ["Çalı Çırpı", 8, "twig", "Ateşi tutuşturur, çabuk yanar."], wood = ["Odun", 6, "wood", "Uzun yanar. Odunluğa dizilir, evde kullanılır."], metal = ["Metal Boru", 6, "pipe", "Barınak direği, ev iskeleti."],
+	tarp = ["Branda", 1, "tarp", "Dört direğin arasına gerilince barınak olur."], pot = ["Tencere", 1, "pot", "Göl suyunu ateşte kaynatmak için."], axe = ["Balta", 1, "axe", "Ağaç keser, kütük kırar."], rod = ["Olta", 1, "rod", "Su kenarında kullanılır."], fish = ["Çiğ Balık", 4, "fish", "Ateşte pişir ya da markette sat."],
+	chair = ["Sandalye", 1, "chair", "Elde taşınır."], lantern = ["Gaz Lambası", 1, "lantern", "Elde taşınır."], battery = ["Yedek Pil", 6, "battery", "Fener bitince takılır."]}
 var slots := []
 func _init(n: int) -> void: slots.resize(n)
 func clear() -> void: slots.fill(null)

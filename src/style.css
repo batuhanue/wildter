@@ -17,14 +17,10 @@
 .lab.terrain{flex-wrap:wrap}.lab.terrain span{color:#d6e6c6;margin-left:auto}
 #crosshair{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff8e6d9;box-shadow:0 0 0 1.5px #13221cb8;pointer-events:none;transition:transform .12s,background .12s}
 #crosshair.active{transform:scale(1.65);background:#ffbe5c;box-shadow:0 0 0 2px #16231fe6}
-#campHud{position:absolute;top:24px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#16231fe3;border:1px solid #e1ebdd38;border-radius:13px;padding:7px 12px;box-shadow:0 6px 24px #0d1b2a40;backdrop-filter:blur(8px);z-index:4}
 
 #invMatches.ready strong{color:#ffca70}
-#campHud button{border:1px solid #ccd5c13b;background:#22342ed9;color:#f8f5e8;border-radius:8px;padding:6px 10px;font:12px system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px}
-#campHud button:hover{background:#435a43}
-#campHud button.ready{border-color:#b4dc8880;background:#2d4633e6}
 #prompt{position:absolute;left:50%;bottom:138px;z-index:5;transform:translateX(-50%);background:#16231fe6;border:1px solid #e1ebdd45;color:#f8f5e8;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:.03em;pointer-events:none;box-shadow:0 6px 20px #0d1b2a44;white-space:nowrap}
-@media(pointer:coarse),(max-width:650px){#prompt{bottom:188px;font-size:11px}#campHud{top:54px;gap:5px;padding:5px 8px;max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center}#campHud button{padding:5px 7px;font-size:11px}}
+@media(pointer:coarse),(max-width:650px){#prompt{bottom:188px;font-size:11px}}
 
 /* Inventory & Trunk Storage Modal */
 #invModal{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:#0a12109c;backdrop-filter:blur(6px);padding:16px}
@@ -148,7 +144,6 @@ dialog.account .dev button{width:auto;margin:0;white-space:nowrap}
 /* ── Game UI ─────────────────────────────────────────────────────────── */
 header{left:24px;right:24px;top:18px;justify-content:center}
 
-#campHud{top:84px}
 
 /* Vehicle HUD: vertical panel on the left */
 .vhud{position:absolute;left:24px;top:50%;transform:translateY(-62%);width:174px;display:flex;flex-direction:column;gap:8px;padding:12px 12px 10px;background:#0f1a15b8;border:1px solid #ffffff1c;border-radius:16px;box-shadow:0 8px 30px #0006;backdrop-filter:blur(10px);text-shadow:none}
@@ -233,8 +228,6 @@ body.mobile-ui #jobHud{top:calc(var(--mt) + 56px);left:50%;right:auto;bottom:aut
 body.mobile-ui #jobHud .jobTop{display:none}
 body.mobile-ui #jobHud .jobBody>div{min-width:0}
 body.mobile-ui #jobHud .jobBody strong,body.mobile-ui #jobHud .jobBody small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-body.mobile-ui #campHud{top:calc(var(--mt) + 56px);padding:5px 7px;gap:5px}
-body.mobile-ui #campHud kbd{display:none}
 body.mobile-ui #prompt{bottom:calc(var(--mb) + 114px);max-width:43vw;text-align:center;white-space:normal;font-size:11px;padding:6px 10px;pointer-events:none}
 
 #mobileUi button{touch-action:none;cursor:pointer;color:#f6f5ea;font:700 14px/1 system-ui;transition:transform .09s,background .12s;-webkit-tap-highlight-color:transparent}
@@ -275,8 +268,6 @@ body.mobile-ui[data-pov="drive"] .mDriveControls,body.mobile-ui[data-pov="walk"]
  body.mobile-ui #drivetrain{width:70px!important}
  body.mobile-ui #jobHud{left:var(--ml);transform:none;top:calc(var(--mt) + 106px);width:calc(100% - var(--mr) - var(--ml) - 104px)}
  body.mobile-ui #prompt{bottom:calc(var(--mb) + var(--wheel) + 10px);max-width:90vw;width:max-content}
- body.mobile-ui #campHud{top:calc(var(--mt) + 106px)}
- body.mobile-ui:has(#jobHud.active:not([hidden])) #campHud{top:calc(var(--mt) + 192px)}
  .mPedalCluster{grid-template-columns:44px 50px 56px;grid-template-rows:44px 51px;gap:5px}
  .mStick{width:106px;height:106px}
  .mWalkBtns{gap:5px}
@@ -296,8 +287,6 @@ body.mobile-ui[data-pov="drive"] .mDriveControls,body.mobile-ui[data-pov="walk"]
  body.mobile-ui .vSpeed span{font-size:21px}
  body.mobile-ui #jobHud{left:50%;transform:translateX(-50%);width:min(204px,37vw);top:calc(var(--mt) + 53px)}
  body.mobile-ui #prompt{bottom:calc(var(--mb) + 100px);max-width:39vw}
- body.mobile-ui #campHud{top:calc(var(--mt) + 52px)}
- body.mobile-ui:has(#jobHud.active:not([hidden])) #campHud{top:calc(var(--mt) + 121px)}
  .mPedalCluster{grid-template-columns:46px 54px 60px;grid-template-rows:44px 46px;gap:5px}
 }
 @media(max-height:335px){
@@ -323,37 +312,22 @@ body.mobile-ui .map{pointer-events:auto}
 .mapFoot span{background:#1c2219d9;border-radius:10px;padding:10px 14px}
 .mapFoot button{pointer-events:auto;font:600 14px system-ui;border-radius:10px;padding:10px 14px}
 
-#vitals{position:absolute;z-index:4;display:flex;gap:7px;pointer-events:none;transition:opacity .6s}
-#vitals.calm{opacity:.55}
-.vital{position:relative;width:34px;height:34px;color:#f4f1e6;filter:drop-shadow(0 1px 3px #0009);transition:transform .3s,opacity .4s}
-.vital .ringSvg{position:absolute;inset:0;transform:rotate(-90deg)}
-.vital circle{fill:none;stroke-width:3.2}
-.vital .track{stroke:#0d1712a6;fill:#0d1712a6}
-.vital .ring{stroke:currentColor;stroke-linecap:round;transition:stroke-dasharray .5s,stroke .4s}
-.vital i{position:absolute;inset:9px;display:block}
+#vitals{position:absolute;z-index:4;display:flex;gap:12px;pointer-events:none;transition:opacity .6s}
+#vitals.calm{opacity:.85}
+.vital{position:relative;width:40px;height:26px;color:#f4f1e6;filter:drop-shadow(0 1px 3px #0009);transition:transform .3s,opacity .4s}
+.vital em{position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:2px;background:#0b110e8c;overflow:hidden}.vital u{display:block;height:100%;background:currentColor;transition:width .5s}
+.vital i{position:absolute;left:50%;top:0;width:18px;height:18px;margin-left:-9px;display:block}
 .vital i svg{width:100%;height:100%;display:block}
-.vital.ok{opacity:.7}
+.vital.ok{opacity:.8}
 .vital.warn{color:#ffc56b}
 .vital.crit{color:#ff6b57;animation:vitalPulse 1.1s ease-in-out infinite}
 .vital.rising{color:#ffad5c;opacity:1}
 .vital.rising::after{content:'';position:absolute;right:-2px;top:-2px;width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
 @keyframes vitalPulse{50%{transform:scale(1.12)}}
-#campHud{top:auto!important;bottom:22px;left:50%;transform:translateX(-50%);gap:4px;padding:5px;border-radius:999px;background:#0e1813b8;border:1px solid #ffffff1c;box-shadow:0 8px 30px #0006;flex-wrap:nowrap;max-width:none}
-#campHud .chip{display:flex;align-items:center;gap:4px;padding:0 8px 0 6px;height:34px;color:#e9e6da;opacity:.55;transition:opacity .3s}
-#campHud .chip.ready{opacity:1;color:#c9f09a}
-#campHud .chip i,#campHud button i{width:19px;height:19px;display:block}
-#campHud .chip svg,#campHud button svg{width:100%;height:100%;display:block}
-#campHud .chip strong{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:inherit}
-#campHud .dockSep{width:1px;height:20px;background:#ffffff26;margin:0 4px}
-#campHud button{position:relative;width:38px;height:38px;padding:0;border-radius:50%;justify-content:center;background:#ffffff10;border:1px solid #ffffff1a;color:#f2efe4;gap:0}
-#campHud button:hover{background:#ffffff26}
-#campHud button.ready{background:#9bd16a2e;border-color:#b4dc8866;color:#d9f5b8}
-#campHud button kbd{position:absolute;right:-3px;bottom:-3px;font-size:9px;padding:1px 4px;background:#0e1813;border:1px solid #ffffff30;line-height:1.2}
 #prompt{background:#0e1813c4;border:1px solid #ffffff1f;border-radius:999px;padding:7px 15px 7px 9px;font-weight:500;letter-spacing:.01em;backdrop-filter:blur(6px)}
 #prompt kbd{display:inline-block;min-width:20px;text-align:center;margin:0 3px;padding:2px 6px;border-radius:6px;background:#f2efe4;color:#122019;font-weight:700;font-size:11px;box-shadow:0 2px 0 #9aa395}
-body.mobile-ui #prompt kbd,body.mobile-ui #campHud kbd{display:none}
-@media(pointer:coarse),(max-width:650px){.vital{width:28px;height:28px}.vital i{inset:7.5px}#vitals{gap:5px}#campHud button{width:34px;height:34px}#campHud .chip{height:30px;padding:0 5px}}
-body.mobile-ui #campHud{bottom:auto;top:calc(var(--mt) + 54px)!important}
+body.mobile-ui #prompt kbd{display:none}
+@media(pointer:coarse),(max-width:650px){.vital{width:30px;height:23px}.vital i{width:16px;height:16px;margin-left:-8px}#vitals{gap:5px}}
 /* ---- Mobile: bare icons, no containers. Shapes stay as touch targets, only a soft shadow shows. ---- */
 body.mobile-ui #mobileUi button,body.mobile-ui .mQuickBar{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
 body.mobile-ui #mobileUi button{filter:drop-shadow(0 1px 2px #000c) drop-shadow(0 0 6px #0006)}
@@ -373,15 +347,8 @@ body.mobile-ui .mPedalCluster button{font-size:20px}
 body.mobile-ui .mPBrake.active{color:#ff8f7a!important}
 body.mobile-ui #mobileUi .mGas svg,body.mobile-ui #mobileUi .mBrake svg{width:38px;height:38px}
 /* Camp dock at the bottom, between the stick and the action buttons. */
-body.mobile-ui #campHud{top:auto!important;bottom:calc(var(--mb) + 4px)!important;background:none;border:0;box-shadow:none;backdrop-filter:none;padding:0;gap:2px}
-body.mobile-ui #campHud button,body.mobile-ui #campHud .chip{background:none;border:0;filter:drop-shadow(0 1px 2px #000c) drop-shadow(0 0 6px #0006)}
-body.mobile-ui #campHud button i,body.mobile-ui #campHud .chip i{width:22px;height:22px}
-body.mobile-ui #campHud .dockSep{display:none}
 body.mobile-ui #prompt{bottom:calc(var(--mb) + 52px)!important;background:none;border:0;backdrop-filter:none;text-shadow:0 1px 3px #000,0 0 8px #000a;box-shadow:none}
 /* Only what can be used right now: build buttons appear with the material, eat/drink with food/water. */
-#campHud button.unavailable{display:none}
-#campHud button .charge{position:absolute;left:50%;top:-9px;transform:translateX(-50%);font:600 8.5px system-ui;color:#e9e6da;opacity:.85;text-shadow:0 1px 2px #000}
-#campHud #torchBtn.ready{color:#ffe7a3;background:#ffd56b26;border-color:#ffd56b66}
 body.mobile-ui .vhud{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;text-shadow:0 1px 3px #000,0 0 8px #0009}
 body.mobile-ui #drivetrain{filter:drop-shadow(0 1px 3px #000c)}
 /* Soft leaf edges leave partial alpha in the canvas; black behind it keeps the page from shining through. */
@@ -423,13 +390,11 @@ body.mobile-ui .vPedals{display:none}
 body.mobile-ui .vTruck{justify-content:center}
 
 /* Camp icons move only when they can be used. */
-#campHud .ready .flame{transform-origin:50% 90%;animation:flame 1.5s ease-in-out infinite}
-#campHud .ready .flap{transform-origin:12px 11px;animation:flap 2.6s ease-in-out infinite}
 @keyframes flame{30%{transform:scale(.93,1.07) skewX(3deg)}65%{transform:scale(1.04,.95) skewX(-3deg)}}
 @keyframes flap{50%{transform:skewX(-9deg)}}
 
 /* ---- Menu, loading, pause, settings: text over the scene ---- */
-body[data-menu] header,body[data-menu] .vhud,body[data-menu] .map,body[data-menu] #vitals,body[data-menu] #jobHud,body[data-menu] #campHud,body[data-menu] #prompt,body[data-menu] #crosshair,body[data-menu] #mobileUi,body[data-menu] #telemetry{visibility:hidden!important}
+body[data-menu] header,body[data-menu] .vhud,body[data-menu] .map,body[data-menu] #vitals,body[data-menu] #jobHud,body[data-menu] #prompt,body[data-menu] #crosshair,body[data-menu] #mobileUi,body[data-menu] #telemetry{visibility:hidden!important}
 #menu{position:absolute;inset:0;z-index:10;color:#f6f3e7;background:linear-gradient(90deg,#0b120ef0 0,#0b120eb8 38%,#0b120e26 78%)}
 #menu[hidden],#menu [hidden]{display:none}
 /* The cover keeps its middle clear: name in the sky, choices on the grass, so nothing hides the camp. */
@@ -482,4 +447,80 @@ body.mobile-ui #openMenu{top:0;width:44px;height:44px;opacity:1}
 @media(max-width:675px){body.mobile-ui .clock{left:calc(var(--mw) + 10px);top:6px}}
 @media(max-width:675px) and (min-height:441px){body.mobile-ui .mQuickBar{gap:0}}
 @media(max-height:440px){body.mobile-ui .clock{left:0;top:calc(var(--mh) + 4px)}}
-@media(prefers-reduced-motion:reduce){#campHud .flame,#campHud .flap{animation:none!important}#menu button{transition:none!important}}
+@media(prefers-reduced-motion:reduce){#menu button{transition:none!important}}
+
+
+/* ---- Story: the step under the clock, the tick, the list and the strip ---- */
+header #goal{position:absolute;left:50%;top:25px;transform:translateX(-50%);display:flex;align-items:center;gap:7px;border:0;background:none;color:#f8f5e8;font:500 13px system-ui,sans-serif;text-shadow:inherit;padding:4px 8px;white-space:nowrap;pointer-events:auto;cursor:pointer}
+header #goal[hidden],#toast[hidden],#strip[hidden],#quests[hidden]{display:none}
+#goal i{width:15px;height:15px;color:#f2a24a;display:block}#goal i svg{display:block;width:100%;height:100%}
+#goal b{font-weight:650;font-variant-numeric:tabular-nums;color:#f2c98f}
+#goal em{position:absolute;left:50%;top:calc(100% + 5px);width:190px;height:4px;margin-left:-95px;border-radius:2px;background:#0007;overflow:hidden}#goal em[hidden]{display:none}
+#goal u,.qHead u{display:block;height:100%;width:0;background:#f2a24a;border-radius:2px}
+#goal.fresh{animation:goalIn .5s cubic-bezier(.2,.8,.3,1)}
+@keyframes goalIn{0%{opacity:0;margin-top:-7px}100%{opacity:1;margin-top:0}}
+.clock,header #goal{transition:opacity .2s}.clock.away,.clock.away~#goal{opacity:0}
+#toast{position:absolute;left:50%;top:-9px;transform:translateX(-50%);display:flex;align-items:center;gap:11px;white-space:nowrap;pointer-events:none;animation:toastIn .32s cubic-bezier(.2,1.3,.4,1)}
+#toast strong{display:block;font-size:17px;font-weight:700;line-height:1.15}#toast small{display:block;font-size:12px;color:#f2c98f;font-weight:600}
+#toast i{position:relative;width:34px;height:34px;display:block;flex:none}
+#toast svg{width:100%;height:100%;fill:none;stroke:#8fd06a;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #0009)}
+#toast svg>*{stroke-dasharray:100;animation:draw .42s ease-out both}#toast svg path{animation:draw .22s .2s ease-out both}
+#toast s{position:absolute;left:50%;top:50%;width:var(--s);height:var(--s);margin:-1px;border-radius:1px;background:#d9efb4;opacity:0;animation:bit .72s calc(.22s + var(--d)) cubic-bezier(.1,.7,.3,1) both}
+#toast s:nth-of-type(3n){background:#f2a24a}
+@keyframes draw{0%{stroke-dashoffset:100}100%{stroke-dashoffset:0}}
+@keyframes bit{0%{opacity:0;transform:none}12%{opacity:1}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 9px)) rotate(140deg)}}
+@keyframes toastIn{0%{opacity:0;transform:translateX(-50%) scale(.86)}100%{opacity:1;transform:translateX(-50%)}}
+#bagHint{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:7px;border:0;background:none;color:#f4f1e6;padding:6px 8px;cursor:pointer;opacity:.8;filter:drop-shadow(0 1px 3px #000b);transition:opacity .15s}
+#bagHint:hover{opacity:1}#bagHint.off{opacity:0;pointer-events:none}#bagHint svg{width:25px;height:25px;display:block}
+#bagHint kbd,#strip kbd{font:650 10.5px system-ui;padding:2px 6px;border-radius:4px;border:1px solid #f4f1e680;color:#f4f1e6;background:#0b120e80}
+#strip{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;align-items:flex-end;gap:6px;height:172px;padding:0 24px 20px;background:linear-gradient(#0b110e00,#0b110ec4 62%,#0b110ee0);pointer-events:none;animation:stripIn .18s ease-out}
+#strip.out{animation:stripOut .17s ease-in both}
+#strip button{position:relative;width:92px;border:0;background:none;color:#f4f1e6;padding:8px 4px 6px;display:grid;justify-items:center;gap:4px;border-radius:10px;font:500 12px system-ui,sans-serif;pointer-events:auto;cursor:pointer;animation:itemIn .26s calc(var(--i)*22ms) cubic-bezier(.2,1.2,.4,1) both;transition:background .12s}
+#strip.still button{animation:none}
+#strip button:hover{background:#ffffff14}#strip button:active i{transform:scale(.9)}
+#strip i{width:34px;height:34px;display:block;transition:transform .1s}#strip i svg{width:100%;height:100%;display:block;stroke-width:1.5}
+#strip small{font-size:11.5px;color:#f2c98f;font-variant-numeric:tabular-nums;min-height:14px;line-height:14px}#strip p{margin:0 0 34px;opacity:.8}
+@keyframes stripIn{0%{opacity:0}}@keyframes stripOut{100%{opacity:0;transform:translateY(16px)}}
+@keyframes itemIn{0%{opacity:0;transform:translateY(20px)}}
+#quests{position:absolute;right:0;top:0;bottom:0;width:430px;z-index:5;padding:78px 34px 30px 90px;background:linear-gradient(90deg,#0b110e00,#0b110ec7 34%,#0b110ee6);display:flex;flex-direction:column;justify-content:center;animation:listIn .2s ease-out;pointer-events:none}
+@keyframes listIn{0%{opacity:0;transform:translateX(26px)}}
+.qHead{display:grid;grid-template-columns:1fr auto;align-items:baseline;padding-right:22px;margin-bottom:12px}.qHead strong{font-size:21px;font-weight:700}.qHead small{font-size:12.5px;color:#f2c98f;font-variant-numeric:tabular-nums}
+.qHead em{grid-column:1/3;height:3px;border-radius:2px;background:#ffffff26;margin-top:8px;overflow:hidden}
+#quests ul{list-style:none;margin:0;padding:0;border-right:2px solid #f4f1e659;overflow-y:auto;scrollbar-width:none;pointer-events:auto}
+#quests li{display:flex;align-items:center;gap:10px;height:29px;font-size:14px;color:#f4f1e6}
+#quests li::after{content:'';order:9;width:22px;height:2px;background:#f4f1e659;margin-left:4px;flex:none}
+#quests li i{width:17px;height:17px;flex:none;color:#d8574a}#quests li i svg{width:100%;height:100%;display:block;stroke-width:2.8}
+#quests li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#quests li.done i{color:#86c95f}#quests li.done span{opacity:.72}#quests li.wait{opacity:.64}
+#quests li.now{font-weight:700;color:#f2a24a}#quests li.now::after{width:34px;background:#f2a24a}
+#quests li.step{height:24px;font-size:12.5px;padding-left:27px}#quests li.step::after{visibility:hidden}#quests li.step i{width:13px;height:13px}
+#quests li b{font-weight:650;color:#f2c98f;font-variant-numeric:tabular-nums}
+body:has(#quests:not([hidden])) .vhud{opacity:0}
+body[data-menu] #strip,body[data-menu] #quests,body[data-menu] #bagHint,body.big-map #bagHint{visibility:hidden}
+/* Needs: an icon over a short bar, in a row under the map. */
+body:not(.mobile-ui) .map{bottom:66px}
+body:not(.mobile-ui) #jobHud{bottom:66px}
+/* The dash: truck, a thin line, the figures. No box, only the corner darkened. */
+body:not(.mobile-ui)[data-pov="walk"] .vhud{display:none!important}
+body:not(.mobile-ui) .vhud{left:auto;right:28px;top:auto;bottom:26px;transform:none;width:auto;display:grid;grid-template-columns:auto 116px;column-gap:32px;row-gap:6px;align-content:end;transition:opacity .15s}
+body:not(.mobile-ui) .vhud::before{content:'';position:absolute;inset:-70px -28px -26px -90px;background:radial-gradient(ellipse at 100% 100%,#080d0aa8,#080d0a00 70%);z-index:-1;pointer-events:none}
+body:not(.mobile-ui) .vhud::after{content:'';position:absolute;right:132px;top:6px;bottom:4px;width:1px;background:#f4f1e659}
+body:not(.mobile-ui) .vTruck{grid-column:1;grid-row:1/7}
+body:not(.mobile-ui) .vTop{grid-column:2;align-self:end}
+body:not(.mobile-ui) .vRpm,body:not(.mobile-ui) .vFuel,body:not(.mobile-ui) .vPedals,body:not(.mobile-ui) #surface{grid-column:2}
+@media(max-height:620px){body:not(.mobile-ui) .vhud{transform:scale(.85);transform-origin:right bottom}}
+/* Touch: no key caps, the bag has its button above. */
+body.mobile-ui #bagHint,body.mobile-ui #strip kbd{display:none}
+body.mobile-ui header #goal{top:44px;max-width:min(44vw,330px);font-size:12px;z-index:7}
+body.mobile-ui #goal span{overflow:hidden;text-overflow:ellipsis}
+body.mobile-ui:has(#jobHud.active:not([hidden])) #goal{display:none}
+body.mobile-ui #strip{height:128px;padding-bottom:calc(var(--mb) + 2px);z-index:8;gap:0}
+body.mobile-ui #strip button{width:74px;font-size:11px}body.mobile-ui #strip i{width:29px;height:29px}
+body.mobile-ui:has(#strip:not([hidden])) :is(.mDriveControls,.mWalkControls,#prompt){opacity:0;pointer-events:none}
+body.mobile-ui #quests{width:min(380px,74vw);padding:calc(var(--mt) + 4px) calc(var(--mr) + 6px) 10px 60px;z-index:8}
+body.mobile-ui #quests li{height:25px;font-size:13px}body.mobile-ui .qHead{margin-bottom:6px}body.mobile-ui .qHead strong{font-size:17px}
+body.mobile-ui #toast{top:-4px}
+@media(max-width:675px){body.mobile-ui header #goal{left:auto;right:0;transform:none;top:96px;max-width:calc(100vw - var(--mw) - 40px)}body.mobile-ui #strip{overflow-x:auto;justify-content:safe center;pointer-events:auto}}
+@media(prefers-reduced-motion:reduce){#toast s{display:none}#strip,#strip button,#quests,#goal.fresh{animation:none!important}}
+body.mobile-ui:has(#quests:not([hidden])) #goal,body.mobile-ui:has(#quests:not([hidden])) #hint{opacity:0}
+body.mobile-ui #quests li.step{font-size:12px;gap:7px}

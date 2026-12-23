@@ -22,7 +22,7 @@ test('needs drain on the game clock; fountain, fruit, shop and cooking restore t
   assert.match(c.interact({kind:'fruit',tree:c.fruitTrees[0],label:''},0),/elma/)
   assert.equal(c.backpack.count('fruit'),3)
   const before=c.needs.hunger;c.eat();assert.ok(c.needs.hunger>before)
-  g.freight.money=500
+  g.freight.money=500;assert.match(c.buy('rod'),/zaten/);c.trunk.remove('rod',1)
   assert.match(c.buy('rod'),/satın/);assert.equal(g.freight.money,380)
   assert.match(c.buy('rod'),/zaten/)
   c.backpack.add('fish',2)

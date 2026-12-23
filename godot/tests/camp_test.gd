@@ -25,7 +25,8 @@ func _ready() -> void:
 	for i in 40: await wait(1); most = maxf(most, p.origin.distance_to(g.truck.global_position))
 	check("harita sonrası araç zıplamaz %.4f" % most, most < .01)
 	# The camp's own fire, with its pot.
-	var f: Dictionary = near.call(c.fires.duplicate()); await face(f.x, f.z, .35, 1.6); check("kamp ateşi görünür: " + kind(), kind() == "fire" and g.aim.e == "Yak"); g.press("act"); check("kazanlı ateş yanar", f.lit)
+	var f: Dictionary = near.call(c.fires.duplicate()); await face(f.x, f.z, .35, 1.6); check("ocak boş başlar: " + kind(), kind() == "fire" and g.aim.e == "" and f.fuel == 0); c.bag.add("brush", 3); c.bag.add("matches"); g._aim(); check("çalı atılır", g.aim.x == "Çalı at"); for i in 3: g.press("alt")
+	check("yakılır: " + g.aim.e, g.aim.e == "Yak"); g.press("act"); check("kazanlı ateş yanar", f.lit)
 	# Its tent: sleep until seven.
 	var t: Dictionary = near.call(c.tents.duplicate()); await face(t.x, t.z, .6, 2.4); check("kurulu çadır: " + kind(), kind() == "tent" and g.aim.e == "Uyu"); var day := g.day.day; g.needs.energy = 20; c.sleep(g.day, t, 7); check("sabah yedi", g.day.day == day + 1 and is_equal_approx(g.day.minutes, 420) and g.needs.energy > 90)
 	# Seats: a bench or a log, then the camp chair into the trunk and out again.
@@ -45,11 +46,11 @@ func _ready() -> void:
 	var placed := c.things.placed.size(); for i in 8: if c.hand: c.put_down(g.place(), i * .785)
 	check("lamba bırakılır", c.hand.is_empty() and c.things.placed.size() == placed + 1)
 	# A rack loses its logs as they are taken.
-	var k: Dictionary = near.call(c.racks.duplicate()); c.bag.clear(); await face(k.x, k.z, .8, 1.5); check("odunluk: " + kind(), kind() == "rack"); var looks := {}
+	var k: Dictionary = near.call(c.racks.filter(func(q: Dictionary) -> bool: return not q.own)); c.bag.clear(); await face(k.x, k.z, .8, 1.5); check("odunluk: " + kind(), kind() == "rack"); var looks := {}
 	for i in 3: g.press("act"); looks[k.site.get("id", "")] = true
 	check("odunluk azalır %d %s" % [k.left, looks.keys()], k.left == 6 and c.bag.count("wood") == 6 and looks.size() == 3 and k.site.id == "wood_rack_6")
 	for i in 6: await get_tree().process_frame
-	var up := []; for id in g.scenery.extra: if id.begins_with("wood_rack") and g.scenery.extra[id].values().any(func(b: PackedFloat32Array) -> bool: return b.size() > 0): up.append(id)
+	var up := []; for id in g.scenery.extra: if id.begins_with("wood_rack") and id != "wood_rack_0" and g.scenery.extra[id].values().any(func(b: PackedFloat32Array) -> bool: return b.size() > 0): up.append(id)
 	check("tek odunluk çizilir %s" % [up], up == ["wood_rack_6"]); print("odunluk üçgenleri ", Things.RACKS.map(func(id: String) -> int: return g.scenery.batches.filter(func(b: Dictionary) -> bool: return b.id == id)[0].mm.mesh.surface_get_array_index_len(0) / 3))
 	await get_tree().process_frame; await get_tree().process_frame
 	# The axe from the block, a log into firewood, a tree down.
@@ -74,7 +75,9 @@ func _ready() -> void:
 	var hub := func(i: int) -> Vector3: var q := c.beside(Gear.HUBS[i].x * 1.15, Gear.HUBS[i].y); q.y = World.height(q.x, q.z) + .36; return q
 	await side.call(c.beside(1.95, 1.3), hub.call(1)); check("lastik: %s %s" % [kind(), g.aim.get("name", "")], kind() == "wheel" and g.aim.wheel == 1)
 	if kind() == "wheel":
-		g.press("act"); check("kompresör 11 psi", kit.pump.get("goal") == 11.0); await wait(3); check("kompresör ve hortumlar görünür", g.tools.pump.visible and g.tools.lines.visible); await wait(140); check("hava indi %.2f" % kit.cold[2], absf(kit.cold[2] - 11) < .001 and g.truck.setup.psi == 11.0)
+		g.press("act"); check("kompresör 11 psi", kit.pump.get("goal") == 11.0); await wait(3)
+		for i in 3: await get_tree().process_frame
+		check("kompresör ve hortumlar görünür", g.tools.pump.visible and g.tools.lines.visible); await wait(140); check("hava indi %.2f" % kit.cold[2], absf(kit.cold[2] - 11) < .001 and g.truck.setup.psi == 11.0)
 		kit.hole[1] = true; await wait(480); check("patlak iner %.2f, ezilir %.3f" % [kit.cold[1], g.truck.tyre.squash[1]], kit.cold[1] == 0 and g.truck.tyre.squash[1] > .055); g._aim(); check("onar: " + str(g.aim.get("e")), g.aim.get("e") == "Onar"); g.press("act"); await wait(20); check("tıkaç görünür", g.tools.tool.visible); await wait(260); check("delik kapanır, hava basılır", not kit.hole[1] and kit.blowing() == 1)
 	await side.call(c.beside(-2, -.95), c.beside(-.95, -1.05) + Vector3(0, .75, 0)); check("levha: " + kind(), kind() == "boards"); g.press("act"); check("levha elde", c.hand.get("id") == "boards" and not kit.stowed); await wait(3)
 	await side.call(c.beside(-1.9, -1.8), hub.call(2)); check("levha tekere: %s %s" % [kind(), g.aim.get("e")], kind() == "wheel" and g.aim.side == -1); g.press("act"); check("levha yerde", kit.boards.size() == 2 and c.hand.is_empty() and kit.on(kit.boards[0].x, kit.boards[0].z))
@@ -92,7 +95,7 @@ func _ready() -> void:
 		g.phase = "CRANKING"; g.clock = 0; await wait(130); check("motor çalışır", g.phase == "RUNNING"); var was_ := fuel.tank; await wait(60); check("rölanti yakar %.5f" % (was_ - fuel.tank), fuel.pouring or fuel.tank < was_); fuel.pouring = false; c.put_down(g.place(), 0); check("bidon yerde", fuel.at is Array and c.hand.is_empty()); fuel.tank = .0001; await wait(5); check("yakıt bitince durur", g.phase == "OFF" and fuel.tank == 0); fuel.tank = 33
 	g.leave_walk(); g.reset(home_, 0); await wait(30); g.stand(home_ + Vector3(4, .3, 0), 0)
 	# All of it is still so after leaving and coming back.
-	g.mark = Vector3(200, 0, 100); f.lit = true; f.fuel = 100; c.bag.add("axe"); SaveGame.store(g); var snap := c.snapshot(); main.free(); await wait(3); main = load("res://main.tscn").instantiate(); add_child(main); g = main.game; c = g.camp; var now := c.snapshot()
+	g.mark = Vector3(200, 0, 100); f.lit = true; f.fuel = 100; c.bag.add("axe"); c.bag.add("can"); SaveGame.store(g); var snap := c.snapshot(); main.free(); await wait(3); main = load("res://main.tscn").instantiate(); add_child(main); g = main.game; c = g.camp; var now := c.snapshot()
 	check("yakıt kalır %s" % [c.fuel.snapshot()], absf(c.fuel.tank - 33) < .2 and c.fuel.at is Array); check("levha ve basınç kalır", g.truck.kit.boards.size() == 2 and not g.truck.kit.stowed and absf(g.truck.kit.cold[2] - snap.gear.cold[2]) < .05); for key in ["bag", "trunk", "roof", "racks", "camps", "found", "axe"]: check("kayıt %s %s %s" % [key, JSON.stringify(snap[key]).left(60), JSON.stringify(now[key]).left(60)], JSON.stringify(snap[key]) == JSON.stringify(now[key]) or key in ["racks", "camps"] and snap[key].size() == now[key].size())
 	check("eşyalar yerinde", snap.things.placed.size() == now.things.placed.size() and snap.things.gone.size() == now.things.gone.size()); check("işaret kalır", g.mark.x == 200)
 	DirAccess.remove_absolute(SaveGame.FILE); print("%d kontrol, %d hata" % [n, bad]); get_tree().quit(1 if bad else 0)

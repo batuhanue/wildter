@@ -1,6 +1,7 @@
 // The moving air: one wind for grass, plants, trees and cloth, cloud shade that drifts over the
 // land, and ground mist. The GLSL below is also the phone build's (tools/godot/airshaders.mjs).
 import * as T from 'three'
+export {windAt} from '../simulation/wind.ts'
 
 /** Which way the wind blows, as in the shaders. */
 export const WIND=[.872,.49] as const
@@ -51,12 +52,6 @@ vec3 leafThrough(vec3 paint,vec3 view,vec3 light){
  return paint*vec3(1.08,1.02,.62)*smoothstep(.68,.92,paint.g/max(paint.r,.001))*mu*mu*.5;
 }`
 
-/** The same gust on the processor, for sound and loose things. */
-export function windAt(x:number,z:number,t:number){
- const a=x*.872+z*.49,c=z*.872-x*.49
- const g=Math.max(0,Math.min(1,(.46+.34*Math.sin(a*.082-t*.78+1.9*Math.sin(c*.034+t*.06))+.2*Math.sin(a*.19-t*1.4+c*.12))*(.74+.34*Math.sin(a*.012-t*.17+c*.009))))
- return g*g*(3-2*g)
-}
 /** Mist through the day: thick at dawn, some at dusk and in the night, a breath of it at noon. */
 export function mistAt(hours:number,night:number,wet=false){
  const bell=(at:number,w:number)=>Math.exp(-(((hours-at)/w)**2))

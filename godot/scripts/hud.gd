@@ -11,7 +11,7 @@ var knob := Control.new()
 var map := ColorRect.new(); var marks := Marks.new(); var strip := Strip.new(); var clock := Clock.new(); var plate := Panel.new(); var rail := Panel.new(); var bars := Bars.new(); var gauge := Panel.new(); var what := Label.new() ## what the hand would take
 var tip := Label.new(); var tip_time := 0.0
 var train := TrainHud.new()
-var task := Task.new()
+var task := Task.new(); var story := StoryHud.new(); var inset := 0.0; var early := false ## how far the right edge is from the screen's; the act button already did its work
 var walking := false; var near := false; var acting := false
 var edit := false ## the control page moves things about
 var frame := Control.new(); var spots := {}; var grow := 1.0; var steer := "wheel"
@@ -86,7 +86,7 @@ class Task extends Control:
 	## The haul in hand: where to, how far, the load's state and the time.
 	var top := ""; var low := ""; var part := 0.0; var hurt := false
 	func _draw() -> void:
-		draw_style_box(Ui.box(Ui.GLASS, 14, Ui.EDGE, 0), Rect2(Vector2.ZERO, size)); draw_texture_rect(Ui.icon("log", 56, 2.0), Rect2(14, size.y * .5 - 19, 38, 38), false, Ui.AMBER); var f := Ui.font()
+		draw_style_box(Ui.soft(), Rect2(Vector2.ZERO, size)); draw_texture_rect(Ui.icon("log", 56, 2.0), Rect2(14, size.y * .5 - 19, 38, 38), false, Ui.AMBER); var f := Ui.font()
 		draw_string(f, Vector2(66, 28), top, HORIZONTAL_ALIGNMENT_LEFT, size.x - 76, 21, Ui.INK); draw_string(f, Vector2(66, 54), low, HORIZONTAL_ALIGNMENT_LEFT, size.x - 76, 18, TrainHud.SLIP if hurt else Ui.FADED)
 		if part > 0: draw_style_box(Ui.box(Ui.AMBER, 3, Ui.EDGE, 0), Rect2(10, size.y - 7, (size.x - 20) * part, 5))
 	func show_it(a: String, b: String, p: float, h: bool) -> void: if a != top or b != low or absf(p - part) > .004 or h != hurt: top = a; low = b; part = p; hurt = h; queue_redraw()
@@ -102,11 +102,11 @@ class Bars extends Control:
 	const ROWS := [["water", "thirst"], ["eat", "hunger"], ["heat", "warmth"], ["energy", "energy"]]
 	var values := [100, 100, 100, 100]
 	func _draw() -> void:
-		draw_style_box(Ui.box(Ui.GLASS, 14, Ui.EDGE, 0), Rect2(Vector2.ZERO, size))
-		for i in 4:
-			var y := 6 + (size.y - 12) * (i + .5) / 4; var v: float = values[i] / 100.0; draw_texture_rect(Ui.icon(ROWS[i][0], 40, 2.2), Rect2(12, y - 13, 26, 26), false, Ui.INK)
-			draw_style_box(Ui.box(Color("00000070"), 4, Ui.EDGE, 0), Rect2(50, y - 4, 90, 8))
-			if v > .02: draw_style_box(Ui.box(Ui.GREEN if v >= .35 else Ui.AMBER if v >= .15 else TrainHud.SLIP, 4, Ui.EDGE, 0), Rect2(50, y - 4, 90 * v, 8))
+		draw_style_box(Ui.soft(), Rect2(Vector2(10, 6), size - Vector2(20, 12)))
+		for i in 4: # an icon over a short bar
+			var x := size.x * (i + .5) / 4; var v: float = values[i] / 100.0; var c := Ui.INK if v >= .35 else Ui.AMBER if v >= .15 else TrainHud.SLIP; draw_texture_rect(Ui.icon(ROWS[i][0], 40, 2.2), Rect2(x - 13, 0, 26, 26), false, c)
+			draw_style_box(Ui.box(Color("0b110ea0"), 2, Ui.EDGE, 0), Rect2(x - 19, 32, 38, 5))
+			if v > .04: draw_style_box(Ui.box(c, 2, Ui.EDGE, 0), Rect2(x - 19, 32, 38 * v, 5))
 
 func pad(name: String, kind: String, size: Vector2, art := 30.0, text := "", room := 8.0) -> void:
 	var p := Pad.new(); p.name_ = name; p.kind = kind; p.size = size; p.art = art; p.text = text; p.room = room; p.mouse_filter = MOUSE_FILTER_IGNORE; add_child(p); pads[name] = p
@@ -114,9 +114,9 @@ func pad(name: String, kind: String, size: Vector2, art := 30.0, text := "", roo
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/minimap.gdshader"); m.set_shader_parameter("map", load("res://textures/ui/map.webp")); map.material = m; map.size = Vector2(176, 176)
-	map.add_child(marks); strip.size = Vector2(212, 150); clock.size = Vector2(240, 40); bars.size = Vector2(152, 162); task.size = Vector2(300, 68)
-	gauge.size = Vector2(330, 162); gauge.add_theme_stylebox_override("panel", Ui.box(Color("1c211766"), 18, Ui.EDGE, 0)); train.game = game; train.size = Vector2(104, 150); train.position = Vector2(8, 6); gauge.add_child(train)
-	plate.add_theme_stylebox_override("panel", Ui.box(Color("1c211766"), 18, Ui.INK, 0)); rail.add_theme_stylebox_override("panel", Ui.box(Color("1c211766"), 17, Ui.INK, 2)); wheel.texture = load("res://ui/wheel.svg"); wheel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	map.add_child(marks); strip.size = Vector2(212, 150); clock.size = Vector2(240, 40); bars.size = Vector2(200, 40); task.size = Vector2(300, 68)
+	gauge.size = Vector2(330, 162); gauge.add_theme_stylebox_override("panel", Ui.soft()); train.game = game; train.size = Vector2(104, 150); train.position = Vector2(8, 6); gauge.add_child(train)
+	plate.add_theme_stylebox_override("panel", Ui.soft()); rail.add_theme_stylebox_override("panel", Ui.box(Color("1c211766"), 17, Ui.INK, 2)); wheel.texture = load("res://ui/wheel.svg"); wheel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tip = Ui.label("", 24); tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tip.add_theme_color_override("font_outline_color", Color(0, 0, 0, .5)); tip.add_theme_constant_override("outline_size", 7)
 	what = Ui.label("", 21); what.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; what.add_theme_color_override("font_outline_color", Color(0, 0, 0, .55)); what.add_theme_constant_override("outline_size", 7)
 	for c in [map, clock, bars, task, gauge, strip, plate, rail, wheel, knob, tip, what]: c.mouse_filter = MOUSE_FILTER_IGNORE; add_child(c)
@@ -131,8 +131,8 @@ func _ready() -> void:
 	for n in [["hook", "hook"], ["reel", "reel"], ["pay", "pay"], ["up", "up"], ["down", "lower"]]: pad(n[0], "box", Vector2(84, 84), 44, "", 5); pads[n[0]].name_ = n[1]
 	pad("enter", "main", Vector2(160, 160), 60, "Araca bin", 4); pads.enter.name_ = "door"; pad("run", "round", Vector2(92, 92), 38, "Koş", 6); pad("jump", "round", Vector2(92, 92), 38, "Zıpla", 6)
 	pad("rescue", "main", Vector2(160, 160), 60, "Doğrult", 4)
-	pad("act", "main", Vector2(160, 160), 56, "", 4); pad("alt", "round", Vector2(104, 104), 38, "", 5); pad("torch", "bare", Vector2(64, 56), 38); pad("bag", "bare", Vector2(64, 56), 38)
-	knob.draw.connect(_stick); frame.set_anchors_and_offsets_preset(PRESET_FULL_RECT); frame.mouse_filter = MOUSE_FILTER_IGNORE; frame.draw.connect(_frames); add_child(frame)
+	pad("act", "main", Vector2(160, 160), 56, "", 4); pad("alt", "round", Vector2(104, 104), 38, "", 5); pad("torch", "bare", Vector2(64, 56), 38); pad("bag", "bare", Vector2(64, 56), 38); pad("quests", "bare", Vector2(64, 56), 38); pads.quests.name_ = "list"
+	knob.draw.connect(_stick); frame.set_anchors_and_offsets_preset(PRESET_FULL_RECT); frame.mouse_filter = MOUSE_FILTER_IGNORE; frame.draw.connect(_frames); add_child(frame); story.game = game; story.hud = self; add_child(story)
 	game.said.connect(func(t: String, s: float) -> void: tip.text = t; tip_time = s)
 	get_viewport().size_changed.connect(arrange); recall()
 
@@ -162,25 +162,25 @@ func arrange() -> void:
 	if OS.has_feature("mobile"):
 		var safe := Rect2(DisplayServer.get_display_safe_area()); var win := Vector2(DisplayServer.window_get_size())
 		if win.x > 0 and safe.has_area(): var u := s / win; l = maxf(l, safe.position.x * u.x + 6); r = maxf(r, (win.x - safe.end.x) * u.x + 6); t = maxf(t, safe.position.y * u.y); b = maxf(b, (win.y - safe.end.y) * u.y)
-	var right := s.x - r; var low := s.y - b
+	inset = r - 18; var right := s.x - r; var low := s.y - b
 	var face := Vector2(200, 176) if walking and not edit else Vector2(178, 178); map.size = face; marks.size = face; map.position = Vector2(l, t)
 	var mm := map.material as ShaderMaterial; mm.set_shader_parameter("size", face); mm.set_shader_parameter("radius", 14.0 if walking else 89.0)
-	gauge.position = Vector2(l + 190, t); strip.position = gauge.position + Vector2(112, 6); bars.position = Vector2(l + 214, t); clock.position = Vector2(s.x * .5 - 120, t - 2)
+	gauge.position = Vector2(l + 190, t); strip.position = gauge.position + Vector2(112, 6); bars.position = Vector2(l, t + 188); clock.position = Vector2(s.x * .5 - 120, t - 2)
 	var x := right - 64
 	for n in ["pause", "cam", "lights", "seat", "ignition"]: pads[n].position = Vector2(x, t); x -= 74
-	pads.torch.position = pads.cam.position; pads.bag.position = pads.lights.position
+	pads.torch.position = pads.cam.position; pads.bag.position = pads.lights.position; pads.quests.position = pads.seat.position if walking else Vector2(x, t)
 	plate.size = Vector2(130, 172); plate.position = Vector2(right - 130, t + 84); rail.size = Vector2(34, 148); rail.position = plate.position + Vector2(15, 12); var y := plate.position.y + 10
 	for n in ["2H", "4H", "4L"]: pads[n].position = Vector2(plate.position.x + 6, y); y += 52
 	pads.park.position = Vector2(right - 150, t + 266); pads.reverse.position = Vector2(right - 240, t + 266); pads.lock.position = Vector2(right - 366, t + 266)
 	var edge := right - 24 - 300 * grow # left of the pedals, and above the brake
-	pads.up.position = Vector2(edge - 104, low - 180); pads.down.position = Vector2(edge - 104, low - 84); pads.hook.position = Vector2(right - 150 * grow - 108, minf(low - 124 * grow - 112, low - 276)); pads.reel.position = pads.hook.position - Vector2(96, 0); pads.pay.position = pads.hook.position - Vector2(192, 0); task.position = Vector2(l, t + 190)
+	pads.up.position = Vector2(edge - 104, low - 180); pads.down.position = Vector2(edge - 104, low - 84); pads.hook.position = Vector2(right - 150 * grow - 108, minf(low - 124 * grow - 112, low - 276)); pads.reel.position = pads.hook.position - Vector2(96, 0); pads.pay.position = pads.hook.position - Vector2(192, 0); task.position = Vector2(l, t + (240 if walking else 190))
 	pads.gas.size = Vector2(150, 210) * grow; pads.brake.size = Vector2(150, 124) * grow
 	_put("gas", Vector2(right, low) - pads.gas.size, s); _put("brake", Vector2(right - 24 - pads.gas.size.x - pads.brake.size.x, low - pads.brake.size.y), s)
 	var side := 262 * grow; wheel.size = Vector2(side, side); wheel.pivot_offset = wheel.size * .5; for n in ["left", "right"]: pads[n].size = Vector2(128, 128) * grow
 	var base := Vector2(l + 18, low - (side if steer == "wheel" else 128 * grow)) + _shift("steer", s); wheel.position = base; pads.left.position = base; pads.right.position = base + Vector2(148 * grow, 0)
 	knob.size = Vector2(184, 184) * grow; knob.position = Vector2(l + 30, low - 14 - knob.size.y)
-	pads.act.position = Vector2(right - 276, low - 172); pads.alt.position = Vector2(right - 392, low - 116); what.size = Vector2(320, 34); what.position = Vector2(right - 356, low - 212)
-	pads.enter.position = Vector2(right - 270, low - 190) if not acting else Vector2(right - 276, low - 380); pads.jump.position = Vector2(right - 96, low - 98); pads.run.position = Vector2(right - 96, low - 208)
+	pads.act.position = Vector2(right - 276, low - 172); pads.alt.position = Vector2(right - 392, low - 116); what.size = Vector2(320, 34); what.position = Vector2(right - 356, low - 246)
+	pads.enter.position = Vector2(right - 270, low - 190) if not acting else Vector2(right - 276, low - 412); pads.jump.position = Vector2(right - 96, low - 98); pads.run.position = Vector2(right - 96, low - 208)
 	pads.rescue.position = Vector2(s.x * .5 - 80, low - 250)
 	tip.size = Vector2(s.x * .4, 50); tip.position = Vector2(s.x * .3, low - 110); show_set(); frame.queue_redraw()
 
@@ -192,6 +192,7 @@ func show_set() -> void:
 	var drive := not walking or edit
 	for n in pads: pads[n].visible = drive and not edit
 	for n in ["enter", "run", "jump", "torch", "bag"]: pads[n].visible = walking and not edit
+	pads.quests.visible = not edit
 	pads.pause.visible = not edit; pads.enter.visible = walking and near and not edit; pads.act.visible = walking and acting and pads.act.text != "" and not edit; pads.alt.visible = walking and acting and pads.alt.text != "" and not edit; what.visible = walking and acting and not edit
 	for n in ["brake", "gas"]: pads[n].visible = drive
 	pads.reverse.visible = drive and auto and not edit; for n in ["up", "down"]: pads[n].visible = drive and not auto and not edit
@@ -199,8 +200,12 @@ func show_set() -> void:
 	task.visible = busy and not edit
 	for n in ["left", "right"]: pads[n].visible = drive and steer == "arrows"
 	pads.rescue.visible = not walking and not edit and down
-	wheel.visible = drive and steer == "wheel"; knob.visible = walking and not edit; bars.visible = knob.visible; map.visible = not edit; clock.visible = not edit
+	wheel.visible = drive and steer == "wheel"; knob.visible = walking and not edit; bars.visible = knob.visible; map.visible = not edit; clock.visible = not edit and story.told.is_empty()
 	for c in [strip, gauge, plate, rail]: c.visible = drive and not edit
+	# The strip and the list take the lower or the right part for themselves.
+	if story.strip.visible or story.list.visible:
+		for n in pads: if not n in (["pause", "bag", "quests"] if story.strip.visible else []): pads[n].visible = false
+		for c in [wheel, knob, plate, rail, what]: c.visible = false
 	frame.visible = edit; tip.visible = tip.visible and not edit
 
 var down := false; var auto := true; var hauling := false; var hooked := false; var busy := false
@@ -292,6 +297,7 @@ func _on(n: String) -> bool:
 
 func _holds() -> void:
 	game.held.clear()
+	if fingers.values().has("act"): game.held.hold = 1.0
 	for f in fingers.values(): if f in ["gas", "brake", "jump", "reel", "pay"]: game.held["back" if f == "gas" and game.reverse else f] = pads[f].level if f in ["gas", "brake"] else 1.0
 
 ## How far a pedal is down: low on the pad is a little, near its top is all of it.
@@ -307,6 +313,8 @@ func _input(e: InputEvent) -> void:
 	if edit: _drag(e); return
 	if e is InputEventScreenTouch:
 		if e.pressed:
+			if story.strip.visible or story.list.visible:
+				if not (["pause", "bag", "quests"].any(func(n: String) -> bool: return pads[n].visible and pads[n].area().has_point(e.position))): story.tap(e.position); return
 			var hit := ""; var best := INF
 			for n in pads:
 				var a: Rect2 = pads[n].area(); var d: float = a.get_center().distance_to(e.position)
@@ -317,7 +325,9 @@ func _input(e: InputEvent) -> void:
 			if hit == "" and Rect2(map.position, map.size).has_point(e.position): chart.emit(); return
 			if hit == "" and gauge.visible and Rect2(gauge.position, Vector2(112, gauge.size.y)).has_point(e.position): game.asked.emit("setup", {}); return
 			if hit == "" and task.visible and Rect2(task.position, task.size).has_point(e.position): game.asked.emit("jobs", {}); return
-			fingers[e.index] = hit if hit else "look"; _holds()
+			if hit == "" and story.goal.visible and story.text and story.goal_box().has_point(e.position): story.show_list(true); return
+			fingers[e.index] = hit if hit else "look"; _holds(); early = false
+			if hit == "act" and game.aim.get("kind", "") == "shelter": early = true; game.press("act") # it goes on for as long as the finger is down
 			if hit == "stick": _move(e.position)
 			elif hit in ["gas", "brake"]: _press(hit, e.position.y)
 		else:
@@ -326,7 +336,9 @@ func _input(e: InputEvent) -> void:
 			elif was == "stick": game.stick = Vector2.ZERO; knob.queue_redraw()
 			elif pads.has(was) and not e.canceled and (pads[was] as Pad).area().has_point(e.position):
 				if was == "pause": menu.emit()
-				elif was == "bag": game.asked.emit("bag", {})
+				elif was == "bag": story.show_strip(not story.strip.visible)
+				elif was == "quests": story.show_list(not story.list.visible)
+				elif was == "act" and early: pass
 				elif was == "hook": game.press("winch")
 				else: game.press("seat" if was == "enter" else was)
 	elif e is InputEventScreenDrag:
@@ -343,8 +355,9 @@ func _input(e: InputEvent) -> void:
 				turn = clampf(turn, -deg_to_rad(450), deg_to_rad(450)); _steer()
 	elif e is InputEventKey and e.pressed and not e.echo:
 		if e.physical_keycode == KEY_M: chart.emit(); return
-		if e.physical_keycode == KEY_B: game.asked.emit("bag", {}); return
-		if e.physical_keycode == KEY_J: game.asked.emit("jobs", {}); return
+		if e.physical_keycode in [KEY_B, KEY_TAB]: story.show_strip(not story.strip.visible); return
+		if e.physical_keycode == KEY_J: story.show_list(not story.list.visible); return
+		if story.strip.visible and e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_9: if e.physical_keycode - KEY_1 < story.ids.size(): story.use(story.ids[e.physical_keycode - KEY_1]); return
 		if e.physical_keycode == KEY_U: game.asked.emit("setup", {}); return
 		if e.physical_keycode == KEY_E and not walking: game.press("up"); return
 		var keys := {KEY_F: "seat", KEY_E: "act", KEY_X: "alt", KEY_T: "torch", KEY_C: "cam", KEY_V: "close", KEY_H: "range", KEY_I: "ignition", KEY_P: "park", KEY_R: "rescue", KEY_L: "lights", KEY_G: "gears", KEY_Q: "down", KEY_N: "lock", KEY_K: "winch"}

@@ -1,0 +1,54 @@
+[
+ {"id": "camligol", "name": "Çamlıgöl", "missions": [
+  {"id": "barinak", "name": "Barınak", "xp": 100, "steps": [
+   {"on": "metal", "n": 4, "text": "Çevreden metal boru topla", "at": "metal"},
+   {"on": "tarp", "text": "Brandayı bagajdan al", "at": "trunk"},
+   {"on": "plant", "n": 4, "text": "Direkleri dik", "at": "shelter"},
+   {"on": "tie", "n": 4, "text": "Brandayı çek, köşeleri bağla", "at": "shelter"}]},
+  {"id": "su", "name": "İçme suyu", "xp": 100, "steps": [
+   {"on": "brush", "n": 4, "text": "Çalı çırpı topla", "at": "brush"},
+   {"on": "light", "text": "Ocağa çalı koy, kibritle yak", "at": "fire"},
+   {"on": "scoop", "text": "Tencereyi bagajdan al, gölden doldur", "at": "lake"},
+   {"on": "boil", "text": "Suyu ateşte kaynat", "at": "fire"},
+   {"on": "pour", "text": "Kaynamış suyu bidona doldur", "at": "fire"}]},
+  {"id": "odunluk", "name": "Kendi odunluğun", "xp": 150, "steps": [
+   {"on": "axe", "text": "Kütükteki baltayı al", "at": "axe"},
+   {"on": "fell", "text": "Bir ağaç devir", "at": "tree"},
+   {"on": "split", "n": 3, "text": "Kütükleri odun yap", "at": "log"},
+   {"on": "stack", "n": 12, "text": "Odunları kamptaki odunluğa diz", "at": "rack"}]},
+  {"id": "aksam", "name": "Akşam yemeği", "xp": 150, "steps": [
+   {"on": "fish", "n": 2, "text": "Gölden balık tut", "at": "lake"},
+   {"on": "cook", "n": 2, "text": "Balıkları ateşte pişir", "at": "fire"},
+   {"on": "eatfish", "text": "Pişmiş balık ye"}]},
+  {"id": "gece", "name": "İlk gece", "xp": 100, "pay": 150, "steps": [
+   {"on": "stoke", "n": 3, "text": "Geceye hazırlan, ateşi odunla besle", "at": "fire"},
+   {"on": "sleep", "text": "Barınağında uyu", "at": "shelter"}]},
+  {"id": "koy", "name": "Köye iniş", "xp": 150, "pay": 100, "steps": [
+   {"on": "start", "text": "Araca bin, motoru çalıştır", "at": "truck"},
+   {"on": "fuel", "n": 5, "text": "Köy istasyonunda 5 litre mazot al", "at": "pump"},
+   {"on": "board", "text": "Köydeki iş panosuna bak", "at": "board"}]},
+  {"id": "ilkis", "name": "İlk iş", "xp": 200, "steps": [
+   {"on": "accept", "text": "Panodan bir tomruk işi seç", "at": "board"},
+   {"on": "load", "text": "Kesim alanında tomrukları yükle", "at": "job"},
+   {"on": "deliver", "text": "Tomrukları depoya sağlam götür", "at": "job"}]},
+  {"id": "balikci", "name": "Balıkçı", "xp": 200, "pay": 60, "steps": [
+   {"on": "fish", "n": 4, "text": "Dört balık daha tut", "at": "lake"},
+   {"on": "sell", "n": 4, "text": "Balıkları markete sat", "at": "shop"}]},
+  {"id": "daggolu", "name": "Çamur ve kaya", "xp": 250, "pay": 120, "steps": [
+   {"has": "soft", "text": "Yanında dur, lastiklerin havasını indir", "at": "truck"},
+   {"on": "summit", "text": "Dağ Gölü kampına çık", "at": "summit"},
+   {"has": "hard", "text": "Dönüş için lastikleri yeniden şişir", "at": "truck"}]},
+  {"id": "nakliye", "name": "Nakliyeci", "xp": 250, "steps": [
+   {"on": "deliver", "n": 3, "text": "Üç sefer daha tamamla", "at": "job"},
+   {"has": "money", "n": 1200, "text": "Arsa için para biriktir", "at": "job"}]},
+  {"id": "arsa", "name": "Kendi toprağın", "xp": 300, "steps": [
+   {"has": "plot", "text": "Beğendiğin arsayı satın al", "at": "plot"}]},
+  {"id": "malzeme", "name": "Kereste ve demir", "xp": 300, "steps": [
+   {"has": "stock", "n": 100, "text": "Ev malzemesini arsana taşı", "at": "plot"}]},
+  {"id": "ev", "name": "Ahşap ev", "xp": 400, "steps": [
+   {"has": "built", "text": "Ustaya parayı öde, evin bitmesini bekle", "at": "plot"},
+   {"on": "sleephome", "text": "Kendi evinde uyu", "at": "plot"},
+   {"has": "level", "n": 9, "text": "Seviye 9'a ulaş"}]}
+ ]},
+ {"id": "kuzey", "name": "Kuzey", "missions": []}
+]

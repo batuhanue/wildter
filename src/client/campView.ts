@@ -1,7 +1,9 @@
 import {valley} from '../valley.ts'
 import * as T from 'three'
-import type {CampSystem,Campfire,Tent} from '../simulation/camp.ts'
+import {WATER,type CampSystem,type Campfire,type Tent} from '../simulation/camp.ts'
 import * as kit from './kit.ts'
+import {bare} from './craft.ts'
+import {brushwood,pipeLying,pot} from './storyModels.ts'
 
 // Camp visuals: trunk cargo (wooden tray, matchbox, stored firewood & metal stock), collectible
 // firewood bundles and scrap metal, campfires (stone ring, log teepee, shader flames, smoke) and
@@ -69,8 +71,9 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem,campsit
  const pickupGroup=new T.Group()
  pickupGroup.name='camp-pickups'
  scene.add(pickupGroup)
- const woodModel=kit.woodBundle(),metalModel=kit.scrapMetal()
- track(woodModel.geometry);track(metalModel.geometry)
+ const painted=track(new T.MeshLambertMaterial({vertexColors:true})),model=(g:T.BufferGeometry[])=>{const m=new T.Mesh(track(bare(g)),painted);m.castShadow=m.receiveShadow=true;return m}
+ const woodModel=kit.woodBundle(),metalModel=model(pipeLying()),brushModel=model(brushwood()),potModel=model(pot())
+ track(woodModel.geometry)
 
  // Wooden pallet: three deck boards on three runners, leaning slightly.
  const palletModel=new T.Group()
@@ -114,7 +117,7 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem,campsit
  let known=camp.pickups.length
  const place=(item:CampSystem['pickups'][number])=>{
   if(pickupNodes.has(item.id))return
-  const g=(item.kind==='wood'?woodModel:item.kind==='pallet'?palletModel:metalModel).clone()
+  const g=(item.kind==='wood'?woodModel:item.kind==='brush'?brushModel:item.kind==='pallet'?palletModel:metalModel).clone()
   g.position.set(item.x,item.y,item.z)
   g.rotation.y=item.yaw
   pickupGroup.add(g)
@@ -129,6 +132,8 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem,campsit
   fire:ReturnType<typeof kit.flames>
   embers:T.Mesh
   smokes:T.Sprite[]
+  pot?:T.Object3D
+  steam?:T.Sprite
  }
  const fireNodes=new Map<string,FireNode>()
  const ring=kit.fireRing()
@@ -252,9 +257,20 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem,campsit
    for(const fire of camp.fires){
     let node=fireNodes.get(fire.id)
     // The valley's own hearths are drawn by the scenery; only their fire is added here.
-    if(!node&&fire.fixed&&!fire.lit&&campsite)continue
+    if(!node&&fire.fixed&&!fire.lit&&fire.pot===undefined&&campsite)continue
     if(!node){node=buildFireNode(fire);fireNodes.set(fire.id,node)}
     node.flames.visible=fire.lit
+    if(fire.pot!==undefined&&!node.pot){
+     // On two stones of the ring, beside the flames.
+     node.pot=potModel.clone();node.pot.position.set(.36,.3,.34);node.steam=kit.smokePuff();node.root.add(node.pot,node.steam)
+    }
+    if(node.pot){
+     node.pot.visible=fire.pot!==undefined
+     const hot=Math.max(0,((fire.pot??0)/WATER.boil-.45)/.55),w=(timeSec*.55)%1,st=node.steam!
+     st.visible=node.pot.visible&&hot>0
+     if(st.visible){st.position.set(.36+Math.sin(timeSec*1.7)*.05*w,.52+w*.75,.34);st.scale.setScalar(.12+w*.5);(st.material as T.SpriteMaterial).opacity=.5*hot*(1-w)*Math.min(1,w*5)}
+     if(hot>=1&&fire.lit)node.pot.rotation.z=Math.sin(timeSec*31)*.008
+    }
     if(fire.lit){
      const burn=Math.max(.22,Math.min(1.15,fire.fuel/180))
      const pulse=Math.sin(timeSec*9.5+fire.x)+.5*Math.sin(timeSec*17.3)
@@ -292,7 +308,7 @@ export function createCampView(scene:T.Scene,car:T.Group,camp:CampSystem,campsit
     if(!camp.tents.some(t=>t.id===id)){node.removeFromParent();tentNodes.delete(id)}
    }
    for(const tent of camp.tents){
-    if(!(tent.fixed&&campsite)&&!tentNodes.has(tent.id))tentNodes.set(tent.id,buildTentNode(tent))
+    if(tent.id!=='shelter'&&!(tent.fixed&&campsite)&&!tentNodes.has(tent.id))tentNodes.set(tent.id,buildTentNode(tent))
    }
 
    return trunkAngle

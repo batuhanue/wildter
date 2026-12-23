@@ -6,6 +6,8 @@ import {SWING,ROOF} from '../simulation/camp.ts'
 import {height} from '../world.ts'
 import type {Site} from '../valley.ts'
 import {axeModel,firewood} from './campModels.ts'
+import {bare} from './craft.ts'
+import {pot as potModel} from './storyModels.ts'
 
 // What the player holds and works with: a stone, the chair or the lantern in front of the camera, the
 // axe in its stroke, the firewood on the roof rack, the chair in the trunk and trees on their way down.
@@ -31,6 +33,7 @@ export function createHandView(scene:T.Scene,car:T.Group,game:Game,loose:Loose,c
  const axe=new T.Mesh(join(axeModel()).rotateY(Math.PI).translate(.62,0,0),painted);axe.frustumCulled=false;axe.visible=false;scene.add(axe)
  // The model lies with its head at the origin: grip to the origin, haft up, bit ahead.
  const basis=new T.Matrix4().makeBasis(new T.Vector3(0,1,0),new T.Vector3(0,0,1),new T.Vector3(1,0,0))
+ const pot=new T.Mesh(bare(potModel()),painted);pot.frustumCulled=false;pot.matrixAutoUpdate=false;pot.visible=false;scene.add(pot)
  const roof=new T.InstancedMesh(join([firewood()]),painted,ROOF.max);roof.count=0;roof.castShadow=roof.receiveShadow=true;roof.frustumCulled=false;car.add(roof)
  const m=new T.Matrix4(),q=new T.Quaternion(),r=new T.Quaternion(),p=new T.Vector3(),k=new T.Vector3(),e=new T.Euler(),ahead=new T.Vector3()
  for(let i=0;i<ROOF.max;i++){
@@ -57,7 +60,12 @@ export function createHandView(scene:T.Scene,car:T.Group,game:Game,loose:Loose,c
    lift=Math.min(1,lift+dt*3.4)
    const up=1-(1-lift)**3
    cam.updateMatrixWorld()
-   if(hand&&!shot){
+   pot.visible=hand?.id==='pot'&&!shot
+   if(pot.visible){
+    // Carried level with both hands: it swings a little against the step.
+    m.compose(p.set(-sway*.3+walk.x,-.47+walk.y*.7-(1-up)*.5,-.52),q.setFromEuler(e.set(.05+walk.y*.8,0,sway*.5+walk.x*1.5)),k.set(1,1,1)).premultiply(cam.matrixWorld);pot.matrix.copy(m);pot.matrixWorldNeedsUpdate=true
+   }
+   if(hand&&hand.id!=='pot'&&!shot){
     const mesh=one(hand.id)
     if(mesh){
      const stone=KINDS[hand.id]==='stone',heavy=stone&&stoneKg(hand)>=LIFT.hand
@@ -112,7 +120,7 @@ export function createHandView(scene:T.Scene,car:T.Group,game:Game,loose:Loose,c
   },
   dispose(){
    for(const h of [...held.values(),...trees.values()])h.removeFromParent()
-   axe.geometry.dispose();roof.geometry.dispose();painted.dispose();axe.removeFromParent();roof.removeFromParent()
+   axe.geometry.dispose();pot.geometry.dispose();pot.removeFromParent();roof.geometry.dispose();painted.dispose();axe.removeFromParent();roof.removeFromParent()
   }
  }
 }

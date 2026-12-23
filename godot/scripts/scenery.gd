@@ -106,7 +106,7 @@ func _ready() -> void:
 	for s in World.t.sites: by[s.id] = s
 	for id in Things.KINDS.keys() + Things.RACKS + Things.FINDS:
 		if not by.has(id) and models.has(id): by[id] = {id = id, station = false, buffer = PackedFloat32Array(), cells = {}, high = 1.0, big = 1.0}; World.t.sites.append(by[id])
-	for id in ["axe", "firewood", "compressor", "recovery_board", "plug_tool", "plug_kit", "jerrycan", "fuel_side", "fuel_side_open", "fuel_nozzle", "fuel_holster", "fuel_holster_bare"]: shapes[id] = _plain(models[id][0])
+	for id in ["axe", "pole", "mallet", "pot", "bedroll", "firewood", "compressor", "recovery_board", "plug_tool", "plug_kit", "jerrycan", "fuel_side", "fuel_side_open", "fuel_nozzle", "fuel_holster", "fuel_holster_bare"]: shapes[id] = _plain(models[id][0])
 	for s in World.t.sites:
 		var parts: Array = models[s.id]; var tall: bool = s.high > 5 or s.id in TREES; var end: float = (260 if s.station else 215 if tall else 135 if s.high > 1 else 85) * k
 		var lod: bool = parts.size() > 1; var split := (44.0 if s.id in TREES else 52.0 if s.high > 1 else 38.0) if lod else end; var fade := end * .82

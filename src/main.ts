@@ -16,7 +16,7 @@ import {MISFIRE} from './simulation/drivetrain.ts'
 import {Game} from './simulation/game.ts'
 import {CAMP_COST} from './simulation/camp.ts'
 import {FINISHED,CABIN} from './simulation/land.ts'
-import {ITEMS} from './simulation/inventory.ts'
+import {ITEMS,type InventoryItemId} from './simulation/inventory.ts'
 import {FixedClock,InputState,Action} from './simulation/core.ts'
 import {surfaceAt,surfaces,height} from './world.ts'
 import {createView} from './client/view.ts'
@@ -26,6 +26,8 @@ import {createMobileControls,type MobileController} from './client/mobileControl
 import {panel} from './client/panel.ts'
 import {saves} from './client/saves.ts'
 import {createVitals,iconize} from './client/vitals.ts'
+import {createStoryHud} from './client/storyHud.ts'
+import {guide} from './simulation/guide.ts'
 import './style.css'
 
 useValley(new URLSearchParams(location.search).get('world')!=='lab')
@@ -82,7 +84,6 @@ async function start(){
  document.body.dataset.camera=labels[mode]
  el('crosshair').hidden=true
  el('crosshair').classList.remove('active')
- el('campHud').hidden=true
  el('invModal').hidden=true
  el('sleepModal').hidden=true
  el('sleepFade').hidden=true
@@ -182,14 +183,16 @@ async function start(){
   }
   iconize(document.body)
   // The rings sit just above the minimap, wherever the layout puts it.
+  const compactHud=matchMedia('(pointer:coarse),(max-width:650px)').matches||document.body.classList.contains('mobile-ui')
   const placeVitals=()=>{
    const r=el('minimap').getBoundingClientRect(),v=el('vitals')
    if(!r.width){v.hidden=true;return}
    v.hidden=false
    // No room above (map at the top on phones): line them up to the right of the map.
-   const above=r.top-v.offsetHeight-8
+   const above=compactHud?r.top-v.offsetHeight-8:r.bottom+9
    // No room above (map at the top on phones): under the clock, which sits under the map.
    const c=el('clock').getBoundingClientRect(),under=Math.max(r.bottom,c.bottom)+8
+   if(!compactHud){v.style.left=`${r.left}px`;v.style.top=`${above}px`;return}
    v.style.left=`${r.left}px`;v.style.top=`${above<4?under:above}px`
   }
   const vitals=createVitals(el('vitals'))
@@ -204,28 +207,6 @@ async function start(){
   }
   const canAccessTrunk=()=>!!g.walker&&g.camp.isNearTrunk(g.walker.feet(),g.chassis)
   const syncCampHud=()=>{
-   const inv=g.camp.inventory
-   const mEl=el('invMatches'),wEl=el('invWood'),tEl=el('invMetal')
-   mEl.querySelector('strong')!.textContent=inv.matches?'':g.camp.matchesInTrunk?'bagaj':'yok'
-   mEl.classList.toggle('ready',inv.matches)
-   wEl.querySelector('strong')!.textContent=String(inv.wood)
-   wEl.classList.toggle('ready',inv.wood>=CAMP_COST.wood)
-   tEl.querySelector('strong')!.textContent=String(inv.metal)
-   tEl.classList.toggle('ready',inv.metal>=CAMP_COST.metal)
-   el('buildFire').classList.toggle('ready',inv.wood>=CAMP_COST.wood)
-   el('buildTent').classList.toggle('ready',inv.metal>=CAMP_COST.metal)
-   // Only what can be done now shows: build with the material, eat/drink with something to.
-   const bp=g.camp.backpack
-   el('buildFire').classList.toggle('unavailable',inv.wood<CAMP_COST.wood)
-   el('buildTent').classList.toggle('unavailable',inv.metal<CAMP_COST.metal)
-   el('eatBtn').classList.toggle('unavailable',!bp.count('fruit')&&!bp.count('cookedFish'))
-   el('drinkBtn').classList.toggle('unavailable',!bp.count('water'))
-   const tb=el('torchBtn')
-   const lamp=g.camp.hand?.id==='oil_lantern'
-   tb.classList.toggle('unavailable',!lamp&&!bp.count('flashlight'))
-   tb.classList.toggle('ready',lamp?!!g.camp.hand?.lit:g.camp.torchOn)
-   tb.querySelector('b')!.textContent=`${Math.ceil(g.camp.torchCharge)}%`
-   tb.title=`El feneri · pil %${Math.ceil(g.camp.torchCharge)} · yedek ${bp.count('battery')}`
    syncThermal()
    if(invOpen)renderInventory()
   }
@@ -279,13 +260,33 @@ async function start(){
    }))
 
    const craftFire=el('invCraftFire') as HTMLButtonElement
-   const craftTent=el('invCraftTent') as HTMLButtonElement
    const storeAll=el('invStoreAll') as HTMLButtonElement
    const takeAll=el('invTakeAll') as HTMLButtonElement
-   craftFire.disabled=!g.walker||bag.count('wood')<CAMP_COST.wood
-   craftTent.disabled=!g.walker||bag.count('metal')<CAMP_COST.metal
+   craftFire.disabled=!g.walker||Math.max(bag.count('wood'),bag.count('brush'))<CAMP_COST.wood
    storeAll.disabled=!trunkReady||bag.usedSlots()===0
    takeAll.disabled=!trunkReady||trunk.usedSlots()===0
+  }
+  // The strip: Tab, a number or a tap uses the thing; an open trunk within reach opens beside the bag instead.
+  const useItem=(id:InventoryItemId)=>{
+   if(sleeping)return
+   const c=g.camp
+   if(id==='can')prompt(c.drink(),2.4)
+   else if(id==='fruit'||id==='cookedFish')prompt(c.eat(),2.4)
+   else if(!g.walker)prompt(ITEMS[id].desc,2.6)
+   else if(id==='flashlight')onFootAct('KeyL')
+   else if((id==='brush'||id==='wood')&&c.backpack.count(id)>=CAMP_COST.wood&&!c.fires.some(f=>Math.hypot(f.x-g.walker!.feet().x,f.z-g.walker!.feet().z)<6))onFootAct('Digit1')
+   else if(id==='chair'||id==='lantern'){const m=c.unpack(id);prompt(m.message,2.4);story.showStrip(false)}
+   else prompt(ITEMS[id].desc,2.8)
+   syncCampHud()
+  }
+  const story=createStoryHud(g,useItem,events.signal)
+  const bagKey=()=>{
+   if(sleeping)return
+   if(invOpen||canAccessTrunk()){story.showStrip(false);setInventoryOpen(!invOpen);return}
+   if(jobsOpen||sleepPickerTent)return
+   const on=!story.strip
+   if(on&&document.pointerLockElement)document.exitPointerLock()
+   story.showStrip(on)
   }
   const modalOpen=()=>invOpen||jobsOpen||sleepPickerTent!==null
   // --- Freight: job board and HUD card ---
@@ -352,7 +353,7 @@ async function start(){
    if(!job||!stop){
     el('jobTitle').textContent='KERESTE TAŞIMA'
     el('jobLine').textContent='İş yok'
-    el('jobMeta').textContent='J · İş panosunu aç'
+    el('jobMeta').textContent=''
     el('jobArrow').style.transform=''
     return
    }
@@ -421,7 +422,7 @@ async function start(){
    if(sleeping)return
    setInventoryOpen(false)
    sleepPickerTent=tentId
-   el('sleepTitle').textContent=tentId.startsWith('plot-')?'KULÜBEDE UYU':'ÇADIRDA UYU'
+   el('sleepTitle').textContent=tentId.startsWith('plot-')?'EVİNDE UYU':tentId==='shelter'?'BARINAKTA UYU':'ÇADIRDA UYU'
    sleepPlan={mode:'until',targetHour:g.time.state().isNight||g.time.minutes>=18*60?7:23}
    input.clear();mobile?.clear()
    if(document.pointerLockElement)document.exitPointerLock()
@@ -440,7 +441,7 @@ async function start(){
    input.clear()
    const fade=el('sleepFade')
    const inCabin=tentId.startsWith('plot-')
-   el('sleepText').textContent=inCabin?'Kulübede uyunuyor…':'Çadırda uyunuyor…'
+   el('sleepText').textContent=inCabin?'Evinde uyuyorsun…':tentId==='shelter'?'Barınakta uyuyorsun…':'Çadırda uyuyorsun…'
    el('sleepSub').textContent=plan.mode==='hours'?`${plan.hours} saat dinleniliyor`:`${String(plan.targetHour).padStart(2,'0')}:00'a kadar dinleniliyor`
    fade.hidden=false
    requestAnimationFrame(()=>fade.classList.add('active'))
@@ -451,7 +452,7 @@ async function start(){
     const hadWarmFire=!!tent&&g.camp.fires.some(f=>f.lit&&f.fuel>0&&Math.hypot(tent.x-f.x,tent.z-f.z)<=10)
     const res=cabin?g.camp.sleep(g.time,plan):g.camp.sleepInTent(tentId,g.time,plan)
     // A cabin's stove keeps the night out.
-    if(res.ok&&cabin)g.thermal.warmth=100
+    if(res.ok&&cabin){g.thermal.warmth=100;g.story.tell('sleephome')}
     else if(res.ok&&tent){
      if(hadWarmFire)g.thermal.warmth=100
      else g.thermal.restInTent(tent,g.camp.fires)
@@ -531,9 +532,6 @@ async function start(){
    }else if(code==='Digit1'||code==='Numpad1'){
     const res=g.camp.buildFire(g.walker.feet(),pov.yaw,g.chassis)
     prompt(res.message,2.3);syncCampHud()
-   }else if(code==='Digit2'||code==='Numpad2'){
-    const res=g.camp.buildTent(g.walker.feet(),pov.yaw,g.chassis)
-    prompt(res.message,2.3);syncCampHud()
    }
   }
   const firstPerson=()=>!!g.walker||mode===1
@@ -582,7 +580,8 @@ async function start(){
     if(g.walker){
      if(i===2){onFootAct('KeyE');continue}
      if(i===4){onFootAct('Digit1');continue}
-     if(i===5){onFootAct('Digit2');continue}
+     if(i===5){story.showStrip(!story.strip);continue}
+     if(i===16||i===12){story.showList(!story.list);continue}
      if(i===10){onFootAct('KeyX');continue}
      if([0,13,14,15].includes(i))continue
     }
@@ -606,12 +605,6 @@ async function start(){
    void e
   },options)
   window.addEventListener('gamepaddisconnected',()=>prompt('Kumanda ayrıldı',2),options)
-  el('buildFire').addEventListener('click',()=>onFootAct('Digit1'),options)
-  el('buildTent').addEventListener('click',()=>onFootAct('Digit2'),options)
-  el('torchBtn').addEventListener('click',()=>onFootAct('KeyL'),options)
-  el('eatBtn').addEventListener('click',()=>onFootAct('Digit3'),options)
-  el('drinkBtn').addEventListener('click',()=>onFootAct('Digit4'),options)
-  el('openInv').addEventListener('click',()=>setInventoryOpen(!invOpen),options)
   el('closeInv').addEventListener('click',()=>setInventoryOpen(false),options)
   el('jobHud').addEventListener('click',()=>setJobsOpen(true),options)
   el('closeJobs').addEventListener('click',()=>setJobsOpen(false),options)
@@ -639,12 +632,6 @@ async function start(){
    const res=g.camp.buildFire(g.walker.feet(),pov.yaw,g.chassis)
    prompt(res.message,2.3);syncCampHud()
   },options)
-  el('invCraftTent').addEventListener('click',()=>{
-   if(!g.walker)return
-   setInventoryOpen(false)
-   const res=g.camp.buildTent(g.walker.feet(),pov.yaw,g.chassis)
-   prompt(res.message,2.3);syncCampHud()
-  },options)
   el('invStoreAll').addEventListener('click',()=>{
    if(!canAccessTrunk())return
    const res=g.camp.storeAllInTrunk()
@@ -666,7 +653,7 @@ async function start(){
   }
   mobile=createMobileControls(input,{
    press,
-   toggleInventory:()=>setInventoryOpen(!invOpen),
+   toggleInventory:()=>bagKey(),
    toggleHandbrake,
    toggleIgnition:toggle,
    toggleSeat:seat
@@ -750,17 +737,18 @@ async function start(){
    if(paused||e.ctrlKey||e.metaKey||e.altKey)return
    if(e.code==='Tab'){
     e.preventDefault()
-    if(!e.repeat)setInventoryOpen(!invOpen)
+    if(!e.repeat)bagKey()
     return
    }
-   if(e.code==='KeyJ'&&!sleeping&&g.freight.yards.length){
+   if(e.code==='KeyJ'&&!sleeping){
     e.preventDefault()
-    if(!e.repeat)setJobsOpen(!jobsOpen)
+    if(jobsOpen)setJobsOpen(false);else if(!e.repeat&&!modalOpen())story.showList(!story.list)
     return
    }
    if(e.code==='Escape'&&!modalOpen()){
     e.preventDefault()
-    if(!e.repeat)openPause()
+    if(story.strip||story.list){story.showStrip(false);story.showList(false)}
+    else if(!e.repeat)openPause()
     return
    }
    if(e.code==='Escape'&&modalOpen()){
@@ -780,6 +768,7 @@ async function start(){
     return
    }
    if(jobsOpen)return
+   if(story.strip&&/^(Digit|Numpad)[1-9]$/.test(e.code)){if(!e.repeat)story.pick(Number(e.code.slice(-1))-1);return}
    if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()
    if(!e.repeat&&e.code==='KeyU'&&!modalOpen())tuning?.open()
    if(!e.repeat&&e.code==='KeyI')toggle()
@@ -851,7 +840,7 @@ async function start(){
   syncClock();syncThermal()
   let squared=0,frames=0,last=performance.now(),physics=0,steps=0,render=0,throttle=0
   let drawn=0,needsClock=0,needsWarned='',resets=g.resets,ground='',groundShown=0
-  let wantMap=false
+  let wantMap=false,guideAt=0
   function frame(now:number){
    if(paused||disposed)return
    if(wantMap){wantMap=false;drawMap.show(true);if(paused)return}
@@ -884,7 +873,7 @@ async function start(){
        const k=input.keys,on=(...c:string[])=>c.some(x=>k.has(x)||[...input.pointers.values()].includes(x))
        pov.yaw+=(Number(on('ArrowLeft'))-Number(on('ArrowRight')))*look.keys/60
        g.walk={forward:Number(on('KeyW','ArrowUp'))-Number(on('KeyS','ArrowDown')),
-        strafe:Number(on('KeyD'))-Number(on('KeyA')),run:on('ShiftLeft','ShiftRight'),jump:on('Space'),yaw:pov.yaw}
+        strafe:Number(on('KeyD'))-Number(on('KeyA')),run:on('ShiftLeft','ShiftRight'),jump:on('Space'),yaw:pov.yaw,pitch:pov.pitch,hold:k.has('KeyE')||!!mobile?.using||(input.pad.buttons[2]??0)>.5}
        if(mobile&&(mobile.walk.forward||mobile.walk.strafe)){
         g.walk.forward=mobile.walk.forward;g.walk.strafe=mobile.walk.strafe
         if(mobile.walk.run)g.walk.run=true
@@ -909,7 +898,6 @@ async function start(){
       document.body.dataset.pov=walking?'walk':'drive'
       el('crosshair').hidden=!walking
       el('crosshair').classList.remove('active')
-      el('campHud').hidden=!walking
       if(walking)syncCampHud()
       label()
      }
@@ -924,6 +912,7 @@ async function start(){
      if(v.kick.amount>0){const ms=Math.round(60+190*part);rumbled=g.tick+18;input.rumble(.25+.75*part,.3*part,ms);if(matchMedia('(pointer: coarse)').matches)navigator.vibrate?.(Math.round(ms*.5))}
      if(!i.crashed&&i.flight.time>1)prompt(`Uçuş · ${Math.round(i.flight.metres)} m`,2.6)
     }
+    story.update()
     for(const e of g.freight.events.splice(0))prompt(e.text,e.seconds)
     g.camp.messages.push(...g.drive.kit.messages.splice(0))
     for(const m of g.camp.messages.splice(0)){prompt(m,2.6);syncCampHud()}
@@ -960,6 +949,7 @@ async function start(){
       }
      }
     }
+    if(now-guideAt>250){guideAt=now;g.guide=guide(g)}
     mobile?.sync(g,targetLabel)
     if(net?.online){
      const o=net.online
@@ -979,6 +969,7 @@ async function start(){
      const heading=g.walker?{x:0,y:Math.sin(pov.yaw/2),z:0,w:Math.cos(pov.yaw/2)}:g.chassis.rotation()
      drawMap(actor,heading)}
     try{sound?.(mode,dt,v.step(),v.flown())}catch(error){console.warn(error);sound=undefined}
+    g.heard.length=g.camp.shelter.heard.length=0
     render+=performance.now()-t
     frames++
     {const g=game!

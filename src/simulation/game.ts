@@ -14,7 +14,10 @@ import {HOME} from '../home.ts'
 import {Walker,type WalkInput} from './walker.ts'
 import {CampSystem,ROOF} from './camp.ts'
 import {KINDS,stoneKg} from './things.ts'
-import {LandSystem} from './land.ts'
+import {CABIN,FINISHED,LandSystem} from './land.ts'
+import {Story} from './story.ts'
+import {windAt} from './wind.ts'
+import {campgrounds} from '../townPlans.ts'
 import {DayCycle} from './time.ts'
 import {Freight,FREIGHT} from './freight.ts'
 import {ThermalSystem} from './thermal.ts'
@@ -48,6 +51,8 @@ export class Game {
  camp!:CampSystem
  land!:LandSystem
  freight!:Freight
+ story=new Story()
+ private seen={running:false,job:'',cargo:false,trips:0,litres:0}
  // Roof-rack timber load (mass only; the view draws the logs).
  cargo?:R.Collider
  // Firewood tied to the front of the rack.
@@ -134,6 +139,9 @@ export class Game {
  brushed=0
  /** The player's own mark on the map. */
  mark:{x:number,z:number}|null=null
+ /** Where the mission goes on, and sounds the screen asks for. */
+ guide:{x:number,y:number,z:number}|null=null
+ heard:string[]=[]
  constructor(){
   const w=this.world
   w.timestep=FIXED_DT
@@ -192,7 +200,36 @@ export class Game {
   this.camp.layBoards=(wheel,side)=>{const p=b.translation(),q=b.rotation();kit.lay(p.x,p.z,Math.atan2(2*(q.w*q.y+q.x*q.z),1-2*(q.y*q.y+q.x*q.x)),wheel,side)}
   const freight=this.freight
   this.camp.wallet=this.fuel.wallet={get:()=>freight.money,spend:n=>{if(freight.money<n)return false;freight.money-=n;return true}}
+  const story=this.story
+  this.camp.tell=(what,n)=>story.tell(what,n);story.pay=n=>{freight.money+=n}
+  story.fact=what=>{
+   const own=this.land.plots.filter(p=>p.state.owned),far=Math.max(0,...own.map(p=>Math.min(1,p.state.wood/CABIN.wood)*50+Math.min(1,p.state.metal/CABIN.metal)*50)),psi=kit.cold.reduce((a,b)=>a+b,0)/4
+   switch(what){
+    case 'money':return freight.money
+    case 'plot':return own.length
+    case 'stock':return own.some(p=>p.state.stage>0)?100:far
+    case 'built':return own.some(p=>p.state.stage>=FINISHED)?1:0
+    case 'level':return story.level
+    case 'soft':return psi<18?1:0
+    case 'hard':return psi>25?1:0
+   }
+   return 0
+  }
   this.reset()
+ }
+ /** What happened with the truck since the last tick, for the story. */
+ private watch(){
+  const s=this.seen,f=this.freight,on=this.ignition.phase==='RUNNING',job=f.active?.id??'',l=this.fuel.nozzle?.litres??0,t=this.story
+  if(on&&!s.running&&!this.walker&&this.tick>30)t.tell('start')
+  if(job&&job!==s.job)t.tell('accept')
+  if(f.cargo&&!s.cargo)t.tell('load')
+  if(f.deliveries>s.trips&&s.job)t.tell('deliver')
+  if(l>s.litres)t.tell('fuel',l-s.litres)
+  s.running=on;s.job=job;s.cargo=!!f.cargo;s.trips=f.deliveries;s.litres=l
+  if(this.tick%15)return
+  const p=this.chassis.translation(),c=campgrounds[1]
+  if(valley&&t.step?.step.on==='summit'&&Math.hypot(p.x-c[1],p.z-c[2])<32)t.tell('summit')
+  t.look()
  }
  // Keep the roof-rack collider in step with the freight load: logs on the rack raise the
  // centre of mass and add weight, so a loaded truck rolls more and climbs slower.
@@ -225,6 +262,7 @@ export class Game {
   this.lane=lane
   this.camp.reset()
   this.land.reset()
+  this.story.reset()
   this.time.reset()
   this.thermal.reset()
   this.freight.abandon()
@@ -383,8 +421,13 @@ export class Game {
    this.walker.step(this.camp.work?{...this.walk,forward:0,strafe:0,jump:false}:load?{...this.walk,run:false,jump:false}:this.walk,FIXED_DT,load)
    if(!this.walker.seat)this.camp.stand()
    const f=this.walker.feet();this.camp.follow(f.x,f.z)
+   // The hand: an arm's length ahead and below the eye.
+   const e=this.walker.eye(),y=this.walk.yaw;this.camp.holding=!!this.walk.hold
+   const roof=this.camp.shelter
+   if(!roof.done||!roof.at||Math.hypot(f.x-roof.at.x,f.z-roof.at.z)<45)this.camp.stepShelter(FIXED_DT,{x:e.x+Math.sin(y)*.55,y:e.y-.38+Math.max(-.5,Math.min(.45,this.walk.pitch??0))*.5,z:e.z+Math.cos(y)*.55},windAt(f.x,f.z,this.tick*FIXED_DT))
    if(!Number.isFinite(f.x+f.y+f.z)||Math.max(Math.abs(f.x),Math.abs(f.z))>SIZE/2||f.y< -18)this.board()
   }
+  else{const s=this.camp.shelter,p=b.translation();if(s.at&&s.out&&Math.hypot(p.x-s.at.x,p.z-s.at.z)<45)this.camp.stepShelter(FIXED_DT,null,windAt(p.x,p.z,this.tick*FIXED_DT))}
   const actorPos=this.walker?this.walker.feet():b.translation()
   {
    const v=b.linvel(),p=b.translation();this.threats.length=0
@@ -419,6 +462,7 @@ export class Game {
   {const p=b.translation(),lv=b.linvel(),q=b.rotation()
    this.freight.step(FIXED_DT,{x:p.x,y:p.y,z:p.z,vx:lv.x,vy:lv.y,vz:lv.z,up:1-2*(q.x*q.x+q.z*q.z),onFoot:!!this.walker})
    this.syncCargo()}
+  this.watch()
   this.crates.forEach((body,i)=>{
    if(!invalid(body.translation()))return
    const z=valley?-65+Math.floor(i/4)*1.3:-22+i*2.1,x=valley?12+i%4*1.4:roadX(z)+5.7

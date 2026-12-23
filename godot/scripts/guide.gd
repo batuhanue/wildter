@@ -1,0 +1,31 @@
+class_name Guide
+## Where the step at hand has its place (guide.ts): the mark on the map and in the world. INF when there is none.
+static func near(l: Array, p: Vector3, ok := Callable()) -> Dictionary:
+	var best := {}; var d := INF
+	for t in l: var e: float = (t.x - p.x) ** 2 + (t.z - p.z) ** 2; if e < d and (not ok or ok.call(t)): d = e; best = t
+	return best
+static func up(t: Dictionary, h: float) -> Vector3: return Vector3(t.x, World.height(t.x, t.z) + h, t.z) if t else Vector3.INF
+
+static func find(g: Game) -> Vector3:
+	var at: String = g.story.step().get("at", ""); var c := g.camp; var me := g.place(); var car := g.truck.global_position; var sites := func(ok: Callable, r := 90.0) -> Dictionary: return near(c.things.near(me.x, me.z, r), me, ok)
+	match at:
+		"metal", "brush": return up(near(c.finds, me, func(p: Dictionary) -> bool: return p.kind == at), .4)
+		"trunk": return c.beside(0, -2.08) + Vector3(0, .92, 0)
+		"truck": return car + Vector3(0, 1.5, 0)
+		"shelter":
+			var s := c.shelter; if s.at.is_empty(): return Vector3.INF
+			var i := (s.planted if s.posts() < 4 else s.tied).find(false)
+			return up(s.at, 1.4) if i < 0 else s.foot(i) + Vector3(0, .5, 0) if s.posts() < 4 else s.top(i)
+		"fire": return up(near(c.fires, me), 1.3)
+		"lake": var s := LifeSound.shore_of(me.x, me.z); return Vector3.INF if s.y < 4 else up({x = s.x, z = s.z}, .6)
+		"axe": return up(sites.call(func(s: Dictionary) -> bool: return s.id == "chop_block"), 1.1)
+		"tree": return up(sites.call(func(s: Dictionary) -> bool: return Things.kind(s) == "tree" and not c._is_fruit(s), 45.0), 2.2)
+		"log": return up(sites.call(func(s: Dictionary) -> bool: return s.id in ["fallen_log", "log_stack"]), .9)
+		"rack": return up(near(c.racks, me, func(k: Dictionary) -> bool: return k.own), 1.9)
+		"pump": return up(near(c.fuel.pumps.map(func(p: Dictionary) -> Dictionary: return {x = p.at.x, z = p.at.z}), me), 1.9)
+		"board": return up(near(c.boards, me), 1.9)
+		"shop": return up(near(c.shops, me), 1.9)
+		"job": var j := g.freight.target(); return up(j if j else near(c.boards, me), 2)
+		"summit": var q: Array = World.t.campgrounds[1]; return up({x = q[1], z = q[2]}, 2)
+		"plot": var own := near(g.plots.list, me, func(p: Dictionary) -> bool: return p.owned); return up(own if own else near(g.plots.list, me), 2)
+	return Vector3.INF

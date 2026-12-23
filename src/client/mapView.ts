@@ -4,7 +4,7 @@ import {valley,roads} from '../valley.ts'
 import {roadX,SIZE} from '../world.ts'
 import {towns,campgrounds} from '../townPlans.ts'
 
-export type Mark={x:number,z:number,kind:'job'|'offer'|'depot'|'pin'|'truck'|'camp'|'tent'|'fire'|'shop'|'water'|'wood'|'sale'|'home'|'fuel',edge?:boolean,name?:string}
+export type Mark={x:number,z:number,kind:'job'|'offer'|'depot'|'pin'|'truck'|'camp'|'tent'|'fire'|'shop'|'water'|'wood'|'sale'|'home'|'fuel'|'goal',edge?:boolean,name?:string}
 export type Eye={x:number,z:number,/** pixels a metre */k:number,/** map turned by, radians */turn:number,/** where the eye is on the canvas */cx:number,cy:number,w:number,h:number}
 export const PINK='#ff4fa3'
 const mirror=valley?-1:1
@@ -19,7 +19,7 @@ export function toWorld(e:Eye,px:number,py:number):{x:number,z:number}{
  const a=(px-e.cx)/e.k,b=(py-e.cy)/e.k,c=Math.cos(e.turn),s=Math.sin(e.turn)
  return {x:e.x+mirror*(a*c+b*s),z:e.z-(b*c-a*s)}
 }
-const FILL:Record<Mark['kind'],string>={job:PINK,offer:'#f2a24a',depot:'#8f7a55',pin:'#e8503f',truck:'#3d4a3a',camp:'#5d7a48',tent:'#7f9a68',fire:'#e2762f',shop:'#8a5fb0',water:'#3f82b5',wood:'#8a6340',sale:'#cfae5a',home:'#4f8d4a',fuel:'#b5452f'}
+const FILL:Record<Mark['kind'],string>={job:PINK,offer:'#f2a24a',depot:'#8f7a55',pin:'#e8503f',truck:'#3d4a3a',camp:'#5d7a48',tent:'#7f9a68',fire:'#e2762f',shop:'#8a5fb0',water:'#3f82b5',wood:'#8a6340',sale:'#cfae5a',home:'#4f8d4a',fuel:'#b5452f',goal:'#f2a24a'}
 // Which marks are worth showing from how far out (pixels a metre).
 const FROM:Partial<Record<Mark['kind'],number>>={water:.8,wood:1.3,tent:.4,fire:.4,sale:.3,depot:.22}
 
@@ -49,6 +49,9 @@ export function createMapView(){
   if(m.kind==='pin'){
    c.fillStyle=FILL.pin;c.strokeStyle='#fff';c.lineWidth=r*.2;c.beginPath();c.arc(0,-r*1.5,r*.95,Math.PI*.85,Math.PI*.15);c.lineTo(0,0);c.closePath();c.fill();c.stroke()
    c.fillStyle='#fff';c.beginPath();c.arc(0,-r*1.5,r*.34,0,7);c.fill();c.restore();return
+  }
+  if(m.kind==='goal'){
+   c.rotate(Math.PI/4);const u=r*.72;c.fillStyle=FILL.goal;c.strokeStyle='#2a2115';c.lineWidth=r*.26;c.beginPath();c.rect(-u,-u,u*2,u*2);c.stroke();c.fill();c.restore();return
   }
   c.fillStyle=FILL[m.kind];c.strokeStyle='#f6f1e2';c.lineWidth=r*.2;c.beginPath();c.arc(0,0,r,0,7);c.fill();c.stroke()
   c.fillStyle='#f6f1e2';c.strokeStyle='#f6f1e2';c.lineWidth=r*.2;const u=r*.5;c.beginPath()
