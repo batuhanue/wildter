@@ -28,6 +28,7 @@ import {saves} from './client/saves.ts'
 import {createVitals,iconize} from './client/vitals.ts'
 import {createStoryHud} from './client/storyHud.ts'
 import {createChopHud} from './client/chopHud.ts'
+import {createFishHud} from './client/fishHud.ts'
 import {guide} from './simulation/guide.ts'
 import './style.css'
 
@@ -162,6 +163,7 @@ async function start(){
   // Dev builds expose the live game for spot checks from the console and test scripts.
   if(import.meta.env.DEV)Object.assign(window,{__wildter:{game:g,view:v}})
   // Head direction for first-person views: world yaw on foot, relative to the cab when seated.
+  let casting=false
   const pov={yaw:g.walker?g.walk.yaw:0,pitch:0}
   let mobile:MobileController|undefined
   let idle=0,walking=false,notice=0,lastHint='',invOpen=false,jobsOpen=false,sleepPickerTent:string|null=null,sleeping=false
@@ -280,7 +282,7 @@ async function start(){
    else prompt(ITEMS[id].desc,2.8)
    syncCampHud()
   }
-  const story=createStoryHud(g,useItem,events.signal),chopHud=createChopHud(g,events.signal)
+  const story=createStoryHud(g,useItem,events.signal),chopHud=createChopHud(g,events.signal),fishHud=createFishHud(g,events.signal)
   const bagKey=()=>{
    if(sleeping)return
    if(invOpen||canAccessTrunk()){story.showStrip(false);setInventoryOpen(!invOpen);return}
@@ -494,6 +496,7 @@ async function start(){
    }
    if(modalOpen())return
    if(g.camp.work){if(code==='KeyE'||code==='Space')g.camp.strike();return}
+   if(g.camp.line){if(code==='KeyX')g.camp.stow();return}
    if(code==='KeyE'){
     const target=g.camp.findTarget(g.walker.eye(),pov.yaw,pov.pitch,g.chassis)
     if(target?.kind==='tent'){
@@ -668,7 +671,15 @@ async function start(){
   },options)
   // Drag to look works without pointer lock and on multi-touch screens.
   let drag:{id:number,x:number,y:number}|undefined
-  v.canvas.addEventListener('pointerdown',e=>{if(g.walker&&g.camp.work&&!modalOpen()&&e.button===0){e.preventDefault();g.camp.strike();return}if(!drag&&!modalOpen()&&!sleeping&&document.pointerLockElement!==v.canvas)drag={id:e.pointerId,x:e.clientX,y:e.clientY}},options)
+  // With a rod in the hands the whole picture is the button. While the float rests a finger may still look
+  // round: only a short tap counts as a strike then.
+  let tap:{id:number,x:number,y:number,at:number}|undefined
+  const letGo=(e:PointerEvent)=>{
+   if(tap?.id===e.pointerId){if(e.type==='pointerup'&&performance.now()-tap.at<260&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<12){casting=true;setTimeout(()=>{casting=false},60)}tap=undefined}
+   else casting=false
+  }
+  document.addEventListener('pointerup',letGo,options);document.addEventListener('pointercancel',letGo,options)
+  v.canvas.addEventListener('pointerdown',e=>{if(g.walker&&g.camp.work&&!modalOpen()&&e.button===0){e.preventDefault();g.camp.strike();return}const rod=g.walker&&!modalOpen()&&e.button===0?g.camp.line:null;if(rod){if(rod.phase!=='wait'||rod.biting||document.pointerLockElement===v.canvas)casting=true;else tap={id:e.pointerId,x:e.clientX,y:e.clientY,at:performance.now()}}if(!drag&&!modalOpen()&&!sleeping&&document.pointerLockElement!==v.canvas)drag={id:e.pointerId,x:e.clientX,y:e.clientY}},options)
   v.canvas.addEventListener('pointermove',e=>{
    if(!drag||drag.id!==e.pointerId)return
    turn(e.clientX-drag.x,e.clientY-drag.y,look.drag)
@@ -802,7 +813,7 @@ async function start(){
   const lab=panel(g,options,()=>{input.clear();mobile?.clear()})
   const quality=()=>{
    const q=cycleQuality();v.applyQuality()
-   prompt('Görüntü kalitesi: '+q.label+' · çözünürlük 60 FPS için otomatik · görüş mesafesi bir sonraki açılışta',3.5)
+   prompt('Görüntü kalitesi: '+q.label+' · görüş mesafesi bir sonraki açılışta',3.5)
   }
   // Day length, remembered on this device: game minutes per real second.
   const daySteps=[.6,1.2,2.4,4.8]
@@ -875,7 +886,7 @@ async function start(){
        const k=input.keys,on=(...c:string[])=>c.some(x=>k.has(x)||[...input.pointers.values()].includes(x))
        pov.yaw+=(Number(on('ArrowLeft'))-Number(on('ArrowRight')))*look.keys/60
        g.walk={forward:Number(on('KeyW','ArrowUp'))-Number(on('KeyS','ArrowDown')),
-        strafe:Number(on('KeyD'))-Number(on('KeyA')),run:on('ShiftLeft','ShiftRight'),jump:on('Space'),yaw:pov.yaw,pitch:pov.pitch,hold:k.has('KeyE')||!!mobile?.using||(input.pad.buttons[2]??0)>.5}
+        strafe:Number(on('KeyD'))-Number(on('KeyA')),run:on('ShiftLeft','ShiftRight'),jump:on('Space'),yaw:pov.yaw,pitch:pov.pitch,hold:k.has('KeyE')||!!g.camp.line&&(casting||k.has('Space'))||!!mobile?.using||(input.pad.buttons[2]??0)>.5}
        if(mobile&&(mobile.walk.forward||mobile.walk.strafe)){
         g.walk.forward=mobile.walk.forward;g.walk.strafe=mobile.walk.strafe
         if(mobile.walk.run)g.walk.run=true
@@ -938,10 +949,13 @@ async function start(){
     if(!g.walker||modalOpen()||sleeping)g.camp.focusPoint=null
     if(g.walker&&!modalOpen()&&!sleeping){
      const sat=!!g.walker.seat
-    const focusTarget=g.camp.work?null:g.camp.findTarget(g.walker.eye(),pov.yaw,pov.pitch,g.chassis)
+    const focusTarget=g.camp.work||g.camp.line?null:g.camp.findTarget(g.walker.eye(),pov.yaw,pov.pitch,g.chassis)
     // The eye goes to where the bit will land, then it is the player's again.
     const cut=g.camp.work&&g.camp.work.time<1.1?v.axeAim():null
     if(cut){const eye=g.walker.eye(),x=cut.x-eye.x,z=cut.z-eye.z,k=1-Math.exp(-dt*8),y=Math.atan2(x,z)-pov.yaw;pov.yaw+=Math.atan2(Math.sin(y),Math.cos(y))*k;pov.pitch+=(Math.max(-1.1,Math.atan2(cut.y-eye.y,Math.hypot(x,z))-.13)-pov.pitch)*k}
+    // While a fish pulls, the eye follows it, gently: the hand can still turn it away.
+    const pull=v.fishAim()
+    if(pull){const eye=g.walker.eye(),x=pull.x-eye.x,z=pull.z-eye.z,k=1-Math.exp(-dt*2.2),y=Math.atan2(x,z)-pov.yaw;pov.yaw+=Math.atan2(Math.sin(y),Math.cos(y))*k;pov.pitch+=(Math.atan2(pull.y-eye.y,Math.hypot(x,z))+.05-pov.pitch)*k}
     if(g.camp.face!==null){pov.yaw=g.camp.face;pov.pitch=-.06;g.camp.face=null}
      targetLabel=focusTarget?.label??''
      el('crosshair').classList.toggle('active',!!focusTarget)
@@ -955,9 +969,10 @@ async function start(){
      }
     }
     if(now-guideAt>250){guideAt=now;g.guide=guide(g)}
-    chopHud.update(!!mobile?.active,!g.walker||modalOpen()||sleeping)
+    chopHud.update(!!mobile?.active,!g.walker||modalOpen()||sleeping);fishHud.update(!!mobile?.active,!g.walker||modalOpen()||sleeping)
+    document.body.classList.toggle('fishing',!!g.camp.line)
     document.body.classList.toggle('chopping',!!g.camp.work)
-    mobile?.sync(g,g.camp.work?'Vur':targetLabel)
+    mobile?.sync(g,g.camp.work?'Vur':g.camp.line?'Olta':targetLabel)
     if(net?.online){
      const o=net.online
      if(valley)o.soil=g.drive.ruts

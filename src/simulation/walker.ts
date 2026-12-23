@@ -1,10 +1,12 @@
 import R from '@dimforge/rapier3d-compat'
 import {height} from '../world.ts'
+import {valley,waterLevel} from '../valley.ts'
+import {flowAt} from './afloat.ts'
 import {GRAVITY} from './core.ts'
 
 // On-foot player: a kinematic capsule driven by Rapier's character controller.
 // Purely local for now; a future server validates the same inputs (see network doc).
-export const body={radius:.3,half:.55,eye:1.62,walk:2.6,run:5.8,jump:4.6,gravity:GRAVITY*1.7}
+export const body={radius:.3,half:.55,eye:1.62,walk:2.6,run:5.8,jump:4.6,gravity:GRAVITY*1.7,float:1.28}
 export type WalkInput={forward:number,strafe:number,run:boolean,jump:boolean,yaw:number,pitch?:number,hold?:boolean}
 const centre=body.half+body.radius
 
@@ -18,6 +20,9 @@ export class Walker {
  speed=0
  /** Velocity over the ground: a body takes a moment to start and to stop. */
  vx=0;vz=0
+ /** Metres of water above the soles; past `body.float` it carries the swimmer. */
+ depth=0
+ swim=false
  /** Sitting: the eye rests here and the feet stay where they were. */
  seat?:{x:number,y:number,z:number}
  constructor(world:R.World,feet:{x:number,y:number,z:number}){
@@ -47,16 +52,23 @@ export class Walker {
    if(Math.abs(input.forward)>.35||Math.abs(input.strafe)>.35||input.jump)this.seat=undefined
    return
   }
-  const f={x:Math.sin(input.yaw),z:Math.cos(input.yaw)},r={x:-f.z,z:f.x}
+  const here=this.rigid.translation(),f={x:Math.sin(input.yaw),z:Math.cos(input.yaw)},r={x:-f.z,z:f.x}
   let x=f.x*input.forward+r.x*input.strafe,z=f.z*input.forward+r.z*input.strafe
   const length=Math.hypot(x,z)
   if(length>1){x/=length;z/=length}
-  const speed=(input.run?body.run:body.walk)*(1-slow),k=1-Math.exp(-dt*(this.grounded?length>.05?11:20:2.5)),still=this.grounded&&length<=.05
+  const top=valley?waterLevel(here.x,here.z):-1e9;this.depth=Math.max(0,top-(here.y-centre));this.swim=this.depth>body.float-.06
+  // Water holds the legs back; a swimmer has one pace and a slightly faster one.
+  const wet=1-.62*Math.min(1,Math.max(0,this.depth-.15)/1),speed=(this.swim?input.run?1.9:1.25:(input.run?body.run*Math.min(1,wet+.08):body.walk)*wet)*(1-slow),k=1-Math.exp(-dt*(this.swim?2.6:this.grounded?length>.05?11:20:2.5)),still=this.grounded&&length<=.05
   this.vx+=(x*speed-this.vx)*k;this.vz+=(z*speed-this.vz)*k
   // Feet planted: the last of the speed is held by the soles, on a slope too.
   if(still&&Math.hypot(this.vx,this.vz)<.35)this.vx=this.vz=0
   if(this.grounded&&input.jump)this.vy=body.jump
-  this.vy-=body.gravity*dt
+  if(this.swim){
+   // Held up by the water: eyes just above it, a little bob, and one strong kick to climb out on a pier.
+   if(input.jump&&this.vy<1&&this.depth<body.float+.25)this.vy=3.9
+   else this.vy+=((this.depth-body.float-.02)*26-this.vy*7)*dt
+   const [fx,fz]=flowAt(here.x,here.z);this.vx+=fx*dt*2.6;this.vz+=fz*dt*2.6
+  }else this.vy-=body.gravity*(1-.35*Math.min(1,this.depth))*dt
   const desired={x:this.vx*dt,y:this.vy*dt,z:this.vz*dt}
   this.controller.computeColliderMovement(this.collider,desired)
   const move=this.controller.computedMovement()

@@ -2,11 +2,12 @@ class_name CampView extends Node3D
 ## What the hands do, on screen (campView.ts, handView.ts): flames, lit lanterns, what is carried, the axe and its
 ## chips, falling trees, firewood on the roof and the chair in the trunk. One pooled light serves whatever burns nearest.
 const FLAMES := 4
+const SAY := {cast = ["whip", .8, 1.0], plop = ["plop", .55, 1.0], nibble = ["plop", .16, 1.5], bite = ["gulp", .75, 1.0], hook = ["splash", .8, 1.0], land = ["splash", 1.0, 1.0], run = ["run", .4, 1.0], early = ["plop", .4, 1.0], reel = ["reel", .3, 1.0], snap = ["twang", .8, 1.0], slip = ["plop", .3, .8], gone = ["plop", .3, .8]}
 var game: Game; var kick := 0.0; var tongues: Array[MeshInstance3D] = []; var glass: Array[MeshInstance3D] = []; var held := Node3D.new(); var shown := {}
-var axe: Node3D; var stack := MultiMeshInstance3D.new(); var chair: Node3D; var trees := {}; var lift := 0.0; var sway := 0.0; var turn := 0.0; var smoke := 0.0; var strokes := 0; var fallen := 0; var steam := 0.0; var torch := SpotLight3D.new(); var pot: Node3D; var cuts := ChopView.new() ## the ring, the notch and the pieces
+var axe: Node3D; var stack := MultiMeshInstance3D.new(); var chair: Node3D; var trees := {}; var lift := 0.0; var sway := 0.0; var turn := 0.0; var smoke := 0.0; var strokes := 0; var fallen := 0; var steam := 0.0; var torch := SpotLight3D.new(); var pot: Node3D; var rod := FishView.new(); var rings := WaterRings.new(); var cuts := ChopView.new() ## the ring, the notch and the pieces
 
 func _ready() -> void:
-	cuts.game = game; add_child(cuts)
+	cuts.game = game; add_child(cuts); rod.game = game; rod.rings = rings; rings.game = game; add_child(rings); add_child(rod)
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 2:
 		var d := Vector3(cos(i * PI / 2 + .5), 0, sin(i * PI / 2 + .5)) * .46
@@ -98,7 +99,9 @@ func update(dt: float) -> void:
 	for f in c.landed:
 		var s: Dictionary = f.site; kick = -.05 * maxf(.2, 1 - Vector2(eye.x - s.x, eye.z - s.z).length() / 30); Input.vibrate_handheld(90, .7); var leaf: bool = s.id in ["birch", "birch_bent", "oak"]
 		for i in 7: var u: float = 1 + i * minf(1.7, s.h * .12); var x: float = s.x + f.dx * u; var z: float = s.z + f.dz * u; game.fx.leaves(Vector3(x, World.height(x, z) + .5, z), [0x6a773f, 0x828a4d, 0x6b5540] if leaf else [0x4f5e3b, 0x5f6d41, 0x6b5540], Vector3(f.dx, 0, f.dz) * 3, 1.7 if i > 3 else 1.1)
-	c.landed.clear(); cuts.update(dt)
+	c.landed.clear(); cuts.update(dt); rod.update(dt); rings.update(dt)
+	for s in c.sounds: if SAY.has(s): game.sound.shot(SAY[s][0], SAY[s][1], SAY[s][2] * randf_range(.95, 1.05), "Bed")
+	c.sounds.clear()
 	for f in c.falls:
 		var s: Dictionary = f.site
 		if not trees.has(s.key): var n := game.scenery.loose(s.id, s.tint); add_child(n); trees[s.key] = [n, f]; game.sound.shot("timber", 1.2, 1.0, "Bed"); for o in n.get_children(): o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON

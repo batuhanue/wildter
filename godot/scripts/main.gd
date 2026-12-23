@@ -13,7 +13,7 @@ var hud: Hud
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--shot="): shot = JSON.parse_string(a.trim_prefix("--shot="))
 	var q := Quality.current(); var v := get_viewport()
-	v.msaa_3d = q.msaa; v.scaling_3d_scale = Quality.scale()
+	v.msaa_3d = q.msaa
 	var dark: Array = Quality.SHADE[Quality.shade()]; RenderingServer.directional_shadow_atlas_set_size(dark[0], false); RenderingServer.directional_soft_shadow_filter_set_quality(dark[1])
 	v.anisotropic_filtering_level = int(shot.get("aniso", q.aniso)) as Viewport.AnisotropicFiltering
 	cam.fov = 63; cam.near = .15; cam.far = q.far
@@ -41,11 +41,11 @@ func _screens(layer: CanvasLayer) -> void:
 	var chart := BigMap.new(); chart.game = game; chart.hud = hud; layer.add_child(chart); var sheet := Sheet.new(); sheet.game = game; sheet.hud = hud; layer.add_child(sheet); game.asked.connect(sheet.open); hud.chart.connect(chart.open)
 	var menu := Menu.new(); menu.game = game; menu.hud = hud; menu.meter = meter; layer.add_child(menu); hud.menu.connect(menu.open)
 	if not shot: SaveGame.load_into(game); menu.start()
-	add_child(Governor.new()); Quality.changed.connect(_video); get_tree().quit_on_go_back = false
+	Quality.changed.connect(_video); get_tree().quit_on_go_back = false
 
 ## Applies the preset to everything that can change while playing.
 func _video() -> void:
-	var q := Quality.current(); var v := get_viewport(); v.msaa_3d = q.msaa; v.scaling_3d_scale = Quality.scale(); cam.far = q.far; land.mats.patch.set_shader_parameter("parallax", q.parallax); v.anisotropic_filtering_level = q.aniso as Viewport.AnisotropicFiltering
+	var q := Quality.current(); var v := get_viewport(); v.msaa_3d = q.msaa; cam.far = q.far; land.mats.patch.set_shader_parameter("parallax", q.parallax); v.anisotropic_filtering_level = q.aniso as Viewport.AnisotropicFiltering
 	var dark: Array = Quality.SHADE[Quality.shade()]; RenderingServer.directional_shadow_atlas_set_size(dark[0], false); RenderingServer.directional_soft_shadow_filter_set_quality(dark[1])
 
 ## Sends a finger through the engine's own input, so menus are tested like on a phone.

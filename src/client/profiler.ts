@@ -1,6 +1,6 @@
 import type * as T from 'three'
 
-// Splits frame cost into CPU submit time and GPU time, so the governor can tell which side is
+// Splits frame cost into CPU submit time and GPU time, so the readout can tell which side is
 // late. GPU time comes from timer queries, polled a few frames later and never waited on;
 // where the browser does not offer them it stays null.
 type TimerExt={TIME_ELAPSED_EXT:number,GPU_DISJOINT_EXT:number}

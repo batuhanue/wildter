@@ -5,6 +5,7 @@ import type {Service} from '../townPlans.ts'
 import type {Site} from '../valley.ts'
 import {Things,KINDS,SEAT,TIMBER,CUT,NAMES,LIFT,stoneKg,felled,logs,shorter,boughs,trunkOf,type Placed} from './things.ts'
 import {Chop,SWING,cutAt,type Struck} from './chop.ts'
+import {Angling,FISHES,kilo,portions} from './angling.ts'
 import {Inventory,ITEMS,type InventoryItemId} from './inventory.ts'
 import type {DayCycle,SleepResult} from './time.ts'
 import {CABIN,FINISHED,PLOT_REACH,type LandSystem,type Plot} from './land.ts'
@@ -37,7 +38,6 @@ export const WATER={can:5,sip:.5,pot:3,boil:24,start:1} as const
 export const TORCH={minutes:240}
 export const CHOP={wood:2,cooldownMin:8*60} as const
 export const PALLET_WOOD=4
-export const FISH={seconds:6,chance:.55} as const
 
 export type FocusTarget=
  |{kind:'trunk',action:'open'|'matches'|'close',label:string}
@@ -108,8 +108,10 @@ export class CampSystem {
  wallet?:{get():number,spend(n:number):boolean}
  // Feedback raised outside an interaction (a fish biting), drained by the HUD.
  messages:string[]=[]
- // Seconds left on a cast line; 0 when not fishing.
- fishing=0
+ /** The rod in the hands, from the first cast to putting it away (angling.ts). */
+ line:Angling|null=null
+ /** Heaviest fish so far. */
+ record:{name:string,kg:number}|null=null
  // Flashlight: on/off and the charge (0-100) of the battery in it. Lit only on foot.
  torchOn=false
  torchCharge=100
@@ -186,7 +188,7 @@ export class CampSystem {
   this.pack();this.takeDown();this.can=WATER.start
   this.torchOn=false;this.torchCharge=100
   this.needs.reset();this.gear?.reset();this.fuel?.reset()
-  this.fishing=0
+  this.line=null;this.record=null
   this.hand=null;this.roofWood=0;this.work=null;this.falls=[];this.landed=[];this.chips=[];this.seated=null;this.rounds.clear()
   for(const t of this.fruitTrees)t.readyAt=0
   this.things.reset()
@@ -210,13 +212,7 @@ export class CampSystem {
    if(fire.pot!==undefined&&fire.pot<WATER.boil&&(fire.pot+=dt)>=WATER.boil){this.messages.push('Su kaynadı · bidona doldur');this.tell('boil')}
    if(fire.fuel<=0)fire.lit=false
   }
-  if(this.fishing>0&&(this.fishing-=dt)<=0){
-   this.fishing=0
-   if(Math.random()<FISH.chance){
-    const got=this.backpack.add('fish',1)
-    this.messages.push(got?'Balık yakaladın! · Ateşte pişir':'Balık kaçtı · çantada yer yok');if(got)this.tell('fish')
-   }else this.messages.push('Balık oltadan kaçtı · tekrar dene')
-  }
+  this.stepLine(dt)
  }
 
  // The valley says where its taps, shops, racks and boards are; the lab has one of the first two.
@@ -485,7 +481,7 @@ export class CampSystem {
   if(!best&&this.nearWater(eye)){
    point=null
    const rod=this.backpack.count('rod')>0
-   best={kind:'water',label:this.fishing>0?'Olta suda… bekle':`Göl · ${this.hand?.id==='pot'?'Tencere dolu':'[E] Tencereyi doldur'} · ${rod?'[X] Olta at · [G] Yıkan':'[X] Yıkan'}`}
+   best={kind:'water',label:`Göl · ${this.hand?.id==='pot'?'Tencere dolu':'[E] Tencereyi doldur'} · ${rod?'[X] Olta at · [G] Yıkan':'[X] Yıkan'}`}
   }
 
   // 5) Brushwood, pipes and dropped firewood
@@ -656,7 +652,6 @@ export class CampSystem {
   }
   if(target.kind==='shelter'){this.useShelter(target.what,target.i);return ''}
   if(target.kind==='water'){
-   if(this.fishing>0)return 'Olta suda… bekle'
    if(this.hand)return ''
    if(!this.backpack.remove('pot',1))return this.trunk.count('pot')?'Göl suyu kaynatılmadan içilmez · tencere bagajda':'Göl suyu kaynatılmadan içilmez'
    this.hand={id:'pot',x:0,y:0,z:0,yaw:0,w:.3,h:.24,d:.3};this.tell('scoop')
@@ -774,9 +769,8 @@ export class CampSystem {
   if(target.kind==='fountain'){this.needs.wash();return 'Elini yüzünü yıkadın · tertemizsin'}
   if(target.kind==='water'){
    if(!this.backpack.count('rod')){this.needs.wash();return 'Gölde yıkandın · tertemizsin (balık için marketten olta al)'}
-   if(this.fishing>0)return 'Olta zaten suda'
-   this.fishing=FISH.seconds
-   return 'Olta atıldı… bekle'
+   if(this.hand)return 'Önce elindekini bırak'
+   this.line=new Angling(this.clock*13+this.nextId);return ''
   }
   if(target.kind==='shop')return this.buy('axe')
   if(target.kind==='rack'&&target.rack.own){
@@ -945,6 +939,32 @@ export class CampSystem {
   this.hand=null
   return ''
  }
+ /** One tick with the rod: the button is `holding`, the float asks the ground where it fell. */
+ private stepLine(dt:number){
+  const a=this.line;if(!a)return
+  if(this.holding)a.press();else a.release()
+  if(a.step(dt))a.settle((x,z)=>surfaceAt(x,z)==='water',this.clock%1440)
+  if(a.phase==='fight'&&a.down&&(this.reel-=dt)<=0){this.reel=.14;this.say('reel')}
+  if(a.phase==='landed'&&a.t>3.2)a.again()
+  for(const h of a.heard.splice(0)){
+   this.say(h)
+   if(h==='dry')this.messages.push('Şamandıra karaya düştü · suya doğru at')
+   else if(h==='early')this.messages.push('Erken çektin · batmasını bekle')
+   else if(h==='gone')this.messages.push('Yemi alıp gitti')
+   else if(h==='snap')this.messages.push('Misina koptu · yeşilde tut')
+   else if(h==='slip')this.messages.push('Balık kurtuldu · misina boş kaldı')
+   else if(h==='land'&&a.fish){
+    const f=a.fish,n=portions(f.kg),best=!this.record||f.kg>this.record.kg,got=Math.min(n,this.backpack.freeSpaceFor('fish'))
+    if(got)this.backpack.add('fish',got)
+    this.messages.push(`${f.name} · ${kilo(f.kg)}${best&&this.record?' · rekor':''}${got?'':' · çanta dolu, geri bıraktın'}`)
+    if(best)this.record={name:f.name,kg:f.kg}
+    this.tell('fish')
+   }
+  }
+ }
+ private reel=0
+ /** The rod goes back: by walking off, by the second key, or by climbing in. */
+ stow(){this.line=null}
  private say(id:string){this.sounds.push(id);if(this.sounds.length>8)this.sounds.shift()}
  /** The player strikes: now, wherever the needle is (chop.ts). */
  strike(){return this.work?.hit()??false}
@@ -1108,7 +1128,7 @@ export class CampSystem {
    can:Math.round(this.can*100)/100,shelter:this.shelter.snapshot(),
    tents:this.tents.filter(t=>!t.fixed&&t.id!=='shelter').map(t=>({x:t.x,z:t.z,yaw:t.yaw})),
    needs:this.needs.snapshot(),gear:this.gear?.snapshot(),fuel:this.fuel?.snapshot(),
-   torch:Math.round(this.torchCharge),
+   torch:Math.round(this.torchCharge),record:this.record?[this.record.name,this.record.kg]:null,
    fruit:this.fruitTrees.filter(t=>t.readyAt>this.clock).map(t=>[t.id,Math.round(t.readyAt-this.clock)])}
  }
  restore(data:unknown){
@@ -1129,6 +1149,7 @@ export class CampSystem {
   fill(this.trunk,d.trunk)
   this.needs.restore(d.needs);this.gear?.restore(d.gear,SIZE/2-4);this.fuel?.restore(d.fuel,SIZE/2-4)
   if(num(d.torch))this.torchCharge=Math.max(0,Math.min(100,d.torch as number))
+  if(Array.isArray(d.record)&&num(d.record[1])){const k=FISHES.find(k=>k.name===d.record![0]);if(k)this.record={name:k.name,kg:Math.max(0,Math.min(k.max,d.record[1] as number))}}
   if(num(d.can))this.can=Math.max(0,Math.min(WATER.can,d.can as number))
   this.shelter.restore(d.shelter,SIZE/2-4);if(this.shelter.done)this.roofUp();this.stakes()
   // What the truck is packed with is never lost: older saves had none of it, and a pot may have been on a fire.

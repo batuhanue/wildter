@@ -9,6 +9,8 @@ import {createSky} from './sky.ts'
 import {createHandView} from './handView.ts'
 import {createStoryView} from './storyView.ts'
 import {createChopView} from './chopView.ts'
+import {createRings} from './waterRings.ts'
+import {createFishView} from './fishView.ts'
 import {createGearView} from './gearView.ts'
 import {createFuelView} from './fuelView.ts'
 import {Gait} from '../simulation/gait.ts'
@@ -30,10 +32,11 @@ import {Chase} from '../simulation/chase.ts'
 import {createNightStalker} from './nightStalker.ts'
 import {grass,meadow as meadowRule} from './grass.ts'
 import {streamTerrain} from './stream.ts'
-import {terrainChunks,roadRibbons,water,groundPatch} from './bigTerrain.ts'
+import {terrainChunks,roadRibbons,groundPatch} from './bigTerrain.ts'
+import {water} from './water.ts'
 import {foliage,type Profile} from './visibility.ts'
 import * as THREE from 'three'
-import {Governor,current,quality,gpu,stepDown,frameCap} from './quality.ts'
+import {current,quality,gpu,frameCap} from './quality.ts'
 import {reach,reachBase} from './landscape.ts'
 import R from '@dimforge/rapier3d-compat'
 import {height,surfaceAt,surfaces,seedRandom} from '../world.ts'
@@ -53,16 +56,11 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z)
 const material=(color:number)=>new THREE.MeshStandardMaterial({color,flatShading:true})
 export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',streaming=true){
  const rng=seedRandom(config.seed)
- // Quality preset + dynamic resolution (see quality.ts).
- const governor=new Governor()
- const pixelRatio=()=>{
-  const q=current()
-  // Ultra supersamples on standard displays: foliage and fences stop shimmering.
-  const base=Math.min(Math.max(devicePixelRatio,quality.name==='ultra'?1.5:1),q.dprCap)
-  return Math.max(.5,base*governor.scale)
- }
+ // Always the screen's own resolution (see quality.ts). Ultra supersamples on standard displays:
+ // foliage and fences stop shimmering.
+ const pixelRatio=()=>Math.max(devicePixelRatio,quality.name==='ultra'?1.5:1)
  if(valley){const q=current();for(const k of ['building','tall','medium','small'] as const)reach[k]=Math.round(reachBase[k]*q.reach)}
-  let renderer:THREE.WebGLRenderer|SoftwareRenderer;try{renderer=new THREE.WebGLRenderer({antialias:!valley||quality.name!=='low',powerPreference:'high-performance'});renderer.shadowMap.enabled=true;renderer.shadowMap.type=valley&&current().softShadows?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;renderer.toneMapping=valley?installGrade():THREE.ACESFilmicToneMapping;if(quality.name==='low')coverage.enabled=false;renderer.toneMappingExposure=valley?1.08:1.22;}catch{renderer=new SoftwareRenderer()}renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(pixelRatio());host.appendChild(renderer.domElement);
+  let renderer:THREE.WebGLRenderer|SoftwareRenderer;try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.shadowMap.enabled=true;renderer.shadowMap.type=valley&&current().softShadows?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;renderer.toneMapping=valley?installGrade():THREE.ACESFilmicToneMapping;if(quality.name==='low')coverage.enabled=false;renderer.toneMappingExposure=valley?1.08:1.22;}catch{renderer=new SoftwareRenderer()}renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(pixelRatio());host.appendChild(renderer.domElement);
  const scene=new THREE.Scene();
  const cable=new THREE.Line(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(17*3),3)),new THREE.LineBasicMaterial({color:0x1c1c1c}));cable.frustumCulled=false;cable.visible=false;scene.add(cable);scene.background=new THREE.Color(0xb4cfd3);scene.fog=new THREE.FogExp2(0xb9cfd1,.0045);
  // GTA San Andreas-style atmospheric distance fog: keeps dense nearby scenery crisp while veiling distant horizon.
@@ -252,6 +250,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const gear=detailed&&valley?createGearView(scene,car,game):null,diesel=detailed&&valley?createFuelView(scene,car,game):null
  const story=createStoryView(scene,game)
  const chop=createChopView(scene,game,(id,n)=>landscape?.single(id,n)??null)
+ const rings=createRings(scene,game),fishing=createFishView(scene,game,rings,spray.drops)
  const gait=new Gait(),sitting=V();let settle=1,wasSeat=false,foot=0
  const undergrowth=landscape?brush(game,landscape.near,spray.leaves):null
  const exhaust=createExhaust(scene,car)
@@ -331,12 +330,6 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   poseTick=game.tick;poseReset=game.resets
  }
  function draw(dt:number,mode:number,pov={yaw:0,pitch:0},alpha=1){
-  // Hold the frame time the cap asks for: at 30 fps a 60 fps target would sink the resolution.
-  governor.target=1000/frameCap.fps
-  if(detailed&&dt>0&&governor.sample(dt,current().minScale,profiler.gpu))renderer.setPixelRatio(pixelRatio())
-  // Untouched preset on a GPU that cannot hold the frame time even at the resolution floor:
-  // drop one preset (shadows, fog distance, pixel ratio) rather than stutter all session.
-  if(detailed&&quality.auto&&governor.struggle>8&&stepDown()){governor.struggle=0;applyQuality()}
   for(const [id,node] of nodes){
    const o=poses.get(id)!
    read(game.world.getRigidBody(game.registry.entries.get(id)!.handle),o.next)
@@ -441,7 +434,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   const cycle=game.time.state()
   hand.update(cam,dt,pov.yaw,gait,trunkLast,!!shot);gear?.update(cam,dt,gait,!!shot);diesel?.update(cam,dt,gait,!!shot)
   const trunkAngle=trunkLast=campView.update(cam,dt,nowSec,!!skin,cycle.night,hand.lamp)
-  story.update(cam,nowSec,!!shot);chop.update(dt,!!shot)
+  story.update(cam,nowSec,!!shot);chop.update(dt,!!shot);fishing.update(cam,dt,nowSec,gait,!!shot);if(seas)rings.tint.copy(seas.horizon.value).lerp(seas.sky.value,.3);rings.update(dt,cam.position);if(rings.rose&&Math.hypot(rings.rose.x-cam.position.x,rings.rose.z-cam.position.z)<18)game.camp.sounds.push('nibble')
   if(trodden!==game.camp.shelter.done){
    trodden=!trodden
    const at=game.camp.shelter.at
@@ -562,7 +555,6 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  // Live part of a preset change; scenery draw distance follows on the next start.
  function applyQuality(){
   const q=current()
-  governor.scale=1
   renderer.setPixelRatio(pixelRatio())
   if(!detailed||!(renderer instanceof THREE.WebGLRenderer))return
   density=q.fog
@@ -583,7 +575,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   lens3?.dispose();air?.dispose()
   exhaust.dispose()
   campView.dispose()
-  hand.dispose();story.dispose();chop.dispose();gear?.dispose();diesel?.dispose()
+  hand.dispose();story.dispose();chop.dispose();fishing.dispose();rings.dispose();gear?.dispose();diesel?.dispose()
   freightView.dispose()
   landView.dispose()
   landscape?.dispose()
@@ -613,5 +605,5 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   if(renderer instanceof THREE.WebGLRenderer)renderer.dispose()
   renderer.domElement.remove()
  }
- return {cam,scene,ready,axeAim:()=>chop.aim,step:()=>{const f=foot;foot=0;return f},flown:()=>{const f=flown;flown=null;return f},capture,warm,kick,lens:lens3,terrainTex:terrainSurface?[terrainSurface.uniforms.uTerrainAlbedo.value,terrainSurface.uniforms.uTerrainPbr.value]:[],profiler,setShot,governor,applyQuality,stream:stream?.stats,chunks:chunks?.stats,roads:roadNet?.stats,yards:yards?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
+ return {cam,scene,ready,axeAim:()=>chop.aim,fishAim:()=>fishing.aim,step:()=>{const f=foot;foot=0;return f},flown:()=>{const f=flown;flown=null;return f},capture,warm,kick,lens:lens3,terrainTex:terrainSurface?[terrainSurface.uniforms.uTerrainAlbedo.value,terrainSurface.uniforms.uTerrainPbr.value]:[],profiler,setShot,applyQuality,stream:stream?.stats,chunks:chunks?.stats,roads:roadNet?.stats,yards:yards?.stats,visibility:visibility?.stats,draw,resize,dispose,renderer,canvas:renderer.domElement,mode:renderer instanceof SoftwareRenderer?'CPU':'WebGL 2'}
 }

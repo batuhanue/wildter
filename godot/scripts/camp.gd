@@ -13,7 +13,7 @@ var fuel := Fuel.new(); var things: Things; var needs: Needs; var truck: Truck
 var bag := Bag.new(8); var trunk := Bag.new(12); var trunk_open := false
 var fires: Array[Dictionary] = []; var tents: Array[Dictionary] = []; var racks: Array[Dictionary] = []; var finds: Array[Dictionary] = []; var taps := []; var fruit: Array[Dictionary] = []
 var hand := {}; var roof := 0; var work: Chop; var struck := []; var falls := []; var rounds := {}; var landed := []; var chips := [] ## what the view still has to show
-var clock := 0.0; var fishing := 0.0; var messages: Array[String] = []
+var clock := 0.0; var line: Angling; var record := []; var _reel := 0.0; var sounds: Array[String] = []; var messages: Array[String] = []
 var torch_on := false; var charge := 100.0; var torch_clock := -1.0
 var seated := {}; var face := NAN; var feet := Vector3.ZERO; var changed := 0 ## counts what the view has to look at again
 var can := WATER.start; var holding := false; var shelter := Shelter.new(); var stakes: Array[StaticBody3D] = [] ## drinking water; the use button is down; the roof under way and its poles
@@ -63,14 +63,29 @@ func step(dt: float, now: float, on_foot: bool) -> void:
 			f.pot += dt
 			if f.pot >= WATER.boil: messages.append("Su kaynadı · bidona doldur"); tell.call("boil")
 		f.fuel = maxf(0, f.fuel - dt); if f.fuel <= 0: f.lit = false
-	if fishing > 0:
-		fishing -= dt
-		if fishing <= 0:
-			fishing = 0
-			if randf() < .55:
-				if bag.add("fish"): messages.append("Balık yakaladın! · Ateşte pişir"); tell.call("fish")
-				else: messages.append("Balık kaçtı · çantada yer yok")
-			else: messages.append("Balık oltadan kaçtı · tekrar dene")
+	if line: _line(dt)
+
+## One tick with the rod: the button is `holding`, the float asks the ground where it fell.
+func _line(dt: float) -> void:
+	var a := line
+	if holding: a.press()
+	else: a.release()
+	if a.step(dt): a.settle(func(x: float, z: float) -> bool: return World.kind(x, z) == 6, fmod(clock, 1440))
+	if a.phase == "fight" and a.down: _reel -= dt; if _reel <= 0: _reel = .14; sounds.append("reel")
+	if a.phase == "landed" and a.t > 3.2: a.again()
+	for h in a.heard:
+		sounds.append(h)
+		match h:
+			"dry": messages.append("Şamandıra karaya düştü · suya doğru at")
+			"early": messages.append("Erken çektin · batmasını bekle")
+			"gone": messages.append("Yemi alıp gitti")
+			"snap": messages.append("Misina koptu · yeşilde tut")
+			"slip": messages.append("Balık kurtuldu · misina boş kaldı")
+			"land":
+				var f := a.fish; var best: bool = record.is_empty() or f.kg > record[1]; var got := bag.add("fish", Angling.portions(f.kg))
+				messages.append(f.name + " · " + Angling.kilo(f.kg) + (" · rekor" if best and record else "") + ("" if got else " · çanta dolu, geri bıraktın")); if best: record = [f.name, f.kg]
+				tell.call("fish")
+	a.heard.clear()
 
 func _torch(on_foot: bool) -> void:
 	var gone := 0.0 if torch_clock < 0 or clock < torch_clock or clock - torch_clock > 60 else clock - torch_clock; torch_clock = clock
@@ -160,7 +175,7 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 		var p := Vector3(s.x, s.y + .18, s.z); if _see(p, REACH.find, .22): _take("find", p, "Palet" if s.kind == "pallet" else Bag.ITEMS[s.kind][0], "wood" if s.kind == "pallet" else Bag.ITEMS[s.kind][2], "Kır" if s.kind == "pallet" else "Topla", "", "", {find = s})
 	if _best.is_empty() and hand:
 		var lamp: bool = held == "oil_lantern"; _take("hand", Vector3.INF, "Gaz lambası" if lamp else "Göl suyu · ateşte kaynat" if held == "pot" else "Levhalar" if held == "boards" else "Bidon %s L" % Fuel.litres(fuel.can) if held == "jerrycan" else "Mazot tabancası" if held == "nozzle" else "Sandalye" if held == "camp_chair" else "Taş", "down", "" if held == "nozzle" else "Dök" if held == "pot" else "Yere bırak" if held != "camp_chair" else "Buraya kur", ("Söndür" if hand.lit else "Yak") if lamp else "", "fire")
-	if (_best.is_empty() or _best.kind == "hand" and held != "pot" and not full) and near_water(eye): _take("water", Vector3.INF, "Olta suda…" if fishing > 0 else "Göl", "pot", "Su al" if fishing <= 0 else "", "" if fishing > 0 else "Olta at" if bag.count("rod") else "Yıkan", "rod" if bag.count("rod") else "clean")
+	if (_best.is_empty() or _best.kind == "hand" and held != "pot" and not full) and near_water(eye): _take("water", Vector3.INF, "Göl", "pot", "Su al", "Olta at" if bag.count("rod") else "Yıkan", "rod" if bag.count("rod") else "clean")
 	if _best.is_empty() and shelter.ghost: _take("shelter", Vector3.INF, "Barınak" if shelter.ghost.ok else shelter.ghost.why, "tarp", "Buraya kur" if shelter.ghost.ok else "", "", "", {what = "site", i = 0})
 	elif _best and _best.kind != "shelter": shelter.ghost = {}
 	return _best
@@ -284,7 +299,6 @@ func use(t: Dictionary) -> String:
 		"shelter": _use_roof(t.what, t.i)
 		"tap": needs.thirst = minf(100, needs.thirst + 60); return "Su içtin" + _fill(WATER.can)
 		"water":
-			if fishing > 0: return ""
 			if hand: return "Elin dolu"
 			if not bag.remove("pot"): return "Göl suyu kaynatılmadan içilmez" + (" · tencere bagajda" if trunk.count("pot") else "")
 			hand = {id = "pot", w = 1.0, h = 1.0, d = 1.0, yaw = 0.0, tint = [1.0, 1.0, 1.0], lit = false}; tell.call("scoop"); return "Tencere doldu · ateşte kaynat"
@@ -338,7 +352,8 @@ func alt(t: Dictionary) -> String:
 		"tap": needs.hygiene = 100; return "Yıkandın"
 		"water":
 			if not bag.count("rod"): needs.hygiene = 100; return "Yıkandın"
-			fishing = 6; return "Olta suda, bekle"
+			if hand: return "Önce elindekini bırak"
+			line = Angling.new(int(clock * 13) + changed); return ""
 	return ""
 
 func _pick(s: Dictionary) -> void: things.take(s); hand = {id = s.id, w = s.w, h = s.h, d = s.d, yaw = s.yaw, tint = s.tint, lit = s.lit}; changed += 1
@@ -484,7 +499,7 @@ func sleep(day: Day, tent: Dictionary, until: float, hours := 0.0) -> float:
 
 func snapshot() -> Dictionary:
 	var racks_ := []; for i in racks.size(): if racks[i].left != (0 if racks[i].own else RACK.full): racks_.append([i, racks[i].left, clock - racks[i].at])
-	return {can = can, shelter = shelter.snapshot(), bag = bag.save(), trunk = trunk.save(), things = things.snapshot(), hand = hand, gear = truck.kit.snapshot(), fuel = fuel.snapshot(), roof = roof, racks = racks_, charge = charge,
+	return {can = can, record = record, shelter = shelter.snapshot(), bag = bag.save(), trunk = trunk.save(), things = things.snapshot(), hand = hand, gear = truck.kit.snapshot(), fuel = fuel.snapshot(), roof = roof, racks = racks_, charge = charge,
 		fires = fires.filter(func(f: Dictionary) -> bool: return not f.fixed).map(func(f: Dictionary) -> Array: return [f.x, f.z, f.yaw, f.fuel, int(f.lit)]), tents = tents.filter(func(f: Dictionary) -> bool: return not f.fixed and f.id != "shelter").map(func(f: Dictionary) -> Array: return [f.x, f.z, f.yaw]),
 		camps = fires.filter(func(f: Dictionary) -> bool: return f.fixed and (f.lit or f.fuel > 0)).map(func(f: Dictionary) -> Array: return [f.id, f.fuel, int(f.lit)]), found = fresh.keys(), drops = finds.filter(func(s: Dictionary) -> bool: return s.n < 0).map(func(s: Dictionary) -> Array: return [s.x, s.z, s.yaw]),
 		axe = things.all("block").filter(func(s: Dictionary) -> bool: return s.id == "chop_block_bare").map(func(s: Dictionary) -> Array: return [s.x, s.z]), fruit = fruit.map(func(t: Dictionary) -> float: return maxf(0, t.ready - clock)), needs = [needs.hunger, needs.thirst, needs.hygiene, needs.energy, needs.warmth]}
@@ -504,6 +519,7 @@ func restore(d: Dictionary, now: float) -> void:
 	for e in d.get("axe", []): if ok.call(e, 2): for s in things.all("block"): if absf(s.x - e[0]) < .02 and absf(s.z - e[1]) < .02: things.swap(s, "chop_block_bare")
 	var t: Variant = d.get("fruit"); if t is Array: for i in mini(t.size(), fruit.size()): fruit[i].ready = clock + minf(1440, t[i]) if t[i] > 0 else 0.0
 	var n: Variant = d.get("needs"); if n is Array and n.size() == 5 and n.all(Things.number): needs.hunger = clampf(n[0], 0, 100); needs.thirst = clampf(n[1], 0, 100); needs.hygiene = clampf(n[2], 0, 100); needs.energy = clampf(n[3], 0, 100); needs.warmth = clampf(n[4], 5, 100)
+	var r: Variant = d.get("record"); if r is Array and r.size() == 2 and Things.number(r[1]): for q in Angling.FISHES: if q.name == r[0]: record = [q.name, clampf(r[1], 0, q.max)]
 	if Things.number(d.get("can")): can = clampf(d.can, 0, WATER.can)
 	shelter.restore(d.get("shelter")); if shelter.done(): _roof_up()
 	_stakes()

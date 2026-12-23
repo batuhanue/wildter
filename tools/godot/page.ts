@@ -4,13 +4,14 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {decompress} from 'three/addons/utils/WebGLTextureUtils.js'
-import {useValley,roads,lakes,streams,bridges,lots,aprons,forestAt,fbm,townAt,waterLevel,valleySurface,snowAt,waterDist,distances,RIVER} from '../../src/valley.ts'
+import {useValley,riverZ,riverLevel,roads,lakes,streams,bridges,lots,aprons,forestAt,fbm,townAt,waterLevel,valleySurface,snowAt,waterDist,distances,RIVER} from '../../src/valley.ts'
 import * as W from '../../src/world.ts'
 import {towns,campgrounds,PLOT_SPOTS} from '../../src/townPlans.ts'
 import {areaAt} from '../../src/townMaps.ts'
 import {createTerrainMaterial} from '../../src/client/terrainMaterial.ts'
 import {townGround} from '../../src/client/townGround.ts'
-import {water,roadRibbons} from '../../src/client/bigTerrain.ts'
+import {roadRibbons} from '../../src/client/bigTerrain.ts'
+import {water} from '../../src/client/water.ts'
 import {farForest} from '../../src/client/impostors.ts'
 import {streetLights} from '../../src/client/streetLights.ts'
 import {chimneySmoke} from '../../src/client/chimneySmoke.ts'
@@ -21,6 +22,9 @@ import {procedural} from '../../src/client/procedural.ts'
 import {COVER,COVER_CELL} from '../../src/cover.ts'
 import {axeModel,firewood} from '../../src/client/campModels.ts'
 import {holster,jerrycan,nozzle,truckSide} from '../../src/client/fuelModels.ts'
+import {rodPiece,rodRing,rodGrip,floatModel,fishModel} from '../../src/client/fishModels.ts'
+import {shade} from '../../src/client/craft.ts'
+import {FISHES} from '../../src/simulation/angling.ts'
 import {bedroll,brushwood,mallet,pipeLying,pole,pot} from '../../src/client/storyModels.ts'
 import {compressor,plugKit,plugTool,recoveryBoard} from '../../src/client/gearModels.ts'
 import {RACKS,thinRack} from '../../src/client/rackLogs.ts'
@@ -93,6 +97,9 @@ export async function bake(url:string){
  meta.blocks=put(world.blocks.flatMap(b=>[kinds.indexOf(b.kind),b.x,b.y,b.z,b.turn?.w??b.w,b.h,b.turn?.d??b.d,b.turn?.yaw??0]))
  Object.assign(meta,{lines:world.lines,signs:world.signs,beacons:world.beacons,yards:world.yards,depots:world.depots,services:world.services,lakes,bridges,river:RIVER,
   towns:towns.map(t=>({name:t.name,x:t.x,z:t.z,span:t.span})),campgrounds,plots:PLOT_SPOTS,lots,aprons})
+ // Where the water stands: the river's middle and level every metre, the brooks point by point.
+ const along=Array.from({length:SIZE+1},(_,i)=>i-SIZE/2);meta.riverZ=put(Float32Array.from(along,riverZ));meta.riverY=put(Float32Array.from(along,riverLevel))
+ meta.brooks=streams.map(s=>({half:s.half,x:put(s.x),z:put(s.z),y:put(s.level)}))
  // Road centre lines with the two atlas layers they show.
  const layersAt=(r:typeof roads[number],x:number,z:number)=>{
   const f=forestAt(x,z),wet=waterLevel(x,z)>-1e8||Math.hypot((x+650)/300,(z+780)/210)<1,n=fbm(x/60,z/60,2),k=(a:number)=>Math.min(1,Math.max(0,a))
@@ -161,7 +168,9 @@ export async function bake(url:string){
   root.traverse(c=>{if(c instanceof T.Mesh)l.push((c.geometry as T.BufferGeometry).clone().applyMatrix4(c.matrixWorld))});return join(l)}
  const board=(w:number,h:number,d:number,x:number,y:number,z:number,c:number)=>{const g=new T.BoxGeometry(w,h,d).translate(x,y,z),k=new T.Color(c),n=g.attributes.position.count;g.setAttribute('color',new T.BufferAttribute(new Float32Array(n*3).map((_,i)=>[k.r,k.g,k.b][i%3]),3));return g}
  const pallet=join([...[0,1,2,3,4].map(i=>board(1.1,.03,.16,0,.13,-.48+i*.24,0xb08a5a)),...[0,1,2].map(i=>board(.1,.1,1.12,-.48+i*.48,.06,0,0x8a6a44))])
- for(const [id,g] of [['pickup_wood',flat(kit.woodBundle())],['pickup_metal',join(pipeLying())],['pickup_brush',join(brushwood())],['pole',join(pole())],['mallet',join(mallet())],['pot',join(pot())],['bedroll',join(bedroll())],['pickup_pallet',pallet],['axe',join(axeModel()).rotateY(Math.PI).translate(.62,0,0)],['firewood',join([firewood()])],['compressor',join(compressor())],['recovery_board',join(recoveryBoard())],['plug_tool',join(plugTool())],['plug_kit',join(plugKit())],['jerrycan',join(jerrycan())],['fuel_side',join(truckSide(false))],['fuel_side_open',join(truckSide(true))],['fuel_nozzle',join(nozzle())],['fuel_holster',join(holster(false))],['fuel_holster_bare',join(holster(true))]] as [string,T.BufferGeometry][])await dump(id,[new T.Mesh(g,paint)],false)
+ // The blank of the rod is painted white and tinted in the web game; here the tint is in the paint.
+ const dark=(g:T.BufferGeometry)=>{const c=g.attributes.color,k=new T.Color(0x2b3034);for(let i=0;i<c.count;i++)c.setXYZ(i,c.getX(i)*k.r,c.getY(i)*k.g,c.getZ(i)*k.b);return g},ao=(l:T.BufferGeometry[])=>{shade(l);return join(l)}
+ for(const [id,g] of [['pickup_wood',flat(kit.woodBundle())],['pickup_metal',join(pipeLying())],['pickup_brush',join(brushwood())],['pole',join(pole())],['mallet',join(mallet())],['pot',join(pot())],['bedroll',join(bedroll())],['pickup_pallet',pallet],['axe',join(axeModel()).rotateY(Math.PI).translate(.62,0,0)],['firewood',join([firewood()])],['rod_piece',dark(join(rodPiece()))],['rod_ring',join(rodRing())],['rod_grip',ao(rodGrip())],['float',join(floatModel())],...FISHES.map(k=>['fish_'+k.id,ao(fishModel(k.id))]),['compressor',join(compressor())],['recovery_board',join(recoveryBoard())],['plug_tool',join(plugTool())],['plug_kit',join(plugKit())],['jerrycan',join(jerrycan())],['fuel_side',join(truckSide(false))],['fuel_side_open',join(truckSide(true))],['fuel_nozzle',join(nozzle())],['fuel_holster',join(holster(false))],['fuel_holster_bare',join(holster(true))]] as [string,T.BufferGeometry][])await dump(id,[new T.Mesh(g,paint)],false)
  for(const id of ['chop_block_bare','felled_trunk','felled_birch','bough_fir','bough_leaf'])await dump(id,procedural[id](),false)
  meta.pickups=new CampSystem({} as never,world.blocks,world.services,world.sites).pickups.map(p=>[p.kind,p.x,p.z,p.yaw])
  // Animals at grass, crows on the wires and over the towns.

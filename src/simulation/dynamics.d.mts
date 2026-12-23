@@ -11,3 +11,5 @@ export interface State {
 export function defaults():Setup
 export function fresh(c:Setup):State
 export function advance(s:State,c:Setup,inputs:Contact[]):void
+export const HULL:{long:number,wide:number,high:number,keel:number,seal:number,rho:number}
+export function wade(under:number,u:number[],flood:number,mass:number,dt:number):number[]

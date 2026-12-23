@@ -131,3 +131,15 @@ export function advance(s,c,inputs){
  for(let i=0;i<8;i++)physics(s,c)
  s.live=null
 }
+/** Water on the hull. The body is a leaking box: `under` 0..1 is how much of it is below the surface at one
+ * corner, u the corner's speed against the flow along the body [forward, side, up]. Returns newtons, same axes. */
+export const HULL={long:3.6,wide:1.62,high:1.2,keel:-.34,seal:.42,rho:1000}
+export function wade(under,u,flood,mass,dt){
+ if(under<=0)return [0,0,0]
+ const H=HULL,lift=H.rho*P.g*H.long*H.wide*H.high/4*under*H.seal*(1-.9*flood)
+ const area=[H.wide*H.high/4*under*.95,H.long*H.high/4*under*1.15,H.long*H.wide/4*Math.min(1,under*4)*1.1]
+ // Quadratic drag, and never more than would stop the corner in this step.
+ const f=u.map((v,i)=>-Math.sign(v)*Math.min(.5*H.rho*area[i]*v*v,mass/4*Math.abs(v)/dt*.4))
+ f[2]+=lift
+ return f
+}

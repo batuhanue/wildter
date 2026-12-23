@@ -11,7 +11,8 @@ var knob := Control.new()
 var map := ColorRect.new(); var marks := Marks.new(); var strip := Strip.new(); var clock := Clock.new(); var plate := Panel.new(); var rail := Panel.new(); var bars := Bars.new(); var gauge := Panel.new(); var what := Label.new() ## what the hand would take
 var tip := Label.new(); var tip_time := 0.0
 var train := TrainHud.new()
-var task := Task.new(); var arc := ChopArc.new(); var story := StoryHud.new(); var inset := 0.0; var early := false ## how far the right edge is from the screen's; the act button already did its work
+var task := Task.new(); var arc := ChopArc.new(); var reel := FishBar.new(); var tapped := 0.0; var since := 0; ## a short tap on the resting float
+var story := StoryHud.new(); var inset := 0.0; var early := false ## how far the right edge is from the screen's; the act button already did its work
 var walking := false; var near := false; var acting := false
 var edit := false ## the control page moves things about
 var frame := Control.new(); var spots := {}; var grow := 1.0; var steer := "wheel"
@@ -119,7 +120,7 @@ func _ready() -> void:
 	plate.add_theme_stylebox_override("panel", Ui.soft()); rail.add_theme_stylebox_override("panel", Ui.box(Color("1c211766"), 17, Ui.INK, 2)); wheel.texture = load("res://ui/wheel.svg"); wheel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tip = Ui.label("", 24); tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tip.add_theme_color_override("font_outline_color", Color(0, 0, 0, .5)); tip.add_theme_constant_override("outline_size", 7)
 	what = Ui.label("", 21); what.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; what.add_theme_color_override("font_outline_color", Color(0, 0, 0, .55)); what.add_theme_constant_override("outline_size", 7)
-	for c in [map, clock, bars, task, gauge, strip, plate, rail, wheel, knob, tip, what, arc]: c.mouse_filter = MOUSE_FILTER_IGNORE; add_child(c)
+	for c in [map, clock, bars, task, gauge, strip, plate, rail, wheel, knob, tip, what, arc, reel]: c.mouse_filter = MOUSE_FILTER_IGNORE; add_child(c)
 	for c in [marks, train]: c.mouse_filter = MOUSE_FILTER_IGNORE
 	for n in ["pause", "seat", "ignition", "cam", "lights"]: pad(n, "bare", Vector2(64, 56), 38)
 	pads.seat.name_ = "door"
@@ -132,7 +133,7 @@ func _ready() -> void:
 	pad("enter", "main", Vector2(160, 160), 60, "Araca bin", 4); pads.enter.name_ = "door"; pad("run", "round", Vector2(92, 92), 38, "Koş", 6); pad("jump", "round", Vector2(92, 92), 38, "Zıpla", 6)
 	pad("rescue", "main", Vector2(160, 160), 60, "Doğrult", 4)
 	pad("act", "main", Vector2(160, 160), 56, "", 4); pad("alt", "round", Vector2(104, 104), 38, "", 5); pad("torch", "bare", Vector2(64, 56), 38); pad("bag", "bare", Vector2(64, 56), 38); pad("quests", "bare", Vector2(64, 56), 38); pads.quests.name_ = "list"
-	knob.draw.connect(_stick); frame.set_anchors_and_offsets_preset(PRESET_FULL_RECT); frame.mouse_filter = MOUSE_FILTER_IGNORE; frame.draw.connect(_frames); add_child(frame); arc.game = game; story.game = game; story.hud = self; add_child(story)
+	knob.draw.connect(_stick); frame.set_anchors_and_offsets_preset(PRESET_FULL_RECT); frame.mouse_filter = MOUSE_FILTER_IGNORE; frame.draw.connect(_frames); add_child(frame); arc.game = game; reel.game = game; story.game = game; story.hud = self; add_child(story)
 	game.said.connect(func(t: String, s: float) -> void: tip.text = t; tip_time = s)
 	get_viewport().size_changed.connect(arrange); recall()
 
@@ -182,7 +183,7 @@ func arrange() -> void:
 	pads.act.position = Vector2(right - 276, low - 172); pads.alt.position = Vector2(right - 392, low - 116); what.size = Vector2(320, 34); what.position = Vector2(right - 356, low - 246)
 	pads.enter.position = Vector2(right - 270, low - 190) if not acting else Vector2(right - 276, low - 412); pads.jump.position = Vector2(right - 96, low - 98); pads.run.position = Vector2(right - 96, low - 208)
 	pads.rescue.position = Vector2(s.x * .5 - 80, low - 250)
-	tip.size = Vector2(s.x * .4, 50); tip.position = Vector2(s.x * .3, low - 110); arc.position = Vector2(s.x * .5 - 160, low - 200); show_set(); frame.queue_redraw()
+	tip.size = Vector2(s.x * .4, 50); tip.position = Vector2(s.x * .3, low - 110); arc.position = Vector2(s.x * .5 - 160, low - 200); reel.position = Vector2(s.x * .5 - reel.size.x / 2, low - 96); show_set(); frame.queue_redraw()
 
 func _shift(g: String, s: Vector2) -> Vector2: return (spots.get(g, Vector2.ZERO) as Vector2) * s
 func _put(g: String, at: Vector2, s: Vector2) -> void: pads[g].position = (at + _shift(g, s)).clamp(Vector2(4, 4), s - pads[g].size - Vector2(4, 4)); pads[g].queue_redraw()
@@ -192,6 +193,7 @@ func show_set() -> void:
 	var drive := not walking or edit
 	for n in pads: pads[n].visible = drive and not edit
 	for n in ["enter", "run", "jump", "torch", "bag"]: pads[n].visible = walking and not edit
+	if game.camp.line: pads.run.visible = false; pads.jump.visible = false
 	pads.quests.visible = not edit
 	pads.pause.visible = not edit; pads.enter.visible = walking and near and not edit; pads.act.visible = walking and acting and pads.act.text != "" and not edit; pads.alt.visible = walking and acting and pads.alt.text != "" and not edit; what.visible = walking and acting and not edit
 	for n in ["brake", "gas"]: pads[n].visible = drive
@@ -266,7 +268,9 @@ func _process(dt: float) -> void:
 		marked = to_; marks.queue_redraw()
 	var c: String = "%02d:%02d" % [int(game.day.minutes) / 60, int(game.day.minutes) % 60]
 	if clock.text != c: clock.text = c; clock.night = game.day.state.night > .6; clock.queue_redraw()
-	tip_time -= dt; tip.visible = tip_time > 0; arc.update(dt, not walking); tip.position.y = arc.position.y - 52 if arc.visible else arc.position.y + 90
+	tip_time -= dt; tip.visible = tip_time > 0; arc.update(dt, not walking); reel.update(dt, not walking);
+	if tapped > 0: tapped -= dt; if tapped <= 0: _holds()
+	tip.position.y = arc.position.y - 52 if arc.visible else arc.position.y + 90
 	for n in pads: pads[n].set_state(fingers.values().has(n), _on(n))
 	if walking:
 		for i in 4:
@@ -297,7 +301,7 @@ func _on(n: String) -> bool:
 
 func _holds() -> void:
 	game.held.clear()
-	if fingers.values().has("act"): game.held.hold = 1.0
+	if fingers.values().has("act") or fingers.values().has("rod") or tapped > 0: game.held.hold = 1.0
 	for f in fingers.values(): if f in ["gas", "brake", "jump", "reel", "pay"]: game.held["back" if f == "gas" and game.reverse else f] = pads[f].level if f in ["gas", "brake"] else 1.0
 
 ## How far a pedal is down: low on the pad is a little, near its top is all of it.
@@ -328,6 +332,9 @@ func _input(e: InputEvent) -> void:
 			if hit == "" and story.goal.visible and story.text and story.goal_box().has_point(e.position): story.show_list(true); return
 			# While the axe is out the whole screen strikes.
 			if walking and game.camp.work and hit in ["", "act", "jump"]: fingers[e.index] = "axe"; game.press("act"); return
+			# So it is with the rod; while the float rests a finger may still look round, and only a short tap strikes.
+			if walking and game.camp.line and hit in ["", "jump"]:
+				from = e.position; since = Time.get_ticks_msec(); var rests: bool = game.camp.line.phase == "wait" and not game.camp.line.biting(); fingers[e.index] = "tap" if rests else "rod"; _holds(); return
 			fingers[e.index] = hit if hit else "look"; _holds(); early = false
 			if hit == "act" and game.aim.get("kind", "") == "shelter": early = true; game.press("act") # it goes on for as long as the finger is down
 			if hit == "stick": _move(e.position)
@@ -335,6 +342,7 @@ func _input(e: InputEvent) -> void:
 		else:
 			var was: String = fingers.get(e.index, ""); fingers.erase(e.index); _holds()
 			if was == "wheel": game.wheel = NAN
+			elif was == "tap" and Time.get_ticks_msec() - since < 260 and e.position.distance_to(from) < 24: tapped = .06; _holds()
 			elif was == "stick": game.stick = Vector2.ZERO; knob.queue_redraw()
 			elif pads.has(was) and not e.canceled and (pads[was] as Pad).area().has_point(e.position):
 				if was == "pause": menu.emit()
@@ -345,7 +353,7 @@ func _input(e: InputEvent) -> void:
 				else: game.press("seat" if was == "enter" else was)
 	elif e is InputEventScreenDrag:
 		match fingers.get(e.index, ""):
-			"look": game.look(e.relative / 1.75, .0045)
+			"look", "tap": game.look(e.relative / 1.75, .0045)
 			"stick": _move(e.position)
 			"gas": _press("gas", e.position.y)
 			"brake": _press("brake", e.position.y)

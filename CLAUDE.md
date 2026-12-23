@@ -5,6 +5,8 @@ Tarayıcıda çalışan 4x4 arazi, kamp ve yaşam oyunu. three.js 0.180 (`WebGLR
 - Kullanıcıyla her zaman Türkçe konuş.
 - En önemli hedef performans: sıradan bir dizüstünde fan bağırtmadan akıcı çalışmalı. Her görsel
   eklemenin çizim çağrısı, üçgen ve piksel maliyetini ölç, önce/sonra sayısını yaz.
+- Görsel kalite ve çözünürlükten asla taviz verilmez. Hiçbir ayar çözünürlüğü ya da kaliteyi kendiliğinden
+  düşürmez; hız, görüntüyü değiştirmeyen yerlerden kazanılır (çizim çağrısı, görünmeyeni çizmemek, işlemci yükü).
 - Oyunda insan karakter (NPC) yok. Nesneler gerçekte nerede olursa orada durur, rastgele dizilmez.
 - Arayüz sade kalır. Işık sayısı oyun sırasında değişmez, çünkü değişince tüm gölgelendiriciler
   yeniden derlenir.

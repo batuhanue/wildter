@@ -540,3 +540,18 @@ body.mobile-ui #quests li.step{font-size:12px;gap:7px}
 @keyframes chopMiss{20%{transform:translateX(-5px)}50%{transform:translateX(4px)}80%{transform:translateX(-2px)}}
 body.chopping #crosshair,body.chopping #bagHint{opacity:0}
 @media(max-height:520px){#chop{width:210px;bottom:max(14px,env(safe-area-inset-bottom))}}
+/* Casting and the tension of the line (fishHud.ts). */
+#fish{position:absolute;left:50%;bottom:max(15%,96px);width:min(420px,46vw);transform:translateX(-50%);z-index:4;pointer-events:none;display:grid;justify-items:center;gap:6px;animation:chopIn .22s cubic-bezier(.2,.8,.3,1)}
+#fish[hidden],#fish [hidden]{display:none}
+#fish b{font:600 14px system-ui,sans-serif;color:#f4f1e6;background:#161c12b3;border-radius:9px;padding:4px 12px;font-variant-numeric:tabular-nums}
+#fish .bar{position:relative;width:100%;height:22px;border-radius:11px;background:#161c12b3;overflow:hidden;box-shadow:0 1px 6px #0006}
+#fish .bar i{position:absolute;top:5px;bottom:5px;display:none}
+#fish .bar .green{background:#86993f;border-inline:2px solid #f4f1e6;top:3px;bottom:3px}
+#fish .bar .fill{left:8px;right:8px;background:linear-gradient(90deg,#d9cfae,#f2a24a);transform-origin:0 50%;border-radius:6px}
+#fish .bar .mark{width:7px;margin-left:-3px;top:1px;bottom:1px;border-radius:3px;background:#fbf4dd}
+#fish[data-phase=load] .fill,#fish[data-phase=fight] .green,#fish[data-phase=fight] .mark{display:block}
+#fish.strain .mark{background:#e0674a}
+#fish span{font:500 13px system-ui,sans-serif;color:#f4f1e6;text-shadow:0 1px 3px #000c;min-height:17px}
+#fish.bite span{font-size:20px;font-weight:700;color:#ffd9a0;animation:chopHit .3s ease-out}
+body.fishing #bagHint{opacity:0}body.fishing #crosshair{opacity:0}
+@media(max-height:520px){#fish{width:min(300px,38vw);bottom:max(14px,env(safe-area-inset-bottom))}#fish .bar{height:18px}#fish b{font-size:12px;padding:3px 10px}}

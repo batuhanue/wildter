@@ -1,28 +1,28 @@
 extends Node
-## Graphics presets. Ultra is the web game's Ultra, value for value; the rest trade distance and
-## pixels for heat. `auto` picks a start from the GPU and lowers the scale only when frames run late.
+## Graphics presets. Ultra is the web game's Ultra, value for value; the rest trade distance
+## for heat. Every preset draws at the screen's own resolution and nothing lowers it by itself; `auto` only
+## picks a start from the GPU.
 signal changed
 
 const PRESETS := {
-	low = {label = "Düşük", scale = .7, shadow = 1024, soft = 0, fog = .0042, far = 620.0, reach = .85, msaa = 0, grass = .5, cover = .6, parallax = false, aniso = 1},
-	medium = {label = "Orta", scale = .85, shadow = 2048, soft = 1, fog = .003, far = 820.0, reach = 1.0, msaa = 1, grass = .8, cover = .8, parallax = false, aniso = 2},
-	high = {label = "Yüksek", scale = 1.0, shadow = 2048, soft = 2, fog = .0022, far = 1050.0, reach = 1.25, msaa = 1, grass = 1.0, cover = 1.0, parallax = false, aniso = 3},
-	ultra = {label = "Ultra", scale = 1.0, shadow = 4096, soft = 3, fog = .0016, far = 1350.0, reach = 1.55, msaa = 2, grass = 2.0, cover = 1.0, parallax = true, aniso = 4},
+	low = {label = "Düşük", shadow = 1024, soft = 0, fog = .0042, far = 620.0, reach = .85, msaa = 1, grass = .5, cover = .6, parallax = false, aniso = 1},
+	medium = {label = "Orta", shadow = 2048, soft = 1, fog = .003, far = 820.0, reach = 1.0, msaa = 1, grass = .8, cover = .8, parallax = false, aniso = 2},
+	high = {label = "Yüksek", shadow = 2048, soft = 2, fog = .0022, far = 1050.0, reach = 1.25, msaa = 1, grass = 1.0, cover = 1.0, parallax = false, aniso = 3},
+	ultra = {label = "Ultra", shadow = 4096, soft = 3, fog = .0016, far = 1350.0, reach = 1.55, msaa = 2, grass = 2.0, cover = 1.0, parallax = true, aniso = 4},
 }
 const ORDER := ["low", "medium", "high", "ultra"]
 var name_: String = "ultra"
 var fps := 60
 var auto := true
-var own_scale := 0.0; var own_shade := -1 ## the player's own choice, or the preset's
+var own_shade := -1 ## the player's own choice, or the preset's
 const SHADE := [[1024, 0], [2048, 1], [2048, 2], [4096, 3]]
 
 func current() -> Dictionary: return PRESETS[name_]
-func scale() -> float: return own_scale if own_scale > 0 else current().scale
 func shade() -> int: return own_shade if own_shade >= 0 else ORDER.find(name_)
 
 func _ready() -> void:
 	if Prefs.read("preset", "video"):
-		name_ = Prefs.read("preset", "video"); fps = Prefs.read("fps", "video"); auto = false; own_scale = Prefs._open().get_value("video", "scale", 0.0); own_shade = Prefs._open().get_value("video", "shadow", -1)
+		name_ = Prefs.read("preset", "video"); fps = Prefs.read("fps", "video"); auto = false; own_shade = Prefs._open().get_value("video", "shadow", -1)
 	elif OS.has_feature("mobile"): name_ = guess(RenderingServer.get_video_adapter_name())
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--quality="): name_ = a.trim_prefix("--quality=")
@@ -39,7 +39,7 @@ func guess(gpu: String) -> String:
 	if g.contains("mali"): return "medium" if n >= 610 or (n >= 76 and n < 100) else "low"
 	return "medium"
 
-func choose(k: String, f := fps, size := 0.0, dark := -1) -> void:
-	name_ = k; fps = f; auto = false; own_scale = size; own_shade = dark; Engine.max_fps = f
-	for p in [["preset", k], ["fps", f], ["scale", size], ["shadow", dark]]: Prefs.write(p[0], p[1], "video")
+func choose(k: String, f := fps, dark := -1) -> void:
+	name_ = k; fps = f; auto = false; own_shade = dark; Engine.max_fps = f
+	for p in [["preset", k], ["fps", f], ["shadow", dark]]: Prefs.write(p[0], p[1], "video")
 	changed.emit()
