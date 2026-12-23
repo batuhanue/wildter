@@ -41,16 +41,21 @@ void vertex() {
 	uvec2 id = uvec2(ivec2(round(origin / 20.0)) * 128 + ivec2(VERTEX.xz) + 65536);
 	vec4 a = hash4(id, 1u);
 	vec2 root = origin + (VERTEX.xz + a.xy) * step_;
-	float cov = texture(cover, root / (CELL * float(GRID)) + 0.5).r;
-	// Worn earth, as painted by the ground shader, keeps only a few tufts.
-	float bare = clamp((noise(root * 0.16 + vec2(21.0, 4.0)) - 0.68) / 0.05, 0.0, 1.0);
-	vec2 roof = root - w_yards.xy, camp = root - w_yards.zw;
-	if (max(abs(roof.x), abs(roof.y)) < 8.0) cov *= 1.0 - textureLod(yard, vec2((roof.x + 8.0) / 32.0, (roof.y + 8.0) / 16.0), 0.0).r;
-	if (max(abs(camp.x), abs(camp.y)) < 8.0) cov *= 1.0 - textureLod(yard, vec2((camp.x + 24.0) / 32.0, (camp.y + 8.0) / 16.0), 0.0).r;
-	float corner = VERTEX.y, rank = UV.x;
+	float corner = VERTEX.y, rank = UV.x, cov = 0.0;
 	float away = distance(root, w_eye.xz);
 	float keep = 1.0 - thin_ * clamp((away - 9.0) / 34.0, 0.0, 1.0);
-	if (a.z >= cov * (1.0 - 0.88 * bare) || rank > keep || away > reach.y) {
+	// From the cheapest question to the dearest: a third to a half of the lattice stands empty.
+	bool grows = rank <= keep && away <= reach.y;
+	if (grows) {
+		cov = textureLod(cover, root / (CELL * float(GRID)) + 0.5, 0.0).r;
+		vec2 roof = root - w_yards.xy, camp = root - w_yards.zw;
+		if (max(abs(roof.x), abs(roof.y)) < 8.0) cov *= 1.0 - textureLod(yard, vec2((roof.x + 8.0) / 32.0, (roof.y + 8.0) / 16.0), 0.0).r;
+		if (max(abs(camp.x), abs(camp.y)) < 8.0) cov *= 1.0 - textureLod(yard, vec2((camp.x + 24.0) / 32.0, (camp.y + 8.0) / 16.0), 0.0).r;
+		grows = a.z < cov;
+	}
+	// Worn earth, as painted by the ground shader, keeps only a few tufts.
+	if (grows) grows = a.z < cov * (1.0 - 0.88 * clamp((noise(root * 0.16 + vec2(21.0, 4.0)) - 0.68) / 0.05, 0.0, 1.0));
+	if (!grows) {
 		POSITION = vec4(3.0, 3.0, 0.5, 1.0); VERTEX = vec3(0.0); vCol = vec3(0.0);
 	} else {
 		vec4 b = hash4(id, 2u), c = hash4(id, 10u + uint(UV.y)), d = hash4(id, 20u + uint(UV.y));

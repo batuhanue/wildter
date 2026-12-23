@@ -499,19 +499,20 @@ WtSample evaluateWildterTerrain(vec2 xz,out vec3 worldN){
    .replace('#include <map_fragment>',`
 ${patch?'':'if(all(greaterThan(vTerrainWorld.xz,uPatch.xy+.05))&&all(lessThan(vTerrainWorld.xz,uPatch.zw-.05)))discard;'}
 vec3 wtWorldN;
-WtSample wtSurf=evaluateWildterTerrain(vTerrainWorld.xz,wtWorldN);
+vec2 wtAt=vTerrainWorld.xz;
 ${patch&&parallax?`// Parallax near the camera: shift the lookup along the view ray by the surface height, so
 // stones, clods and tufts stand up from the ground and slide against each other as you move.
+// Only the height of the first look is used, so the compiler drops its colours and their fetches.
 {
  vec3 toEye=cameraPosition-vTerrainWorld;
  float dist=length(toEye);
  if(dist<30.0){
   vec3 v=toEye/dist;
   float k=(1.0-smoothstep(18.0,30.0,dist))*.06;
-  vec2 shift=v.xz/max(v.y,.25)*(wtSurf.h-.5)*k;
-  wtSurf=evaluateWildterTerrain(vTerrainWorld.xz-shift,wtWorldN);
+  wtAt-=v.xz/max(v.y,.25)*(evaluateWildterTerrain(wtAt,wtWorldN).h-.5)*k;
  }
 }`:''}
+WtSample wtSurf=evaluateWildterTerrain(wtAt,wtWorldN);
 // The bow of the grass, seen from afar: a paler band that travels over the meadows.
 diffuseColor.rgb*=wtSurf.col*(1.+.3*smoothstep(1.02,1.2,wtSurf.col.g/max(wtSurf.col.r,.001))*(windGust(vTerrainWorld.xz,uGust)-.3));
 ${patch?DEFORM_FRAGMENT:rutFragment('vec2(0.)')}

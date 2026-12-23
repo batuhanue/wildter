@@ -1,7 +1,7 @@
 class_name Menu extends Control
 ## Pause, settings and control pages. The world stands still behind one frozen picture, at 30 fps.
 const SHADOWS := ["Düşük", "Orta", "Yüksek", "Ultra"]
-var game: Game; var hud: Hud; var meter: Meter; var report: Report
+var game: Game; var hud: Hud; var meter: Meter; var report: Report; var tour: Tour
 var back := TextureRect.new(); var dim := TextureRect.new(); var body := Control.new(); var page := ""; var tab := "video"
 var draft := {} ## changes not applied yet
 
@@ -107,13 +107,13 @@ func _settings(l: float) -> void:
 		_entry(Vector2(l - 14, y), r[1], r[2], func() -> void: if r[0] == "controls": apply(); go("controls") else: tab = r[0]; go("settings"), tab == r[0]); y += 72
 	_line(Vector2(l + 310, 136), Vector2(2, 300)); var x := l + 356; y = 134
 	var sizes := []; if tab == "video":
-		var rates := [[30, "30"], [60, "60"]]; if DisplayServer.screen_get_refresh_rate() >= 118: rates.append([120, "120"])
+		var rates := [[30, "30"], [60, "60"]]; if Quality.top_rate() >= 118: rates.append([120, "120"])
 		sizes = [["Görüntü kalitesi", "quality", Quality.ORDER.map(func(k: String) -> Array: return [k, Quality.PRESETS[k].label])], ["Kare hızı", "fps", rates], ["Gölge kalitesi", "shadow", range(4).map(func(i: int) -> Array: return [i, SHADOWS[i]])]]
 	elif tab == "sound": sizes = [["Genel", "volume", [0.0, 1.0, .05]], ["Motor", "volume_engine", [0.0, 1.0, .05]], ["Çevre", "volume_world", [0.0, 1.0, .05]]]
 	else: sizes = [["Bir günün süresi", "day_speed", [[.6, "40 dk"], [1.2, "20 dk"], [2.4, "10 dk"], [4.8, "5 dk"]]], ["Kamera sarsıntısı", "shake", [0.0, 1.0, .1]], ["Ölçüm satırı", "meter", [[false, "Kapalı"], [true, "Açık"]]], ["Performans raporu", "report", [[false, "Kapalı"], [true, "Açık"]]]]
 	for r in sizes: _row(Vector2(x, y), r[0], r[1], r[2]); y += 80
 	if tab == "game" and report.on:
-		var got := Ui.label("", 20, Ui.FADED); _put(Ui.button("Raporu indir", func() -> void: got.text = report.save(), false, "", 24, Vector2(230, 58)), Vector2(x + 650, y - 80)); _put(got, Vector2(x, y + 6), Vector2(980, 30))
+		var got := Ui.label("", 20, Ui.FADED); _put(Ui.button("Kartı ölç", func() -> void: close(); tour.start(), false, "", 24, Vector2(170, 58)), Vector2(x + 890, y - 80)); _put(Ui.button("Raporu indir", func() -> void: got.text = report.save(), false, "", 24, Vector2(230, 58)), Vector2(x + 650, y - 80)); _put(got, Vector2(x, y + 6), Vector2(980, 30))
 	var s := get_viewport_rect().size; var ok := Ui.button("Uygula", func() -> void: apply(); go("settings"), true, "check", 26, Vector2(200, 62)); _put(ok, Vector2(s.x - 276, s.y - 100)); ok.disabled = draft.is_empty(); ok.modulate.a = .5 if draft.is_empty() else 1.0
 	_put(Ui.button("Geri", back_key, false, "back", 26, Vector2(170, 62)), Vector2(s.x - 464, s.y - 100))
 

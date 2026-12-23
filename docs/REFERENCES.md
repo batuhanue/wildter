@@ -311,3 +311,15 @@ anlatır; 4.7.2 kaynağı tersini yapar (`rendering_device_driver_vulkan.cpp`, `
 kip 0 ve 1 `true` çağırır. `swappyVk.h`'ye göre `true`, hedef kare hızını kendiliğinden düşürebilen kiptir; bizde hiçbir ayar hızı kendiliğinden
 düşürmez. Hedef, `Engine.max_fps` ile verilir ve ekran tazelemesinden hızlı olamaz (`swap_chain_set_max_fps`). Bu, kaynaktan okundu; telefonda
 ölçülmedi. Godot sürümü değişince yeniden bak.
+
+## Birleşik kayma ve direksiyon (`src/simulation/dynamics.mjs`, `drive.ts`; Android'de `dynamics.gd`, `truck.gd`)
+- Bir lastiğin tek bir tutuş bütçesi var (sürtünme çemberi, Pacejka "Tire and Vehicle Dynamics", birleşik kayma). Boyuna kayma `k` ile yana
+  kayma `ta`, kendi tepe değerlerine bölünür; ikisinin boyu `u` eğriye girer, kuvvet kaymanın tersine bölüşülür (`shear`). Gaz, arka lastiğin
+  yan tutuşunu bu yüzden azaltır: 2H'de arka kayar, 4H'de dört teker birden açılır.
+- Sert zeminde tepe açısının tanjantı `side` (asfalt .17, kaya .19, çakıl ve çayır .26, buz .11, ıslak .20), sürüklenen lastikte kalan pay `scrub`.
+- Boyuna kuvvet, tekerin dönüşüyle birlikte çözülür: bir önceki kuvvetten başlayan regula falsi, en çok 12 bakış. İkiye bölme burada
+  yuvarlama hatasını büyütüyordu; iki sürümün farkı 3e-4'ten 3e-12'ye indi. Android'de adım başına süre 611 → 380 µs.
+- Direksiyon açısı sabit bir hız tablosundan gelmez. `steerAim`, ön lastiğin en iyi tuttuğu açıyı ön dingilin gerçek gidişine ekler: tam
+  direksiyonda ön tekerler sürtünmez, arka kayınca ters direksiyona yer kalır. 3–6 m/sn arasında tam kilide geçer.
+- Ölçü (düz model, çayır tutuşu, tam direksiyon): ilk savrulma 57/86/108 km/sa'te 0,17/0,25/0,33 → 0,15/0,15/0,17 sn. Çayırda dönüşü artık
+  zemin (yaklaşık 0,5 g), asfaltta devrilme sınırı (yaklaşık 0,8 g) belirler.

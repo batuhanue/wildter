@@ -6,12 +6,14 @@ var batches := []
 var forest := {}
 var forest_mm := MultiMesh.new()
 var forest_mat := ShaderMaterial.new()
+var cards := MultiMeshInstance3D.new()
 var task := -1
 var out := []
 var sent: Array[PackedFloat32Array] = []; var room: Array[int] = [] ## what each list holds on the graphics card now, and how many it has room for
 const WIDE := AABB(Vector3.ONE * -5000, Vector3.ONE * 10000)
 var last_eye := Vector3(1e9, 0, 0)
 var last_dir := Vector3.ZERO
+var was := {at = 0, eye = Vector3.ZERO, dir = Vector3.FORWARD}; var slip := 3.5; var swing := .1; var wide := 0.0
 
 const TREES := ["spruce", "fir", "scots_pine", "larch", "birch", "birch_bent", "oak"]
 const CAMP := ["camp_tent", "tent_gear", "backpack", "camp_fire", "log_seat", "log_stack", "chop_block", "felled_trunk", "felled_birch", "bough_fir", "bough_leaf", "camp_table", "lantern_post", "smoke_rack", "smoke_rack_full", "water_barrel", "camp_awning", "camp_sign"]
@@ -24,6 +26,7 @@ var by := {} ## id -> its table entry
 var extra := {} ## things put down since: id -> {cell: buffer}
 var last := {} ## id -> the light model of it, for the eye far up
 var shapes := {} ## id -> [mesh, material] pairs of the close-up look
+var looks := [] ## each model's lists together
 var edits: Array[Callable] = [] ## changes wait until the packing thread is idle
 
 ## Where a thing is drawn, as MultiMesh wants it.
@@ -100,18 +103,29 @@ func look(id: String, m: ShaderMaterial) -> void: # landscape.ts
 	elif id in HOUSES: m.set_shader_parameter("life", 1)
 	elif id == "cattail_reeds" or id in cover.ids: m.set_shader_parameter("sway", LIMP.get(id, .24)); m.set_shader_parameter("facet", .25)
 
-## A second batch for the cells wholly inside the band draws without discard (`clear`: from, to).
-func batch(mesh: Mesh, site: Dictionary, near: float, far: float, mat: Material, shadow: bool, clear := Vector2(1, 0)) -> void:
-	if clear.y - clear.x > 46:
-		var plain: ShaderMaterial = mat.duplicate(); plain.shader = load(mat.shader.resource_path.replace(".gdshader", "_solid.gdshader"))
-		one(mesh, site, near, far, plain, shadow, clear, true)
-	one(mesh, site, near, far, mat, shadow, clear, false)
+## One look of a model between two distances, as two lists: things dissolving at an end of the band, and things
+## wholly there, which draw without discard so the graphics card can reject what they hide before shading it.
+func batch(mesh: Mesh, site: Dictionary, mat: ShaderMaterial, shadow := false, reach := 0.0) -> void:
+	var band: Vector4 = mat.get_shader_parameter("band"); var ball := _ball(mesh); var tris := 0
+	for i in mesh.get_surface_count(): var n: int = mesh.surface_get_array_index_len(i); tris += (n if n else mesh.surface_get_array_len(i)) / 3
+	# to: the lists for things dissolving and things whole, then the same two for beyond the shadow's reach.
+	var look := {band = band, shadow = shadow, far = reach if shadow else band.w, ball = ball, tris = tris, to = [-1, -1, -1, -1]}; var file: String = mat.shader.resource_path
+	for i in 1 if shadow or file.contains("cut") else 4 if band.w > 90 else 2:
+		var m := mat
+		if i > 0: m = mat.duplicate(); m.shader = load(file.replace(".gdshader", ["", "_solid", "_far", "_solid_far"][i] + ".gdshader"))
+		look.to[i] = batches.size(); one(mesh, site, m, look, i % 2 == 1)
+	if looks.is_empty() or looks[-1].site.id != site.id: looks.append({site = site, list = []})
+	looks[-1].list.append(look)
 
-func one(mesh: Mesh, site: Dictionary, near: float, far: float, mat: Material, shadow: bool, clear: Vector2, solid: bool) -> void:
+## The ball round a model of size one: how high its middle is, and how far it reaches from there.
+static func _ball(mesh: Mesh) -> Vector2:
+	var b := mesh.get_aabb(); var y := b.get_center().y; return Vector2(y, Vector3(maxf(absf(b.position.x), absf(b.end.x)), b.size.y * .5, maxf(absf(b.position.z), absf(b.end.z))).length())
+
+func one(mesh: Mesh, site: Dictionary, mat: Material, look: Dictionary, solid: bool) -> void:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = mesh; mm.custom_aabb = WIDE
-	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = mat; o.custom_aabb = WIDE
-	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(o); batches.append({mm = mm, site = site, near = near, far = far, big = site.big, shadow = shadow, node = o, id = site.id, clear = clear, solid = solid})
+	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = mat; o.custom_aabb = WIDE; o.visible = false
+	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if look.shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(o); batches.append({mm = mm, site = site, node = o, id = site.id, shadow = look.shadow, solid = solid, far = look.far, tris = look.tris})
 
 func _ready() -> void:
 	var models: Dictionary = (load("res://world/models.res") as Pack).data; var k: float = Quality.current().reach
@@ -126,10 +140,10 @@ func _ready() -> void:
 		for i in parts.size():
 			var p: Dictionary = parts[i]; var far := lod and i > 0; var m := dress(s, p, Vector4(split - 8, split + 8, fade, end) if far else Vector4(-2, -1, split - 8 if lod else fade, split + 8 if lod else end), far); last[s.id] = p
 			if not far and (Things.KINDS.has(s.id) or s.id in Things.RACKS): shapes[s.id] = shapes.get(s.id, []) + [[p.mesh, m]]
-			batch(p.mesh, s, split - 10 if far else 0.0, end + 2 if far or not lod else split + 10, m, false, Vector2(1, 0) if p.cut > 0 or lod and not far else Vector2(split + 8 if far else -100.0, fade))
+			batch(p.mesh, s, m)
 			# Near shadows only, cast by the light model: a shadow shows no more than the outline.
 			if casts and (not lod or i == 1 or s.station):
-				var sm := m.duplicate(); sm.set_shader_parameter("band", Vector4(-2, -1, 900, 1000)); batch(p.mesh, s, 0.0, 75.0, sm, true)
+				var sm := m.duplicate(); sm.set_shader_parameter("band", Vector4(-2, -1, 900, 1000)); batch(p.mesh, s, sm, true, 75.0)
 	var under := Cover.REACH * float(Quality.current().cover)
 	for id in cover.ids:
 		var parts: Array = models[id]; var end := under * (.5 if id == "turf" else 1.0 if id in ["bell_spikes", "berry_bush", "heather", "boulder", "sapling", "arnica"] else .8); var lod := parts.size() > 1
@@ -138,56 +152,82 @@ func _ready() -> void:
 			if p.albedo: m.set_shader_parameter("albedo", p.albedo)
 			m.set_shader_parameter("color", Vector3(p.color[0], p.color[1], p.color[2])); m.set_shader_parameter("painted", p.tint); m.set_shader_parameter("invert", far); look(id, m)
 			m.set_shader_parameter("band", Vector4(14, 20, end * .82, end) if far else Vector4(-2, -1, 14, 20) if lod else Vector4(-2, -1, end * .82, end))
-			one(p.mesh, {id = id, cells = {}, buffer = null, big = 1.0}, 14.0 if far else 0.0, end if far or not lod else 20.0, m, false, Vector2.ZERO, false)
+			batch(p.mesh, {id = id, cells = {}, buffer = null}, m)
 	var f: Dictionary = (load("res://world/forest.res") as Pack).data; forest = f.cells
 	var q := QuadMesh.new(); q.center_offset = Vector3(0, .5, 0)
 	forest_mat.shader = load("res://shaders/forest.gdshader"); forest_mat.set_shader_parameter("card", f.card); forest_mat.set_shader_parameter("near", Vector2(215 * k * .91, 215 * k * .09))
 	forest_mm.transform_format = MultiMesh.TRANSFORM_3D; forest_mm.use_custom_data = true; forest_mm.mesh = q; forest_mm.custom_aabb = WIDE
-	var o := MultiMeshInstance3D.new(); o.multimesh = forest_mm; o.material_override = forest_mat; o.custom_aabb = WIDE; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var o := cards; o.multimesh = forest_mm; o.material_override = forest_mat; o.custom_aabb = WIDE; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(o)
 
 func _plain(p: Dictionary) -> Array:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/scenery.gdshader"); m.set_shader_parameter("color", Vector3(p.color[0], p.color[1], p.color[2])); m.set_shader_parameter("painted", true); m.set_shader_parameter("facet", .5); return [[p.mesh, m]]
 
-func seen(planes: Array[Plane], p: Vector3, r: float) -> bool:
-	for q in planes: if q.distance_to(p) > r: return false
-	return true
-
-func pack(eye: Vector3, focus: Vector3, planes: Array[Plane]) -> void:
-	var res := []; var reach := 1.0; var dark := 0.0
+## Fills every list with what can be seen until the next filling: the eye may have moved `slip` metres by then and
+## turned by an angle of which `swing` is the sine. No shadow is seen beyond `bare` metres. A square that lies wholly in view and wholly inside a band goes
+## over in one piece; in the squares on an edge each thing is looked at by itself.
+func pack(eye: Vector3, focus: Vector3, planes: Array[Plane], slip: float, swing: float, bare: float) -> void:
+	var reach := 1.0; var dark := 0.0; var full: Array[PackedFloat32Array] = []
 	for b in batches:
-		reach = maxf(reach, b.far)
+		full.append(PackedFloat32Array())
 		if b.shadow: dark = maxf(dark, b.far)
+		else: reach = maxf(reach, b.far)
 	var n := ceili(reach / CELL) + 1; var ex := floori(eye.x / CELL); var ez := floori(eye.z / CELL); var list := []
 	for i in range(-n, n + 1): for j in range(-n, n + 1):
 		var c := Vector3((ex + i + .5) * CELL, 0, (ez + j + .5) * CELL); var d := Vector2(c.x - eye.x, c.z - eye.z).length()
-		if d > reach + 23: continue
-		c.y = World.height(c.x, c.z) + 6
-		list.append([d, Vector2i(ex + i, ez + j), d < 45 or seen(planes, c, 40.0), Vector2(c.x - focus.x, c.z - focus.z).length()])
+		if d > reach + 23 + slip: continue
+		c.y = World.height(c.x, c.z) + 6; var gap := outside(planes, c)
+		# [distance, square, distance to the car, half its size, how far out of view its nearest and its farthest corner are]
+		list.append([d, Vector2i(ex + i, ez + j), Vector2(c.x - focus.x, c.z - focus.z).length(), 23.0, gap - 34 - slip - (d + 23) * swing, gap + 34 - slip - maxf(0, d - 23) * swing])
 	list.sort_custom(func(a, b): return a[0] < b[0])
-	var beds := cover.beds(eye, list, planes, self); var where := {}; var mine := {}
-	for i in list.size(): if list[i][2] or list[i][3] <= dark: where[list[i][1]] = i # seen, or near enough to cast a shadow into view
-	for b in batches:
-		var buf := PackedFloat32Array(); var more = extra.get(b.id)
-		if b.site.buffer == null:
-			for e in beds:
-				if e[0] - 6 > b.far: break
-				if e[0] + 6 >= b.near and e[1].has(b.id): buf.append_array(e[1][b.id])
-			res.append(news(res.size(), buf)); continue
-		if not mine.has(b.id): mine[b.id] = here(b.site.cells, more, list, where)
-		for m in mine[b.id]:
-			var e: Array = m[0]
-			if e[0] - 23 > b.far: break
-			if (e[3] > b.far) if b.shadow else (not e[2] or e[0] + 23 < b.near): continue
-			if not b.shadow and b.solid != (e[0] - 23 >= b.clear.x and e[0] + 23 <= b.clear.y): continue
-			if m[1] != null: buf.append_array(b.site.buffer.slice(m[1].x * 16, (m[1].x + m[1].y) * 16))
-			if m[2] != null: buf.append_array(m[2])
-		res.append(news(res.size(), buf))
-	var far := PackedFloat32Array(); var limit := minf(Quality.current().far, 2.302 / Quality.current().fog)
+	var beds := cover.beds(eye, list, planes, slip, swing); var where := {}
+	for i in list.size(): if list[i][4] < 20 or list[i][2] <= dark: where[list[i][1]] = i # seen, or near enough to cast a shadow into view
+	for g in looks:
+		if g.site.buffer == null:
+			for e in beds: if e[1].has(g.site.id): _sort(e, e[1][g.site.id], 0, -1, g.list, eye, planes, slip, swing, bare, full)
+			continue
+		for m in here(g.site.cells, extra.get(g.site.id), list, where):
+			if m[1] != null: _sort(m[0], g.site.buffer, m[1].x, m[1].y, g.list, eye, planes, slip, swing, bare, full)
+			if m[2] != null: _sort(m[0], m[2], 0, -1, g.list, eye, planes, slip, swing, bare, full)
+	var res := []
+	for buf in full: res.append(news(res.size(), buf))
+	var far := PackedFloat32Array(); var limit := minf(Quality.current().far, 2.302 / Quality.current().fog); var near: Vector2 = forest_mat.get_shader_parameter("near")
 	for k in forest:
 		var c := Vector3(k.x * 128 + 64, 0, k.y * 128 + 64); var d := Vector2(c.x - eye.x, c.z - eye.z).length(); c.y = World.height(clampf(c.x, -1439, 1439), clampf(c.z, -1439, 1439))
-		if d - 91 < limit and seen(planes, c, 130.0): far.append_array(forest[k])
+		if d - 91 < limit and d + 91 + slip > near.x - near.y and outside(planes, c) < 130.0 + slip + d * swing: far.append_array(forest[k])
 	res.append(news(res.size(), far)); out = res
+
+## How far beyond the edge of the view a point lies; below 0 it is inside.
+static func outside(planes: Array[Plane], p: Vector3) -> float:
+	var far := -1e9
+	for q in planes: far = maxf(far, q.distance_to(p))
+	return far
+
+## Hands `count` things of a buffer, the plants of square `e`, to the lists that show them.
+func _sort(e: Array, buf: PackedFloat32Array, first: int, count: int, list: Array, eye: Vector3, planes: Array[Plane], slip: float, swing: float, bare: float, full: Array[PackedFloat32Array]) -> void:
+	if count < 0: count = buf.size() / 16
+	var d: float = e[0]; var h: float = e[3]; var whole: Variant = null
+	for l in list:
+		if l.shadow:
+			if e[2] <= l.far: full[l.to[0]].append_array(buf.slice(first * 16, (first + count) * 16))
+			continue
+		var band: Vector4 = l.band
+		if d - h > band.w + slip or d + h < band.x - slip or e[4] > 20: continue
+		var to: Array = l.to; var even: bool = to[1] >= 0 and d - h >= band.y + slip and d + h <= band.z - slip
+		if (e[5] <= 0 or l.tris < 60 and e[4] <= 0) and (even or to[1] < 0 and d + h <= band.w):
+			if whole == null: whole = buf if first == 0 and count * 16 == buf.size() else buf.slice(first * 16, (first + count) * 16)
+			full[to[(1 if even else 0) + (2 if to[2] >= 0 and d - h > bare else 0)]].append_array(whole); continue
+		var ball: Vector2 = l.ball; var some: PackedFloat32Array = full[to[0]]; var most: PackedFloat32Array = full[maxi(to[1], to[0])]; var some2: PackedFloat32Array = full[maxi(to[2], to[0])]; var most2: PackedFloat32Array = full[maxi(to[3], maxi(to[1], to[0]))]; var c1 := bare * bare; var edge: bool = e[5] > 0
+		var a0 := maxf(0, band.x - slip) ** 2 if band.x > slip else -1.0; var a1 := (band.w + slip) ** 2; var b0 := (band.y + slip) ** 2 if band.y + slip > 0 else -1.0; var b1 := maxf(0, band.z - slip) ** 2
+		for i in range(first * 16, (first + count) * 16, 16):
+			var p := Vector3(buf[i + 3], buf[i + 7], buf[i + 11]); var x := p.x - eye.x; var z := p.z - eye.z; var a := x * x + z * z
+			if a > a1 or a < a0: continue
+			if edge:
+				p.y += ball.x * buf[i + 5]; var gap := -1e9
+				for q in planes: gap = maxf(gap, q.distance_to(p))
+				gap -= .5 + slip + sqrt(a) * swing
+				if gap > 0 and gap > ball.y * 1.05 * maxf(absf(buf[i + 5]), sqrt(maxf(buf[i] * buf[i] + buf[i + 8] * buf[i + 8], buf[i + 2] * buf[i + 2] + buf[i + 10] * buf[i + 10]))): continue
+			((most if a < c1 else most2) if a >= b0 and a <= b1 else some if a < c1 else some2).append_array(buf.slice(i, i + 16))
 
 ## The squares in reach where this model stands at all, nearest first. Its near, far and shadow lists share the answer.
 func here(cells: Dictionary, more, list: Array, where: Dictionary) -> Array:
@@ -223,15 +263,20 @@ func rest() -> void:
 	edits.clear()
 
 func update(cam: Camera3D, focus: Vector3, now := false) -> void:
+	# The lists must hold until the next ones arrive: 3 m or 5 degrees of the eye, and what it covers meanwhile.
+	var us := Time.get_ticks_usec(); var dt := clampf((us - was.at) / 1e6, .004, .1); var to := cam.global_position; var way := -cam.global_basis.z
+	if was.at == 0: was = {at = us, eye = to, dir = way}
+	slip = clampf(maxf(slip * .9, 3.5 + to.distance_to(was.eye) / dt * .07), 3.5, 9); swing = clampf(maxf(swing * .9, .1 + way.distance_to(was.dir) / dt * .07), .1, .6); was = {at = us, eye = to, dir = way}
 	if task >= 0:
 		if not WorkerThreadPool.is_task_completed(task): return
 		WorkerThreadPool.wait_for_task_completion(task); task = -1; apply()
 	rest()
 	var eye := cam.global_position; var dir := -cam.global_basis.z
-	if not now and eye.distance_squared_to(last_eye) < 9 and dir.dot(last_dir) > .992: return
-	last_eye = eye; last_dir = dir; var planes := cam.get_frustum()
-	if now: pack(eye, focus, planes); apply()
-	else: task = WorkerThreadPool.add_task(pack.bind(eye, focus, planes))
+	if not now and eye.distance_squared_to(last_eye) < 9 and dir.dot(last_dir) > .9962 and wide < slip * .1 + swing + .3: return # and once a quick turn is over, without its wide margins
+	last_eye = eye; last_dir = dir; wide = slip * .1 + swing; var planes := cam.get_frustum()
+	var bare := Land.unshaded(cam) + slip
+	if now: pack(eye, focus, planes, slip, swing, bare); apply()
+	else: task = WorkerThreadPool.add_task(pack.bind(eye, focus, planes, slip, swing, bare))
 
 func _exit_tree() -> void:
 	if task >= 0: WorkerThreadPool.wait_for_task_completion(task)

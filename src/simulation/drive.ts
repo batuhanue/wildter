@@ -1,4 +1,4 @@
-import {advance,defaults,fresh,type Contact} from './dynamics.mjs'
+import {advance,defaults,fresh,steerAim,surfaces as tyres,type Contact} from './dynamics.mjs'
 import type {LiveAxle} from './liveAxle.ts'
 import {Beam} from './beam.ts'
 import {wheelRates,oilStep,axleCouple,suspend,suspensionProfile,type SuspensionMode,type Tune} from './suspension.ts'
@@ -153,6 +153,13 @@ export class Drive {
   this.tcActive=active||this.tcCut<.97
  }
  private aloft=false
+ /** Where the hands put the front wheels: held at the slip the ground under them pays best for (`steerAim`). */
+ private aim(input:number,vel:Vector3,angular:Vector3,rot:Quaternion){
+  const side=vel.dot(new Vector3(1,0,0).applyQuaternion(rot)),turn=angular.dot(new Vector3(0,1,0).applyQuaternion(rot))*1.35,den=Math.max(1,Math.abs(this.speed))
+  let load=0,most=0,best=0
+  for(const i of [0,1]){const w=this.wheels[i];if(!w.contact||w.load<=0)continue;load+=w.load;most+=w.limitN;best+=w.load*(tyres[this.lab.tele[i^1]?.kind??'gravel'].side??.22)}
+  return steerAim(input,this.speed,(side+turn)/den,(side-turn)/den,load?most/load:.7,load?best/load:.26)
+ }
  update(b:R.RigidBody,v:R.DynamicRayCastVehicleController,input:InputFrame,world:R.World,running=true,tethered=false){
   const q=b.rotation(),rot=new Quaternion(q.x,q.y,q.z,q.w)
   const vel=vec(b.linvel()),angular=vec(b.angvel()),com=vec(b.worldCom())
@@ -180,13 +187,10 @@ export class Drive {
   this.gear=t.gear<0?'R':t.gear===0?'N':auto?'D':String(t.gear)
   this.engineTorqueNm=Math.max(0,t.engineNm)
   const absSpeed=Math.abs(speed)
-  // Speed-sensitive steering ratio, gentle: at speed the tyres, not the rack, limit the turn.
-  // The old falloff left ~4° of road-wheel angle at 72 km/h, so the truck would not turn.
-  const steerCap=physical?(car.steer+(valley ? .11*Math.max(0,1-absSpeed/7)**2 : 0))/(1+(absSpeed/17)**2):
-   (car.steer+(valley ? .11*Math.max(0,1-absSpeed/7)**2 : 0))/(1+absSpeed*profile.steeringFalloff+absSpeed*absSpeed*.016)
-  const steerBlend=car.blend/(1+absSpeed*.08)
+  const wide=(car.steer+(valley ? .11*Math.max(0,1-absSpeed/7)**2 : 0))/(1+absSpeed*profile.steeringFalloff+absSpeed*absSpeed*.016)
+  const steerBlend=car.blend/(1+absSpeed*(physical?.05:.08))
   this.handwheelRad+=(input.steer*2.5*Math.PI-this.handwheelRad)*steerBlend
-  this.steer+=(input.steer*steerCap-this.steer)*steerBlend
+  this.steer+=((physical?this.aim(input.steer,vel,angular,rot):input.steer*wide)-this.steer)*steerBlend
   if(Math.abs(input.steer)>.05||Math.abs(this.steer)>.015)this.steerActive=1.5
   else this.steerActive=Math.max(0,this.steerActive-FIXED_DT)
 

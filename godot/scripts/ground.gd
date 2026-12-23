@@ -1,12 +1,13 @@
 class_name Ground extends Node3D
 ## Collision near the truck only: ground tiles cut from the height grid and the placed solids
-## (64 m cells), created and dropped as it drives. Rutted 2.5 m squares get the 25 cm grid.
+## (64 m cells), created and dropped as it drives. A tile is one shape for its untouched 2.5 m squares and one
+## of its own, on the 25 cm grid, for every rutted square, so a passing wheel changes a square and not the tile.
 const TILE := 10.0
 const CELL := 64.0
 var ruts := Ruts.new()
-var fine := {} ## faces of the rutted squares
+var fine := {} ## rutted square -> its faces
+var parts := {} ## rutted square on a standing tile -> its shape
 var stale := {}
-var beat := 0
 var tiles := {}
 var cells := {}
 var index := {}
@@ -33,14 +34,18 @@ func put(b: Array, tilt := 0.0) -> void:
 	var k := Vector2i(floori(b[1] / CELL), floori(b[3] / CELL)); var l: PackedInt32Array = index.get(k, PackedInt32Array()); l.append(blocks.size() / 8); index[k] = l; blocks.append_array(PackedFloat32Array(b)); _again(k)
 func _again(k: Vector2i) -> void: if cells.has(k): cells[k].queue_free(); cells[k].process_mode = PROCESS_MODE_DISABLED; cells[k] = cell(k)
 
+static func squares(k: Vector2i) -> Array:
+	var l := []; var i0 := k.x * 4 + World.GRID / 2; var j0 := k.y * 4 + World.GRID / 2
+	for j in 4: for i in 4: l.append(Vector2i(i0 + i, j0 + j))
+	return l
+static func home(q: Vector2i) -> Vector2i: return Vector2i((q.x >> 2) - 144, (q.y >> 2) - 144)
+
+## The untouched squares of a tile.
 func faces(k: Vector2i) -> PackedVector3Array:
-	var f := PackedVector3Array(); var i0 := k.x * 4 + World.GRID / 2; var j0 := k.y * 4 + World.GRID / 2; var h := World.heights
-	for j in range(j0, j0 + 4): for i in range(i0, i0 + 4):
-		var q := Vector2i(i, j)
-		if ruts.squares.has(q):
-			if not fine.has(q): fine[q] = square(i, j)
-			f.append_array(fine[q]); continue
-		var o := j * World.SIDE + i; var x := i * World.CELL - World.HALF; var z := j * World.CELL - World.HALF; var x1 := x + World.CELL; var z1 := z + World.CELL
+	var f := PackedVector3Array(); var h := World.heights
+	for q in squares(k):
+		if parts.has(q): continue
+		var o: int = q.y * World.SIDE + q.x; var x: float = q.x * World.CELL - World.HALF; var z: float = q.y * World.CELL - World.HALF; var x1 := x + World.CELL; var z1 := z + World.CELL
 		var b := Vector3(x1, h[o + 1], z); var c := Vector3(x, h[o + World.SIDE], z1)
 		f.append_array(PackedVector3Array([Vector3(x, h[o], z), b, c, b, Vector3(x1, h[o + World.SIDE + 1], z1), c]))
 	return f
@@ -56,8 +61,17 @@ func square(i: int, j: int) -> PackedVector3Array:
 	return f
 
 func tile(k: Vector2i) -> StaticBody3D:
-	var s := ConcavePolygonShape3D.new(); s.set_faces(faces(k)); var o := StaticBody3D.new(); o.physics_material_override = soil; o.collision_layer = 1; o.set_meta("ground", true)
-	var cs := CollisionShape3D.new(); cs.shape = s; o.add_child(cs); add_child(o); return o
+	var o := StaticBody3D.new(); o.physics_material_override = soil; o.collision_layer = 1; o.set_meta("ground", true)
+	for q in squares(k): if ruts.squares.has(q): _part(o, q)
+	var cs := CollisionShape3D.new(); cs.shape = ConcavePolygonShape3D.new(); o.add_child(cs); o.move_child(cs, 0); _rest(o, k); add_child(o); return o
+
+func _part(o: StaticBody3D, q: Vector2i) -> void:
+	if not fine.has(q): fine[q] = square(q.x, q.y)
+	var c := CollisionShape3D.new(); c.shape = ConcavePolygonShape3D.new(); c.shape.set_faces(fine[q]); parts[q] = c.shape; o.add_child(c)
+
+func _rest(o: StaticBody3D, k: Vector2i) -> void:
+	var f := faces(k); var c: CollisionShape3D = o.get_child(0); c.disabled = f.is_empty()
+	if f: c.shape.set_faces(f)
 
 ## A boulder w, h, d with its foot at the origin: a wheel climbs its shoulder instead of a box's wall.
 static func rock(s: Vector3, at: Transform3D) -> CollisionShape3D:
@@ -83,7 +97,9 @@ func _sync(have: Dictionary, size: float, reach: float, p: Vector3, make: Callab
 		if absf((x + .5) * size) < World.HALF and absf((z + .5) * size) < World.HALF: want[k] = true
 	for k in have.keys():
 		var c := Vector2((k.x + .5) * size - p.x, (k.y + .5) * size - p.z)
-		if maxf(absf(c.x), absf(c.y)) > reach + size * 1.5: have[k].queue_free(); have.erase(k)
+		if maxf(absf(c.x), absf(c.y)) > reach + size * 1.5:
+			have[k].queue_free(); have.erase(k)
+			if size == TILE: for q in squares(k): parts.erase(q)
 	for k in want:
 		if not have.has(k):
 			have[k] = make.call(k)
@@ -96,11 +112,13 @@ func ready_at(p: Vector3) -> bool:
 
 func update(p: Vector3, all := false) -> void:
 	_sync(tiles, TILE, 22.0, p, tile, all); _sync(cells, CELL, 40.0, p, cell, all)
-	for q in ruts.touched: fine.erase(q); stale[Vector2i((q.x >> 2) - 144, (q.y >> 2) - 144)] = true
-	ruts.touched.clear(); beat += 1
-	if beat % 3 == 0 and stale: # one 10 m tile at a time, the nearest first
+	for q in ruts.touched:
+		fine.erase(q)
+		if tiles.has(home(q)): stale[q] = true
+	ruts.touched.clear()
+	for n in stale.size() if all else mini(1, stale.size()): # one square a tick, the nearest first
 		var best := Vector2i.ZERO; var d := INF
-		for k in stale: var e := Vector2(k.x * 10 + 5 - p.x, k.y * 10 + 5 - p.z).length_squared(); if e < d: d = e; best = k
-		stale.erase(best)
-		if tiles.has(best): (tiles[best].get_child(0).shape as ConcavePolygonShape3D).set_faces(faces(best))
-
+		for q in stale: var e := Vector2(q.x * World.CELL - World.HALF + 1.25 - p.x, q.y * World.CELL - World.HALF + 1.25 - p.z).length_squared(); if e < d: d = e; best = q
+		stale.erase(best); var o: StaticBody3D = tiles.get(home(best)); if not o: continue
+		if parts.has(best): fine[best] = square(best.x, best.y); parts[best].set_faces(fine[best])
+		else: _part(o, best); _rest(o, home(best))

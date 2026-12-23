@@ -165,3 +165,40 @@ dikdörtgene açılması gerekir. Maliyetin ne kadarının uzak kartta olduğu �
   dilimler inceldi, bir dilim artık kareyi daha az uzatır.
 - **Ölçüm** (Node, 60 kare): kare başına 23 → 16 ms; 1,2 ms'yi aşan dilim 274 → 32.
 - **Eşitlik**: 1.774 kare, 2.094.287 bitki, aynı sha256.
+
+### P1-1 Telefon raporu 2.1'in okunması (S26 Ultra)
+- **Bulgu**: kare hızını ekran kartı süresi belirliyor (aralarındaki ilişki −0,94). Kart süresi soğukken 12 ms, ısınınca 23–24 ms.
+  Araçta fizik adımı 10–16 ms'ye sıçrıyor. Sıçramalar sırasında gölgelendirici derlemesi yok.
+- **Sonuç**: iş, kartın bir karede yaptığı boş hesabı azaltmak ve fizik adımının tepe süresini düşürmek. P2-2…P5-1 bunun için.
+- **Araç**: rapor sürüm 2 katmanları ayrı ayrı kapatarak süreyi ölçer (`tour.gd`, menüde "Kartı ölç"). Kalite ayarı değişmez, ölçüm bitince
+  her şey eski haline döner (`hud_test.gd` bunu sınar).
+
+### P2-2 Gölgenin yetişmediği yerde gölge örneklenmez (Android)
+- **Sorun**: Godot'un mobil çizicisi, güneş gölgesi 58 m'de bittiği halde her aydınlatılan parçada gölge haritasını 8 kez okuyor, sonucu atıyordu.
+- **Çözüm**: 58 m'nin ötesinde kalan arazi karesi, yol, yapı ve bitki listesi `shadows_disabled` olan aynı gölgelendiriciyle çizilir (`*_far.gdshader`).
+- **Görüntü**: P2-3 ile birlikte ölçüldü. **Telefon**: henüz ölçülmedi.
+
+### P2-3 Eleme yapmayan malzeme ve daha sıkı bitki listeleri (Android)
+- **Sorun**: içinde `discard` olan gölgelendirici, kartın görünmeyen yüzeyi boyamadan elemesini (LRZ) kapatıyordu; oysa soluklaşma yalnız iki halkada var.
+  Listeler de görüş alanının dışındaki kopyaları taşıyordu.
+- **Kaynak**: Adreno kılavuzu, LRZ ve `discard`; meshoptimizer belgesi, gereksiz çizim.
+- **Çözüm**: halkaların dışındaki kopyalar `discard` içermeyen gölgelendiriciye gider (`scenery_solid*.gdshader`, `terrain_solid.gdshader`);
+  kopyalar tek tek görüş alanına göre seçilir, sınır payı kameranın dönüş hızına göre açılır (`scenery.gd`, `cover.gd`, `land.gd`).
+- **Ölçüm** (Ultra, 640x288, bu makinede; önce → sonra): kasaba 990 → 748 çizim, 3.423.294 → 2.903.651 üçgen; gece 1.099 → 839,
+  3.747.470 → 3.233.802; çayır 850 → 607; orman 1.053 → 777, 3.550.637 → 3.058.157. Eleme yapmayan pay %13–19 → %47–55.
+- **Bedel**: listeyi kuran arka plan işi 11 → 18–21 ms (ana iş parçacığında değil).
+- **Görüntü**: çayır 0 piksel, orman 1 ve 63, gece 20 (en çok 1/255), kasaba 58 (en çok 13/255). Kasabadaki pikseller 30 m halkasında; eski
+  gölgelendirici orada türevi tanımsız bir dalın içinde alıyordu. **Telefon**: henüz ölçülmedi.
+
+### P2-4 Paralaks zeminde bir tam okuma (web + Android)
+- **Sorun**: yakındaki zemin, paralaks için bütün katmanları fazladan okuyordu.
+- **Çözüm**: ilk bakıştan yalnız yükseklik alınır, kaydırılan yerde bir tam okuma yapılır (`terrainMaterial.ts`, `patch.gdshader`).
+- **Görüntü (web, 640x360)**: Yüksek'te (paralaks kapalı) üç sahnede 0 piksel. Ultra'da, yalnız bu değişiklikle, iki yakın zemin sahnesinde
+  7 ve 8 piksel, en çok 2/255.
+
+### P5-1 Tekerlek izli zemin: kare kare katı yüzey (Android)
+- **Sorun**: araç iz bıraktıkça 10 m'lik zemin parçasının bütün çarpışma şekli yeniden kuruluyordu.
+- **Çözüm**: dokunulmamış yerler tek şekil, izli her 2,5 m'lik kare kendi şekli; bir fizik adımında en çok bir kare yenilenir (`ground.gd`).
+- **Ölçüm** (düzenleyici sürümü, bu makinede; önce → sonra): %95 dilim 3,08 → 2,14 ms ve 2,88 → 1,90 ms; en uzun adım 3,59 → 3,03 ve 3,97 → 2,45.
+  Ortalama değişmedi (1,67 / 1,66 ve 1,27 / 1,31).
+- **Telefon**: henüz ölçülmedi. **Geri alma**: dosyanın önceki hali.

@@ -46,7 +46,7 @@ func close() -> void:
 	for n in hidden: n.visible = true
 	hidden.clear(); day.aloft = 0.0; RenderingServer.global_shader_parameter_set("w_aloft", 0.0)
 	var s := day.sun; s.directional_shadow_max_distance = kept.reach; s.directional_shadow_pancake_size = kept.pancake
-	land.fold(eye.position, game.focus); eye.make_current(); day.tick(0, eye.position)
+	land.fold(eye, game.focus); eye.make_current(); day.tick(0, eye.position)
 
 func draw(g: Vector4, dt: float) -> void:
 	# The eye keeps its height over the land as the map slides, instead of riding every bump.
@@ -68,7 +68,7 @@ func _pack(g: Vector4) -> void:
 ## On a worker: what stands on the squares in view, list by list.
 func _sort(planes: Array[Plane], slack: float, px: float, trees: bool, near: bool) -> void:
 	var view := {}; var res := []; var mine := {}
-	for k in cells: if scenery.seen(planes, cells[k], 30.0 + slack): view[k] = true
+	for k in cells: if Scenery.outside(planes, cells[k]) <= 30.0 + slack: view[k] = true
 	var all := view.size() == cells.size()
 	for l in lists:
 		var site: Dictionary = scenery.by[l.id]

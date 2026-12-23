@@ -36,13 +36,13 @@ func _ready() -> void:
 	day.tick(0, cam.position)
 	if shot.has("quat"):
 		truck.lights(day.state.night, true); var fx := Effects.new(); add_child(fx); fx.town(cam.position, day.state.night, 0)
-	land.update(cam.position, focus); scenery.update(cam, focus, true)
+	land.update(cam, focus); scenery.update(cam, focus, true)
 
 func _screens(layer: CanvasLayer) -> void:
-	var report := Report.new(); report.game = game; add_child(report); var meter := Meter.new(); meter.report = report; meter.position = Vector2(470, 70); layer.add_child(meter); meter.show_it(Prefs.read("meter"))
+	var report := Report.new(); report.game = game; add_child(report); var meter := Meter.new(); meter.report = report; meter.position = Vector2(470, 70); layer.add_child(meter); meter.show_it(Prefs.read("meter")); var tour := Tour.new(); tour.main = self; tour.report = report; tour.meter = meter; tour.position = Vector2(560, 150); layer.add_child(tour)
 	above.day = day; above.land = land; above.scenery = scenery; above.game = game; above.eye = cam; add_child(above)
 	var chart := BigMap.new(); chart.above = above; chart.game = game; chart.hud = hud; layer.add_child(chart); var sheet := Sheet.new(); sheet.game = game; sheet.hud = hud; layer.add_child(sheet); game.asked.connect(sheet.open); hud.chart.connect(chart.open)
-	var menu := Menu.new(); menu.game = game; menu.hud = hud; menu.meter = meter; menu.report = report; layer.add_child(menu); hud.menu.connect(menu.open)
+	var menu := Menu.new(); menu.game = game; menu.hud = hud; menu.meter = meter; menu.report = report; menu.tour = tour; layer.add_child(menu); hud.menu.connect(menu.open)
 	if not shot: SaveGame.load_into(game); menu.start()
 	Quality.changed.connect(_video); get_tree().quit_on_go_back = false
 
@@ -76,7 +76,7 @@ func _process(dt: float) -> void:
 	day.tick(0.0 if shot or game and game.frozen else dt, cam.position)
 	if shot.has("play"):
 		_script(); return
-	if frame % 12 == 0: land.update(cam.position, focus)
+	if frame % 12 == 0: land.update(cam, focus)
 	scenery.update(cam, focus)
 	if shot and frame == 4:
 		await RenderingServer.frame_post_draw
@@ -89,7 +89,7 @@ func _script() -> void:
 	# Nothing is drawn in 3D between shots, so a long drive takes seconds on a software renderer.
 	if not shot.has("full") and (above.on or not game.frozen): get_viewport().disable_3d = not shot.play.any(func(s: Array) -> bool: return s[1] == "shot" and frame >= int(s[0]) - 2 and frame <= int(s[0]) + 1)
 	if not above.on:
-		if frame % 6 == 0: land.update(cam.position, focus)
+		if frame % 6 == 0: land.update(cam, focus)
 		scenery.update(cam, focus)
 	for s in shot.play:
 		if int(s[0]) != frame: continue

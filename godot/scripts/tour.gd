@@ -1,0 +1,46 @@
+class_name Tour extends Label
+## What each layer of the picture costs the graphics card, on this very phone. A measuring tool of the report: for some
+## twenty seconds the layers go out one after the other and come back, and the time without each is set against the time
+## with all of them just before and just after. It belongs to no setting and leaves everything as it was.
+const ROUNDS := 2
+var rest := 12; var take := 20 ## frames to settle, frames to measure
+var main: Node; var report: Report; var meter: Meter; var busy := false
+
+func _ready() -> void:
+	visible = false; mouse_filter = MOUSE_FILTER_IGNORE; add_theme_font_size_override("font_size", 24); add_theme_color_override("font_outline_color", Color(0, 0, 0, .7)); add_theme_constant_override("outline_size", 7)
+
+## [name, nodes] of every layer.
+func layers() -> Array:
+	var land: Land = main.land; var s: Scenery = main.scenery; var day: Day = main.day; var g: Game = main.game; var kinds := {"ağaçlar": [], "çalı ve çiçekler": [], "binalar ve eşyalar": []}; var pools := []; var casts := []
+	for b in s.batches: (casts if b.shadow else kinds["ağaçlar"] if b.id in Scenery.TREES else kinds["çalı ve çiçekler"] if b.id in s.cover.ids else kinds["binalar ve eşyalar"]).append(b.node)
+	for o in land.get_children(): if o is MeshInstance3D and o.material_override == land.mats.sea: pools.append(o)
+	var l := [["çim", land.grass_chunks.values()], ["yakın zemin", [land.patch]], ["uzak zemin", land.chunks], ["yollar", land.ribbons.map(func(r: Dictionary) -> Node: return r.node)], ["su", pools]]
+	for k in kinds: l.append([k, kinds[k]])
+	return l + [["uzak orman kartları", [s.cards]], ["gölge haritası", casts], ["gökyüzü ve dağlar", [day.dome] + day.clouds], ["araç", [g.view]], ["duman, toz, izler", [g.fx]], ["arayüz", [main.hud]]]
+
+func start() -> void:
+	if busy: return
+	busy = true; visible = true; report.measure(true); var found := {}; var all := []; var order := layers()
+	var before := await _take()
+	for r in ROUNDS:
+		for i in order.size():
+			text = "Ekran kartı ölçülüyor %d/%d" % [r * order.size() + i + 1, ROUNDS * order.size()]
+			var off: Array = order[i][1].filter(func(n: Variant) -> bool: return is_instance_valid(n) and n.visible)
+			for n in off: n.visible = false
+			var without := await _take()
+			for n in off: if is_instance_valid(n): n.visible = true
+			if not found.has(order[i][0]): found[order[i][0]] = []
+			var after := await _take(); found[order[i][0]].append((before + after) * .5 - without); all.append(before); before = after
+	var mean := 0.0
+	for v in all: mean += v / all.size()
+	var rows := []
+	for k in found: var v: Array = found[k]; rows.append({katman = k, gpu_ms = Report._r((v[0] + v[1]) * .5, 2), olcumler = v.map(func(x: float) -> float: return Report._r(x, 2))})
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.gpu_ms > b.gpu_ms)
+	var d := {tumu_gpu_ms = Report._r(mean, 2), ayar = report.setting(), katmanlar = rows}; d.merge(report._where()); d.merge(report.heat()); report.layers.append(d); report._put({tur = d}); report.measure(meter.visible)
+	text = "Ekran kartı ölçüldü; raporu indirebilirsin"; busy = false; await get_tree().create_timer(4).timeout; if not busy: visible = false
+
+func _take() -> float:
+	for i in rest: await get_tree().process_frame
+	var sum := 0.0; var id := get_viewport().get_viewport_rid()
+	for i in take: await get_tree().process_frame; sum += RenderingServer.viewport_get_measured_render_time_gpu(id)
+	return sum / take
