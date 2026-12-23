@@ -11,9 +11,9 @@ const C={line:'#0b100dcc',metal:'#c9d2c6',dim:'#6b766e',power:'#ffd36a',hot:'#ff
 const TAU=Math.PI*2
 
 export function drivetrainHud(canvas:HTMLCanvasElement){
- const dpr=Math.min(2,devicePixelRatio||1),W=canvas.width,H=canvas.height
+ const dpr=devicePixelRatio||1,W=canvas.width,H=canvas.height
  canvas.style.width=W+'px';canvas.style.height=H+'px'
- canvas.width=W*dpr;canvas.height=H*dpr
+ canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)
  const ctx=canvas.getContext('2d')!
  // Wheel order follows config.car.axles: +z is the front, +x the left.
  const slots=config.car.axles.map(([x,,z])=>({left:x>0,front:z>0}))

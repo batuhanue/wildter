@@ -17,7 +17,7 @@ import {Game} from './simulation/game.ts'
 import {CAMP_COST,GOODS,SHOP} from './simulation/camp.ts'
 import {FINISHED,CABIN} from './simulation/land.ts'
 import {ITEMS,type InventoryItemId} from './simulation/inventory.ts'
-import {FixedClock,InputState,Action} from './simulation/core.ts'
+import {FixedClock,FrameGate,InputState,Action} from './simulation/core.ts'
 import {surfaceAt,surfaces,height} from './world.ts'
 import {createView} from './client/view.ts'
 import {createMap} from './client/map.ts'
@@ -71,7 +71,7 @@ const ready=R.init()
 async function start(){
  stop()
  const events=new AbortController(),options={signal:events.signal}
- const clock=new FixedClock(),input=new InputState()
+ const clock=new FixedClock(),gate=new FrameGate(),input=new InputState()
  let frameId=0,prev=0,mode=3,paused=false,disposed=false
  let game:Game|undefined,view:ReturnType<typeof createView>|undefined
  const phase=(s:string)=>document.body.dataset.phase=s
@@ -743,7 +743,7 @@ async function start(){
   function resume(){
    if(disposed||document.hidden||menu.open||mapOpen())return
    cancelAnimationFrame(frameId)
-   prev=performance.now()
+   prev=performance.now();gate.reset()
    paused=false
    phase('running')
    frameId=requestAnimationFrame(frame)
@@ -879,14 +879,13 @@ async function start(){
   const drawTrain=drivetrainHud(el('drivetrain') as HTMLCanvasElement)
   syncClock();syncThermal()
   let squared=0,frames=0,last=performance.now(),physics=0,steps=0,render=0,throttle=0
-  let drawn=0,needsClock=0,needsWarned='',resets=g.resets,ground='',groundShown=0
+  let needsClock=0,needsWarned='',resets=g.resets,ground='',groundShown=0
   let wantMap=false,guideAt=0
   function frame(now:number){
    if(paused||disposed)return
    if(wantMap){wantMap=false;drawMap.show(true);if(paused)return}
-   // Frame cap: skip whole frames (physics catches up on the next drawn one). Also halves a 120 Hz screen at 60.
-   if(now-drawn<1000/frameCap.fps-4){frameId=requestAnimationFrame(frame);return}
-   drawn=now
+   // Frame cap: skip whole refreshes (physics catches up on the next drawn one).
+   if(!gate.due(now,frameCap.fps)){frameId=requestAnimationFrame(frame);return}
    try{
     const dt=Math.max(0,(now-prev)/1000)
     squared+=(dt*1000)**2

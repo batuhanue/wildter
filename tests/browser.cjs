@@ -74,6 +74,17 @@ async function exercise(url,cpu){
   await p.keyboard.up('ArrowUp')
   await p.setViewportSize({width:800,height:600})
   await until(()=>document.querySelector('#game canvas').width===800)
+  // A phone's 3x screen gets every one of its pixels, on the scene and on the small map.
+  if(!cpu){
+   const cdp=await p.context().newCDPSession(p)
+   await cdp.send('Emulation.setDeviceMetricsOverride',{width:400,height:300,deviceScaleFactor:3,mobile:false})
+   await until(()=>document.querySelector('#game canvas').width===1200)
+   assert.deepEqual(await p.evaluate(()=>{const c=document.querySelector('#game canvas'),g=c.getContext('webgl2');return [devicePixelRatio,c.width,c.height,g.drawingBufferWidth,g.drawingBufferHeight]}),[3,1200,900,1200,900])
+   await until(()=>{const m=document.querySelector('#map');return !m.clientWidth||m.width===Math.round(document.querySelector('#minimap').clientWidth*3)})
+   await cdp.send('Emulation.setDeviceMetricsOverride',{width:800,height:600,deviceScaleFactor:1,mobile:false})
+   await until(()=>document.querySelector('#game canvas').width===800)
+   console.log('F05 full resolution PASS')
+  }
   await p.reload()
   await ready()
   await p.evaluate(()=>document.querySelector('#game canvas').dispatchEvent(new Event('webglcontextlost',{cancelable:true})))

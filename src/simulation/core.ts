@@ -13,15 +13,46 @@ export class FixedClock {
  remainder=0
  peakBacklog=0
  pause(){this.dropped+=this.remainder;this.remainder=0}
+ // A stall longer than one frame's budget is caught up over the next frames: the time waits in
+ // `remainder` instead of being thrown away. Only what goes past maxFrame is lost, and counted.
  advance(dt:number,step:(tick:number)=>void){
   if(!Number.isFinite(dt)||dt<0)return
-  this.dropped+=Math.max(0,dt-config.maxFrame)
-  this.remainder+=Math.min(dt,config.maxFrame)
-  const due=Math.floor((this.remainder+1e-10)/FIXED_DT)
+  const owed=this.remainder+dt
+  this.remainder=Math.min(owed,config.maxFrame+FIXED_DT)
+  this.dropped+=owed-this.remainder
+  const due=Math.floor((this.remainder+1e-10)/FIXED_DT),now=Math.min(due,config.budget)
   this.peakBacklog=Math.max(this.peakBacklog,due)
-  this.remainder=Math.max(0,this.remainder-due*FIXED_DT)
-  this.dropped+=Math.max(0,due-config.budget)*FIXED_DT
-  for(let i=0;i<Math.min(due,config.budget);i++)step(this.tick++)
+  this.remainder=Math.max(0,this.remainder-now*FIXED_DT)
+  for(let i=0;i<now;i++)step(this.tick++)
+ }
+}
+/** Which screen refreshes to draw for a chosen frame rate. Frames are due on a fixed calendar, so a late
+ *  one does not push the rest back: 60 stays 60 on a 90, 120 or 144 Hz screen. A screen that is no
+ *  faster than the chosen rate gets every refresh. */
+export class FrameGate {
+ private next=0
+ private last=NaN
+ private seen=0
+ private readonly gaps=new Float64Array(15)
+ /** Median refresh interval of the screen, ms; 0 until fifteen refreshes have been seen. */
+ beat=0
+ reset(){this.next=0;this.last=NaN}
+ due(now:number,fps:number){
+  const gap=now-this.last,period=1000/fps
+  this.last=now
+  if(gap>0&&gap<100){
+   this.gaps[this.seen++]=gap
+   if(this.seen===this.gaps.length){this.seen=0;this.beat=this.gaps.sort()[this.gaps.length>>1]}
+  }
+  const beat=this.beat
+  if(!beat||beat>period*.95||!(Math.abs(now-this.next)<period*4)){this.next=now+period;return true}
+  if(now<this.next-beat*.25)return false
+  const missed=Math.floor(Math.max(0,now-this.next)/period),late=now-this.next-missed*period
+  this.next+=(1+missed)*period
+  // The rate divides the refresh rate: lean on the screen's own clock, or a 59.94 Hz panel would
+  // slip one refresh every few seconds.
+  if(Math.abs(Math.round(period/beat)*beat-period)<period*.04)this.next+=late*.1
+  return true
  }
 }
 export const Action={reset:1,camera:2,map:4,debug:8} as const

@@ -16,7 +16,7 @@ export function createMap(el:(id:string)=>HTMLElement,_sites:Site[],game:Game,ho
  const {camp,freight}=game
  const box=el('minimap'),small=el('map') as HTMLCanvasElement,ctx=small.getContext('2d')!
  const compact=document.body.classList.contains('mobile-ui'),view=createMapView()
- const dpr=()=>Math.min(2,devicePixelRatio||1)
+ const dpr=()=>devicePixelRatio||1
  box.querySelector('.mapLayer')?.remove();document.getElementById('bigMap')?.remove()
  const dist=document.createElement('span');dist.className='mapDist mapLayer';dist.hidden=true;box.append(dist)
 
