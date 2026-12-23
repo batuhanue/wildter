@@ -49,7 +49,9 @@ export const seedRandom=(seed:number)=>()=>{seed=(Math.imul(seed,1664525)+101390
 import {config} from './simulation/core.ts'
 export type Block={kind:'tree'|'rock'|'fixture'|'station'|'sign'|'bridge',x:number,y:number,z:number,w:number,h:number,d:number,
  // Turned walls: the real box. w and d above are then the box round it, square to the world.
- turn?:{w:number,d:number,yaw:number,tilt?:number}}
+ turn?:{w:number,d:number,yaw:number,tilt?:number},
+ // One wall of a building one can enter; the first of them stands for the whole of it (`plot`) where only its outline counts.
+ part?:true,plot?:Block}
 export function buildWorld(){
  const n=GRID,verts=new Float32Array((n+1)**2*3),idx=new Uint32Array(n*n*6),blocks:Block[]=[]
  let v=0,q=0

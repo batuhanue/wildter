@@ -16,6 +16,8 @@ import {createRings} from './waterRings.ts'
 import {createFishView} from './fishView.ts'
 import {createGearView} from './gearView.ts'
 import {createBoatView} from './boatView.ts'
+import {createBarnView} from './barnView.ts'
+import {createVents} from './ventView.ts'
 import {createFuelView} from './fuelView.ts'
 import {Gait} from '../simulation/gait.ts'
 import {roofLoad} from './roofLoad.ts'
@@ -237,6 +239,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const story=createStoryView(scene,game),yard=landscape?createCampsiteView(scene,game,(id,n)=>landscape.single(id,n)):null
  const chop=createChopView(scene,game,(id,n)=>landscape?.single(id,n)??null),saw=createSawView(scene,game,spray.leaves)
  const rings=createRings(scene,game),fishing=createFishView(scene,game,rings,spray.drops)
+ const barns=landscape?createBarnView(game.camp.barns,landscape):null,vents=landscape?createVents(scene,game.terrain.sites):null
  const boat=createBoatView(scene,game,id=>landscape?.single(id)??null,rings,spray.drops),afloatEye=V()
  const gait=new Gait(),sitting=V();let settle=1,wasSeat=false,foot=0
  const undergrowth=landscape?brush(game,landscape.near,spray.leaves):null
@@ -244,7 +247,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  // The setting is remembered; someone who asked the system for less motion starts low.
  const kick=new Kick();{const s=localStorage.getItem('wildter.shake');kick.amount=s!==null&&+s>=0&&+s<=1?+s:matchMedia('(prefers-reduced-motion: reduce)').matches?.3:1}
  const shafts=detailed&&quality.name!=='low'?sunbeams(scene,game.terrain.sites,TREE):null
- const rain=detailed?rainfall(scene,game.terrain.sites,seas?rings:null,quality.name):null,pale=new THREE.Color(),greyFog=new THREE.Color(0x96a2aa),greySky=new THREE.Color(0xc2ccd2)
+ const rain=detailed?rainfall(scene,game.terrain.sites,seas?rings:null,quality.name,game.camp.barns):null,pale=new THREE.Color(),greyFog=new THREE.Color(0x96a2aa),greySky=new THREE.Color(0xc2ccd2)
  const lens3=detailed?lensSplat(scene):null,air=detailed?motes(scene,{low:120,medium:220,high:320,ultra:460}[quality.name]):null
  const nightStalker=detailed?createNightStalker(scene,game.terrain.sites):null
  let disposed=false
@@ -490,7 +493,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   far?.update(nowSec,lightDir,sun,skyLight,fogCol,game.sky.cloud)
   if(seas&&sky){seas.sky.value.copy(sky.mid);seas.horizon.value.copy(fogCol);seas.sun.value.copy(lightDir);seas.glint.value.copy(sun.color).multiplyScalar((cycle.sunElevation>=-.02?1.6*cycle.daylight:.35)*(1-.9*game.sky.cloud))}
   truck.at.value.copy(car.position);{const n=Math.atan2(f.x,f.z);truck.way.value.set(Math.sin(n),Math.cos(n))}
-  landscape?.update(cam)
+  barns?.update(cam.position);landscape?.update(cam);vents?.update(cam.position,nowSec,dt)
   undergrowth?.update()
   forest?.update(cam,density)
   infra?.update(nowSec,cycle.night)
@@ -605,7 +608,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   lens3?.dispose();air?.dispose()
   exhaust.dispose()
   campView.dispose()
-  hand.dispose();story.dispose();yard?.dispose();chop.dispose();saw.dispose();fishing.dispose();boat.dispose();rings.dispose();gear?.dispose();diesel?.dispose()
+  hand.dispose();story.dispose();yard?.dispose();chop.dispose();saw.dispose();fishing.dispose();boat.dispose();vents?.dispose();rings.dispose();gear?.dispose();diesel?.dispose()
   freightView.dispose()
   landView.dispose()
   landscape?.dispose()

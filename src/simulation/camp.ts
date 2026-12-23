@@ -10,6 +10,7 @@ import {Angling,FISHES,kilo,portions} from './angling.ts'
 import {Inventory,ITEMS,type InventoryItemId} from './inventory.ts'
 import type {DayCycle,SleepResult} from './time.ts'
 import {CABIN,FINISHED,PLOT_REACH,type LandSystem,type Plot} from './land.ts'
+import {Barns,type Barn} from './barn.ts'
 import {Needs} from './needs.ts'
 import {HUBS,WHERE,lie,type Gear} from './gear.ts'
 import {JACK} from './spare.ts'
@@ -78,6 +79,7 @@ export type FocusTarget=
  |{kind:'barrel',site:Site,label:string}
  |{kind:'sign',site:Site,label:string}
  |{kind:'fuel',what:'pump'|'filler'|'can',i:number,label:string}
+ |{kind:'gate',barn:Barn,label:string}
 
 export const CAMP_COST={wood:3,metal:3} as const
 export const CAMP_REACH={trunk:2.55,pickup:2.65,fire:2.75,tent:3.1} as const
@@ -142,6 +144,7 @@ export class CampSystem {
  walking=false
  private torchClock=-1
  things:Things
+ readonly barns:Barns
  // What the player carries in both hands: a stone, the camp chair or the oil lantern.
  hand:Placed|null=null
  // Firewood strapped to the roof rack.
@@ -177,7 +180,7 @@ export class CampSystem {
 
  constructor(world:R.World,blocks:Block[],services:Service[]=[],sites:Site[]=[],solid:(out:Block|undefined,into:Block|undefined)=>void=()=>{}){
   this.world=world
-  this.things=new Things(sites,solid)
+  this.things=new Things(sites,solid);this.barns=new Barns(sites,solid)
   this.blocks=blocks
   this.pack()
   this.spawnPickups()
@@ -218,7 +221,7 @@ export class CampSystem {
   this.hand=null;this.roofWood=0;this.work=null;this.falls=[];this.landed=[];this.chips=[];this.seated=null;this.rounds.clear()
   for(const t of this.fruitTrees)t.readyAt=0
   this.lower();this.campsite.clear();this.stash=0;this.racks=this.racks.filter(k=>k.id!=='camp-rack')
-  this.things.reset()
+  this.things.reset();this.barns.reset()
   for(const s of this.things.all('block'))this.things.swap(s,'chop_block')
   for(const k of this.racks){k.left=k.own?0:RACK.full;this.dress(k)}
   for(const p of this.pickups)p.collected=false
@@ -231,7 +234,7 @@ export class CampSystem {
  // Advance active campfire burn timers; fires extinguish when fuel reaches zero.
  step(dt:number){
   if(!Number.isFinite(dt)||dt<=0)return
-  this.stepTorch();this.stepAxe(dt)
+  this.stepTorch();this.stepAxe(dt);this.barns.step(dt)
   for(const k of this.racks)if(!k.own&&k.left<RACK.full&&this.clock-k.at>=RACK.refillMin){const n=Math.floor((this.clock-k.at)/RACK.refillMin);k.left=Math.min(RACK.full,k.left+n);k.at+=n*RACK.refillMin;this.dress(k)}
   for(const fire of this.fires){
    if(!fire.lit)continue
@@ -321,7 +324,7 @@ export class CampSystem {
 
    // Scatter wood near trees and metal parts near buildings/roadsides across the 2 km valley.
    const trees=this.blocks.filter(b=>b.kind==='tree')
-   const stations=this.blocks.filter(b=>b.kind==='station')
+   const stations=this.blocks.filter(b=>b.kind==='station'&&!b.part).map(b=>b.plot??b)
    for(let i=0;i<trees.length&&wid<=300;i+=Math.max(1,Math.floor(trees.length/330))){
     const t=trees[i],a=rng()*Math.PI*2,r=t.w/2+1.4+rng()*2.2
     const x=t.x+Math.cos(a)*r,z=t.z+Math.sin(a)*r
@@ -486,6 +489,7 @@ export class CampSystem {
    if(Math.abs(s.x-eye.x)>4||Math.abs(s.z-eye.z)>4)continue
    consider(s.x,s.y+1.1,s.z,3,.2,()=>({kind:'shop',shop:s,label:this.shopLabel()}))
   }
+  const barn=this.barns.near(eye.x,eye.z);if(barn){const g=this.barns.grip(barn,eye.x,eye.z);consider(g.x,g.y,g.z,2.7,.3,()=>({kind:'gate',barn,label:`Ambar kapısı · [E] ${barn.to?'Kapat':'Aç'}`}))}
   const axe=this.backpack.count('axe')+this.backpack.count('saw')>0,full=!!this.hand&&this.hand.id!=='oil_lantern'
   for(const s of this.things.near(eye.x,eye.z,5.5)){
    if(s===this.seated)continue
@@ -729,7 +733,9 @@ export class CampSystem {
  /** No undergrowth grows through a roof, a floor or a fire. */
  bare(x:number,z:number){return this.shelter.bare(x,z)||this.campsite.bare(x,z)}
  /** Under the canvas the player tied, or under the awning of the camp: dry in the rain. */
- roofed(x:number,z:number){return this.shelter.bare(x,z)||this.campsite.roofed(x,z)}
+ roofed(x:number,z:number){return this.shelter.bare(x,z)||this.campsite.roofed(x,z)||this.barns.roofed(x,z)}
+ /** Points on the truck and the walker: nothing may shut on them. Lent by the game. */
+ about?:()=>{x:number,z:number}[]
 
  // --- The shelter: a place for it, its poles, the canvas -----------------------------------
  private looked={x:1e9,z:0,yaw:0,why:null as string|null}
@@ -896,6 +902,7 @@ export class CampSystem {
    c.water-=WATER.sip;this.needs.drink(30);const was=this.can,say=this.fill(c.water);c.water=Math.max(0,c.water-(this.can-was));return 'Su içtin'+say
   }
   if(target.kind==='boat')return this.sail?.(target.site)??''
+  if(target.kind==='gate')return this.barns.use(target.barn,this.about?.()??[])
   if(target.kind==='water'){
    if(this.hand)return ''
    if(!this.backpack.remove('pot',1))return this.trunk.count('pot')?'Göl suyu kaynatılmadan içilmez · tencere bagajda':'Göl suyu kaynatılmadan içilmez'
@@ -1388,7 +1395,7 @@ export class CampSystem {
    fires:this.fires.filter(f=>!f.fixed).map(f=>({x:f.x,z:f.z,yaw:f.yaw,lit:f.lit,fuel:f.fuel})),
    campsite:this.campsite.snapshot(),stash:this.stash,
    camps:this.fires.filter(f=>f.fixed&&(f.lit||f.fuel>0)).map(f=>[f.id,Math.round(f.fuel),f.lit?1:0]),
-   things:this.things.snapshot(),roof:this.roofWood,
+   things:this.things.snapshot(),barns:this.barns.snapshot(),roof:this.roofWood,
    hand:this.hand?[this.hand.id,this.hand.w,this.hand.h,this.hand.d,this.hand.tint??0xffffff]:null,
    racks:this.racks.filter(k=>k.left!==(k.own?0:RACK.full)).map(k=>[k.id,k.left,Math.round(this.clock-k.at)]),
    drops:this.pickups.filter(p=>p.dropped&&!p.collected).map(p=>[Math.round(p.x*100)/100,Math.round(p.z*100)/100]),
@@ -1434,7 +1441,7 @@ export class CampSystem {
   const collected=new Set(Array.isArray(d.collected)?d.collected.filter(v=>typeof v==='string'):[])
   for(const p of this.pickups)p.collected=collected.has(p.id)
   const list=(v:unknown,n:number)=>Array.isArray(v)?(v as unknown[]).slice(0,n).filter(Array.isArray) as unknown[][]:[]
-  this.things.restore(d.things,SIZE/2)
+  this.things.restore(d.things,SIZE/2);this.barns.restore(d.barns)
   this.campsite.restore(d.campsite,SIZE/2-10);if(num(d.stash))this.stash=Math.max(0,Math.min(RACK.full,Math.floor(d.stash)))
   if(this.campsite.at){this.raise('sign');for(const id of this.campsite.done)this.raise(id)}
   if(num(d.roof))this.roofWood=Math.max(0,Math.min(ROOF.max,Math.floor(d.roof as number)))

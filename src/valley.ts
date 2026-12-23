@@ -1,6 +1,7 @@
 import type {Block,Surface} from './world.ts'
 import {placeProps,PROP_SIZE} from './valleyProps.ts'
 import {BUILDINGS,PARTS,PLOT_SPOTS,towns,type Building} from './townPlans.ts'
+import {GATE,RUN,WALLS,BOX,leafSite,spot as onBarn} from './simulation/barn.ts'
 import {pastures} from './pastures.ts'
 import {townMaps,frame,mapOf,mapped,areaAt,type XY,type RoadKind,type AreaKind} from './townMaps.ts'
 export type {RoadKind} from './townMaps.ts'
@@ -228,6 +229,17 @@ export const streams:Stream[]=townMaps.filter(m=>m.stream).map(m=>{
  lakes.push({name:m.name+' göleti',x,z,rx:11,rz:9,level:level[p.length-1],depth:1})
  return {x:Float32Array.from(p,q=>q[0]),z:Float32Array.from(p,q=>q[1]),level,half:m.stream!.half}
 })
+// The brook that feeds Çamlıgöl: from a spring under the western heights down the hollow north of the camp. Its last metres
+// lie level with the lake it runs into. It came to the map later: everything is planted as if it were not there (`undug`),
+// then what stands in its way goes, so no tree elsewhere has moved.
+let undug=false,late:Stream|undefined
+{
+ const bowl=(x:number,z:number)=>{const s=waterDist(x,z);return settled(x,z)-(s<1.16?5.8*(1-smooth((s-.64)/.52)):0)}
+ const p=catmull([[153,233],[148,212],[141,193],[143,172],[133,155],[127,137],[114,124],[108,108],[98,98],[92,84],[83,75],[74,68]]),level=new Float32Array(p.length)
+ const [ex,ez]=end(p)
+ p.forEach(([x,z],i)=>{level[i]=Math.max(lakes[0].level,Math.min(bowl(x,z)-.45,lakes[0].level+.17*Math.hypot(x-ex,z-ez),i?level[i-1]-.004:1e9))})
+ streams.push(late={x:Float32Array.from(p,q=>q[0]),z:Float32Array.from(p,q=>q[1]),level,half:2.2})
+}
 const SCELL=40,streamCells=new Map<number,[Stream,number][]>()
 for(const st of streams)for(let i=0;i<st.x.length;i++)for(let a=Math.floor((st.x[i]-12)/SCELL);a<=Math.floor((st.x[i]+12)/SCELL);a++)for(let b=Math.floor((st.z[i]-12)/SCELL);b<=Math.floor((st.z[i]+12)/SCELL);b++){
  const k=(a+100)*1000+b+100;if(!streamCells.has(k))streamCells.set(k,[]);streamCells.get(k)!.push([st,i])
@@ -237,7 +249,7 @@ export function nearStream(x:number,z:number){
  const list=streamCells.get((Math.floor(x/SCELL)+100)*1000+Math.floor(z/SCELL)+100)
  if(!list)return
  let d2=144,hit:[Stream,number]|undefined
- for(const e of list){const dx=x-e[0].x[e[1]],dz=z-e[0].z[e[1]],q=dx*dx+dz*dz;if(q<d2){d2=q;hit=e}}
+ for(const e of list){if(undug&&e[0]===late)continue;const dx=x-e[0].x[e[1]],dz=z-e[0].z[e[1]],q=dx*dx+dz*dz;if(q<d2){d2=q;hit=e}}
  return hit&&{d:Math.sqrt(d2),level:hit[0].level[hit[1]],half:hit[0].half}
 }
 export function natural(x:number,z:number){
@@ -500,7 +512,7 @@ export function valleySurface(x:number,z:number):Surface{
 }
 
 // --- Population ---------------------------------------------------------------------------
-export type Site={id:string,x:number,y:number,z:number,yaw:number,w:number,h:number,d:number,tint?:number,/** Leans along its length, radians. */tilt?:number,solid?:Block}
+export type Site={id:string,x:number,y:number,z:number,yaw:number,w:number,h:number,d:number,tint?:number,/** Leans along its length, radians. */tilt?:number,solid?:Block,/** What shuts a doorway (simulation/barn.ts). */gate?:Block}
 // Buildings of the hand-made town plans, each turned square to its own piece of road.
 export type Lot={id:Building,town:string,x:number,z:number,w:number,h:number,d:number,yaw:number}
 export const lots:Lot[]=[]
@@ -609,6 +621,7 @@ export const TREES={spruce:[.59,.57],fir:[.48,.49],scots_pine:[.81,.55],larch:[.
 export type TreeId=keyof typeof TREES
 export function populate(rng:()=>number){
  const sites:Site[]=[],blocks:Block[]=[],spots=new Spots()
+ undug=true;groundX=NaN
  function add(id:string,x:number,z:number,w:number,h:number,d:number,yaw:number,kind?:Block['kind'],sink=.06,tint?:number){
   const y=valleyHeight(x,z)-sink
   const s:Site=tint!==undefined?{id,x,y,z,w,h,d,yaw,tint}:{id,x,y,z,w,h,d,yaw}
@@ -692,6 +705,7 @@ export function populate(rng:()=>number){
    }
   }
  }
+ let strew=()=>{}
  // Stones in the streams and along the river where a road can see them: worn blocks at the edges,
  // the odd one breaking the water. Their own dice, so the rest of the map keeps its places.
  {
@@ -700,14 +714,16 @@ export function populate(rng:()=>number){
    const w=h*(1.25+dice()*.5);if(distances(x,z).edge<w*.6+1.2||yard(x,z,2)||!clear(x,z,w*.45))return
    add('mossy_rock',x,z,w,h,w*(.8+dice()*.35),dice()*6.28,'rock',.12)
   }
-  for(const st of streams)for(let i=2;i<st.x.length-2;i++){
+  const pebbles=(st:Stream)=>{for(let i=2;i<st.x.length-2;i++){
    const dx=st.x[i+1]-st.x[i-1],dz=st.z[i+1]-st.z[i-1],l=Math.hypot(dx,dz)||1
    for(let k=0;k<3;k++){
     const o=(k<2?(k?1:-1)*(.72+dice()*.5):(dice()-.5)*.9)*st.half,q=dice()-.5
     if(k===2&&dice()<.55)continue
     stone(st.x[i]-dz/l*o+dx*q,st.z[i]+dx/l*o+dz*q,(k<2?.45:.7)+dice()*dice()*(k<2?1.1:.5))
    }
-  }
+  }}
+  for(const st of streams)if(st!==late)pebbles(st)
+  strew=()=>{seed=1207;pebbles(late!)}
   for(let x=-SIZE/2+40;x<SIZE/2-40;x+=1.9)for(const side of [-1,1]){
    const f=.74+dice()*.4,z=riverZ(x)+side*f*RIVER.half
    if(distances(x,z).edge>46||dice()<.25)continue
@@ -797,6 +813,31 @@ export function populate(rng:()=>number){
   }
  })
  const {wild,...rest}=props
- return {blocks,sites,...rest,herds:pastures(sites,wild,(x,z,r)=>!spots.near(x,z,r,()=>true))}
+ const herds=pastures(sites,wild,(x,z,r)=>!spots.near(x,z,r,()=>true))
+ // The late brook: what stood in its bed goes, what stands on its banks comes down with them.
+ {
+  const st=late!,bank=sites.flatMap(s=>{
+   if(s.x<60||s.x>170||s.z<55||s.z>250)return []
+   let d=1e9;for(let i=0;i<st.x.length;i++)d=Math.min(d,Math.hypot(s.x-st.x[i],s.z-st.z[i]))
+   return d<st.half+5.5?[{s,d:d-st.half,y:valleyHeight(s.x,s.z)}]:[]
+  })
+  undug=false;groundX=NaN
+  const gone=new Set<unknown>()
+  for(const {s,d,y} of bank){
+   if(d<(s.solid?.9+s.solid.w*.5:.3)){gone.add(s);gone.add(s.solid);continue}
+   const down=valleyHeight(s.x,s.z)-y;s.y+=down;if(s.solid)s.solid.y+=down
+  }
+  if(gone.size)for(const l of [sites,blocks] as unknown[][]){let n=0;for(const e of l)if(!gone.has(e))l[n++]=e;l.length=n}
+  strew()
+ }
+ // Barns are planted round as closed boxes; then they get their walls, their doors and what stands in them.
+ for(const s of sites.filter(s=>s.id==='barn')){
+  const i=blocks.indexOf(s.solid!),made=WALLS.map(([x0,x1,z0,z1,h])=>wall(s,x0,x1,z0,z1,s.y,h)),at=onBarn(s,0,RUN.out)
+  const gate=wall(s,-GATE.half-BOX.x,GATE.half-BOX.x,RUN.out-.12,RUN.out+.08,s.y,GATE.top);gate.x=at.x;gate.z=at.z
+  for(const b of [...made.slice(1),gate])b.part=true
+  blocks.splice(blocks.indexOf(made[0]),1);made[0].plot=s.solid;blocks[i]=made[0]
+  sites.push({...leafSite(s,0),gate},leafSite(s,1))
+ }
+ return {blocks,sites,...rest,herds}
 }
 laid=true

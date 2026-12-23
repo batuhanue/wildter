@@ -283,6 +283,10 @@ export class Game {
   const kit=this.camp.gear=this.drive.kit;this.camp.fuel=this.fuel;this.fuel.pumps=this.camp.pumps;this.fuel.messages=this.drive.kit.messages
   this.camp.layBoards=(wheel,side)=>{const p=b.translation(),q=b.rotation();kit.lay(p.x,p.z,Math.atan2(2*(q.w*q.y+q.x*q.z),1-2*(q.y*q.y+q.x*q.x)),wheel,side)}
   this.camp.sail=site=>this.sail(site)
+  this.camp.about=()=>{
+   const p=b.translation(),q=b.rotation(),h=Math.atan2(2*(q.w*q.y+q.x*q.z),1-2*(q.y*q.y+q.x*q.x)),c=Math.cos(h),s=Math.sin(h),out=[-.9,0,.9].flatMap(u=>[-2.2,-1.5,-.75,0,.75,1.5,2.2].map(v=>({x:p.x+u*c+v*s,z:p.z-u*s+v*c})))
+   if(this.walker)out.push(this.walker.rigid.translation());return out
+  }
   this.camp.change=wheel=>{const q=b.rotation(),v=b.linvel();return kit.spare.press(wheel,1-2*(q.x*q.x+q.z*q.z),Math.hypot(v.x,v.z))}
   const freight=this.freight
   this.camp.wallet=this.fuel.wallet={get:()=>freight.money,spend:n=>{if(freight.money<n)return false;freight.money-=n;return true}}

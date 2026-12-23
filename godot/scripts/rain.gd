@@ -52,13 +52,18 @@ func update(dt: float, hard: float, cab: bool) -> void:
 	var shine: Vector3 = (day.v3(day.pale) * .55 + Vector3.ONE * .3 * day.state.daylight) * Day.gain
 	for m in mats: m.set_shader_parameter("u_eye", eye); m.set_shader_parameter("u_now", now); m.set_shader_parameter("u_hard", hard); m.set_shader_parameter("u_light", shine)
 	mats[0].set_shader_parameter("u_px", 2 * tan(deg_to_rad(cam.fov) / 2) / maxf(1, get_viewport().get_visible_rect().size.y * get_viewport().get_final_transform().get_scale().y))
-	look -= dt; if look <= 0: look = .7; _pipes(eye)
+	look -= dt
+	if look <= 0:
+		look = .7; _pipes(eye); var b := game.camp.barns.near(eye.x, eye.z, 22); var roof := Vector3.ZERO
+		if b: var s: Dictionary = b.site; var p := Barns.spot(s, 0, 0); roof = Vector3(4.45 * s.w / Barns.BOX.w, 6.5 * s.d / Barns.BOX.d, s.y + 7.8 * s.h / Barns.BOX.h); mats[0].set_shader_parameter("u_dry", Vector4(p.x, p.y, sin(s.yaw), cos(s.yaw)))
+		mats[0].set_shader_parameter("u_roof", roof)
 	due += minf(.05, dt) * hard * 330; var f := -cam.global_basis.z; var way := atan2(f.x, f.z)
 	while due >= 1:
 		due -= 1
 		if mouths and randf() < .22: _land(now, mouths[randi() % mouths.size()] + Vector3(randf() - .5, 0, randf() - .5) * .16, randf_range(.07, .12)); continue
 		# Most of them where the eye looks: a drop behind the back is work for nothing.
 		var a := way + (randf() - .5) * 2.1; var d := (4.5 if cab else 1.6) + 11 * pow(randf(), .8); var x := eye.x + sin(a) * d; var z := eye.z + cos(a) * d; var g := World.height(x, z); var w := World.water_level(x, z)
+		if game.camp.barns.roofed(x, z): continue
 		if w > g:
 			ring += .12; if ring >= 1: ring = 0; game.works.rod.rings.drop(x, w, z, randf_range(.32, .52), .32, .8, .03)
 		_land(now, Vector3(x, maxf(g, w), z), randf_range(.035, .07))

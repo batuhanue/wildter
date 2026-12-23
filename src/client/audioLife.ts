@@ -211,6 +211,23 @@ LIFE.board=r=>{
  for(let i=0;i<x.length;i++){let s=0;for(const [at,g] of [[0,.7],[.34,1]]){const t=i/r-at;if(t<0)continue;a+=(w()-a)*.16;s+=g*(Math.sin(TAU*96*t)*Math.exp(-t/.08)*.6+Math.sin(TAU*205*t)*Math.exp(-t/.045)*.25+a*Math.exp(-t/.02)*.5)}x[i]=s*Math.min(1,(.9-i/r)*12)}
  return x
 }
+/** A barn door on its rail: iron rollers over the joints of the rail, boards that rattle, a dry squeal at the start. */
+LIFE.gate=r=>{
+ const L=2.1,n=Math.round(r*L),x=new Float32Array(n),w=noise(151);let a=0,b=0,ph=0,sq=0
+ for(let i=0;i<n;i++){
+  const t=i/r,u=t/L,v=Math.sin(Math.PI*Math.min(1,u*1.02))**.7,k=w();a+=(k-a)*.09;b+=(k-b)*.4;ph+=(5+9*v)/r;const p=ph%1
+  sq+=(430+90*Math.sin(t*5.3)+60*v)/r
+  const roll=a*2.4*v+(Math.exp(-p*13)*(Math.sin(TAU*92*t)*.5+b*.5))*v*.55,squeal=(Math.sin(TAU*sq)+.45*Math.sin(TAU*sq*2.02)+.2*Math.sin(TAU*sq*3.05))*.13*Math.exp(-(((t-.32)/.2)**2))+(Math.sin(TAU*sq*1.31))*.05*Math.exp(-(((t-1.5)/.16)**2))
+  x[i]=Math.tanh((roll+squeal)*1.1)*.7*Math.min(1,t*25)*Math.min(1,(L-t)*12)
+ }
+ return x
+}
+/** The leaves run against their stops. */
+LIFE.gatestop=r=>{
+ const x=new Float32Array(Math.round(r*.7)),w=noise(157);let a=0
+ for(let i=0;i<x.length;i++){let s=0;for(const [at,g] of [[0,1],[.11,.45],[.2,.18]]){const t=i/r-at;if(t<0)continue;a+=(w()-a)*.14;s+=g*(Math.sin(TAU*(88-20*Math.min(.6,t))*t)*Math.exp(-t/.07)*.7+Math.sin(TAU*231*t)*Math.exp(-t/.04)*.25+Math.sin(TAU*640*t)*Math.exp(-t/.06)*.09+a*Math.exp(-t/.02)*.8)}x[i]=s*.75*Math.min(1,(.7-i/r)*12)}
+ return x
+}
 /** A heavy wheel set down on the ground. */
 LIFE.thud=r=>{
  const x=new Float32Array(Math.round(r*.6)),w=noise(113);let a=0
@@ -338,6 +355,7 @@ export class LifeSound{
   }
   for(const id of game.camp.shelter.heard.splice(0))this.at(id,eye,id==='peg'?.5:.34,.94+Math.random()*.12,3)
   for(const id of game.heard.splice(0))this.at(id,eye,.55,1,3)
+  for(const h of game.camp.barns.heard.splice(0))this.at(h.id,h,h.id==='gate'?.6:.75,.96+Math.random()*.08,5)
   // The compressor, a valve let open, a tyre that has just been cut; diesel from the pump or out of the can.
   const kit=game.drive.kit,fuel=game.fuel,b=game.chassis.translation(),id=fuel.pouring?'glug':fuel.nozzle?.flow?'flow':kit.blowing>0?'pump':kit.blowing<0||kit.hole.some((h,i)=>h&&kit.cold[i]>.5)?'hiss':''
   for(const w of kit.spare.heard.splice(0))this.at(w,{x:b.x,y:b.y,z:b.z},w==='thud'?.8:.55,.94+Math.random()*.12,5)

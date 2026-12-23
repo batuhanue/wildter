@@ -3,14 +3,18 @@
 // Three draw calls while it rains, none in dry weather. The GLSL is also the phone build's
 // (tools/godot/airshaders.mjs).
 import * as T from 'three'
+import {BOX,spot as onBarn,type Barns} from '../simulation/barn.ts'
 import {height} from '../world.ts'
 import {waterLevel,type Site} from '../valley.ts'
 import type {Rings} from './waterRings.ts'
 
-export const RAIN_VERTEX=`
+/** No drop falls through the roof of a barn one can walk into. d: middle on the plan, sine and cosine of its turn; h: half width, half depth, ridge. */
+const DRY=`
+float dryAt(vec3 p,vec4 d,vec3 h){vec2 q=p.xz-d.xy;q=abs(vec2(q.x*d.w-q.y*d.z,q.x*d.z+q.y*d.w));return q.x<h.x&&q.y<h.y&&p.y<h.z-.7*q.x?0.:1.;}`
+export const RAIN_VERTEX=DRY+`
 float r1(float n){return fract(sin(n*78.23)*4375.5453);}
 // p: corner of the quad (-1..1 across, 0..1 along), id: which drop, px: width of a pixel one metre away.
-void rainDrop(vec2 p,float id,vec3 eye,float t,float px,float hard,out vec3 at,out float a){
+void rainDrop(vec2 p,float id,vec3 eye,float t,float px,float hard,vec4 dry,vec3 roof,out vec3 at,out float a){
  vec3 box=vec3(19.,14.,19.),r=vec3(r1(id+.1),r1(id+.2),r1(id+.3));float s=r1(id+.4);
  vec3 fall=vec3(1.9,-10.5-3.5*s,1.05)*(.85+.25*hard);
  vec3 c=mod(r*box+fall*t-eye+box*.5,box)-box*.5;float away=length(c);
@@ -18,7 +22,7 @@ void rainDrop(vec2 p,float id,vec3 eye,float t,float px,float hard,out vec3 at,o
  // Never thinner than a pixel: a far drop keeps its width on the screen and gives up its strength.
  float w=.0038+.003*s,k=max(w,away*px);
  at=eye+c+side*p.x*k+way*(p.y-.5)*(.34+.3*s)*(.7+.4*hard);
- a=(w/k)*smoothstep(1.7,4.,away)*(1.-smoothstep(6.5,9.4,max(abs(c.x),abs(c.z))))*step(r1(id+.6),hard);
+ a=(w/k)*smoothstep(1.7,4.,away)*(1.-smoothstep(6.5,9.4,max(abs(c.x),abs(c.z))))*step(r1(id+.6),hard)*dryAt(eye+c,dry,roof);
 }`
 export const SPLASH=`
 // A drop bursting: a flat ring that opens, and three beads thrown up. p: -1..1 across, 0..1 up; k: its age.
@@ -47,16 +51,16 @@ const SPOUTS:Record<string,number[][]>={
 const CROWNS=90,POURS=10,REACH=60
 const DROPS={low:600,medium:900,high:1300,ultra:1800}
 
-export function rainfall(scene:T.Scene,sites:readonly Site[],rings:Rings|null,quality:keyof typeof DROPS){
+export function rainfall(scene:T.Scene,sites:readonly Site[],rings:Rings|null,quality:keyof typeof DROPS,barns?:Barns){
  const light={value:new T.Color(1,1,1)},time={value:0}
  const quad=(pos:number[])=>{const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex([0,1,2,0,2,3]);return g}
  const plain={transparent:true,depthWrite:false,side:T.DoubleSide} as const
- const u={uEye:{value:new T.Vector3()},uTime:time,uPx:{value:.001},uHard:{value:0},uLight:light}
+ const u={uEye:{value:new T.Vector3()},uTime:time,uPx:{value:.001},uHard:{value:0},uLight:light,uDry:{value:new T.Vector4(0,0,0,1)},uRoof:{value:new T.Vector3()}}
  const streaks=quad([-1,0,0,1,0,0,1,1,0,-1,1,0]),most=DROPS[quality]
  streaks.setAttribute('aId',new T.InstancedBufferAttribute(new Float32Array(Array.from({length:most},(_,i)=>i)),1));streaks.instanceCount=most
  const rain=new T.Mesh(streaks,new T.ShaderMaterial({...plain,uniforms:u,
-  vertexShader:`attribute float aId;uniform vec3 uEye;uniform float uTime,uPx,uHard;varying vec3 vP;${RAIN_VERTEX}
-void main(){vec3 at;float a;rainDrop(position.xy,aId,uEye,uTime,uPx,uHard,at,a);vP=vec3(position.xy,a);gl_Position=a<.004?vec4(3.,3.,.5,1.):projectionMatrix*viewMatrix*vec4(at,1.);}`,
+  vertexShader:`attribute float aId;uniform vec3 uEye;uniform float uTime,uPx,uHard;uniform vec4 uDry;uniform vec3 uRoof;varying vec3 vP;${RAIN_VERTEX}
+void main(){vec3 at;float a;rainDrop(position.xy,aId,uEye,uTime,uPx,uHard,uDry,uRoof,at,a);vP=vec3(position.xy,a);gl_Position=a<.004?vec4(3.,3.,.5,1.):projectionMatrix*viewMatrix*vec4(at,1.);}`,
   fragmentShader:`uniform vec3 uLight;varying vec3 vP;void main(){gl_FragColor=vec4(uLight,vP.z*.8*(1.-vP.x*vP.x)*smoothstep(0.,.5,vP.y)*(1.-smoothstep(.8,1.,vP.y)));}`}))
  rain.name='rain'
  const crowns=quad([-1,0,0,1,0,0,1,1,0,-1,1,0]),spot=new T.InstancedBufferAttribute(new Float32Array(CROWNS*4),4),born=new T.InstancedBufferAttribute(new Float32Array(CROWNS*2).fill(-9),2)
@@ -99,7 +103,10 @@ void main(){gl_FragColor=vec4(uLight,min(1.,pourAt(vUv2,uTime)*(.35+uHard)));}`}
    if(!on){look=0;return}
    const eye=cam.position,t=now%3600;time.value=t;u.uEye.value.copy(eye);u.uHard.value=hard;light.value.copy(shine)
    u.uPx.value=2*Math.tan(cam.fov*Math.PI/360)/Math.max(1,screen)
-   if((look-=dt)<=0){look=.7;pipes(eye)}
+   if((look-=dt)<=0){
+    look=.7;pipes(eye);const b=barns?.near(eye.x,eye.z,22)
+    if(b){const s=b.site,p=onBarn(s,0,0);u.uDry.value.set(p.x,p.z,Math.sin(s.yaw),Math.cos(s.yaw));u.uRoof.value.set(4.45*s.w/BOX.w,6.5*s.d/BOX.d,s.y+7.8*s.h/BOX.h)}else u.uRoof.value.set(0,0,0)
+   }
    due+=Math.min(.05,dt)*hard*330;let fresh=false
    cam.getWorldDirection(at);const way=Math.atan2(at.x,at.z)
    while(due>=1){
@@ -107,6 +114,7 @@ void main(){gl_FragColor=vec4(uLight,min(1.,pourAt(vUv2,uTime)*(.35+uHard)));}`}
     if(near.length&&Math.random()<.22){const p=near[Math.floor(Math.random()*near.length)];land(t,p.x+(Math.random()-.5)*.16,p.y,p.z+(Math.random()-.5)*.16,.07+.05*Math.random());continue}
     // Most of them where the eye looks: a drop behind the back is work for nothing.
     const a=way+(Math.random()-.5)*2.1,d=(cab?4.5:1.6)+11*Math.random()**.8,x=eye.x+Math.sin(a)*d,z=eye.z+Math.cos(a)*d,g=height(x,z),w=waterLevel(x,z)
+    if(barns?.roofed(x,z))continue
     if(w>g){if(rings&&(ringDue+=.12)>=1){ringDue=0;rings.drop(x,w,z,.32+.2*Math.random(),.32,.8,.03)}land(t,x,w,z,.035+.03*Math.random())}
     else land(t,x,g,z,.035+.035*Math.random())
    }

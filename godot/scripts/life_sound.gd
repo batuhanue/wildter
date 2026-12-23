@@ -27,7 +27,8 @@ func _process(dt: float) -> void:
 	_shore(dt); _rain(dt); var eye := game.cam.global_position; var hand := game.cam.global_transform * Vector3(.1, -.4, -1)
 	for id in game.camp.shelter.heard: at(id, hand, .5 if id == "peg" else .34, randf_range(.94, 1.06), 3)
 	for id in game.heard: at(id, hand, .6, 1, 3)
-	game.camp.shelter.heard.clear(); game.heard.clear(); var q := str(randi() % 3); var h: float = game.day.state.hours
+	for g in game.camp.barns.heard: at(g.id, g.p, .6 if g.id == "gate" else .75, randf_range(.96, 1.04), 5)
+	game.camp.barns.heard.clear(); game.camp.shelter.heard.clear(); game.heard.clear(); var q := str(randi() % 3); var h: float = game.day.state.hours
 	if game.crows.flown != Vector3.INF: at("flap", game.crows.flown, .7, 1, 8); at("caw" + q, game.crows.flown, .4, randf_range(.95, 1.05), 9); game.crows.flown = Vector3.INF
 	call_ -= dt
 	if call_ <= 0:
