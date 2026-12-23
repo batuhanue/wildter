@@ -303,3 +303,11 @@ dört seviye bitince 411 ve 1.450.705. Kalkan otlar parçaların üçgeninden fa
   kasaba ölçeğinde 10,0 M üçgeni 5,2 M'ye indirdi. Kare listeleri arka planda dizilir (bu makinede 8–21 ms), oyunun listelerine dokunulmaz.
 - Android'de ölçülen yük (Ultra, 1600×720, gölge dahil): bütün harita 755 çizim, 4,04 M üçgen; kasaba 242 ve 5,19 M; yakın 221 ve 1,81 M.
   Aynı yerde oyunun kendi karesi 993 çizim ve 3,38 M'dir. Dokunulmayan harita saniyede en çok 30 kare çizer.
+
+## Android kare ritmi (Swappy): ayara dokunma
+
+`display/window/frame_pacing/android/swappy_mode` varsayılanda (2) kalmalı. Godot 4.7 belgesi kip 2'yi "otomatik FPS", kip 0'ı "sabit" diye
+anlatır; 4.7.2 kaynağı tersini yapar (`rendering_device_driver_vulkan.cpp`, `swap_chain_resize`): kip 2 `SwappyVk_setAutoSwapInterval(false)`,
+kip 0 ve 1 `true` çağırır. `swappyVk.h`'ye göre `true`, hedef kare hızını kendiliğinden düşürebilen kiptir; bizde hiçbir ayar hızı kendiliğinden
+düşürmez. Hedef, `Engine.max_fps` ile verilir ve ekran tazelemesinden hızlı olamaz (`swap_chain_set_max_fps`). Bu, kaynaktan okundu; telefonda
+ölçülmedi. Godot sürümü değişince yeniden bak.
