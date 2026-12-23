@@ -1,6 +1,6 @@
 // Slot- and stack-based inventory container shared by the player's backpack and the vehicle's trunk.
 
-export type InventoryItemId='matches'|'brush'|'wood'|'metal'|'tarp'|'can'|'pot'|'fruit'|'fish'|'cookedFish'|'smokedFish'|'canvas'|'nails'|'rod'|'axe'|'flashlight'|'battery'|'chair'|'lantern'
+export type InventoryItemId='matches'|'brush'|'wood'|'metal'|'tarp'|'can'|'pot'|'fruit'|'fish'|'cookedFish'|'smokedFish'|'canvas'|'nails'|'rod'|'axe'|'flashlight'|'battery'|'chair'|'lantern'|'saw'|'mix'
 
 export type ItemDef={
  id:InventoryItemId
@@ -48,6 +48,8 @@ export const ITEMS:Record<InventoryItemId,ItemDef>={
  nails:{id:'nails',name:'Çivi Kutusu',short:'Çivi',maxStack:6,weight:.8,desc:'Odunluk, masa, teras: kampta ne çakılacaksa.'},
  rod:{id:'rod',name:'Olta',short:'Olta',maxStack:1,weight:1,desc:'Göl ve dere kıyısında balık tutmak için.'},
  axe:{id:'axe',name:'Balta',short:'Balta',maxStack:1,weight:1.6,desc:'Ağaçtan odun keser.'},
+ saw:{id:'saw',name:'Motorlu Testere',short:'Testere',maxStack:1,weight:5.6,desc:'Baltadan hızlı keser. Devri yeşilde tut, bastırıp boğma.'},
+ mix:{id:'mix',name:'Testere Yakıtı',short:'Yakıt',maxStack:4,weight:.9,desc:'Benzin ve yağ karışımı. Testerenin deposu bitince kendiliğinden konur.'},
  flashlight:{id:'flashlight',name:'El Feneri',short:'Fener',maxStack:1,weight:.4,desc:'[L] ile aç/kapat. Bir pil yaklaşık 4 oyun saati yakar.'},
  chair:{id:'chair',name:'Kamp Sandalyesi',short:'Sandalye',maxStack:1,weight:3,desc:'Bagajdan alınca eline gelir, istediğin yere kurarsın.'},
  lantern:{id:'lantern',name:'Gaz Lambası',short:'Lamba',maxStack:1,weight:1.4,desc:'Bagajdan alınca eline gelir. [L] ile yakıp söndürürsün.'},

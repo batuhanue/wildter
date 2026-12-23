@@ -2,7 +2,8 @@ class_name Freight
 ## Timber haulage and the purse (freight.ts): take a job, stop in the logging yard to load, stop at the sawmill to
 ## be paid. Hard knocks bruise the load, a rollover or a rescue loses it.
 const LOAD := 6.0; const UNLOAD := 5.0; const STOP := .7; const LOG := 70.0; const KNOCK := 2.2; const HURT := 9.0; const UPRIGHT := .5; const OFFERS := 3
-const SHOP := {canvas = 350, nails = 25, axe = 180, rod = 120, battery = 12}
+const SHOP := {canvas = 350, nails = 25, axe = 180, rod = 120, battery = 12, saw = 950, mix = 35}
+const ONCE := ["rod", "axe", "saw"] ## one is enough
 const CATCH := {fish = 18, smokedFish = 45} ## what the shop pays
 var money := 0; var deliveries := 0; var offers: Array[Dictionary] = []; var active := {}; var logs := 0; var condition := 100.0; var progress := 0.0; var elapsed := 0.0; var said: Array[String] = []
 var round_ := 0; var last := Vector3.INF
@@ -64,7 +65,7 @@ static func clock(s: float) -> String: return "%d:%02d" % [int(s) / 60, int(s) %
 
 func buy(id: String, bag: Bag, trunk: Bag) -> String:
 	var title: String = Bag.ITEMS[id][0]
-	if id in ["rod", "axe"] and bag.count(id) + trunk.count(id): return title + " zaten var"
+	if id in ONCE and bag.count(id) + trunk.count(id): return title + " zaten var"
 	if not bag.room(id): return "Çanta dolu"
 	if money < SHOP[id]: return "Paran yetmiyor · " + lira(SHOP[id])
 	money -= SHOP[id]; bag.add(id); return "%s alındı · -%s" % [title, lira(SHOP[id])]

@@ -4,6 +4,7 @@ import type {Sound} from './audioBus.ts'
 import type {Game} from '../simulation/game.ts'
 import type {Party} from './herdView.ts'
 import {surfaceAt} from '../world.ts'
+import {Saw} from '../simulation/saw.ts'
 import {shoreOf} from '../simulation/guide.ts'
 
 // Voices of the valley, made here: cattle, sheep, a cow bell, crows, the church clock, someone at work
@@ -87,6 +88,34 @@ LIFE.brook=r=>{
 LIFE.pump=r=>{
  const n=Math.round(r*2),x=new Float32Array(n),w=noise(41);let a=0
  for(let i=0;i<n;i++){const t=i/r,b=(t*31)%1;a+=(w()-a)*.35;x[i]=Math.exp(-b*7)*Math.sin(b*9)*.42+Math.sin(TAU*31*t)*.16+Math.sin(TAU*186*t+Math.sin(TAU*31*t)*.8)*.12+Math.sin(TAU*372*t)*.05+a*(.1+.16*Math.exp(-b*5))}
+ return x
+}
+/** A two-stroke at 110 bangs a second: each bang its own strength, a tin muffler ringing, the chain over it. Loops. */
+LIFE.saw=r=>{
+ const beats=165,n=Math.round(r*beats/110),x=new Float32Array(n),w=noise(61),loud=Array.from({length:beats},()=>.72+.28*w());let a=0,b=0,y1=0,y2=0,z1=0,z2=0
+ const q=.985,c=2*q*Math.cos(TAU*395/r),d=.96,e=2*d*Math.cos(TAU*1180/r)
+ for(let k=0;k<2;k++)for(let i=0;i<n;i++){ // twice round, so the end runs into the beginning
+  const u=i/n*beats,p=u%1,g=loud[Math.floor(u)%beats],v=w();a+=(v-a)*.5;b+=(v-b)*.08
+  const s=g*(Math.exp(-p*9)*(1+.7*a)-.32*Math.exp(-(((p-.45)/.13)**2))),y=s*.06+c*y1-q*q*y2;y2=y1;y1=y;const z=(s+a*.3)*.05+e*z1-d*d*z2;z2=z1;z1=z
+  x[i]=Math.tanh((s*.5+y*.9+z*.5+(a-b)*.16*(.6+.4*Math.sin(TAU*u*3)))*1.25)*.6
+ }
+ return x
+}
+/** The cord pulled twice, the engine only coughing; then it catches. */
+LIFE.cord=r=>{
+ const n=Math.round(r*.95),x=new Float32Array(n),w=noise(63);let a=0
+ for(let i=0;i<n;i++){const t=i/r,v=w();a+=(v-a)*.45;let s=0;for(const [t0,l] of [[.02,.3],[.5,.34]]){const p=(t-t0)/l;if(p>0&&p<1){const f=t0>.3?34:26,b=((t-t0)*f*(1+p))%1;s+=(Math.exp(-b*11)*(.55*Math.sin(b*24)+a*.7)+a*.12)*Math.sin(Math.PI*p)**.5}}x[i]=Math.tanh(s*1.5)*.55*Math.min(1,(.95-t)*20)}
+ return x
+}
+LIFE.catch=r=>{
+ const n=Math.round(r*.7),x=new Float32Array(n),w=noise(65);let a=0,ph=0
+ for(let i=0;i<n;i++){const t=i/r,f=40+110*Math.min(1,t/.28)-45*Math.max(0,(t-.35)/.35);ph+=f/r;const p=ph%1;a+=(w()-a)*.45;x[i]=Math.tanh(Math.exp(-p*8)*(1+a)*1.3+a*.2)*.55*Math.min(1,t*40)*Math.min(1,(.7-t)*5)}
+ return x
+}
+/** Pressed too hard: the bangs come apart, the chain stops with a clack. */
+LIFE.choke=r=>{
+ const n=Math.round(r*.6),x=new Float32Array(n),w=noise(67);let a=0,ph=0
+ for(let i=0;i<n;i++){const t=i/r,f=Math.max(14,62-150*t);ph+=f/r;const p=ph%1;a+=(w()-a)*.4;x[i]=Math.tanh(Math.exp(-p*6)*(1+.8*a)*1.2*Math.exp(-t*3)+a*Math.exp(-(((t-.33)/.012)**2))*1.6+Math.sin(TAU*1450*t)*Math.exp(-Math.max(0,t-.33)*45)*(t>.33?.35:0))*.6*Math.min(1,(.6-t)*12)}
  return x
 }
 /** Air let out through a valve. Loops. */
@@ -267,7 +296,7 @@ type Place={x:number,y:number,z:number}
 const dist=(a:Place,b:{x:number,z:number})=>Math.hypot(a.x-b.x,a.z-b.z)
 export class LifeSound{
  private made=new Map<string,AudioBuffer>()
- private rain?:Sound;private drum?:Sound;private roll=0;private breeze?:Sound;private waves?:{sound:Sound,pan:PannerNode};private wing=9
+ private rain?:Sound;private saw?:Sound;private drum?:Sound;private roll=0;private breeze?:Sound;private waves?:{sound:Sound,pan:PannerNode};private wing=9
  private brook?:{sound:Sound,pan:PannerNode};private look=0;private near:[Place,number]|null=null
  private air?:{id:string,sound:Sound,pan:PannerNode}
  private hour=-1;private strikes=0;private next=0;private wait=4;private call=6;private clock=0
@@ -315,10 +344,13 @@ export class LifeSound{
   for(const i of kit.pops.splice(0))this.at('burst',{x:b.x,y:b.y,z:b.z},.9,.95+i*.03,8)
   if(fuel.clicks){fuel.clicks=0;this.at('click',b,.5*k,1,4)}
   // Rain outside, on the roof of the cab, and on the canvas a walker stands under. Thunder follows a storm now and then.
-  const wet=game.sky.rain,under=cabin||!!game.walker&&game.camp.roofed(eye.x,eye.z),loop=(old:Sound|undefined,id:string,gain:number)=>{
-   if(gain<.002){old?.stop(.8);return undefined}
-   const s=old??this.bus.play(this.buffer(id),true,this.bus.master,()=>{});s.set(gain,1,.5);return s
+  const wet=game.sky.rain,under=cabin||!!game.walker&&game.camp.roofed(eye.x,eye.z),loop=(old:Sound|undefined,id:string,gain:number,rate=1,ease=.5)=>{
+   if(gain<.002){old?.stop(ease*1.6);return undefined}
+   const s=old??this.bus.play(this.buffer(id),true,this.bus.master,()=>{});s.set(gain,rate,ease);return s
   }
+  // The motor saw in the hands: its loop follows the engine, and sinks under load.
+  const saw=game.camp.work instanceof Saw?game.camp.work:null;if(saw)for(const id of saw.heard.splice(0))this.at(id,eye,.62,1,3)
+  this.saw=loop(this.saw,'saw',saw?.running?.2+.24*saw.rev+.1*saw.bite:0,saw?.38+.95*saw.rev:1,.07)
   this.rain=loop(this.rain,'rain',.42*Math.sqrt(wet)*k);this.drum=loop(this.drum,'drum',under?.4*wet:0)
   if(game.sky.storm>.25&&(this.roll-=dt)<=0){
    if(this.roll>-1){const a=Math.random()*TAU;this.at('thunder'+q%2,{x:eye.x+Math.sin(a)*60,y:eye.y+25,z:eye.z+Math.cos(a)*60},(.3+.4*Math.random())*k,.85+Math.random()*.2,60)}
@@ -357,5 +389,5 @@ export class LifeSound{
    this.brook.sound.set(.34*k,1,.6)
   }else if(this.brook){this.brook.sound.stop(1);this.brook=undefined}
  }
- dispose(){this.breeze?.stop(.05);this.rain?.stop(.05);this.drum?.stop(.05);this.waves?.sound.stop(.05);this.brook?.sound.stop(.05);this.air?.sound.stop(.05)}
+ dispose(){this.breeze?.stop(.05);this.rain?.stop(.05);this.saw?.stop(.05);this.drum?.stop(.05);this.waves?.sound.stop(.05);this.brook?.sound.stop(.05);this.air?.sound.stop(.05)}
 }

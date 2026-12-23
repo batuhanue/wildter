@@ -197,7 +197,7 @@ func key(a: Key, b: Key) -> float: return float(Input.is_physical_key_pressed(a)
 
 func _physics_process(dt: float) -> void:
 	if frozen: return
-	_capture(); clock += dt; camp.feet = place(); camp.holding = held.has("hold") or walker != null and (Input.is_physical_key_pressed(KEY_E) or camp.line != null and (Input.is_physical_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not DisplayServer.is_touchscreen_available())); camp.step(dt, (day.day - 1) * 1440 + day.minutes, walker != null)
+	_capture(); clock += dt; camp.feet = place(); camp.holding = held.has("hold") or walker != null and (Input.is_physical_key_pressed(KEY_E) or (camp.line != null or camp.work != null) and (Input.is_physical_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not DisplayServer.is_touchscreen_available())); camp.step(dt, (day.day - 1) * 1440 + day.minutes, walker != null)
 	for m in camp.messages: say(m, 3)
 	for m in truck.kit.messages + camp.fuel.messages: say(m, 3)
 	truck.kit.messages.clear(); camp.fuel.messages.clear(); camp.messages.clear(); if Engine.get_physics_frames() % 6 == 0: _aim()
@@ -236,6 +236,10 @@ func _physics_process(dt: float) -> void:
 			rod.aim(walker.global_position, yaw); walker.forward = 0; walker.strafe = 0; walker.jump = false
 		var load_ := Things.kg(camp.hand) if camp.hand and Things.kind(camp.hand) == "stone" else 0.0; if load_: walker.run = false
 		var row := Vector2(walker.forward, walker.strafe); if boat.aboard: walker.forward = 0; walker.strafe = 0; walker.jump = false
+		# The saw is short: its owner steps up to the wood.
+		if camp.work is Saw:
+			var f := place(); var c: Vector3 = Chop.cut_at(camp.work.site, f)[0]; var over := Vector2(c.x - f.x, c.z - f.z).length() - float(Saw.REACH[camp.work.job]); walker.forward = 0; walker.strafe = 0; walker.run = false
+			if over > .12: walker.yaw = atan2(c.x - f.x, c.z - f.z); walker.forward = minf(.8, .25 + over)
 		walker.step(dt, clampf(load_ / 60, 0, .72) if load_ else .1 if camp.hands_full() else 0.0)
 		if boat.hull: boat.tick(dt, row.x, row.y, walker.run)
 		truck.throttle = 0; reverse = false; truck.steer_in = 0; truck.brake_in = 1; ramp = 0

@@ -216,6 +216,11 @@ Aynalanmış parçalar (sağ kapı) pişirilirken üçgen yönü ters çevrilmez
   su ister (28 cm su çekimi + 12 cm pay), yoksa kıyıya oturur. Kıyıdaki kayık 20 m'ye kadar suya itilir. İniş yalnız ayak basılacak
   yer bir adım uzaktaysa. Açıkta atılan olta büyük balığa iner. Web ve Godot aynı girdide 1e-6 içinde aynı (`godot/tests/boat_test.gd`).
   Maliyet: kayıktayken 3 çizim, iskele yakınında 1, başka yerde 0; kare Ultra'da web 661 çizim / 1,31 M üçgen, Godot 789 / 2,25 M.
+- **Motorlu testere** (`simulation/saw.ts`, `client/sawModel.ts`, `client/sawView.ts`; Android'de `saw.gd`, `saw_view.gd`). Baltanın aynı
+  göstergesi; ibre bu kez motor devridir. Bastırınca kılavuz ağaca girer ve devir düşer, bırakınca toparlar. 0,42–0,80 arası en hızlı
+  keser, 0,17'nin altında 1,1 sn sıkışır. 6 birimlik gövde: devri tutan 6,2 sn, hep bastıran 13,3 sn ve 6 boğulma. Ağaç başına deponun %7–17'si.
+  Ses 110 patlama/sn'lik tek döngüdür, perdesi devri izler. Web ve Godot aynı girdide 1e-6 içinde aynı (`godot/tests/saw_test.gd`).
+  Maliyet: iş sürerken gövde ve zincir için 2 çizim, gölgeleriyle; iş yokken 0.
 - **Boyalı parçaların gölgesi** (`painted.gdshader`). Ortam ışığını oyunun gölgelendiricileri verdiği için motorun hazır malzemesi gölgede
   simsiyah kalır. Araca bağlı boyalı parçalar (tavan yükü, dingiller, yaylar) artık aynı gök ışığını alır; web'deki değerlerle (pürüz 0,69, metal 0,4).
 - **Radyo** (`weather.ts` `forecast`). Motor çalışınca, en çok üç oyun saatinde bir, önümüzdeki 24 saatin yağmurunu söyler.

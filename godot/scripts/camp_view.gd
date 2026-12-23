@@ -5,10 +5,10 @@ const FLAMES := 4
 const SAY := {cast = ["whip", .8, 1.0], plop = ["plop", .55, 1.0], nibble = ["plop", .16, 1.5], bite = ["gulp", .75, 1.0], hook = ["splash", .8, 1.0], land = ["splash", 1.0, 1.0], run = ["run", .4, 1.0], early = ["plop", .4, 1.0], reel = ["reel", .3, 1.0], snap = ["twang", .8, 1.0], slip = ["plop", .3, .8], gone = ["plop", .3, .8],
 	peg = ["peg", .8, 1.0], stone = ["glance", .5, .7], glance = ["glance", .4, 1.0], canvas = ["canvas", .4, 1.0], best = ["crack", .5, 1.1]}
 var game: Game; var kick := 0.0; var tongues: Array[MeshInstance3D] = []; var glass: Array[MeshInstance3D] = []; var held := Node3D.new(); var shown := {}
-var axe: Node3D; var stack := MultiMeshInstance3D.new(); var chair: Node3D; var trees := {}; var lift := 0.0; var sway := 0.0; var turn := 0.0; var smoke := 0.0; var strokes := 0; var fallen := 0; var steam := 0.0; var torch := SpotLight3D.new(); var pot: Node3D; var rod := FishView.new(); var rings := WaterRings.new(); var cuts := ChopView.new() ## the ring, the notch and the pieces
+var axe: Node3D; var stack := MultiMeshInstance3D.new(); var chair: Node3D; var trees := {}; var lift := 0.0; var sway := 0.0; var turn := 0.0; var smoke := 0.0; var strokes := 0; var fallen := 0; var steam := 0.0; var torch := SpotLight3D.new(); var pot: Node3D; var rod := FishView.new(); var rings := WaterRings.new(); var cuts := ChopView.new(); var saw := SawView.new(); ## the ring, the notch and the pieces
 
 func _ready() -> void:
-	cuts.game = game; add_child(cuts); rod.game = game; rod.rings = rings; rings.game = game; add_child(rings); add_child(rod)
+	cuts.game = game; add_child(cuts); saw.game = game; add_child(saw); rod.game = game; rod.rings = rings; rings.game = game; add_child(rings); add_child(rod)
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 2:
 		var d := Vector3(cos(i * PI / 2 + .5), 0, sin(i * PI / 2 + .5)) * .46
@@ -82,7 +82,7 @@ func update(dt: float) -> void:
 	stack.visible = c.roof > 0; stack.multimesh.visible_instance_count = c.roof
 	chair.visible = game.tail > .03 and c.trunk.count("chair") > 0; if chair.visible: chair.global_transform = game.view.global_transform * Transform3D(Basis(Vector3.UP, -1.2) * Basis.from_scale(Vector3(.5, .62, .34)), Vector3(.5, .12, -1.42))
 	# The axe, its chips and trees on their way down.
-	axe.visible = w != null and c.work != null and c.work.job != "nail"
+	axe.visible = w != null and c.work != null and c.work.job != "nail" and not c.work is Saw
 	if axe.visible:
 		var job := c.work.job; var hit := c.work.stroke; var a := stroke(hit, c.work.time); var down := maxf(0, (a + .25) / 1.8); var rise := minf(1, c.work.time / .25)
 		var slip: float = sin(minf(1, (hit.t - Chop.SWING.hit) / .4) * PI) * .5 if hit and not hit.clean and hit.landed else 0.0
@@ -91,6 +91,10 @@ func update(dt: float) -> void:
 		if s.job == "nail": # a nail gives no chips, only dust from the board
 			kick = -.012 if s.clean else -.006; game.sound.shot("peg" if s.clean else "glance", .8 if s.clean else .55, randf_range(.95, 1.05), "Bed")
 			if s.clean: game.fx.leaves(s.at + Vector3(0, .05, 0), [0xc9a676, 0xa98556], Vector3.ZERO, .12)
+			continue
+		if s.saw: # the engine is heard, the sawdust seen already
+			if s.creak: game.sound.shot("creak", .85, randf_range(.95, 1.05), "Bed")
+			if s.job != "split": game.fx.leaves(s.at + Vector3(0, 3 if s.job == "fell" else .3, 0), [0x5d6f3c, 0x7b8a4a, 0x4f5e3b], Vector3.ZERO, 1.6 if s.job == "fell" else .7)
 			continue
 		var say := "best" if s.best else "chop" if s.clean else "glance"; var v := randf_range(.95, 1.05); kick = -.03 if s.best else -.021 if s.clean else -.009; var to := Vector3(game.place().x - s.at.x, 0, game.place().z - s.at.z).normalized()
 		game.sound.shot("glance" if say == "glance" else "chop%d" % (randi() % 3), .75 if say == "glance" else 1.25 if s.best else 1.05, v * (.92 if s.best else 1.0), "Bed")
@@ -104,7 +108,7 @@ func update(dt: float) -> void:
 	for f in c.landed:
 		var s: Dictionary = f.site; kick = -.05 * maxf(.2, 1 - Vector2(eye.x - s.x, eye.z - s.z).length() / 30); Input.vibrate_handheld(90, .7); var leaf: bool = s.id in ["birch", "birch_bent", "oak"]
 		for i in 7: var u: float = 1 + i * minf(1.7, s.h * .12); var x: float = s.x + f.dx * u; var z: float = s.z + f.dz * u; game.fx.leaves(Vector3(x, World.height(x, z) + .5, z), [0x6a773f, 0x828a4d, 0x6b5540] if leaf else [0x4f5e3b, 0x5f6d41, 0x6b5540], Vector3(f.dx, 0, f.dz) * 3, 1.7 if i > 3 else 1.1)
-	c.landed.clear(); cuts.update(dt); rod.update(dt); rings.update(dt)
+	c.landed.clear(); cuts.update(dt); saw.update(dt, cuts.trunk); rod.update(dt); rings.update(dt)
 	for s in c.sounds: if SAY.has(s): game.sound.shot(SAY[s][0], SAY[s][1], SAY[s][2] * randf_range(.95, 1.05), "Bed")
 	c.sounds.clear()
 	for f in c.falls:

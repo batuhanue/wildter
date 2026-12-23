@@ -11,6 +11,7 @@ import {createHandView} from './handView.ts'
 import {createStoryView} from './storyView.ts'
 import {createCampsiteView} from './campsiteView.ts'
 import {createChopView} from './chopView.ts'
+import {createSawView} from './sawView.ts'
 import {createRings} from './waterRings.ts'
 import {createFishView} from './fishView.ts'
 import {createGearView} from './gearView.ts'
@@ -234,7 +235,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const hand=createHandView(scene,car,game,(id,n)=>landscape?.single(id,n)??null,spray.leaves)
  const gear=detailed&&valley?createGearView(scene,car,game,wheels):null,diesel=detailed&&valley?createFuelView(scene,car,game):null
  const story=createStoryView(scene,game),yard=landscape?createCampsiteView(scene,game,(id,n)=>landscape.single(id,n)):null
- const chop=createChopView(scene,game,(id,n)=>landscape?.single(id,n)??null)
+ const chop=createChopView(scene,game,(id,n)=>landscape?.single(id,n)??null),saw=createSawView(scene,game,spray.leaves)
  const rings=createRings(scene,game),fishing=createFishView(scene,game,rings,spray.drops)
  const boat=createBoatView(scene,game,id=>landscape?.single(id)??null,rings,spray.drops),afloatEye=V()
  const gait=new Gait(),sitting=V();let settle=1,wasSeat=false,foot=0
@@ -422,7 +423,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   const cycle=game.time.state()
   hand.update(cam,dt,pov.yaw,gait,trunkLast,!!shot);gear?.update(cam,dt,gait,!!shot);diesel?.update(cam,dt,gait,!!shot)
   const trunkAngle=trunkLast=campView.update(cam,dt,nowSec,!!skin,cycle.night,hand.lamp)
-  story.update(cam,nowSec,!!shot);yard?.update(cam,nowSec,!!shot);chop.update(dt,!!shot);boat.update(dt,blend,cam.position);fishing.update(cam,dt,nowSec,gait,!!shot);if(seas)rings.tint.copy(seas.horizon.value).lerp(seas.sky.value,.3);rings.update(dt,cam.position);if(rings.rose&&Math.hypot(rings.rose.x-cam.position.x,rings.rose.z-cam.position.z)<18)game.camp.sounds.push('nibble')
+  story.update(cam,nowSec,!!shot);yard?.update(cam,nowSec,!!shot);chop.update(dt,!!shot);saw.update(dt,chop.trunk,!!shot);boat.update(dt,blend,cam.position);fishing.update(cam,dt,nowSec,gait,!!shot);if(seas)rings.tint.copy(seas.horizon.value).lerp(seas.sky.value,.3);rings.update(dt,cam.position);if(rings.rose&&Math.hypot(rings.rose.x-cam.position.x,rings.rose.z-cam.position.z)<18)game.camp.sounds.push('nibble')
   const tread=trod()
   if(tread!==trodden){
    const [,site]=trodden.split('|'),c=game.camp,gone=site&&site!==tread.split('|')[1];trodden=tread
@@ -604,7 +605,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   lens3?.dispose();air?.dispose()
   exhaust.dispose()
   campView.dispose()
-  hand.dispose();story.dispose();yard?.dispose();chop.dispose();fishing.dispose();boat.dispose();rings.dispose();gear?.dispose();diesel?.dispose()
+  hand.dispose();story.dispose();yard?.dispose();chop.dispose();saw.dispose();fishing.dispose();boat.dispose();rings.dispose();gear?.dispose();diesel?.dispose()
   freightView.dispose()
   landView.dispose()
   landscape?.dispose()

@@ -59,9 +59,10 @@ func _band(at: Vector3, axis: Vector3, r: float, n: int, full: int, hue: Color, 
 func _at(x: float, y: float) -> float:
 	var i := clampf((x + 1) / 2 * (COLS - 1), 0, COLS - 1.001); var j := clampf((y + 1) / 2 * (ROWS - 1), 0, ROWS - 1.001); var a := int(i); var b := int(j); var s: PackedFloat32Array = trunk.skin; var o := b * COLS + a
 	return lerpf(lerpf(s[o], s[o + 1], i - a), lerpf(s[o + COLS], s[o + COLS + 1], i - a), j - b)
-func _carve(part: float) -> void:
+## The axe opens a notch, the saw a cut no wider than its chain.
+func _carve(part: float, saw := false) -> void:
 	notch.visible = part > 0; if part <= 0: return
-	var wide := .42 + .58 * part; var tall := .3 + .7 * part; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var wide := .92 if saw else .42 + .58 * part; var tall := .075 if saw else .3 + .7 * part; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in COLS - 1: for s: float in [1.0, -1.0]:
 		var x0 := j / (COLS - 1.0) * 2 - 1; var x1 := (j + 1) / (COLS - 1.0) * 2 - 1; var t: float = trunk.face + (x0 + x1) / 2 * wide * SPAN; var v := .94 + .12 * ((j * 7 + (3 if s > 0 else 0)) % 5) / 5
 		# The upper face looks down into shade, the lower one up at the sky.
@@ -99,7 +100,7 @@ func update(dt: float) -> void:
 	var cut := Chop.cut_at(site, f); aim = Vector3(trunk.at.x, cut[0].y, trunk.at.z) if trunk else cut[0]
 	if drawn == job.done: return
 	drawn = job.done
-	if trunk: _band(trunk.at, Vector3.UP, trunk.r + .09, job.need, job.done, CREAM, trunk.face + PI / 2); _carve(float(job.done) / job.need); return
+	if trunk: _band(trunk.at, Vector3.UP, trunk.r + .09, job.need, job.done, CREAM, trunk.face + PI / 2); _carve(float(job.done) / job.need, job is Saw); return
 	notch.visible = false; var r: float = .11 if job.job == "limb" else site.d / 2 + .045 if site.id == "fallen_log" else 0.0
 	if r > 0: _band(cut[0], cut[1], r, 12, 12, CREAM, 0, .012)
 	else: ring.visible = false

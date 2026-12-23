@@ -14,6 +14,8 @@ import {HOME} from '../home.ts'
 import {Afloat,flowAt} from './afloat.ts'
 import {Walker,type WalkInput} from './walker.ts'
 import {CampSystem,ROOF} from './camp.ts'
+import {cutAt} from './chop.ts'
+import {SAW,Saw} from './saw.ts'
 import {KINDS,stoneKg,type Placed} from './things.ts'
 import {BOAT,Boat,launch,room,type Water} from './rowing.ts'
 import {CABIN,FINISHED,LandSystem} from './land.ts'
@@ -518,7 +520,10 @@ export class Game {
     const f=this.walker.feet();rod.aim(f.x,f.z,this.walk.yaw)
    }
    const h=this.camp.hand,load=h&&KINDS[h.id]==='stone'?Math.min(.72,.15+stoneKg(h)/900):0
-   this.walker.step(this.camp.work||this.camp.line||this.boat?.aboard?{...this.walk,forward:0,strafe:0,jump:false}:load?{...this.walk,run:false,jump:false}:this.walk,FIXED_DT,load)
+   // The saw is short: its owner steps up to the wood.
+   let near:{yaw:number,forward:number}|null=null
+   if(axe instanceof Saw){const f=this.walker.feet(),c=cutAt(axe.site,f),x=c.x-f.x,z=c.z-f.z,over=Math.hypot(x,z)-SAW.reach[axe.job==='nail'?'split':axe.job];if(over>.12)near={yaw:Math.atan2(x,z),forward:Math.min(.8,.25+over)}}
+   this.walker.step(near?{...this.walk,...near,strafe:0,jump:false,run:false}:this.camp.work||this.camp.line||this.boat?.aboard?{...this.walk,forward:0,strafe:0,jump:false}:load?{...this.walk,run:false,jump:false}:this.walk,FIXED_DT,load)
    if(this.boat)this.stepBoat()
    if(!this.walker.seat)this.camp.stand()
    const f=this.walker.feet();this.camp.follow(f.x,f.z)

@@ -164,11 +164,11 @@ func _wheels(game: Game, t: Truck, body: Transform3D, v: Vector3, light: float, 
 	if up.y < 0: up = -up
 	shade.mm.set_instance_transform(4, Transform3D(lay(up, fw) * Basis.from_scale(Vector3(2.45, 1, 4.75)), (foot[0] + foot[1] + foot[2] + foot[3]) * .25 + up * .085)); shade.mm.set_instance_custom_data(4, Color(under * dim, 1, 0, 0))
 
-## Leaves and petals off a bush the truck runs through.
-func leaves(p: Vector3, tint: Array, v: Vector3, h: float) -> void:
-	for i in int(3 + h * 14 * minf(1, v.length() / 6)):
-		var w := v * randf_range(.15, .5) + Vector3(randf() - .5, randf_range(.5, 1.5), randf() - .5) * 1.7; var land := (w.y + sqrt(w.y * w.y + 19.62 * h * .5)) / 9.81 * 1.25
-		bits.add(Transform3D(Basis(w, Vector3(clock, land + randf_range(.3, 1.2), land), Vector3(-randf_range(.02, .045), randf() * 6.3, randf() * 6.3)), p + Vector3(randf() - .5, randf() - .5, randf() - .5) * h), lin(tint.pick_random()), Color((randf() - .5) * 14, 0, 0, 0))
+## Leaves and petals off a bush the truck runs through; `dust` for what a saw throws: many small crumbs.
+func leaves(p: Vector3, tint: Array, v: Vector3, h: float, dust := false) -> void:
+	for i in int((6 if dust else 3) + h * 14 * minf(1, v.length() / 6)):
+		var w := v * randf_range(.15, .5) + Vector3(randf() - .5, randf_range(.5, 1.5), randf() - .5) * 1.7; var land := (w.y + sqrt(w.y * w.y + 19.62 * (1.4 if dust else h * .5))) / 9.81 * 1.25
+		bits.add(Transform3D(Basis(w, Vector3(clock, land + randf_range(.3, 1.2), land), Vector3(randf_range(.004, .011) if dust else -randf_range(.02, .045), randf() * 6.3, randf() * 6.3)), p + Vector3(randf() - .5, randf() - .5, randf() - .5) * h), lin(tint.pick_random()), Color((randf() - .5) * 14, 0, 0, 0))
 	bits.last = maxf(bits.last, clock + 2.5)
 
 ## Water thrown up round a point.
