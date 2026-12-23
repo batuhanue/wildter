@@ -44,6 +44,7 @@ func _screens(layer: CanvasLayer) -> void:
 	above.day = day; above.land = land; above.scenery = scenery; above.game = game; above.eye = cam; add_child(above)
 	var chart := BigMap.new(); chart.above = above; chart.game = game; chart.hud = hud; layer.add_child(chart); var sheet := Sheet.new(); sheet.game = game; sheet.hud = hud; layer.add_child(sheet); game.asked.connect(sheet.open); hud.chart.connect(chart.open)
 	var menu := Menu.new(); menu.game = game; menu.hud = hud; menu.meter = meter; menu.report = report; menu.tour = tour; layer.add_child(menu); hud.menu.connect(menu.open)
+	var joy := Joy.new(); joy.game = game; joy.hud = hud; joy.menu = menu; joy.sheet = sheet; joy.chart = chart; add_child(joy)
 	if not shot: SaveGame.load_into(game); menu.start()
 	Quality.changed.connect(_video); get_tree().quit_on_go_back = false
 
@@ -106,6 +107,7 @@ func _script() -> void:
 					c.open()
 					if s.size() > 2: c.at = Vector2(s[2], s[3]); c.goal = s[4]; c.goal_turn = s[5]; c.fly = Vector2.INF; c.settle(); above.level = World.height(s[2], s[3])
 			"touch", "lift": var e := InputEventScreenTouch.new(); e.index = int(s[2]); e.position = Vector2(s[3], s[4]); e.pressed = s[1] == "touch"; _finger(e)
+			"axis": var e := InputEventJoypadMotion.new(); e.axis = int(s[2]) as JoyAxis; e.axis_value = s[3]; Input.parse_input_event(e)
 			"drag": var e := InputEventScreenDrag.new(); e.index = int(s[2]); e.position = Vector2(s[3], s[4]); e.relative = Vector2(s[5], s[6]); _finger(e)
 			"shot": await RenderingServer.frame_post_draw; snap(s[2]); print("shot ", s[2], " ", game.truck.global_position, " km/h ", game.truck.speed * 3.6, " walk ", game.walker != null, " fps ", Engine.get_frames_per_second(), " cizim ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " ucgen ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 			"quit": get_tree().quit()

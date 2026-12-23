@@ -8,6 +8,9 @@ var chapter := 0; var xp := 0.0; var done := {}; var count := PackedFloat64Array
 var fact := func(_what: String) -> float: return 0.0
 var pay := func(_n: int) -> void: pass
 
+## Things that stay done: the axe may be in the bag before the story asks for it, the job taken, the rack full.
+const HELD := ["axe", "tarp", "accept", "load", "stack"]
+
 func _init() -> void:
 	if book.is_empty(): book = JSON.parse_string(FileAccess.get_file_as_string("res://data/chapters.json"))
 	_begin()
@@ -48,6 +51,7 @@ func look() -> void:
 		for i in count.size():
 			if full(i): continue
 			if m.steps[i].has("has"): count[i] = minf(need(m.steps[i]), maxf(0, fact.call(m.steps[i].has)))
+			elif m.steps[i].get("on", "") in HELD: count[i] = maxf(count[i], minf(need(m.steps[i]), fact.call(m.steps[i].on)))
 			if not full(i): break
 		var i := turn()
 		if i >= 0:

@@ -66,7 +66,7 @@ func _ready() -> void:
 	# All of it is there after coming back.
 	var at := c.shelter.snapshot(); var full := c.can; var id: String = s.now().id; SaveGame.store(g); main.free(); await wait(3); await start(); s = g.story; check("kayıt: görev %s" % s.now().id, s.now().id == id and s.done.size() == 2); check("kayıt: barınak", c.shelter.done() and JSON.stringify(c.shelter.snapshot()) == JSON.stringify(at) and c.tents.any(func(t: Dictionary) -> bool: return t.id == "shelter")); check("kayıt: bidon", absf(c.can - full) < .01)
 	# Down again, into the bag.
-	c.bag.clear(); g.stand(Vector3(at[0], World.height(at[0], at[1]) + .1, at[1]) + Vector3(sin(at[2]), 0, cos(at[2])) * -2.5, 0); await wait(4); var y := World.height(at[0], at[1]); look(Vector3(at[0], y + .8, at[1])); check("barınakta uyunur: " + g.aim.get("e", ""), g.aim.get("e", "") == "Uyu"); g.press("alt"); check("toplanır", c.shelter.at.is_empty() and c.bag.count("metal") == 4 and c.bag.count("tarp") == 1 and c.stakes.is_empty())
+	c.bag.clear(); g.stand(Vector3(at[0], World.height(at[0], at[1]) + .1, at[1]) + Vector3(sin(at[2]), 0, cos(at[2])) * -2.5, 0); await wait(4); var y := World.height(at[0], at[1]); look(Vector3(at[0], y + .8, at[1])); check("barınakta uyunur: " + g.aim.get("e", ""), g.aim.get("e", "") == "İçeri gir"); g.press("alt"); check("toplanır", c.shelter.at.is_empty() and c.bag.count("metal") == 4 and c.bag.count("tarp") == 1 and c.stakes.is_empty())
 	# The rest of the chain, told only: every step must be reachable and the last one ends the chapter.
 	for guard in 200:
 		var m := s.now(); if m.is_empty(): break

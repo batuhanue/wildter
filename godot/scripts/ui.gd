@@ -54,6 +54,8 @@ static func button(s: String, act: Callable, on := false, art := "", px := 24, l
 	b.add_theme_stylebox_override("pressed", down); b.add_theme_stylebox_override("hover_pressed", down)
 	var ring := box(Color.TRANSPARENT, 12, INK, 2); b.add_theme_stylebox_override("focus", ring)
 	if art: b.icon = icon(art, int(px * 1.25), 2.1, "#1b1f16" if on else "#f3ecd6"); b.add_theme_constant_override("h_separation", 10)
+	b.button_down.connect(func() -> void: b.pivot_offset = b.size * .5; b.create_tween().tween_property(b, "scale", Vector2(.93, .93), .06))
+	b.button_up.connect(func() -> void: b.create_tween().tween_property(b, "scale", Vector2.ONE, .32).from(Vector2(.93, .93)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
 	b.pressed.connect(act); return b
 
 static func slider(value: float, low: float, high: float, step: float, moved: Callable, wide := 520.0) -> HSlider:

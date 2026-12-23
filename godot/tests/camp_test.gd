@@ -28,7 +28,7 @@ func _ready() -> void:
 	var f: Dictionary = near.call(c.fires.duplicate()); await face(f.x, f.z, .35, 1.6); check("ocak boş başlar: " + kind(), kind() == "fire" and g.aim.e == "" and f.fuel == 0); c.bag.add("brush", 3); c.bag.add("matches"); g._aim(); check("çalı atılır", g.aim.x == "Çalı at"); for i in 3: g.press("alt")
 	check("yakılır: " + g.aim.e, g.aim.e == "Yak"); g.press("act"); check("kazanlı ateş yanar", f.lit)
 	# Its tent: sleep until seven.
-	var t: Dictionary = near.call(c.tents.duplicate()); await face(t.x, t.z, .6, 2.4); check("kurulu çadır: " + kind(), kind() == "tent" and g.aim.e == "Uyu"); var day := g.day.day; g.needs.energy = 20; c.sleep(g.day, t, 7); check("sabah yedi", g.day.day == day + 1 and is_equal_approx(g.day.minutes, 420) and g.needs.energy > 90)
+	var t: Dictionary = near.call(c.tents.duplicate()); await face(t.x, t.z, .6, 2.4); check("kurulu çadır: " + kind(), kind() == "tent" and g.aim.e == "İçeri gir"); var day := g.day.day; g.needs.energy = 20; c.sleep(g.day, t, 7); check("sabah yedi", g.day.day == day + 1 and is_equal_approx(g.day.minutes, 420) and g.needs.energy > 90)
 	# Seats: a bench or a log, then the camp chair into the trunk and out again.
 	var seats := c.things.all("seat"); check("oturulacak yerler %d" % seats.size(), seats.size() > 20)
 	for id in ["bench", "camp_chair", "log_seat", "picnic_table"]:
@@ -49,7 +49,8 @@ func _ready() -> void:
 	var k: Dictionary = near.call(c.racks.filter(func(q: Dictionary) -> bool: return not q.own)); c.bag.clear(); await face(k.x, k.z, .8, 1.5); check("odunluk: " + kind(), kind() == "rack"); var looks := {}
 	for i in 3: g.press("act"); looks[k.site.get("id", "")] = true
 	check("odunluk azalır %d %s" % [k.left, looks.keys()], k.left == 6 and c.bag.count("wood") == 6 and looks.size() == 3 and k.site.id == "wood_rack_6")
-	for i in 6: await get_tree().process_frame
+	for i in 90: # the lists are packed on another thread, in its own time
+		await get_tree().process_frame; if g.scenery.extra.has("wood_rack_6") and g.scenery.extra.wood_rack_6.values().any(func(b: PackedFloat32Array) -> bool: return b.size() > 0): break
 	var up := []; for id in g.scenery.extra: if id.begins_with("wood_rack") and id != "wood_rack_0" and g.scenery.extra[id].values().any(func(b: PackedFloat32Array) -> bool: return b.size() > 0): up.append(id)
 	check("tek odunluk çizilir %s" % [up], up == ["wood_rack_6"]); print("odunluk üçgenleri ", Things.RACKS.map(func(id: String) -> int: return g.scenery.batches.filter(func(b: Dictionary) -> bool: return b.id == id)[0].mm.mesh.surface_get_array_index_len(0) / 3))
 	await get_tree().process_frame; await get_tree().process_frame

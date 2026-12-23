@@ -139,7 +139,7 @@ func _ready() -> void:
 		var casts: bool = s.station or s.high > 3 or s.id in CAMP
 		for i in parts.size():
 			var p: Dictionary = parts[i]; var far := lod and i > 0; var m := dress(s, p, Vector4(split - 8, split + 8, fade, end) if far else Vector4(-2, -1, split - 8 if lod else fade, split + 8 if lod else end), far); last[s.id] = p
-			if not far and (Things.KINDS.has(s.id) or s.id in Things.RACKS or s.id == "barn_door"): shapes[s.id] = shapes.get(s.id, []) + [[p.mesh, m]]
+			if not far and (Things.KINDS.has(s.id) or s.id in Things.RACKS or s.id in Things.FINDS or s.id == "barn_door"): shapes[s.id] = shapes.get(s.id, []) + [[p.mesh, m]]
 			batch(p.mesh, s, m)
 			# Near shadows only, cast by the light model: a shadow shows no more than the outline.
 			if casts and (not lod or i == 1 or s.station):

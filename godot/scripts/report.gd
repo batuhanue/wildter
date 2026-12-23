@@ -9,6 +9,7 @@ var frames := PackedFloat32Array(); var gpu := 0.0; var cpu := 0.0; var timed :=
 var began := 0; var passed := 0; var steps := 0; var turns := 0 ## microseconds
 var worked := Vector2i.ZERO ## all of both since the start: scripts of the frames, physics steps (meter.gd)
 var layers := [] ## what each layer of the picture costs (tour.gd)
+var touring := false ## tour.gd holds the world still; its frames belong to no setting
 var app: Object; var power: Object; var battery: Object; var sdk := 0
 
 func _ready() -> void:
@@ -90,7 +91,7 @@ func _pipes() -> int:
 	return int(n)
 func _where() -> Dictionary:
 	var p := game.walker.global_position if game.walker else game.truck.global_position
-	return {nerede = "menü" if game.frozen else "yaya" if game.walker else "araç", x = roundi(p.x), z = roundi(p.z), kmh = roundi(absf(game.truck.speed) * 3.6), saat = "%02d:%02d" % [int(game.day.minutes) / 60 % 24, int(game.day.minutes) % 60]}
+	return {nerede = "ölçüm" if touring else "menü" if game.frozen else "yaya" if game.walker else "araç", x = roundi(p.x), z = roundi(p.z), kmh = roundi(absf(game.truck.speed) * 3.6), saat = "%02d:%02d" % [int(game.day.minutes) / 60 % 24, int(game.day.minutes) % 60]}
 
 func _jolt(ms: float, g: float, c: float) -> void:
 	var d := {sn = _r(clock), ms = _r(ms), gpu_ms = _r(g), cizim_ms = _r(c), oyun_tepe_ms = _r(Performance.get_monitor(Performance.TIME_PROCESS) * 1000), fizik_tepe_ms = _r(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000), yeni_golgelendirici = _pipes() - pipes}; d.merge(_where()); jolts.append(d)

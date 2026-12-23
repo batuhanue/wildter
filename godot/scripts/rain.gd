@@ -56,6 +56,8 @@ func update(dt: float, hard: float, cab: bool) -> void:
 	if look <= 0:
 		look = .7; _pipes(eye); var b := game.camp.barns.near(eye.x, eye.z, 22); var roof := Vector3.ZERO
 		if b: var s: Dictionary = b.site; var p := Barns.spot(s, 0, 0); roof = Vector3(4.45 * s.w / Barns.BOX.w, 6.5 * s.d / Barns.BOX.d, s.y + 7.8 * s.h / Barns.BOX.h); mats[0].set_shader_parameter("u_dry", Vector4(p.x, p.y, sin(s.yaw), cos(s.yaw)))
+		var d: Dictionary = game.camp.den # the canvas over the player's own head
+		if d: var y: float = d.get("yaw", d.site.yaw if d.has("site") else 0.0); roof = Vector3(1.6, 1.6, d.y + 2.3); mats[0].set_shader_parameter("u_dry", Vector4(d.x, d.z, sin(y), cos(y)))
 		mats[0].set_shader_parameter("u_roof", roof)
 	due += minf(.05, dt) * hard * 330; var f := -cam.global_basis.z; var way := atan2(f.x, f.z)
 	while due >= 1:
@@ -63,7 +65,7 @@ func update(dt: float, hard: float, cab: bool) -> void:
 		if mouths and randf() < .22: _land(now, mouths[randi() % mouths.size()] + Vector3(randf() - .5, 0, randf() - .5) * .16, randf_range(.07, .12)); continue
 		# Most of them where the eye looks: a drop behind the back is work for nothing.
 		var a := way + (randf() - .5) * 2.1; var d := (4.5 if cab else 1.6) + 11 * pow(randf(), .8); var x := eye.x + sin(a) * d; var z := eye.z + cos(a) * d; var g := World.height(x, z); var w := World.water_level(x, z)
-		if game.camp.barns.roofed(x, z): continue
+		if game.camp.barns.roofed(x, z) or game.camp.den and Vector2(x - game.camp.den.x, z - game.camp.den.z).length() < 1.8: continue
 		if w > g:
 			ring += .12; if ring >= 1: ring = 0; game.works.rod.rings.drop(x, w, z, randf_range(.32, .52), .32, .8, .03)
 		_land(now, Vector3(x, maxf(g, w), z), randf_range(.035, .07))

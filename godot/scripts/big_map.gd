@@ -37,6 +37,14 @@ func _place() -> void:
 	for i in 4: tools[i + 1].position = Vector2(r - 64, size.y - 18 - (4 - i) * 66)
 	foot.reset_size(); foot.position = Vector2(l, size.y - 76); clear.reset_size(); clear.position = Vector2(l + foot.size.x + 14, size.y - 77)
 
+func heading() -> float: return wrapf(game.yaw if game.walker else game.truck.global_basis.get_euler().y, -PI, PI)
+## A controller: the ground slides under the cross in the middle, turns and comes nearer.
+var cross := false
+func glide(move: Vector2, spin_: float, near_: float) -> void:
+	if move == Vector2.ZERO and spin_ == 0 and near_ == 0: return
+	fly = Vector2.INF; about = Vector2.INF; if spin_: goal_turn = NAN; turn += spin_ * 1.8
+	if near_: zoom = _fit(zoom * exp(near_ * 1.6)); goal = zoom
+	var d := Vector2(-move.x, -move.y).rotated(-turn) * 620 / zoom; at += d; _hold()
 func _me() -> Vector2: return Vector2(game.focus.x, game.focus.z)
 func _gaze() -> Vector4: return Vector4(at.x, at.y, zoom, turn)
 func _least() -> float: return minf(size.x / (World.HALF * 2), size.y / (World.HALF * 2) / .8) * .98
@@ -52,13 +60,15 @@ func _step(k: float) -> void: goal = _fit(goal * k); about = Vector2.INF; _stir(
 
 func open() -> void:
 	if visible or game.frozen: return
-	since = Time.get_ticks_msec(); visible = true; hud.visible = false; game.frozen = true; fingers.clear(); fly = Vector2.INF; about = Vector2.INF; goal_turn = NAN; turn = 0.0; at = _me()
+	since = Time.get_ticks_msec(); visible = true; hud.visible = false; game.frozen = true; fingers.clear(); fly = Vector2.INF; about = Vector2.INF; goal_turn = NAN; turn = heading(); at = _me() # the way the player faces is up, like on the small map: right is right
 	goal = _fit(minf(size.x / 420, size.y / 250)); zoom = _fit(goal * 2.6); above.open(_gaze()); _hold(); _guide(); _place() # the eye lifts off from the player
 func close() -> void:
 	if not visible: return
 	visible = false; above.close(); hud.visible = true; hud.let_go(); game.frozen = false; Engine.max_fps = Quality.fps
 ## Straight to where it was heading, for tests and pictures.
-func settle() -> void: zoom = goal; turn = 0.0 if is_nan(goal_turn) else goal_turn; above.aim(_gaze()); _hold()
+func settle() -> void:
+	zoom = goal; if not is_nan(goal_turn): turn = goal_turn
+	above.aim(_gaze()); _hold()
 func _guide() -> void:
 	var to := game.goal(); var own := game.mark != Vector3.INF; way = Route.net().route(game.focus, to) if to != Vector3.INF else {}; foot.text = "%s %s yol" % ["İşaretin" if own else game.freight.target().get("name", "Göreve"), Route.metres(way.length)] if way else "Bir yere dokun, yol çizilsin"; clear.visible = own; _place()
 	line.clear(); shown = list() + places
@@ -169,6 +179,7 @@ func _pin(kind: String, s: String, p: Vector2) -> void:
 	signs.draw_set_transform(Vector2.ZERO)
 
 func _signs() -> void:
+	if cross: var o := size * .5; for q: Array in [[Color("1c2216a0"), 6.0], [CREAM, 2.6]]: for i in 4: var u := Vector2.from_angle(i * PI / 2); signs.draw_line(o + u * 7, o + u * 19, q[0], q[1], true)
 	_road(); _arrow(); boxes.assign([Rect2(0, size.y - 90, clear.position.x + (clear.size.x if clear.visible else 0.0) + 10, 90), Rect2(tools[0].position - Vector2(10, 18), Vector2(90, 90)), Rect2(tools[1].position - Vector2(10, 10), Vector2(90, 290)), Rect2(on_screen(_me()) - Vector2(18, 18), Vector2(36, 36))])
 	var rows := []; var order := NAMED.keys(); var screen := Rect2(-120, -10, size.x + 180, size.y + 90)
 	for m in shown: if zoom >= _from(m[0]): var p := on_screen(Vector2(m[1], m[2])); if screen.has_point(p): var o := order.find(m[0]); rows.append([o if o >= 0 else 99, rows.size(), m, p])
@@ -205,6 +216,6 @@ func _road() -> void:
 ## An arrow lying on the ground, pointing the way the player faces.
 func _arrow() -> void:
 	var p := _me(); var o := on_screen(p); var n := (on_screen(p + Vector2(0, 4 / zoom)) - o) / 4; var e := (on_screen(p - Vector2(4 / zoom, 0)) - o) / 4
-	var h := game.yaw if game.walker else game.truck.global_basis.get_euler().y; var s := -sin(h); var k := cos(h); var a := PackedVector2Array()
+	var h := heading(); var s := -sin(h); var k := cos(h); var a := PackedVector2Array()
 	for q in [Vector2(0, 27), Vector2(20, -21), Vector2(0, -11), Vector2(-20, -21)]: a.append(o + e * (q.x * k + q.y * s) + n * (q.y * k - q.x * s))
 	var ring := a + PackedVector2Array([a[0], a[1]]); signs.draw_polyline(ring, Color("5b3009"), 12, true); signs.draw_polyline(ring, Color("fff3da"), 6.6, true); signs.draw_colored_polygon(a, Color("f39a2b"))

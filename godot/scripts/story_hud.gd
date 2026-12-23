@@ -5,7 +5,7 @@ const ORDER := ["can", "cookedFish", "smokedFish", "fruit", "flashlight", "match
 const NOTE := Color("f2c98f"); const DONE := Color("86c95f"); const OPEN := Color("d8574a"); const NIGHT := Color("0b110e")
 var game: Game; var hud: Hud
 var goal := Layer.new(); var toast := Layer.new(); var strip := Layer.new(); var list := Layer.new(); var mark := Layer.new()
-var text := ""; var num := ""; var since := 0.0; var queue: Array[Dictionary] = []; var told := {}; var told_at := 0.0; var strip_at := 0.0; var list_at := 0.0; var clock := 0.0; var ids: Array = []; var key := ""; var scroll := 0.0; var seen := 0.0
+var text := ""; var num := ""; var was := ""; var bumped := -9.0; var since := 0.0; var queue: Array[Dictionary] = []; var told := {}; var told_at := 0.0; var strip_at := 0.0; var list_at := 0.0; var clock := 0.0; var ids: Array = []; var key := ""; var scroll := 0.0; var seen := 0.0
 static var shade := {}
 
 ## A sheet that something else paints.
@@ -33,9 +33,16 @@ func goal_box() -> Rect2: var w := _wide() + 50; return Rect2(size.x * .5 - w * 
 func _wide() -> float: return Ui.font().get_string_size(text + (" " + num if num else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
 func _goal(on: Layer) -> void:
 	if not text: return
-	var k := clampf((clock - since) / .45, 0, 1); k = 1 - pow(1 - k, 3); var x := size.x * .5 - _wide() * .5 - 14; var y := 67 - 10 * (1 - k); on.draw_texture_rect(Ui.icon("list", 40, 2.3, "#fff", true), Rect2(x, y - 12, 24, 24), false, Color(Ui.AMBER, k)); x += 34
-	x += left(on, Vector2(x, y), text, 21, Color(Ui.INK, k), -1, 6)
-	if num: left(on, Vector2(x + 8, y), num, 21, Color(NOTE, k), -1, 6)
+	# A step done is ticked and rises away; the next one comes up from below.
+	var t := clock - since; var go := clampf((t - .45) / .3, 0, 1) if was else 1.0; var x := size.x * .5
+	if was and go < 1:
+		var f := Ui.font().get_string_size(was, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x; var a := 1 - go; var l := x - f * .5 - 14; var y := 67 - 22 * go * go; var d := clampf(t / .2, 0, 1); var c := Vector2(l + 12, y); var e := Color(DONE, a)
+		var q := [c + Vector2(-9, 1), c + Vector2(-2.5, 7.5), c + Vector2(10, -7.5)]; on.draw_line(q[0], q[0].lerp(q[1], minf(1, d * 3)), e, 4.5, true); if d > .33: on.draw_line(q[1], q[1].lerp(q[2], (d - .33) / .67), e, 4.5, true)
+		left(on, Vector2(l + 34, y), was, 21, Color(Ui.INK, a), -1, 6)
+	var k := clampf((t - (.5 if was else 0.0)) / .45, 0, 1); var back := 1 + 2.2 * pow(k - 1, 3) + 1.2 * pow(k - 1, 2)
+	if k > 0:
+		x -= _wide() * .5 + 14; var y := 67 + 20 * (1 - back); on.draw_texture_rect(Ui.icon("list", 40, 2.3, "#fff", true), Rect2(x, y - 12, 24, 24), false, Color(Ui.AMBER, k)); x += 34; x += left(on, Vector2(x, y), text, 21, Color(Ui.INK, k), -1, 6)
+		if num: var z := 1 + .5 * exp(-(clock - bumped) * 7) * cos((clock - bumped) * 16); on.draw_set_transform(Vector2(x + 8, y), 0, Vector2(z, z)); left(on, Vector2.ZERO, num, 21, Color(NOTE.lerp(DONE, clampf(1 - (clock - bumped) * 1.4, 0, 1)), k), -1, 6); on.draw_set_transform(Vector2.ZERO)
 	var w := game.camp.shelter.work if game.camp.shelter.work else game.camp.campsite.work
 	if w: var o := Vector2(size.x * .5 - 130, 92); on.draw_style_box(Ui.box(Color("00000078"), 3, Ui.EDGE, 0), Rect2(o, Vector2(260, 6))); if w.t > .02: on.draw_style_box(Ui.box(Ui.AMBER, 3, Ui.EDGE, 0), Rect2(o, Vector2(260 * minf(1, w.t), 6)))
 
@@ -45,10 +52,12 @@ func _toast(on: Layer) -> void:
 	var t := clock - told_at; var k := clampf(t / .3, 0, 1); var grow := 1 + (.86 - 1) * (1 - k) + .05 * sin(k * PI); var a := minf(k, clampf((told.long - t) / .25, 0, 1)); var f := Ui.font()
 	var name_: String = ("Yeni bölüm: " if told.kind == "chapter" else "") + told.text; var wide := maxf(f.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x, f.get_string_size(told.note, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x)
 	on.draw_set_transform(Vector2(size.x * .5, 36), 0, Vector2(grow, grow)); var o := Vector2(-wide * .5 - 8, 0); var c := o - Vector2(26, 0); var green := Color("8fd06a", a)
-	on.draw_arc(c, 21, -PI / 2, -PI / 2 + TAU * clampf(t / .42, .02, 1), 48, Color(0, 0, 0, a * .4), 7, true); on.draw_arc(c, 21, -PI / 2, -PI / 2 + TAU * clampf(t / .42, .02, 1), 48, green, 4, true)
-	var p := [c + Vector2(-9.5, .5), c + Vector2(-2.5, 7.5), c + Vector2(10.5, -7.5)]; var d := clampf((t - .2) / .22, 0, 1) * 3
-	if d > 0: on.draw_line(p[0], p[0].lerp(p[1], minf(1, d)), green, 4.5, true)
-	if d > 1: on.draw_line(p[1], p[1].lerp(p[2], (d - 1) / 2), green, 4.5, true)
+	# The tick alone: drawn in one stroke past its end, then it settles; crumbs fly off its corner.
+	var d := clampf((t - .1) / .24, 0, 1) * 3; var hop := 1 + .5 * exp(-maxf(0, t - .3) * 9) * cos(maxf(0, t - .3) * 26) * float(t > .3); var p := [c + Vector2(-13, 1) * hop, c + Vector2(-3.5, 10.5) * hop, c + Vector2(15, -11) * hop]
+	for i in 2: if d > i * 1.0: var q0: Vector2 = p[i]; on.draw_line(q0, q0.lerp(p[i + 1], minf(1, d if i == 0 else (d - 1) / 2)), Color(0, 0, 0, a * .4), 10, true)
+	if d > 0: on.draw_line(p[0], p[0].lerp(p[1], minf(1, d)), green, 6, true)
+	if d > .9: on.draw_circle(p[1], 3, green, true, -1, true)
+	if d > 1: on.draw_line(p[1], p[1].lerp(p[2], (d - 1) / 2), green, 6, true)
 	for i in 18:
 		var q := (t - .22 - (i % 4) * .028) / .72; if q <= 0 or q >= 1: continue
 		var e := 1 - pow(1 - q, 3); var w := 3.0 + i % 3 * 1.5; var at := c + Vector2.from_angle(i * 2.4) * (26 + (i * 7 % 5) * 8) * e + Vector2(0, 12 * e); on.draw_rect(Rect2(at - Vector2(w, w) * .5, Vector2(w, w)), Color(Ui.AMBER if i % 3 == 0 else Color("d9efb4"), 1 - q))
@@ -65,7 +74,7 @@ func _strip(on: Layer) -> void:
 	var t := clock - strip_at; var k := clampf(t / .18, 0, 1); on.draw_set_transform(Vector2(0, size.y)); on.modulate.a = k; fade(on, Rect2(0, -230, size.x, 230), true); var w := _cell(); var x := size.x * .5 - w * ids.size() * .5; var c := game.camp
 	if ids.is_empty(): Ui.write(on, Vector2(size.x * .5, -80), "Çantan boş", 23, Ui.FADED)
 	for i in ids.size():
-		var id: String = ids[i]; var q := clampf((t - i * .022) / .26, 0, 1); q = 1 - pow(1 - q, 3); var a := Color(Ui.INK, q); var m := Vector2(x + w * (i + .5), -118 + 26 * (1 - q)); on.draw_texture_rect(Ui.icon(Bag.ITEMS[id][2], 80, 1.6), Rect2(m - Vector2(27, 27), Vector2(54, 54)), false, a)
+		var id: String = ids[i]; var q := clampf((t - i * .022) / .26, 0, 1); q = 1 - pow(1 - q, 3); var here := hud.pad_on and i == mini(sel, ids.size() - 1); var a := Color(Ui.AMBER if here else Ui.INK, q); var m := Vector2(x + w * (i + .5), -118 + 26 * (1 - q)); var z := 32.0 if here else 27.0; on.draw_texture_rect(Ui.icon(Bag.ITEMS[id][2], 80, 1.6), Rect2(m - Vector2(z, z), Vector2(z, z) * 2), false, a)
 		var name_: String = Bag.ITEMS[id][0]; Ui.write(on, m + Vector2(0, 46), name_, mini(18, int(18 * (w - 6) / maxf(1, Ui.font().get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x))), a); var s := note(id); if s: Ui.write(on, m + Vector2(0, 70), s, 17, Color(NOTE, q))
 	on.draw_set_transform(Vector2.ZERO)
 func note(id: String) -> String:
@@ -78,12 +87,16 @@ func tap(p: Vector2) -> bool:
 	if p.y < size.y - 200: show_strip(false); return true
 	var i := floori((p.x - (size.x * .5 - _cell() * ids.size() * .5)) / _cell()); if i >= 0 and i < ids.size(): use(ids[i])
 	return true
+## Which one a controller is on.
+var sel := 0
+func pick(way: int) -> void: sel = posmod(sel + way, maxi(1, ids.size())); strip.queue_redraw()
 func use(id: String) -> void:
 	var c := game.camp; var fire: bool = id in ["brush", "wood"] and game.walker != null and c.bag.count(id) >= Camp.COST and not c.fires.any(func(f: Dictionary) -> bool: return Vector2(f.x - c.feet.x, f.z - c.feet.z).length() < 6)
 	match id:
 		"can": game.say(c.drink())
 		"fruit", "cookedFish", "smokedFish": game.say(c.eat())
 		"flashlight" when game.walker: game.press("torch")
+		"metal", "brush", "wood" when not fire and game.walker and c.arm_room(id) > 0: c._arm(id, c.bag.remove(id, c.arm_room(id))); show_strip(false)
 		_: game.say(c.build(game.place(), game.yaw) if fire else Bag.ITEMS[id][3], 2.8); if fire: show_strip(false)
 	key = ""
 
@@ -131,8 +144,11 @@ func _process(dt: float) -> void:
 	if told: toast.queue_redraw()
 	var i := game.story.turn(); var need := 0.0; var t := ""; var c := ""
 	if i >= 0: var st: Dictionary = game.story.step(); need = Story.need(st); t = st.text; c = "%d/%d" % [int(game.story.count[i]), int(need)] if need > 1 else ""
-	var moving := clock - since < .5 or not game.camp.shelter.work.is_empty() or not game.camp.campsite.work.is_empty()
-	if t != text or c != num or moving or _worked: text = t; num = c; goal.queue_redraw()
+	var moving := clock - since < 1.1 or clock - bumped < .9 or not game.camp.shelter.work.is_empty() or not game.camp.campsite.work.is_empty()
+	if t != text or c != num or moving or _worked: 
+		if t != text: was = text if clock - since < .2 and not told else ""; num = ""; since = clock
+		if c != num and num: bumped = clock
+		text = t; num = c; goal.queue_redraw()
 	_worked = moving; goal.visible = not told and not hud.edit
 	if strip.visible:
 		ids = ORDER.filter(func(id: String) -> bool: return game.camp.bag.count(id) > 0); var k := ",".join(ids.map(func(id: String) -> String: return id + note(id))); if k != key or clock - strip_at < .8: key = k; strip.queue_redraw()

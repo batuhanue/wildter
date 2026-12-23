@@ -26,6 +26,12 @@ func _late() -> void: # the scenery is ready only after the game
 	for i in mm.instance_count: var c := i % 4; var r := i / 4; mm.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(i * 1.3, (i * 3 % 5 - 2) * .018, 0)), Vector3((i * 7 % 5 - 2) * .012, 1.335 + r * .118, .115 + c * .128 + (r % 2) * .012))); mm.set_instance_custom_data(i, Color.WHITE)
 	stack.multimesh = mm; stack.material_override = p[1]; stack.visible = false; stack.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON; game.view.add_child(stack)
 
+## Pieces lying across the forearms, three to a row.
+const LAID := {wood = ["firewood", .118, .108], brush = ["pickup_brush", .1, .07], metal = ["pickup_metal", .062, .055]}
+func _bundle(h: Dictionary) -> void:
+	var l: Array = LAID[h.of]; var one := game.scenery.loose(l[0])
+	for i in int(h.n): var o := one if i == 0 else one.duplicate(); var row := i / 3; o.transform = Transform3D(Basis.from_euler(Vector3(i * 1.3 if h.of == "wood" else 0.0, (i * 3 % 5 - 2) * .025, 0)), Vector3((i * 7 % 5 - 2) * .016, row * l[2], (i % 3 - 1 + row * .5) * l[1])); held.add_child(o)
+
 ## Haft angle: held ready, a short draw back, down into the wood; a stroke that slides off springs back.
 static func stroke(s: Dictionary, time: float) -> float:
 	var ready := .1 + sin(time * 2.2) * .02; if not s: return ready
@@ -64,16 +70,17 @@ func update(dt: float) -> void:
 		if i < lamps.size(): var s: Dictionary = lamps[i]; var arm: float = s.w * .4 if s.id == "lantern_post" else 0.0; var p := Vector3(s.x + cos(s.yaw) * arm, s.y + s.h * (.775 if arm else .45), s.z - sin(s.yaw) * arm); glass[i].position = p; if eye.distance_to(p) < best: best = eye.distance_to(p); light = p + Vector3(0, .15, 0); power = 5 + sin(now * 9) * .2
 	# In the hands.
 	if hand != shown:
-		shown = hand; lift = 0; for o in held.get_children(): o.queue_free()
-		if hand and hand.id != "jerrycan": held.add_child(game.scenery.loose(hand.id, hand.tint)) # the can is fuel_view.gd's
+		var more: bool = hand.get("id", "") == "armful" and shown.get("id", "") == "armful"; shown = hand.duplicate(); lift = .7 if more else 0.0; for o in held.get_children(): o.queue_free()
+		if hand and hand.id == "armful": _bundle(hand)
+		elif hand and hand.id != "jerrycan": held.add_child(game.scenery.loose(hand.id, hand.tint)) # the can is fuel_view.gd's
 	held.visible = not hand.is_empty(); lift = minf(1, lift + dt * 3.4); var up := 1 - pow(1 - lift, 3); var g := game.gait
 	if hand:
-		var stone := Things.kind(hand) == "stone"; var size := Vector3(hand.w, hand.h, hand.d)
+		var arms: bool = hand.id == "armful"; var stone := Things.kind(hand) == "stone"; var size := Vector3(hand.w, hand.h, hand.d)
 		if stone and Things.kg(hand) >= Things.LIFT.hand: # too heavy to carry: it rolls along in front of the feet
 			var r: float = .75 + maxf(hand.w, hand.d) / 2; var x := eye.x + sin(game.yaw) * r; var z := eye.z + cos(game.yaw) * r; held.transform = Transform3D(Basis.from_euler(Vector3(sin(g.x * 40) * .05, hand.yaw, sin(g.y * 30) * .05)) * Basis.from_scale(size), Vector3(x, World.height(x, z) - hand.h * .08, z))
 		else:
-			var lamp: bool = hand.id == "oil_lantern"; var full: bool = hand.id == "pot"; var p := Vector3(-sway * .3, -.47, -.52) if full else Vector3(.36, -.42, -.74) if lamp else Vector3(0, -.3 - hand.h * .5, -.72 - hand.d * .45) if stone else Vector3(.02, -.98, -1); p.x -= sway * .35 + g.x * 1.2; p.y += g.y * .9 - (1 - up) * .5
-			var e := Vector3(.05 + g.y * .8, 0, sway * .5 + g.x * 1.5) if full else Vector3(g.y * 1.6, .35, sway * 1.5 + g.x * 3) if lamp else Vector3(.25, hand.yaw, sway * .4) if stone else Vector3(.15, PI + .12, sway * .4)
+			var lamp: bool = hand.id == "oil_lantern"; var full: bool = hand.id == "pot"; var p := Vector3(-sway * .3, -.47, -.52) if full else Vector3(.36, -.42, -.74) if lamp else Vector3(0, -.3 - hand.h * .5, -.72 - hand.d * .45) if stone else Vector3(-sway * .2, -.5, -.66) if arms else Vector3(.02, -.98, -1); p.x -= sway * .35 + g.x * 1.2; p.y += g.y * .9 - (1 - up) * .5
+			var e := Vector3(.05 + g.y * .8, 0, sway * .5 + g.x * 1.5) if full else Vector3(g.y * 1.6, .35, sway * 1.5 + g.x * 3) if lamp else Vector3(.25, hand.yaw, sway * .4) if stone else Vector3(.12 + g.y * .6, .06, .05 + sway * .4 + g.x) if arms else Vector3(.15, PI + .12, sway * .4)
 			held.transform = view * Transform3D(Basis.from_euler(e) * Basis.from_scale(size), p)
 			if lamp and hand.lit: light = view * (p + Vector3(0, .25, -.05)); power = 5 + sin(now * 9) * .2; glass[0].visible = true; glass[0].global_position = view * (p + Vector3(0, hand.h * .45, 0))
 	game.fx.warm = lit.size() > 0 and light != Vector3.INF and power > 5.5
