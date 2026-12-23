@@ -46,11 +46,11 @@ func _bag() -> void:
 	var c := game.camp; var both := c.trunk_open; var o := _sheet(980 if both else 660, 520, "Çanta", note if note else "Taşımak için eşyaya dokun" if both else "Fener pili %%%d" % roundi(c.charge) if c.bag.count("flashlight") else ""); note = ""; _slots(c.bag, true, o, 4, both)
 	if both: _put(Ui.label("Bagaj", 24), o + Vector2(476, -42)); _slots(c.trunk, false, o + Vector2(476, 0), 4, true)
 	var x := 0.0; var y := 344.0 if both else 254.0
-	for r in [["Ye", "eat", func() -> void: _say(c.eat()); draw_(), c.bag.count("fruit") + c.bag.count("cookedFish") > 0], ["İç", "water", func() -> void: _say(c.drink()); draw_(), c.bag.count("water") > 0], ["Çadır kur", "tent", _build.bind("tent"), c.bag.count("metal") >= Camp.COST], ["Ateş kur", "fire", _build.bind("fire"), c.bag.count("wood") >= Camp.COST]]:
+	for r in [["Ye", "eat", func() -> void: _say(c.eat()); draw_(), c.bag.count("fruit") + c.bag.count("cookedFish") > 0], ["İç", "water", func() -> void: _say(c.drink()); draw_(), c.bag.count("can") > 0], ["Ateş kur", "fire", _build, maxi(c.bag.count("wood"), c.bag.count("brush")) >= Camp.COST]]:
 		var b := Ui.button(r[0], r[2], false, r[1], 21, Vector2(140, 58)); b.disabled = not r[3]; b.modulate.a = 1.0 if r[3] else .4; _put(b, o + Vector2(x, y)); x += b.size.x + 10
-	if not both: _put(Ui.label("Çadır 3 metal, ateş 3 odun ister.", 18, Ui.FADED), o + Vector2(2, y + 72))
+	if not both: _put(Ui.label("Ateş 3 çalı ya da 3 odun ister.", 18, Ui.FADED), o + Vector2(2, y + 72))
 
-func _build(what: String) -> void: var s := game.camp.build(what, game.place(), game.yaw); close(); game.say(s)
+func _build() -> void: var s := game.camp.build(game.place(), game.yaw); close(); game.say(s)
 
 func _act(s: String) -> void: note = s; game.say(s); draw_()
 func _card(at: Vector2, size_: Vector2, on := false) -> void: var p := Panel.new(); p.add_theme_stylebox_override("panel", Ui.box(Ui.GLASS, 14, Ui.AMBER if on else Ui.EDGE, 2 if on else 0)); p.mouse_filter = MOUSE_FILTER_IGNORE; _put(p, at, size_)
@@ -86,8 +86,10 @@ func _shop() -> void:
 	var c := game.camp; var f := game.freight; var o := _sheet(700, 420, "Market", note if note else "Kasada " + Freight.lira(f.money)); note = ""; var x := 0.0
 	for id in Freight.SHOP:
 		var own: int = c.bag.count(id) + c.trunk.count(id); _card(o + Vector2(x, 8), Vector2(150, 250)); _pic(Bag.ITEMS[id][2], o + Vector2(x + 47, 28), 56)
-		for t in [["Matara" if id == "bottle" else Bag.ITEMS[id][0], 21, Ui.INK, 96], ["sende %d" % own, 17, Ui.FADED, 126]]: var w := Ui.label(t[0], t[1], t[2]); w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(w, o + Vector2(x, t[3]), Vector2(150, 28))
+		for t in [[Bag.ITEMS[id][0], 21, Ui.INK, 96], ["sende %d" % own, 17, Ui.FADED, 126]]: var w := Ui.label(t[0], t[1], t[2]); w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(w, o + Vector2(x, t[3]), Vector2(150, 28))
 		var once: bool = id in ["rod", "axe"] and own > 0; var b := Ui.button("Var" if once else Freight.lira(Freight.SHOP[id]), func() -> void: _act(f.buy(id, c.bag, c.trunk)), not once, "", 21, Vector2(126, 56)); b.disabled = once or f.money < Freight.SHOP[id]; b.modulate.a = .4 if b.disabled else 1.0; _put(b, o + Vector2(x + 12, 184)); x += 162
+	var n := c.bag.count("fish"); _card(o + Vector2(x, 8), Vector2(150, 250)); _pic("fish", o + Vector2(x + 47, 28), 56); var sell := Ui.button("Sat · " + Freight.lira(n * Freight.FISH) if n else "Balık yok", func() -> void: _act(c.sell(f)), n > 0, "", 20, Vector2(126, 56)); sell.disabled = n == 0; sell.modulate.a = 1.0 if n else .4; _put(sell, o + Vector2(x + 12, 184))
+	for t in [["Çiğ balık", 21, Ui.INK, 96], ["%d adet · tanesi %s" % [n, Freight.lira(Freight.FISH)], 15, Ui.FADED, 126]]: var w := Ui.label(t[0], t[1], t[2]); w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(w, o + Vector2(x, t[3]), Vector2(150, 28))
 
 func _drive(v: String) -> void:
 	var b := game.truck.box
@@ -122,7 +124,7 @@ func _process(_dt: float) -> void:
 static func part(h: float) -> Array:
 	return ["Gece", "moon"] if h < 5 or h >= 21 else ["Şafak", "dusk"] if h < 7 else ["Sabah", "sun"] if h < 11.5 else ["Öğle", "sun"] if h < 16 else ["Akşamüstü", "sun"] if h < 18.5 else ["Gün batımı", "dusk"] if h < 20.25 else ["Alacakaranlık", "dusk"]
 func _sleep() -> void:
-	var d := game.day; var o := _sheet(720, 430, "Evinde uyu" if tent.has("look") else "Çadırda uyu", "Şu an: Gün %d · %02d:%02d · %s" % [d.day, int(d.minutes) / 60, int(d.minutes) % 60, part(d.minutes / 60)[0]]); var gone := hours * 60 if hours else until * 60 - d.minutes
+	var d := game.day; var o := _sheet(720, 430, "Evinde uyu" if tent.has("look") else "Barınakta uyu" if tent.get("id", "") == "shelter" else "Çadırda uyu", "Şu an: Gün %d · %02d:%02d · %s" % [d.day, int(d.minutes) / 60, int(d.minutes) % 60, part(d.minutes / 60)[0]]); var gone := hours * 60 if hours else until * 60 - d.minutes
 	if gone <= 15: gone += 1440
 	var m := fmod(d.minutes + gone, 1440); var p := part(m / 60); var t := TextureRect.new(); t.texture = Ui.icon(p[1], 80); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _put(t, o + Vector2(0, 8), Vector2(56, 56)); _put(Ui.label("%02d:%02d" % [int(m) / 60, int(m) % 60], 40), o + Vector2(74, -2)); var n := Ui.label("%s · %d saat uyku" % [p[0], roundi(gone / 60)], 20, Ui.FADED); _put(n, o + Vector2(76, 48)); var x := 0.0
 	for r in [[7, "Sabah 07:00"], [12, "Öğle 12:00"], [19, "Akşam 19:00"], [23, "Gece 23:00"]]: _put(Ui.button(r[1], func() -> void: hours = 0; until = r[0]; draw_(), hours == 0 and until == r[0], "", 18, Vector2(156, 54)), o + Vector2(x, 96)); x += 166

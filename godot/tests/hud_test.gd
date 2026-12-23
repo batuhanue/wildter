@@ -46,6 +46,12 @@ func _ready() -> void:
 	await wait(2); check("direksiyon sağa: %.2f" % game.wheel, game.wheel < -.2); finger(was, false); await wait(2); check("direksiyon bırakılır", is_nan(game.wheel))
 	await tap("ignition"); await wait(40); check("kontak kapanır", game.phase == "OFF"); await tap("ignition"); await wait(130); check("motor çalışır", game.phase == "RUNNING")
 	await tap("seat"); await wait(5); check("araçtan iner", game.walker != null and hud.walking); check("araca bin düğmesi", hud.pads.enter.visible)
+	for size in [Vector2(1600, 720), Vector2(1280, 720)]:
+		get_window().content_scale_size = size; await wait(2); var box := hud.story.goal_box(); check("görev satırı var: " + hud.story.text, hud.story.text != "" and hud.story.goal.visible); for p: Hud.Pad in hud.pads.values(): if p.visible: check("görev satırı %s ile çakışıyor" % p.name_, not p.get_rect().intersects(box))
+		check("ihtiyaçlar haritanın altında", not hud.bars.get_rect().intersects(hud.map.get_rect()) and not hud.bars.get_rect().intersects(Rect2(hud.knob.position, hud.knob.size)))
+	get_window().content_scale_size = Vector2(1600, 720); await wait(2)
+	await tap("bag"); check("çanta şeridi açılır", hud.story.strip.visible and not hud.knob.visible); var had := game.camp.can; await wait(20); var cell := hud.story._cell(); finger(Vector2(hud.story.size.x * .5 - cell * hud.story.ids.size() * .5 + cell * (hud.story.ids.find("can") + .5), hud.story.size.y - 110), true); await wait(2); check("şeritten su içilir", game.camp.can < had); await tap("bag"); check("şerit kapanır", not hud.story.strip.visible and hud.knob.visible)
+	await tap("quests"); check("görev listesi açılır", hud.story.list.visible); finger(Vector2(400, 400), true); finger(Vector2(400, 400), false); await wait(2); check("dokununca kapanır", not hud.story.list.visible); var gb := hud.story.goal_box().get_center(); finger(gb, true); finger(gb, false); await wait(2); check("satırdan da açılır", hud.story.list.visible); hud.story.show_list(false); await wait(2)
 	var from := game.walker.global_position; var k := hud.knob.position + hud.knob.size * .5; await tap("run"); check("koş", game.sprint)
 	finger(k, true); pull(k + Vector2(0, -70), Vector2(0, -70)); await wait(50); check("yürür: %.1f m" % from.distance_to(game.walker.global_position), from.distance_to(game.walker.global_position) > 1.5); finger(k, false)
 	var y := game.yaw; finger(Vector2(900, 300), true); pull(Vector2(960, 300), Vector2(60, 0)); await wait(2); check("bakar", game.yaw != y); finger(Vector2(960, 300), false)

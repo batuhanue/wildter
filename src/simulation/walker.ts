@@ -5,7 +5,7 @@ import {GRAVITY} from './core.ts'
 // On-foot player: a kinematic capsule driven by Rapier's character controller.
 // Purely local for now; a future server validates the same inputs (see network doc).
 export const body={radius:.3,half:.55,eye:1.62,walk:2.6,run:5.8,jump:4.6,gravity:GRAVITY*1.7}
-export type WalkInput={forward:number,strafe:number,run:boolean,jump:boolean,yaw:number}
+export type WalkInput={forward:number,strafe:number,run:boolean,jump:boolean,yaw:number,pitch?:number,hold?:boolean}
 const centre=body.half+body.radius
 
 export class Walker {

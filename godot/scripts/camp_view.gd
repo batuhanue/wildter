@@ -3,7 +3,7 @@ class_name CampView extends Node3D
 ## chips, falling trees, firewood on the roof and the chair in the trunk. One pooled light serves whatever burns nearest.
 const FLAMES := 4
 var game: Game; var kick := 0.0; var tongues: Array[MeshInstance3D] = []; var glass: Array[MeshInstance3D] = []; var held := Node3D.new(); var shown := {}
-var axe: Node3D; var stack := MultiMeshInstance3D.new(); var chair: Node3D; var trees := {}; var lift := 0.0; var sway := 0.0; var turn := 0.0; var smoke := 0.0; var strokes := 0; var fallen := 0; var torch := SpotLight3D.new()
+var axe: Node3D; var stack := MultiMeshInstance3D.new(); var chair: Node3D; var trees := {}; var lift := 0.0; var sway := 0.0; var turn := 0.0; var smoke := 0.0; var strokes := 0; var fallen := 0; var steam := 0.0; var torch := SpotLight3D.new(); var pot: Node3D
 
 func _ready() -> void:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -18,7 +18,7 @@ func _ready() -> void:
 	add_child(held); torch.light_color = Color("fff3d6"); torch.spot_range = 34; torch.spot_angle = 24; torch.spot_attenuation = 1.1; torch.spot_angle_attenuation = .7; torch.visible = false; add_child(torch)
 
 func _late() -> void: # the scenery is ready only after the game
-	axe = game.scenery.loose("axe"); axe.visible = false; add_child(axe); chair = game.scenery.loose("camp_chair"); chair.visible = false; add_child(chair); var p: Array = game.scenery.shapes.firewood[0]
+	axe = game.scenery.loose("axe"); axe.visible = false; add_child(axe); chair = game.scenery.loose("camp_chair"); chair.visible = false; add_child(chair); pot = game.tools._one("pot"); var p: Array = game.scenery.shapes.firewood[0]
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = p[0]; mm.instance_count = Camp.ROOF.max
 	for i in mm.instance_count: var c := i % 4; var r := i / 4; mm.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(i * 1.3, (i * 3 % 5 - 2) * .018, 0)), Vector3((i * 7 % 5 - 2) * .012, 1.335 + r * .118, .115 + c * .128 + (r % 2) * .012))); mm.set_instance_custom_data(i, Color.WHITE)
 	stack.multimesh = mm; stack.material_override = p[1]; stack.visible = false; stack.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON; game.view.add_child(stack)
@@ -46,6 +46,11 @@ func update(dt: float) -> void:
 		var d := eye.distance_to(tongues[0].position); game.sound.fire = clampf(1.2 - d / 11, 0, 1) * .6; smoke += dt * 5
 		while smoke > 1: smoke -= 1; game.fx._puff(1, tongues[0].position + Vector3(0, .75, 0), Vector3.UP, Vector3.ZERO, dt, [.75, .62, .09, .16, .32, 3.4, .22])
 	else: game.sound.fire = 0
+	# The pot on two stones of the ring, steaming before it boils.
+	var over := c.fires.filter(func(f: Dictionary) -> bool: return f.has("pot")); pot.visible = over.size() > 0
+	if over:
+		var f: Dictionary = over[0]; var hot := clampf((f.pot / Camp.WATER.boil - .45) / .55, 0, 1); var b := Basis(Vector3.UP, f.site.yaw); pot.transform = Transform3D(b * Basis(Vector3.BACK, sin(now * 31) * .008 if hot >= 1 and f.lit else 0.0), Vector3(f.x, f.y, f.z) + b * Vector3(.36, .3, .34)); steam += dt * 4 * hot
+		while steam > 1: steam -= 1; game.fx._puff(1, pot.position + Vector3(0, .24, 0), Vector3.UP, Vector3.ZERO, dt, [.4, .8, .05, .08, .14, 1.5, .3])
 	var lamps := c.things.placed.filter(func(s: Dictionary) -> bool: return s.id == "oil_lantern" and s.lit); for s in c.things.live.values(): if s.lit and s.id == "oil_lantern" and not c.things.taken.has(s.key): lamps.append(s)
 	var hand := c.hand if w else {}; kick *= exp(-dt * 11); turn = game.yaw if not w else turn; sway += (clampf(angle_difference(turn, game.yaw) * 2.2, -.12, .12) - sway) * (1 - exp(-dt * 9)); turn = game.yaw
 	for i in FLAMES:
@@ -61,8 +66,8 @@ func update(dt: float) -> void:
 		if stone and Things.kg(hand) >= Things.LIFT.hand: # too heavy to carry: it rolls along in front of the feet
 			var r: float = .75 + maxf(hand.w, hand.d) / 2; var x := eye.x + sin(game.yaw) * r; var z := eye.z + cos(game.yaw) * r; held.transform = Transform3D(Basis.from_euler(Vector3(sin(g.x * 40) * .05, hand.yaw, sin(g.y * 30) * .05)) * Basis.from_scale(size), Vector3(x, World.height(x, z) - hand.h * .08, z))
 		else:
-			var lamp: bool = hand.id == "oil_lantern"; var p := Vector3(.36, -.42, -.74) if lamp else Vector3(0, -.3 - hand.h * .5, -.72 - hand.d * .45) if stone else Vector3(.02, -.98, -1); p.x -= sway * .35 + g.x * 1.2; p.y += g.y * .9 - (1 - up) * .5
-			var e := Vector3(g.y * 1.6, .35, sway * 1.5 + g.x * 3) if lamp else Vector3(.25, hand.yaw, sway * .4) if stone else Vector3(.15, PI + .12, sway * .4)
+			var lamp: bool = hand.id == "oil_lantern"; var full: bool = hand.id == "pot"; var p := Vector3(-sway * .3, -.47, -.52) if full else Vector3(.36, -.42, -.74) if lamp else Vector3(0, -.3 - hand.h * .5, -.72 - hand.d * .45) if stone else Vector3(.02, -.98, -1); p.x -= sway * .35 + g.x * 1.2; p.y += g.y * .9 - (1 - up) * .5
+			var e := Vector3(.05 + g.y * .8, 0, sway * .5 + g.x * 1.5) if full else Vector3(g.y * 1.6, .35, sway * 1.5 + g.x * 3) if lamp else Vector3(.25, hand.yaw, sway * .4) if stone else Vector3(.15, PI + .12, sway * .4)
 			held.transform = view * Transform3D(Basis.from_euler(e) * Basis.from_scale(size), p)
 			if lamp and hand.lit: light = view * (p + Vector3(0, .25, -.05)); power = 5 + sin(now * 9) * .2; glass[0].visible = true; glass[0].global_position = view * (p + Vector3(0, hand.h * .45, 0))
 	game.fx.warm = lit.size() > 0 and light != Vector3.INF and power > 5.5

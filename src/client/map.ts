@@ -22,7 +22,7 @@ export function createMap(el:(id:string)=>HTMLElement,_sites:Site[],game:Game,ho
 
  const graph=valley?new RoadGraph(roads):null
  let me:P={x:0,z:0},way=0,route:{points:[number,number][],length:number}|undefined,routeKey='',routeAt=0
- const goal=():P|undefined=>game.mark??freight.target??undefined
+ const goal=():P|undefined=>game.mark??freight.target??(game.guide&&Math.hypot(game.guide.x-me.x,game.guide.z-me.z)>90?game.guide:undefined)
  function guide(now:number){
   const g=goal()
   if(!g){route=undefined;return}
@@ -49,6 +49,7 @@ export function createMap(el:(id:string)=>HTMLElement,_sites:Site[],game:Game,ho
   if(!freight.target)for(const o of freight.offers)out.push({x:o.from.x,z:o.from.z,kind:'offer'})
   else out.push({x:freight.target.x,z:freight.target.z,kind:'job',edge:true})
   if(game.walker){const t=game.chassis.translation();out.push({x:t.x,z:t.z,kind:'truck',edge:true})}
+  if(game.guide)out.push({x:game.guide.x,z:game.guide.z,kind:'goal',edge:true})
   if(game.mark)out.push({...game.mark,kind:'pin',edge:true})
   return out
  }
@@ -84,7 +85,7 @@ export function createMap(el:(id:string)=>HTMLElement,_sites:Site[],game:Game,ho
   guide(performance.now())
   view.paint(bctx,e,{marks:marks(),route:route?.points,d,small:false})
   const [x,y]=toScreen(e,me.x,me.z);view.me(bctx,x,y,way,d*1.15)
-  foot.textContent=route?(game.mark?'İşaretin ':'İş durağı ')+metres(route.length)+' yol':'Bir yere dokun, yol çizilsin'
+  foot.textContent=route?(game.mark?'İşaretin ':freight.target?'İş durağı ':'Görev ')+metres(route.length)+' yol':'Bir yere dokun, yol çizilsin'
   clear.hidden=!game.mark
  }
  const setMark=(p:P|null)=>{game.mark=p;routeKey='';dirty=true}

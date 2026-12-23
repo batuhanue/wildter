@@ -5,7 +5,7 @@ const KINDS := {mossy_rock = "stone", boulder = "stone", pebble = "stone", falle
 	spruce = "tree", fir = "tree", scots_pine = "tree", larch = "tree", birch = "tree", birch_bent = "tree", oak = "tree", bench = "seat", camp_chair = "seat", log_seat = "seat", picnic_table = "seat",
 	camp_fire = "fire", fire_pit = "fire", camp_tent = "tent", oil_lantern = "lantern", wood_rack = "rack", chop_block = "block", chop_block_bare = "block"}
 const RACKS := ["wood_rack_10", "wood_rack_8", "wood_rack_6", "wood_rack_4", "wood_rack_2", "wood_rack_0"]
-const FINDS := ["pickup_wood", "pickup_metal", "pickup_pallet"]
+const FINDS := ["pickup_brush", "pickup_wood", "pickup_metal", "pickup_pallet"]
 const SEAT := {bench = .47, camp_chair = .43, log_seat = .55, picnic_table = .46}
 const TIMBER := {fallen_log = [2, 3], log_stack = [4, 3], tree_stump = [1, 2], log_pile = [10, 3]}
 const NAMES := {fallen_log = "Devrik kütük", log_stack = "Kütük yığını", tree_stump = "Ağaç kütüğü", log_pile = "Tomruk istifi", bench = "Bank", camp_chair = "Kamp sandalyesi", log_seat = "Kütük", picnic_table = "Piknik masası"}

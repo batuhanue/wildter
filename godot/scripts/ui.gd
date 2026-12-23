@@ -25,6 +25,14 @@ static func icon(name: String, px: int, width := 1.9, color := "#fff") -> Textur
 static func box(fill := GLASS, radius := 14, edge := EDGE, line := 2) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new(); s.bg_color = fill; s.set_corner_radius_all(radius); s.border_color = edge; s.set_border_width_all(line); s.anti_aliasing_size = .8; return s
 
+## Darkness without an edge, for figures that lie straight on the picture.
+static var soft_: StyleBoxTexture
+static func soft() -> StyleBoxTexture:
+	if not soft_:
+		var g := Gradient.new(); g.offsets = PackedFloat32Array([0, .55, 1]); g.colors = PackedColorArray([Color(.03, .05, .04, .62), Color(.03, .05, .04, .34), Color(.03, .05, .04, 0)]); var t := GradientTexture2D.new(); t.gradient = g; t.width = 128; t.height = 128; t.fill = GradientTexture2D.FILL_RADIAL; t.fill_from = Vector2(.5, .5); t.fill_to = Vector2(.5, 0)
+		soft_ = StyleBoxTexture.new(); soft_.texture = t; soft_.set_expand_margin_all(34)
+	return soft_
+
 ## Text centred on a point.
 static func write(on: CanvasItem, at: Vector2, s: String, px: int, color := INK, halo := 0) -> void:
 	var f := font(); var p := Vector2(at.x - f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x * .5, at.y + (f.get_ascent(px) - f.get_descent(px)) * .5)

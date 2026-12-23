@@ -1,7 +1,7 @@
 import {icons,type IconId} from './icons.ts'
 
-// Survival vitals: five small rings, an icon in each. A full ring fades back so the screen stays
-// clean; a ring only asks for attention when it runs low, warms up or recovers.
+// Survival vitals: five small icons, a short bar under each. A full one fades back so the screen stays
+// clean; it only asks for attention when it runs low, warms up or recovers.
 type Vital={id:string,icon:IconId,label:string}
 const LIST:Vital[]=[
  {id:'hunger',icon:'food',label:'Tokluk'},
@@ -17,12 +17,12 @@ export function iconize(root:ParentNode){
 }
 
 export function createVitals(host:HTMLElement){
- const nodes=new Map<string,{root:HTMLElement,ring:SVGCircleElement,icon:HTMLElement,cold:boolean}>()
+ const nodes=new Map<string,{root:HTMLElement,bar:HTMLElement,icon:HTMLElement,cold:boolean}>()
  host.replaceChildren(...LIST.map(v=>{
   const root=document.createElement('div')
   root.className='vital ok';root.title=v.label
-  root.innerHTML=`<svg class="ringSvg" viewBox="0 0 40 40"><circle class="track" cx="20" cy="20" r="17"/><circle class="ring" cx="20" cy="20" r="17" pathLength="100"/></svg><i>${icons[v.icon]}</i>`
-  nodes.set(v.id,{root,ring:root.querySelector('.ring')!,icon:root.querySelector('i')!,cold:false})
+  root.innerHTML=`<i>${icons[v.icon]}</i><em><u></u></em>`
+  nodes.set(v.id,{root,bar:root.querySelector('u')!,icon:root.querySelector('i')!,cold:false})
   return root
  }))
  return (state:Record<string,VitalState>)=>{
@@ -30,7 +30,7 @@ export function createVitals(host:HTMLElement){
   for(const [id,s] of Object.entries(state)){
    const n=nodes.get(id);if(!n)continue
    const v=Math.max(0,Math.min(100,s.value))
-   n.ring.style.strokeDasharray=`${v.toFixed(1)} 100`
+   n.bar.style.width=`${v.toFixed(1)}%`
    const level=v<15?'crit':v<35?'warn':v<70?'mid':'ok'
    n.root.className=`vital ${level}${s.rising?' rising':''}`
    if(id==='warmth'&&!!s.cold!==n.cold){n.cold=!!s.cold;n.icon.innerHTML=icons[n.cold?'cold':'warmth']}

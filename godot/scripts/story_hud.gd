@@ -1,0 +1,141 @@
+class_name StoryHud extends Control
+## What the screen says about the story and the bag (storyHud.ts): the step at hand under the clock, a tick where
+## the clock is when a mission is done, the list on the right and the strip of things at the bottom.
+const ORDER := ["can", "cookedFish", "fruit", "flashlight", "matches", "brush", "wood", "metal", "tarp", "pot", "axe", "rod", "fish", "chair", "lantern", "battery"]
+const NOTE := Color("f2c98f"); const DONE := Color("86c95f"); const OPEN := Color("d8574a"); const NIGHT := Color("0b110e")
+var game: Game; var hud: Hud
+var goal := Layer.new(); var toast := Layer.new(); var strip := Layer.new(); var list := Layer.new(); var mark := Layer.new()
+var text := ""; var num := ""; var since := 0.0; var queue: Array[Dictionary] = []; var told := {}; var told_at := 0.0; var strip_at := 0.0; var list_at := 0.0; var clock := 0.0; var ids: Array = []; var key := ""; var scroll := 0.0; var seen := 0.0
+static var shade := {}
+
+## A sheet that something else paints.
+class Layer extends Control:
+	var paint: Callable
+	func _draw() -> void: paint.call(self)
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE
+	for l: Array in [[mark, _mark], [goal, _goal], [toast, _toast], [strip, _strip], [list, _list]]: var c: Layer = l[0]; c.paint = l[1]; c.set_anchors_and_offsets_preset(PRESET_FULL_RECT); c.mouse_filter = MOUSE_FILTER_IGNORE; (hud if c == mark else self).add_child.call_deferred(c)
+	hud.move_child.call_deferred(mark, 0); strip.visible = false; list.visible = false; toast.visible = false
+
+## Dark that fades to nothing on one side; one stretched picture.
+static func fade(on: CanvasItem, r: Rect2, up: bool) -> void:
+	if not shade.has(up):
+		var g := Gradient.new(); g.offsets = PackedFloat32Array([0, .45, 1]); g.colors = PackedColorArray([Color(NIGHT, 0), Color(NIGHT, .74), Color(NIGHT, .9)]); var t := GradientTexture2D.new(); t.gradient = g; t.width = 4 if up else 128; t.height = 128 if up else 4; t.fill_to = Vector2(0, 1) if up else Vector2(1, 0); shade[up] = t
+	on.draw_texture_rect(shade[up], r, false)
+static func left(on: CanvasItem, p: Vector2, s: String, px: int, color := Ui.INK, wide := -1.0, halo := 0) -> float:
+	var f := Ui.font(); p.y += (f.get_ascent(px) - f.get_descent(px)) * .5
+	if halo: on.draw_string_outline(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, wide, px, halo, Color(0, 0, 0, .5))
+	on.draw_string(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, wide, px, color); return f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+
+# --- The step at hand, a line under the clock ---
+func goal_box() -> Rect2: var w := _wide() + 50; return Rect2(size.x * .5 - w * .5, 48, w, 40)
+func _wide() -> float: return Ui.font().get_string_size(text + (" " + num if num else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
+func _goal(on: Layer) -> void:
+	if not text: return
+	var k := clampf((clock - since) / .45, 0, 1); k = 1 - pow(1 - k, 3); var x := size.x * .5 - _wide() * .5 - 14; var y := 67 - 10 * (1 - k); on.draw_texture_rect(Ui.icon("list", 40, 2.3), Rect2(x, y - 12, 24, 24), false, Color(Ui.AMBER, k)); x += 34
+	x += left(on, Vector2(x, y), text, 21, Color(Ui.INK, k), -1, 6)
+	if num: left(on, Vector2(x + 8, y), num, 21, Color(NOTE, k), -1, 6)
+	var w := game.camp.shelter.work
+	if w: var o := Vector2(size.x * .5 - 130, 92); on.draw_style_box(Ui.box(Color("00000078"), 3, Ui.EDGE, 0), Rect2(o, Vector2(260, 6))); if w.t > .02: on.draw_style_box(Ui.box(Ui.AMBER, 3, Ui.EDGE, 0), Rect2(o, Vector2(260 * minf(1, w.t), 6)))
+
+# --- Done: the tick draws itself, crumbs fly off ---
+func _toast(on: Layer) -> void:
+	if not told: return
+	var t := clock - told_at; var k := clampf(t / .3, 0, 1); var grow := 1 + (.86 - 1) * (1 - k) + .05 * sin(k * PI); var a := minf(k, clampf((told.long - t) / .25, 0, 1)); var f := Ui.font()
+	var name_: String = ("Yeni bölüm: " if told.kind == "chapter" else "") + told.text; var wide := maxf(f.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x, f.get_string_size(told.note, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x)
+	on.draw_set_transform(Vector2(size.x * .5, 36), 0, Vector2(grow, grow)); var o := Vector2(-wide * .5 - 8, 0); var c := o - Vector2(26, 0); var green := Color("8fd06a", a)
+	on.draw_arc(c, 21, -PI / 2, -PI / 2 + TAU * clampf(t / .42, .02, 1), 48, Color(0, 0, 0, a * .4), 7, true); on.draw_arc(c, 21, -PI / 2, -PI / 2 + TAU * clampf(t / .42, .02, 1), 48, green, 4, true)
+	var p := [c + Vector2(-9.5, .5), c + Vector2(-2.5, 7.5), c + Vector2(10.5, -7.5)]; var d := clampf((t - .2) / .22, 0, 1) * 3
+	if d > 0: on.draw_line(p[0], p[0].lerp(p[1], minf(1, d)), green, 4.5, true)
+	if d > 1: on.draw_line(p[1], p[1].lerp(p[2], (d - 1) / 2), green, 4.5, true)
+	for i in 18:
+		var q := (t - .22 - (i % 4) * .028) / .72; if q <= 0 or q >= 1: continue
+		var e := 1 - pow(1 - q, 3); var w := 3.0 + i % 3 * 1.5; var at := c + Vector2.from_angle(i * 2.4) * (26 + (i * 7 % 5) * 8) * e + Vector2(0, 12 * e); on.draw_rect(Rect2(at - Vector2(w, w) * .5, Vector2(w, w)), Color(Ui.AMBER if i % 3 == 0 else Color("d9efb4"), 1 - q))
+	left(on, o + Vector2(12, -11 if told.note else 0), name_, 27, Color(Ui.INK, a), -1, 6); if told.note: left(on, o + Vector2(12, 17), told.note, 19, Color(NOTE, a), -1, 5)
+	on.draw_set_transform(Vector2.ZERO)
+
+# --- The strip ---
+func show_strip(on: bool) -> void:
+	if on == strip.visible: return
+	strip.visible = on; strip_at = clock; hud.show_set(); if on: list.visible = false; hud.let_go()
+	strip.queue_redraw()
+func _cell() -> float: return minf(118, (size.x - 60) / maxf(1, ids.size()))
+func _strip(on: Layer) -> void:
+	var t := clock - strip_at; var k := clampf(t / .18, 0, 1); on.draw_set_transform(Vector2(0, size.y)); on.modulate.a = k; fade(on, Rect2(0, -230, size.x, 230), true); var w := _cell(); var x := size.x * .5 - w * ids.size() * .5; var c := game.camp
+	if ids.is_empty(): Ui.write(on, Vector2(size.x * .5, -80), "Çantan boş", 23, Ui.FADED)
+	for i in ids.size():
+		var id: String = ids[i]; var q := clampf((t - i * .022) / .26, 0, 1); q = 1 - pow(1 - q, 3); var a := Color(Ui.INK, q); var m := Vector2(x + w * (i + .5), -118 + 26 * (1 - q)); on.draw_texture_rect(Ui.icon(Bag.ITEMS[id][2], 80, 1.6), Rect2(m - Vector2(27, 27), Vector2(54, 54)), false, a)
+		var name_: String = Bag.ITEMS[id][0]; Ui.write(on, m + Vector2(0, 46), name_, mini(18, int(18 * (w - 6) / maxf(1, Ui.font().get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x))), a); var s := note(id); if s: Ui.write(on, m + Vector2(0, 70), s, 17, Color(NOTE, q))
+	on.draw_set_transform(Vector2.ZERO)
+func note(id: String) -> String:
+	var c := game.camp; var n := c.bag.count(id)
+	return "%s / %d L" % [Camp.litres(c.can), Camp.WATER.can] if id == "can" else ("açık · %%%d" if c.torch_on else "%%%d") % ceili(c.charge) if id == "flashlight" else "×%d" % n if n > 1 else ""
+## A tap on the strip: true when it was for it.
+func tap(p: Vector2) -> bool:
+	if list.visible: show_list(false); return true
+	if not strip.visible: return false
+	if p.y < size.y - 200: show_strip(false); return true
+	var i := floori((p.x - (size.x * .5 - _cell() * ids.size() * .5)) / _cell()); if i >= 0 and i < ids.size(): use(ids[i])
+	return true
+func use(id: String) -> void:
+	var c := game.camp; var fire: bool = id in ["brush", "wood"] and game.walker != null and c.bag.count(id) >= Camp.COST and not c.fires.any(func(f: Dictionary) -> bool: return Vector2(f.x - c.feet.x, f.z - c.feet.z).length() < 6)
+	match id:
+		"can": game.say(c.drink())
+		"fruit", "cookedFish": game.say(c.eat())
+		"flashlight" when game.walker: game.press("torch")
+		_: game.say(c.build(game.place(), game.yaw) if fire else Bag.ITEMS[id][3], 2.8); if fire: show_strip(false)
+	key = ""
+
+# --- The list ---
+func show_list(on: bool) -> void:
+	if on == list.visible: return
+	list.visible = on; list_at = clock; if on: show_strip(false); hud.let_go()
+	scroll = 0; hud.show_set(); list.queue_redraw()
+func rows() -> Array:
+	var s := game.story; var out := []; var now := s.now()
+	for m in s.missions():
+		var at: bool = now and m.id == now.id; out.append(["now" if at else "done" if s.done.has(m.id) else "wait", m.name, ""])
+		if at: for i in m.steps.size(): var need := Story.need(m.steps[i]); out.append(["step done" if s.full(i) else "step", m.steps[i].text, "%d/%d" % [int(s.count[i]), int(need)] if need > 1 else ""])
+	if not now and s.chapter + 1 < Story.book.size(): out.append(["wait", Story.book[s.chapter + 1].name + " · hazırlanıyor", ""])
+	return out
+func _list(on: Layer) -> void:
+	var k := clampf((clock - list_at) / .2, 0, 1); on.modulate.a = k; var s := game.story; var slide := 34 * (1 - k); fade(on, Rect2(size.x - 700 + slide, 0, 700, size.y), false); var right := size.x - 44 - hud.inset + slide; var x := right - 430; var all := rows(); var high := all.size() * 36.0
+	left(on, Vector2(x, 44), Story.book[s.chapter].name, 29); var m := "Seviye %d · %s" % [s.level(), Freight.lira(game.freight.money)]; left(on, Vector2(right - 34 - Ui.font().get_string_size(m, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x, 46), m, 19, NOTE)
+	on.draw_rect(Rect2(x, 72, 396, 4), Color(1, 1, 1, .15)); on.draw_rect(Rect2(x, 72, 396 * s.part(), 4), Ui.AMBER); var top := 92.0; var step := minf(36, (size.y - top - 14) / all.size()); var y := top + maxf(0, (size.y - top - high) * .35) + step * .5
+	on.draw_line(Vector2(right, y - step * .5), Vector2(right, y + step * (all.size() - .5)), Color(Ui.INK, .35), 2)
+	for r in all:
+		var kind: String = r[0]; var sub := kind.begins_with("step"); var ok := kind.ends_with("done"); var here := kind == "now"; var a := .64 if kind == "wait" else .72 if ok else 1.0; var px := 19 if sub else 22; var o := x + (34 if sub else 0); var w := 18.0 if sub else 24.0
+		on.draw_texture_rect(Ui.icon("tick" if ok else "cross", 40, 3), Rect2(o, y - w * .5, w, w), false, Color(DONE if ok else OPEN, 1.0 if kind != "wait" else .64)); left(on, Vector2(o + w + 11, y), r[1], px, Color(Ui.AMBER if here else Ui.INK, a), 330 - (34 if sub else 0))
+		if r[2]: left(on, Vector2(right - 40 - Ui.font().get_string_size(r[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x, y), r[2], 19, NOTE)
+		if not sub: on.draw_line(Vector2(right - (34 if here else 22), y), Vector2(right, y), Ui.AMBER if here else Color(Ui.INK, .35), 2)
+		y += step
+
+# --- The mark in the world: it steps back when the player is there ---
+func _mark(on: Layer) -> void:
+	var g := game.guide; if g == Vector3.INF or seen < .02: return
+	var p := g + Vector3(0, .35 + sin(clock * 2) * .04, 0); if game.cam.is_position_behind(p): return
+	var at := game.cam.unproject_position(p); if Rect2(Vector2.ZERO, size).grow(20).has_point(at): BigMap.lozenge(on, at, 13, seen * .92)
+
+func _process(dt: float) -> void:
+	clock += dt; if not hud.visible: return
+	for n in game.story.news:
+		if n.kind == "step": since = clock
+		else: queue.append(n)
+	game.story.news.clear()
+	if told and clock - told_at > told.long: told = {}; toast.visible = false; hud.clock.visible = true; goal.visible = true
+	if queue and not told:
+		told = queue.pop_front(); var l := []; if told.pay: l.append("+" + Freight.lira(told.pay))
+		while told.kind == "mission" and queue and queue[0].kind == "level": l.append(queue.pop_front().text)
+		told.note = " · ".join(l) if l else "Görev tamamlandı" if told.kind == "mission" else ""; told.long = 2.3 if told.kind == "level" else 3.6; told_at = clock; toast.visible = true; hud.clock.visible = false; goal.visible = false; game.heard.append("done")
+	if told: toast.queue_redraw()
+	var i := game.story.turn(); var need := 0.0; var t := ""; var c := ""
+	if i >= 0: var st: Dictionary = game.story.step(); need = Story.need(st); t = st.text; c = "%d/%d" % [int(game.story.count[i]), int(need)] if need > 1 else ""
+	var moving := clock - since < .5 or not game.camp.shelter.work.is_empty()
+	if t != text or c != num or moving or _worked: text = t; num = c; goal.queue_redraw()
+	_worked = moving; goal.visible = not told and not hud.edit
+	if strip.visible:
+		ids = ORDER.filter(func(id: String) -> bool: return game.camp.bag.count(id) > 0); var k := ",".join(ids.map(func(id: String) -> String: return id + note(id))); if k != key or clock - strip_at < .8: key = k; strip.queue_redraw()
+	if list.visible and (clock - list_at < .4 or Engine.get_process_frames() % 15 == 0): list.queue_redraw()
+	var d := game.guide.distance_to(game.cam.global_position) if game.guide != Vector3.INF else 0.0; var want := 1.0 if d > 2.4 and not hud.edit and not strip.visible and not list.visible else 0.0; var was := seen; seen = lerpf(seen, want, 1 - exp(-dt * 8)); if seen > .02 or was > .02: mark.queue_redraw()
+var _worked := false

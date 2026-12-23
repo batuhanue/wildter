@@ -24,9 +24,11 @@ function look(s,d=1.5,h=.4){
 }
 const work=()=>{for(let i=0;i<60*12&&(g.camp.work||g.camp.falls.length);i++)g.camp.step(1/60)}
 
-test('own camp: the hearth under the pot lights, the standing tent sleeps and stays',()=>{
- const f=look(near('camp_fire'));assert.equal(f.kind,'fire');g.camp.interact(f,1);assert(f.fire.lit)
- const t=look(near('camp_tent'));assert.equal(t.kind,'tent');assert.equal(g.camp.packTent(t.tent.id).ok,false)
+test('camps: the hearth lights with wood and matches; the tent of another camp sleeps and stays',()=>{
+ g.camp.backpack.add('matches',1);g.camp.backpack.add('brush',2)
+ const f=look(near('camp_fire'));assert.equal(f.kind,'fire');assert(!f.canLight);g.camp.stokeFire(f.fire.id);g.camp.interact(look(near('camp_fire')),1);assert(f.fire.lit)
+ assert(!near('camp_tent'),'the own camp starts without a tent')
+ const far=g.terrain.sites.filter(s=>s.id==='camp_tent').sort((a,b)=>Math.hypot(a.x-HOME.x,a.z-HOME.z)-Math.hypot(b.x-HOME.x,b.z-HOME.z))[0],t=look(far);assert.equal(t.kind,'tent');assert.equal(g.camp.packTent(t.tent.id).ok,false)
  const day=g.time.day;g.time.setTime(22);assert(g.camp.sleepInTent(t.tent.id,g.time).ok);assert.equal(g.time.day,day+1);g.time.setTime(12)
 })
 test('seats: the eye goes down to the chair and a step gets up',()=>{
@@ -63,7 +65,7 @@ test('axe: from the block, through a fallen log and a tree; wood goes on the roo
  assert(Math.abs(g.chassis.mass()-kg-g.camp.roofWood*ROOF.kg)<1)
 })
 test('wood rack: every take shows, and the hours fill it again',()=>{
- const k=g.camp.racks.find(k=>k.site),bp=g.camp.backpack
+ const k=g.camp.racks.find(k=>k.site&&!k.own),bp=g.camp.backpack
  for(let n=RACK.full;n>0;n-=2){bp.remove('wood',99);assert.match(g.camp.interact({kind:'rack',rack:k},1),/\+2/);assert.equal(k.left,n-2);assert.equal(k.site.id,'wood_rack_'+(n-2))}
  assert.match(g.camp.interact({kind:'rack',rack:k},1),/boş/)
  g.camp.clock+=RACK.refillMin*3+1;g.camp.step(1/60);assert.equal(k.left,3);assert.equal(k.site.id,'wood_rack_4')

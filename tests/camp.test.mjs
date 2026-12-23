@@ -19,7 +19,10 @@ const [fireSpot,tentSpot]=(()=>{
  throw Error('no open ground by the start')
 })()
 
-test('trunk opening, matchbox pickup, wood/metal foraging, campfire lighting and tent pitching',()=>{
+// A finished shelter, as if its poles and canvas had been put up here.
+const pitch=(g,p)=>{g.camp.shelter.restore({x:p.x,z:p.z,yaw:0,planted:[1,1,1,1],tied:[1,1,1,1],out:1},1e4);g.camp.roofUp();g.camp.stakes();return g.camp.tents.find(t=>t.id==='shelter')}
+
+test('trunk opening, matchbox pickup, wood/metal foraging, campfire lighting and the shelter',()=>{
  const g=new Game()
  try{
   for(let i=0;i<30;i++)g.step({})
@@ -34,10 +37,9 @@ test('trunk opening, matchbox pickup, wood/metal foraging, campfire lighting and
 
   // Cannot build fire or tent before collecting materials
   assert.equal(g.camp.buildFire({x:10,y:height(10,-85),z:-85},0,g.chassis).ok,false)
-  assert.equal(g.camp.buildTent({x:10,y:height(10,-80),z:-80},0,g.chassis).ok,false)
 
   // Collect 3 wood and 3 metal pickups via findTarget + interact
-  const woods=g.camp.pickups.filter(p=>p.kind==='wood').slice(0,CAMP_COST.wood)
+  const woods=g.camp.pickups.filter(p=>p.kind==='brush').slice(0,CAMP_COST.wood)
   const metals=g.camp.pickups.filter(p=>p.kind==='metal').slice(0,CAMP_COST.metal)
   assert.equal(woods.length,3)
   assert.equal(metals.length,3)
@@ -47,14 +49,14 @@ test('trunk opening, matchbox pickup, wood/metal foraging, campfire lighting and
    g.camp.interact(t,1)
    assert.equal(item.collected,true)
   }
-  assert.equal(g.camp.inventory.wood,3)
+  assert.equal(g.camp.backpack.count('brush'),3)
   assert.equal(g.camp.inventory.metal,3)
 
   // Place campfire on clear meadow ground away from truck/buildings (before taking matches)
   const campSpot=fireSpot
   const fireRes=g.camp.buildFire(campSpot,0,g.chassis)
   assert.equal(fireRes.ok,true,fireRes.message)
-  assert.equal(g.camp.inventory.wood,0)
+  assert.equal(g.camp.backpack.count('brush'),0)
   assert.equal(g.camp.fires.filter(q=>!q.fixed).length,1)
   assert.equal(g.camp.fires.filter(q=>!q.fixed)[0].lit,false)
 
@@ -71,12 +73,15 @@ test('trunk opening, matchbox pickup, wood/metal foraging, campfire lighting and
   g.camp.interact(tOpen,3)
   assert.equal(g.camp.trunkOpen,true)
 
+  // The canvas lies on top, then the matches; the pot and the rod below them.
+  g.camp.interact(g.camp.findTarget(eye,0,-.45,g.chassis),4);assert.equal(g.camp.backpack.count('tarp'),1)
   const tMatch=g.camp.findTarget(eye,0,-.45,g.chassis)
   assert(tMatch&&tMatch.kind==='trunk'&&tMatch.action==='matches')
   g.camp.interact(tMatch,4)
   assert.equal(g.camp.inventory.matches,true)
   assert.equal(g.camp.matchesInTrunk,false)
 
+  for(let i=0;i<2;i++)g.camp.interact(g.camp.findTarget(eye,0,-.45,g.chassis),4)
   const tClose=g.camp.findTarget(eye,0,-.45,g.chassis)
   assert(tClose&&tClose.kind==='trunk'&&tClose.action==='close')
   g.camp.interact(tClose,5)
@@ -88,17 +93,14 @@ test('trunk opening, matchbox pickup, wood/metal foraging, campfire lighting and
   g.camp.interact(fireTargetMatch,6)
   assert.equal(f0.lit,true)
 
-  // Pitch the tent nearby (consumes 3 metal parts & registers physics collider)
-  const tentRes=g.camp.buildTent(tentSpot,0,g.chassis)
-  assert.equal(tentRes.ok,true,tentRes.message)
-  assert.equal(g.camp.inventory.metal,0)
-  assert.equal(g.camp.tents.filter(q=>!q.fixed).length,1)
+  // The shelter stands: a pole stops the truck, and it can be slept in.
+  g.camp.backpack.remove('metal',3);g.camp.backpack.remove('tarp',1)
+  const t0=pitch(g,tentSpot),foot=g.camp.shelter.foot(0)
   g.step({})
-  const t0=g.camp.tents.filter(q=>!q.fixed)[0]
-  const hit=g.world.castRay(new R.Ray({x:t0.x,y:t0.y+3,z:t0.z},{x:0,y:-1,z:0}),4,true)
-  assert(hit&&hit.timeOfImpact<2.2,'tent collider blocks raycast')
+  const ray=()=>g.world.castRay(new R.Ray({x:foot.x,y:foot.y+3,z:foot.z},{x:0,y:-1,z:0}),4,true)
+  assert(ray()?.timeOfImpact<2.2,'the pole is solid')
 
-  // Target the tent, sleep until morning, then pack up the tent to reclaim 3 metal parts
+  // Target the tent, sleep until morning, then pack up the tent to get the pipes and the canvas back
   g.time.setTime(22.5)
   assert.equal(g.time.state().isNight,true)
   const tentTarget=g.camp.findTarget({x:t0.x,y:t0.y+1.6,z:t0.z-1.8},0,-.45,g.chassis)
@@ -111,12 +113,11 @@ test('trunk opening, matchbox pickup, wood/metal foraging, campfire lighting and
 
   const packRes=g.camp.packTent(t0.id)
   assert.equal(packRes.ok,true,packRes.message)
-  assert.equal(packRes.returned,CAMP_COST.metal)
+  assert.equal(packRes.returned,4);assert.equal(g.camp.backpack.count('tarp'),1)
   assert.equal(g.camp.tents.filter(q=>!q.fixed).length,0)
-  assert.equal(g.camp.inventory.metal,3)
+  assert.equal(g.camp.inventory.metal,4)
   g.step({})
-  const hitAfter=g.world.castRay(new R.Ray({x:t0.x,y:t0.y+3,z:t0.z},{x:0,y:-1,z:0}),4,true)
-  assert(!hitAfter||hitAfter.timeOfImpact>2.4,'tent collider removed after packing')
+  assert(!(ray()?.timeOfImpact<2.4),'the poles are gone after packing')
  }finally{g.dispose()}
 })
 
@@ -167,10 +168,8 @@ test('backpack and trunk inventory storage, stacking, capacity and tent pack gua
   assert.equal(g.camp.inventory.matches,true)
   assert.equal(g.camp.matchesInTrunk,false)
 
-  // Pitch a tent, fill backpack completely, verify packTent refuses cleanly without losing metal
-  g.camp.backpack.add('metal',3)
-  const tentRes=g.camp.buildTent(tentSpot,0,g.chassis)
-  assert.equal(tentRes.ok,true)
+  // With a full backpack packing up refuses and loses nothing
+  pitch(g,tentSpot)
   g.camp.backpack.clear()
   // Fill all 8 backpack slots with full stacks of wood (8 * 6 = 48)
   assert.equal(g.camp.backpack.add('wood',48),48)
@@ -180,13 +179,13 @@ test('backpack and trunk inventory storage, stacking, capacity and tent pack gua
   assert.equal(blockedPack.ok,false)
   assert.equal(g.camp.tents.filter(q=>!q.fixed).length,1)
 
-  // Offload wood to trunk -> now packing tent succeeds and reclaims 3 metal
+  // Offload wood to trunk -> now packing up succeeds
   const offload=g.camp.storeAllInTrunk()
   assert.equal(offload.ok,true)
   assert.equal(g.camp.backpack.usedSlots(),0)
   const okPack=g.camp.packTent(g.camp.tents.filter(q=>!q.fixed)[0].id)
   assert.equal(okPack.ok,true)
-  assert.equal(g.camp.inventory.metal,3)
+  assert.equal(g.camp.inventory.metal,4)
  }finally{g.dispose()}
 })
 
@@ -281,11 +280,8 @@ test('getting cold at night and warming up closer to a lit campfire',()=>{
 test('custom sleep duration, waking up at night or morning, and vehicle handbrake',()=>{
  const g=new Game()
  try{
-  // Build a tent and test waking up at night (23:00) from 09:00 morning
-  g.camp.backpack.add('metal',3)
-  const tentRes=g.camp.buildTent(tentSpot,0,g.chassis)
-  assert.equal(tentRes.ok,true)
-  const tentId=g.camp.tents.filter(q=>!q.fixed)[0].id
+  // With a shelter, test waking up at night (23:00) from 09:00 morning
+  const tentId=pitch(g,tentSpot).id
 
   g.time.setTime(9)
   const nightWake=g.camp.sleepInTent(tentId,g.time,{mode:'until',targetHour:23})

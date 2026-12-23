@@ -23,7 +23,10 @@ func closest(l: PackedVector3Array, eye: Vector3, r: float) -> Vector3:
 func _process(dt: float) -> void:
 	brook.stream_paused = game.frozen; waves.stream_paused = game.frozen
 	if game.frozen: return
-	_shore(dt); var eye := game.cam.global_position; var q := str(randi() % 3); var h: float = game.day.state.hours
+	_shore(dt); var eye := game.cam.global_position; var hand := game.cam.global_transform * Vector3(.1, -.4, -1)
+	for id in game.camp.shelter.heard: at(id, hand, .5 if id == "peg" else .34, randf_range(.94, 1.06), 3)
+	for id in game.heard: at(id, hand, .6, 1, 3)
+	game.camp.shelter.heard.clear(); game.heard.clear(); var q := str(randi() % 3); var h: float = game.day.state.hours
 	if game.crows.flown != Vector3.INF: at("flap", game.crows.flown, .7, 1, 8); at("caw" + q, game.crows.flown, .4, randf_range(.95, 1.05), 9); game.crows.flown = Vector3.INF
 	call_ -= dt
 	if call_ <= 0:

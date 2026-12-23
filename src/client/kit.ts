@@ -58,22 +58,6 @@ export function woodBundle(){
  for(const z of [-.16,.16])p.push(cyl(.17,.17,.025,10,0x9b8456,.05).rotateX(Math.PI/2).translate(0,.14,z).scale(1,1.05,1))
  return mesh(merge(p),painted(.9))
 }
-export function scrapMetal(){
- const p:G[]=[]
- // A bent sheet: a box with its far half folded up.
- const sheet=new T.BoxGeometry(.5,.02,.34,6,1,1),sp=sheet.attributes.position
- for(let i=0;i<sp.count;i++){const x=sp.getX(i);if(x>.05)sp.setY(i,sp.getY(i)+(x-.05)*.45)}
- sheet.computeVertexNormals();p.push(paint(sheet.translate(0,.03,0),RUST,.18,21))
- p.push(cyl(.035,.035,.62,10,STEEL,.06).rotateZ(Math.PI/2).rotateY(.35).translate(-.02,.08,.06))
- p.push(cyl(.028,.028,.5,10,0x6d777d,.06).rotateZ(Math.PI/2).rotateY(-.5).translate(.04,.12,-.05))
- // A small gear and a few bolts.
- const gear=new T.TorusGeometry(.085,.028,6,12);p.push(paint(gear.rotateX(Math.PI/2.3).translate(.13,.07,.08),0x9aa1a5,.08,22))
- for(let i=0;i<8;i++){const a=i/8*Math.PI*2;p.push(box(.03,.035,.03,.13+Math.cos(a)*.115,.07,.08+Math.sin(a)*.115*.43,0x9aa1a5,.05))}
- for(let i=0;i<3;i++)p.push(cyl(.012,.012,.07,6,0xb8a26a,.05).rotateZ(1.2).translate(-.15+i*.05,.04,-.1))
- return mesh(merge(p),painted(.5,.55))
-}
-
-// --- Crate, roof load, trunk tray, matchbox ---------------------------------------------------
 export function crate(w=1.04,h=1,d=1.04){
  const p:G[]=[],t=.06
  p.push(box(w-.05,h-.05,d-.05,0,0,0,0x5d4630,.05))

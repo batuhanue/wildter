@@ -7,6 +7,7 @@ import {infrastructure} from './infrastructure.ts'
 import {createTerrainMaterial} from './terrainMaterial.ts'
 import {createSky} from './sky.ts'
 import {createHandView} from './handView.ts'
+import {createStoryView} from './storyView.ts'
 import {createGearView} from './gearView.ts'
 import {createFuelView} from './fuelView.ts'
 import {Gait} from '../simulation/gait.ts'
@@ -165,7 +166,8 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   const box=(parent:THREE.Object3D,x:number,y:number,z:number,w:number,h:number,d:number,c:number)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(c));mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh}
 
  const model=(parent:THREE.Object3D,mesh:THREE.Mesh,x:number,y:number,z:number)=>{mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh}
- const things=game.camp.things,landscape=detailed?scenery(scene,game.terrain.sites,renderer.domElement,(id,x,z)=>things.missing(id,x,z)):null
+ const things=game.camp.things,landscape=detailed?scenery(scene,game.terrain.sites,renderer.domElement,(id,x,z)=>things.missing(id,x,z)||id!=='pebble'&&id!=='boulder'&&game.camp.shelter.bare(x,z)):null
+ let trodden=game.camp.shelter.done
  if(landscape){things.loose=landscape.near;things.view=landscape.change;things.replant=landscape.replant}
  meadowRule.blades={low:4,medium:5,high:6,ultra:8}[quality.name]
  const meadow=detailed?grass(scene,game.terrain.sites,renderer.domElement,terrainSurface?.uniforms):null
@@ -247,6 +249,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
  const spray=wheelSpray(scene,{low:.4,medium:.7,high:1,ultra:1.2}[quality.name])
  const hand=createHandView(scene,car,game,(id,n)=>landscape?.single(id,n)??null,spray.leaves)
  const gear=detailed&&valley?createGearView(scene,car,game):null,diesel=detailed&&valley?createFuelView(scene,car,game):null
+ const story=createStoryView(scene,game)
  const gait=new Gait(),sitting=V();let settle=1,wasSeat=false,foot=0
  const undergrowth=landscape?brush(game,landscape.near,spray.leaves):null
  const exhaust=createExhaust(scene,car)
@@ -436,6 +439,13 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   const cycle=game.time.state()
   hand.update(cam,dt,pov.yaw,gait,trunkLast,!!shot);gear?.update(cam,dt,gait,!!shot);diesel?.update(cam,dt,gait,!!shot)
   const trunkAngle=trunkLast=campView.update(cam,dt,nowSec,!!skin,cycle.night,hand.lamp)
+  story.update(cam,nowSec,!!shot)
+  if(trodden!==game.camp.shelter.done){
+   trodden=!trodden
+   const at=game.camp.shelter.at
+   if(!trodden)landscape?.replant()
+   else if(landscape&&at)for(const p of landscape.near(at.x,at.z,2.2))if(p.id!=='pebble'&&p.id!=='boulder'&&game.camp.shelter.bare(p.x,p.z))landscape.change(p,null)
+  }
   freightView.update(cam,nowSec)
   landView.update(cam,cycle.night)
   hardware(cam.position.distanceTo(target),game.drive.steer)
@@ -571,7 +581,7 @@ export function createView(game:Game,host:HTMLElement,profile:Profile='spatial',
   lens3?.dispose();air?.dispose()
   exhaust.dispose()
   campView.dispose()
-  hand.dispose();gear?.dispose();diesel?.dispose()
+  hand.dispose();story.dispose();gear?.dispose();diesel?.dispose()
   freightView.dispose()
   landView.dispose()
   landscape?.dispose()

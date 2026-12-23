@@ -4,7 +4,7 @@ import type {Sound} from './audioBus.ts'
 import type {Game} from '../simulation/game.ts'
 import type {Party} from './herdView.ts'
 import {surfaceAt} from '../world.ts'
-import {lakes} from '../valley.ts'
+import {shoreOf} from '../simulation/guide.ts'
 
 // Voices of the valley, made here: cattle, sheep, a cow bell, crows, the church clock, someone at work
 // behind a workshop door, running water. tools/godot/life.mjs writes out the same ones for the Android game.
@@ -71,16 +71,7 @@ const buzz=(hz:number,long:number,soft:number,seed:number)=>(r:number)=>{
  return x
 }
 LIFE.fly0=buzz(196,2.3,.5,71);LIFE.fly1=buzz(174,3.1,.45,73);LIFE.bee=buzz(232,3.6,.22,79)
-/** Nearest point of a lake's edge and how far it is; below zero out on the water. */
-export function shoreOf(x:number,z:number){
- let best={x:0,z:0,d:Infinity}
- for(const l of lakes){
-  if(l.name==='Bataklık'||l.rx<20)continue
-  const dx=x-l.x,dz=z-l.z,n=Math.hypot(dx/l.rx,dz/l.rz)||1e-6,d=Math.hypot(dx,dz)*(1-1/n)
-  if(d<best.d)best={x:l.x+dx/n,z:l.z+dz/n,d}
- }
- return best
-}
+export {shoreOf}
 /** Waves grow louder all the way from 110 m to the edge. */
 export const surf=(d:number)=>{const k=Math.max(0,Math.min(1,1-(d-3)/107));return k*k*(.6+.4*k)}
 /** Water over stones: a hiss under many small falling bubbles. Loops. */
@@ -136,6 +127,35 @@ LIFE.burst=r=>{
  return x
 }
 
+/** A mallet on the head of a steel pipe: the blow in the ground, the pipe ringing over it. */
+LIFE.peg=r=>{
+ const x=new Float32Array(Math.round(r*.34)),w=noise(71);let a=0
+ for(let i=0;i<x.length;i++){const t=i/r;a+=(w()-a)*.2;x[i]=(a*Math.exp(-t/.012)*1.6+Math.sin(TAU*(92-50*t)*t)*Math.exp(-t/.05)*.75+(Math.sin(TAU*1210*t)*.16+Math.sin(TAU*2790*t+.4)*.09)*Math.exp(-t/.06))*Math.min(1,(.34-t)*30)}
+ return x
+}
+/** Cord drawn tight round a pole: two short creaks and the knot. */
+LIFE.rope=r=>{
+ const x=new Float32Array(Math.round(r*.62)),w=noise(73);let a=0,b=0
+ for(let i=0;i<x.length;i++){
+  const t=i/r,v=w();a+=(v-a)*.45;b+=(a-b)*.12
+  const e=Math.exp(-(((t-.12)/.07)**2))+.8*Math.exp(-(((t-.32)/.06)**2)),grain=.4+.6*Math.max(0,Math.sin(TAU*(64+40*t)*t))**3
+  x[i]=(a-b)*e*grain*.75+a*Math.exp(-(((t-.47)/.012)**2))*.8
+ }
+ return x
+}
+/** Heavy canvas shaken out. */
+LIFE.canvas=r=>{
+ const x=new Float32Array(Math.round(r*.8)),w=noise(79);let a=0,b=0
+ for(let i=0;i<x.length;i++){const t=i/r,v=w();a+=(v-a)*.3;b+=(a-b)*.05;const e=Math.min(1,t*14)*Math.exp(-t/.2)*(.55+.45*Math.sin(TAU*(9-5*t)*t));x[i]=(a-b)*e*1.1+b*Math.exp(-t/.06)*1.4}
+ return x
+}
+/** A mission done: one short, solid knock with a warm tone in it. */
+LIFE.done=r=>{
+ const x=new Float32Array(Math.round(r*.7)),w=noise(83);let a=0
+ for(let i=0;i<x.length;i++){const t=i/r;a+=(w()-a)*.12;x[i]=(Math.sin(TAU*(74+60*Math.exp(-t/.02))*t)*Math.exp(-t/.1)*.8+a*Math.exp(-t/.01)*1.2+(Math.sin(TAU*294*t)*.2+Math.sin(TAU*441*t+.3)*.12)*Math.exp(-t/.17)*Math.min(1,t*160))*Math.min(1,(.7-t)*12)}
+ return x
+}
+
 type Place={x:number,y:number,z:number}
 const dist=(a:Place,b:{x:number,z:number})=>Math.hypot(a.x-b.x,a.z-b.z)
 export class LifeSound{
@@ -180,6 +200,8 @@ export class LifeSound{
    this.wait=s?(Math.random()<.7?.42+Math.random()*.1:3+Math.random()*6):4
    if(s)this.at('work'+q,s,.24*k,1,6)
   }
+  for(const id of game.camp.shelter.heard.splice(0))this.at(id,eye,id==='peg'?.5:.34,.94+Math.random()*.12,3)
+  for(const id of game.heard.splice(0))this.at(id,eye,.55,1,3)
   // The compressor, a valve let open, a tyre that has just been cut; diesel from the pump or out of the can.
   const kit=game.drive.kit,fuel=game.fuel,b=game.chassis.translation(),id=fuel.pouring?'glug':fuel.nozzle?.flow?'flow':kit.blowing>0?'pump':kit.blowing<0||kit.hole.some((h,i)=>h&&kit.cold[i]>.5)?'hiss':''
   for(const i of kit.pops.splice(0))this.at('burst',{x:b.x,y:b.y,z:b.z},.9,.95+i*.03,8)

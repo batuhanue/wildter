@@ -1,6 +1,6 @@
 // Slot- and stack-based inventory container shared by the player's backpack and the vehicle's trunk.
 
-export type InventoryItemId='matches'|'wood'|'metal'|'bottle'|'water'|'fruit'|'fish'|'cookedFish'|'rod'|'axe'|'flashlight'|'battery'|'chair'|'lantern'
+export type InventoryItemId='matches'|'brush'|'wood'|'metal'|'tarp'|'can'|'pot'|'fruit'|'fish'|'cookedFish'|'rod'|'axe'|'flashlight'|'battery'|'chair'|'lantern'
 
 export type ItemDef={
  id:InventoryItemId
@@ -26,18 +26,20 @@ export const ITEMS:Record<InventoryItemId,ItemDef>={
   short:'Odun',
   maxStack:6,
   weight:2,
-  desc:'3 odun ile kamp ateşi kurulabilir.'
+  desc:'Uzun yanar. Odunluğa dizilir, evde kullanılır.'
  },
  metal:{
   id:'metal',
-  name:'Metal Parça',
-  short:'Metal',
+  name:'Metal Boru',
+  short:'Boru',
   maxStack:6,
   weight:2.5,
-  desc:'3 metal parça ile çadır kurulabilir.'
+  desc:'Barınak direği, ev iskeleti.'
  },
- bottle:{id:'bottle',name:'Boş Matara',short:'Matara',maxStack:3,weight:.3,desc:'Çeşmede, gölde ya da derede doldurulur.'},
- water:{id:'water',name:'Dolu Matara',short:'Su',maxStack:3,weight:1.2,desc:'İçince susuzluğu giderir; boş matara geri kalır.'},
+ brush:{id:'brush',name:'Çalı Çırpı',short:'Çalı',maxStack:8,weight:.4,desc:'Ateşi tutuşturur, çabuk yanar.'},
+ tarp:{id:'tarp',name:'Branda',short:'Branda',maxStack:1,weight:3,desc:'Dört direğin arasına gerilince barınak olur.'},
+ can:{id:'can',name:'Su Bidonu',short:'Bidon',maxStack:1,weight:.6,desc:'5 litre içme suyu alır. Çeşmeden ya da kaynatılmış suyla dolar.'},
+ pot:{id:'pot',name:'Tencere',short:'Tencere',maxStack:1,weight:1.1,desc:'Göl suyunu ateşte kaynatmak için.'},
  fruit:{id:'fruit',name:'Elma',short:'Elma',maxStack:6,weight:.2,desc:'Meyve ağaçlarından toplanır. Biraz doyurur, biraz da susuzluk giderir.'},
  fish:{id:'fish',name:'Çiğ Balık',short:'Balık',maxStack:4,weight:.6,desc:'Yanan kamp ateşinde pişirilmeli.'},
  cookedFish:{id:'cookedFish',name:'Pişmiş Balık',short:'Pişmiş',maxStack:4,weight:.5,desc:'İyice doyurur.'},

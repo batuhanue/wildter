@@ -416,9 +416,11 @@ export function placeProps(api:PropApi){
   const camp=(id:PropId,u:number,v:number,turn=0,solid=true,tint?:number)=>dry(u,v)&&set(l,id,u,v,turn,solid,tint)
   // The open tent on one side, wood on the other, the fire between them and the view kept free.
   const SAND=0xe2e4ea
-  camp('camp_fire',0,0,.3);camp('tent_gear',4,1.5,-2.25,false);camp('camp_tent',4,1.5,-2.25);camp('backpack',3.55,-1.55,-2.5)
+  const mine=cx===campgrounds[0][1]&&cz===campgrounds[0][2]
+  // The player's own camp starts bare: its roof is the first thing they build.
+  camp('camp_fire',0,0,.3);if(!mine){camp('tent_gear',4,1.5,-2.25,false);camp('camp_tent',4,1.5,-2.25)}camp('backpack',3.55,-1.55,-2.5)
   camp('log_seat',1.5,-2.1,.25);camp('chop_block',-1.95,1.5,.4);camp('log_stack',-3.6,.7,-.35)
-  for(const [u,v,turn] of [[9.6,-6.4,-.95],[-11.5,-4,.9]])if(distances(...inLot(l,u,v)).edge>3.4)camp('camp_tent',u,v,turn,true,SAND)
+  for(const [u,v,turn] of [[9.6,-6.4,-.95],[-11.5,-4,.9]])if(!mine&&distances(...inLot(l,u,v)).edge>3.4)camp('camp_tent',u,v,turn,true,SAND)
   camp('camp_chair',-1.5,-1.5,.8,false);camp('oil_lantern',-2.2,-1.35,0,false);camp('picnic_table',-5.6,5.4,.2)
   // Granite at the rim and tall spruces behind the tent, as in the design picture.
   for(const [u,v,h] of [[4.9,-3,.95],[2.6,-4.6,.6],[-2.9,3.5,.95],[-4.6,2.7,.6],[.9,5.4,.7],[6.9,1.3,.8]]){

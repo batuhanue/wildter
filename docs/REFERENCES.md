@@ -195,3 +195,24 @@ Aynalanmış parçalar (sağ kapı) pişirilirken üçgen yönü ters çevrilmez
 - **Levha.** Tekerin altına giren levhada zemin sert sayılır, iz ve batma sıfırdır. Ölçüm (`2H`, çamura 6 sn patinaj sonrası
   %70 gaz, 4 sn): levhasız 0,27 m, 8 psi ile 4,1 m, levhayla 8,4 m.
 - Testler: `tests/gear.test.mjs`, `godot/tests/camp_test.gd`, `tyretrace.mjs` (inen lastik dahil).
+
+## Görevler ve barınak (`src/simulation/story.ts`, `shelter.ts`, `guide.ts`; Android'de aynı adlı `.gd` dosyaları)
+
+Bölüm, görev ve adımlar tek veri dosyasındadır: `src/simulation/chapters.json`. Android bire bir aynı kopyayı okur
+(`godot/data/chapters.json`). Yeni görev eklemek için kod gerekmez, yeni bir olay adı gerekiyorsa oyunun onu bildirmesi yeter.
+
+- **Adım türleri.** `on`: oyunun bildirdiği olay (`plant`, `boil`, `deliver`), `n` kez. `has`: ölçülen durum (para, arsa, seviye).
+  `at`: yön işaretinin arayacağı yer; bulmayı `guide` yapar. Adımlar sırayla ilerler, görev bitince sıradaki açılır.
+- **Sıra.** Önce barınma, su, yemek; sonra köy, iş, para ve toprak. Her görev bir sonrakinin
+  aracını ya da parasını verir. Yeni bir hareket ilk kez tek başına, acele ettirmeden sorulur.
+- **Barınak.** Dört direk elle dikilir, branda köşeden tutulup çekilir. Branda 8×7 noktalı Verlet kumaşıdır; yalnız çekilirken ve
+  bağlandıktan sonra durulana kadar hesaplanır. Biten barınağın altında ot ve eğrelti çizilmez, taşlar kalır.
+- **Su.** Bidonun seviyesi içtikçe iner. Göl suyu tencerede ateşte kaynamadan bidona girmez.
+- **Yakındaki işin önceliği.** Barınağın direk yeri ve yerdeki buluntu, yanındaki taştan önce seçilir (`camp.ts` hedef puanı).
+
+Aynı karede ölçülen ek yük (web Yüksek, Android Orta):
+
+| | Web | Android |
+|---|---|---|
+| Barınaksız | 359 çizim, 1,54 M üçgen | 405 çizim, 2,257 M üçgen |
+| Bitmiş barınak ve yatak | +3 çizim, üçgen farkı yok (kalkan otlar dengeler) | +12 çizim, +1,3 bin üçgen |

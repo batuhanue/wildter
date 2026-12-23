@@ -24,7 +24,7 @@ async function run(){
     document.body.dataset.pov=walk?'walk':'drive'
     controls.clear();controls.sync(game,'test')
    }
-   for(const id of ['menu','jobHud','prompt','campHud'])document.getElementById(id).hidden=true
+   for(const id of ['menu','jobHud','prompt'])document.getElementById(id).hidden=true
    window.mode(false)
    document.getElementById('drivetrain').style.cssText='width:104px;height:150px'
   `})

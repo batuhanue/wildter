@@ -2,7 +2,8 @@ class_name Freight
 ## Timber haulage and the purse (freight.ts): take a job, stop in the logging yard to load, stop at the sawmill to
 ## be paid. Hard knocks bruise the load, a rollover or a rescue loses it.
 const LOAD := 6.0; const UNLOAD := 5.0; const STOP := .7; const LOG := 70.0; const KNOCK := 2.2; const HURT := 9.0; const UPRIGHT := .5; const OFFERS := 3
-const SHOP := {rod = 120, axe = 180, bottle = 15, battery = 12}
+const SHOP := {rod = 120, axe = 180, battery = 12}
+const FISH := 18
 var money := 0; var deliveries := 0; var offers: Array[Dictionary] = []; var active := {}; var logs := 0; var condition := 100.0; var progress := 0.0; var elapsed := 0.0; var said: Array[String] = []
 var round_ := 0; var last := Vector3.INF
 
