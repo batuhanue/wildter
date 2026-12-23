@@ -99,6 +99,14 @@ export function wheelSpray(scene:T.Scene,budget=1){
  }
 
  return {
+  /** Water thrown up round a point. */
+  drops(s:{x:number,y:number,z:number,h:number}){
+   for(let i=0,n=Math.floor(5+s.h*26);i<n&&pools.water.length<waterCap;i++){
+    const a=rand()*6.283,o=(.35+rand())*s.h*1.5
+    pools.water.push({life:0,max:.45+rand()*.5,x:s.x+Math.cos(a)*s.h*.2,y:s.y+.03,z:s.z+Math.sin(a)*s.h*.2,vx:Math.cos(a)*o,vy:(.8+rand()*1.7)*(.7+s.h*2.2),vz:Math.sin(a)*o,ground:s.y-.05,size:.012+rand()*.03*(.6+s.h),blade:false,landed:false,rx:rand()*6,ry:rand()*6,spin:0})
+    colors.water.push(new T.Color(STYLE.water.colors[Math.floor(rand()*3)]))
+   }
+  },
   /** Leaves and petals off a bush the truck runs through. */
   leaves(s:{x:number,y:number,z:number,h:number},tints:number[],vel:{x:number,y:number,z:number}){
    const n=Math.floor(3+s.h*14*Math.min(1,Math.hypot(vel.x,vel.z)/6))

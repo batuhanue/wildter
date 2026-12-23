@@ -99,7 +99,8 @@ func _init() -> void:
 	for s in w.sites: sites.append(pack(s))
 	var plain := {}
 	for k in ["SIZE", "GRID", "blockKinds", "lines", "signs", "beacons", "yards", "depots", "services", "lakes", "bridges", "river", "towns", "campgrounds", "plots", "lots", "aprons", "pickups", "surfaces", "surfaceSpec"]: plain[k] = w[k]
-	keep("tables", plain.merged({roads = roads, sites = sites, blocks = arr(w.blocks), surface = FileAccess.get_file_as_bytes(dir + "/surface.bin")}))
+	keep("tables", plain.merged({roads = roads, sites = sites, blocks = arr(w.blocks), surface = FileAccess.get_file_as_bytes(dir + "/surface.bin"), river_z = arr(w.riverZ), river_y = arr(w.riverY),
+		brooks = w.brooks.map(func(b: Dictionary) -> Dictionary: return {half = b.half, x = arr(b.x), z = arr(b.z), y = arr(b.y)})}))
 	var gn := int(w.GRID) + 1
 	var hs: PackedFloat32Array = arr(w.height); var bounds := PackedVector2Array()
 	for cz in 36: for cx in 36:

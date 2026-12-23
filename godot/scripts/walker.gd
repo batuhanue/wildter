@@ -4,6 +4,8 @@ var forward := 0.0; var strafe := 0.0; var run := false; var jump := false; var 
 var seat := Vector3.INF ## sitting: the eye rests here and the feet stay
 var vx := 0.0; var vz := 0.0 ## a body takes a moment to start and to stop
 var speed := 0.0; var vy := 0.0; var grounded := false
+const FLOAT := 1.28
+var depth := 0.0; var swim := false ## metres of water above the soles; past FLOAT it carries the swimmer
 
 func _ready() -> void:
 	var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = .3; s.height = 1.7; c.shape = s; c.position.y = .87; add_child(c)
@@ -23,12 +25,20 @@ func step(dt: float, slow := 0.0) -> void:
 		return
 	var f := Vector3(sin(yaw), 0, cos(yaw)); var r := Vector3(-f.z, 0, f.x); var d := f * forward + r * strafe
 	if d.length() > 1: d = d.normalized()
-	if grounded and jump: vy = 4.6
-	vy -= 9.81 * 1.7 * dt
-	var was := global_position; var k := 1 - exp(-dt * ((11.0 if d.length() > .05 else 20.0) if grounded else 2.5)); var top := (5.8 if run else 2.6) * (1 - slow)
+	var was := global_position; depth = maxf(0, World.water_level(was.x, was.z) - was.y); swim = depth > FLOAT - .06
+	# Water holds the legs back; a swimmer has one pace and a slightly faster one.
+	var wet := 1 - .62 * clampf(depth - .15, 0, 1); var top := ((1.9 if run else 1.25) if swim else (5.8 * minf(1, wet + .08) if run else 2.6) * wet) * (1 - slow)
+	var k := 1 - exp(-dt * (2.6 if swim else (11.0 if d.length() > .05 else 20.0) if grounded else 2.5))
 	vx += (d.x * top - vx) * k; vz += (d.z * top - vz) * k
 	# Feet planted: the last of the speed is held by the soles, on a slope too.
 	if grounded and d.length() <= .05 and Vector2(vx, vz).length() < .35: vx = 0; vz = 0
+	if grounded and jump: vy = 4.6
+	if swim: # held up by the water: eyes just above it, and one strong kick to climb out on a pier
+		if jump and vy < 1 and depth < FLOAT + .25: vy = 3.9
+		else: vy += ((depth - FLOAT - .02) * 26 - vy * 7) * dt
+		var f_ := World.flow(was.x, was.z); vx += f_.x * dt * 2.6; vz += f_.y * dt * 2.6
+	else: vy -= 9.81 * 1.7 * (1 - .35 * minf(1, depth)) * dt
+	floor_snap_length = 0.0 if swim else .35
 	velocity = Vector3(vx, vy, vz)
 	# A kerb or a porch step up to 40 cm: try the same move from higher up, then settle down onto it.
 	var go := Vector3(velocity.x, 0, velocity.z) * dt

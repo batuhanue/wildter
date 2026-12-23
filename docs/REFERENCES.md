@@ -43,18 +43,36 @@ three.js 0.180 `WebGLRenderer` + Rapier kullanır; motor değiştirme planı yok
 - Ot normalini zeminden alır, dip kısmı koyulaşır, rengi zemine karışır.
 - En büyük maliyet yoğunluk, ikincisi gölge: ot gölgesi 20 m ile sınırlı.
 
-## Su (proceduralterrains `src/engine/water`)
+## Su (`src/client/water.ts`, `waterRings.ts`, `src/simulation/afloat.ts`; Android'de `water.gdshader`, `water_rings.gd`, `afloat.gd`)
 
-- Renk, derinliğe göre Beer-Lambert emilimiyle koyulaşır. Köpük yalnızca kıyı derinliğine bağlıdır.
-- Dalga normalleri uzaklıkla yumuşar; yoksa beyaz parıltı lekesi oluşur.
+- Renk, gerçek derinliğe göre Beer-Lambert emilimiyle koyulaşır (proceduralterrains `src/engine/water`). Göller gerçek
+  kıyıyı izleyen ağlardır; her nokta altındaki derinliği `aShore` ile taşır (Android'de `UV.x`), dereler buna 100 ekler.
+- Bakış alçaldıkça ışık daha çok sudan geçer: ufka bakınca renk, ayağa bakınca taban görünür.
+- Köpük kıyı derinliğine bağlı ince, kesik bir çizgidir ve su soludukça gelip gider. Karşı kıyının ağaçları yansımada
+  gürültüden bir çizgiyle durur, dalga onları dikey fırça izlerine böler. İkinci çizim (gerçek yansıma) yoktur.
+- Dalga normalleri uzaklıkla yumuşar, yoksa parıltı lekesi oluşur. 14 metrenin içinde ince dalga eklenir, yoksa yüzerken
+  su bulanık durur. `smoothstep` kenarları hep küçükten büyüğe yazılır; tersi GLSL'de tanımsızdır.
+- Halkalar (ayak, teker, şamandıra, balık) tek çizim çağrısıdır ve su sakinken çizilmez.
+- Araç, dört köşesi ayrı hesaplanan delikli bir kutudur (`dynamics.mjs` `wade`): kaldırma ve karesel sürükleme. Kaput 1,3 sn
+  su altında kalınca motor boğulur, gövde 26 sn'de dolar ve batar. Sürükleme bir adımda köşeyi durduracağından fazla olmaz.
+- Oyuncu 1,28 m derinlikte yüzer. Nehir doğuya 1,25 m/s akar; yalnızca yüzeni ve aracı iter.
+
+## Olta (`src/simulation/angling.ts`, `fishView.ts`, `fishHud.ts`; Android'de `angling.gd`, `fish_view.gd`, `fish_bar.gd`)
+
+- Tek düğme: basılı tut ve bırak (atış), şamandıra batınca çek, sonra gerilimi yeşilde tut. Dişleyen balığa erken çekilmez.
+- Gerilim ikinci dereceden bir sistemdir: el ve balık ivme verir, sönüm yavaşlatır. Balık koşar, dinlenir ve yorulur.
+- Kurallar motora çağrı yapmaz ve kendi rastgele sayısını kullanır. `godot/tests/water_test.gd` aynı el hareketiyle
+  aynı balığı aynı karede bekler; `angling.ts` değişirse `angling.gd` ve testteki iz de değişir.
+- Kamış 14 parçadır ve her parça uca doğru biraz daha çok döner. Misina göze dönük şerittir: 1 piksellik çizgi yoğun
+  ekranda kaybolur. Olta eldeyken 6 çizim, değilken 0.
 
 ## Yükleme (proceduralterrains `docs/PERFORMANCE.md`)
 
 - Windows'ta açılış donmasının ana sebebi gölgelendirici çevirisidir (ANGLE, ana iş parçacığında).
   Çözüm: malzemeleri kare kare derlemek, `KHR_parallel_shader_compile` ile beklemek
   (`renderer.compileAsync`), yükleme ekranını derleme bitince kapatmak.
-- Düşük kademe ekran kartını ada bakarak tanı; kare süresi yetmezse önce çözünürlüğü, sonra
-  kaliteyi düşür.
+- Düşük kademe ekran kartını ada bakarak tanı. Çözünürlük ve kalite kendiliğinden düşürülmez: her ayar ekranın
+  tam çözünürlüğünde çizer. Kare süresi yetmezse çizim çağrısı, görünmeyen geometri ve işlemci yükü azaltılır.
 
 ## Modeller (meshoptimizer, glTF-Transform)
 

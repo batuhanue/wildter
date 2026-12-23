@@ -2,8 +2,7 @@ import * as T from 'three'
 import {SIZE,GRID} from '../world.ts'
 import {Ruts,RUT} from '../simulation/ruts.ts'
 import {RUT_PX} from './terrainMaterial.ts'
-import {noiseTexture} from './noiseTexture.ts'
-import {roads,lakes,riverZ,riverLevel,RIVER,townAt,bridges,streams,valleyHeight,forestAt,fbm,waterLevel,type Road} from '../valley.ts'
+import {roads,townAt,bridges,valleyHeight,forestAt,fbm,waterLevel,type Road} from '../valley.ts'
 
 // Terrain for the 2 km valley: 32 x 32 quad chunks cut straight from the physics grid,
 // each with four index buffers (every 1st, 2nd, 4th, 8th vertex) and skirts that hide
@@ -207,79 +206,6 @@ export function roadRibbons(scene:T.Scene,material:T.Material,canvas?:HTMLCanvas
   },
   dispose(){for(const s of segments){s.mesh.removeFromParent();for(const g of s.lods)g.dispose()}}
  }
-}
-
-// Water: one flat disc per lake and a ribbon that steps down the river. aShore runs from 0 in
-// the middle to 1 at the bank, which gives the depth tint, the soft shoreline and the foam.
-// Ripples come from two scrolling reads of the shared noise; the sky is mixed in by Fresnel.
-export function water(scene:T.Scene,time:{value:number}){
- const sky={value:new T.Color(0x78b1db)},horizon={value:new T.Color(0xc9d8d6)},sun={value:new T.Vector3(0,1,0)},glint={value:new T.Color(1,1,1)}
- const mat=new T.MeshLambertMaterial({color:0x2f4c5c,transparent:true,depthWrite:false})
- mat.onBeforeCompile=shader=>{
-  Object.assign(shader.uniforms,{uLakeTime:time,uNoise:{value:noiseTexture()},uSky:sky,uHorizon:horizon,uSunDir:sun,uGlint:glint})
-  shader.vertexShader=shader.vertexShader
-   .replace('#include <common>','#include <common>\nattribute float aShore;varying float vShore;varying vec3 vLakeWorld;')
-   .replace('#include <project_vertex>','#include <project_vertex>\nvLakeWorld=(modelMatrix*vec4(transformed,1.0)).xyz;vShore=aShore;')
-  shader.fragmentShader=shader.fragmentShader
-   .replace('#include <common>',`#include <common>
-uniform float uLakeTime;uniform sampler2D uNoise;uniform vec3 uSky,uHorizon,uSunDir,uGlint;
-varying float vShore;varying vec3 vLakeWorld;
-float wShore,wRun;
-float ripple(vec2 p){return texture2D(uNoise,p*.021+uLakeTime*vec2(.0031,.0017)).r+.6*texture2D(uNoise,p.yx*.047-uLakeTime*vec2(.0042,.0026)).r;}`)
-   .replace('#include <color_fragment>',`#include <color_fragment>
-vec3 toEye=cameraPosition-vLakeWorld;float eyeDist=length(toEye);toEye/=eyeDist;
-vec2 wp=vLakeWorld.xz;const float e=.35;
-float r0=ripple(wp);
-vec2 grad=vec2(ripple(wp+vec2(e,0.))-r0,ripple(wp+vec2(0.,e))-r0)/e;
-vec3 wN=normalize(vec3(-grad.x*mix(.045,.016,smoothstep(8.,140.,eyeDist)),1.,-grad.y*mix(.045,.016,smoothstep(8.,140.,eyeDist))));
-// Streams carry two on top of their shore value: shallow water breaking white over stones.
-float wRun=step(1.5,vShore),wShore=vShore-2.*wRun;
-float depth=clamp(1.-wShore*wShore,0.,1.);
-diffuseColor.rgb=mix(vec3(.15,.17,.10),diffuseColor.rgb*.8,smoothstep(.05,.6,depth));
-float foam=smoothstep(.92,.98,wShore+(r0-.8)*.12)*(1.-smoothstep(.97,1.,wShore));
-float broken=ripple(wp*7.+uLakeTime*vec2(.9,.6));
-foam=max(foam,wRun*smoothstep(.88,1.02,broken)*(.6+.4*wShore)*2.2);
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.66,.6),foam*.35);`)
-   .replace('#include <opaque_fragment>',`float fres=.03+.97*pow(1.-max(dot(wN,toEye),0.),5.);
-vec3 refl=reflect(-toEye,wN);
-outgoingLight=mix(outgoingLight,mix(uHorizon*vec3(.44,.56,.62),uSky*.62,smoothstep(0.,.3,refl.y)),clamp(fres,0.,.72));
-outgoingLight+=uGlint*pow(max(dot(refl,uSunDir),0.),220.)*2.;
-diffuseColor.a=smoothstep(1.,.93,wShore)*clamp(.55+depth*.9+fres,0.,.97);
-#include <opaque_fragment>`)
- }
- for(const l of lakes){
-  const g=new T.CircleGeometry(1,96);g.rotateX(-Math.PI/2)
-  g.setAttribute('aShore',new T.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1).map((_,i)=>i?1:0),1))
-  const m=new T.Mesh(g,mat);m.scale.set(l.rx*1.06,1,l.rz*1.06);m.position.set(l.x,l.level,l.z)
-  m.name='water';m.renderOrder=3;scene.add(m)
- }
- const pos:number[]=[],idx:number[]=[],shore:number[]=[],half=RIVER.half+2.5
- let k=0
- for(let x=-SIZE/2;x<=SIZE/2;x+=4,k++){
-  const z=riverZ(x),dz=(riverZ(x+.5)-riverZ(x-.5)),l=Math.hypot(1,dz),y=riverLevel(x)
-  pos.push(x+dz/l*half,y,z-half/l,x,y,z,x-dz/l*half,y,z+half/l);shore.push(1,0,1)
-  if(k)for(const s of [0,1])idx.push(3*k-3+s,3*k-2+s,3*k+s,3*k-2+s,3*k+1+s,3*k+s)
- }
- const rg=new T.BufferGeometry()
- rg.setAttribute('position',new T.Float32BufferAttribute(pos,3))
- rg.setAttribute('aShore',new T.Float32BufferAttribute(shore,1))
- rg.setIndex(idx);rg.computeVertexNormals()
- const river=new T.Mesh(rg,mat);river.name='water';river.renderOrder=3;scene.add(river)
- for(const st of streams){
-  const pos:number[]=[],shore:number[]=[],idx:number[]=[],n=st.x.length,w=st.half+.7
-  for(let i=0;i<n;i++){
-   const a=Math.max(0,i-1),b=Math.min(n-1,i+1),dx=st.x[b]-st.x[a],dz=st.z[b]-st.z[a],l=Math.hypot(dx,dz)||1
-   for(const s of [-1,0,1]){pos.push(st.x[i]-s*dz/l*w,st.level[i],st.z[i]+s*dx/l*w);shore.push(2+Math.abs(s))}
-   if(i)for(const s of [0,1])idx.push(3*i-3+s,3*i-2+s,3*i+s,3*i-2+s,3*i+1+s,3*i+s)
-  }
-  const g=new T.BufferGeometry()
-  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('aShore',new T.Float32BufferAttribute(shore,1))
-  g.setIndex(idx);g.computeVertexNormals()
-  // Winding depends on the way the stream runs; the surface always faces up.
-  if(g.attributes.normal.getY(0)<0){for(let i=0;i<idx.length;i+=3)[idx[i],idx[i+1]]=[idx[i+1],idx[i]];g.setIndex(idx);g.computeVertexNormals()}
-  const m=new T.Mesh(g,mat);m.name='water';m.renderOrder=3;scene.add(m)
- }
- return {sky,horizon,sun,glint}
 }
 
 // Concentric resolution bands share one grid so neighbouring LODs have no cracks.

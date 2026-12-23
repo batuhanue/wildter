@@ -43,3 +43,23 @@ func kind(x: float, z: float) -> int:
 	var n := GRID * CELL
 	var i := clampi(floori(x + n * .5), 0, int(n) - 1); var j := clampi(floori(z + n * .5), 0, int(n) - 1)
 	return surface[j * int(n) + i]
+
+## Level of the water over a point, or a number far below everything (waterLevel in valley.ts).
+const DRY := -1e9
+const FLOW := 1.25
+var _brooks := {}
+func water_level(x: float, z: float) -> float:
+	var out := DRY
+	for l in t.lakes: if Vector2((x - l.x) / l.rx, (z - l.z) / l.rz).length() < 1.05: out = maxf(out, l.level)
+	if absf(z - river_z(x)) < t.river.half + 1: out = maxf(out, _along(t.river_y, x))
+	if _brooks.is_empty(): for b in t.brooks: for i in b.x.size(): _brooks.get_or_add(Vector2i(floori(b.x[i] / 8), floori(b.z[i] / 8)), []).append(Vector4(b.x[i], b.z[i], b.y[i], b.half))
+	var best := 144.0; var hit := Vector4.INF; var c := Vector2i(floori(x / 8), floori(z / 8))
+	for i in 9: for q: Vector4 in _brooks.get(c + Vector2i(i % 3 - 1, i / 3 - 1), []): var d := (q.x - x) * (q.x - x) + (q.y - z) * (q.y - z); if d < best: best = d; hit = q
+	if hit != Vector4.INF and sqrt(best) < hit.w + .4: out = maxf(out, hit.z)
+	return out
+func _along(l: PackedFloat32Array, x: float) -> float: var u := clampf(x + HALF, 0, l.size() - 1.001); var i := int(u); return lerpf(l[i], l[i + 1], u - i)
+func river_z(x: float) -> float: return _along(t.river_z, x)
+## The river runs east.
+func flow(x: float, z: float) -> Vector2:
+	var half: float = t.river.half + 1; var off := absf(z - river_z(x)); if off > half: return Vector2.ZERO
+	return Vector2(1, river_z(x + .5) - river_z(x - .5)).normalized() * FLOW * maxf(0, 1 - off / half * off / half)

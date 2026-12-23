@@ -61,6 +61,44 @@ export function creak(rate:number){
  }
  return x
 }
+/** Water taking something: a plunk that rises as the hole closes, and drops falling back. */
+export function plop(rate:number,big:number){
+ const x=new Float32Array(Math.round(rate*(.35+.45*big)));let a=0,b=0,s=83+Math.round(big*9)
+ for(let i=0;i<x.length;i++){
+  const t=i/rate;s=(Math.imul(s,1664525)+1013904223)>>>0
+  const w=s/2147483648-1;a+=(w-a)*.35;b+=(w-b)*.08;let drops=0
+  for(let k=0;k<5;k++){const at=.09+k*.061*(1+big),u=t-at;if(u>0&&u<.05)drops+=Math.sin(2*Math.PI*(900+k*170+u*5200)*u)*Math.exp(-u/.012)*(1-k*.15)}
+  x[i]=Math.sin(2*Math.PI*(310-130*big+(1900-700*big)*t)*t)*Math.exp(-t/(.035+.03*big))*.55+(a-b)*Math.exp(-t/(.05+.13*big))*(.22+.75*big)*Math.min(1,t/.004)+drops*.13
+ }
+ return x
+}
+/** The rod through the air, and the reel letting the line go. */
+export function whip(rate:number){
+ const x=new Float32Array(Math.round(rate*.8));let a=0,b=0,s=29
+ for(let i=0;i<x.length;i++){
+  const t=i/rate;s=(Math.imul(s,1664525)+1013904223)>>>0
+  const w=s/2147483648-1,h=Math.exp(-(((t-.1)/.05)**2));a+=(w-a)*(.08+.3*h);b+=(w-b)*.05
+  x[i]=(a-b)*h*.8+(a-b)*Math.max(0,1-t/.8)*Math.min(1,t/.12)*(.10+.12*Math.max(0,Math.sin(2*Math.PI*(74-40*t)*t)))
+ }
+ return x
+}
+/** Clicks of the reel: a few teeth when winding, a long angry run when the fish takes line. */
+export function ratchet(rate:number,run:boolean){
+ const long=run?.75:.13,x=new Float32Array(Math.round(rate*long));let s=59,a=0
+ for(let i=0;i<x.length;i++){
+  const t=i/rate;s=(Math.imul(s,1664525)+1013904223)>>>0
+  a+=((s/2147483648-1)-a)*.6
+  const u=run?t*(58-26*t/long)%1/50:t%.043
+  x[i]=(a*Math.exp(-u/.0016)*.5+Math.sin(2*Math.PI*2350*u)*Math.exp(-u/.003)*.22)*(run?Math.sin(Math.PI*Math.min(1,t/long))**.5:1)
+ }
+ return x
+}
+/** The line parts. */
+export function twang(rate:number){
+ const x=new Float32Array(Math.round(rate*.4))
+ for(let i=0;i<x.length;i++){const t=i/rate;x[i]=Math.sin(2*Math.PI*(980-900*t)*t+2.2*Math.sin(2*Math.PI*61*t))*Math.exp(-t/.06)*.45+Math.sin(2*Math.PI*150*t)*Math.exp(-t/.05)*.4}
+ return x
+}
 export function timber(rate:number){
  const x=new Float32Array(Math.round(rate*2.9));let a=0,b=0,s=91
  for(let i=0;i<x.length;i++){
@@ -108,6 +146,15 @@ export class BodySound{
    const v=.95+Math.random()*.1
    if(id==='timber')this.play('timber',timber,1.5,1)
    else if(id==='creak')this.play('creak',creak,.9,v)
+   else if(id==='cast')this.play('whip',whip,.8,v)
+   else if(id==='plop')this.play('plop',r=>plop(r,.1),.55,v)
+   else if(id==='nibble')this.play('plop',r=>plop(r,.1),.16,v*1.5)
+   else if(id==='bite')this.play('gulp',r=>plop(r,.35),.75,v)
+   else if(id==='hook'||id==='land')this.play('splash',r=>plop(r,1),id==='land'?1:.8,v)
+   else if(id==='run'||id==='early')this.play(id==='run'?'run':'plop',id==='run'?(r=>ratchet(r,true)):(r=>plop(r,.1)),.4,v)
+   else if(id==='reel')this.play('reel',r=>ratchet(r,false),.3,v)
+   else if(id==='snap')this.play('twang',twang,.8,v)
+   else if(id==='slip'||id==='gone'||id==='dry')this.play('plop',r=>plop(r,.1),id==='dry'?0:.3,v*.8)
    else if(id==='glance')this.play('glance',glance,.8,v)
    else{this.play('chop'+n,r=>chop(r,n),id==='best'?1.4:1.2,id==='best'?v*.92:v);if(id==='best')this.play('crack',crack,.75,v)}
   }

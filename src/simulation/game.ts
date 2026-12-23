@@ -11,6 +11,7 @@ import R from '@dimforge/rapier3d-compat'
 import {Drive,angles} from './drive.ts'
 import {Winch} from './winch.ts'
 import {HOME} from '../home.ts'
+import {Afloat} from './afloat.ts'
 import {Walker,type WalkInput} from './walker.ts'
 import {CampSystem,ROOF} from './camp.ts'
 import {KINDS,stoneKg} from './things.ts'
@@ -139,6 +140,8 @@ export class Game {
  brushed=0
  /** The player's own mark on the map. */
  mark:{x:number,z:number}|null=null
+ /** The truck in water: how deep it stands, how full it is. */
+ readonly afloat=new Afloat()
  /** Where the mission goes on, and sounds the screen asks for. */
  guide:{x:number,y:number,z:number}|null=null
  heard:string[]=[]
@@ -302,7 +305,7 @@ export class Game {
   b.resetForces(true)
   this.syncColliders(p.x,p.z)
   for(const a of this.drive.axles)a.reset(b)
-  this.drive.reset();this.winch.release();this.impact.reset();this.speed0=zero
+  this.drive.reset();this.winch.release();this.impact.reset();this.afloat.flood=0;this.speed0=zero
   this.camp.trunkOpen=false;this.camp.trunkTarget=0
   this.resets++
   this.board()
@@ -366,7 +369,7 @@ export class Game {
  board(){
   if(!this.walker)return false
   if(this.camp.hand)this.camp.putDown(this.walker.feet(),this.walk.yaw)
-  this.camp.stand();this.camp.work=null
+  this.camp.stand();this.camp.work=null;this.camp.stow()
   this.walker.dispose();this.walker=undefined
   return true
  }
@@ -420,8 +423,13 @@ export class Game {
    // Work with the axe is put away by walking off, once the keys have been let go of.
    const axe=this.camp.work,going=Math.hypot(this.walk.forward,this.walk.strafe)>.35
    if(axe){if(!going)axe.still=true;else if(axe.still&&!axe.stroke)this.camp.work=null}
+   const rod=this.camp.line
+   if(rod){
+    if(!going)rod.still=true;else if(rod.still&&rod.phase!=='fight'&&rod.phase!=='fly')this.camp.stow()
+    const f=this.walker.feet();rod.aim(f.x,f.z,this.walk.yaw)
+   }
    const h=this.camp.hand,load=h&&KINDS[h.id]==='stone'?Math.min(.72,.15+stoneKg(h)/900):0
-   this.walker.step(this.camp.work?{...this.walk,forward:0,strafe:0,jump:false}:load?{...this.walk,run:false,jump:false}:this.walk,FIXED_DT,load)
+   this.walker.step(this.camp.work||this.camp.line?{...this.walk,forward:0,strafe:0,jump:false}:load?{...this.walk,run:false,jump:false}:this.walk,FIXED_DT,load)
    if(!this.walker.seat)this.camp.stand()
    const f=this.walker.feet();this.camp.follow(f.x,f.z)
    // The hand: an arm's length ahead and below the eye.
@@ -447,6 +455,7 @@ export class Game {
   // Update before broad-phase so the next wheel query sees the same ground as bodies.
   this.soil?.approach(focusPos.x,focusPos.z,b.translation(),this.crates)
   if(this.soil&&this.tick%6===0)this.soil.sync(focusPos.x,focusPos.z,b.translation())
+  if(this.afloat.step(b,FIXED_DT,running)){this.ignition.change('OFF');this.camp.messages.push('Motor su aldı · araç sudan çıkınca yeniden çalıştır')}
   const m=b.mass(),v0=b.linvel(),F=b.userForce()
   this.world.step()
   if(valley){

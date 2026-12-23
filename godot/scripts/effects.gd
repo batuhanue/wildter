@@ -168,6 +168,13 @@ func leaves(p: Vector3, tint: Array, v: Vector3, h: float) -> void:
 		bits.add(Transform3D(Basis(w, Vector3(clock, land + randf_range(.3, 1.2), land), Vector3(-randf_range(.02, .045), randf() * 6.3, randf() * 6.3)), p + Vector3(randf() - .5, randf() - .5, randf() - .5) * h), lin(tint.pick_random()), Color((randf() - .5) * 14, 0, 0, 0))
 	bits.last = maxf(bits.last, clock + 2.5)
 
+## Water thrown up round a point.
+func splash(p: Vector3, h: float) -> void:
+	for i in int(5 + h * 26):
+		var a := randf() * TAU; var o := (.35 + randf()) * h * 1.5; var w := Vector3(cos(a) * o, (.8 + randf() * 1.7) * (.7 + h * 2.2), sin(a) * o); var size := .012 + randf() * .03 * (.6 + h); var land := (w.y + sqrt(w.y * w.y + 1.6)) / 9.81
+		drops.add(Transform3D(Basis(w, Vector3(clock, minf(land, .45 + randf() * .5), land), Vector3(size, randf() * 6, randf() * 6)), p + Vector3(cos(a), .15, sin(a)) * h * .2), lin([0xbcd0d6, 0xd8e6ea, 0xa9c2c9].pick_random()), Color(0, 0, 0, 0))
+	drops.last = maxf(drops.last, clock + 1)
+
 func _throw(count: int, s: Array, wet: bool, p: Vector3, f: Vector3, tread: float, v: Vector3, spin: float) -> void:
 	var r := drops if wet else bits; var side := Vector3(f.z, 0, -f.x); var dir := signf(tread) if tread != 0 else 1.0; var k := .9 if wet else .45
 	for i in count:
