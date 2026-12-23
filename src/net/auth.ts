@@ -1,6 +1,6 @@
-// Sign-in: Google gives the game an ID token (web: Google Identity Services button;
-// Android app: the native account picker). The game server checks it and answers with its
-// own session ticket, which is all the game keeps (localStorage).
+// Sign-in: Google gives the game an ID token (Google Identity Services button). The game server
+// checks it and answers with its own session ticket, which is all the game keeps (localStorage).
+// The Android game is offline and has no account.
 import type {Profile} from './protocol.ts'
 
 export type Session={server:string,token:string,profile:Profile}
@@ -72,19 +72,6 @@ export async function storeSave(s:Session,save:unknown,keepalive=false){
  await call(s.server,'/save',{method:'PUT',keepalive,headers:{Authorization:'Bearer '+s.token},body:JSON.stringify({save})})
 }
 
-const native=()=>!!(window as {Capacitor?:{isNativePlatform?():boolean}}).Capacitor?.isNativePlatform?.()
-
-// Android app: Google blocks its web sign-in inside embedded WebViews, so the app asks the
-// system account picker (Credential Manager) for an ID token issued to the web client id.
-export async function nativeGoogle(clientId:string){
- const {SocialLogin}=await import('@capgo/capacitor-social-login')
- await SocialLogin.initialize({google:{webClientId:clientId,mode:'online'}})
- const r=await SocialLogin.login({provider:'google',options:{scopes:['email','profile']}})
- const res=r.result as {responseType?:string,idToken?:string|null}
- if(!res.idToken)throw Error('Google kimlik bilgisi alınamadı')
- return res.idToken
-}
-
 type GsiId={initialize(o:object):void,renderButton(el:HTMLElement,o:object):void,disableAutoSelect():void}
 let gsi:Promise<GsiId>|undefined
 function loadGsi(){
@@ -97,21 +84,13 @@ function loadGsi(){
  })
  return gsi
 }
-// Web: Google's own button (required by Google's branding rules) inside our dialog.
+// Google's own button (required by Google's branding rules) inside our dialog.
 export async function googleButton(host:HTMLElement,clientId:string,onCredential:(c:string)=>void){
- if(native()){
-  const b=document.createElement('button')
-  b.className='googleNative';b.type='button';b.textContent='Google ile giriş yap'
-  b.onclick=()=>void nativeGoogle(clientId).then(onCredential).catch(e=>host.dispatchEvent(new CustomEvent('signin-error',{detail:e})))
-  host.replaceChildren(b)
-  return
- }
  const id=await loadGsi()
  id.initialize({client_id:clientId,callback:(r:{credential:string})=>onCredential(r.credential),ux_mode:'popup',auto_select:false,itp_support:true})
  host.replaceChildren()
  id.renderButton(host,{theme:'filled_black',size:'large',shape:'pill',text:'signin_with',locale:'tr',width:260})
 }
 export async function googleSignOut(){
- if(native()){try{const {SocialLogin}=await import('@capgo/capacitor-social-login');await SocialLogin.logout({provider:'google'})}catch{}}
- else gsi?.then(id=>id.disableAutoSelect()).catch(()=>{})
+ gsi?.then(id=>id.disableAutoSelect()).catch(()=>{})
 }

@@ -38,6 +38,7 @@ func start() -> void:
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.gpu_ms > b.gpu_ms)
 	var hints := await _hints()
 	var d := {hiz_ipucu = hints, tumu_gpu_ms = Report._r(mean, 2), ayar = report.setting(), katmanlar = rows}; d.merge(report._where()); d.merge(report.heat()); report.layers.append(d); report._put({tur = d}); report.measure(meter.visible)
+	main.land.update(main.cam, main.focus) # what changed meanwhile has its place again
 	text = "Ekran kartı ölçüldü; raporu indirebilirsin"; busy = false; await get_tree().create_timer(4).timeout; if not busy: visible = false
 
 ## The same view for some seconds without and with the system's performance hints, twice: frame time, work and current.

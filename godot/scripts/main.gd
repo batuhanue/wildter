@@ -7,6 +7,7 @@ var cam := Camera3D.new()
 var focus := Vector3.ZERO
 var shot := {}
 var frame := 0
+var press_in := 0.0 ## seconds: by the clock, so 30 and 120 frames a second see the tracks change alike
 var game: Game
 var hud: Hud
 var above := Overview.new() ## the big map's eye
@@ -72,11 +73,12 @@ func _process(dt: float) -> void:
 	if game:
 		game.pose(dt); focus = game.focus
 		if shot.has("near"): var t: Transform3D = game.view.global_transform; cam.position = t * vec(shot.near[0]); cam.position.y = maxf(cam.position.y, World.height(cam.position.x, cam.position.z) + .22); cam.look_at(t * vec(shot.near[1])) # a close look: eye and target in the truck's frame
-		if frame % 4 == 0: land.press(game.ground.ruts)
+		press_in -= dt
+		if press_in < .004: press_in = 1.0 / 15; land.press(game.ground.ruts)
 	day.tick(0.0 if shot or game and game.frozen else dt, cam.position)
 	if shot.has("play"):
 		_script(); return
-	if frame % 12 == 0: land.update(cam, focus)
+	land.step(cam, focus, dt)
 	scenery.update(cam, focus)
 	if shot and frame == 4:
 		await RenderingServer.frame_post_draw

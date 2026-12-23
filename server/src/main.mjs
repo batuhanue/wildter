@@ -20,7 +20,7 @@ import {PROTOCOL,displayName} from '../../src/net/protocol.ts'
 const env=process.env
 const port=+(env.PORT||8787)
 const clientIds=(env.GOOGLE_CLIENT_ID||'').split(',').map(s=>s.trim()).filter(Boolean)
-const origins=new Set((env.ALLOWED_ORIGINS||'http://localhost:5173,http://localhost:4173,https://localhost,capacitor://localhost').split(',').map(s=>s.trim()))
+const origins=new Set((env.ALLOWED_ORIGINS||'http://localhost:5173,http://localhost:4173').split(',').map(s=>s.trim()))
 const tickets=sessions(env.SESSION_SECRET)
 const accounts=store(env.DATA_FILE??'data/players.json')
 const world=new World()

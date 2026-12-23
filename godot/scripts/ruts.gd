@@ -24,7 +24,8 @@ func depth(x: float, z: float) -> float:
 func put(gx: int, gz: int, mm: int) -> void:
 	var k := Vector2i(gx >> 7, gz >> 7); var t: Tile = tiles.get(k)
 	if t == null: t = Tile.new(); t.mm.resize(N * N); t.img.resize(N * N); t.img.fill(82); tiles[k] = t
-	var o := (gz & 127) * N + (gx & 127); t.mm[o] = mm; t.img[o] = roundi((mm + 160) * .51); dirty[k] = true
+	var o := (gz & 127) * N + (gx & 127); t.mm[o] = mm; var grey := roundi((mm + 160) * .51)
+	if t.img[o] != grey: t.img[o] = grey; dirty[k] = true # under two millimetres it is the same grey: nothing to send
 	var a := gx + 5760; var b := gz + 5760
 	for i in range((a - 1) / 10, a / 10 + 1): for j in range((b - 1) / 10, b / 10 + 1): squares[Vector2i(i, j)] = true; touched[Vector2i(i, j)] = true
 
