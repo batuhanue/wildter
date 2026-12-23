@@ -1050,7 +1050,7 @@ async function start(){
      el('speed').textContent=String(Math.round(g.walker?g.walker.speed*3.6:speed))
      el('gear').textContent=(g.drive.train.mode==='manual'?'M ':'')+g.gear+(g.gear==='D'?g.drive.ratio:'')
      {const t=g.fuel.tank/FUEL.size;(el('fuelBar') as HTMLElement).style.width=(100*t).toFixed(1)+'%';el('fuel').classList.toggle('low',g.fuel.tank<FUEL.reserve)}
-     ;(el('rpmBar') as HTMLElement).style.transform=`scaleX(${Math.min(1,g.drive.rpm/5000).toFixed(3)})`
+     ;(el('rpmBar') as HTMLElement).style.width=Math.min(100,g.drive.rpm/50)+'%'
      // The ground is named when it changes, then the line fades away.
      if(surface.label!==ground){ground=surface.label;el('surface').textContent=ground;groundShown=now}
      el('surface').classList.toggle('quiet',now-groundShown>3500)

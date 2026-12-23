@@ -97,8 +97,7 @@ export function createStoryHud(g:Game,use:StripUse,signal:AbortSignal){
    const s=g.story.step,w=g.camp.shelter.work,need=s?g.story.need(s.step):0
    const key=s?s.step.text+(need>1?`|${Math.floor(g.story.count[s.i])}/${need}`:'|'):''
    if(key!==wasGoal){wasGoal=key;const [a,b]=key.split('|');goal.hidden=!key;text.textContent=a??'';num.textContent=b??''}
-   if(work.hidden===!!w)work.hidden=!w
-   if(w)bar.style.width=`${(100*w.t).toFixed(0)}%`
+   work.hidden=!w;if(w)bar.style.width=`${(100*w.t).toFixed(0)}%`
    if(!strip.hidden)drawStrip()
    if(!list.hidden)drawList()
   },

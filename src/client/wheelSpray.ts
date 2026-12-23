@@ -64,7 +64,6 @@ export function wheelSpray(scene:T.Scene,budget=1){
  }
 
  function draw(mesh:T.InstancedMesh,pool:Bit[],cols:T.Color[],light:number){
-  if(!pool.length&&!mesh.count)return
   for(let i=0;i<pool.length;i++){
    const b=pool[i]
    // Shrink away over the last part of its life.
@@ -77,8 +76,8 @@ export function wheelSpray(scene:T.Scene,budget=1){
    mesh.setColorAt(i,tint.copy(cols[i]).multiplyScalar(light))
   }
   mesh.count=pool.length
-  // Only the pieces in the air are sent, not the whole pool.
-  for(const a of [mesh.instanceMatrix,mesh.instanceColor])if(a){a.clearUpdateRanges();a.addUpdateRange(0,pool.length*a.itemSize);a.needsUpdate=true}
+  mesh.instanceMatrix.needsUpdate=true
+  if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
  }
 
  function step(pool:Bit[],cols:T.Color[],dt:number,wet:boolean){

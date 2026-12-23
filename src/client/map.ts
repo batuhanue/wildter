@@ -62,8 +62,7 @@ export function createMap(el:(id:string)=>HTMLElement,_sites:Site[],game:Game,ho
   route(){guide(performance.now());return route&&{points:route.points,text:(game.mark?'İşaretin ':freight.target?'İş durağı ':'Görev ')+metres(route.length)+' yol'}}},signal)
  box.addEventListener('click',()=>big.show(true),{signal})
 
- let last=0,drawn:number[]=[],shown='',drew:typeof route
- view.onReady(()=>{drawn=[]})
+ let last=0
  function draw(p:P,q:Q){
   me={x:p.x,z:p.z};way=heading(q)
   const now=performance.now()
@@ -72,15 +71,11 @@ export function createMap(el:(id:string)=>HTMLElement,_sites:Site[],game:Game,ho
   last=now
   const d=dpr(),W=box.clientWidth,H=box.clientHeight,w=Math.round(W*d),h=Math.round(H*d)
   if(!w||!h)return
-  if(small.width!==w||small.height!==h){small.width=w;small.height=h;drawn=[]}
+  if(small.width!==w||small.height!==h){small.width=w;small.height=h}
   guide(now)
   // About 260 m ahead of the player, a little less when small.
   const e:Eye={x:p.x,z:p.z,k:Math.max(.42,H/330)*d,turn:-way,cx:w/2,cy:h*.68,w,h}
-  // Standing still, the same map again: leave the one that is there (a twentieth of a pixel is the same place).
-  const list=marks().filter(m=>m.kind!=='wood'),what=list.map(m=>m.kind+Math.round(m.x*20)+','+Math.round(m.z*20)+m.edge).join(),where=[p.x*e.k,p.z*e.k,Math.sin(way)*h,Math.cos(way)*h]
-  if(what===shown&&route===drew&&drawn.length&&where.every((v,i)=>Math.abs(v-drawn[i])<.05))return
-  drawn=where;shown=what;drew=route
-  view.paint(ctx,e,{marks:list,route:route?.points,d,small:true})
+  view.paint(ctx,e,{marks:marks().filter(m=>m.kind!=='wood'),route:route?.points,d,small:true})
   view.me(ctx,e.cx,e.cy,0,d*(compact?.75:.95))
   // North on the rim.
   const [nx,ny]=[Math.sin(-way),-Math.cos(-way)],m=11*d,t=Math.min(Math.abs(((nx>0?w-m:m)-e.cx)/(nx||1e-6)),Math.abs(((ny>0?h-m:m)-e.cy)/(ny||1e-6)))

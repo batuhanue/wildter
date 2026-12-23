@@ -17,12 +17,12 @@ export function iconize(root:ParentNode){
 }
 
 export function createVitals(host:HTMLElement){
- const nodes=new Map<string,{root:HTMLElement,bar:HTMLElement,icon:HTMLElement,cold:boolean,width:string,look:string}>()
+ const nodes=new Map<string,{root:HTMLElement,bar:HTMLElement,icon:HTMLElement,cold:boolean}>()
  host.replaceChildren(...LIST.map(v=>{
   const root=document.createElement('div')
   root.className='vital ok';root.title=v.label
   root.innerHTML=`<i>${icons[v.icon]}</i><em><u></u></em>`
-  nodes.set(v.id,{root,bar:root.querySelector('u')!,icon:root.querySelector('i')!,cold:false,width:'',look:''})
+  nodes.set(v.id,{root,bar:root.querySelector('u')!,icon:root.querySelector('i')!,cold:false})
   return root
  }))
  return (state:Record<string,VitalState>)=>{
@@ -30,9 +30,9 @@ export function createVitals(host:HTMLElement){
   for(const [id,s] of Object.entries(state)){
    const n=nodes.get(id);if(!n)continue
    const v=Math.max(0,Math.min(100,s.value))
-   const width=`scaleX(${(v/100).toFixed(3)})`;if(width!==n.width)n.bar.style.transform=n.width=width
+   n.bar.style.width=`${v.toFixed(1)}%`
    const level=v<15?'crit':v<35?'warn':v<70?'mid':'ok'
-   const look=`vital ${level}${s.rising?' rising':''}`;if(look!==n.look)n.root.className=n.look=look
+   n.root.className=`vital ${level}${s.rising?' rising':''}`
    if(id==='warmth'&&!!s.cold!==n.cold){n.cold=!!s.cold;n.icon.innerHTML=icons[n.cold?'cold':'warmth']}
    attention||=level!=='ok'||!!s.rising
   }
