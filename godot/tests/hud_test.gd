@@ -20,6 +20,8 @@ func button(menu: Menu, text: String) -> void:
 		if b.text.strip_edges() == text: b.pressed.emit(); await wait(2); return
 	check("düğme yok: " + text, false)
 
+func draft_report(menu: Menu, v: bool) -> void: menu.draft.report = v; menu.apply()
+
 func _ready() -> void:
 	DirAccess.remove_absolute(SaveGame.FILE); Prefs.file = ConfigFile.new() # start from defaults, whatever this machine has saved
 	main = load("res://main.tscn").instantiate(); add_child(main); hud = main.hud; game = main.game; await wait(5); var first: Menu; for o in main.find_children("*", "", true, false): if o is Menu: first = o
@@ -62,6 +64,11 @@ func _ready() -> void:
 	check("menü açılır", menu.visible and game.frozen)
 	await button(menu, "Ayarlar"); await button(menu, "Orta"); check("uygulanmadan değişmez", Quality.name_ != "medium" or menu.draft.quality == "medium"); await button(menu, "30"); await button(menu, "Uygula"); check("görüntü ayarı", Quality.name_ == "medium" and Quality.fps == 30 and Prefs.read("preset", "video") == "medium")
 	await button(menu, "Oyun"); await button(menu, "40 dk"); await button(menu, "Uygula"); check("gün süresi", is_equal_approx(game.day.speed, .6))
+	# The report: switched on in the settings, it fills while the game runs and comes out as one JSON file.
+	var rp: Report = menu.report; check("rapor kapalı başlar", not rp.on); draft_report(menu, true); await wait(2); check("rapor açılır", rp.on); menu.close(); rp._sum = 9; await get_tree().create_timer(2.4).timeout
+	rp._jolt(80, 1, 1); var told := rp.whole(); var line_: Dictionary = told.satirlar[0] if told.satirlar else {}; check("rapor satırı", line_.get("fps", 0) > 0 and line_.has("cizim") and line_.has("nerede") and line_.has("ayar")); check("ayar özeti", told.ayarlar.size() == 1 and told.ayarlar[0].fps_dusuk1 <= told.ayarlar[0].fps_ortalama * 1.05 and told.takilmalar.size() >= 1)
+	var to := rp.save(); check("rapor yazılır: " + to, to != ""); var out := Array(DirAccess.get_files_at("user://")).filter(func(f: String) -> bool: return f.begins_with("wildter-rapor-")); check("JSON okunur", out.is_empty() or JSON.parse_string(FileAccess.get_file_as_string("user://" + out[-1])) is Dictionary); for f in out: DirAccess.remove_absolute("user://" + f)
+	rp.set_on(false); rp.set_on(true); check("önceki oturum saklanır", rp.whole().onceki_oturum.size() >= 3); rp.set_on(false); menu.open(); await get_tree().create_timer(.3).timeout; menu.go("settings")
 	await button(menu, "Kontroller"); check("kontrol sayfası", hud.edit); menu._change("arrows", "steer"); await wait(2); check("oklar görünür", hud.pads.left.visible)
 	var g := hud.get_transform() * mid("gas"); finger(g, true); pull(g + Vector2(-90, -60), Vector2(-90, -60)); finger(g, false); await wait(2); await button(menu, "Uygula"); check("tuş yeri saklanır", (Prefs.read("spots") as Dictionary).has("gas")); check("ölçek geri döner", hud.scale == Vector2.ONE)
 	menu.back_key(); await wait(2); menu.back_key(); await wait(4); check("oyuna döner", not menu.visible and not game.frozen and hud.visible)

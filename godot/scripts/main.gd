@@ -37,9 +37,9 @@ func _ready() -> void:
 	land.update(cam.position, focus); scenery.update(cam, focus, true)
 
 func _screens(layer: CanvasLayer) -> void:
-	var meter := Meter.new(); meter.position = Vector2(470, 70); layer.add_child(meter); meter.show_it(Prefs.read("meter"))
+	var report := Report.new(); report.game = game; add_child(report); var meter := Meter.new(); meter.report = report; meter.position = Vector2(470, 70); layer.add_child(meter); meter.show_it(Prefs.read("meter"))
 	var chart := BigMap.new(); chart.game = game; chart.hud = hud; layer.add_child(chart); var sheet := Sheet.new(); sheet.game = game; sheet.hud = hud; layer.add_child(sheet); game.asked.connect(sheet.open); hud.chart.connect(chart.open)
-	var menu := Menu.new(); menu.game = game; menu.hud = hud; menu.meter = meter; layer.add_child(menu); hud.menu.connect(menu.open)
+	var menu := Menu.new(); menu.game = game; menu.hud = hud; menu.meter = meter; menu.report = report; layer.add_child(menu); hud.menu.connect(menu.open)
 	if not shot: SaveGame.load_into(game); menu.start()
 	Quality.changed.connect(_video); get_tree().quit_on_go_back = false
 
