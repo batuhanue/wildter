@@ -22,6 +22,7 @@ import {campgrounds} from '../townPlans.ts'
 import {DayCycle} from './time.ts'
 import {Freight,FREIGHT} from './freight.ts'
 import {ThermalSystem} from './thermal.ts'
+import {CLEAR,groundOf,weatherAt,type Weather} from './weather.ts'
 import {buildWorld,height,roadX,laneX,lanes,SIZE,surfaceAt,type Block} from '../world.ts'
 import {soilAt} from './ruts.ts'
 import {Quaternion,Vector3} from 'three'
@@ -47,6 +48,9 @@ export class Game {
  private dry=false
  time=new DayCycle()
  thermal=new ThermalSystem()
+ /** The sky now. With `skies` on it follows the clock and tells the tyres how wet the ground is. */
+ sky:Weather={...CLEAR}
+ skies=false
  herds=new Herds(this.terrain.herds)
  private threats:Threat[]=[]
  camp!:CampSystem
@@ -384,7 +388,11 @@ export class Game {
   const focusPos=this.walker?this.walker.feet():b.translation()
   this.syncColliders(focusPos.x,focusPos.z)
   this.time.step(FIXED_DT)
-  this.camp.clock=(this.time.day-1)*1440+this.time.minutes
+  if(this.skies&&this.tick%6===0){
+   const dry=!this.sky.rain;this.sky=weatherAt(this.time.day,this.time.minutes);this.drive.scenario=groundOf(this.sky)
+   if(dry&&this.sky.rain)this.camp.messages.push('Yağmur başladı · yerler kayganlaşır')
+  }
+  this.camp.rain=this.sky.rain;this.camp.clock=(this.time.day-1)*1440+this.time.minutes
   // Standing still by a burning fire rests the body (sitting by the camp).
   this.camp.needs.resting=!!this.walker&&(!!this.walker.seat||this.walker.speed<.2&&this.thermal.fireBonus>.3)
   this.camp.needs.step(this.time,!!this.walker&&!!this.walk?.run,this.walker?0:.15)
@@ -446,7 +454,7 @@ export class Game {
    if(this.walker){const s=this.walker.speed;this.threats.push({x:actorPos.x,z:actorPos.z,vx:s,vz:0,truck:false})}
    this.herds.step(FIXED_DT,actorPos,this.threats)
   }
-  this.thermal.step(FIXED_DT,actorPos,!this.walker,running,this.camp.fires,this.time.state())
+  this.thermal.step(FIXED_DT,actorPos,!this.walker,running,this.camp.fires,this.time.state(),this.camp.roofed(actorPos.x,actorPos.z)?0:this.sky.rain)
   this.winch.step(b,this.walker?0:this.winchWind,running,FIXED_DT)
   if(this.camp.trunkOpen){
    const lv=b.linvel()

@@ -6,7 +6,8 @@ global uniform vec3 w_fog;
 global uniform float w_fog_density;
 global uniform vec3 w_hemi_sky;
 global uniform vec3 w_hemi_ground;
-global uniform float w_rain;
+global uniform float w_rain; // how wet the ground is
+global uniform vec4 w_sky; // the colour water mirrors high up; a: how hard it rains
 global uniform float w_gain; // night radiance is stored brighter and exposed back: see day.gd
 
 global uniform vec4 w_mist; // strength, height of its floor, depth of the layer, time

@@ -156,11 +156,43 @@ LIFE.done=r=>{
  return x
 }
 
+/** Rain on grass and leaves: countless soft drops, nearer ones told apart. Loops. */
+LIFE.rain=r=>{
+ const n=Math.round(r*6),x=new Float32Array(n),w=noise(89);let a=0,b=0,c=0
+ for(let i=0;i<n;i++){const t=i/n*TAU,v=w();a+=(v-a)*.42;b+=(a-b)*.07;c+=(a-b-c)*.5;x[i]=c*(.34+.03*Math.sin(t*2)+.025*Math.sin(t*5+1))}
+ for(let k=0;k<1500;k++){
+  const at=Math.floor((w()*.5+.5)*n),near=(w()*.5+.5)**4,hz=900+(w()*.5+.5)*2600,m=Math.round(r*(.004+.012*near));let q=0
+  for(let j=0;j<m*3;j++){const t=j/m;q+=(w()-q)*.5;x[(at+j)%n]+=(q*.5+Math.sin(TAU*hz*j/r)*.35)*Math.exp(-t*2.2)*(.03+.3*near)}
+ }
+ const over=Math.round(r*.2);for(let i=0;i<over;i++){const k=i/over;x[i]=x[i]*k+x[n-over+i]*(1-k)}
+ return x.subarray(0,n-over)
+}
+/** The same rain on the steel over your head: dull taps, each on its own patch of the roof. Loops. */
+LIFE.drum=r=>{
+ const n=Math.round(r*5),x=new Float32Array(n),w=noise(97);let a=0,b=0
+ for(let i=0;i<n;i++){a+=(w()-a)*.12;b+=(a-b)*.01;x[i]=(a-b)*.22}
+ for(let k=0;k<330;k++){
+  const at=Math.floor((w()*.5+.5)*n),hard=.25+.75*(w()*.5+.5)**2,hz=170+(w()*.5+.5)*260,m=Math.round(r*.07);let q=0
+  for(let j=0;j<m;j++){const t=j/r;q+=(w()-q)*.35;x[(at+j)%n]+=(Math.sin(TAU*hz*t)*Math.exp(-t/.016)*.34+Math.sin(TAU*hz*2.7*t)*Math.exp(-t/.007)*.14+q*Math.exp(-t/.003)*.5)*hard}
+ }
+ return x
+}
+/** Thunder a few kilometres off: a crack worn down by the way, then the hills handing it on. */
+for(let q=0;q<2;q++)LIFE['thunder'+q]=r=>{
+ const l=6.5+q*1.5,x=new Float32Array(Math.round(r*l)),w=noise(101+q*6),rolls=[[.1,1,.5],[.75+q*.3,.75,.7],[1.7,.9,.9],[2.9+q*.5,.5,1.2]];let a=0,b=0,c=0
+ for(let i=0;i<x.length;i++){
+  const t=i/r;a+=(w()-a)*(.012+.05*Math.exp(-t/.5));b+=(a-b)*(.02+.08*Math.exp(-t/.6));c+=(b-c)*.0011
+  let e=0;for(const [at,g,d] of rolls)if(t>at)e+=g*Math.min(1,(t-at)*9)*Math.exp(-(t-at)/d)
+  x[i]=Math.max(-1,Math.min(1,(b-c)*e*9*(.8+.2*Math.sin(t*23+Math.sin(t*7)*2))))*Math.min(1,(l-t)*.8)
+ }
+ return x
+}
+
 type Place={x:number,y:number,z:number}
 const dist=(a:Place,b:{x:number,z:number})=>Math.hypot(a.x-b.x,a.z-b.z)
 export class LifeSound{
  private made=new Map<string,AudioBuffer>()
- private breeze?:Sound;private waves?:{sound:Sound,pan:PannerNode};private wing=9
+ private rain?:Sound;private drum?:Sound;private roll=0;private breeze?:Sound;private waves?:{sound:Sound,pan:PannerNode};private wing=9
  private brook?:{sound:Sound,pan:PannerNode};private look=0;private near:[Place,number]|null=null
  private air?:{id:string,sound:Sound,pan:PannerNode}
  private hour=-1;private strikes=0;private next=0;private wait=4;private call=6;private clock=0
@@ -206,6 +238,16 @@ export class LifeSound{
   const kit=game.drive.kit,fuel=game.fuel,b=game.chassis.translation(),id=fuel.pouring?'glug':fuel.nozzle?.flow?'flow':kit.blowing>0?'pump':kit.blowing<0||kit.hole.some((h,i)=>h&&kit.cold[i]>.5)?'hiss':''
   for(const i of kit.pops.splice(0))this.at('burst',{x:b.x,y:b.y,z:b.z},.9,.95+i*.03,8)
   if(fuel.clicks){fuel.clicks=0;this.at('click',b,.5*k,1,4)}
+  // Rain outside, on the roof of the cab, and on the canvas a walker stands under. Thunder follows a storm now and then.
+  const wet=game.sky.rain,under=cabin||!!game.walker&&game.camp.roofed(eye.x,eye.z),loop=(old:Sound|undefined,id:string,gain:number)=>{
+   if(gain<.002){old?.stop(.8);return undefined}
+   const s=old??this.bus.play(this.buffer(id),true,this.bus.master,()=>{});s.set(gain,1,.5);return s
+  }
+  this.rain=loop(this.rain,'rain',.42*Math.sqrt(wet)*k);this.drum=loop(this.drum,'drum',under?.4*wet:0)
+  if(game.sky.storm>.25&&(this.roll-=dt)<=0){
+   if(this.roll>-1){const a=Math.random()*TAU;this.at('thunder'+q%2,{x:eye.x+Math.sin(a)*60,y:eye.y+25,z:eye.z+Math.cos(a)*60},(.3+.4*Math.random())*k,.85+Math.random()*.2,60)}
+   this.roll=18+Math.random()*45
+  }
   if(this.air&&this.air.id!==id){this.air.sound.stop(.12);this.air=undefined}
   if(id&&!this.air){const pan=this.pan(b,2.5);this.air={id,pan,sound:this.bus.play(this.buffer(id),true,pan,()=>pan.disconnect())}}
   if(this.air){this.air.pan.positionX.value=b.x;this.air.pan.positionY.value=b.y;this.air.pan.positionZ.value=b.z;this.air.sound.set((id==='pump'?.5:id==='glug'?.55:.34)*k,id==='pump'?1.04-.1*Math.min(1,kit.cold[kit.pump!.wheel]/28):1,.08)}
@@ -223,7 +265,7 @@ export class LifeSound{
   // Now and then, on a still warm day, a fly or a bee goes past. Rarely: it is a guest, not a loop.
   if((this.wing-=dt)<=0){
    this.wing=22+Math.random()*40
-   if(!cabin&&game.walker&&day.daylight>.55&&g<.55&&surfaceAt(eye.x,eye.z)==='grass'){
+   if(!cabin&&!wet&&game.walker&&day.daylight>.55&&g<.55&&surfaceAt(eye.x,eye.z)==='grass'){
     const a=Math.random()*TAU,p={x:eye.x+Math.cos(a)*1.4,y:eye.y+.2-Math.random()*.7,z:eye.z+Math.sin(a)*1.4}
     this.at(['fly0','bee','fly1'][q],p,.085,.94+Math.random()*.12,1.4)
    }
@@ -239,5 +281,5 @@ export class LifeSound{
    this.brook.sound.set(.34*k,1,.6)
   }else if(this.brook){this.brook.sound.stop(1);this.brook=undefined}
  }
- dispose(){this.breeze?.stop(.05);this.waves?.sound.stop(.05);this.brook?.sound.stop(.05);this.air?.sound.stop(.05)}
+ dispose(){this.breeze?.stop(.05);this.rain?.stop(.05);this.drum?.stop(.05);this.waves?.sound.stop(.05);this.brook?.sound.stop(.05);this.air?.sound.stop(.05)}
 }

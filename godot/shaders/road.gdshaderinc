@@ -32,12 +32,13 @@ void fragment() {
 		float shoulder = smoothstep(0.12, 0.44, abs(UV.x - 0.5));
 		wtSurf = heightMix(wtSurf, sampleSnow(xz, 0.5), rdSnow * (0.28 + 0.62 * shoulder), 1.15);
 	}
-	rutShade(wtSurf, n0, xz, vec2(0.0));
+	float pool = rutShade(wtSurf, n0, xz, vec2(0.0), 1.0);
 	float edge = min(UV.x, 1.0 - UV.x) + (wtFbm(xz * 0.45) - 0.5) * 0.16 + (wtSurf.h - 0.5) * 0.08;
 	ALBEDO = wtSurf.col; ROUGHNESS = wtSurf.rough; SPECULAR = 0.0; METALLIC = 0.0;
 	vec3 wn = wtNormal(n0, wtSurf);
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	EMISSION = wtSurf.col * w_hemi(wn);
+	W_POOL
 	W_AIR
 	ALPHA = smoothstep(0.015, 0.11, edge);
 }

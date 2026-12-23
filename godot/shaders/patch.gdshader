@@ -30,13 +30,14 @@ void fragment() {
 		}
 	}
 	WtSample wtSurf = evaluateWildterTerrain(at, n0);
-	rutShade(wtSurf, n0, vTerrainWorld.xz, vGrad);
+	float pool = rutShade(wtSurf, n0, vTerrainWorld.xz, vGrad, bareGround(wtSurf.col));
 	// The bow of the grass, seen from afar: a paler band that travels over the meadows.
 	wtSurf.col *= 1.0 + 0.3 * smoothstep(1.02, 1.2, wtSurf.col.g / max(wtSurf.col.r, 0.001)) * (windGust(vTerrainWorld.xz, w_time) - 0.3);
 	ALBEDO = wtSurf.col; ROUGHNESS = wtSurf.rough; SPECULAR = 0.0; METALLIC = 0.0;
 	vec3 wn = wtNormal(n0, wtSurf);
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	EMISSION = wtSurf.col * w_hemi(wn);
+	W_POOL
 	W_AIR
 }
 void light() {

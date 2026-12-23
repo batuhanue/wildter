@@ -89,6 +89,12 @@ export class Campsite{
   if(Math.hypot(u,v)<1.9)return true
   return [...PARTS,LOG].some(p=>{const a=Math.cos(p.turn),b=Math.sin(p.turn),i=(u-p.u)*a-(v-p.v)*b,j=(u-p.u)*b+(v-p.v)*a;return Math.abs(i)<p.w/2+.1&&Math.abs(j)<p.d/2+.1})
  }
+ /** Under the awning. */
+ roofed(x:number,z:number){
+  if(!this.at||!this.done.has('awning'))return false
+  const p=PART.awning,o=this.place(p),c=Math.cos(o.yaw),n=Math.sin(o.yaw),u=(x-o.x)*c-(z-o.z)*n,v=(x-o.x)*n+(z-o.z)*c
+  return Math.abs(u)<p.w/2&&Math.abs(v)<p.d/2
+ }
  clear(){this.at=null;this.done.clear();this.put={};this.nails={};this.ghost=null;this.work=null;this.water=this.fish=this.hung=0;this.lit=false;this.sites.clear()}
  snapshot(){
   const r=(v:number)=>Math.round(v*1000)/1000

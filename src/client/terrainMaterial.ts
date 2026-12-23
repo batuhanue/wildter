@@ -27,7 +27,26 @@ uniform sampler2D uRoadMask;
 uniform sampler2D uRut;
 uniform vec4 uRutWin;
 uniform vec4 uPatch;
-uniform float uRain;
+uniform float uRain,uPour;
+uniform float uGust;
+uniform vec3 uSkyLow,uSkyHigh;
+float wtPool=0.0;
+// Rings of drops on standing water: each cell of two grids has one drop at a time.
+vec2 dropRings(vec2 p,float t){
+ vec2 g=vec2(0.0);
+ for(int i=0;i<2;i++){
+  vec2 q=p*(3.1+1.3*float(i))+7.3*float(i),c=floor(q),f=fract(q)-.5;
+  float r=fract(sin(dot(c,vec2(127.1,311.7)))*43758.5453),k=fract(t*(1.1+.5*r)+r);
+  vec2 at=(vec2(fract(r*17.0),fract(r*31.0))-.5)*.4;float d=length(f-at),w=d-k*.38;
+  g+=(f-at)/max(d,.02)*sin(w*44.0)*exp(-w*w*260.0)*(1.0-k);
+ }
+ return g;
+}
+// What standing water mirrors: the sky's own two colours, strongest at a low look. a: how much.
+vec4 poolMirror(vec3 v,vec3 n){
+ float f=(.08+.92*pow(1.0-clamp(dot(v,n),0.0,1.0),4.0))*wtPool;
+ return vec4(mix(uSkyLow,uSkyHigh,smoothstep(0.0,.55,reflect(-v,n).y)),f);
+}
 uniform float uAloft;
 varying vec3 vTerrainWorld;
 
@@ -159,7 +178,7 @@ float rutDepth(vec2 p){
  float e=min(min(p.x-uPatch.x,uPatch.z-p.x),min(p.y-uPatch.y,uPatch.w-p.y));
  return rutSample(p)*smoothstep(0.,6.,e);
 }`
-const COMMON=COMMON0+RUT_FN+'\nuniform float uGust;'+WIND_GLSL
+const COMMON=COMMON0+RUT_FN+WIND_GLSL
 export const RUT_GLSL=`uniform sampler2D uRut;
 uniform vec4 uRutWin;
 uniform vec4 uPatch;
@@ -190,7 +209,7 @@ const DEFORM_BEGIN=`{
  const float e=.375;
  vPatchGrad=vec2(reliefAt(pw+vec2(e,0.0))-reliefAt(pw-vec2(e,0.0)),reliefAt(pw+vec2(0.0,e))-reliefAt(pw-vec2(0.0,e)))/(2.0*e);
 }`
-const rutFragment=(grad:string)=>`{
+const rutFragment=(grad:string,puddle:string)=>`{
  vec2 xz=vTerrainWorld.xz;
  const float e=.2;
  // Four of the five lookups are only needed inside the window that holds tracks.
@@ -204,14 +223,28 @@ const rutFragment=(grad:string)=>`{
  float pressed=smoothstep(.008,.09,r),lip=smoothstep(0.0,.03,-r);
  diffuseColor.rgb*=mix(1.0,.5,pressed)*mix(1.0,1.1,lip);
  float pool=uRain*smoothstep(.018,.07,r)*smoothstep(.76,.99,wtWorldN.y);
+ if(uRain>.01){
+  // Water stands where the land lies level and the ground is beaten hard, never in the grass.
+  float lie=smoothstep(.985,.9985,wtWorldN.y)*(${puddle});
+  if(lie>.01){
+   // Broad hollows with a broken shore, stones standing out of them, and soaked ground all round.
+   float dip=wtFbm(xz*.29+vec2(3.0,11.0))+(wtFbm(xz*1.7)-.5)*.16-(wtSurf.h-.5)*.09-mix(.8,.605,uRain);
+   pool=max(pool,lie*smoothstep(0.0,.045,dip));
+   diffuseColor.rgb*=1.0-.3*lie*smoothstep(-.09,.0,dip);
+  }
+  wtPool=pool;
+ }
  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.58,.70,.84),pool);
  diffuseColor.rgb*=mix(1.0,.77,uRain);
  wtSurf.rough=mix(mix(wtSurf.rough,.43,pressed*.8),.32,uRain*.68);
  wtSurf.rough=mix(wtSurf.rough,.115,pool);
  wtSurf.nxz*=1.0-.94*pool;
+ if(pool*uPour>.02)wtSurf.nxz+=dropRings(xz,uGust)*.3*pool*min(1.0,uPour*1.6);
  wtWorldN=normalize(mix(wtWorldN,vec3(0.,1.,0.),pool*.85));
 }`
-const DEFORM_FRAGMENT=rutFragment('vPatchGrad')
+// Bare ground tells itself by its colour: grass is greener than it is red.
+const BARE='1.0-smoothstep(.93,1.01,wtSurf.col.g/max(wtSurf.col.r,.001))'
+const DEFORM_FRAGMENT=rutFragment('vPatchGrad',BARE)
 
 // Road footprint (two metres a texel): the patch keeps its relief off the ribbons.
 function buildRoadMask(){
@@ -387,6 +420,8 @@ export function createTerrainMaterial(sites:Site[],verts:Float32Array,maxAnisotr
   uRoadMask:{value:roadMask},
   uRut:{value:rutTex},
   uRain:{value:0},
+  /** How hard it rains, for the rings in the puddles, and the sky they mirror. */
+  uPour:{value:0},uSkyLow:{value:new T.Color()},uSkyHigh:{value:new T.Color()},
   uGust:gust,
   uRutWin:{value:new T.Vector4(0,0,96,0)},
   uPatch:{value:new T.Vector4(1e6,1e6,1e6,1e6)}
@@ -515,7 +550,7 @@ ${patch&&parallax?`// Parallax near the camera: shift the lookup along the view 
 WtSample wtSurf=evaluateWildterTerrain(wtAt,wtWorldN);
 // The bow of the grass, seen from afar: a paler band that travels over the meadows.
 diffuseColor.rgb*=wtSurf.col*(1.+.3*smoothstep(1.02,1.2,wtSurf.col.g/max(wtSurf.col.r,.001))*(windGust(vTerrainWorld.xz,uGust)-.3));
-${patch?DEFORM_FRAGMENT:rutFragment('vec2(0.)')}
+${patch?DEFORM_FRAGMENT:rutFragment('vec2(0.)',BARE)}
 `)
    .replace('#include <roughnessmap_fragment>',`
 float roughnessFactor=wtSurf.rough;
@@ -534,10 +569,11 @@ vec3 normal=normalize((viewMatrix*vec4(wtPerturbedWorldN,0.0)).xyz);
 normal=normalize(mix(normal,normalize(vNormal),vRoadWeight));
 #endif
 vec3 nonPerturbedNormal=normal;
+if(wtPool>.01){vec4 m=poolMirror(normalize(cameraPosition-vTerrainWorld),wtPerturbedWorldN);diffuseColor.rgb*=1.0-m.a;totalEmissiveRadiance+=m.rgb*m.a;}
 `)
  }
  material.onBeforeCompile=shader=>compile(shader)
- material.customProgramCacheKey=()=>'wildter-meshy-terrain-v8'+(patch?'-patch':'')
+ material.customProgramCacheKey=()=>'wildter-meshy-terrain-v9'+(patch?'-patch':'')
  return material
  }
  const material=terrainMat(false),patchMaterial=terrainMat(true)
@@ -592,7 +628,7 @@ if(rdSnow>.02){
  WtSample snow=sampleSnow(xz,.5);
  wtSurf=heightMix(wtSurf,snow,rdSnow*(.28+.62*shoulder),1.15);
 }
-${rutFragment('vec2(0.0)')}
+${rutFragment('vec2(0.0)','1.0')}
 float ragged=(wtFbm(xz*.45)-.5)*.16;
 float edge=min(vRoadUV.x,1.0-vRoadUV.x)+ragged+(wtSurf.h-.5)*.08;
 diffuseColor.rgb*=wtSurf.col;
@@ -603,9 +639,10 @@ diffuseColor.a*=smoothstep(.015,.11,edge);
 vec3 wtPerturbedWorldN=normalize(vec3(wtWorldN.x+wtSurf.nxz.x*.72,wtWorldN.y,wtWorldN.z+wtSurf.nxz.y*.72));
 vec3 normal=normalize((viewMatrix*vec4(wtPerturbedWorldN,0.0)).xyz);
 vec3 nonPerturbedNormal=normal;
+if(wtPool>.01){vec4 m=poolMirror(normalize(cameraPosition-vTerrainWorld),wtPerturbedWorldN);diffuseColor.rgb*=1.0-m.a;totalEmissiveRadiance+=m.rgb*m.a;}
 `)
  }
- roadMaterial.customProgramCacheKey=()=>'wildter-road-ribbon-v1'
+ roadMaterial.customProgramCacheKey=()=>'wildter-road-ribbon-v2'
 
  // Yards, squares and fields of the planned towns (townGround.ts).
  const areaMaterial=new T.MeshStandardMaterial({roughness:.9,metalness:0,transparent:true,depthWrite:false,vertexColors:true,
@@ -642,7 +679,7 @@ if(layer==-2){
  float row=sin(dot(xz,vec2(.31,.95))*8.4);
  wtSurf.col*=.82+.26*row;wtSurf.nxz+=vec2(.31,.95)*cos(dot(xz,vec2(.31,.95))*8.4)*.5;
 }
-${rutFragment('vec2(0.0)')}
+${rutFragment('vec2(0.0)','layer==9||layer==-2?0.0:1.0')}
 diffuseColor.rgb*=wtSurf.col;
 if(vSurf.z>.01)diffuseColor.a*=smoothstep(.05,1.,(vSurf.y+(wtFbm(xz*.45)-.5)*1.4*min(1.,vSurf.y*2.))/vSurf.z+(wtSurf.h-.5)*.3);
 `)
@@ -651,6 +688,7 @@ if(vSurf.z>.01)diffuseColor.a*=smoothstep(.05,1.,(vSurf.y+(wtFbm(xz*.45)-.5)*1.4
 vec3 wtPerturbedWorldN=normalize(vec3(wtWorldN.x+wtSurf.nxz.x*.72,wtWorldN.y,wtWorldN.z+wtSurf.nxz.y*.72));
 vec3 normal=normalize((viewMatrix*vec4(wtPerturbedWorldN,0.0)).xyz);
 vec3 nonPerturbedNormal=normal;
+if(wtPool>.01){vec4 m=poolMirror(normalize(cameraPosition-vTerrainWorld),wtPerturbedWorldN);diffuseColor.rgb*=1.0-m.a;totalEmissiveRadiance+=m.rgb*m.a;}
 `)
  }
  areaMaterial.customProgramCacheKey=()=>'wildter-town-ground-v1'

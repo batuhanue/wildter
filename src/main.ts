@@ -14,6 +14,7 @@ import {settle} from './simulation/save.ts'
 import {saved,serverUrl} from './net/auth.ts'
 import {MISFIRE} from './simulation/drivetrain.ts'
 import {Game} from './simulation/game.ts'
+import {CLEAR,groundOf} from './simulation/weather.ts'
 import {CAMP_COST,GOODS,SHOP} from './simulation/camp.ts'
 import {FINISHED,CABIN} from './simulation/land.ts'
 import {ITEMS,type InventoryItemId} from './simulation/inventory.ts'
@@ -137,7 +138,12 @@ async function start(){
   const g=game=new Game()
   const streamSoil=valley?soilStore(g.drive.ruts,events.signal):undefined
   const weather=new URLSearchParams(location.search).get('weather')
-  if(valley)g.drive.scenario=weather==='rain'?'wet':weather==='damp'?'damp':'dry'
+  // ?weather=rain|damp|dry|storm holds the sky still; without it the weather follows the clock.
+  const hold=(kind:string)=>{
+   g.skies=false;g.sky=kind==='storm'?{cloud:1,rain:1,wet:1,storm:1}:kind==='rain'?{cloud:1,rain:.72,wet:1,storm:0}:kind==='damp'?{cloud:.5,rain:0,wet:.45,storm:0}:{...CLEAR}
+   g.drive.scenario=groundOf(g.sky)
+  }
+  if(valley){if(weather)hold(weather);else if(!navigator.webdriver||new URLSearchParams(location.search).has('sky'))g.skies=true}
   // The truck waits with the engine off; the driver starts it with I. Automated browser
   // runs (navigator.webdriver) and ?engine=on keep a running engine so drive checks need no key.
   const engineOn=new URLSearchParams(location.search).get('engine')==='on'||navigator.webdriver
@@ -816,9 +822,10 @@ async function start(){
    if(!e.repeat&&e.code==='KeyV')close()
    if(!e.repeat&&e.code==='KeyK')quality()
    if(valley&&!e.repeat&&e.code==='KeyY'){
-    const d=g.drive
-    d.scenario=d.scenario==='dry'?'damp':d.scenario==='damp'?'wet':'dry'
-    prompt(d.scenario==='dry'?'Kuru zemin':d.scenario==='wet'?'Yağmur · Islak zemin':'Nemli zemin',2)
+    // Clear, damp, rain, and back to what the clock says.
+    const s=g.drive.scenario
+    if(g.skies)hold('dry');else if(s==='dry')hold('damp');else if(s==='damp')hold('rain');else g.skies=true
+    prompt(g.skies?'Hava saate uyuyor':s==='dry'?'Nemli zemin':s==='damp'?'Yağmur · Islak zemin':'Açık hava',2)
    }
    if(!e.repeat&&e.code==='KeyF')seat()
    if(!e.repeat&&game){

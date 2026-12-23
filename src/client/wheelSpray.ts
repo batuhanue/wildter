@@ -123,13 +123,14 @@ export function wheelSpray(scene:T.Scene,budget=1){
    const v=game.chassis.linvel(),r=config.car.radius
    for(let i=0;i<4;i++){
     const w=game.drive.wheels[i]
-    const kind=w.terrain?.kind as Kind|undefined
+    // Rain lies on hard ground: the tread lifts it as it does the shallows of a lake.
+    const under=w.terrain?.kind,film=(under==='asphalt'||under==='rock')&&game.sky.wet>.3,kind=(film?'water':under) as Kind|undefined
     if(!w.contact||!kind||!(kind in STYLE)||game.walker){carry[i]=0;continue}
     const st=STYLE[kind]
     const tread=w.omega*r,rolling=Math.abs(w.longitudinalMps??0)
     // Slip speed between tread and ground drives most of the spray; rolling adds a little.
     const slip=Math.abs(tread-(w.longitudinalMps??tread))
-    const deep=kind==='water'?Math.min(1,(w.terrain?.waterDepth??0)*4+.3):1
+    const deep=film?.34*game.sky.wet*Math.min(1,rolling/9):kind==='water'?Math.min(1,(w.terrain?.waterDepth??0)*4+.3):1
     const rate=(st.rate*Math.max(0,slip-.3)+st.roll*Math.max(0,rolling-1.2))*deep
     carry[i]+=rate*h
     if(carry[i]<1)continue

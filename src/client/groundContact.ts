@@ -324,7 +324,7 @@ export function createGroundContact(scene:THREE.Scene){
    // Spawn surface-matched dust / mud / water / tire smoke puffs.
    const intensity=hardSurface
     ?(skid&&carSpeed>2.2?Math.min(1.5,slipMag*2.2+latMag*0.04):0)
-    :(Math.max(0,carSpeed-2.2)*0.075+Math.max(0,slipMag-0.14)*1.9)*style.dustChance
+    :(Math.max(0,carSpeed-2.2)*0.075+Math.max(0,slipMag-0.14)*1.9)*style.dustChance*(kind==='mud'||kind==='water'?1:1-.9*game.sky.wet) // wet ground raises no dust
    if(intensity>0.06){
     emitAccum[i]+=safeDt*intensity*16
     while(emitAccum[i]>=1){

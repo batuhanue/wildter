@@ -140,7 +140,7 @@ func _wheels(game: Game, t: Truck, body: Transform3D, v: Vector3, light: float, 
 			if gap.length_squared() > .18:
 				if gap.length_squared() < 16: skids.add(Transform3D(lay(n, gap) * Basis.from_scale(Vector3(.26 * 1.12, 1, clampf(gap.length() * 1.18, .48, 1.05))), (p + stamp[i]) * .5 + n * .073), Color(lin(0x141517), 1) * .72, Color()); skids.node.visible = true
 				stamp[i] = p
-		var much: float = (minf(1.5, slip * 2.2 + side * .04) if skid and fast > 2.2 else 0.0) if hard else (maxf(0, fast - 2.2) * .075 + maxf(0, slip - .14) * 1.9) * DUST[kind][1]
+		var much: float = (minf(1.5, slip * 2.2 + side * .04) if skid and fast > 2.2 else 0.0) if hard else (maxf(0, fast - 2.2) * .075 + maxf(0, slip - .14) * 1.9) * DUST[kind][1] * (1.0 if kind in [3, 6] else 1 - .9 * game.day.weather.z) # wet ground raises no dust
 		if much > .06:
 			dust[i] += minf(dt, .05) * much * 16
 			while dust[i] >= 1:
@@ -150,10 +150,13 @@ func _wheels(game: Game, t: Truck, body: Transform3D, v: Vector3, light: float, 
 				var c := lin(0xadc0c2 if kind == 6 else 0xc8cacd if hard else DUST[kind][0]) * (.38 + .62 * light)
 				smoke.add(Transform3D(Basis(w, Vector3(clock, life, size), Vector3.ZERO), p + Vector3((randf() - .5) * .14 - fw.x * .22, .09 + randf() * .06, (randf() - .5) * .14 - fw.z * .22)), c, Color(randf(), 2 if thrown else 1, 0, 0)); smoke.last = maxf(smoke.last, clock + life)
 		else: dust[i] = maxf(0, dust[i] - dt * 2)
-		if not SPRAY.has(kind) or game.walker: carry[i] = 0.0; continue
-		var s: Array = SPRAY[kind]; var tread := t.lab.w[k] * Truck.RADIUS; var gap2 := absf(tread - t.lab.du[k]); var wet := kind == 6; var depth := 1.0
+		# Rain lies on hard ground: the tread lifts it as it does the shallows of a lake.
+		var film := hard and game.day.weather.z > .3
+		if not film and not SPRAY.has(kind) or game.walker: carry[i] = 0.0; continue
+		var s: Array = SPRAY[6 if film else kind]; var tread := t.lab.w[k] * Truck.RADIUS; var gap2 := absf(tread - t.lab.du[k]); var wet := film or kind == 6; var depth := .34 * game.day.weather.z * minf(1, absf(t.lab.du[k]) / 9) if film else 1.0
 		carry[i] += (s[0] * maxf(0, gap2 - .3) + s[1] * maxf(0, absf(t.lab.du[k]) - 1.2)) * depth * minf(dt, .05); var count := mini(12, int(carry[i])); carry[i] -= count
 		if count: _throw(count, s, wet, p, head, tread, v, gap2)
+	if game.day.weather.y: rate -= .16 * game.day.weather.y; seen += 1 # the rain washes the truck
 	if seen:
 		dirt = clampf(dirt + rate / 4 * dt * .12, 0, 1); dirt_color = dirt_color.lerp(goal, dt * .4)
 		for m in game.view.mats.values(): m.set_shader_parameter("dirt", dirt); m.set_shader_parameter("dirt_color", Vector3(dirt_color.r, dirt_color.g, dirt_color.b))

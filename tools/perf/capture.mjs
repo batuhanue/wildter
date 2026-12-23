@@ -2,6 +2,7 @@
 //   node tools/perf/capture.mjs outDir [quality] [width] [height] [port] [dpr]
 // Run it against two servers (the reference commit in a worktree, and the change), or twice against one
 // for the A/A check, then tools/perf/compare.py --dirs. POSES='[["name",[eye],[target]],...]' replaces the set.
+// QUERY='&weather=rain' adds to the address.
 import {createRequire} from 'node:module'
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs'
 const {chromium}=createRequire(import.meta.url)('playwright')
@@ -14,7 +15,7 @@ page.on('pageerror',e=>console.log('HATA',e.message))
 const T0=Date.parse('2026-01-01T09:00:00Z')
 await page.clock.install({time:T0})
 await page.addInitScript(q=>{localStorage.setItem('wildter.quality',q);let s=7;Math.random=()=>(s=(s*16807)%2147483647)/2147483647},quality)
-await page.goto(`http://localhost:${port}/?engine=off`)
+await page.goto(`http://localhost:${port}/?engine=off${process.env.QUERY??''}`)
 await page.waitForFunction(()=>window.__wildter&&document.body.dataset.phase==='running',null,{timeout:100000,polling:200})
 await page.evaluate(()=>window.__wildter.view.ready)
 // Loading takes a different time on every run; from here on the clock only moves when it is told to.

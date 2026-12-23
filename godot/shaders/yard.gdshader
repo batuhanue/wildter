@@ -29,11 +29,12 @@ void fragment() {
 		wtSurf.nxz += vec2(0.31, 0.95) * cos(dot(xz, vec2(0.31, 0.95)) * 8.4) * 0.5;
 	}
 	wtSurf.col *= COLOR.rgb;
-	rutShade(wtSurf, n0, xz, vec2(0.0));
+	float pool = rutShade(wtSurf, n0, xz, vec2(0.0), layer == 9 || layer == -2 ? 0.0 : 1.0);
 	ALBEDO = wtSurf.col; ROUGHNESS = wtSurf.rough; SPECULAR = 0.0; METALLIC = 0.0;
 	vec3 wn = wtNormal(n0, wtSurf);
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	EMISSION = wtSurf.col * w_hemi(wn);
+	W_POOL
 	W_AIR
 	ALPHA = 1.0;
 	if (vSurf.z > 0.01) ALPHA = smoothstep(0.05, 1.0, (vSurf.y + (wtFbm(xz * 0.45) - 0.5) * 1.4 * min(1.0, vSurf.y * 2.0)) / vSurf.z + (wtSurf.h - 0.5) * 0.3);

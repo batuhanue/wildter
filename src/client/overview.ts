@@ -21,7 +21,7 @@ const FOV=22,HALF=Math.tan(FOV*Math.PI/360)
 /** Trees a square metre and triangles a tree: full models are drawn while the view holds fewer than MOST triangles of them. */
 const WOOD=.0057*750,MOST=2e6
 // Things that belong to the player's own eyes, or would stand between the map and the ground.
-const OWN=/^(grass|far-forest|sky-dome|clouds|sunbeams|beams|far-mountains)$|-(\d+(-far)?|shadow)$/
+const OWN=/^(grass|far-forest|sky-dome|clouds|rain|rain-crowns|downpipes|sunbeams|beams|far-mountains)$|-(\d+(-far)?|shadow)$/
 export const steepness=(zoom:number)=>{const t=Math.min(1,Math.max(0,Math.log(2.6/zoom)/Math.log(2.6/.5)));return (38+16*t*t*(3-2*t))*Math.PI/180}
 
 export function createOverview(o:Parts){

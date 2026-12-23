@@ -2,12 +2,13 @@ class_name LifeSound extends Node3D
 ## Voices of the valley where they come from: cattle, crows, the church clock, workshops, water (audioLife.ts).
 var game: Game; var pool: Array[AudioStreamPlayer3D] = []; var turn := 0; var brook := AudioStreamPlayer3D.new(); var churches := PackedVector3Array(); var shops := PackedVector3Array()
 var call_ := 6.0; var hour := -1; var strikes := 0; var next := 0.0; var wait := 4.0; var look := 0.0; var wet := 0.0
-var waves := AudioStreamPlayer3D.new(); var wing := 9.0
+var waves := AudioStreamPlayer3D.new(); var wing := 9.0; var rain := AudioStreamPlayer.new(); var drum := AudioStreamPlayer.new(); var roll := 8.0
 
 func _ready() -> void:
 	for i in 7: var p := AudioStreamPlayer3D.new(); p.bus = "Bed"; p.attenuation_filter_cutoff_hz = 20500; add_child(p); pool.append(p)
 	brook.bus = "Bed"; brook.unit_size = 5; brook.attenuation_filter_cutoff_hz = 20500; brook.stream = game.sound.clips.brook; add_child(brook)
 	waves.bus = "Bed"; waves.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED; waves.attenuation_filter_cutoff_hz = 20500; waves.stream = game.sound.clips.shore; waves.volume_db = -80; add_child(waves)
+	for o in [[rain, "rain"], [drum, "drum"]]: o[0].bus = "Bed"; o[0].stream = game.sound.clips[o[1]]; o[0].volume_db = -80; add_child(o[0])
 	for s in World.t.sites:
 		if not s.id in ["church", "workshop", "repair_shop", "lumber_mill"]: continue
 		var b: PackedFloat32Array = s.buffer
@@ -21,9 +22,9 @@ func closest(l: PackedVector3Array, eye: Vector3, r: float) -> Vector3:
 	return Vector3.INF
 
 func _process(dt: float) -> void:
-	brook.stream_paused = game.frozen; waves.stream_paused = game.frozen
+	brook.stream_paused = game.frozen; rain.stream_paused = game.frozen; drum.stream_paused = game.frozen; waves.stream_paused = game.frozen
 	if game.frozen: return
-	_shore(dt); var eye := game.cam.global_position; var hand := game.cam.global_transform * Vector3(.1, -.4, -1)
+	_shore(dt); _rain(dt); var eye := game.cam.global_position; var hand := game.cam.global_transform * Vector3(.1, -.4, -1)
 	for id in game.camp.shelter.heard: at(id, hand, .5 if id == "peg" else .34, randf_range(.94, 1.06), 3)
 	for id in game.heard: at(id, hand, .6, 1, 3)
 	game.camp.shelter.heard.clear(); game.heard.clear(); var q := str(randi() % 3); var h: float = game.day.state.hours
@@ -61,6 +62,17 @@ static func shore_of(x: float, z: float) -> Vector3:
 ## Waves grow louder all the way from 110 m to the edge.
 static func surf(d: float) -> float: var k := clampf(1 - (d - 3) / 107, 0, 1); return k * k * (.6 + .4 * k)
 
+## Rain outside, on the roof of the cab, and on the canvas a walker stands under. Thunder follows a storm now and then.
+func _rain(dt: float) -> void:
+	var w := game.day.weather; var cabin := game.walker == null and game.mode == 1; var eye := game.cam.global_position; var under := cabin or game.walker != null and game.camp.roofed(eye.x, eye.z)
+	for o in [[rain, .42 * sqrt(w.y) * (.45 if cabin else 1.0)], [drum, .4 * w.y if under else 0.0]]:
+		var p: AudioStreamPlayer = o[0]; if o[1] < .002 and not p.playing: continue
+		p.volume_db = linear_to_db(maxf(1e-4, lerpf(db_to_linear(p.volume_db), o[1], 1 - exp(-dt * 2)))); if not p.playing: p.play(randf() * 4)
+		elif o[1] < .002 and p.volume_db < -55: p.stop()
+	if w.w <= .25: return
+	roll -= dt; if roll > 0: return
+	roll = randf_range(18, 63); var a := randf() * TAU; at("thunder%d" % (randi() % 2), eye + Vector3(sin(a) * 60, 25, cos(a) * 60), randf_range(.3, .7) * (.45 if cabin else 1.0), randf_range(.85, 1.05), 60)
+
 func _shore(dt: float) -> void:
 	var eye := game.cam.global_position; var s := shore_of(eye.x, eye.z); var loud := surf(s.y); var gust := Day.wind(eye.x, eye.z, Day.clock()); var cabin := game.walker == null and game.mode == 1
 	var to := loud * (.4 + .35 * gust) * (.2 if cabin else 1.0)
@@ -73,7 +85,7 @@ func _shore(dt: float) -> void:
 	wing -= dt
 	if wing > 0: return
 	wing = randf_range(22, 62)
-	if game.walker and game.day.state.daylight > .55 and gust < .55 and World.kind(eye.x, eye.z) == 5: at(["fly0", "bee", "fly1"].pick_random(), eye + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * 1.4 + Vector3(0, .2 - randf() * .7, 0), .085, randf_range(.94, 1.06), 1.4)
+	if game.walker and not game.day.weather.y and game.day.state.daylight > .55 and gust < .55 and World.kind(eye.x, eye.z) == 5: at(["fly0", "bee", "fly1"].pick_random(), eye + Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * 1.4 + Vector3(0, .2 - randf() * .7, 0), .085, randf_range(.94, 1.06), 1.4)
 
 func _water(eye: Vector3) -> void:
 	wet = 0

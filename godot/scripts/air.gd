@@ -33,7 +33,7 @@ func beside(k: Vector2i, forest: Dictionary) -> Array:
 
 func shine(day: Day, eye: Vector3, forest: Dictionary) -> void:
 	if not rays.multimesh: return
-	var up: bool = day.state.elevation >= -.02; var to := day.sun.global_basis.z; var power: float = day.state.daylight * clampf((to.y - .02) / .12, 0, 1) * (.09 + .4 * minf(1, day.mist * 70)) * (1 - .5 * maxf(0, to.y - .6)) if up else 0.0
+	var up: bool = day.state.elevation >= -.02; var to := day.sun.global_basis.z; var power: float = day.state.daylight * clampf((to.y - .02) / .12, 0, 1) * (.09 + .4 * minf(1, day.mist * 70)) * (1 - .5 * maxf(0, to.y - .6)) * (1 - day.weather.x) if up else 0.0
 	rays.visible = power > .01 and rays.multimesh.visible_instance_count > 0; ray.set_shader_parameter("power", power); ray.set_shader_parameter("u_sun", to); ray.set_shader_parameter("tint", day.v3(day.sun.light_color.srgb_to_linear()) * .8)
 	if seen.distance_squared_to(eye) < 36: return
 	seen = eye; var n := 0
@@ -51,7 +51,7 @@ func hit(kind: int) -> void:
 	glass.multimesh.set_instance_transform(next, Transform3D(Basis(Vector3(p.x, p.y, lerpf(h[2], h[3], k * k)), Vector3(clock, life, h[4]), Vector3(randf(), randf() * TAU, 0)), Vector3(c.r, c.g, c.b))); next = (next + 1) % N; until = maxf(until, clock + life)
 
 func update(g: Game, dt: float, chase: bool, cabin: bool) -> void:
-	shine(g.day, g.cam.global_position, g.scenery.forest); clock += dt; var light: float = g.day.state.daylight; bug.set_shader_parameter("u_eye", g.cam.global_position); bug.set_shader_parameter("u_day", light); bug.set_shader_parameter("u_near", 2.6 if cabin else .7); bug.set_shader_parameter("u_sun", g.day.sun.global_basis.z)
+	shine(g.day, g.cam.global_position, g.scenery.forest); clock += dt; var light: float = g.day.state.daylight; bugs.multimesh.visible_instance_count = roundi(bugs.multimesh.instance_count * maxf(0, 1 - 3 * g.day.weather.y)); bug.set_shader_parameter("u_eye", g.cam.global_position); bug.set_shader_parameter("u_day", light); bug.set_shader_parameter("u_near", 2.6 if cabin else .7); bug.set_shader_parameter("u_sun", g.day.sun.global_basis.z)
 	var t := g.truck; var k := g.kick
 	if chase and k.amount > 0:
 		for j in 2:

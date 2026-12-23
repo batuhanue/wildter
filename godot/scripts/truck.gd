@@ -9,6 +9,8 @@ const DT := 1.0 / 60.0
 const Z := [1.25, -1.25]
 const GRIP_KIND := ["asphalt", "gravel", "gravel", "mud", "rock", "gravel", "mud", "sand", "ice"]
 const LAX := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, .6, .3867] ## predicted / dry grip on the dry map
+const SOAKED := [.75, .7778, .6286, .6176, 1.0, .6133, 1.0, 1.0, 1.0] ## what rain leaves of it; wet rock has a curve of its own
+var wetness := 0.0 ## 0 dry, .5 damp, 1 wet (Weather.ground)
 ## What the owner can change (vehicleSetup.ts). Range and locks are the gearbox's.
 const STOCK := {drive = "4lock", lsd_front = false, lsd_rear = false, clutch = "auto", engage = 100.0, psi = 14.0, bias = 3.0, abs = true, tcs = true, springs = "valley", spring = 30.0, comp = 2600.0, reb = 4200.0, sway = 15.0}
 var setup := STOCK.duplicate()
@@ -164,10 +166,10 @@ func drive() -> void:
 	for i in 4:
 		var k := i ^ 1; var n: Vector3 = normal[i] if touch[i] else Vector3.UP; var f := (b * Vector3(sin(angle[i]), 0, cos(angle[i]))).slide(n).normalized(); var s := n.cross(f); fw[i] = f; sd[i] = s
 		var v := st.get_velocity_at_local_position(point[i] - global_position) if touch[i] else Vector3.ZERO
-		lab.kind[k] = "air" if not touch[i] else "rock" if on_board[i] else GRIP_KIND[under[i]]; lab.load_[k] = load_[i]; lab.scale[k] = LAX[under[i]] * tyre.grip[i] if touch[i] else 0.0; lab.air[k] = tyre.psi[i]; lab.roll[k] = tyre.roll[i]; lab.steer[k] = angle[i]; lab.du[k] = v.dot(f); lab.dv[k] = v.dot(s)
+		lab.kind[k] = "air" if not touch[i] else "rock" if on_board[i] else "wet" if wetness == 1 and under[i] == 4 else GRIP_KIND[under[i]]; lab.load_[k] = load_[i]; lab.scale[k] = LAX[under[i]] * (1.0 if on_board[i] else lerpf(1, SOAKED[under[i]], wetness)) * tyre.grip[i] if touch[i] else 0.0; lab.air[k] = tyre.psi[i]; lab.roll[k] = tyre.roll[i]; lab.steer[k] = angle[i]; lab.du[k] = v.dot(f); lab.dv[k] = v.dot(s)
 		var sunk := maxf(0, ruts.depth(point[i].x, point[i].z)) if touch[i] and ruts and not on_board[i] else 0.0; lab.rut[k] = sunk * tyre.plough[i]
 		if touch[i] and ruts and not on_board[i] and absf(normal[i].y) > .5:
-			var spin := minf(1, maxf(0, absf(lab.slip[k]) - .15) * 1.5) * clampf((absf(lab.w[k]) * RADIUS - 1.2) / 3, 0, 1); var wet := 1.0 if under[i] == 6 else 0.0
+			var spin := minf(1, maxf(0, absf(lab.slip[k]) - .15) * 1.5) * clampf((absf(lab.w[k]) * RADIUS - 1.2) / 3, 0, 1); var wet := 1.0 if under[i] == 6 else wetness
 			lab.scale[k] *= 1 - minf(.28, minf(.08, sunk * .65) * wet * 3.5)
 			if fast > .65 or absf(gas) > .05 and (fast > .2 or spin > .06): ruts.stamp(point[i].x, point[i].z, f.x, f.z, tyre.press[i], spin, fast, wet, under[i])
 	lab.rear_only = box.mode == "2H"; lab.low = box.mode == "4L"; lab.front_only = setup.drive == "fwd" and not lab.rear_only; lab.centre = 0 if lab.rear_only else 2 if setup.drive == "4lock" else 1 if setup.drive == "4lsd" else 0
@@ -181,7 +183,7 @@ func drive() -> void:
 	if aloft: apply_torque_impulse(b.x * -2.4 * (lab.w[0] + lab.w[1] + lab.w[2] + lab.w[3] - spun))
 	# The body scrapes and bounces by what it lies on.
 	var lies := World.kind(global_position.x, global_position.z)
-	if lies != skin: skin = lies; physics_material_override.friction = Impact.grip(lies); physics_material_override.bounce = Impact.bounce(lies)
+	if lies + 100 * wetness != skin: skin = lies + 100 * wetness; physics_material_override.friction = Impact.grip(lies, wetness); physics_material_override.bounce = Impact.bounce(lies)
 	if not running: lab.e = maxf(0, lab.e - DT * 40)
 	rpm = lab.e * 30 / PI
 	for i in 4: pace[i] = lab.du[i ^ 1]; rub[i] = absf(lab.ix[i ^ 1] / DT * (lab.w[i ^ 1] * RADIUS - pace[i])) if touch[i] and hold == 0 else 0.0

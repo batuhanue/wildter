@@ -13,7 +13,8 @@ var vista: Array[ShaderMaterial] = []
 var state := {}
 static var gain := 1.0
 static var held := -1.0 ## a picture for comparison holds the wind still
-var wet := false
+var weather := Vector4.ZERO; var hold: Variant = null; var pale := Color(.6, .7, .8) ## Weather.at now; a Vector4 that holds the sky still (tests, pictures); the haze's own colour
+var asked := 0
 var clouds: Array[MeshInstance3D] = [] ## far mountains and clouds
 var aloft := 0.0 ## on the big map: how thick its air is. The hour then stays in the day and the light comes over the eye's shoulder.
 var mist := 0.0; var shade := 0.0; var base := NAN ## ground mist: strength, floor; how dark the clouds' shade is
@@ -25,8 +26,8 @@ static func wind(x: float, z: float, t: float) -> float:
 	return g * g * (3 - 2 * g)
 
 ## Mist through the day: thick at dawn, some at dusk and in the night, a breath of it at noon.
-static func mist_at(hours: float, night: float, rain: bool) -> float:
-	return .0008 + .021 * exp(-pow((hours - 6.3) / 1.9, 2)) + .008 * exp(-pow((hours - 20) / 1.7, 2)) + .005 * night + (.0024 if rain else 0.0)
+static func mist_at(hours: float, night: float, rain := 0.0) -> float:
+	return .0008 + .021 * exp(-pow((hours - 6.3) / 1.9, 2)) + .008 * exp(-pow((hours - 20) / 1.7, 2)) + .005 * night + .0024 * rain
 
 func lin(hex: int) -> Color: return Color.hex((hex << 8) | 255).srgb_to_linear()
 func v3(c: Color) -> Vector3: return Vector3(c.r, c.g, c.b)
@@ -71,10 +72,16 @@ func tick(dt: float, eye: Vector3) -> void:
 	minutes += dt * speed
 	if minutes >= 1440.0: minutes -= 1440.0; day += 1
 	var c := calc(clampf(minutes, 480, 1044) if aloft else minutes); state = c; var q := Quality.current()
+	if hold != null: weather = hold
+	elif asked <= 0 or dt > 1: asked = 6; weather = Weather.at(day, minutes)
+	asked -= 1; var grey := 0.0 if aloft else weather.x
 	var fog := lin(0x16233c).lerp(lin(0xa3b8ce), c.daylight).lerp(lin(0xc98b66), c.twilight * .72)
 	var up: Color = lin(0x5b7196).lerp(lin(0xcad2dc), c.daylight).lerp(lin(0xdc9a76), c.twilight * .55)
 	var down: Color = lin(0x3a4148).lerp(lin(0x9f9c68), c.daylight)
 	var power: float = lerpf(.85, 1.84, c.daylight) + c.twilight * .2
+	# A closed sky takes most of the sun and spreads what is left; the picture opens up a little for it.
+	if grey: fog = fog.lerp(lin(0x16233c).lerp(lin(0x96a2aa), c.daylight), .72 * grey); up = up.lerp(lin(0xc2ccd2), .6 * grey * c.daylight); power *= 1 + .06 * grey * c.daylight
+	pale = fog
 	var dir: Vector3; var col: Color; var force: float
 	if c.elevation >= -.02:
 		dir = Vector3(c.sun.x, maxf(.08, c.sun.y), c.sun.z).normalized()
@@ -83,6 +90,7 @@ func tick(dt: float, eye: Vector3) -> void:
 		dir = Vector3(c.moon.x, maxf(.14, c.moon.y), c.moon.z).normalized()
 		col = lin(0x88a8dc); force = 1.3 * clampf((c.moon.y + .1) / .4, 0.0, 1.0) + .14
 	if aloft: col = col.lerp(lin(0xfff8ea), .55)
+	force *= 1 - .78 * grey
 	# The phone renderer keeps 10 bits a channel. Night light would fall below its smallest step,
 	# so it is stored up to 2.5 times brighter and the exposure takes that back.
 	gain = 1.0 + 1.5 * c.night; power *= gain; force *= gain
@@ -91,27 +99,28 @@ func tick(dt: float, eye: Vector3) -> void:
 	sun.basis = Basis.looking_at(-from, Vector3.UP)
 	sun.light_color = col.linear_to_srgb(); sun.light_energy = force / PI
 	# The colour table (grade.gd) expects the curve's input 1 / .6 times over; Godot multiplies by 1.8.
-	env.tonemap_exposure = lerpf(1.08, 1.0, c.daylight) / .6 / 1.8 / gain * (1.16 if aloft else 1.0)
+	env.tonemap_exposure = lerpf(1.08, 1.0, c.daylight) / .6 / 1.8 / gain * (1.16 if aloft else 1.0) * (1 + .08 * grey * c.daylight)
 	fog = Color(fog.r * gain, fog.g * gain, fog.b * gain); env.background_color = Color.hex(0x2f362bff) if aloft else fog.linear_to_srgb()
 	var rs := RenderingServer
 	rs.global_shader_parameter_set("w_eye", eye); rs.global_shader_parameter_set("w_time", clock())
-	rs.global_shader_parameter_set("w_fog", v3(fog)); rs.global_shader_parameter_set("w_fog_density", aloft if aloft else q.fog + c.twilight * .0012 + c.night * .0016 + (.002 if wet else 0.0))
+	rs.global_shader_parameter_set("w_fog", v3(fog)); rs.global_shader_parameter_set("w_fog_density", aloft if aloft else q.fog + c.twilight * .0012 + c.night * .0016 + .0014 * weather.y)
 	# Mist, the clouds' shade and the glow of the haze towards the sun (air.ts).
-	var up_: bool = c.elevation >= -.02; mist = 0.0 if aloft else mist_at(c.hours, c.night, wet); shade = .36 * c.daylight; var land := World.height(eye.x, eye.z) + (1.5 if World.kind(eye.x, eye.z) == 6 else 0.0)
+	var up_: bool = c.elevation >= -.02; mist = 0.0 if aloft else mist_at(c.hours, c.night, weather.y); shade = .36 * c.daylight * (1 - grey); var land := World.height(eye.x, eye.z) + (1.5 if World.kind(eye.x, eye.z) == 6 else 0.0)
 	if not aloft: base = land if is_nan(base) or absf(land - base) > 60 else base + (land - base) * (1 - exp(-maxf(dt, 0.0) * .25))
 	rs.global_shader_parameter_set("w_mist", Vector4(mist, base, 9, clock())); rs.global_shader_parameter_set("w_sunny", Vector4(dir.x, dir.y, dir.z, shade))
-	var shine: Color = (col if up_ else lin(0x88a8dc)).linear_to_srgb() * (.34 * c.daylight + .3 * c.twilight if up_ else .1); var haze := Color(fog.r / gain, fog.g / gain, fog.b / gain)
+	var shine: Color = (col if up_ else lin(0x88a8dc)).linear_to_srgb() * (.34 * c.daylight + .3 * c.twilight if up_ else .1) * (1 - .8 * grey); var haze := Color(fog.r / gain, fog.g / gain, fog.b / gain)
 	var lit: Color = haze.linear_to_srgb() + shine * (0.0 if aloft else 1.0); lit.a = 1; rs.global_shader_parameter_set("w_glow", (v3(lit.srgb_to_linear()) - v3(haze)) * gain)
 	rs.global_shader_parameter_set("w_hemi_sky", v3(up) * power); rs.global_shader_parameter_set("w_hemi_ground", v3(down) * power)
 	rs.global_shader_parameter_set("w_night", c.night); rs.global_shader_parameter_set("w_gain", gain)
 	var h: float = c.hours; rs.global_shader_parameter_set("w_homes", Vector2(.1 if h < 4.5 else .1 + (h - 4.5) * .2 if h < 7 else maxf(.1, .78 - (h - 22) * .42) if h > 22 else .78, clampf((c.night - .2) / .3, 0, 1) * 1.05))
 	dome.position = eye
-	var mid: Color = lin(0x0e192d).lerp(lin(0x7299c4), c.daylight).lerp(lin(0xc97352), c.twilight * .82)
+	var mid: Color = lin(0x0e192d).lerp(lin(0x7299c4), c.daylight).lerp(lin(0xc97352), c.twilight * .82).lerp(pale, .75 * grey) # the colour the water mirrors greys with the sky
+	rs.global_shader_parameter_set("w_rain", weather.z); rs.global_shader_parameter_set("w_sky", Vector4(mid.r * gain, mid.g * gain, mid.b * gain, weather.y)); sky.set_shader_parameter("uCloud", grey)
 	for p in [["uSunDir", c.sun], ["uMoonDir", c.moon], ["uNight", c.night], ["uHorizon", v3(fog) / gain], ["uMid", v3(mid)],
 		["uZenith", v3(lin(0x060b18).lerp(lin(0x3c6ba6), c.daylight).lerp(lin(0x26355e), c.twilight * .75))], ["uSunColor", v3(lin(0xffe6b3).lerp(lin(0xff8c48), c.twilight))]]: sky.set_shader_parameter(p[0], p[1])
 	for m in vista:
 		m.set_shader_parameter("uSun", dir); m.set_shader_parameter("uLight", v3(col) * force / PI); m.set_shader_parameter("uSky", v3(up) * power / PI * 1.1)
-		if m.get_shader_parameter("cloud"): m.set_shader_parameter("drift", since() * .00035)
+		if m.get_shader_parameter("cloud"): m.set_shader_parameter("drift", since() * .00035); m.set_shader_parameter("shut", grey)
 	if sea:
 		sea.set_shader_parameter("uSky", v3(mid) * gain * (4.2 if aloft else 1.0)); sea.set_shader_parameter("uHorizon", v3(fog)); sea.set_shader_parameter("uSunDir", dir)
-		sea.set_shader_parameter("uGlint", v3(col) * (0.0 if aloft else 1.0) * (1.6 * c.daylight if c.elevation >= -.02 else .35) * gain)
+		sea.set_shader_parameter("uGlint", v3(col) * (0.0 if aloft else 1.0) * (1.6 * c.daylight if c.elevation >= -.02 else .35) * (1 - .9 * grey) * gain)

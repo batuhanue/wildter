@@ -123,12 +123,12 @@ function clouds(){
 }
 
 export function vista(scene:T.Scene){
- const shared={uSun:{value:new T.Vector3(0,1,0)},uLight:{value:new T.Color()},uSky:{value:new T.Color()},uHaze:{value:new T.Color()}}
+ const shared={uSun:{value:new T.Vector3(0,1,0)},uLight:{value:new T.Color()},uSky:{value:new T.Color()},uHaze:{value:new T.Color()},uShut:{value:0}}
  const make=(g:T.BufferGeometry,cloud:boolean)=>{
   const m=new T.Mesh(g,new T.ShaderMaterial({uniforms:{...shared,uDrift:{value:0}},side:cloud?T.FrontSide:T.DoubleSide,fog:false,depthWrite:true,vertexColors:true,
    vertexShader:`
 uniform vec3 uSun,uLight,uSky,uHaze;
-uniform float uDrift;
+uniform float uDrift,uShut;
 varying vec3 vCol;
 void main(){
  float c=cos(uDrift),s=sin(uDrift);
@@ -141,7 +141,7 @@ void main(){
  float up=toCam.y/length(toCam);
  // Air: bluer and paler with distance, thickest where the slopes sink into the valley's own fog.
  float air=${cloud?'.25+.6*(1.-smoothstep(.06,.3,up))':'mix(.6,.1,smoothstep(-.005,.05,up))'};
- vCol=mix(vCol,uHaze,air);
+ vCol=mix(vCol,uHaze,air);${cloud?'\n vCol=mix(vCol,uHaze*(.8+.12*n.y),uShut);':''}
  gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);${DEPTH}
 }`,
    fragmentShader:`
@@ -157,11 +157,11 @@ void main(){
  const peaks=make(mountains(),false),sky=make(clouds(),true)
  peaks.name='far-mountains';sky.name='clouds'
  return {
-  update(time:number,sun:T.Vector3,light:T.DirectionalLight,ambient:T.HemisphereLight,haze:T.Color){
+  update(time:number,sun:T.Vector3,light:T.DirectionalLight,ambient:T.HemisphereLight,haze:T.Color,shut=0){
    shared.uSun.value.copy(sun)
    shared.uLight.value.copy(light.color).multiplyScalar(light.intensity/Math.PI)
    shared.uSky.value.copy(ambient.color).multiplyScalar(ambient.intensity/Math.PI*1.1)
-   shared.uHaze.value.copy(haze)
+   shared.uHaze.value.copy(haze);shared.uShut.value=shut
    ;(sky.material as T.ShaderMaterial).uniforms.uDrift.value=time*.00035
   },
   dispose(){for(const m of [peaks,sky]){m.removeFromParent();m.geometry.dispose();(m.material as T.Material).dispose()}}
