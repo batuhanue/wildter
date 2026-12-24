@@ -21,7 +21,8 @@ func closest(l: PackedVector3Array, eye: Vector3, r: float) -> Vector3:
 	for p in l: if Vector2(p.x - eye.x, p.z - eye.z).length() < r: return p
 	return Vector3.INF
 
-func _process(dt: float) -> void:
+func _process(dt: float) -> void: Lap.start(); _frame(dt); Lap.mark("doğa sesleri")
+func _frame(dt: float) -> void:
 	brook.stream_paused = game.frozen; rain.stream_paused = game.frozen; drum.stream_paused = game.frozen; waves.stream_paused = game.frozen
 	if game.frozen: return
 	_shore(dt); _rain(dt); var eye := game.cam.global_position; var hand := game.cam.global_transform * Vector3(.1, -.4, -1)

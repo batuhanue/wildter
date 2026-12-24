@@ -50,11 +50,12 @@ func start() -> void:
 ## frame that comes a little late waits for the next picture and lasts 33 ms, at 120 Hz it lasts 25. The number of
 ## frames stays what the player chose; what the faster screen costs in current is measured along.
 func _panel() -> Array:
-	var l := []; var goal := 1000.0 / Quality.fps
-	if Quality.top_rate() < Quality.fps * 1.9: return [{yok = "ekran"}]
+	var l := []; var pace := mini(Quality.fps, 60); var goal := 1000.0 / pace # whoever plays at 120 has this told for 60
+	if Quality.top_rate() < pace * 1.9: return [{yok = "ekran"}]
+	Engine.max_fps = pace
 	for r in ROUNDS * 2:
 		text = "Ekran ölçülüyor %d/%d" % [r + 1, ROUNDS * 2]; var quick := r % 2 == 1
-		if not screen_rate(Quality.fps * (2 if quick else 1)): l.append({yok = "istek"}); break
+		if not screen_rate(pace * (2 if quick else 1)): l.append({yok = "istek"}); break
 		for i in rest * 6: await get_tree().process_frame
 		var times := []; var amps := 0.0; var was := Time.get_ticks_usec(); var gpu := []; var id := get_viewport().get_viewport_rid()
 		while times.size() < take * 9:
@@ -62,8 +63,8 @@ func _panel() -> Array:
 			var now := Time.get_ticks_usec(); times.append((now - was) / 1000.0); was = now; gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(id))
 			if times.size() % 16 == 0 and report.battery: amps += report.battery.getIntProperty(2) / 1000.0
 		var n := times.size(); var sum: float = times.reduce(func(a: float, b: float) -> float: return a + b, 0.0); var late := times.filter(func(t: float) -> bool: return t > goal * 1.25).size(); times.sort()
-		l.append({iki_kat = quick, ekran_hz = Report._r(DisplayServer.screen_get_refresh_rate()), kare_ms = Report._r(sum / n, 2), p99_ms = Report._r(times[int(n * .99)]), en_uzun_ms = Report._r(times[-1]), geciken_yuzde = Report._r(100.0 * late / n), gpu_ms = Report._r(_mid(gpu), 2), akim_ma = roundi(amps / maxi(1, n / 16))})
-	screen_rate(Quality.fps); return l
+		l.append({hedef = pace, iki_kat = quick, ekran_hz = Report._r(DisplayServer.screen_get_refresh_rate()), kare_ms = Report._r(sum / n, 2), p99_ms = Report._r(times[int(n * .99)]), en_uzun_ms = Report._r(times[-1]), geciken_yuzde = Report._r(100.0 * late / n), gpu_ms = Report._r(_mid(gpu), 2), akim_ma = roundi(amps / maxi(1, n / 16))})
+	screen_rate(Quality.fps); Engine.max_fps = Quality.fps; return l
 
 ## Asks Android for a rate of the screen behind the game's surface (Surface.setFrameRate, Android 11 and up). Only a wish.
 static func screen_rate(hz: float) -> bool:

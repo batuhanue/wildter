@@ -10,6 +10,8 @@ var began := 0; var passed := 0; var steps := 0; var turns := 0 ## microseconds
 var worked := Vector2i.ZERO ## all of both since the start: scripts of the frames, physics steps (meter.gd)
 var layers := [] ## what each layer of the picture costs (tour.gd)
 var touring := false ## tour.gd holds the world still; its frames belong to no setting
+var tail := 0; var phys := 0 ## since the last look, microseconds: scripts after it until the picture was handed over, all physics
+var why := ""; var why_at := -99.0; var causes := {} ## the last late frame in words, and every cause so far: name -> [frames, ms too long, worst ms]
 var app: Object; var power: Object; var battery: Object; var sdk := 0
 
 func _ready() -> void:
@@ -34,7 +36,7 @@ func set_on(v: bool) -> void:
 	elif line: line.close(); line = null
 
 ## The graphics chip is timed only while somebody reads it.
-func measure(also := false) -> void: RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), on or also)
+func measure(also := false) -> void: Lap.on = on or also; Lap.clear(); last = 0; RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), on or also)
 
 static func _r(v: float, n := 1) -> float: return snappedf(v, pow(10, -n))
 func setting() -> String: return "%s · %d fps · gölge %s" % [Quality.current().label, Quality.fps, Quality.PRESETS[Quality.ORDER[Quality.shade()]].label]
@@ -66,12 +68,18 @@ func heat() -> Dictionary:
 ## The first script of every physics step and the end of all of them; then the scripts of the frame until it is drawn.
 func _physics_process(_dt: float) -> void: if began == 0: began = Time.get_ticks_usec()
 func _stepped() -> void:
-	passed = Time.get_ticks_usec(); if began: steps += passed - began; worked.y += passed - began; began = 0
-func _drawn() -> void: if passed: var t := Time.get_ticks_usec() - passed; turns += t; worked.x += t; passed = 0
+	passed = Time.get_ticks_usec(); if began: steps += passed - began; worked.y += passed - began; phys += passed - began; began = 0
+func _drawn() -> void:
+	if not passed: return
+	var now := Time.get_ticks_usec(); var t := now - passed; turns += t; worked.x += t; tail = now - last; passed = 0
 
 func _process(_dt: float) -> void:
-	if not on or not game: return
-	var t := Time.get_ticks_usec(); var ms := (t - last) / 1000.0; var first := last == 0; last = t; if first: return
+	if not Lap.on or not game: return
+	var t := Time.get_ticks_usec(); var ms := (t - last) / 1000.0; var first := last == 0; last = t; var did := [(tail + t - passed) / 1000.0, phys / 1000.0]; phys = 0
+	if first: Lap.clear(); return
+	if calm > 1 and not game.frozen and ms > 1250.0 / Quality.fps: _late(ms, did)
+	did.append_array([Lap.most(Lap.frame), Lap.most(Lap.step)]); parts = did; Lap.clear()
+	if not on: calm = 0.0 if game.frozen else calm + ms / 1000; pipes = _pipes(); return
 	clock += ms / 1000; frames.append(ms); var id := get_viewport().get_viewport_rid(); var rs := RenderingServer; var g := rs.viewport_get_measured_render_time_gpu(id); var c := rs.viewport_get_measured_render_time_cpu(id) + rs.get_frame_setup_time_cpu(); gpu += g; cpu += c; timed += 1
 	# Menus stand still at thirty frames: they are in the rows, not in the summary of a setting.
 	if game.frozen: calm = 0
@@ -85,6 +93,27 @@ func _process(_dt: float) -> void:
 	_sum += ms / 1000
 var _sum := 0.0
 
+var parts := [] ## of the last frame: scripts ms, physics ms, the dearest of each
+
+## Why the frame just past was late: whichever of the things it had to wait for took longest, and what in it.
+func _late(ms: float, did: Array) -> void:
+	var id := get_viewport().get_viewport_rid(); var rs := RenderingServer; var g := rs.viewport_get_measured_render_time_gpu(id); var c := rs.viewport_get_measured_render_time_cpu(id) + rs.get_frame_setup_time_cpu()
+	var r := reason(ms, did[0], did[1], c, g, _pipes() - pipes, 1000.0 / Quality.fps, status); why = "%d ms · %s" % [roundi(ms), r[1]]; why_at = clock if on else Time.get_ticks_msec() / 1000.0
+	var l: Array = causes.get_or_add(r[0], [0, 0.0, 0.0]); l[0] += 1; l[1] += ms - 1000.0 / Quality.fps; l[2] = maxf(l[2], ms)
+
+## [cause, the same with its figures]. What is left of a frame after scripts, physics and the handing over of the picture was spent waiting.
+static func reason(ms: float, script: float, phys_: float, draw: float, gpu_: float, fresh: int, goal: float, hot: int) -> Array:
+	var a := Lap.most(Lap.frame, 1); var b := Lap.most(Lap.step, 1); var named := 0.0
+	for v in Lap.step.values(): named += v / 1000.0
+	var one: Array = a[0] if a and a[0][1] > script * .3 else ["oyun kodu", script]; var two: Array = b[0] if b and b[0][1] > (phys_ - named) else ["çarpışma motoru", phys_ - named]
+	var wait := ms - script - phys_ - draw; var top := maxf(maxf(script, phys_), maxf(draw, wait))
+	if fresh > 0 and (top == draw or top == wait) and gpu_ < ms * .8: return ["yeni gölgelendirici derlendi", "%d yeni gölgelendirici derlendi" % fresh]
+	if top == script: return ["oyun: " + one[0], "oyun %.1f ms, en çok %s %.1f ms" % [script, one[0], one[1]]]
+	if top == phys_: return ["fizik: " + two[0], "fizik %.1f ms, en çok %s %.1f ms" % [phys_, two[0], two[1]]]
+	if top == draw: return ["çizim komutları", "çizim komutları %.1f ms" % draw]
+	if gpu_ > goal * .9: return ["ekran kartı yetişemedi" + (" (telefon sıcak)" if hot >= 2 else ""), "ekran kartı %.1f ms%s" % [gpu_, ", telefon sıcak" if hot >= 2 else ""]]
+	return ["sistem ya da ekran bekletti", "sistem ya da ekran bekletti %.1f ms" % wait]
+
 func _pipes() -> int:
 	var n := 0.0
 	for m in [Performance.PIPELINE_COMPILATIONS_MESH, Performance.PIPELINE_COMPILATIONS_SURFACE, Performance.PIPELINE_COMPILATIONS_DRAW, Performance.PIPELINE_COMPILATIONS_SPECIALIZATION]: n += Performance.get_monitor(m)
@@ -94,7 +123,7 @@ func _where() -> Dictionary:
 	return {nerede = "ölçüm" if touring else "menü" if game.frozen else "yaya" if game.walker else "araç", x = roundi(p.x), z = roundi(p.z), kmh = roundi(absf(game.truck.speed) * 3.6), saat = "%02d:%02d" % [int(game.day.minutes) / 60 % 24, int(game.day.minutes) % 60]}
 
 func _jolt(ms: float, g: float, c: float) -> void:
-	var d := {sn = _r(clock), ms = _r(ms), gpu_ms = _r(g), cizim_ms = _r(c), oyun_tepe_ms = _r(Performance.get_monitor(Performance.TIME_PROCESS) * 1000), fizik_tepe_ms = _r(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000), yeni_golgelendirici = _pipes() - pipes}; d.merge(_where()); jolts.append(d)
+	var d := {sn = _r(clock), ms = _r(ms), neden = why, oyun_ms = _r(parts[0]), fizik_ms = _r(parts[1]), en_uzun_isler = (parts[2] + parts[3]).map(func(q: Array) -> String: return "%s %.1f" % q), gpu_ms = _r(g), cizim_ms = _r(c), oyun_tepe_ms = _r(Performance.get_monitor(Performance.TIME_PROCESS) * 1000), fizik_tepe_ms = _r(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000), yeni_golgelendirici = _pipes() - pipes}; d.merge(_where()); jolts.append(d)
 	if jolts.size() > JOLTS: jolts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.ms > b.ms); jolts.resize(JOLTS - 30)
 
 func _row() -> void:
@@ -103,6 +132,10 @@ func _row() -> void:
 	d.merge(_where()); d.merge(heat()); rows.append(d); _put(d); frames.clear(); _sum = 0; gpu = 0; cpu = 0; timed = 0; steps = 0; turns = 0; last = Time.get_ticks_usec()
 	# A very long session keeps every second row of its older half.
 	if rows.size() > ROWS: var old := rows.slice(0, ROWS / 2); rows = range(0, old.size(), 2).map(func(i: int) -> Dictionary: return old[i]) + rows.slice(ROWS / 2)
+
+## Every cause of a late frame since the start, the one that cost most time first.
+func blame() -> Array:
+	var l := causes.keys().map(func(k: String) -> Dictionary: return {neden = k, kare = causes[k][0], kaybedilen_ms = roundi(causes[k][1]), en_uzun_ms = _r(causes[k][2])}); l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.kaybedilen_ms > b.kaybedilen_ms); return l
 
 func summary() -> Array:
 	var l := []
@@ -128,7 +161,7 @@ func whole() -> Dictionary:
 	var before := []
 	if FileAccess.file_exists(BEFORE):
 		for s in FileAccess.get_file_as_string(BEFORE).split("\n", false).slice(-400): var d: Variant = JSON.parse_string(s); if d: before.append(d)
-	return {rapor = 2, cihaz = device(), acilis = opening, simdi = heat(), sure_sn = _r(clock), ayarlar = summary(), katmanlar = layers, takilmalar = jolts, olaylar = news, satirlar = rows, kapanmalar = ends(), onceki_oturum = before}
+	return {rapor = 3, cihaz = device(), acilis = opening, simdi = heat(), sure_sn = _r(clock), ayarlar = summary(), dusme_nedenleri = blame(), katmanlar = layers, takilmalar = jolts, olaylar = news, satirlar = rows, kapanmalar = ends(), onceki_oturum = before}
 
 ## Writes the file where the phone keeps its downloads; returns where it went, or nothing.
 func save() -> String:

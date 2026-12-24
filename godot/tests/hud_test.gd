@@ -77,6 +77,13 @@ func _ready() -> void:
 	# The report: switched on in the settings, it fills while the game runs and comes out as one JSON file.
 	var rp: Report = menu.report; check("rapor kapalı başlar", not rp.on); draft_report(menu, true); await wait(2); check("rapor açılır", rp.on); menu.close(); rp._sum = 9; await get_tree().create_timer(2.4).timeout
 	rp._jolt(80, 1, 1); var told := rp.whole(); var line_: Dictionary = told.satirlar[0] if told.satirlar else {}; check("rapor satırı", line_.get("fps", 0) > 0 and line_.has("cizim") and line_.has("nerede") and line_.has("ayar")); check("ayar özeti", told.ayarlar.size() == 1 and told.ayarlar[0].fps_dusuk1 <= told.ayarlar[0].fps_ortalama * 1.05 and told.takilmalar.size() >= 1)
+	# Why a frame was late, in words: once for real, then every kind by its figures.
+	rp.calm = 5; await get_tree().process_frame; Lap.start(); OS.delay_msec(130); Lap.mark("deneme işi"); await wait(3)
+	check("takılmanın nedeni: " + rp.why, rp.why.contains("deneme işi") and told.has("dusme_nedenleri") and rp.blame().any(func(d_: Dictionary) -> bool: return d_.neden == "oyun: deneme işi" and d_.en_uzun_ms > 120) and rp.jolts.any(func(d_: Dictionary) -> bool: return d_.neden.contains("deneme işi") and d_.oyun_ms > 120))
+	var kept := [Lap.frame.duplicate(), Lap.step.duplicate()]; Lap.clear(); Lap.frame["kayık"] = 41000; Lap.step["kamp"] = 21000
+	for q_ in [[[60, 45, 2, 2, 10, 0, 16.7, 0], "oyun: kayık"], [[40, 3, 25, 2, 10, 0, 16.7, 0], "fizik: kamp"], [[60, 3, 55, 1, 1, 0, 16.7, 0], "fizik: çarpışma motoru"], [[34, 4, 3, 2, 30, 0, 16.7, 1], "ekran kartı yetişemedi"], [[34, 4, 3, 2, 30, 0, 16.7, 2], "ekran kartı yetişemedi (telefon sıcak)"], [[90, 4, 3, 2, 9, 3, 16.7, 0], "yeni gölgelendirici derlendi"], [[50, 4, 3, 2, 9, 0, 16.7, 0], "sistem ya da ekran bekletti"]]:
+		check("neden: " + q_[1], Report.reason.callv(q_[0])[0] == q_[1])
+	Lap.frame = kept[0]; Lap.step = kept[1]
 	var tour: Tour = menu.tour; tour.rest = 1; tour.take = 1; var seen_ := func() -> Array: return tour.layers().map(func(l: Array) -> Array: return l[1].map(func(n: Node) -> bool: return n.visible))
 	var was_: Array = seen_.call(); tour.start(); await wait(4); check("tur bir katmanı söndürür, dünya durur", tour.busy and game.frozen); while tour.busy: await wait(1)
 	check("tur bütün katmanları ölçer ve her şeyi geri verir", rp.layers.size() == 1 and rp.layers[0].katmanlar.size() == 15 and not game.frozen and not rp.touring and Engine.max_fps == Quality.fps and seen_.call().map(func(l: Array) -> int: return l.count(true)) == was_.map(func(l: Array) -> int: return l.count(true)))

@@ -46,7 +46,8 @@ func _bus(name_: String, gain: float, cut: float, pan: float, dt: float) -> void
 	var i := AudioServer.get_bus_index(name_); tone[name_] = _near(tone.get(name_, cut), cut, dt, .16); (AudioServer.get_bus_effect(i, 0) as AudioEffectLowPassFilter).cutoff_hz = tone[name_]; AudioServer.set_bus_volume_db(i, linear_to_db(maxf(1e-4, gain * float(level.get(name_, 1.0)))))
 	if name_ != "Bed": pans[name_] = _near(pans.get(name_, pan), pan, dt, .08); (AudioServer.get_bus_effect(i, 1) as AudioEffectPanner).pan = pans[name_]
 
-func _process(dt: float) -> void:
+func _process(dt: float) -> void: Lap.start(); _frame(dt); Lap.mark("sesler")
+func _frame(dt: float) -> void:
 	dt = minf(dt, .1); var quiet := game.frozen or volume <= .001; var t := game.truck
 	var master := AudioServer.get_bus_volume_linear(0); AudioServer.set_bus_volume_linear(0, _near(master, 0.0 if quiet else volume * BOOST, dt, .06))
 	for v in live.values(): v[2] = 0.0

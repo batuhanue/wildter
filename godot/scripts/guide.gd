@@ -7,7 +7,7 @@ static func near(l: Array, p: Vector3, ok := Callable()) -> Dictionary:
 static func up(t: Dictionary, h: float) -> Vector3: return Vector3(t.x, World.height(t.x, t.z) + h, t.z) if t else Vector3.INF
 
 static func find(g: Game) -> Vector3:
-	var at: String = g.story.step().get("at", ""); var c := g.camp; var me := g.place(); var car := g.truck.global_position; var sites := func(ok: Callable, r := 90.0) -> Dictionary: return near(c.things.near(me.x, me.z, r), me, ok)
+	var at: String = g.story.step().get("at", ""); var c := g.camp; var me := g.place(); var car := g.truck.global_position; var sites := func(of: Array, r := 90.0, ok := Callable()) -> Dictionary: return near(c.things.near(me.x, me.z, r, of), me, ok)
 	match at:
 		"metal", "brush": return up(near(c.finds, me, func(p: Dictionary) -> bool: return p.kind == at), .4)
 		"trunk": return c.beside(0, -2.08) + Vector3(0, .92, 0)
@@ -18,10 +18,10 @@ static func find(g: Game) -> Vector3:
 			return up(s.at, 1.4) if i < 0 else s.foot(i) + Vector3(0, .5, 0) if s.posts() < 4 else s.top(i)
 		"fire": return up(near(c.fires, me), 1.3)
 		"lake": var s := LifeSound.shore_of(me.x, me.z); return Vector3.INF if s.y < 4 else up({x = s.x, z = s.z}, .6)
-		"axe": return up(sites.call(func(s: Dictionary) -> bool: return s.id == "chop_block"), 1.1)
-		"tree": return up(sites.call(func(s: Dictionary) -> bool: return Things.kind(s) == "tree" and not c._is_fruit(s), 45.0), 2.2)
-		"bough": return up(sites.call(func(s: Dictionary) -> bool: return Things.kind(s) == "bough"), .9)
-		"log": return up(sites.call(func(s: Dictionary) -> bool: return s.id in ["fallen_log", "log_stack"]), .9)
+		"axe": return up(sites.call(["chop_block"]), 1.1)
+		"tree": return up(sites.call(["tree"], 45.0, func(s: Dictionary) -> bool: return not c._is_fruit(s)), 2.2)
+		"bough": return up(sites.call(["bough"]), .9)
+		"log": return up(sites.call(["fallen_log", "log_stack"]), .9)
 		"rack": return up(near(c.racks, me, func(k: Dictionary) -> bool: return k.own), 1.9)
 		"part":
 			var o := c.campsite.at; var p: Dictionary = Campsite.PART.get(g.story.step().get("has", ""), {})

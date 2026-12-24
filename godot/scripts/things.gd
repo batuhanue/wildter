@@ -31,9 +31,12 @@ func _site(id: String, i: int) -> Dictionary:
 		live[key] = {id = id, home = id, i = i, key = key, x = b[o + 3], y = b[o + 7], z = b[o + 11], yaw = atan2(b[o + 2] / maxf(d, 1e-6), b[o] / maxf(w, 1e-6)), w = w, h = b[o + 5], d = d, tint = [b[o + 12], b[o + 13], b[o + 14]], lit = false}
 	return live[key]
 
-func near(x: float, z: float, r: float) -> Array:
-	var out := []; var q := r * r
+## The things within `r`; with `of`, only those kinds or ids. A wide search must name what it is after: the
+## valley's trees and stones are among these, and going over all of them takes longer than a frame.
+func near(x: float, z: float, r: float, of := []) -> Array:
+	var out := []; var q := r * r; var want := func(id: String) -> bool: return of.is_empty() or id in of or KINDS.get(id, "") in of
 	for id in sites:
+		if not want.call(id): continue
 		var b: PackedFloat32Array = sites[id].buffer
 		for a in range(floori((x - r) / 32), floori((x + r) / 32) + 1): for c in range(floori((z - r) / 32), floori((z + r) / 32) + 1):
 			var at = sites[id].cells.get(Vector2i(a, c))
@@ -41,8 +44,8 @@ func near(x: float, z: float, r: float) -> Array:
 			for i in range(at.x, at.x + at.y):
 				var dx := b[i * 16 + 3] - x; var dz := b[i * 16 + 11] - z
 				if dx * dx + dz * dz < q and not (taken and taken.has("%s/%d" % [id, i])): out.append(_site(id, i))
-	for s in placed: if (s.x - x) ** 2 + (s.z - z) ** 2 < q: out.append(s)
-	if brush: out.append_array(brush.loose(x, z, r))
+	for s in placed: if (s.x - x) ** 2 + (s.z - z) ** 2 < q and (of.is_empty() or s.id in of or kind(s) in of): out.append(s)
+	if brush and of.is_empty(): out.append_array(brush.loose(x, z, r))
 	return out
 
 func all(of: String) -> Array:

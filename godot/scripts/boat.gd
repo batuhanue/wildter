@@ -98,7 +98,7 @@ func update(dt: float, k: float) -> void:
 	if not oars.multimesh: if not game.scenery or not game.scenery.shapes.has("oar"): return
 	if not oars.multimesh: _make()
 	var n := 0; _look -= dt
-	if _look < 0: _look = .7; var e := game.cam.global_position; idle = game.camp.things.near(e.x, e.z, NEAR).filter(func(s: Dictionary) -> bool: return Things.kind(s) == "boat").slice(0, MOST) if game.walker else []
+	if _look < 0: _look = .7; var e := game.cam.global_position; idle = game.camp.things.near(e.x, e.z, NEAR, ["boat"]).slice(0, MOST) if game.walker else []
 	if hull and not _now.is_empty():
 		var m := _pose(k); if not body: body = game.scenery.loose(site.id, site.tint); add_child(body); for o in body.get_children(): o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		body.visible = true; body.global_transform = m * Transform3D(Basis(Vector3.UP, PI / 2) * Basis.from_scale(Vector3(site.w, site.h, site.d)), Vector3.ZERO)

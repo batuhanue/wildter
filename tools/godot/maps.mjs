@@ -30,10 +30,15 @@ if(isMainThread){
   // Wet sand along the shores and snow on the peaks drive differently from the meadow.
   const soil=k===5?soilAt(x,z,'grass'):'';surface[o]=soil==='sand'?7:soil==='snow'?8:k;if(k===5&&!blocked(x,z))grass[o]=Math.round(grassAt(x,z)*255)
  }
- const {plantCell,COVER_CELL}=await import('../../src/cover.ts'),side=n/COVER_CELL,counts=[],plants=[]
+ const {plantCell,COVER,COVER_CELL}=await import('../../src/cover.ts'),side=n/COVER_CELL,counts=[],plants=[]
+ // The forest floor of the phone game keeps two loose stones in five. Verges, meadows and shores keep them all.
+ const STONE=['pebble','boulder'].map(id=>COVER.indexOf(id)),VERGE=9
+ const strewn=(v16,s,cell)=>STONE.includes(v16>>11&15)&&v.forestAt(s.x,s.z)>.5&&v.waterDist(s.x,s.z)>1.35&&v.distances(s.x,s.z).edge>VERGE&&
+  (Math.imul((v16&2047)+cell*2003,2654435761)>>>0)/2**32>=.4
  for(let j=Math.floor(side*workerData/parts);what!=='ground'&&j<Math.floor(side*(workerData+1)/parts);j++)for(let i=0;i<side;i++){
-  const row=[],it=plantCell(i-side/2,j-side/2,row);while(!it.next().done);
-  counts.push(row.length);for(const v of row)plants.push(v)
+  const all=[],it=plantCell(i-side/2,j-side/2,all);let s=it.next();while(!s.done)s=it.next()
+  const row=all.filter((q,k)=>!strewn(q,s.value[k],j*side+i))
+  counts.push(row.length);for(const q of row)plants.push(q)
  }
  parentPort.postMessage({surface,grass,n,counts:Uint16Array.from(counts),plants:Uint16Array.from(plants)})
 }

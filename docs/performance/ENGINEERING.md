@@ -345,3 +345,43 @@ dikdörtgene açılması gerekir. Maliyetin ne kadarının uzak kartta olduğu �
 - **Neden panel**: 60 Hz'de 16,7 ms'yi az aşan kare 33 ms sürer, 120 Hz'de 25 ms. Çizilen kare sayısı ve görüntü değişmez.
   Kazanç ve akım telefonda görülmeden oyunda açılmaz. **Henüz ölçülmedi.**
 - **Sınama**: `hud_test.gd`. **Geri alma**: `tour.gd`.
+
+### P1-6 Telefon raporu 2.5'in okunması (S26 Ultra)
+- **Oturum**: 628 sn, Ultra, 3120×1440, **hedef 120 fps**. Ortalama 43,4 fps, %1 16,3, %0,1 9,3; 324 takılma. Pil 31 → 44 °C, ısı durumu 2.
+  60 fps sürdürülemiyor. Önceki raporlar 60 fps hedefiyleydi; birebir karşılaştırma değildir.
+- **Kart**: kampta serin telefonda 9,5–11,5 ms; ısınınca araçta 15–25, yürürken 20–32 ms.
+- **Katmanlar** (kamp, ms): çalı ve çiçek 1,68, yakın zemin 1,41, ağaç 0,97, uzak zemin 0,85, ot 0,48, gökyüzü 0,26, yol 0,22, arayüz 0,21,
+  uzak ağaç kartları 0,20, gölge 0,20, bina 0,13; boş sahne 2 kadar.
+- **Takılmalar**: yürürken her 0,7 sn'de bir işlemci karesi uzuyordu. Bizim hatamızdı; P4-4.
+
+### P4-4 Yürürken 0,7 saniyede bir takılma (Android)
+- **Sorun**: `boat.gd` boştaki kayıkları ararken 45 m içindeki **her** ağaç ve taş için sözlük kuruyordu. Görev rehberi ve elin altındaki
+  nesne araması da aynı bedeli ödüyordu. Ayrıca oyuncu araçtan 112 m uzaklaşınca çalı hücreleri yarım saniyede bir silinip yeniden kuruluyordu.
+- **Çözüm**: `Things.near(..., of)` yalnız istenen türlere bakar. `brush.gd` hücreleri oyuncunun ve aracın çevresinde tutar, sonrakileri arka planda hazırlar.
+- **Ölçü** (bu makine, tepelerden yürürken): `pose` en uzun 48 → 0,9 ms, ortalama 1,3 → 0,39 ms; hedef arama 9,3 → 0,9; çevre tarama 7,7 → 0,9.
+  Eski `boat.gd` ile yeni sınama 27,5 ms ölçüp kalıyor. **Telefonda henüz ölçülmedi.**
+- **Görüntü**: çizilen hiçbir şey değişmedi. **Sınama**: `godot/tests/smooth_test.gd` (19 kontrol; türe göre arama tam aramayla aynı sonucu verir).
+- **Geri alma**: `things.gd`, `boat.gd`, `brush.gd`, `guide.gd`.
+
+### P1-7 Geciken karenin nedeni (Android)
+- **İstek**: raporda fps düşüşüne o an neyin yol açtığı yazsın.
+- **Çözüm**: `lap.gd` oyunun ve fizik adımının parçalarını kronometreyle tutar; yalnız gösterge ya da rapor açıkken çalışır. Hedefi dörtte
+  birden çok aşan her kare bir neden alır: oyun ya da fizik (hangi parça), yeni gölgelendirici, çizim hazırlığı, ekran kartı
+  (telefon sıcaksa belirtilir), sistem ya da ekran beklemesi. Göstergede 4 sn görünür. Rapor 3: `dusme_nedenleri` ve her takılmada `neden`.
+- **Sınır**: neden, sürelerden çıkarılır. Kart süresi birkaç kare geriden gelir; "ekran kartı" en yakın karenin ölçüsüdür.
+- **Sınama**: `hud_test.gd` (her neden türü ve gerçekten geciktirilmiş bir kare). **Geri alma**: `lap.gd` ve `report.gd`.
+
+### Q-1 Orman içinde daha az taş (Android; kullanıcının isteği, görüntü değişir)
+- **İstek**: "orman içlerindekini azalt, yol kenarları kalsın". Kalite sözleşmesine taşlar için tek, açık istisna.
+- **Çözüm**: `tools/godot/maps.mjs`: yoldan 9 m'den uzak orman zemininde beş çakıl ve taştan ikisi kalır. Yol kenarı, çayır, dere ve göl kıyısı,
+  büyük kayalar, bütün bitki ve ağaçlar aynıdır.
+- **Ölçü**: 2 904 201 taşın 928 229'u kalktı. Eski ve yeni dünya kayıt kayıt karşılaştırıldı: taş dışında değişen kayıt 0.
+- **Geri alma**: aynı dosyada `strewn`.
+
+### Denendi, alınmadı (2.6)
+- **Yakındaki nesneleri önce çizmek**: yazılım ekran kartında 2340×1080'de en iyi kare 13,6 → 12,6 sn, ortanca aynı (24,95 / 24,81); bir piksel değişti.
+  Kazanç kanıtlanmadı, fark sıfır değil.
+- **Tepenin arkasındaki ağaç ve bitkileri çizmemek**: beş noktanın dördünde üçgenlerin %5–10'u, (226, 131)'de %74'ü tepe arkasında. Göz payı bırakan
+  güvenli bir ufuk hesabı yazıldı (8 559 bakışta hata yok) ama gizli payı ölçülür biçimde azaltmadı: %74'ün nedeni birkaç metre
+  ötedeki sırt, oyuncu bir adım atınca arkası görünüyor. Liste başına 3,5 ms arka plan işine değmedi.
+
