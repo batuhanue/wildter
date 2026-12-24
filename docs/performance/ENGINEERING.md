@@ -423,7 +423,7 @@ dikdörtgene açılması gerekir. Maliyetin ne kadarının uzak kartta olduğu �
 - **Geri alma**: `quality.gd` ve `QUALITY_CONTRACT.json`.
 
 ### 3.0.1 Sanat geçişinin maliyeti (Android; görüntü bilerek değişti)
-- **Ne eklendi**: zemine pişirilmiş gök payı ve duvar dibi (`stand.res`, 10,1 MB dosyada), gölge haritasının ötesinde uzak gölge, ufalanan meydan kenarı,
+- **Ne eklendi**: zemine pişirilmiş gök payı ve duvar dibi (`stand.res`, 8,5 MB dosyada), gölge haritasının ötesinde uzak gölge, ufalanan meydan kenarı,
   camda gök yansıması, yeni istasyon modeli ve çevre eşyası. Işık sayısı, çözünürlük, yoğunluk, görüş ve gölge mesafesi aynı.
 - **Ne azaldı**: meydanlar arazinin kendi üçgenleriyle bir kez kesiliyor: 84 458 → 48 122 üçgen. Asfaltın içinden çıkan çimin nedeni de buydu.
 - **Ölçü** (Ultra, 1200×560, aynı nokta; 3.0 → 3.0.1). 3.0 kareleri ayrı çalıştırmadan; canlılar ve bulutlar yüzünden birkaç binlik oynama olağandır:
