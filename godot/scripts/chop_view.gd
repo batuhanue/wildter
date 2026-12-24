@@ -101,6 +101,6 @@ func update(dt: float) -> void:
 	if drawn == job.done: return
 	drawn = job.done
 	if trunk: _band(trunk.at, Vector3.UP, trunk.r + .09, job.need, job.done, CREAM, trunk.face + PI / 2); _carve(float(job.done) / job.need, job is Saw); return
-	notch.visible = false; var r: float = .11 if job.job == "limb" else site.d / 2 + .045 if site.id == "fallen_log" else 0.0
+	notch.visible = false; var r: float = .11 if job.job == "limb" else site.d / 2 + .045 if (site.id as String).begins_with("fallen_log") else 0.0
 	if r > 0: _band(cut[0], cut[1], r, 12, 12, CREAM, 0, .012)
 	else: ring.visible = false

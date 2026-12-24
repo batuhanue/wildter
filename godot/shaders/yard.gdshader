@@ -53,5 +53,5 @@ void fragment() {
 void light() {
 	vec3 e = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * W_SUN;
 	DIFFUSE_LIGHT += e / W_PI;
-	SPECULAR_LIGHT += e * w_ggx(NORMAL, LIGHT, VIEW, vec3(0.04), ROUGHNESS);
+	if (e.r + e.g + e.b > 0.0) SPECULAR_LIGHT += e * w_ggx(NORMAL, LIGHT, VIEW, vec3(0.04), ROUGHNESS);
 }

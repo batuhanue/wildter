@@ -17,10 +17,10 @@ var was := {at = 0, eye = Vector3.ZERO, dir = Vector3.FORWARD}; var slip := 3.5;
 
 const TREES := ["spruce", "fir", "scots_pine", "larch", "birch", "birch_bent", "oak"]
 const CAMP := ["camp_tent", "tent_gear", "backpack", "camp_fire", "log_seat", "log_stack", "chop_block", "felled_trunk", "felled_birch", "bough_fir", "bough_leaf", "camp_table", "lantern_post", "smoke_rack", "smoke_rack_full", "water_barrel", "camp_awning", "camp_sign"]
-const STONES := ["mossy_rock", "pebble", "boulder", "fallen_log", "tree_stump", "felled_trunk", "felled_birch"]
+const STONES := ["boulder", "felled_trunk", "felled_birch"] ## the others are cut in whole facets and bring their own planes
 const CLOTH := ["stall", "stall_green", "stall_yellow", "parasol", "flagpole", "clothesline", "camp_awning"]
-const GLAZED := ["green_cabin", "wooden_cabin", "stone_house", "market", "repair_shop"]
-const HOUSES := ["barn", "red_cabin", "two_story_house", "balcony_townhouse", "church", "shed", "chalet", "chalet_inn", "gallery_house", "red_farm", "fisher_house", "blue_house", "town_house", "modern_house", "garage_house", "porch_house", "villa", "manor", "fuel_station", "chapel"]
+const GLAZED := ["green_cabin", "stone_house"]
+const HOUSES := ["barn", "red_cabin", "two_story_house", "balcony_townhouse", "church", "shed", "chalet", "chalet_inn", "gallery_house", "red_farm", "fisher_house", "blue_house", "town_house", "modern_house", "garage_house", "porch_house", "villa", "manor", "fuel_station", "chapel", "market", "repair_shop", "workshop", "lumber_mill", "wooden_cabin", "watermill", "oil_lantern"]
 var cover := Cover.new()
 var by := {} ## id -> its table entry
 var extra := {} ## things put down since: id -> {cell: buffer}
@@ -132,7 +132,7 @@ func _ready() -> void:
 	for s in World.t.sites: by[s.id] = s
 	for id in Things.KINDS.keys() + Things.RACKS + Things.FINDS + ["barn_inside"]:
 		if not by.has(id) and models.has(id): by[id] = {id = id, station = false, buffer = PackedFloat32Array(), cells = {}, high = 1.2 if Things.KINDS.get(id, "") in ["trunk", "bough", "lamp", "smoker", "barrel", "part", "sign"] else 1.0, big = 1.0}; World.t.sites.append(by[id])
-	for id in ["axe", "pole", "mallet", "pot", "bedroll", "firewood", "rod_piece", "rod_ring", "rod_grip", "float", "fish_perch", "fish_trout", "fish_carp", "fish_pike", "compressor", "recovery_board", "plug_tool", "jack_bar", "jack_runner", "jack_handle", "cross_wrench", "oar", "rowlock", "motor_saw", "saw_link", "vent", "plug_kit", "jerrycan", "fuel_side", "fuel_side_open", "fuel_nozzle", "fuel_holster", "fuel_holster_bare"]: shapes[id] = _plain(models[id][0])
+	for id in ["axe", "pole", "mallet", "pot", "bedroll", "firewood", "rod_piece", "rod_ring", "rod_grip", "float", "fish_perch", "fish_trout", "fish_carp", "fish_pike", "compressor", "recovery_board", "plug_tool", "jack_bar", "jack_runner", "jack_handle", "cross_wrench", "oar", "rowlock", "motor_saw", "saw_link", "vent", "mill_wheel", "plug_kit", "jerrycan", "fuel_side", "fuel_side_open", "fuel_nozzle", "fuel_holster", "fuel_holster_bare"]: shapes[id] = _plain(models[id][0])
 	for s in World.t.sites:
 		var parts: Array = models[s.id]; var tall: bool = s.high > 5 or s.id in TREES; var end: float = (260 if s.station else 215 if tall else 135 if s.high > 1 else 85) * k
 		var lod: bool = parts.size() > 1; var split := (44.0 if s.id in TREES else 52.0 if s.high > 1 else 38.0) * float(Quality.current().split) if lod else end; var fade := end * .82

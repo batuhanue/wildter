@@ -23,7 +23,7 @@ static func find(g: Game) -> Vector3:
 		"axe": return up(sites.call(["chop_block"]), 1.1)
 		"tree": return up(sites.call(["tree"], 45.0, func(s: Dictionary) -> bool: return not c._is_fruit(s)), 2.2)
 		"bough": return up(sites.call(["bough"]), .9)
-		"log": return up(sites.call(["fallen_log", "log_stack"]), .9)
+		"log": return up(sites.call(["fallen_log", "fallen_log_2", "log_stack"]), .9)
 		"rack": return up(near(c.racks, me, func(k: Dictionary) -> bool: return k.own), 1.9)
 		"part":
 			var o := c.campsite.at; var p: Dictionary = Campsite.PART.get(g.story.step().get("has", ""), {})

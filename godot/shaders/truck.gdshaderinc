@@ -62,5 +62,5 @@ void shade(vec3 base, float rough, float metal, vec3 n, vec3 view, mat4 inv_view
 void light() {
 	vec3 e = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * W_SUN;
 	DIFFUSE_LIGHT += e / W_PI * (1.0 - vMetal);
-	SPECULAR_LIGHT += e * w_ggx(NORMAL, LIGHT, VIEW, mix(vec3(0.04), vBase, vMetal), ROUGHNESS);
+	if (e.r + e.g + e.b > 0.0) SPECULAR_LIGHT += e * w_ggx(NORMAL, LIGHT, VIEW, mix(vec3(0.04), vBase, vMetal), ROUGHNESS);
 }
