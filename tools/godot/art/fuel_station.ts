@@ -10,8 +10,8 @@ const LARCH=0x85603f,BEAM=0x684a35,DARK=0x3b2a20,CREAM=0xe3d5b4,OXIDE=0x9a3328,P
 const FLAT={kind:'shingle' as const,hex:SHINGLE}
 const CX=-.5,HALF=5.6,EAVE=4.7,RISE=2.75,OUT=.55,LONG=7.2,POSTS=[-4.75,3.6],POST_Z=5.55
 
-/** The panes of `g` glow after dark as the windows of a house do. */
-const lit=(g:G,id=2.12)=>{const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,id);return g}
+/** Lamps: `g` burns from dusk to dawn (scenery.gdshaderinc: above 3.45). */
+const lit=(g:G,id=3.48)=>{const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,id);return g}
 /** A drop of fuel as a flat plate, facing +Z. */
 function drop(b:Home,x:number,y:number,z:number,s:number,hex:number,face=1){
  const n=b.fine?12:7,ring=Array.from({length:n},(_,i):P=>{const a=i/n*6.2832,k=Math.max(0,Math.sin(a));return [x+Math.cos(a)*s*(1-k*k*.62)*face,y+(Math.sin(a)*(1+.75*k**3))*s,z]})

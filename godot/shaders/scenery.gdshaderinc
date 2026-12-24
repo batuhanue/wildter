@@ -33,7 +33,7 @@ void vertex() {
 	if (life == 1 || life == 2) {
 		vFade.w = fract(sin(dot(floor(origin.xz * 4.0), vec2(12.9898, 78.233))) * 43758.5453);
 		if (life == 2) vFade.z = abs(NORMAL.y) < 0.3 ? 1.0 : 0.0;
-		else if (UV.x >= 2.0 && UV.x < 3.5) { vFade.z = 1.0; vFade.w = fract(vFade.w + fract(UV.x) * 2.0); }
+		else if (UV.x >= 2.0 && UV.x < 3.5) { vFade.z = 1.0; vFade.w = UV.x > 3.45 ? 0.05 : fract(vFade.w + fract(UV.x) * 2.0); } // a lamp, unlike a window, burns all night
 	}
 	mat3 m = mat3(MODEL_MATRIX);
 	vec3 s2 = vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2]));
