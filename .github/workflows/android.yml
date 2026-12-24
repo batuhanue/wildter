@@ -73,7 +73,7 @@ jobs:
           run --script res://tools/grade.gd
           run --import >> import.log 2>&1 || true
           ls -la godot/world
-          for f in models forest maps truck audio life plots grade; do test -s godot/world/$f.res; done
+          for f in models forest maps stand truck audio life plots grade; do test -s godot/world/$f.res; done
       - name: Export the signed APK
         run: |
           GODOT_ARGS="--rendering-method mobile --audio-driver Dummy" xvfb-run -a sh tools/godot/apk.sh

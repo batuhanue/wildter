@@ -15,6 +15,24 @@ uniform bool uLean = false;
 uniform sampler2D uNoise : filter_linear_mipmap, repeat_enable;
 float wtFbm(vec2 p){return textureLod(uNoise,p/64.0,0.0).r;}
 
+// What stands on the land (tools/godot/art/occlusion.mjs). uOcc: how much sky the ground sees, how clean it is; uTops: how
+// high things reach, for shadows beyond the engine's own.
+uniform sampler2D uOcc : filter_linear_mipmap, repeat_disable;
+uniform sampler2D uTops : filter_linear, repeat_disable;
+uniform sampler2D uRim : filter_linear, repeat_disable; // squares of asphalt and stone: how far in from their open edge
+uniform float uShade = 58.0;
+vec2 wtSky(vec2 xz){return texture(uOcc,xz/2880.0+.5).rg;}
+float farShade(vec2 p,float depth){
+ float k=smoothstep(uShade*.86,uShade,depth);
+ if(k<=0.0||w_sunny.y<=.03)return 1.0;
+ float l=max(length(w_sunny.xz),.05),rise=w_sunny.y/l,lit=1.0;vec2 s=w_sunny.xz/l;
+ for(int i=0;i<4;i++){
+  float t=min(3.0+float(i)*5.5,22.0)/max(rise,.62);
+  lit=min(lit,1.0-smoothstep(-.6,2.2,textureLod(uTops,(p+s*t)/2880.0+.5,0.0).r*51.0-t*rise));
+ }
+ return mix(1.0,lit,k);
+}
+
 struct WtSample {
  vec3 col;
  vec2 nxz;
@@ -229,8 +247,16 @@ float reliefAt(vec2 p){
  d=mix(d,(textureLod(uTerrainPbr,vec3(p/5.0,11.0),0.0).z-.5)*.18,wet);
  d=mix(d,(textureLod(uTerrainPbr,vec3(p/6.2,10.0),0.0).z-.5)*.36,rock);
  d*=1.0-textureLod(uRoadMask,w,0.0).r;
+ d*=1.0-smoothstep(.36,.5,textureLod(uRim,p/2880.0+.5,0.0).r); // nothing grows up through a paved yard
  float e=min(min(p.x-uPatch.x,uPatch.z-p.x),min(p.y-uPatch.y,uPatch.w-p.y));
  return d*smoothstep(0.0,4.0,e);
+}
+// The foot of a wall: rain splashes soil there, small stones gather, and no turf is ever mown right up to it.
+void wtFoot(inout WtSample s,vec2 xz,float clean){
+ if(clean>.995)return;
+ float k=smoothstep(.56,.98,(1.0-clean)+(wtFbm(xz*.9)-.5)*.9+(.5-s.h)*.35);
+ s.col=mix(s.col,mix(vec3(.235,.168,.10),vec3(.37,.305,.22),smoothstep(.42,.7,wtFbm(xz*2.6+vec2(4.0,9.0))))*(.72+.56*s.h),k*.75);
+ s.rough=mix(s.rough,.95,k);
 }
 // Rings of drops on standing water: each cell of two grids has one drop at a time.
 vec2 dropRings(vec2 p,float t){

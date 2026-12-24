@@ -26,7 +26,7 @@ func ground_mat(file: String, priority := 0) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % file); m.render_priority = priority
 	var w := World.maps
 	for p in [["uTerrainAlbedo", load("res://textures/terrain_albedo.webp")], ["uTerrainPbr", load("res://textures/terrain_pbr.png")], ["uWorldNormal", w.normal],
-		["uWorldContext", w.context], ["uRoadMask", w.road], ["uNoise", w.noise], ["uRut", rut_tex], ["uHeight", w.height], ["uWorldSize", 2880.0],
+		["uWorldContext", w.context], ["uRoadMask", w.road], ["uNoise", w.noise], ["uRut", rut_tex], ["uHeight", w.height], ["uWorldSize", 2880.0], ["uOcc", w.occ], ["uTops", w.tops], ["uRim", w.rim], ["uShade", float(Quality.current().shade)],
 		["uNormalFit", Vector2(1152.0 / 1153.0, .5 / 1153.0)], ["uLean", Quality.current().lean]]: m.set_shader_parameter(p[0], p[1])
 	return m
 

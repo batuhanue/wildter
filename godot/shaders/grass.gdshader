@@ -28,6 +28,10 @@ float rutDepth(vec2 p){
  return rutSample(p)*smoothstep(0.,6.,e);
 }
 varying vec3 vCol;
+varying vec2 vStand; // how much sky and how much sun its place gets
+uniform sampler2D uOcc : filter_linear, repeat_disable;
+uniform sampler2D uTops : filter_linear, repeat_disable;
+uniform float uShade = 58.0;
 vec4 hash4(uvec2 c, uint k) {
 	uvec3 v = uvec3(c, k) * 1664525u + 1013904223u;
 	v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u;
@@ -56,7 +60,7 @@ void vertex() {
 	// Worn earth, as painted by the ground shader, keeps only a few tufts.
 	if (grows) grows = a.z < cov * (1.0 - 0.88 * clamp((noise(root * 0.16 + vec2(21.0, 4.0)) - 0.68) / 0.05, 0.0, 1.0));
 	if (!grows) {
-		POSITION = vec4(3.0, 3.0, 0.5, 1.0); VERTEX = vec3(0.0); vCol = vec3(0.0);
+		POSITION = vec4(3.0, 3.0, 0.5, 1.0); VERTEX = vec3(0.0); vCol = vec3(0.0); vStand = vec2(1.0);
 	} else {
 		vec4 b = hash4(id, 2u), c = hash4(id, 10u + uint(UV.y)), d = hash4(id, 20u + uint(UV.y));
 		// Short turf with taller drifts through it, in the colours of the painted meadow.
@@ -89,6 +93,15 @@ void vertex() {
 		y += lift * k * (1.0 - 0.42 * bow * bow) - rut;
 		p += lift * k * (vec2(0.872, 0.49) * bow + vec2(-0.49, 0.872) * 0.09 * sin(w_time * 5.9 + p.x * 4.1 + p.y * 3.3)) + normalize(off + 1e-4) * lift * 0.55 * (1.0 - press) * shown;
 		vCol = w_linear(col) * (0.93 + (0.1 + 0.22 * step(0.001, lift)) * g);
+		vStand = vec2(textureLod(uOcc, root / 2880.0 + 0.5, 0.0).r, 1.0);
+		if (away > uShade * 0.86 && w_sunny.y > 0.03) { // beyond the engine's shadow: as farShade in ground.gdshaderinc
+			float l = max(length(w_sunny.xz), 0.05), rise = w_sunny.y / l;
+			for (int i = 0; i < 4; i++) {
+				float t = min(3.0 + float(i) * 5.5, 22.0) / max(rise, 0.62);
+				vStand.y = min(vStand.y, 1.0 - smoothstep(-0.6, 2.2, textureLod(uTops, (root + w_sunny.xz / l * t) / 2880.0 + 0.5, 0.0).r * 51.0 - t * rise));
+			}
+			vStand.y = mix(1.0, vStand.y, smoothstep(uShade * 0.86, uShade, away));
+		}
 		VERTEX = (VIEW_MATRIX * vec4(p.x, y, p.y, 1.0)).xyz;
 		POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
 	}
@@ -97,7 +110,8 @@ void vertex() {
 void fragment() {
 	NORMAL = mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0); // both faces are lit like the ground
 	ALBEDO = vCol; ROUGHNESS = 1.0; SPECULAR = 0.0;
-	EMISSION = vCol * w_hemi_sky / W_PI;
+	EMISSION = vCol * w_hemi_sky / W_PI * vStand.x;
 	W_AIR
+	w_shade *= vStand.y;
 }
 void light() { DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * W_SUN / W_PI + leafThrough(ALBEDO, VIEW, LIGHT) * 0.6 / max(ALBEDO, vec3(0.001)) * ATTENUATION * W_SUN / W_PI; }
