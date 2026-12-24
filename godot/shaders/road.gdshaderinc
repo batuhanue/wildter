@@ -37,9 +37,10 @@ void fragment() {
 	ALBEDO = wtSurf.col; ROUGHNESS = wtSurf.rough; SPECULAR = 0.0; METALLIC = 0.0;
 	vec3 wn = wtNormal(n0, wtSurf);
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
-	EMISSION = wtSurf.col * w_hemi(wn);
+	EMISSION = wtSurf.col * w_hemi(wn) * wtSky(xz).x;
 	W_POOL
 	W_AIR
+	w_shade *= farShade(xz, -VERTEX.z);
 	ALPHA = smoothstep(0.015, 0.11, edge);
 }
 void light() {

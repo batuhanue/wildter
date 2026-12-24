@@ -3,6 +3,7 @@ extends SceneTree
 ## godot --headless --path godot --script res://tools/cook.gd -- <bake folder>
 
 const Order := preload("res://tools/order.gd")
+const Stand := preload("res://tools/stand.gd")
 var bin: PackedByteArray
 var dir: String
 
@@ -126,6 +127,7 @@ func _init() -> void:
 	var gi := Image.create_from_data(int(w.SIZE), int(w.SIZE), false, Image.FORMAT_R8, FileAccess.get_file_as_bytes(dir + "/grass.bin"))
 	keep("maps", {height = ImageTexture.create_from_image(hi), grass = ImageTexture.create_from_image(gi), normal = tex(w.worldNormal, Image.FORMAT_RGBA8),
 		context = tex(w.worldContext, Image.FORMAT_RGBA8), road = tex(w.roadMask, Image.FORMAT_R8), noise = tex(w.noise, Image.FORMAT_R8, true)})
+	Stand.cook(dir)
 	# Ground cover, water, cables and signs.
 	var ground := []
 	for g in w.ground:

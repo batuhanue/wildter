@@ -16,6 +16,8 @@ void fragment() {
 #endif
 	vec3 n0;
 	WtSample wtSurf = evaluateWildterTerrain(vTerrainWorld.xz, n0);
+	vec2 sky = wtSky(vTerrainWorld.xz);
+	wtFoot(wtSurf, vTerrainWorld.xz, sky.y);
 	float pool = rutShade(wtSurf, n0, vTerrainWorld.xz, vec2(0.0), bareGround(wtSurf.col));
 	// The bow of the grass, seen from afar: a paler band that travels over the meadows.
 	wtSurf.col *= 1.0 + 0.3 * smoothstep(1.02, 1.2, wtSurf.col.g / max(wtSurf.col.r, 0.001)) * (windGust(vTerrainWorld.xz, w_time) - 0.3);
@@ -26,9 +28,10 @@ void fragment() {
 	if (plane.y < 0.0) plane = -plane;
 	wn = normalize(mix(wn, plane, 0.65 * smoothstep(40.0, 110.0, distance(vTerrainWorld, w_eye))));
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
-	EMISSION = wtSurf.col * w_hemi(wn);
+	EMISSION = wtSurf.col * w_hemi(wn) * sky.x;
 	W_POOL
 	W_AIR
+	w_shade *= farShade(vTerrainWorld.xz, -VERTEX.z);
 }
 void light() {
 	vec3 e = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * W_SUN;

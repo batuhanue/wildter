@@ -16,6 +16,7 @@ func _enter_tree() -> void:
 	if not ResourceLoader.exists("res://world/tables.res"): return
 	t = (load("res://world/tables.res") as Pack).data
 	maps = (load("res://world/maps.res") as Pack).data
+	maps.merge((load("res://world/stand.res") as Pack).data)
 	maps.grass_image = (maps.grass as Texture2D).get_image()
 	heights = (maps.height as ImageTexture).get_image().get_data().to_float32_array()
 	surface = t.surface

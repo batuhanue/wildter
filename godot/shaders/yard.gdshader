@@ -29,14 +29,24 @@ void fragment() {
 		wtSurf.nxz += vec2(0.31, 0.95) * cos(dot(xz, vec2(0.31, 0.95)) * 8.4) * 0.5;
 	}
 	wtSurf.col *= COLOR.rgb;
+	// Asphalt and stone do not end along a ruler: the edge crumbles, and dust and grit lie on its last half metre.
+	float rim = 9.0;
+	if (vSurf.z < 0.01 && (layer != -1 || COLOR.r < 0.3)) {
+		rim = texture(uRim, xz / 2880.0 + 0.5).r * 6.375 - 3.2;
+		rim -= 0.10 + 0.34 * wtFbm(xz * 0.8) + 0.16 * (wtFbm(xz * 3.1 + vec2(3.0, 8.0)) - 0.5);
+		float dust = (1.0 - smoothstep(0.0, 0.75, rim + (wtSurf.h - 0.5) * 0.5)) * 0.75;
+		wtSurf.col = mix(wtSurf.col, vec3(0.235, 0.195, 0.145) * (0.7 + 0.6 * wtSurf.h), dust);
+		wtSurf.rough = mix(wtSurf.rough, 0.96, dust);
+	}
 	float pool = rutShade(wtSurf, n0, xz, vec2(0.0), layer == 9 || layer == -2 ? 0.0 : 1.0);
 	ALBEDO = wtSurf.col; ROUGHNESS = wtSurf.rough; SPECULAR = 0.0; METALLIC = 0.0;
 	vec3 wn = wtNormal(n0, wtSurf);
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
-	EMISSION = wtSurf.col * w_hemi(wn);
+	EMISSION = wtSurf.col * w_hemi(wn) * wtSky(xz).x;
 	W_POOL
 	W_AIR
-	ALPHA = 1.0;
+	w_shade *= farShade(xz, -VERTEX.z);
+	ALPHA = smoothstep(0.0, 0.09, rim + (wtSurf.h - 0.5) * 0.12);
 	if (vSurf.z > 0.01) ALPHA = smoothstep(0.05, 1.0, (vSurf.y + (wtFbm(xz * 0.45) - 0.5) * 1.4 * min(1.0, vSurf.y * 2.0)) / vSurf.z + (wtSurf.h - 0.5) * 0.3);
 }
 void light() {
