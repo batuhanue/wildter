@@ -32,7 +32,7 @@ func _ready() -> void:
 		g.kick.reset()
 		a = await run("%.1f m düşüş" % h, 120); check("iniş hissedilir %s" % [a], a[2] > .15 and a[3] < -.02)
 	# The same flights as tests/landing.test.mjs: a level road must not roll the truck, and the camera leans and comes back.
-	for c in [["yol", Vector3(-17.3, 0, -93), 0.0, 7.0, 20.0], ["yol geri", Vector3(-17.3, 0, -60), PI, 7.0, 20.0], ["çayır", Vector3(60, 0, -40), 1.2, 6.0, 18.0]]:
+	for c in [["yol", Vector3(-17.3, 0, -93), 0.0, 7.0, 20.0], ["yol geri", Vector3(-17.3, 0, -60), PI, 7.0, 20.0], ["çayır", Vector3(-70, 0, -290), 1.2, 6.0, 18.0]]:
 		await fly(c)
 	var solid := StaticBody3D.new(); var form := CollisionShape3D.new(); form.shape = BoxShape3D.new(); form.shape.size = Vector3(8, 3, .6); solid.add_child(form); add_child(solid); solid.collision_layer = 1
 	g.reset(Vector3(-17.3, 0, -93)); g.phase = "RUNNING"; for i in 90: await get_tree().physics_frame

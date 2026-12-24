@@ -113,3 +113,30 @@ static func _meet(p: Array, q: Array, near: float) -> bool:
 		var c := Geometry3D.get_closest_points_between_segments(p[i], p[(i + 1) % 3], q[j], q[(j + 1) % 3])
 		if c[0].distance_squared_to(c[1]) < near * near: return true
 	return false
+
+## One mesh as several, its triangles sorted by where they lie: what is out of view is then never sent to the graphics
+## card. `key` gives each middle of a triangle its group. Every point keeps all it carries, so the picture is the same.
+static func split(m: ArrayMesh, key: Callable) -> Array[ArrayMesh]:
+	var a := m.surface_get_arrays(0)
+	var pos: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var groups := {}
+	for i in range(0, idx.size(), 3):
+		var k: Variant = key.call((pos[idx[i]] + pos[idx[i + 1]] + pos[idx[i + 2]]) / 3)
+		if not groups.has(k): groups[k] = PackedInt32Array()
+		groups[k].append_array(idx.slice(i, i + 3))
+	var out: Array[ArrayMesh] = []
+	for k in groups:
+		var b := []; b.resize(Mesh.ARRAY_MAX); var own := {}; var from := PackedInt32Array(); var to := PackedInt32Array()
+		for i in groups[k]:
+			if not own.has(i): own[i] = from.size(); from.append(i)
+			to.append(own[i])
+		for t in Mesh.ARRAY_INDEX:
+			if a[t] == null or a[t].size() == 0: continue
+			var each: int = a[t].size() / pos.size(); var c: Variant = a[t].duplicate(); c.resize(from.size() * each)
+			for i in from.size(): for j in each: c[i * each + j] = a[t][from[i] * each + j]
+			b[t] = c
+		b[Mesh.ARRAY_INDEX] = to; var n := ArrayMesh.new(); n.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b); out.append(n)
+	return out
+
+## Signs and rails by squares of 160 m, the far mountains by sixteen directions.
+static func square(p: Vector3) -> Vector2i: return Vector2i(floori(p.x / 160), floori(p.z / 160))
+static func side(p: Vector3) -> int: return floori((atan2(p.x, p.z) + PI) / TAU * 16) % 16

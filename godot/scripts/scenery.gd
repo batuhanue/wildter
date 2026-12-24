@@ -20,7 +20,7 @@ const CAMP := ["camp_tent", "tent_gear", "backpack", "camp_fire", "log_seat", "l
 const STONES := ["mossy_rock", "pebble", "boulder", "fallen_log", "tree_stump", "felled_trunk", "felled_birch"]
 const CLOTH := ["stall", "stall_green", "stall_yellow", "parasol", "flagpole", "clothesline", "camp_awning"]
 const GLAZED := ["green_cabin", "wooden_cabin", "stone_house", "market", "repair_shop"]
-const HOUSES := ["barn", "red_cabin", "two_story_house", "balcony_townhouse", "church", "shed"]
+const HOUSES := ["barn", "red_cabin", "two_story_house", "balcony_townhouse", "church", "shed", "chalet", "chalet_inn", "gallery_house", "red_farm", "fisher_house", "blue_house", "town_house", "modern_house", "garage_house", "porch_house", "villa", "manor", "chapel"]
 var cover := Cover.new()
 var by := {} ## id -> its table entry
 var extra := {} ## things put down since: id -> {cell: buffer}
@@ -135,7 +135,7 @@ func _ready() -> void:
 	for id in ["axe", "pole", "mallet", "pot", "bedroll", "firewood", "rod_piece", "rod_ring", "rod_grip", "float", "fish_perch", "fish_trout", "fish_carp", "fish_pike", "compressor", "recovery_board", "plug_tool", "jack_bar", "jack_runner", "jack_handle", "cross_wrench", "oar", "rowlock", "motor_saw", "saw_link", "vent", "plug_kit", "jerrycan", "fuel_side", "fuel_side_open", "fuel_nozzle", "fuel_holster", "fuel_holster_bare"]: shapes[id] = _plain(models[id][0])
 	for s in World.t.sites:
 		var parts: Array = models[s.id]; var tall: bool = s.high > 5 or s.id in TREES; var end: float = (260 if s.station else 215 if tall else 135 if s.high > 1 else 85) * k
-		var lod: bool = parts.size() > 1; var split := (44.0 if s.id in TREES else 52.0 if s.high > 1 else 38.0) if lod else end; var fade := end * .82
+		var lod: bool = parts.size() > 1; var split := (44.0 if s.id in TREES else 52.0 if s.high > 1 else 38.0) * float(Quality.current().split) if lod else end; var fade := end * .82
 		var casts: bool = s.station or s.high > 3 or s.id in CAMP
 		for i in parts.size():
 			var p: Dictionary = parts[i]; var far := lod and i > 0; var m := dress(s, p, Vector4(split - 8, split + 8, fade, end) if far else Vector4(-2, -1, split - 8 if lod else fade, split + 8 if lod else end), far); last[s.id] = p
@@ -143,7 +143,7 @@ func _ready() -> void:
 			batch(p.mesh, s, m)
 			# Near shadows only, cast by the light model: a shadow shows no more than the outline.
 			if casts and (not lod or i == 1 or s.station):
-				var sm := m.duplicate(); sm.set_shader_parameter("band", Vector4(-2, -1, 900, 1000)); batch(p.mesh, s, sm, true, 75.0)
+				var sm := m.duplicate(); sm.set_shader_parameter("band", Vector4(-2, -1, 900, 1000)); batch(p.mesh, s, sm, true, float(Quality.current().shade) + 17)
 	var under := Cover.REACH * float(Quality.current().cover)
 	for id in cover.ids:
 		var parts: Array = models[id]; var end := under * (.5 if id == "turf" else 1.0 if id in ["bell_spikes", "berry_bush", "heather", "boulder", "sapling", "arnica"] else .8); var lod := parts.size() > 1

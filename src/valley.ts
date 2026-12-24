@@ -1,10 +1,12 @@
 import type {Block,Surface} from './world.ts'
-import {placeProps,PROP_SIZE} from './valleyProps.ts'
+import {placeProps,furnish,PROP_SIZE,PLANTED,sizeOf,type PropApi,type PropId} from './valleyProps.ts'
 import {BUILDINGS,PARTS,PLOT_SPOTS,towns,type Building} from './townPlans.ts'
 import {GATE,RUN,WALLS,BOX,leafSite,spot as onBarn} from './simulation/barn.ts'
+import {SIGHTS,type Sight} from './sights.ts'
 import {pastures} from './pastures.ts'
-import {townMaps,frame,mapOf,mapped,areaAt,type XY,type RoadKind,type AreaKind} from './townMaps.ts'
+import {townMaps,grownMaps,era,areas,frame,mapOf,mapped,areaAt,inPolygon,spits,type TownMap,type XY,type RoadKind,type AreaKind} from './townMaps.ts'
 export type {RoadKind} from './townMaps.ts'
+import {grown,HILLS,RENEW,type Spit} from './villages.ts'
 
 // Çamlıgöl region: a 2.88 × 2.88 km open map. Metres, north along +Z, origin at the old village.
 // Browser, tile worker and tests opt into it with useValley(true); the physics lab keeps 300 m.
@@ -77,7 +79,7 @@ export function snowAt(x:number,z:number){
 
 
 // --- Roads ---------------------------------------------------------------------------------
-export type Road={id:string,kind:RoadKind,width:number,x:Float32Array,z:Float32Array,s:Float32Array,h:Float32Array,length:number}
+export type Road={id:string,kind:RoadKind,width:number,x:Float32Array,z:Float32Array,s:Float32Array,h:Float32Array,length:number,/** How much of `h` the towns' hills have added since the first valley. */lift?:Float32Array}
 type RoadDef=[string,RoadKind,number,XY[]]
 // Through roads of the towns come from their plans; the country roads below tie into their ends.
 const through=(name:string,back=false):XY[]=>{const m=mapOf(name),f=frame(m),p=m.main.pts.map(([x,y])=>f.at(x,y));return back?p.reverse():p}
@@ -147,6 +149,18 @@ for(const m of townMaps)for(const st of m.streets){
  if(st.bridge)bridged.set(st.id,st.bridge)
 }
 
+// The towns' later streets (villages.ts) come last: nothing before them knows of them.
+const FIRST=defs.length
+for(const m of grownMaps)for(const st of m.streets)defs.push([st.id,st.kind,st.width,st.pts.map(([x,y])=>frame(m).at(x,y))])
+// Three tracks that used to stop a stone's throw from the next road now reach it, and close loops: the lake shore round to
+// Kuzey Yayla, the southern river track to the bridge road and to the highway.
+const LINKS:RoadDef[]=[
+ ['bag-gol','gravel',6,[[-52,318],[-60,325],[-68,335],[-74,347]]],
+ ['bag-nehir','gravel',6,[[222,-523],[212,-510],[207,-492],[209,-474]]],
+ ['bag-dogu','gravel',6,[[1056,-440],[1050,-433],[1041,-424]]]
+]
+defs.push(...LINKS)
+
 function catmull(points:[number,number][],step=2){
  const out:[number,number][]=[]
  const P=(i:number)=>points[clamp(i,0,points.length-1)]
@@ -206,6 +220,13 @@ for(const m of townMaps){
  const l=Math.max(1,Math.hypot(a/q,b/q)/m.slope)
  grounds.set(m.name,{x:m.x,z:m.z,h:m.level??h/n,a:a/q/l,b:b/q/l})
 }
+// Hills under the towns on a slope (villages.ts): added to the finished ground, so the first valley does not know of them.
+const rises=Object.entries(HILLS).flatMap(([name,list])=>{const m=mapOf(name);return list.map(([px,py,r,h])=>{const [x,z]=frame(m).at(px,py);return {x,z,r:r*m.k,h}})})
+export function relief(x:number,z:number){
+ let h=0
+ for(const q of rises){const dx=x-q.x,dz=z-q.z,d2=dx*dx+dz*dz;if(d2<q.r*q.r)h+=q.h*(1-smooth(Math.sqrt(d2)/q.r))}
+ return h
+}
 function settled(x:number,z:number){
  let h=country(x,z)
  for(const g of grounds.values()){
@@ -214,8 +235,9 @@ function settled(x:number,z:number){
   const plane=g.h+g.a*dx+g.b*dz
   h=mix(h,plane+(h-plane)*.1,1-smooth((Math.sqrt(d2)-84)/62))
  }
- return h
+ return era.first?h:h+relief(x,z)
 }
+era.first=true
 // The harbour lake of Kayalı lies two metres under its square.
 lakes.push({name:'Kayalı gölü',...(([x,z])=>({x,z}))(spot('Kayalı',130,1130)),rx:52,rz:52,level:grounds.get('Kayalı')!.h-1.7,depth:3.2})
 // Village streams: a bed that only ever falls, ending in a small reedy pool.
@@ -240,6 +262,7 @@ let undug=false,late:Stream|undefined
  p.forEach(([x,z],i)=>{level[i]=Math.max(lakes[0].level,Math.min(bowl(x,z)-.45,lakes[0].level+.17*Math.hypot(x-ex,z-ez),i?level[i-1]-.004:1e9))})
  streams.push(late={x:Float32Array.from(p,q=>q[0]),z:Float32Array.from(p,q=>q[1]),level,half:2.2})
 }
+era.first=false
 const SCELL=40,streamCells=new Map<number,[Stream,number][]>()
 for(const st of streams)for(let i=0;i<st.x.length;i++)for(let a=Math.floor((st.x[i]-12)/SCELL);a<=Math.floor((st.x[i]+12)/SCELL);a++)for(let b=Math.floor((st.z[i]-12)/SCELL);b<=Math.floor((st.z[i]+12)/SCELL);b++){
  const k=(a+100)*1000+b+100;if(!streamCells.has(k))streamCells.set(k,[]);streamCells.get(k)!.push([st,i])
@@ -252,6 +275,15 @@ export function nearStream(x:number,z:number){
  for(const e of list){if(undug&&e[0]===late)continue;const dx=x-e[0].x[e[1]],dz=z-e[0].z[e[1]],q=dx*dx+dz*dz;if(q<d2){d2=q;hit=e}}
  return hit&&{d:Math.sqrt(d2),level:hit[0].level[hit[1]],half:hit[0].half}
 }
+/** How far inside a spit a point lies, in metres; negative outside its edge. */
+export function onSpit(q:Spit,x:number,z:number){
+ const dx=q.x-x,dz=q.z-z,along=dx*Math.sin(q.yaw)+dz*Math.cos(q.yaw),off=Math.abs(dx*Math.cos(q.yaw)-dz*Math.sin(q.yaw))
+ // A rounded head, then sides that open towards the shore.
+ return along<q.tip?q.tip-Math.hypot(along-q.tip,off):Math.min(spitHalf(q,along)-off,q.length+12-along)
+}
+export const spitHalf=(q:Spit,along:number)=>mix(q.tip,q.base,clamp((along-q.tip)/(q.length-q.tip)))
+/** Metres between the edge of a spit and the outer face of its quay. */
+export const QUAY=2.8
 export function natural(x:number,z:number){
  let h=settled(x,z)
  const shore=waterDist(x,z)
@@ -264,6 +296,11 @@ export function natural(x:number,z:number){
   if(r>1.6)continue
   h=r<1?Math.min(h,l.level-l.depth*(1-r*r)):mix(l.level+.4,h,smooth((r-1)/(l.rx>30?.6:.35)))
  }
+ if(!era.first)for(const q of spits)if(Math.abs(q.x-x)<120&&Math.abs(q.z-z)<120){
+  const d=onSpit(q,x,z),l=lakes.find(l=>l.name===q.lake)!
+  // Level to the edge; under the quay it drops to the bed.
+  if(d>-6)h=Math.max(h,d>0?l.level+q.rise:l.level+q.rise+(q.rise+1.2)*d/QUAY)
+ }
  const st=nearStream(x,z)
  if(st&&st.d<st.half+5)h=st.d<st.half?Math.min(h,st.level-.55*(1-(st.d/st.half)**2)):Math.min(h,mix(st.level+.2,h,smooth((st.d-st.half)/5)))
  return Math.min(h,92)
@@ -271,7 +308,9 @@ export function natural(x:number,z:number){
 
 // Road centre lines with a smoothed height profile (cut and fill), indexed in a coarse grid.
 export const roads:Road[]=[]
+era.first=true
 for(const [id,kind,width,pts] of defs)roads.push((()=>{
+ if(roads.length===FIRST)era.first=false
  const p=catmull(pts),n=p.length
  const x=new Float32Array(n),z=new Float32Array(n),s=new Float32Array(n),raw=new Float32Array(n)
  for(let i=0;i<n;i++){x[i]=p[i][0];z[i]=p[i][1];s[i]=i?s[i-1]+Math.hypot(x[i]-x[i-1],z[i]-z[i-1]):0;raw[i]=natural(x[i],z[i])}
@@ -287,7 +326,7 @@ for(const [id,kind,width,pts] of defs)roads.push((()=>{
  const pin=new Map<number,number>()
  for(const i of [0,n-1])for(const o of roads){
   let best=1e9,bh=0
-  for(let k=0;k<o.x.length;k++){const d=Math.hypot(o.x[k]-x[i],o.z[k]-z[i]);if(d<best){best=d;bh=o.h[k]}}
+  for(let k=0;k<o.x.length;k++){const d=Math.hypot(o.x[k]-x[i],o.z[k]-z[i]);if(d<best){best=d;bh=o.h[k]+(!era.first&&roads.indexOf(o)<FIRST?relief(o.x[k],o.z[k]):0)}}
   if(best<o.width){pin.set(i,bh);break}
  }
  for(const [i,v] of pin){
@@ -311,6 +350,9 @@ for(const [id,kind,width,pts] of defs)roads.push((()=>{
  }
  return {id,kind,width,x,z,s,h,length:s[n-1]}
 })())
+era.first=false
+/** The roads as they were before the towns grew. */
+export const firstRoads=roads.slice(0,FIRST)
 export const bridges:Bridge[]=[]
 for(const r of roads){
  const style=bridged.get(r.id)
@@ -374,15 +416,18 @@ export function nearRoads(x:number,z:number):ReadonlyMap<number,Near>{
 function roadsBy(x:number,z:number){
  const list=cells.get(key(Math.floor(x/CELL),Math.floor(z/CELL)))
  if(!list)return NONE
+ let many=list.length
+ if(era.first)while(many&&list[many-1][0]>=FIRST)many--
+ if(!many)return NONE
  const best=new Map<number,Near>()
  let road=list[0][0],bi=-1,bt=0,bd=Infinity
  const close=()=>{
-  const r=roads[road],ax=r.x[bi],az=r.z[bi],dx=r.x[bi+1]-ax,dz=r.z[bi+1]-az,l=Math.sqrt(dx*dx+dz*dz||1),tx=dx/l,tz=dz/l
+  const r=roads[road],lift=era.first?r.lift:undefined,ax=r.x[bi],az=r.z[bi],dx=r.x[bi+1]-ax,dz=r.z[bi+1]-az,l=Math.sqrt(dx*dx+dz*dz||1),tx=dx/l,tz=dz/l
   const px=ax+dx*bt,pz=az+dz*bt
-  best.set(road,{road:r,d:Math.hypot(x-px,z-pz),u:(x-px)*tz-(z-pz)*tx,s:r.s[bi]+bt*l,h:r.h[bi]+(r.h[bi+1]-r.h[bi])*bt,tx,tz})
+  best.set(road,{road:r,d:Math.hypot(x-px,z-pz),u:(x-px)*tz-(z-pz)*tx,s:r.s[bi]+bt*l,h:r.h[bi]+(r.h[bi+1]-r.h[bi])*bt-(lift?lift[bi]+(lift[bi+1]-lift[bi])*bt:0),tx,tz})
  }
  let X=roads[road].x,Z=roads[road].z
- for(let k=0;k<list.length;k++){
+ for(let k=0;k<many;k++){
   const ri=list[k][0],i=list[k][1]
   if(ri!==road){close();road=ri;bd=Infinity;X=roads[ri].x;Z=roads[ri].z}
   const ax=X[i],az=Z[i],dx=X[i+1]-ax,dz=Z[i+1]-az,l2=dx*dx+dz*dz||1
@@ -402,7 +447,7 @@ export function distances(x:number,z:number){
 }
 
 // --- Final height --------------------------------------------------------------------------
-type Flat={cx:number,cz:number,hw:number,hd:number,h:number,c:number,s:number}
+type Flat={cx:number,cz:number,hw:number,hd:number,h:number,/** In the first valley. */h0:number,c:number,s:number,/** Only in the first valley, or only after it. */only?:'first'|'late'}
 const flatCells=new Map<number,Flat[]>()
 // Worn track surface: long bumps, washouts and mud holes along unpaved roads, fading out
 // at the carriageway edge. Wavelengths stay above the 2.5 m grid so physics feels them.
@@ -445,6 +490,8 @@ for(const t of rows)for(const q of roads){
   q.h[i]=h
  }
 }
+// The first roads climb the towns' hills with the ground under them.
+for(const r of roads.slice(0,FIRST)){const lift=r.x.map((x,i)=>relief(x,r.z[i]));if(lift.some(v=>v>0)){r.lift=lift;for(let i=0;i<lift.length;i++)r.h[i]+=lift[i]}}
 function shelf(x:number,z:number,ground:number){
  for(const t of rows){
   const at=beside(t,x,z);if(!at)continue
@@ -471,11 +518,13 @@ function heightBy(x:number,z:number){
  }
  if(wmax>0)h=mix(h,hsum/wsum,wmax)
  for(const f of flatCells.get(key(Math.floor(x/CELL),Math.floor(z/CELL)))??[]){
+  if(f.only&&(f.only==='first')!==era.first)continue
   const dx=x-f.cx,dz=z-f.cz
   if(dx*dx+dz*dz>900)continue
   const outer=Math.max(Math.abs(dx*f.c-dz*f.s)-f.hw,Math.abs(dx*f.s+dz*f.c)-f.hd)
   if(outer>=4)continue
-  return f.h+(h-f.h)*smooth((outer-.8)/3.2)
+  const floor=era.first?f.h0:f.h
+  return floor+(h-floor)*smooth((outer-.8)/3.2)
  }
  return h
 }
@@ -483,6 +532,7 @@ function heightBy(x:number,z:number){
 export function waterLevel(x:number,z:number){
  let level=-1e9
  if(waterDist(x,z)<1.05)level=-1.35
+ if(!era.first)for(const q of spits)if(Math.abs(q.x-x)<90&&Math.abs(q.z-z)<90&&onSpit(q,x,z)>-QUAY)return level
  for(const l of lakes)if(Math.hypot((x-l.x)/l.rx,(z-l.z)/l.rz)<1.05)level=Math.max(level,l.level)
  if(Math.abs(z-riverZ(x))<RIVER.half+1)level=Math.max(level,riverLevel(x))
  const st=nearStream(x,z)
@@ -518,7 +568,7 @@ export type Lot={id:Building,town:string,x:number,z:number,w:number,h:number,d:n
 export const lots:Lot[]=[]
 // The drawings are not to scale house by house: a building that would reach into a street or a
 // neighbour moves to the nearest place where it stands free.
-function settle(x:number,z:number,w:number,d:number,yaw:number):[number,number]{
+function settle(x:number,z:number,w:number,d:number,yaw:number):[number,number,number]{
  const c=Math.cos(yaw),s=Math.sin(yaw),r=(a:number,b:number)=>Math.hypot(a,b)/2
  const cost=(px:number,pz:number)=>{
   let bad=0
@@ -542,12 +592,11 @@ function settle(x:number,z:number,w:number,d:number,yaw:number):[number,number]{
   const px=x+Math.sin(a*Math.PI/8)*q,pz=z+Math.cos(a*Math.PI/8)*q,k=cost(px,pz)
   if(k<least-.01){least=k;best=[px,pz];if(!k)break}
  }
- return best
+ return [...best,least]
 }
-for(const m of townMaps){
- const f=frame(m)
- for(const [id,px,py,face] of m.lots){const [w,h,d]=BUILDINGS[id],[x,z]=f.at(px,py),yaw=f.yaw(face),p=settle(x,z,w,d,yaw);lots.push({id,town:m.name,x:p[0],z:p[1],w,h,d,yaw})}
-}
+const place=(m:TownMap)=>{const f=frame(m);for(const [id,px,py,face] of m.lots){const [w,h,d]=BUILDINGS[id],[x,z]=f.at(px,py),yaw=f.yaw(face),p=settle(x,z,w,d,yaw);lots.push({id,town:m.name,x:p[0],z:p[1],w,h,d,yaw})}}
+era.first=true
+townMaps.forEach(place)
 for(const t of towns){
  if(mapped.has(t.name))continue
  const r=roads.find(r=>r.id===t.road)!
@@ -563,6 +612,28 @@ for(const t of towns){
   lots.push({id,town:t.name,x:r.x[i]+nx*off,z:r.z[i]+nz*off,w,h,d,yaw:Math.atan2(-nx,-nz)})
  }
  for(const [id,x,z,yaw] of t.extra??[]){const [w,h,d]=BUILDINGS[id];lots.push({id,town:t.name,x,z,w,h,d,yaw})}
+}
+/** The buildings of the first valley, the ones since rebuilt among them. */
+export const firstLots=lots.slice()
+era.first=false
+/** Houses that a newer one has replaced. */
+const razed=new Set(firstLots.filter(l=>{const g=grown[l.town],m=g&&townMaps.find(m=>m.name===l.town)!;return g?.razed.some(([x,y])=>{const p=frame(m!).at(x,y);return Math.hypot(p[0]-l.x,p[1]-l.z)<9})}))
+{const kept=lots.filter(l=>!razed.has(l));lots.length=0;lots.push(...kept)}
+grownMaps.forEach(place)
+// Everywhere else the plain houses of the first valley give way to the ones of villages.ts, each with its front where it was.
+{
+ const turn=new Map<string,number>()
+ for(const l of firstLots){
+  const by=RENEW[l.town],kind=/cabin/.test(l.id)?'small':l.id==='stone_house'?'stone':/two_story|townhouse/.test(l.id)?'tall':undefined
+  if(!by||!kind||razed.has(l))continue
+  const n=turn.get(l.town+kind)??0,wish=[...by[kind].slice(n%by[kind].length),...by[kind].slice(0,n%by[kind].length),'porch_house','town_house','blue_house'] as Building[]
+  turn.set(l.town+kind,n+1);razed.add(l);lots.splice(lots.indexOf(l),1)
+  // The next house on the list where the first does not fit; the ground stays free where none does.
+  for(const id of wish){
+   const [w,h,d]=BUILDINGS[id],back=(d-l.d)/2,[x,z,bad]=settle(l.x-Math.sin(l.yaw)*back,l.z-Math.cos(l.yaw)*back,w,d,l.yaw)
+   if(bad<.3){lots.push({id,town:l.town,x,z,w,h,d,yaw:l.yaw});break}
+  }
+ }
 }
 // Local building frame (u along the front to the right of its own +X, v toward the front) to world.
 export const inLot=(l:{x:number,z:number,yaw:number},u:number,v:number):[number,number]=>
@@ -586,8 +657,16 @@ export const onApron=(x:number,z:number,pad=0)=>aprons.some(a=>{
  return dx*dx+dz*dz<700&&Math.abs(dx*Math.cos(a.yaw)-dz*Math.sin(a.yaw))<a.w/2+pad&&Math.abs(dx*Math.sin(a.yaw)+dz*Math.cos(a.yaw))<a.d/2+pad
 })
 // Building ground, level with the natural and road height at its middle; found by 40 m cell.
+/** Every building there has been. */
+const all=[...new Set([...firstLots,...lots])]
 {
- const flats:Flat[]=lots.map(l=>({cx:l.x,cz:l.z,hw:l.w/2,hd:l.d/2,h:valleyHeight(l.x,l.z),c:Math.cos(l.yaw),s:Math.sin(l.yaw)}))
+ const flats:Flat[]=all.map(l=>{
+  const late=!firstLots.includes(l),height=(first:boolean)=>{era.first=first;groundX=roadX=NaN;return valleyHeight(l.x,l.z)},h0=late?0:height(true)
+  const f:Flat={cx:l.x,cz:l.z,hw:l.w/2,hd:l.d/2,h0,h:razed.has(l)?h0:height(false),c:Math.cos(l.yaw),s:Math.sin(l.yaw)}
+  if(late)f.only='late';else if(razed.has(l))f.only='first'
+  return f
+ })
+ era.first=false;groundX=roadX=NaN
  for(const f of flats)for(let i=Math.floor((f.cx-30)/CELL);i<=Math.floor((f.cx+30)/CELL);i++)for(let j=Math.floor((f.cz-30)/CELL);j<=Math.floor((f.cz+30)/CELL);j++){
   const k=key(i,j);if(!flatCells.has(k))flatCells.set(k,[]);flatCells.get(k)!.push(f)
  }
@@ -620,8 +699,8 @@ export function forestAt(x:number,z:number){
 export const TREES={spruce:[.59,.57],fir:[.48,.49],scots_pine:[.81,.55],larch:[.6,.57],birch:[.61,.46],birch_bent:[.8,.64],oak:[1.06,1.03]} as const
 export type TreeId=keyof typeof TREES
 export function populate(rng:()=>number){
- const sites:Site[]=[],blocks:Block[]=[],spots=new Spots()
- undug=true;groundX=NaN
+ const sites:Site[]=[],blocks:Block[]=[],lots=firstLots,roads=firstRoads;let spots=new Spots()
+ undug=era.first=true;groundX=roadX=NaN
  function add(id:string,x:number,z:number,w:number,h:number,d:number,yaw:number,kind?:Block['kind'],sink=.06,tint?:number){
   const y=valleyHeight(x,z)-sink
   const s:Site=tint!==undefined?{id,x,y,z,w,h,d,yaw,tint}:{id,x,y,z,w,h,d,yaw}
@@ -657,13 +736,14 @@ export function populate(rng:()=>number){
  const wet=(x:number,z:number)=>waterLevel(x,z)>-1e8||Math.abs(z-riverZ(x))<RIVER.half+4
  const clear=(x:number,z:number,w:number)=>!spots.near(x,z,w*.34+.65,()=>true)
  // Man-made props go in before the forest, so trees grow round them.
- const props=placeProps({
+ const api:PropApi={
   rng,add,wall,
   site:s=>sites.push(s),
   keep:(x,z,r)=>spots.add({x,z,y:0,w:r,h:1,d:r,kind:'rock'}),
   solid:b=>{blocks.push(b);spots.add(b)},
   clear:(x,z,r)=>!spots.near(x,z,r,()=>true)
- })
+ }
+ const props=placeProps(api)
  const half=SIZE/2-30
  // Seven trees, each where it grows: spruce and fir on the heights and in the snow, Scots pine on
  // dry ground, larch at the tree line, birch by the water and on open land, oak alone in the meadows.
@@ -821,7 +901,7 @@ export function populate(rng:()=>number){
    let d=1e9;for(let i=0;i<st.x.length;i++)d=Math.min(d,Math.hypot(s.x-st.x[i],s.z-st.z[i]))
    return d<st.half+5.5?[{s,d:d-st.half,y:valleyHeight(s.x,s.z)}]:[]
   })
-  undug=false;groundX=NaN
+  undug=false;groundX=roadX=NaN
   const gone=new Set<unknown>()
   for(const {s,d,y} of bank){
    if(d<(s.solid?.9+s.solid.w*.5:.3)){gone.add(s);gone.add(s.solid);continue}
@@ -830,6 +910,155 @@ export function populate(rng:()=>number){
   if(gone.size)for(const l of [sites,blocks] as unknown[][]){let n=0;for(const e of l)if(!gone.has(e))l[n++]=e;l.length=n}
   strew()
  }
+ // Then the towns grow (villages.ts): what stands where a street, a house or a square comes goes, the rest settles onto
+ // the ground as it is now, and the new parts are furnished. Everything outside them keeps its place.
+ {
+  const near=(x:number,z:number)=>towns.some(m=>Math.hypot(x-m.x,z-m.z)<(mapped.has(m.name)?240:150))||LINKS.some(r=>r[3].some(p=>Math.hypot(x-p[0],z-p[1])<26)),y0=new Map<object,number>(),poles=[...props.lines.flat(),...props.signs,...props.beacons,...props.yards,...props.depots],base=(s:{x:number,z:number})=>{if(near(s.x,s.z)&&waterLevel(s.x,s.z)<-1e8)y0.set(s,valleyHeight(s.x,s.z))}
+  sites.forEach(base);blocks.forEach(base);poles.forEach(base)
+  era.first=false;groundX=roadX=NaN
+  const fresh=all.filter(l=>!firstLots.includes(l)),yards=areas.filter(a=>a.late&&a.kind!=='paint'),clears=grownMaps.flatMap(m=>grown[m.name].clear.map(p=>p.map(([x,y])=>frame(m).at(x,y))))
+  const growth=(x:number,z:number)=>{let d=1e9;for(const [i,n] of nearRoads(x,z))if(i>=FIRST)d=Math.min(d,n.d-n.road.width/2);return d}
+  const inside=(l:Lot,x:number,z:number,pad:number)=>{const dx=x-l.x,dz=z-l.z;return Math.abs(dx*Math.cos(l.yaw)-dz*Math.sin(l.yaw))<l.w/2+pad&&Math.abs(dx*Math.sin(l.yaw)+dz*Math.cos(l.yaw))<l.d/2+pad}
+  const stay=new Set(['utility_pole','fuel_station','market','repair_shop','barn','barn_door','lumber_mill','workshop','church']),gone=new Set<unknown>()
+  for(const s of sites){
+   if(!near(s.x,s.z)||stay.has(s.id))continue
+   const tree=s.id in TREES,r=tree?.7:Math.min(s.w,s.d)*.45,c=Math.cos(s.yaw)*(s.w-Math.min(s.w,s.d))*.5,k=Math.sin(s.yaw)*(s.w-Math.min(s.w,s.d))*.5,ends:[number,number][]=tree||s.w<=s.d?[[s.x,s.z]]:[[s.x,s.z],[s.x+c,s.z-k],[s.x-c,s.z+k]]
+   if(spits.some(q=>onSpit(q,s.x,s.z)>-5&&/reeds|rock|dock|rowboat|spruce|birch/.test(s.id))||[...razed].some(l=>Math.hypot(l.x-s.x,l.z-s.z)<.1)||clears.some(p=>inPolygon(s.x,s.z,p))||ends.some(([x,z])=>growth(x,z)<r+(tree?1:.3)||fresh.some(l=>inside(l,x,z,r+(tree?1.7:.4)))||yards.some(a=>inPolygon(x,z,a.pts)))){gone.add(s);gone.add(s.solid)}
+  }
+  // What a household keeps by its door finds a new place there once the new walls stand.
+  const moved=sites.filter(s=>gone.has(s)&&/^(water_tank|well|wood_rack|notice_board|shed|garden_bed|mailbox|clothesline|parked_car|greenhouse|picnic_table)$/.test(s.id))
+  for(let i=props.services.length-1;i>=0;i--){const q=props.services[i];if(sites.some(s=>gone.has(s)&&/water_tank|well|wood_rack|notice_board|oak/.test(s.id)&&Math.hypot(s.x-q.x,s.z-q.z)<2.4))props.services.splice(i,1)}
+  for(const s of sites){if(s.solid&&y0.has(s))y0.delete(s.solid);if(PLANTED[s.id])[s.w,s.h,s.d]=sizeOf(s.id as PropId)}
+  for(const [s,y] of y0){const e=s as Site,down=valleyHeight(e.x,e.z)-y;e.y+=down;if(e.solid)e.solid.y+=down}
+  for(const l of [sites,blocks] as unknown[][]){let n=0;for(const e of l)if(!gone.has(e))l[n++]=e;l.length=n}
+  spots=new Spots();for(const b of blocks)if(near(b.x,b.z))spots.add(b)
+  let seed=52361
+  const dice=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},LIGHT=[0xffffff,0xf6ecdf,0xfff8ee,0xeee2d4]
+  for(const l of fresh){
+   const y=valleyHeight(l.x,l.z)-.12
+   for(const b of blocks)if(near(b.x,b.z)&&inside(l,b.x,b.z,.2))props.missed.push(`${l.town} ${l.id} ${l.x|0},${l.z|0} on ${b.kind} ${b.x|0},${b.z|0}`)
+   sites.push({id:l.id,x:l.x,y,z:l.z,w:l.w,h:l.h,d:l.d,yaw:l.yaw,tint:LIGHT[Math.floor(dice()*4)],solid:wall(l,-l.w*.4,l.w*.4,-l.d*.4,l.d*.4,y,l.h*.9)})
+  }
+  // Quays: dressed stone round every spit, a railing on it.
+  for(const q of spits){
+   const level=lakes.find(l=>l.name===q.lake)!.level,out=QUAY/2,line:[number,number][]=[],at=(along:number,off:number):[number,number]=>[q.x-Math.sin(q.yaw)*along-Math.cos(q.yaw)*off,q.z-Math.cos(q.yaw)*along+Math.sin(q.yaw)*off]
+   const side=(s:number)=>{const l:[number,number][]=[];for(let a=q.length+6;a>q.tip;a-=.5)l.push(at(a,s*(spitHalf(q,a)+out)));return l}
+   line.push(...side(-1));for(let a=-90;a<=90;a+=2){const r=(q.tip+out),t=a*Math.PI/180;line.push(at(q.tip-Math.cos(t)*r,Math.sin(t)*r))}line.push(...side(1).reverse())
+   let run=0,total=0;for(let i=1;i<line.length;i++)total+=Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1])
+   const n=Math.round(total/2.9),step=total/n,pick=(s:number):[number,number]=>{run=0;for(let i=1;i<line.length;i++){const l=Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]);if(run+l>=s){const t=(s-run)/l;return [mix(line[i-1][0],line[i][0],t),mix(line[i-1][1],line[i][1],t)]}run+=l}return line[line.length-1]}
+   for(let i=0;i<n;i++){
+    const [ax,az]=pick(i*step),[bx,bz]=pick((i+1)*step),x=(ax+bx)/2,z=(az+bz)/2;let yaw=Math.atan2(-(bz-az),bx-ax)
+    // +Z looks out over the water.
+    if(onSpit(q,x+Math.sin(yaw),z+Math.cos(yaw))>onSpit(q,x,z))yaw+=Math.PI
+    const ox=x+Math.sin(yaw)*(out+.6),oz=z+Math.cos(yaw)*(out+.6),wetOut=waterLevel(ox,oz)>-1e8&&waterLevel(ox,oz)-valleyHeight(ox,oz)>.1
+    if(!wetOut)continue
+    const [,h,d]=PROP_SIZE.quay,w=step*1.17,top=level+q.rise+.05+(i%2)*.012,quay={id:'quay',x,z,y:top-h,w,h,d,yaw,solid:wall({x,z,yaw},-w/2,w/2,-d/2,d/2,top-h,h)}
+    sites.push(quay)
+    if(q.open&&Math.abs(i-(n-1)/2)<1)continue
+    const [rw,rh,rd]=PROP_SIZE.lake_rail,rx=x+Math.sin(yaw)*(out-.42),rz=z+Math.cos(yaw)*(out-.42)
+    sites.push({id:'lake_rail',x:rx,z:rz,y:top-.02,w:Math.min(rw*1.12,step*(1+out/40)),h:rh,d:rd,yaw,solid:wall({x:rx,z:rz,yaw},-step/2,step/2,-.2,.2,top,1.1)})
+   }
+  }
+  const rng0=api.rng;api.rng=dice;for(const m of grownMaps)furnish(api,m,props.services,props.missed);api.rng=rng0
+  const KIND={water_tank:'water',well:'water',wood_rack:'wood',notice_board:'board'} as const
+  for(const s of moved){
+   const [w,h,d]=sizeOf(s.id as PropId),c=Math.cos(s.yaw),k=Math.sin(s.yaw),kind=KIND[s.id as keyof typeof KIND]
+   const free=(x:number,z:number)=>[-.5,0,.5].every(u=>[-.5,0,.5,...kind?[.5+.9/d]:[]].every(v=>{const a=x+u*w*c+v*d*k,b=z-u*w*k+v*d*c;return distances(a,b).edge>.4&&waterLevel(a,b)<-1e8&&!spots.near(a,b,.2,()=>true)}))&&!yards.some(a=>inPolygon(x,z,a.pts))
+   let to:[number,number]|undefined
+   for(let q=0;q<11&&!to;q+=.8)for(let a=0;a<14&&!to;a++){const x=s.x+Math.sin(a*.449)*q,z=s.z+Math.cos(a*.449)*q;if(free(x,z))to=[x,z]}
+   if(!to)continue
+   add(s.id,...to,w,h,d,s.yaw,'rock',.05,s.tint)
+   if(kind)props.services.push({kind,x:to[0]+k*(d/2+.8),z:to[1]+c*(d/2+.8)})
+  }
+ }
+ // A board that a new street now runs through slides along its own road until both posts are clear.
+ for(const s of props.signs){
+  const c=Math.cos(s.yaw),k=Math.sin(s.yaw),b=blocks.find(b=>b.kind==='sign'&&Math.hypot(b.x-s.x,b.z-s.z)<.05)
+  const ok=(x:number,z:number)=>[-1.2,0,1.2].every(o=>{const u=x+c*o,v=z-k*o;return distances(u,v).edge>.4&&waterLevel(u,v)<-1e8&&!spots.near(u,v,.3,q=>q!==b)})
+  if([-1.2,0,1.2].every(o=>distances(s.x+c*o,s.z-k*o).edge>.2))continue
+  for(let q=1;q<45;q++){const d=[q,-q].find(d=>[0,.8,1.6,2.4].some(o=>ok(s.x+k*d+c*o,s.z+c*d-k*o)));if(d===undefined)continue
+   const o=[0,.8,1.6,2.4].find(o=>ok(s.x+k*d+c*o,s.z+c*d-k*o))!;s.x+=k*d+c*o;s.z+=c*d-k*o;s.y=valleyHeight(s.x,s.z)-.1;if(b){b.x=s.x;b.z=s.z;b.y=s.y+1.1}
+   break}
+ }
+ // What a village lives with: a pickup where there is work, a small car or an estate at the houses; firewood under its own
+ // roof against a side wall; a hay cart beside the hay.
+ {
+  const farm=/^(red_farm|hay_store|barn|workshop|lumber_mill|repair_shop|shed)$/,homes=all.filter(l=>!/^(barn|workshop|lumber_mill|repair_shop|market|fuel_station|church|chapel|manor)$/.test(l.id)&&sites.some(s=>s.id===l.id&&Math.hypot(s.x-l.x,s.z-l.z)<.1))
+  const works=sites.filter(s=>farm.test(s.id))
+  const solid=(s:Site)=>{s.solid=wall(s,-s.w*.46,s.w*.46,-s.d*.46,s.d*.46,s.y,s.h*.9);s.solid.kind='rock'}
+  // `lean` is the wall it stands against.
+  const fits=(id:PropId,x:number,z:number,yaw:number,lean?:Block)=>{
+   const [w,,d]=sizeOf(id),c=Math.cos(yaw),k=Math.sin(yaw),h:number[]=[]
+   for(const u of [-.5,0,.5])for(const v of [-.5,0,.5,.5+.8/d]){
+    const a=x+u*w*c+v*d*k,b=z-u*w*k+v*d*c
+    if(distances(a,b).edge<.5||waterLevel(a,b)>-1e8||spots.near(a,b,.2,q=>q!==lean))return false
+    h.push(valleyHeight(a,b))
+   }
+   return Math.max(...h)-Math.min(...h)<.6
+  }
+  let n=0
+  for(const s of sites){
+   if(s.id!=='parked_car')continue
+   const id:PropId=n++%3!==2&&works.some(b=>Math.hypot(b.x-s.x,b.z-s.z)<14)&&!sites.some(b=>b.id==='car_pickup'&&Math.hypot(b.x-s.x,b.z-s.z)<6)?'car_pickup':n%2?'car_hatch':'parked_car'
+   if(id==='parked_car')continue
+   s.id=id;[s.w,s.h,s.d]=sizeOf(id);const i=blocks.indexOf(s.solid!);if(i>=0)blocks.splice(i,1);solid(s)
+  }
+  const put=(id:PropId,x:number,z:number,yaw:number)=>{const [w,h,d]=sizeOf(id),s:Site={id,x,y:valleyHeight(x,z)-.06,z,w,h,d,yaw};solid(s);sites.push(s)}
+  const count=new Map<string,number>(),room=(k:string,most:number)=>{const c=count.get(k)??0;if(c>=most)return false;count.set(k,c+1);return true}
+  for(const l of homes){
+   const own=blocks.find(b=>Math.hypot(b.x-l.x,b.z-l.z)<1.2&&b.w>3)
+   if(/chalet|gallery_house|porch_house|garage_house|red_farm|wooden_cabin/.test(l.id)&&own){
+    const [,,d]=sizeOf('wood_shelter'),turn=own.turn?.w??l.w*.88
+    side:for(const sd of [-1,1])for(const v of [-.1,-.25,.1,.25]){
+     const [x,z]=inLot(l,sd*(turn/2+d/2+.12),v*l.d),yaw=l.yaw+sd*Math.PI/2
+     if(!fits('wood_shelter',x,z,yaw,own)||!room('w'+l.town,3))continue
+     put('wood_shelter',x,z,yaw);break side
+    }
+   }
+   if(/red_farm|hay_store/.test(l.id)){
+    const [w]=sizeOf('hay_cart')
+    side:for(const sd of [1,-1])for(const v of [.1,-.1,.3]){
+     const [x,z]=inLot(l,sd*(l.w/2+w/2+.9),v*l.d),yaw=l.yaw+sd*.12
+     if(!fits('hay_cart',x,z,yaw)||!room('h'+l.town,2))continue
+     put('hay_cart',x,z,yaw);break side
+    }
+   }
+  }
+ }
+ // Viewpoints: the best dry, level place by the road near each, a bench that looks the right way and a cairn beside it.
+ const sights:Sight[]=[],cut=new Set<unknown>(),wood=/pine|fir|birch|oak|larch|spruce|maple|dead_tree|tree/,tall=sites.filter(s=>s.h>2.6&&s.id!=='lake_rail')
+ for(const [id,name,[nx,nz],[lx,lz]] of SIGHTS){
+  let best:[number,number]|undefined,least=1e9
+  const round=tall.filter(s=>Math.abs(s.x-nx)<115&&Math.abs(s.z-nz)<115),walls=round.filter(s=>!wood.test(s.id))
+  for(let q=0;q<46;q+=1.5)for(let a=0;a<20;a++){
+   const x=nx+Math.sin(a*Math.PI/10)*q,z=nz+Math.cos(a*Math.PI/10)*q,e=distances(x,z).edge
+   if(e<1.6||e>9||waterLevel(x,z)>-1e8||spots.near(x,z,1.3,()=>true))continue
+   const h=valleyHeight(x,z),l=Math.hypot(lx-x,lz-z)||1,ux=(lx-x)/l,uz=(lz-z)/l
+   if(distances(x+uz*1.55,z-ux*1.55).edge<1)continue // the cairn
+   const tip=Math.hypot(valleyHeight(x+1.5,z)-valleyHeight(x-1.5,z),valleyHeight(x,z+1.5)-valleyHeight(x,z-1.5))/3
+   // Ground that falls away in front opens the view; a wood right before the bench shuts it.
+   // A house in the way shuts it for good.
+   let shut=0;for(let s=4;s<26;s+=3)if(spots.near(x+ux*s,z+uz*s,.8,b=>b.kind==='tree'||b.kind==='station'))shut++
+   for(const b of walls){const o=(b.x-x)*ux+(b.z-z)*uz,r=Math.max(b.w,b.d)/2;if(o>-r&&o<Math.min(l,70)&&Math.abs((b.x-x)*uz-(b.z-z)*ux)<r+1+Math.max(0,o)*.16)shut+=20}
+   const cost=q*.12+tip*14+shut*2.2+Math.max(-4,valleyHeight(x+ux*14,z+uz*14)-h)*.8+(e<3?1:0)
+   if(cost<least){least=cost;best=[x,z]}
+  }
+  if(!best){props.missed.push('seyir '+id);continue}
+  const [x,z]=best,yaw=Math.atan2(lx-x,lz-z),[bw,bh,bd]=PROP_SIZE.bench,[cw,ch,cd]=PROP_SIZE.cairn
+  add('bench',x,z,bw,bh,bd,yaw,'rock',.03);add('cairn',x+Math.cos(yaw)*1.55,z-Math.sin(yaw)*1.55,cw,ch,cd,yaw,'rock',.05)
+  sights.push({id,name,x,y:valleyHeight(x,z),z,yaw})
+  // The view is kept open: no trunk by the bench, none in the wedge it looks into.
+  for(const b of round){if(!wood.test(b.id))continue
+   const dx=b.x-x,dz=b.z-z,o=dx*Math.sin(yaw)+dz*Math.cos(yaw),q=Math.abs(dx*Math.cos(yaw)-dz*Math.sin(yaw));if(Math.hypot(dx,dz)<6.5||o>0&&o<48&&q<3+o*.36){cut.add(b);if(b.solid)cut.add(b.solid)}}
+ }
+ for(const l of [sites,blocks] as unknown[][]){let n=0;for(const e of l)if(!cut.has(e))l[n++]=e;l.length=n}
+ // Where goods are handed over at a market: the road before its door.
+ const shops=props.services.filter(s=>s.kind==='market').map(s=>{
+  const t=towns.reduce((a,b)=>Math.hypot(a.x-s.x,a.z-s.z)<Math.hypot(b.x-s.x,b.z-s.z)?a:b)
+  let near:Near|undefined;for(const n of nearRoads(s.x,s.z).values())if(!near||n.d<near.d)near=n
+  const x=near?s.x-near.u*near.tz:s.x,z=near?s.z+near.u*near.tx:s.z
+  return {id:'shop-'+t.name.toLocaleLowerCase('tr'),name:t.name+' Marketi',x,y:valleyHeight(x,z),z,radius:12}
+ })
  // Barns are planted round as closed boxes; then they get their walls, their doors and what stands in them.
  for(const s of sites.filter(s=>s.id==='barn')){
   const i=blocks.indexOf(s.solid!),made=WALLS.map(([x0,x1,z0,z1,h])=>wall(s,x0,x1,z0,z1,s.y,h)),at=onBarn(s,0,RUN.out)
@@ -838,6 +1067,6 @@ export function populate(rng:()=>number){
   blocks.splice(blocks.indexOf(made[0]),1);made[0].plot=s.solid;blocks[i]=made[0]
   sites.push({...leafSite(s,0),gate},leafSite(s,1))
  }
- return {blocks,sites,...rest,herds}
+ return {blocks,sites,...rest,herds,sights,shops}
 }
 laid=true

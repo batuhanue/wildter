@@ -15,6 +15,9 @@ for(const [k,id] of Object.entries({seat:'mSeat',cam:'mCam',ignition:'mIgnition'
 // Drawn for the touch interface only.
 Object.assign(out,{
  bidon:out.can,
+ view:'<path d="M3 19 9 8.500l3.500 6L15 11l6 8zM16.500 6.500h.01"/><circle cx="16.500" cy="6.500" r="2"/>',
+ crate:'<path d="M4 7h16v13H4zM4 11.300h16M4 15.700h16M8 7v13M16 7v13"/>',
+ glass:'<path d="M7.500 4h9l-.800 7.500a3.700 3.700 0 0 1-7.400 0zM12 15.200V20M8.500 20h7M8 8.500h8"/>',
  bed:'<path d="M3 6v13M3 15.500h18V19M21 15.500v-1.500a3 3 0 0 0-3-3h-8.500v4.500"/><circle cx="6.300" cy="12.300" r="1.700"/>',
  door:'<path d="M5 21V11l6-7h8v17zM7.600 11.200H16.600V6.400H12zM14.300 15.200h2.800v-1.300h-2.800z" fill="#fff" fill-rule="evenodd" stroke-width=".8"/>',
  heat:'<path d="M10 13.6V5.4a2 2 0 0 1 4 0v8.2a4.2 4.2 0 1 1-4 0z"/><path d="M12 9v7.4"/><circle cx="12" cy="17.2" r="1.4"/>',

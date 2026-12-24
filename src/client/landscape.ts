@@ -64,7 +64,7 @@ export function terrainUV(g:T.BufferGeometry){
  g.setAttribute('uv',new T.BufferAttribute(uv,2))
 }
 // Models with loose cloth, and packed houses whose panes are told by colour (fade.ts).
-const PAINTED=new Set(['parked_car','tractor','container','shed']),CLOTH=new Set(['stall','stall_green','stall_yellow','parasol','flagpole','clothesline','camp_awning']),GLAZED=new Set(['green_cabin','wooden_cabin','stone_house','market','repair_shop'])
+const PAINTED=new Set(['parked_car','car_hatch','car_pickup','tractor','container','shed']),CLOTH=new Set(['stall','stall_green','stall_yellow','parasol','flagpole','clothesline','camp_awning']),GLAZED=new Set(['green_cabin','wooden_cabin','stone_house','market','repair_shop'])
 // How far a plant bows: grass and flowers with every gust, woody bushes hardly.
 const LIMP:Record<string,number>={heather:.13,berry_bush:.13,fern_plant:.26,tall_grass:.4,grass_clump:.32,cattail_reeds:.22,sapling:.1}
 export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,missing:(id:string,x:number,z:number)=>boolean=()=>false){

@@ -1,7 +1,8 @@
 class_name Fuel
 ## Diesel (fuel.ts): burnt by the work the engine does, bought by the litre at the three stations, carried in
 ## a can on the truck's side. The nozzle, its hose and the can are all handled by hand.
-const SIZE := 80.0; const RESERVE := 12.0; const START := 60.0; const CAN := 20.0; const TOW := 10.0; const PRICE := 4; const FLOW := 2.4; const POUR := 1.6; const HOSE := 7.0
+static var size := 80.0 ## a larger tank can be bought
+const RESERVE := 12.0; const START := 60.0; const CAN := 20.0; const TOW := 10.0; const PRICE := 4; const FLOW := 2.4; const POUR := 1.6; const HOSE := 7.0
 const FILLER := Vector3(.785, .385, -1.28); const SHELF := Vector3(.795, .512, -1.28); const ROOT := Vector3(.03, .7, -.24); const ISLAND := .34
 var tank := START; var can := CAN; var pouring := false; var clicks := 0; var due := 0.0
 var at: Variant = "truck" ## "truck", "hand" or [x, z, yaw] on the ground
@@ -33,10 +34,10 @@ func _pay() -> bool:
 ## `feet` is Vector3.INF while the player sits in the truck.
 func step(dt: float, feet: Vector3, filler: Vector3, speed: float) -> void:
 	if pouring:
-		var l := minf(minf(POUR * dt, can), SIZE - tank); can -= l; tank += l
+		var l := minf(minf(POUR * dt, can), size - tank); can -= l; tank += l
 		if feet == Vector3.INF or _near(feet, filler) > 2.2 or speed > .5: pouring = false
 		elif can < 1e-6: can = 0; pouring = false; messages.append("Bidon boşaldı · depoda %s L" % litres(tank))
-		elif tank > SIZE - 1e-6: pouring = false; messages.append("Depo doldu")
+		elif tank > size - 1e-6: pouring = false; messages.append("Depo doldu")
 	if nozzle.is_empty(): return
 	var p: Vector3 = pumps[nozzle.pump].at
 	if nozzle.to == "hand":
@@ -44,7 +45,7 @@ func step(dt: float, feet: Vector3, filler: Vector3, speed: float) -> void:
 		return
 	if speed > .6 or _near(filler, p) > HOSE + .8: _hang("Tabanca depoda kalmıştı · yerine asıldı"); return
 	if not nozzle.flow: return
-	var into: bool = nozzle.to == "tank"; var room := SIZE - tank if into else CAN - can; var l := minf(FLOW * dt, room); due += l * PRICE
+	var into: bool = nozzle.to == "tank"; var room := size - tank if into else CAN - can; var l := minf(FLOW * dt, room); due += l * PRICE
 	while due >= 1:
 		if not _pay(): due = 0; _receipt("Paran bitti"); return
 		due -= 1; nozzle.paid += 1
@@ -61,7 +62,7 @@ func use(what: String, i: int, held: String) -> Array:
 		if held or nozzle: return [held, "Tabanca depoda" if nozzle else ""]
 		nozzle = {pump = i, to = "hand", flow = false, litres = 0.0, paid = 0}; return ["nozzle", "Tabancayı depoya ya da bidona tak"]
 	if held == "nozzle" and nozzle:
-		var room := SIZE - tank if what == "filler" else CAN - can; var cash := purse.money if purse else 0
+		var room := size - tank if what == "filler" else CAN - can; var cash := purse.money if purse else 0
 		if what == "can" and not at is String: return [held, ""]
 		if room < .5: return [held, "Depo zaten dolu" if what == "filler" else "Bidon zaten dolu"]
 		if cash < PRICE: return [held, "Mazot %d₺/L · paran yetmiyor (%d₺)" % [PRICE, cash]]
@@ -73,7 +74,7 @@ func use(what: String, i: int, held: String) -> Array:
 		if held != "jerrycan": return [held, ""]
 		if pouring: pouring = false; return [held, ""]
 		if can <= 0: return [held, "Bidon boş · benzinlikte doldur"]
-		if tank > SIZE - .5: return [held, "Depo zaten dolu"]
+		if tank > size - .5: return [held, "Depo zaten dolu"]
 		pouring = true; return [held, ""]
 	if held == "jerrycan": at = "truck"; pouring = false; return ["", "Bidon yerinde"]
 	if held or at is String and at == "hand": return [held, ""]
@@ -82,7 +83,7 @@ func use(what: String, i: int, held: String) -> Array:
 ## The name and the action shown at each: [name, action].
 func offer(what: String, held: String) -> Array:
 	if what == "pump": return ["Mazot", "Yerine as"] if held == "nozzle" else ["Mazot · %s L · %d₺" % [litres(nozzle.litres), nozzle.paid], ""] if nozzle else ["Mazot %d₺/L" % PRICE, "Tabancayı al"]
-	var name_ := "Depo %s/%d L" % [litres(tank), int(SIZE)] if what == "filler" else "Bidon %s/%d L" % [litres(can), int(CAN)]
+	var name_ := "Depo %s/%d L" % [litres(tank), int(size)] if what == "filler" else "Bidon %s/%d L" % [litres(can), int(CAN)]
 	if nozzle and nozzle.to == ("tank" if what == "filler" else "can"): return ["%s · %d₺" % [name_, nozzle.paid], "Durdur" if nozzle.flow else "Çıkar"]
 	if held == "nozzle": return [name_, "Doldur"]
 	if what == "filler": return [name_, ("Durdur" if pouring else "Bidondan doldur") if held == "jerrycan" else ""]
@@ -93,7 +94,7 @@ func snapshot() -> Dictionary: return {tank = snappedf(tank, .001), can = snappe
 func restore(d: Variant) -> void:
 	reset()
 	if not d is Dictionary: return
-	if Things.number(d.get("tank")): tank = clampf(d.tank, 0, SIZE)
+	if Things.number(d.get("tank")): tank = clampf(d.tank, 0, size)
 	if Things.number(d.get("can")): can = clampf(d.can, 0, CAN)
 	var a: Variant = d.get("at"); if a is Array and a.size() == 3 and a.all(Things.number) and maxf(absf(a[0]), absf(a[1])) < World.HALF - 4: at = a
 

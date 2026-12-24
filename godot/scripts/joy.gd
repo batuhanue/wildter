@@ -147,7 +147,8 @@ func _process(dt: float) -> void:
 	if hud.story.strip.visible or hud.story.list.visible:
 		game.stick = Vector2.ZERO; step -= dt
 		if hud.story.strip.visible and absf(l.x) > .5 and step <= 0: hud.story.pick(int(signf(l.x))); step = .22
-		elif absf(l.x) < .3: step = 0
+		elif hud.story.list.visible and absf(l.y) > .5 and step <= 0: hud.story.lead(int(signf(l.y))); step = .28
+		elif l.length() < .3: step = 0
 		return
 	if game.walker:
 		game.stick = l; if l.length() < .1 and game.sprint: game.press("run") # it stops with the stick

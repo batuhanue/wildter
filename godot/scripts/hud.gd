@@ -95,7 +95,7 @@ class Strip extends Control:
 		var k := 1 + 2.7 * pow(t - 1, 3) + 1.7 * pow(t - 1, 2); if t < 1: Ui.write(self, Vector2(160, 66 - 34 * up * t), old, 46, Color(Ui.AMBER, 1 - minf(1, t * 2)))
 		Ui.write(self, Vector2(160, 66 + 34 * up * (1 - k)), gear, 46, Color(Ui.AMBER, minf(1, t * 2)), 6)
 		var dry := fuel < Fuel.RESERVE; draw_texture_rect(Ui.icon("fuel", 36, 2.2), Rect2(126, 100, 20, 20), false, Ui.AMBER if dry else Ui.INK); draw_line(Vector2(152, 110), Vector2(198, 110), Color(Ui.INK, .25), 3, true)
-		if fuel > 0: draw_line(Vector2(152, 110), Vector2(152 + maxf(2, 46 * fuel / Fuel.SIZE), 110), Ui.AMBER if dry else Ui.INK, 3, true)
+		if fuel > 0: draw_line(Vector2(152, 110), Vector2(152 + maxf(2, 46 * fuel / Fuel.size), 110), Ui.AMBER if dry else Ui.INK, 3, true)
 
 class Dot extends Control:
 	## A small white point in the middle of the view, only while there is something the hand can do.
@@ -267,7 +267,7 @@ func _marks() -> void:
 
 func _task() -> void:
 	var f := game.freight; var s := f.target(); var p := game.truck.global_position; var on := f.here(p); var far: float = way.length if way and game.mark == Vector3.INF else Vector2(game.focus.x - s.x, game.focus.z - s.z).length()
-	var low := ("Boşaltılıyor" if f.logs else "Yükleniyor") if f.progress > 0 else ("Araca bin" if walking else "Burada dur") if on else "%s · %s" % [Route.metres(far), "%s / %s · %%%d" % [Freight.clock(f.elapsed), Freight.clock(f.active.par), roundi(f.condition)] if f.logs else "%d tomruk" % f.active.logs]
+	var low := ("Boşaltılıyor" if f.logs else "Yükleniyor") if f.progress > 0 else ("Araca bin" if walking else "Burada dur") if on else "%s · %s" % [Route.metres(far), "%s / %s · %%%d" % [Freight.clock(f.elapsed), Freight.clock(f.active.par), roundi(f.condition)] if f.logs else "%d %s" % [f.active.logs, Freight.spec(f.active).name]]
 	task.show_it(s.name, low, f.progress, f.logs > 0 and f.condition < 60)
 
 ## The nearest pitched camp, in map pixels from the player.
@@ -286,6 +286,10 @@ func _camp(p: Vector3, h: float) -> Vector2:
 	for q in camp_list(): var d := Vector2(p.x - q.x, p.z - q.y) / 1.15; if d.length() < best.length(): best = d
 	return best if best == Vector2.INF else best.rotated(h)
 
+## The way to the goal is looked for beside the game: over the whole road net it takes longer than a frame may.
+var finding := -1; var found := {}
+func _find(p: Vector3, to: Vector3) -> void: found = {to = to, way = Route.net().route(p, to)}
+func _exit_tree() -> void: if finding >= 0: WorkerThreadPool.wait_for_task_completion(finding); finding = -1
 func _process(dt: float) -> void: Lap.start(); _frame(dt); Lap.mark("arayüz")
 func _frame(dt: float) -> void:
 	if edit: return
@@ -303,11 +307,13 @@ func _frame(dt: float) -> void:
 	var to := Vector2.INF
 	if walking: var d := (game.truck.global_position - p) / 1.15; to = Vector2(-d.x, -d.z).rotated(h)
 	# Everything on the small map moves with the ground under it, so any step redraws the signs.
+	if finding >= 0 and WorkerThreadPool.is_task_completed(finding): WorkerThreadPool.wait_for_task_completion(finding); finding = -1; seen = Vector3.INF; if found.to == game.goal(): way = found.way
 	if p.distance_squared_to(seen) > .04 or absf(angle_difference(marks.heading, -h)) > .004 or (to == Vector2.INF) != (marks.truck == Vector2.INF) or game.goal() != marked:
 		seen = p; marks.heading = -h; marks.truck = to; marks.camp = _camp(p, h); marks.pump = _pump(p, h); marks.pin = Vector2.INF
 		var to_ := game.goal()
 		if to_ != Vector3.INF:
-			if to_ != marked or Time.get_ticks_msec() - routed > 1200: way = Route.net().route(p, to_); routed = Time.get_ticks_msec()
+			if to_ != marked: way = {points = PackedVector2Array(), length = Vector2(to_.x - p.x, to_.z - p.z).length()}; routed = 0
+			if finding < 0 and Time.get_ticks_msec() - routed > 1200: finding = WorkerThreadPool.add_task(_find.bind(p, to_)); routed = Time.get_ticks_msec()
 			marks.pin = _small(p, h, to_.x, to_.z); marks.far = Route.metres(way.length); marks.route.clear(); var c := marks.size * Vector2(.5, .58)
 			for q in way.points: if Vector2(q.x - p.x, q.y - p.z).length() < 420: marks.route.append(c + _small(p, h, q.x, q.y))
 		else: marks.route.clear(); marks.far = ""

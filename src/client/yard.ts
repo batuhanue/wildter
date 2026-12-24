@@ -154,12 +154,6 @@ const made:Record<string,()=>G[][]>={
  tyre_stack(){
   const p:G[]=[];for(let i=0;i<4;i++)p.push(tyre((i%2-.5)*.06,.115+i*.228,(i%3-1)*.03,(i%2-.5)*.04));return [p]
  },
- bench(){
-  const p:G[]=[],K=0x34393a
-  for(const z of [-.17,-.035,.1,.235])p.push(plank(1.7,.045,.118,0,.455-(z<-.1?.012:0),z,0x8c6c4a,{end:END}));for(const y of [.63,.76,.89])p.push(plank(1.7,.1,.035,0,y,-.27-(y-.6)*.16,0x8c6c4a,{end:END,rx:-.16}))
-  for(const x of [-.66,.66]){p.push(pipe([[x,.02,.25],[x,.42,.22],[x,.42,-.2],[x,.62,-.27],[x,.94,-.33]],.024,K,6),pipe([[x,.42,-.2],[x,.02,-.28]],.024,K,6),pipe([[x,.03,.29],[x,.03,-.3]],.02,K,5),pipe([[x,.45,.22],[x,.64,.2],[x,.66,.02],[x,.64,-.27]],.018,K,5));for(const z of [-.17,-.035,.1,.235])p.push(turned([[.01,0],[0,.006]],5,STEEL).translate(x,.478,z))}
-  return [p]
- },
  notice_board(){
   const p:G[]=[];for(const x of [-.86,.86])p.push(upright(2.05,.11,.11,x,0,0,DARK),stick([x,1.85,.02],[x+Math.sign(-x)*.25,2.03,.02],.05,.05,DARK))
   for(let i=0;i<4;i++)p.push(plank(1.66,.26,.035,0,.96+i*.262,-.01,i%2?0x9a7c5a:0x917352,{}));for(const y of [.8,1.92])p.push(plank(1.72,.07,.08,0,y,.015,DARK))

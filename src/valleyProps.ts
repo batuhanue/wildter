@@ -1,7 +1,7 @@
-import {roads,bridges,townAt,fbm,distances,valleyHeight,valleySurface,waterLevel,lakes,riverLevel,forestAt,lots,inLot,natural,TREES,type Lot,type Road,type Site} from './valley.ts'
+import {roads as allRoads,firstRoads,firstLots,bridges,townAt,fbm,distances,valleyHeight,valleySurface,waterLevel,lakes,riverLevel,forestAt,inLot,natural,TREES,type Lot,type Road,type Site} from './valley.ts'
 import {towns,campgrounds,BUILDINGS,PARTS,type Service} from './townPlans.ts'
 import type {Meadow} from './pastures.ts'
-import {townMaps,mapped,frame,areas,areaAt,inPolygon} from './townMaps.ts'
+import {townMaps,mapped,frame,areas as allAreas,areaAt,inPolygon,type TownMap,era} from './townMaps.ts'
 import type {Block} from './world.ts'
 
 // Man-made life for the Çamlıgöl valley. Everything has a reason to be where it is: tyres and
@@ -24,7 +24,8 @@ export const PROP_SIZE={
  dock:[3.2,.55,15],
  tyre_stack:[.82,.92,.8],
  container:[6.06,2.6,2.44],
- bench:[1.7,.9,.6],
+ cairn:[.95,1.05,.9],
+ bench:[1.57,.96,.76],
  notice_board:[2.1,2.2,.5],
  mailbox:[.26,1.37,.46],
  dumpster:[1.8,1.2,1.12],
@@ -57,6 +58,9 @@ export const PROP_SIZE={
  gazebo:[5.4,4.5,5.4],
  well:[2.1,2.75,1.6],
  stone_wall:[3.04,.9,.55],
+ quay:[3.05,3.05,2.8],
+ lake_rail:[3.03,1.32,.65],
+ fountain:[3.14,2.66,3.14],
  hedge:[3.4,1.35,1.3],
  garden_bed:[3,.45,1.15],
  silo:[3.6,8.8,3.7],
@@ -68,7 +72,11 @@ export const PROP_SIZE={
  crop_wheat:[2.1,1,2.1],
  crop_corn:[2.2,2.25,2.2],
  crop_veg:[2,.36,2],
- parked_car:[2,1.5,4.24],
+ parked_car:[2.03,1.71,4.46],
+ car_hatch:[1.93,1.44,3.73],
+ car_pickup:[2.05,1.94,4.55],
+ hay_cart:[2,2.04,4.85],
+ wood_shelter:[2.7,2.22,1.77],
  tractor:[1.98,2.62,3.3],
  log_truck:[2.35,2.75,8.3],
  boathouse:[5.7,5.65,6.8],
@@ -108,18 +116,21 @@ export type PropApi={
  clear:(x:number,z:number,r:number)=>boolean
 }
 
+// The first valley was planted round benches and cars of these sizes; they grow to their own once everything stands.
+export const PLANTED:Partial<Record<string,readonly [number,number,number]>>={bench:[1.7,.9,.6],parked_car:[2,1.5,4.24]}
+export const sizeOf=(id:PropId):readonly [number,number,number]=>era.first&&PLANTED[id]||({...PROP_SIZE,...MODEL_SIZE})[id]
 const TAU=Math.PI*2
 const wet=(x:number,z:number)=>waterLevel(x,z)>-1e8
 function at(r:Road,s:number){
  let lo=0,hi=r.s.length-1
  while(hi-lo>1){const m=(lo+hi)>>1;if(r.s[m]<=s)lo=m;else hi=m}
  const t=Math.min(1,Math.max(0,(s-r.s[lo])/((r.s[hi]-r.s[lo])||1)))
- const x=r.x[lo]+(r.x[hi]-r.x[lo])*t,z=r.z[lo]+(r.z[hi]-r.z[lo])*t,h=r.h[lo]+(r.h[hi]-r.h[lo])*t
+ const x=r.x[lo]+(r.x[hi]-r.x[lo])*t,z=r.z[lo]+(r.z[hi]-r.z[lo])*t,rise=(i:number)=>r.h[i]-(era.first&&r.lift?r.lift[i]:0),h=rise(lo)+(rise(hi)-rise(lo))*t
  const tx=r.x[hi]-r.x[lo],tz=r.z[hi]-r.z[lo],l=Math.hypot(tx,tz)||1
  // Right-hand normal, same sign convention as Near.u in valley.ts.
  return {x,z,h,tx:tx/l,tz:tz/l,nx:tz/l,nz:-tx/l}
 }
-const road=(id:string)=>roads.find(r=>r.id===id)!
+const road=(id:string)=>allRoads.find(r=>r.id===id)!
 // Yaw that turns a model's +X axis onto the direction (dx, dz).
 const alongX=(dx:number,dz:number)=>Math.atan2(-dz,dx)
 // Yaw that turns a model's +Z axis onto the direction (dx, dz).
@@ -136,9 +147,91 @@ function lakeLevel(town:string,x:number,z:number){
 }
 const nearTown=(x:number,z:number,r:number)=>towns.some(t=>t.span>0&&Math.hypot(x-t.x,z-t.z)<r)
 
+const Q=Math.PI/2
+const SOLID=new Set<string>(['shed','greenhouse','well','silo','gas_tank','kayak_rack','parked_car','car_hatch','car_pickup','cairn','hay_cart','wood_shelter','tractor','log_truck','container','hay_rows','stall','stall_green','stall_yellow','trailer','log_pile','dumpster','water_tank','planter','hay_stack','boathouse','fountain'])
+const LOW=new Set<string>(['bench','garden_bed','pallet','cone','oil_lantern','camp_chair','parasol','flagpole','gazebo','fire_pit'])
+/** Props, fences and planted trees of one town's plan. */
+export function furnish(api:PropApi,m:TownMap,services:Service[],missed:string[]){
+ const {rng,add}=api,size=sizeOf
+ const f=frame(m)
+ for(const [id,px,py,face=0,tint] of m.props){
+  let [x,z]=f.at(px,py)
+  const [w,h,d]=size(id as PropId),yaw=f.yaw(face),level=waterLevel(x,z)
+  if(id==='watermill'){
+   // The drawing marks the wheel, which stands in the stream; the mill is on the higher, free bank.
+   const water=lakeLevel(m.name,x,z),spots=[]
+   for(let along=-14;along<=14;along+=1)for(let across=-44;across<=44;across+=2)for(const t of [0,Q,2*Q,3*Q]){
+    const wx=x+Math.sin(yaw)*along+Math.cos(yaw)*across,wz=z+Math.cos(yaw)*along-Math.sin(yaw)*across
+    const at={x:wx-Math.cos(yaw+t)*2.95,z:wz+Math.sin(yaw+t)*2.95,yaw:yaw+t}
+    const ground=[[-4,-4.4],[-4,4.4],[0,-4.4],[0,4.4],[-2,0]].map(([u,v])=>inLot(at,u,v))
+    if(!wet(...inLot(at,3.6,0))||ground.some(([a,b])=>wet(a,b)||distances(a,b).edge<2.5||!api.clear(a,b,1.2)))continue
+    spots.push({at,score:-Math.abs(along)*.5-Math.abs(across)})
+   }
+   const bank=spots.sort((p,q)=>q.score-p.score)[0]
+   if(!bank){missed.push(m.name+' watermill');continue}
+   const l=bank.at,Y=Math.max(water-.5,valleyHeight(...inLot(l,-3,0))-.25)
+   api.site({id,...l,y:Y,w,h,d,solid:api.wall(l,-w*.41,w*.19,-d*.44,d*.42,Y,h*.85)})
+   continue
+  }
+  if(id==='dock'||id==='rowboat'&&level>-1e8||id==='boathouse'){
+   const water=lakeLevel(m.name,x,z)
+   const y=id==='dock'?water+.42-h:id==='rowboat'?water-.28:id==='boathouse'?water-.75:water-.9
+   api.site({id,x,y,z,w,h,d,yaw,...id==='boathouse'?{solid:api.wall({x,z,yaw},-w/2,w/2,-d/2,d/2,y,h*.8)}:id==='dock'?{solid:api.wall({x,z,yaw},-w/2,w/2,-d/2,d/2,y,h)}:{}})
+   continue
+  }
+  // Never in the road or the water, never through a wall.
+  const cy=Math.cos(yaw),sy=Math.sin(yaw)
+  // Boards, taps and wood racks also need dry ground to stand on in front.
+  const used=id==='notice_board'||id==='well'||id==='water_tank'||id==='wood_rack'
+  const front=(X:number,Z:number)=>!used||[.7,.9].every(o=>{const a=X+sy*(d/2+o),b=Z+cy*(d/2+o);return distances(a,b).edge>.6&&!wet(a,b)})
+  const free=(X:number,Z:number)=>front(X,Z)&&[-1,0,1].every(u=>[-1,0,1].every(v=>{
+   const a=X+u*w/2*cy+v*d/2*sy,b=Z-u*w/2*sy+v*d/2*cy
+   return distances(a,b).edge>.3&&!wet(a,b)&&api.clear(a,b,.15)
+  }))
+  let found=free(x,z)
+  for(let q=.6;q<6.5&&!found;q+=.6)for(let a=0;a<12&&!found;a++){
+   const X=x+Math.sin(a*TAU/12)*q,Z=z+Math.cos(a*TAU/12)*q
+   if(free(X,Z)){x=X;z=Z;found=true}
+  }
+  if(!found){missed.push(m.name+' '+id+' '+px+','+py);continue}
+  const y=valleyHeight(x,z)-.05
+  const s:Site=tint===undefined?{id,x,y,z,w,h,d,yaw}:{id,x,y,z,w,h,d,yaw,tint}
+  if(SOLID.has(id)){s.solid=api.wall({x,z,yaw},-w*.46,w*.46,-d*.46,d*.46,y,h*.9);s.solid.kind='rock'}
+  else if(!LOW.has(id)){const b:Block={kind:'rock',x,z,y:y+h/2,w:Math.min(w,d)*.9,h,d:Math.min(w,d)*.9};api.solid(b);s.solid=b}
+  api.site(s)
+  if(id==='water_tank'||id==='well')services.push({kind:'water',x:x+Math.sin(yaw)*(d/2+.7),z:z+Math.cos(yaw)*(d/2+.7)})
+  if(id==='wood_rack')services.push({kind:'wood',x:x+Math.sin(yaw)*(d/2+.7),z:z+Math.cos(yaw)*(d/2+.7)})
+  if(id==='notice_board')services.push({kind:'board',x:x+Math.sin(yaw)*.8,z:z+Math.cos(yaw)*.8})
+ }
+ for(const [kind,pts] of m.lines)for(let i=0;i<pts.length-1;i++){
+  const [ax,az]=f.at(...pts[i]),[bx,bz]=f.at(...pts[i+1]),l=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(l/3)),dx=(bx-ax)/l,dz=(bz-az)/l
+  for(let k=0;k<n;k++){
+   const t=(k+.5)*l/n,x=ax+dx*t,z=az+dz*t
+   if([-1.3,0,1.3].some(o=>distances(x+dx*o,z+dz*o).edge<.45)||wet(x,z)||!api.clear(x,z,.25))continue
+   const id=kind==='wall'?'stone_wall':kind,[w,h,d]=PROP_SIZE[id],yaw=alongX(dx,dz),y=valleyHeight(x,z)-.06
+   const s:Site={id,x,y,z,w:l/n+.03,h,d,yaw}
+   if(kind==='wall'){s.solid=api.wall({x,z,yaw},-w/2,w/2,-d/2,d/2,y,h);s.solid.kind='rock'}
+   else if(kind==='fence')s.tint=rng()<.5?0xffffff:0xe6dccb
+   api.site(s)
+  }
+ }
+ for(const e of m.trees.split(' ')){
+  const [px,py]=e.slice(1).split(',').map(Number),[x,z]=f.at(px,py),k=e[0],rock=k==='r'
+  if(distances(x,z).edge<(rock?1.6:1)||wet(x,z)||!api.clear(x,z,rock?.8:.6))continue
+  if(rock){const h=Math.min(1.3+rng()*rng()*3.2,(distances(x,z).edge-.3)/1.25);add('mossy_rock',x,z,h*1.6,h,h*1.6,rng()*TAU,'rock',.35)}
+  else if(k==='p'){const h=8+rng()*5,id=rng()<.7?'spruce':'scots_pine',[tw,td]=TREES[id];add(id,x,z,h*tw,h,h*td,rng()*TAU,'tree',.3,rng()<.5?0xffffff:0xeef0e0)}
+  else{
+   const h=k==='t'?5.4+rng()*2.2:3.6+rng()*.7,w=h*(k==='t'?.85:1)
+   add('oak',x,z,w,h,w,rng()*TAU,'tree',.15,k==='b'?0xfff0ee:k==='a'?0xf3f0cc:0xffffff)
+   if(k==='a')services.push({kind:'fruit',x,z})
+  }
+ }
+}
+
 export function placeProps(api:PropApi){
- const {rng,add}=api
- const size=(id:PropId)=>({...PROP_SIZE,...MODEL_SIZE})[id]
+ // What the towns have grown since (villages.ts) comes after everything else, in `furnish`.
+ const {rng,add}=api,lots=firstLots,roads=firstRoads,areas=allAreas.filter(a=>!a.late)
+ const size=sizeOf
  const services:Service[]=[]
  const put=(id:PropId,x:number,z:number,yaw:number,kind?:Block['kind'],sink=.05,tint?:number,k=1)=>{
   const [w,h,d]=size(id)
@@ -246,11 +339,8 @@ export function placeProps(api:PropApi){
   return true
  }
  const serve=(l:Lot,kind:Service['kind'],u:number,v:number)=>{const [x,z]=inLot(l,u,v);services.push({kind,x,z})}
- const Q=Math.PI/2
  // --- Planned towns: everything the drawings show, where they show it. ----------------------
  const missed:string[]=[]
- const SOLID=new Set<string>(['shed','greenhouse','well','silo','gas_tank','kayak_rack','parked_car','tractor','log_truck','container','hay_rows','stall','stall_green','stall_yellow','trailer','log_pile','dumpster','water_tank','planter','hay_stack','boathouse'])
- const LOW=new Set<string>(['bench','garden_bed','pallet','cone','oil_lantern','camp_chair','parasol','flagpole','gazebo','fire_pit'])
  for(const b of bridges){
   // The model's box runs from the bed to the parapet top; the deck is what wheels and feet stand on.
   const top=b.y+(b.style==='stone'?.95:.9),l={x:b.x,z:b.z,yaw:b.yaw},hw=b.w/2,hl=b.length/2,deck=api.wall(l,-hw,hw,-hl,hl,b.y-.5,.5)
@@ -259,81 +349,7 @@ export function placeProps(api:PropApi){
   const under=b.style==='stone'?b.y-(top-b.y)*2.92:b.y-(top-b.y)*1.38
   api.site({id:b.style+'_bridge',x:b.x,y:under,z:b.z,w:b.w,h:top-under,d:b.length,yaw:b.yaw})
  }
- for(const m of townMaps){
-  const f=frame(m)
-  for(const [id,px,py,face=0,tint] of m.props){
-   let [x,z]=f.at(px,py)
-   const [w,h,d]=size(id as PropId),yaw=f.yaw(face),level=waterLevel(x,z)
-   if(id==='watermill'){
-    // The drawing marks the wheel, which stands in the stream; the mill is on the higher, free bank.
-    const water=lakeLevel(m.name,x,z),spots=[]
-    for(let along=-14;along<=14;along+=1)for(let across=-44;across<=44;across+=2)for(const t of [0,Q,2*Q,3*Q]){
-     const wx=x+Math.sin(yaw)*along+Math.cos(yaw)*across,wz=z+Math.cos(yaw)*along-Math.sin(yaw)*across
-     const at={x:wx-Math.cos(yaw+t)*2.95,z:wz+Math.sin(yaw+t)*2.95,yaw:yaw+t}
-     const ground=[[-4,-4.4],[-4,4.4],[0,-4.4],[0,4.4],[-2,0]].map(([u,v])=>inLot(at,u,v))
-     if(!wet(...inLot(at,3.6,0))||ground.some(([a,b])=>wet(a,b)||distances(a,b).edge<2.5||!api.clear(a,b,1.2)))continue
-     spots.push({at,score:-Math.abs(along)*.5-Math.abs(across)})
-    }
-    const bank=spots.sort((p,q)=>q.score-p.score)[0]
-    if(!bank){missed.push(m.name+' watermill');continue}
-    const l=bank.at,Y=Math.max(water-.5,valleyHeight(...inLot(l,-3,0))-.25)
-    api.site({id,...l,y:Y,w,h,d,solid:api.wall(l,-w*.41,w*.19,-d*.44,d*.42,Y,h*.85)})
-    continue
-   }
-   if(id==='dock'||id==='rowboat'&&level>-1e8||id==='boathouse'){
-    const water=lakeLevel(m.name,x,z)
-    const y=id==='dock'?water+.42-h:id==='rowboat'?water-.28:id==='boathouse'?water-.75:water-.9
-    api.site({id,x,y,z,w,h,d,yaw,...id==='boathouse'?{solid:api.wall({x,z,yaw},-w/2,w/2,-d/2,d/2,y,h*.8)}:id==='dock'?{solid:api.wall({x,z,yaw},-w/2,w/2,-d/2,d/2,y,h)}:{}})
-    continue
-   }
-   // Never in the road or the water, never through a wall.
-   const cy=Math.cos(yaw),sy=Math.sin(yaw)
-   // Boards, taps and wood racks also need dry ground to stand on in front.
-   const used=id==='notice_board'||id==='well'||id==='water_tank'||id==='wood_rack'
-   const front=(X:number,Z:number)=>!used||[.7,.9].every(o=>{const a=X+sy*(d/2+o),b=Z+cy*(d/2+o);return distances(a,b).edge>.6&&!wet(a,b)})
-   const free=(X:number,Z:number)=>front(X,Z)&&[-1,0,1].every(u=>[-1,0,1].every(v=>{
-    const a=X+u*w/2*cy+v*d/2*sy,b=Z-u*w/2*sy+v*d/2*cy
-    return distances(a,b).edge>.3&&!wet(a,b)&&api.clear(a,b,.15)
-   }))
-   let found=free(x,z)
-   for(let q=.6;q<6.5&&!found;q+=.6)for(let a=0;a<12&&!found;a++){
-    const X=x+Math.sin(a*TAU/12)*q,Z=z+Math.cos(a*TAU/12)*q
-    if(free(X,Z)){x=X;z=Z;found=true}
-   }
-   if(!found){missed.push(m.name+' '+id+' '+px+','+py);continue}
-   const y=valleyHeight(x,z)-.05
-   const s:Site=tint===undefined?{id,x,y,z,w,h,d,yaw}:{id,x,y,z,w,h,d,yaw,tint}
-   if(SOLID.has(id)){s.solid=api.wall({x,z,yaw},-w*.46,w*.46,-d*.46,d*.46,y,h*.9);s.solid.kind='rock'}
-   else if(!LOW.has(id)){const b:Block={kind:'rock',x,z,y:y+h/2,w:Math.min(w,d)*.9,h,d:Math.min(w,d)*.9};api.solid(b);s.solid=b}
-   api.site(s)
-   if(id==='water_tank'||id==='well')services.push({kind:'water',x:x+Math.sin(yaw)*(d/2+.7),z:z+Math.cos(yaw)*(d/2+.7)})
-   if(id==='wood_rack')services.push({kind:'wood',x:x+Math.sin(yaw)*(d/2+.7),z:z+Math.cos(yaw)*(d/2+.7)})
-   if(id==='notice_board')services.push({kind:'board',x:x+Math.sin(yaw)*.8,z:z+Math.cos(yaw)*.8})
-  }
-  for(const [kind,pts] of m.lines)for(let i=0;i<pts.length-1;i++){
-   const [ax,az]=f.at(...pts[i]),[bx,bz]=f.at(...pts[i+1]),l=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(l/3)),dx=(bx-ax)/l,dz=(bz-az)/l
-   for(let k=0;k<n;k++){
-    const t=(k+.5)*l/n,x=ax+dx*t,z=az+dz*t
-    if([-1.3,0,1.3].some(o=>distances(x+dx*o,z+dz*o).edge<.45)||wet(x,z)||!api.clear(x,z,.25))continue
-    const id=kind==='wall'?'stone_wall':kind,[w,h,d]=PROP_SIZE[id],yaw=alongX(dx,dz),y=valleyHeight(x,z)-.06
-    const s:Site={id,x,y,z,w:l/n+.03,h,d,yaw}
-    if(kind==='wall'){s.solid=api.wall({x,z,yaw},-w/2,w/2,-d/2,d/2,y,h);s.solid.kind='rock'}
-    else if(kind==='fence')s.tint=rng()<.5?0xffffff:0xe6dccb
-    api.site(s)
-   }
-  }
-  for(const e of m.trees.split(' ')){
-   const [px,py]=e.slice(1).split(',').map(Number),[x,z]=f.at(px,py),k=e[0],rock=k==='r'
-   if(distances(x,z).edge<(rock?1.6:1)||wet(x,z)||!api.clear(x,z,rock?.8:.6))continue
-   if(rock){const h=Math.min(1.3+rng()*rng()*3.2,(distances(x,z).edge-.3)/1.25);add('mossy_rock',x,z,h*1.6,h,h*1.6,rng()*TAU,'rock',.35)}
-   else if(k==='p'){const h=8+rng()*5,id=rng()<.7?'spruce':'scots_pine',[tw,td]=TREES[id];add(id,x,z,h*tw,h,h*td,rng()*TAU,'tree',.3,rng()<.5?0xffffff:0xeef0e0)}
-   else{
-    const h=k==='t'?5.4+rng()*2.2:3.6+rng()*.7,w=h*(k==='t'?.85:1)
-    add('oak',x,z,w,h,w,rng()*TAU,'tree',.15,k==='b'?0xfff0ee:k==='a'?0xf3f0cc:0xffffff)
-    if(k==='a')services.push({kind:'fruit',x,z})
-   }
-  }
- }
+ for(const m of townMaps)furnish(api,m,services,missed)
  // The surrounding woods come up to the garden fences; clearings stay where the ground is used.
  for(const m of townMaps){
   const f=frame(m),near=lots.filter(l=>l.town===m.name),gap=(x:number,z:number)=>Math.min(...near.map(l=>Math.hypot(l.x-x,l.z-z)-Math.hypot(l.w,l.d)/2))

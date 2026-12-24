@@ -3,6 +3,8 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {seedRandom} from '../world.ts'
 import {townModels} from './townModels.ts'
 import {houses} from './houses.ts'
+import {alpine} from './alpine.ts'
+import {village} from './village.ts'
 import {flora} from './flora.ts'
 import {campModels} from './campModels.ts'
 import {campsiteModels} from './campsiteModels.ts'
@@ -93,7 +95,7 @@ const models:Record<string,()=>Part[][]>={
 }
 
 export const procedural:Record<string,()=>T.Mesh[]>={}
-for(const [id,build] of Object.entries({...models,...townModels,...houses,...flora,...campModels,...campsiteModels,...machines,...yard})){
+for(const [id,build] of Object.entries({...models,...townModels,...houses,...alpine,...village,...flora,...campModels,...campsiteModels,...machines,...yard})){
  procedural[id]=()=>{
   seed=1;fresh()
   const geos=normalise(build(),id,!(id in flora)&&!id.startsWith('crop_'))

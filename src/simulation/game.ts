@@ -201,9 +201,9 @@ export class Game {
   const h=b.hull,s=Math.sin(h.yaw),c=Math.cos(h.yaw);let best:{x:number,y:number,z:number}|null=null,worth=-9
   for(const [a,l] of [[-.7,1.45],[-.7,-1.45],[.5,1.5],[.5,-1.5],[-.7,2],[-.7,-2],[2.55,0],[2.3,.8],[2.3,-.8],[-2.5,0]]){
    const x=h.x+s*a+c*l,z=h.z+c*a-s*l;if(Math.max(Math.abs(x),Math.abs(z))>SIZE/2-3)continue
-   const hit=this.world.castRay(new R.Ray({x,y:b.level+1.7,z},{x:0,y:-1,z:0}),3.4,true,R.QueryFilterFlags.EXCLUDE_SENSORS|R.QueryFilterFlags.EXCLUDE_DYNAMIC,undefined,this.walker?.collider)
-   const y=Math.max(height(x,z),hit?b.level+1.7-hit.timeOfImpact:-1e9),dry=y-b.level
-   if(dry< -.95||dry>1.1)continue
+   const hit=this.world.castRay(new R.Ray({x,y:b.level+2.3,z},{x:0,y:-1,z:0}),4,true,R.QueryFilterFlags.EXCLUDE_SENSORS|R.QueryFilterFlags.EXCLUDE_DYNAMIC,undefined,this.walker?.collider)
+   const y=Math.max(height(x,z),hit?b.level+2.3-hit.timeOfImpact:-1e9),dry=y-b.level
+   if(dry< -.95||dry>1.75)continue
    const score=Math.min(.3,dry)-Math.hypot(a+.7,l)*.12;if(score<=worth)continue
    if(!this.standsAt({x,y,z}))continue
    worth=score;best={x,y,z}
@@ -375,7 +375,7 @@ export class Game {
    box.setLinvel(zero,true);box.setAngvel(zero,true);box.setRotation(identity,true)
   }
   const course=this.lane<0?[]:[-128,-134,-140].map(z=>({x:laneX(this.lane),y:this.lane===14?7.35:1.35,z}))
-  const candidates=[request,...course,...[...(valley?[-93]:[]),-65,-72,-79,-86,-93,-100,-107,-114,-121,-128].map(z=>{
+  const candidates=[request,...course,...[...(valley?[-82]:[]),-65,-72,-79,-86,-93,-100,-107,-114,-121,-128].map(z=>{
    const x=roadX(z)
    return {x,y:height(x,z)+1.35,z}
   })]

@@ -378,6 +378,50 @@ dikdörtgene açılması gerekir. Maliyetin ne kadarının uzak kartta olduğu �
 - **Ölçü**: 2 904 201 taşın 928 229'u kalktı. Eski ve yeni dünya kayıt kayıt karşılaştırıldı: taş dışında değişen kayıt 0.
 - **Geri alma**: aynı dosyada `strewn`.
 
+### P1-8 Telefon raporu 2.6'nın okunması (S26 Ultra)
+- **Oturum**: 626 sn, Ultra, 3120×1440, hedef 60 fps. Ortalama 43,6 fps, %1 16,4, %0,1 14,2; karelerin %32,6'sı gecikti.
+  Pil 35,3 → 44,4 °C; ısı durumu 50. saniyede 1, 130.'da 2, 484.'te 3.
+- **Kart**: yürürken 12,6–13,1 ms (60 fps), sürerken 16,3–17,7 ms (47–52 fps), 43 °C'de 18–20 ms, kısılınca 32–37 ms.
+- **Kayıp süre nedeni**: ekran kartı 174,6 sn, arayüz 2,2 sn (rota araması), sistem 2,1 sn, yeni gölgelendirici 0,5 sn, katı zemin 0,36 sn, çalı ve taş teması 0,31 sn.
+- **Sonuç**: 60 fps'in önündeki engel sürüşte ekran kartıdır. P2-7, P2-8 ve P4-5 bunun içindir. **3.0 telefonda henüz ölçülmedi.**
+
+### P2-7 Görünmeyen parça çizilmez: lamba, tabela, yakın zemin, dağlar (Android, bütün ayarlar)
+- **Sorun**: 118 sokak lambası ve bütün tabelalar tek parçaydı; oyuncu nerede olursa olsun hepsi, üstüne gölgesi, her karede çiziliyordu.
+  Aracın çevresindeki sık zemin (90 bin üçgen) ve uzak dağ halkası (64 bin) da öyle.
+- **Çözüm**: lambalar 80 m'lik, tabelalar 160 m'lik karelere, sık zemin 16 parçaya, dağlar 16 yöne bölündü (`order.gd` `split`, `land.gd`, `day.gd` `face`).
+- **Ölçü** (Ultra, 640×296, üçgen): Çamlıgöl 2 890 427 → 2 722 672, Gölbaşı 2 917 690 → 2 768 411, motor çalışırken 2 977 590 → 2 797 100.
+  Çizim çağrısı 871 → 909, 915 → 969, 942 → 988: çağrı arttı, işlenen köşe azaldı. **Telefonda henüz ölçülmedi.**
+- **Görüntü**: üç bakışta fark 0 piksel. **Geri alma**: `land.gd`, `day.gd`, `cook.gd`.
+
+### P2-8 Egzoz dumanında boş hava aydınlatılmaz (Android, bütün ayarlar)
+- **Sorun**: motor çalışırken dururken duman kareleri ekranı 5–6 kez kaplayabiliyor; karelerin çoğu boş, ama ışığı yine hesaplanıyordu.
+- **Çözüm**: `smoke.gdshader` ışığı ve iki gürültü okumasını yalnız duman olan pikselde hesaplar.
+- **Ölçü**: dumanın içinden bakışta fark 0 piksel. Kazanç yalnız kartta ölçülebilir. **Telefonda henüz ölçülmedi.** **Geri alma**: `smoke.gdshader`.
+
+### P4-5 Rota arka planda aranır (Android)
+- **Sorun**: 2.6 raporunda 99 karenin nedeni arayüzdü: rota aynı karede aranıyordu. **Çözüm**: arama iş parçacığında; çizgi hazır olunca değişir.
+- **Görüntü**: aynı. **Sınama**: `hud_test.gd`. **Telefonda henüz ölçülmedi.** **Geri alma**: `hud.gd`.
+
+### Q-2 Düşük, Orta ve Yüksek ayar hafifletildi (Android; kullanıcının isteği, görüntü değişir)
+- **İstek**: Düşük ayar zayıf, Orta ve Yüksek orta sınıf telefonda 60 fps; "diğer ayarlar için düşürebilirsin". Ultra ve çözünürlük aynı kalır, hiçbir ayar kendiliğinden düşmez.
+- **Çözüm**: yakın model mesafesi, çalı ve küçük eşya menzili, ot sıklığı, gölge menzili (34 / 46 / 58 m). Düşük'te zemin tek doku okumasıyla ve daha seyrek
+  ağla çizilir. Düşük ve Orta'da aracın gölgesini sade model atar. Görüş mesafesi, sis ve gölge dokusu değişmedi.
+- **Ölçü** (sürücü koltuğu, üçgen; önce → sonra):
+
+| Ayar | Yer | Üçgen | Fark | Çizim |
+|---|---|---|---|---|
+| Düşük | Çamlıgöl | 1 918 482 → 1 311 056 | −%32 | 570 → 563 |
+| Düşük | Gölbaşı | 2 028 114 → 1 404 151 | −%31 | 542 → 541 |
+| Orta | Çamlıgöl | 2 156 265 → 1 602 868 | −%26 | 637 → 660 |
+| Orta | Gölbaşı | 2 243 121 → 1 557 808 | −%31 | 624 → 638 |
+| Yüksek | Çamlıgöl | 2 482 954 → 2 095 581 | −%16 | 725 → 764 |
+| Yüksek | Gölbaşı | 2 508 301 → 2 150 520 | −%14 | 727 → 755 |
+
+  Tablo aracın gölgesi ve Düşük'ün seyrek zemini eklenmeden önceki ölçüdür.
+
+- **Sınır**: bu bir çizim yükü ölçüsüdür, kare hızı değildir. Hiçbir düşük ya da orta telefonda **henüz ölçülmedi**; 60 fps ancak telefon raporuyla doğrulanır.
+- **Geri alma**: `quality.gd` ve `QUALITY_CONTRACT.json`.
+
 ### Denendi, alınmadı (2.6)
 - **Yakındaki nesneleri önce çizmek**: yazılım ekran kartında 2340×1080'de en iyi kare 13,6 → 12,6 sn, ortanca aynı (24,95 / 24,81); bir piksel değişti.
   Kazanç kanıtlanmadı, fark sıfır değil.
