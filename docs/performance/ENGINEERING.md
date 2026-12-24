@@ -467,7 +467,15 @@ dikdörtgene açılması gerekir. Maliyetin ne kadarının uzak kartta olduğu �
 - **Pahalanan**: binalar (ör. ambar 3 357 → 10 768, market 4 198 → 16 278); hepsinin uzak hâli var.
 - **Ölçü** (Ultra, 1200×560, aynı nokta; 3.0.1 → 3.0.2):
 
-COST
+| Yer | Çizim | Üçgen |
+|---|---|---|
+| Çamlıgöl, market | 918 → 923 | 2 862 824 → 2 936 245 (+%2,6) |
+| Çamlıgöl, tamirhane | 910 → 930 | 2 933 509 → 2 632 958 (−%10,2) |
+| Ova, atölye | 658 → 696 | 2 584 863 → 2 629 649 (+%1,7) |
+| Nehirköy, su değirmeni | 666 → 670 | 2 772 752 → 2 722 987 (−%1,8) |
+| Doğanlı, kilise | 772 → 794 | 2 596 939 → 2 570 180 (−%1,0) |
+YOL
+Canlılar ve bulutlar yüzünden birkaç binlik oynama olağandır.
 
 - **Sınır**: telefonda **henüz ölçülmedi**.
 - **Geri alma**: `tools/godot/art/` (özgün pişirme `world.base.json` ve `cover.base.bin` içinde durur).

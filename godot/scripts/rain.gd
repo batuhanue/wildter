@@ -2,7 +2,7 @@ class_name Rain extends Node3D
 ## Rain you can see (rainView.ts): streaks in a box of air round the eye, crowns where drops land, rings on open
 ## water, and the roofs' water running out of the downpipes of nearby houses. Nothing is drawn in dry weather.
 const SPOUTS := { ## where the downpipes end, as shares of the placed box, and the way the water leaves them
-	barn = [[-.2678, .0432, .4477, -1.5708], [.4727, .0432, -.4477, 1.5708]]}
+	barn = [[-.278, .0432, .452, -1.5708], [.4827, .0432, -.452, 1.5708]]}
 const CROWNS := 90; const POURS := 10; const REACH := 60.0
 var game: Game; var streaks := MultiMeshInstance3D.new(); var crowns := MultiMeshInstance3D.new(); var pours := MultiMeshInstance3D.new()
 var mats: Array[ShaderMaterial] = []; var homes := []; var mouths := PackedVector3Array(); var look := 0.0; var due := 0.0; var next := 0; var ring := 0.0; var drip := 0.0

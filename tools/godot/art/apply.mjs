@@ -9,7 +9,7 @@ import * as props from './props.ts'
 import * as trade from './trade.ts'
 import * as goods from './wares.ts'
 import * as yard from './yard.ts'
-import {LIFE,lives,lone,mow,places,slabs,wares,wayside,within} from './places.mjs'
+import {LIFE,lives,lone,mow,places,slabs,tidy,wares,wayside,within} from './places.mjs'
 import {occlusion} from './occlusion.mjs'
 // Boxes of the valley's buildings, as in valleyProps.ts and townPlans.ts; the wheel of the mill is in metres.
 const SIZE={barn:[11.8,7.6,13.5],market:[11.4,8.3,10.8],repair_shop:[15.6,7.6,10.2],workshop:[12.7,6.2,8.3],lumber_mill:[20.3,10,12.5],wooden_cabin:[6.7,7.1,7.1],chapel:[7.3,18,12.45],church:[7.6,13.4,13],manor:[15.88,16.6,12.42],watermill:[10.3,9.5,10.3],mill_wheel:[1,1,1],
@@ -57,7 +57,7 @@ export async function apply(dir){
  for(const [id,size] of Object.entries(SIZE))model(id,(trade[id]??homes[id]??nature[id]??props[id]??yard[id]??goods[id])(),size)
  // What this pass has put away is not in the file yet.
  const data=fs.readFileSync(bin),f32=a=>{const b=a.o<data.length?data.subarray(a.o,a.o+a.n*4):Buffer.concat(tail).subarray(a.o-data.length,a.o-data.length+a.n*4);return new Float32Array(Uint8Array.from(b).buffer)}
- await yards(w,f32,put);places(w,f32,put);within(w,f32,put,trade.SOLIDS);kin(w,f32,put);lone(w,f32,put);const spots=lives(w,f32,put);spots.push(...wayside(w,f32,put),...wares(w,f32,put));mow(dir,w,fresh,spots);mouths(w,f32,put);slabs(w,f32,put)
+ await yards(w,f32,put);places(w,f32,put);within(w,f32,put,trade.SOLIDS);kin(w,f32,put);lone(w,f32,put);const spots=lives(w,f32,put);spots.push(...wayside(w,f32,put),...wares(w,f32,put),...tidy(w,f32,put));mow(dir,w,fresh,spots);mouths(w,f32,put);slabs(w,f32,put)
  fs.appendFileSync(bin,Buffer.concat(tail));fs.writeFileSync(file,JSON.stringify(w))
  return occlusion(dir)
 }
