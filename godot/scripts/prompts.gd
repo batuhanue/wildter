@@ -20,7 +20,8 @@ func feed(list: Array[Dictionary]) -> void:
 		if old.is_empty(): old = {k = [0.0, 0.0], f = [0.0, 0.0], x = [0.0, 0.0], hit = 0.0, wait = marks.size() * .03, main = false, e = "", alt = "", title = ""}; marks.append(old)
 		old.merge(n, true); old.want = 1.0
 
-func _process(dt: float) -> void:
+func _process(dt: float) -> void: Lap.start(); _frame(dt); Lap.mark("nesne ikonları")
+func _frame(dt: float) -> void:
 	if marks.is_empty(): if not quiet: quiet = true; rows.clear(); queue_redraw()
 	if marks.is_empty(): return
 	quiet = false; dt = minf(dt, .04)

@@ -286,7 +286,8 @@ func _camp(p: Vector3, h: float) -> Vector2:
 	for q in camp_list(): var d := Vector2(p.x - q.x, p.z - q.y) / 1.15; if d.length() < best.length(): best = d
 	return best if best == Vector2.INF else best.rotated(h)
 
-func _process(dt: float) -> void:
+func _process(dt: float) -> void: Lap.start(); _frame(dt); Lap.mark("arayüz")
+func _frame(dt: float) -> void:
 	if edit: return
 	var door := game.walker != null and game.near_truck()
 	if (game.walker != null) != walking or door != near: if (game.walker != null) != walking: let_go(); turn = 0

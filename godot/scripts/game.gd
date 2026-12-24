@@ -63,7 +63,7 @@ func reset(at: Vector3, heading := 0.0) -> void:
 	if is_nan(at.x): at = Vector3(HOME.truck[0], 0, HOME.truck[1]); heading = HOME.truck[2]
 	var b := Basis(Vector3.UP, heading); var y := -INF
 	for i in 4: var w := b * Vector3(-.81 if i % 2 == 0 else .81, 0, 1.25 if i < 2 else -1.25) + at; y = maxf(y, World.height(w.x, w.z))
-	at.y = y + .13 + .3 + .43 + .035; ground.update(at, true); truck.place(Transform3D(b, at)); afloat.flood = 0; chocked = true; brush.step(truck, fx, sound, false, true); leave_walk(); snap = true; winch.release(); kick.reset(); if air.glass.multimesh: air.clean()
+	at.y = y + .13 + .3 + .43 + .035; ground.update(at, true); truck.place(Transform3D(b, at)); afloat.flood = 0; chocked = true; brush.step(truck, fx, sound, false, at, true); leave_walk(); snap = true; winch.release(); kick.reset(); if air.glass.multimesh: air.clean()
 	_capture(); _capture()
 
 func go_home() -> void: phase = "OFF"; stand(Vector3(HOME.x, World.height(HOME.x, HOME.z), HOME.z), HOME.yaw)
@@ -248,15 +248,16 @@ func key(a: Key, b: Key) -> float: return float(Input.is_physical_key_pressed(a)
 
 func _physics_process(dt: float) -> void:
 	if frozen: return
-	_capture(); clock += dt; camp.feet = place(); camp.holding = held.has("hold") or walker != null and (Input.is_physical_key_pressed(KEY_E) or (camp.line != null or camp.work != null) and (Input.is_physical_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not DisplayServer.is_touchscreen_available())); camp.step(dt, (day.day - 1) * 1440 + day.minutes, walker != null)
+	Lap.start(); _capture(); clock += dt; camp.feet = place(); camp.holding = held.has("hold") or walker != null and (Input.is_physical_key_pressed(KEY_E) or (camp.line != null or camp.work != null) and (Input.is_physical_key_pressed(KEY_SPACE) or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not DisplayServer.is_touchscreen_available())); camp.step(dt, (day.day - 1) * 1440 + day.minutes, walker != null)
 	for m in camp.messages: say(m, 3)
 	for m in truck.kit.messages + camp.fuel.messages: say(m, 3)
 	truck.kit.messages.clear(); camp.fuel.messages.clear(); camp.messages.clear()
+	Lap.mark("kamp")
 	if Engine.get_physics_frames() % 6 == 0:
 		if Engine.get_physics_frames() % 12 == 0:
 			if walker and not camp.work and not camp.line and camp.den.is_empty() and not boat.aboard: about = camp.nearby(eye_next, yaw, pitch)
 			elif about: about.clear()
-		_aim()
+		_aim(); Lap.mark("çevredeki nesneleri tarama")
 	freight.step(dt, truck.global_position, truck.linear_velocity, truck.global_basis.y.y, walker != null); plots.step(dt)
 	for m in freight.said: say(m, 4)
 	freight.said.clear(); var on_roof := Vector2i(camp.roof, freight.logs)
@@ -316,13 +317,15 @@ func _physics_process(dt: float) -> void:
 	# The ground is only solid around the player: a truck left farther away stands still until they come back.
 	var away := walker != null and Vector2(walker.global_position.x - truck.global_position.x, walker.global_position.z - truck.global_position.z).length() > (17.0 if chocked or truck.handbrake else 24.0) or walker != null and not ground.ready_at(truck.global_position)
 	if away != truck.freeze: for b: RigidBody3D in [truck] + truck.axles: b.freeze = away
-	ground.update(place()); brush.step(truck, fx, sound, walker == null); truck.tethered = winch.attached()
+	Lap.mark("yürüyüş ve ihtiyaçlar"); ground.update(place()); Lap.mark("zeminin katı yüzeyi"); brush.step(truck, fx, sound, walker == null, place()); Lap.mark("çalı ve taş teması"); truck.tethered = winch.attached()
 	if not away and afloat.step(truck, dt): phase = "OFF"; truck.running = false; say("Motor su aldı · vinç aküyle çekmeye devam eder" if winch.attached() else "Motor su aldı · araç sudan çıkınca yeniden çalıştır", 4)
 	if not away: truck.drive(); winch.step(truck, 0 if walker else int(held.has("reel") or Input.is_physical_key_pressed(KEY_Z)) - int(held.has("pay") or Input.is_physical_key_pressed(KEY_X)), dt)
+	Lap.mark("araç fiziği")
 	_palm(dt); _watch(); if not away: _wade(dt)
 	fallen = fallen + dt if truck.global_basis.y.y < .45 and truck.linear_velocity.length() < 1.5 else 0.0
 	var p := truck.global_position
 	if not p.is_finite() or p.y < -18 or maxf(absf(p.x), absf(p.z)) > World.HALF - 3: reset(Vector3(NAN, 0, 0))
+	Lap.mark("branda ve su")
 
 ## The hand, an arm's length ahead of the eye and below it, leads the canvas.
 func _palm(dt: float) -> void:
@@ -381,10 +384,13 @@ func pose(dt: float) -> void:
 	view.soften(low, truck.normal, truck.tyre.twist, dt); var hubs := truck.hubs(t[0], [t[1], t[2]]); tools.change(t[0], hubs); view.pose(cam.position, hubs, inside, sin(PI * door / .65) * .82 if door > 0 else 0.0, smoothstep(0, 1, tail) * 1.75, truck.handwheel, [t[0].affine_inverse() * t[1], t[0].affine_inverse() * t[2]])
 	view.lights(maxf(day.state.night, .5) if lamps == 1 else 0.0 if lamps == 0 else day.state.night, phase == "RUNNING")
 	RenderingServer.global_shader_parameter_set("w_car", at); RenderingServer.global_shader_parameter_set("w_car_way", Vector3(sin(heading), 0, cos(heading)))
-	fx.town(cam.position, day.state.night, dt)
-	works.update(0.0 if frozen else dt); tools.update(0.0 if frozen else dt); boat.update(0.0 if frozen else dt, k); gates.update(); vents.update(0.0 if frozen else dt); diesel.update(0.0 if frozen else dt); roofs.update(); yard.update(); trade.update(dt); air.update(self, 0.0 if frozen else dt, not first, inside); rain.update(0.0 if frozen else dt, 0.0 if day.aloft else day.weather.y, inside)
+	Lap.mark("kamera ve araç"); fx.town(cam.position, day.state.night, dt); Lap.mark("kasaba ışıkları")
+	var go := 0.0 if frozen else dt
+	works.update(go); tools.update(go); Lap.mark("el işleri ve aletler"); boat.update(go, k); Lap.mark("kayık"); gates.update(); vents.update(go); diesel.update(go); Lap.mark("kapı, baca, pompa")
+	roofs.update(); yard.update(); trade.update(dt); Lap.mark("kamp ve dükkân görünümü"); air.update(self, go, not first, inside); rain.update(go, 0.0 if day.aloft else day.weather.y, inside); Lap.mark("hava ve yağmur")
 	if not frozen: herds.step(minf(dt, .1), self)
-	herds.draw()
+	herds.draw(); Lap.mark("hayvanlar")
 	if not frozen: fx.drive(self, dt)
+	Lap.mark("toz ve duman")
 
 func axle(i: int) -> Transform3D: return drawn[i + 1]

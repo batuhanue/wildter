@@ -18,4 +18,5 @@ func _process(dt: float) -> void:
 	var avg := s.size() / sum; var low := 1.0 / s[int(s.size() * .99)]
 	var gpu := rs.viewport_get_measured_render_time_gpu(id); var cpu := rs.viewport_get_measured_render_time_cpu(id) + rs.get_frame_setup_time_cpu()
 	text = "%s  %.0f fps  %%1: %.0f\ngpu %.1f  çizim %.1f ms\noyun %.1f  fizik %.1f ms\n%d çizim  %.2f M üçgen\nısı %.2f/%d" % [Quality.current().label, avg, low, gpu, cpu, did.x, did.y, rs.get_rendering_info(rs.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), rs.get_rendering_info(rs.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, report.headroom, report.status]
+	if report.why and (report.clock if report.on else Time.get_ticks_msec() / 1000.0) - report.why_at < 4: text += "\n" + report.why # the last late frame, in words
 	if warm >= 10: warm = 0; frames.clear(); report.heat()

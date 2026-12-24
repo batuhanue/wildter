@@ -11,7 +11,8 @@ func _ready() -> void:
 	for p in parties: for b in p: mm.set_instance_transform(i, Transform3D(Basis(), Vector3(b[0], b[1], b[2]))); mm.set_instance_color(i, Color(1, 1, 1, fposmod(b[3], TAU) / TAU)); mm.set_instance_custom_data(i, Color(-1, fmod(i * .618, 1), b[4], b[5])); i += 1
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/crow.gdshader"); material_override = m; cast_shadow = SHADOW_CASTING_SETTING_OFF; custom_aabb = AABB(Vector3.ONE * -5000, Vector3.ONE * 10000)
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void: Lap.start(); _frame(dt); Lap.mark("kargalar")
+func _frame(_dt: float) -> void:
 	if game.frozen: return
 	var now := Day.clock(); var eye := game.cam.global_position; var t := game.truck.global_position; var fast := game.truck.linear_velocity.length() > 2.5
 	for k in parties.size():

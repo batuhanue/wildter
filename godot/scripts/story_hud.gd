@@ -130,7 +130,8 @@ func _mark(on: Layer) -> void:
 	var p := g + Vector3(0, .35 + sin(clock * 2) * .04, 0); if game.cam.is_position_behind(p): return
 	var at := game.cam.unproject_position(p); if Rect2(Vector2.ZERO, size).grow(20).has_point(at): BigMap.lozenge(on, at, 13, seen * .92)
 
-func _process(dt: float) -> void:
+func _process(dt: float) -> void: Lap.start(); _frame(dt); Lap.mark("görev işareti")
+func _frame(dt: float) -> void:
 	clock += dt; if not hud.visible: return
 	for n in game.story.news:
 		if n.kind == "step": since = clock
