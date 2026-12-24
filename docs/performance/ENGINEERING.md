@@ -422,6 +422,24 @@ dikdörtgene açılması gerekir. Maliyetin ne kadarının uzak kartta olduğu �
 - **Sınır**: bu bir çizim yükü ölçüsüdür, kare hızı değildir. Hiçbir düşük ya da orta telefonda **henüz ölçülmedi**; 60 fps ancak telefon raporuyla doğrulanır.
 - **Geri alma**: `quality.gd` ve `QUALITY_CONTRACT.json`.
 
+### 3.0.1 Sanat geçişinin maliyeti (Android; görüntü bilerek değişti)
+- **Ne eklendi**: zemine pişirilmiş gök payı ve duvar dibi (`stand.res`, 10,1 MB dosyada), gölge haritasının ötesinde uzak gölge, ufalanan meydan kenarı,
+  camda gök yansıması, yeni istasyon modeli ve çevre eşyası. Işık sayısı, çözünürlük, yoğunluk, görüş ve gölge mesafesi aynı.
+- **Ne azaldı**: meydanlar arazinin kendi üçgenleriyle bir kez kesiliyor: 84 458 → 48 122 üçgen. Asfaltın içinden çıkan çimin nedeni de buydu.
+- **Ölçü** (Ultra, 1200×560, aynı nokta; 3.0 → 3.0.1). 3.0 kareleri ayrı çalıştırmadan; canlılar ve bulutlar yüzünden birkaç binlik oynama olağandır:
+
+| Yer | Çizim | Üçgen |
+|---|---|---|
+| Çamlıgöl istasyonu, öğle | 726 → 737 | 2 805 425 → 2 861 608 (+%2,0) |
+| Çamlıgöl istasyonu, gece | 725 → 736 | 2 805 367 → 2 861 550 (+%2,0) |
+| Orman | 740 → 740 | 3 309 185 → 3 296 879 |
+| Yol kenarı, taşlık | 836 → 840 | 2 701 242 → 2 700 078 |
+| Kıyı | 789 → 790 | 2 249 683 → 2 231 780 |
+| Doğanlı, ambar | 731 → 730 | 2 237 618 → 2 209 480 |
+
+- **Sınır**: gölgelendiricilere eklenen doku okumalarının piksel maliyeti çizim ve üçgen sayısında görünmez. Telefonda **henüz ölçülmedi**; 3.0.1 raporu bekleniyor.
+- **Geri alma**: `tools/godot/art/`, `godot/tools/stand.gd`, zemin gölgelendiricilerinde `wtSky`, `farShade`, `uRim`.
+
 ### Denendi, alınmadı (2.6)
 - **Yakındaki nesneleri önce çizmek**: yazılım ekran kartında 2340×1080'de en iyi kare 13,6 → 12,6 sn, ortanca aynı (24,95 / 24,81); bir piksel değişti.
   Kazanç kanıtlanmadı, fark sıfır değil.

@@ -38,11 +38,12 @@ void fragment() {
 		wtSurf.col = mix(wtSurf.col, vec3(0.235, 0.195, 0.145) * (0.7 + 0.6 * wtSurf.h), dust);
 		wtSurf.rough = mix(wtSurf.rough, 0.96, dust);
 	}
-	float pool = rutShade(wtSurf, n0, xz, vec2(0.0), layer == 9 || layer == -2 ? 0.0 : 1.0);
+	vec2 sky = wtSky(xz);
+	float pool = rutShade(wtSurf, n0, xz, vec2(0.0), layer == 9 || layer == -2 ? 0.0 : smoothstep(0.74, 0.81, sky.x)); // it does not rain in under a roof
 	ALBEDO = wtSurf.col; ROUGHNESS = wtSurf.rough; SPECULAR = 0.0; METALLIC = 0.0;
 	vec3 wn = wtNormal(n0, wtSurf);
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
-	EMISSION = wtSurf.col * w_hemi(wn) * wtSky(xz).x;
+	EMISSION = wtSurf.col * w_hemi(wn) * sky.x;
 	W_POOL
 	W_AIR
 	w_shade *= farShade(xz, -VERTEX.z);

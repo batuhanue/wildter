@@ -254,8 +254,8 @@ float reliefAt(vec2 p){
 // The foot of a wall: rain splashes soil there, small stones gather, and no turf is ever mown right up to it.
 void wtFoot(inout WtSample s,vec2 xz,float clean){
  if(clean>.995)return;
- float k=smoothstep(.12,.62,(1.0-clean)+(wtFbm(xz*.9)-.5)*.9+(.5-s.h)*.35);
- s.col=mix(s.col,mix(vec3(.17,.125,.082),vec3(.30,.262,.21),smoothstep(.42,.7,wtFbm(xz*2.6+vec2(4.0,9.0))))*(.72+.56*s.h),k*.8);
+ float k=smoothstep(.56,.98,(1.0-clean)+(wtFbm(xz*.9)-.5)*.9+(.5-s.h)*.35);
+ s.col=mix(s.col,mix(vec3(.235,.168,.10),vec3(.37,.305,.22),smoothstep(.42,.7,wtFbm(xz*2.6+vec2(4.0,9.0))))*(.72+.56*s.h),k*.75);
  s.rough=mix(s.rough,.95,k);
 }
 // Rings of drops on standing water: each cell of two grids has one drop at a time.

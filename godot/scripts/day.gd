@@ -93,7 +93,7 @@ func tick(dt: float, eye: Vector3) -> void:
 	if aloft: col = col.lerp(lin(0xfff8ea), .55)
 	force *= 1 - .78 * grey
 	# By day the sun carries the picture: what it does not reach stays clearly darker, and cool, for the blue sky alone lights it.
-	force *= lerpf(1.0, 1.45, c.daylight); power *= lerpf(1.0, .5, c.daylight * (1 - grey)); up = up.lerp(lin(0xa9c4ee), .8 * c.daylight * (1 - grey)); down = down.lerp(lin(0xb39a72), .8 * c.daylight)
+	force *= lerpf(1.0, 1.36, c.daylight); power *= lerpf(1.0, .74, c.daylight * (1 - grey)); up = up.lerp(lin(0xb4c6e0), .5 * c.daylight * (1 - grey)); down = down.lerp(lin(0xb39a72), .8 * c.daylight)
 	# The phone renderer keeps 10 bits a channel. Night light would fall below its smallest step,
 	# so it is stored up to 2.5 times brighter and the exposure takes that back.
 	gain = 1.0 + 1.5 * c.night; power *= gain; force *= gain

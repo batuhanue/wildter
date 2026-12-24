@@ -41,7 +41,7 @@ void vertex() {
 	if (painted) vTint *= w_linear(COLOR.rgb) * (UV.y >= 2.0 ? vec3(1.0) : INSTANCE_TINT); // glass, tyres and lamps keep their own colour
 	else vTint *= INSTANCE_TINT;
 	float tall = sqrt(s2.y);
-	vFoot = mix(0.5, 1.0, smoothstep(-0.05, 1.0, VERTEX.y * tall / min(1.5, tall * 0.7)));
+	vFoot = mix(mix(0.8, 0.5, smoothstep(0.7, 2.2, tall)), 1.0, smoothstep(-0.05, 1.0, VERTEX.y * tall / min(1.5, tall * 0.7)));
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (sway > 0.0) {
 		at += sway > 0.03 ? windLean(VERTEX, origin, sqrt(s2.y), w_time, sway) : windTree(VERTEX, origin, sqrt(s2.y), w_time, sway, CUSTOM0);
@@ -95,8 +95,8 @@ void fragment() {
 	if (vFade.z > 0.5 && life == 1) { // glass: the sky and the far wood stand in it, clearer the flatter one looks; no two panes hang quite true
 		vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz + 0.05 * vec3(sin(vFade.w * 40.0), 0.7 * sin(vFade.w * 71.0), cos(vFade.w * 53.0)));
 		vec3 v = normalize((INV_VIEW_MATRIX * vec4(-VERTEX, 0.0)).xyz), r = reflect(-v, n);
-		float f = 1.0 - clamp(dot(n, v), 0.0, 1.0); f = 0.16 + 0.84 * f * f * f * f;
-		vec3 seen = mix(w_hemi_ground * 0.028, mix(w_fog, w_sky.rgb, smoothstep(0.12, 0.6, r.y)), smoothstep(0.0, 0.05, r.y + 0.04 * sin(r.x * 23.0 + vFade.w * 9.0)));
+		float f = 1.0 - clamp(dot(n, v), 0.0, 1.0); f = 0.07 + 0.93 * f * f * f * f;
+		vec3 seen = mix(w_hemi_ground * 0.028, mix(w_fog, w_sky.rgb, smoothstep(0.12, 0.6, r.y)), smoothstep(0.04, 0.16, r.y + 0.05 * sin(r.x * 23.0 + vFade.w * 9.0)));
 		EMISSION = mix(EMISSION, seen, f);
 	}
 	if (vFade.z > 0.5 && w_homes.y > 0.0) { // each home and each window goes dark at its own hour

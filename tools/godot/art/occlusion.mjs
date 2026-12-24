@@ -51,7 +51,8 @@ export function occlusion(dir){
   }
  }
  const out=Buffer.alloc(N*N*3);let mean=0
- for(let i=0;i<N*N;i++){const a=Math.max(.16,sky[i]);mean+=a;out[i*3]=a*255;out[i*3+1]=clean[i]*255;out[i*3+2]=255}
+ for(let i=0;i<N*N;i++){const a=.42+.58*sky[i]; // what the sky does not give, the lit ground and walls about it do in part
+  mean+=a;out[i*3]=a*255;out[i*3+1]=clean[i]*255;out[i*3+2]=255}
  fs.writeFileSync(dir+'/occ.bin',out);fs.writeFileSync(dir+'/tops.bin',tops)
  fs.writeFileSync(dir+'/rim.bin',rim(w,f32))
  return {mean:mean/N/N}
