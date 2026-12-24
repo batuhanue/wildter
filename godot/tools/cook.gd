@@ -107,7 +107,7 @@ func _init() -> void:
 	var sites := []
 	for s in w.sites: sites.append(pack(s))
 	var plain := {}
-	for k in ["SIZE", "GRID", "blockKinds", "lines", "signs", "beacons", "yards", "depots", "services", "lakes", "bridges", "river", "towns", "campgrounds", "plots", "lots", "aprons", "pickups", "surfaces", "surfaceSpec"]: plain[k] = w[k]
+	for k in ["SIZE", "GRID", "blockKinds", "lines", "signs", "beacons", "yards", "depots", "joins", "sights", "shops", "hauls", "services", "lakes", "bridges", "river", "towns", "campgrounds", "plots", "lots", "aprons", "pickups", "surfaces", "surfaceSpec"]: plain[k] = w[k]
 	keep("tables", plain.merged({roads = roads, sites = sites, blocks = arr(w.blocks), surface = FileAccess.get_file_as_bytes(dir + "/surface.bin"), river_z = arr(w.riverZ), river_y = arr(w.riverY),
 		brooks = w.brooks.map(func(b: Dictionary) -> Dictionary: return {half = b.half, x = arr(b.x), z = arr(b.z), y = arr(b.y)})}))
 	var gn := int(w.GRID) + 1
@@ -142,9 +142,9 @@ func _init() -> void:
 	var infra := {}
 	for g in w.infra:
 		if g.name == "power-cables": infra.cables = arr(g.pos, "v3"); infra.sway = arr(g.uv, "v2")
-		else: infra[g.name] = mesh(g, {flip = g.name == "sign-faces"})
+		else: infra[g.name] = Order.split(mesh(g, {flip = g.name == "sign-faces"}), Order.square)
 	var vista := []
-	for g in w.vista: vista.append({name = g.name, mesh = mesh(g)})
+	for g in w.vista: for m in [mesh(g)] if g.name == "clouds" else Order.split(mesh(g), Order.side): vista.append({name = g.name, mesh = m})
 	keep("scene", {ground = ground, water = water, infra = infra, vista = vista, load = mesh(w.load)})
 	var ribbons := []
 	for r in w.ribbons:

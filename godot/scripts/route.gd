@@ -8,29 +8,25 @@ static func net() -> Route:
 static func metres(m: float) -> String: return "%d m" % maxi(10, roundi(m / 10) * 10) if m < 950 else ("%.1f km" if m < 9500 else "%.0f km") % (m / 1000)
 
 func _init() -> void:
-	for r in World.t.roads:
-		var prev := -1; var n: int = r.x.size()
-		for i in range(0, n, 3) if n % 3 == 1 else range(0, n, 3) + [n - 1]:
-			p.append(Vector2(r.x[i], r.z[i])); links.append(PackedInt32Array()); var k := p.size() - 1
-			if prev >= 0: _join(prev, k)
-			prev = k
+	# Roads meet only at their real junctions (roadNet.ts), never because two of them run close to each other.
+	var at: Array = World.t.joins; var roads: Array = World.t.roads; var node := []; for r in roads: node.append({})
+	for j in at: node[j[0]][int(j[1])] = -1; node[j[2]][int(j[3])] = -1
+	for k in roads.size():
+		var r: Dictionary = roads[k]; var prev := -1; var n: int = r.x.size()
+		for i in n:
+			if i % 3 and i < n - 1 and not node[k].has(i): continue
+			p.append(Vector2(r.x[i], r.z[i])); links.append(PackedInt32Array()); node[k][i] = p.size() - 1
+			if prev >= 0: _join(prev, p.size() - 1)
+			prev = p.size() - 1
+	for j in at: _join(node[j[0]][int(j[1])], node[j[2]][int(j[3])])
 	for i in p.size(): var k := Vector2i((p[i] / 40).floor()); if not cell.has(k): cell[k] = PackedInt32Array()
 	for i in p.size(): cell[Vector2i((p[i] / 40).floor())].append(i)
-	for i in p.size(): for j in _near(p[i], 7): if j > i and p[i].distance_to(p[j]) < 7 and not _linked(i, j): _join(i, j)
 
 func _join(a: int, b: int) -> void: links[a].append(b); links[b].append(a)
 func _near(at: Vector2, r: float) -> PackedInt32Array:
 	var out := PackedInt32Array(); var a := Vector2i(((at - Vector2(r, r)) / 40).floor()); var b := Vector2i(((at + Vector2(r, r)) / 40).floor())
 	for x in range(a.x, b.x + 1): for y in range(a.y, b.y + 1): out.append_array(cell.get(Vector2i(x, y), PackedInt32Array()))
 	return out
-func _linked(a: int, b: int) -> bool:
-	var front := [a]; var seen := {a: true}
-	for h in 6:
-		var next := []
-		for n in front: for m in links[n]: if m == b: return true
-		for n in front: for m in links[n]: if not seen.has(m): seen[m] = true; next.append(m)
-		front = next
-	return false
 func nearest(at: Vector2) -> int:
 	var best := -1; var d := INF
 	for r in [40.0, 120.0, 400.0, 3000.0]:
@@ -60,7 +56,7 @@ func route(from: Vector3, to: Vector3) -> Dictionary:
 			if d >= dist[v]: continue
 			dist[v] = d; back[v] = u; heap.append([d, v]); i = heap.size() - 1
 			while i > 0 and heap[(i - 1) / 2][0] > heap[i][0]: var t: Array = heap[i]; heap[i] = heap[(i - 1) / 2]; heap[(i - 1) / 2] = t; i = (i - 1) / 2
-	if dist[s] == INF: return direct
+	if dist[s] == INF: direct.cut = true; return direct # no road leads there
 	var way := PackedVector2Array([a]); var at := s
 	while at >= 0: way.append(p[at]); at = back[at]
 	way.append(b); var long := a.distance_to(p[s]) + dist[s] + p[e].distance_to(b)

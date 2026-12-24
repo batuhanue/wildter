@@ -11,6 +11,7 @@ global uniform vec4 uRutWin;
 global uniform vec4 uPatch;
 global uniform float w_aloft;
 
+uniform bool uLean = false;
 uniform sampler2D uNoise : filter_linear_mipmap, repeat_enable;
 float wtFbm(vec2 p){return textureLod(uNoise,p/64.0,0.0).r;}
 
@@ -30,7 +31,7 @@ WtSample sampleArea(int layer,vec2 xz,float scale,float macroNoise){
  vec2 uvB=(rot*xz)/(scale*1.618034)+vec2(.37,.71);
  float fl=float(layer);
  // Past ~70 m the fine octave is below a pixel: one lookup is enough.
- float far=smoothstep(42.0,70.0,distance(vTerrainWorld,w_eye));
+ float far=uLean?1.0:smoothstep(42.0,70.0,distance(vTerrainWorld,w_eye));
  if(far>=1.0){
   vec4 pF=texture(uTerrainPbr,vec3(uvB,fl));
   vec3 cF=texture(uTerrainAlbedo,vec3(uvB,fl)).rgb;

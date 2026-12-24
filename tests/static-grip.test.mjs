@@ -11,7 +11,7 @@ test('valley rest, brake hold and release',async()=>{
  useValley(true)
  const g=new Game()
  try{
-  for(const [name,x,z,brake,park] of [['spawn',roadX(-93),-93,0,false],['brake',-700,-650,1,false],['park',-700,-650,0,true]]){
+  for(const [name,x,z,brake,park] of [['spawn',roadX(-82),-82,0,false],['brake',-700,-650,1,false],['park',-700,-650,0,true]]){
    g.reset({x,y:height(x,z)+1.35,z})
    g.drive.handbrake=park
    for(let i=0;i<180;i++)g.step({brake})

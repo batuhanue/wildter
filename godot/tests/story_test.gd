@@ -71,6 +71,7 @@ func _ready() -> void:
 	for guard in 200:
 		var m := s.now(); if m.is_empty(): break
 		for st in m.steps: if st.has("on"): s.tell(st.on, Story.need(st))
-		if s.now() == m: s.fact = func(_w: String) -> float: return 99999.0; s.look()
-	check("bölüm biter %d/%d, seviye %d" % [s.done.size(), s.missions().size(), s.level()], s.now().is_empty() and s.done.size() == s.missions().size())
+		if s.now() == m: s.fact = func(_w: String) -> float: return 99999.0
+		s.look()
+	check("bölüm biter %d/%d, seviye %d %s %s" % [s.done.size(), s.missions().size(), s.level(), s.now().get("id"), s.count], s.now().is_empty() and s.done.size() == s.missions().size())
 	DirAccess.remove_absolute(SaveGame.FILE); print("%d kontrol, %d hata" % [n, bad]); get_tree().quit(1 if bad else 0)

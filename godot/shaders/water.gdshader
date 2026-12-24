@@ -22,8 +22,9 @@ vec3 wN=normalize(vec3(-grad.x*calm,1.,-grad.y*calm));
 float wRun=step(50.,vShore),wDeep=vShore-100.*wRun;
 // How much water the eye looks through: a low glance sees the colour, a look down sees the bed.
 float through=max(wDeep,0.)*min(2.6,1./max(toEye.y,.2));
-vec3 body=mix(vec3(.112,.150,.098),vec3(.030,.082,.105),smoothstep(.15,1.6,wDeep));
-body=mix(body,vec3(.014,.046,.068),smoothstep(1.4,3.2,wDeep));
+// Meltwater: the stone flour in it turns the shallows milky turquoise, the depths a clear blue green.
+vec3 body=mix(vec3(.150,.255,.200),vec3(.034,.182,.190),smoothstep(.1,1.7,wDeep));
+body=mix(body,vec3(.012,.078,.110),smoothstep(1.5,3.6,wDeep));
 // Light the ripples gather on the bed, in the shallows only.
 body+=vec3(.07,.078,.042)*smoothstep(.86,1.02,ripple(wp*4.6))*(1.-smoothstep(.1,1.1,wDeep));
 // The edge breathes: a thin broken line of foam that comes and goes with the lap of the water.

@@ -56,7 +56,11 @@ func lights(night: float, engine: bool) -> void:
 
 func level(full: bool) -> void:
 	near = full
-	for k in parts: parts[k].visible = (k.contains("0") if not k.begins_with("hub") else k.begins_with("hub0")) == full
+	# Below High the light model throws the shadow of the near one too: the outline is the same, at a fourth of the triangles.
+	var light: bool = Quality.current().split < .8
+	for k in parts:
+		var fine: bool = k.contains("0") if not k.begins_with("hub") else k.begins_with("hub0"); parts[k].visible = fine == full or light and full
+		if light: for o in parts[k].get_children(): if o is MeshInstance3D and o.material_override != mats.get("tinted_glass") and o != rim: o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if fine else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if full else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 func soften(squash: PackedFloat64Array, normal: Array, bent: float, dt: float) -> void:
 	low = squash; var k := 1 - exp(-minf(.1, dt) * 45); twist += (bent - twist) * k

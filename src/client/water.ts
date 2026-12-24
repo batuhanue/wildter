@@ -14,19 +14,29 @@ const ROWS=[-.7,0,.45,1.1,2.2,4.2,8,15]
 function lake(l:typeof lakes[number]):Sheet{
  const s=sheet(),round=Math.round(Math.min(144,Math.max(96,(l.rx+l.rz)*1.1)))
  const deep=(x:number,z:number)=>l.level-valleyHeight(x,z)
- for(let i=0;i<=round;i++){
-  const a=i%round/round*Math.PI*2,cx=Math.cos(a)*l.rx,cz=Math.sin(a)*l.rz,long=Math.hypot(cx,cz)
-  // Walk in from the outer rim until the ground dips under the level.
-  let edge=1.05,k=1.05
-  for(;k>.6;k-=.004)if(deep(l.x+cx*k,l.z+cz*k)>0)break
-  edge=k
+ // Walk in from the outer rim until the ground dips under the level.
+ const shore=(a:number)=>{const cx=Math.cos(a)*l.rx,cz=Math.sin(a)*l.rz;let k=1.05;for(;k>.15;k-=.004)if(deep(l.x+cx*k,l.z+cz*k)>0)break;return k}
+ // Where land juts out, the shore runs along the line of sight from the middle: closer spokes follow it there.
+ const spokes:[number,number][]=[]
+ const between=(a:number,ka:number,b:number,kb:number,n:number)=>{
+  if(!n||Math.abs(ka-kb)*(l.rx+l.rz)/2<2.6)return
+  const m=(a+b)/2,k=shore(m);between(a,ka,m,k,n-1);spokes.push([m,k]);between(m,k,b,kb,n-1)
+ }
+ const first=shore(0);let k=first
+ for(let i=0;i<round;i++){
+  const a=i/round*Math.PI*2,b=(i+1)/round*Math.PI*2,next=i+1<round?shore(b):first
+  spokes.push([a,k]);between(a,k,b,next,5);k=next
+ }
+ spokes.push([0,first])
+ spokes.forEach(([a,edge],i)=>{
+  const cx=Math.cos(a)*l.rx,cz=Math.sin(a)*l.rz,long=Math.hypot(cx,cz)
   for(const r of ROWS){
    const u=Math.min(1.06,Math.max(.12,edge-r/long)),x=l.x+cx*u,z=l.z+cz*u
    s.pos.push(x,l.level,z);s.deep.push(r<=0?r===0?0:-.12:Math.max(.02,deep(x,z)))
   }
   s.pos.push(l.x,l.level,l.z);s.deep.push(deep(l.x,l.z))
   if(i)strip(s,i,ROWS.length+1)
- }
+ })
  return s
 }
 function river():Sheet{
@@ -87,8 +97,9 @@ vec3 wN=normalize(vec3(-grad.x*calm,1.,-grad.y*calm));
 wRun=step(50.,vShore);wDeep=vShore-100.*wRun;
 // How much water the eye looks through: a low glance sees the colour, a look down sees the bed.
 float through=max(wDeep,0.)*min(2.6,1./max(toEye.y,.2));
-vec3 body=mix(vec3(.112,.150,.098),vec3(.030,.082,.105),smoothstep(.15,1.6,wDeep));
-body=mix(body,vec3(.014,.046,.068),smoothstep(1.4,3.2,wDeep));
+// Meltwater: the stone flour in it turns the shallows milky turquoise, the depths a clear blue green.
+vec3 body=mix(vec3(.150,.255,.200),vec3(.034,.182,.190),smoothstep(.1,1.7,wDeep));
+body=mix(body,vec3(.012,.078,.110),smoothstep(1.5,3.6,wDeep));
 // Light the ripples gather on the bed, in the shallows only.
 body+=vec3(.07,.078,.042)*smoothstep(.86,1.02,ripple(wp*4.6))*(1.-smoothstep(.1,1.1,wDeep));
 // The edge breathes: a thin broken line of foam that comes and goes with the lap of the water.

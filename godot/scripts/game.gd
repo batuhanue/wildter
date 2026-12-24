@@ -27,7 +27,7 @@ var camp: Camp; var works := CampView.new(); var tools := GearView.new(); var bo
 var freight: Freight; var plots: Plots; var winch := Winch.new(); var trade := TradeView.new(); var kick := Kick.new(); var felt := 0; var air := Air.new(); var rain := Rain.new(); var hook := false; var riding := Vector2i(-1, -1) ## work, land, the cable, and what is on the roof
 var aim := {} ## what the eye is on
 var mark := Vector3.INF ## place put on the map
-var story := Story.new(); var roofs := ShelterView.new(); var yard := CampsiteView.new(); var guide := Vector3.INF; var heard: Array[String] = [] ## the missions, the roof as it is built, where the step at hand is, sounds the screen asks for
+var story := Story.new(); var sights := Sights.new(); var roofs := ShelterView.new(); var yard := CampsiteView.new(); var guide := Vector3.INF; var heard: Array[String] = [] ## the missions, the roof as it is built, where the step at hand is, sounds the screen asks for
 var _seen := {running = false, job = "", load = false, trips = 0, litres = 0.0}
 var cam: Camera3D
 var day: Day
@@ -82,6 +82,9 @@ func _fact(what: String) -> float:
 		"level": return story.level()
 		"accept": return float(not freight.active.is_empty())
 		"load": return freight.logs
+		"sights": return sights.found.size()
+		"goods": return freight.goods
+		"gear": return freight.gear.size()
 		"soft", "hard":
 			for v in truck.kit.cold: psi += v / 4
 			return float(psi < 18 if what == "soft" else psi > 25)
@@ -96,6 +99,8 @@ func _watch() -> void:
 	if l > s.litres: story.tell("fuel", l - s.litres)
 	s.running = on and not walker; s.job = job; s.load = f.logs > 0; s.trips = f.deliveries; s.litres = l
 	if n % 15: return
+	var seen_ := sights.step(.25, place(), 0.0 if walker else truck.linear_velocity.length())
+	if seen_: story.tell("discover"); story.news.append({kind = "sight", text = seen_.name, pay = 0, note = "Seyir noktası %d/%d" % [sights.found.size(), sights.list().size()]})
 	if story.step().get("on", "") == "summit": var c: Array = World.t.campgrounds[1]; if Vector2(truck.global_position.x - c[1], truck.global_position.z - c[2]).length() < 32: story.tell("summit")
 	story.look()
 	if n % 30 == 0: guide = Guide.find(self)
@@ -147,7 +152,7 @@ func plight() -> String:
 func rescue() -> void:
 	if walker and camp.hands_full(): say("Önce elindekini bırak"); return
 	var wet := drowned(); var p := truck.global_position; var h := atan2(truck.global_basis.z.x, truck.global_basis.z.z)
-	truck.kit.rescue(); camp.fuel.rescue(); freight.spill("Araç kurtarıldı · tomruklar geride kaldı")
+	truck.kit.rescue(); camp.fuel.rescue(); freight.spill("Araç kurtarıldı · yük geride kaldı")
 	if wet: var t := _bank(p); p = t.origin; h = t.basis.get_euler().y
 	camp.den = {}; mired = 0; reset(p, h); say("Araç sudan çıkarıldı" if wet else "Araç kurtarıldı")
 	if phase == "OFF": press("ignition")
@@ -261,7 +266,7 @@ func _physics_process(dt: float) -> void:
 	freight.step(dt, truck.global_position, truck.linear_velocity, truck.global_basis.y.y, walker != null); plots.step(dt)
 	for m in freight.said: say(m, 4)
 	freight.said.clear(); var on_roof := Vector2i(camp.roof, freight.logs)
-	if on_roof != riding: riding = on_roof; truck.carry(([[Camp.ROOF.kg * camp.roof, Vector3(1, .2, .4), Vector3(0, 1.42, .3)]] if camp.roof else []) + ([[Freight.LOG * freight.logs, Vector3(1.2, .24 + freight.logs * .1, 2.5), Vector3(0, 1.5 + freight.logs * .05, -.45)]] if freight.logs else []))
+	if on_roof != riding: riding = on_roof; truck.carry(([[Camp.ROOF.kg * camp.roof, Vector3(1, .2, .4), Vector3(0, 1.42, .3)]] if camp.roof else []) + ([[Freight.spec(freight.active).kg * freight.logs, Vector3(1.2, .24 + freight.logs * .1, 2.5), Vector3(0, 1.5 + freight.logs * .05, -.45)]] if freight.logs else []))
 	if Engine.get_physics_frames() % 20 == 0: hook = walker == null and not winch.attached() and truck.linear_velocity.length() < 1.5 and Winch.find(truck) != Vector3.INF
 	if mark != Vector3.INF and Vector2(mark.x - place().x, mark.z - place().z).length() < 14: mark = Vector3.INF
 	match phase:

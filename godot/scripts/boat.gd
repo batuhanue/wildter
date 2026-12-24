@@ -46,9 +46,9 @@ func _landing() -> Vector3:
 	var h := hull; var sn := sin(h.yaw); var c := cos(h.yaw); var best := Vector3.INF; var worth := -9.0; var space := game.get_world_3d().direct_space_state
 	for q in [[-.7, 1.45], [-.7, -1.45], [.5, 1.5], [.5, -1.5], [-.7, 2.0], [-.7, -2.0], [2.55, 0.0], [2.3, .8], [2.3, -.8], [-2.5, 0.0]]:
 		var x: float = h.x + sn * q[0] + c * q[1]; var z: float = h.z + c * q[0] - sn * q[1]; if maxf(absf(x), absf(z)) > World.HALF - 3: continue
-		var ray := PhysicsRayQueryParameters3D.create(Vector3(x, level + 1.7, z), Vector3(x, level - 1.7, z), 1, [game.walker.get_rid(), game.truck.get_rid()]); var hit := space.intersect_ray(ray)
+		var ray := PhysicsRayQueryParameters3D.create(Vector3(x, level + 2.3, z), Vector3(x, level - 1.7, z), 1, [game.walker.get_rid(), game.truck.get_rid()]); var hit := space.intersect_ray(ray)
 		var y := maxf(World.height(x, z), hit.position.y if hit else -1e9); var dry := y - level
-		if dry < -.95 or dry > 1.1: continue
+		if dry < -.95 or dry > 1.75: continue # a stone quay stands a metre and a half over the water
 		var score := minf(.3, dry) - Vector2(q[0] + .7, q[1]).length() * .12
 		if score <= worth or _hits(_stand, Transform3D(Basis.IDENTITY, Vector3(x, y + .97, z))): continue
 		worth = score; best = Vector3(x, y, z)

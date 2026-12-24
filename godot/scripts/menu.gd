@@ -94,11 +94,12 @@ func _change(v: Variant, k: String, again := true) -> void:
 	if again: go(page)
 
 func apply() -> void:
+	var other: bool = draft.get("quality", Quality.name_) != Quality.name_
 	if draft.has("quality") or draft.has("fps") or draft.has("shadow"): Quality.choose(_value("quality"), _value("fps"), _value("shadow")); Engine.max_fps = 30
 	for k in ["steer", "sense", "pedal", "size", "day_speed", "volume", "volume_engine", "volume_world", "shake"]: if draft.has(k): Prefs.write(k, draft[k])
 	if draft.has("meter"): Prefs.write("meter", draft.meter); meter.show_it(draft.meter)
 	if draft.has("report"): Prefs.write("report", draft.report); report.set_on(draft.report); report.measure(meter.visible)
-	draft.clear(); game.recall()
+	draft.clear(); game.recall(); if other: game.say("Yeni kalite, oyunu kapatıp açınca tam uygulanır", 6)
 
 func _settings(l: float) -> void:
 	dim.visible = true; if title: move_child(dim, body.get_index() - 1)

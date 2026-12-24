@@ -1,4 +1,5 @@
 import type {Building} from './townPlans.ts'
+import {grown,SPITS,type Spit} from './villages.ts'
 
 // The nine towns, traced from hand-drawn plans. Every coordinate below is a pixel of its
 // 1254 px plan (x right, y down); `frame` turns pixels into world metres. Streets, buildings,
@@ -269,17 +270,25 @@ export const inPolygon=(x:number,z:number,p:XY[])=>{
  return hit
 }
 // Areas in world metres, with the box round them.
-export type Area={kind:AreaKind,town:string,pts:XY[],x0:number,x1:number,z0:number,z1:number}
-export const areas:Area[]=townMaps.flatMap(m=>{
+export type Area={kind:AreaKind,town:string,pts:XY[],x0:number,x1:number,z0:number,z1:number,/** Laid by a town's growth (villages.ts). */late?:true}
+/** While the first valley is planted the towns' later growth does not exist yet, so nothing else moves. */
+export const era={first:false}
+/** What each town has grown since its first plan, as a plan of its own. */
+export const grownMaps:TownMap[]=townMaps.filter(m=>grown[m.name]).map(m=>({...m,main:undefined as never,stream:undefined,split:undefined,woods:[0,0],...grown[m.name]}))
+export const spits:Spit[]=SPITS.map(({town,from,to,...q})=>{
+ const f=frame(mapOf(town)),[ax,az]=f.at(...from),[x,z]=f.at(...to);return {...q,x,z,yaw:Math.atan2(x-ax,z-az),length:Math.hypot(x-ax,z-az)}
+})
+const plot=(m:TownMap,late:boolean)=>{
  const f=frame(m),out:Area[]=[]
  const add=(kind:AreaKind,px:XY[])=>{
   const pts=px.map(([x,y])=>f.at(x,y)),xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1])
-  out.push({kind,town:m.name,pts,x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs)})
+  out.push({kind,town:m.name,pts,x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs),...late?{late:true}:{}})
  }
  for(const [kind,pts] of m.areas)add(kind,pts)
  for(const [x,y,dx,dy,n,w,h] of m.stripes??[])for(let i=0;i<n;i++)add('paint',box(x+dx*i-w/2,y+dy*i-h/2,x+dx*i+w/2,y+dy*i+h/2))
  return out
-})
+}
+export const areas:Area[]=[...townMaps.flatMap(m=>plot(m,false)),...grownMaps.flatMap(m=>plot(m,true))]
 const AREA_CELL=32,areaCells=new Map<number,Area[]>()
 for(const a of areas)if(a.kind!=='paint')for(let i=Math.floor((a.x0-3)/AREA_CELL);i<=Math.floor((a.x1+3)/AREA_CELL);i++)for(let j=Math.floor((a.z0-3)/AREA_CELL);j<=Math.floor((a.z1+3)/AREA_CELL);j++){
  const k=(i+500)*1000+j+500;if(!areaCells.has(k))areaCells.set(k,[]);areaCells.get(k)!.push(a)
@@ -287,5 +296,5 @@ for(const a of areas)if(a.kind!=='paint')for(let i=Math.floor((a.x0-3)/AREA_CELL
 /** The topmost area under a point. */
 export function areaAt(x:number,z:number):Area|undefined{
  const list=areaCells.get((Math.floor(x/AREA_CELL)+500)*1000+Math.floor(z/AREA_CELL)+500)
- if(list)for(let i=list.length-1;i>=0;i--){const a=list[i];if(x>=a.x0&&x<=a.x1&&z>=a.z0&&z<=a.z1&&inPolygon(x,z,a.pts))return a}
+ if(list)for(let i=list.length-1;i>=0;i--){const a=list[i];if(!(era.first&&a.late)&&x>=a.x0&&x<=a.x1&&z>=a.z0&&z<=a.z1&&inPolygon(x,z,a.pts))return a}
 }

@@ -1,6 +1,5 @@
 class_name Day extends Node3D
 ## Sun, moon, fog, sky and exposure. Numbers from time.ts, view.ts and sky.ts.
-const SHADED := 58.0 ## how deep into the picture the sun shadow reaches
 var speed := 1.2
 var minutes := 9.0 * 60.0
 var day := 1
@@ -10,6 +9,7 @@ var dome := MeshInstance3D.new()
 var sky := ShaderMaterial.new()
 var sea: ShaderMaterial
 var vista: Array[ShaderMaterial] = []
+var peaks := [] ## the far mountains in sixteen directions: [node, middle, radius]
 var state := {}
 static var gain := 1.0
 static var held := -1.0 ## a picture for comparison holds the wind still
@@ -43,7 +43,7 @@ func _ready() -> void:
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = SHADED
+	sun.directional_shadow_max_distance = Quality.current().shade
 	sun.directional_shadow_fade_start = .9
 	sun.directional_shadow_pancake_size = 20.0
 	sun.shadow_bias = .03; sun.shadow_normal_bias = .6; sun.shadow_blur = 1.0
@@ -56,6 +56,7 @@ func _ready() -> void:
 	for g in (load("res://world/scene.res") as Pack).data.vista:
 		var o := MeshInstance3D.new(); var m := ShaderMaterial.new(); m.shader = load("res://shaders/vista.gdshader"); m.set_shader_parameter("cloud", g.name == "clouds")
 		o.mesh = g.mesh; o.material_override = m; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; o.custom_aabb = dome.custom_aabb; add_child(o); vista.append(m); clouds.append(o)
+		if g.name != "clouds": var b: AABB = g.mesh.get_aabb(); peaks.append([o, b.get_center(), b.size.length() * .5])
 	tick(0.0, Vector3.ZERO)
 
 static func since() -> float: return held if held >= 0 else Time.get_ticks_msec() / 1000.0
@@ -124,3 +125,9 @@ func tick(dt: float, eye: Vector3) -> void:
 	if sea:
 		sea.set_shader_parameter("uSky", v3(mid) * gain * (4.2 if aloft else 1.0)); sea.set_shader_parameter("uHorizon", v3(fog)); sea.set_shader_parameter("uSunDir", dir)
 		sea.set_shader_parameter("uGlint", v3(col) * (0.0 if aloft else 1.0) * (1.6 * c.daylight if c.elevation >= -.02 else .35) * (1 - .9 * grey) * gain)
+
+## The mountains lie beyond the far plane, so the engine cannot tell which are in view: only the directions looked at are drawn.
+func face(cam: Camera3D) -> void:
+	if not dome.visible: return
+	var v := tan(deg_to_rad(cam.fov * .5)); var h := v * cam.get_viewport().get_visible_rect().size.aspect(); var wide := atan(sqrt(v * v + h * h)) + .05; var way := -cam.global_basis.z
+	for p in peaks: var to: Vector3 = p[1] - cam.global_position; var d := to.length(); p[0].visible = d <= p[2] or way.angle_to(to) < wide + asin(p[2] / d)

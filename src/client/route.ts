@@ -1,47 +1,33 @@
-// Shortest drive along the road network, for the map's route line. Roads are polylines
-// sampled every ~2 m; consecutive samples are linked, and samples of different roads that
-// come within a few metres of each other are joined (junctions, road ends meeting a road).
-type Line={x:ArrayLike<number>,z:ArrayLike<number>}
+import {joins,type Join} from '../roadNet.ts'
+// Shortest drive along the road network, for the map's route line and for what a haul pays. Roads are polylines sampled
+// every ~2 m; consecutive samples are linked, and roads only at their real junctions (roadNet.ts).
+type Line={x:ArrayLike<number>,z:ArrayLike<number>,width?:number}
 
 export class RoadGraph{
  x:Float32Array;z:Float32Array
  private adj:number[][]
  private cell=new Map<string,number[]>()
- constructor(roads:Line[],step=3,join=7){
-  const xs:number[]=[],zs:number[]=[],adj:number[][]=[]
-  for(const r of roads){
+ constructor(roads:Line[],at:Join[]=joins(roads),step=3){
+  const xs:number[]=[],zs:number[]=[],adj:number[][]=[],keep=roads.map(()=>new Set<number>()),node=roads.map(()=>new Map<number,number>())
+  for(const [a,i,b,j] of at){keep[a].add(i);keep[b].add(j)}
+  roads.forEach((r,k)=>{
    let prev=-1
-   for(let i=0;i<r.x.length;i+=step){
-    const n=xs.length;xs.push(r.x[i]);zs.push(r.z[i]);adj.push([])
+   for(let i=0;i<r.x.length;i++){
+    if(i%step&&i<r.x.length-1&&!keep[k].has(i))continue
+    const n=xs.length;xs.push(r.x[i]);zs.push(r.z[i]);adj.push([]);node[k].set(i,n)
     if(prev>=0){adj[prev].push(n);adj[n].push(prev)}
     prev=n
    }
-   const last=r.x.length-1
-   if(last%step){const n=xs.length;xs.push(r.x[last]);zs.push(r.z[last]);adj.push([prev]);adj[prev].push(n)}
-  }
+  })
+  for(const [a,i,b,j] of at){const m=node[a].get(i)!,n=node[b].get(j)!;adj[m].push(n);adj[n].push(m)}
   this.x=Float32Array.from(xs);this.z=Float32Array.from(zs);this.adj=adj
   for(let i=0;i<xs.length;i++){const k=this.key(xs[i],zs[i]);(this.cell.get(k)??this.cell.set(k,[]).get(k)!).push(i)}
-  // Junctions: link to the nearest sample of every other road segment close by.
-  for(let i=0;i<xs.length;i++)for(const j of this.near(xs[i],zs[i],join)){
-   if(j<=i||adj[i].includes(j))continue
-   if(Math.hypot(xs[i]-xs[j],zs[i]-zs[j])<join&&!this.linked(i,j,6)){adj[i].push(j);adj[j].push(i)}
-  }
  }
  private key(x:number,z:number){return Math.floor(x/40)+','+Math.floor(z/40)}
  private near(x:number,z:number,r:number){
   const out:number[]=[]
   for(let a=Math.floor((x-r)/40);a<=Math.floor((x+r)/40);a++)for(let b=Math.floor((z-r)/40);b<=Math.floor((z+r)/40);b++)out.push(...(this.cell.get(a+','+b)??[]))
   return out
- }
- // Already connected within a few hops (same road): no shortcut needed.
- private linked(a:number,b:number,hops:number){
-  let front=[a];const seen=new Set(front)
-  for(let h=0;h<hops;h++){
-   const next:number[]=[]
-   for(const n of front)for(const m of this.adj[n]){if(m===b)return true;if(!seen.has(m)){seen.add(m);next.push(m)}}
-   front=next
-  }
-  return false
  }
  nearest(x:number,z:number){
   let best=-1,d=Infinity
@@ -52,7 +38,7 @@ export class RoadGraph{
   return {node:best,distance:d}
  }
  // Route from a point to a point: off-road legs to and from the nearest road samples.
- route(ax:number,az:number,bx:number,bz:number):{points:[number,number][],length:number}{
+ route(ax:number,az:number,bx:number,bz:number):{points:[number,number][],length:number,cut?:boolean}{
   const direct=Math.hypot(bx-ax,bz-az)
   const a=this.nearest(ax,az),b=this.nearest(bx,bz)
   if(a.node<0||b.node<0||a.distance+b.distance>=direct)return {points:[[ax,az],[bx,bz]],length:direct}
@@ -67,7 +53,8 @@ export class RoadGraph{
     if(nd<dist[v]){dist[v]=nd;from[v]=u;push(heap,[nd,v])}
    }
   }
-  if(!Number.isFinite(dist[b.node]))return {points:[[ax,az],[bx,bz]],length:direct}
+  // No road leads there: the line is only the direction, and it says so.
+  if(!Number.isFinite(dist[b.node]))return {points:[[ax,az],[bx,bz]],length:direct,cut:true}
   const path:[number,number][]=[[bx,bz]]
   for(let v=b.node;v>=0;v=from[v])path.push([this.x[v],this.z[v]])
   path.push([ax,az]);path.reverse()

@@ -21,11 +21,27 @@ func _stakes(s: Dictionary) -> void:
 	for i in 16: var p: Vector3 = Vector3(cos(i * TAU / 16), 0, sin(i * TAU / 16)) * s.radius; p.y = World.height(s.x + p.x, s.z + p.z) - .05 - s.y; _box(st, Vector3(.08, 1.1, .08), p + Vector3(0, .55, 0), Color("e8e4da")); _box(st, Vector3(.1, .22, .1), p + Vector3(0, 1, 0), Color("ff8a1f"))
 	stakes.mesh = st.commit(); stakes.position = Vector3(s.x, s.y, s.z)
 
+const CRATE := Color("9a6f45"); const SLAT := Color("b98a58"); const STRAW := Color("d8bd6a"); const MARK := Color("b5452f")
+## Crates in two rows on the roof, straw showing in those with glass.
+func _crates(n: int, glass: bool) -> void:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var s := Vector3(.52, .34, .56) if not glass else Vector3(.5, .4, .62)
+	for i in n:
+		var at := Vector3((i % 2 - .5) * .62, .2 + .04 + (i / 6) * (s.y + .05), .78 - (i % 6) / 2 * .72); var u := s * .5; _box(st, s * Vector3(.93, .9, .95), at, CRATE.darkened(.06 * (i % 3)))
+		for y in [-.36, 0.0, .36]:
+			for k in [-1, 1]: _box(st, Vector3(s.x, s.y * .24, .025), at + Vector3(0, y * s.y, k * u.z), SLAT.darkened(.05 * (i % 2))); _box(st, Vector3(.025, s.y * .24, s.z), at + Vector3(k * u.x, y * s.y, 0), SLAT)
+		for k in [-1, 1]: for l in [-1, 1]: _box(st, Vector3(.05, s.y * 1.02, .05), at + Vector3(k * u.x, 0, l * u.z), CRATE.lightened(.08))
+		if glass: _box(st, Vector3(s.x * .86, .06, s.z * .88), at + Vector3(0, u.y + .01, 0), STRAW); _box(st, Vector3(.028, s.y * .5, .2), at + Vector3(u.x + .008, 0, 0), MARK); _box(st, Vector3(.028, s.y * .5, .2), at - Vector3(u.x + .008, 0, 0), MARK)
+		else: _box(st, Vector3(s.x * .96, .03, s.z * .96), at + Vector3(0, u.y, 0), SLAT.darkened(.08))
+	for z in [.42, -.42]: _box(st, Vector3(1.25, .018, .05), Vector3(0, .22 + s.y + (s.y + .05) * float(n > 6) * .5 + .03, z), Color("4a4f3a")) # straps
+	rack.mesh = st.commit()
+
 func _logs(n: int) -> void:
 	shown = n; rack.visible = n > 0
 	if not n: return
+	if game.freight.active.load != "log": _crates(n, game.freight.active.load == "glass"); return
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var parts: Array = (load("res://world/kit.res") as Pack).data.roofLogs
 	for i in parts.size(): if i < n or i >= 5: st.append_from(parts[i].mesh, 0, Transform3D())
+	for i in range(5, n): st.append_from(parts[i - 5].mesh, 0, Transform3D(Basis(), Vector3(.1, .4, 0))) # a second layer on the stronger rack
 	rack.mesh = st.commit()
 
 func update(dt: float) -> void:

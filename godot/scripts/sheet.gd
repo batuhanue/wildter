@@ -63,8 +63,8 @@ func _jobs() -> void:
 	tab = mini(tab, 1); var f := game.freight; var o := _sheet(980, 640, "İşler" if tab == 0 else "Arsalar", note if note else "Kasada %s · %d teslimat" % [Freight.lira(f.money), f.deliveries]); note = ""; _tabs(o + Vector2(500, -82), ["İşler", "Arsalar"]); var y := 8.0
 	if tab: _land(o); return
 	for j in ([f.active] if f.active else []) + f.offers:
-		var on: bool = j == f.active; _card(o + Vector2(0, y), Vector2(916, 98), on); _pic("log", o + Vector2(18, y + 25), 48, Ui.AMBER if j.express else Ui.INK); _put(Ui.label("%s → %s" % [j.from.name, j.to.name], 24), o + Vector2(86, y + 14))
-		var more := "%d tomruk · %s · %s içinde %%20 prim%s" % [j.logs, Route.metres(j.distance), Freight.clock(j.par), " · ekspres" if j.express else ""]
+		var on: bool = j == f.active; _card(o + Vector2(0, y), Vector2(916, 98), on); _pic(Freight.spec(j).icon, o + Vector2(18, y + 25), 48, Ui.AMBER if j.express else Ui.INK); _put(Ui.label("%s → %s" % [j.from.name, j.to.name], 24), o + Vector2(86, y + 14))
+		var kind := Freight.spec(j); var more := "%d %s · %s · %s içinde %%20 prim%s" % [j.logs, kind.name, Route.metres(j.distance), Freight.clock(j.par), " · ekspres" if j.express else ""]
 		if on and f.logs: more = "Yük %%%d · süre %s / %s" % [roundi(f.condition), Freight.clock(f.elapsed), Freight.clock(j.par)]
 		_put(Ui.label(more, 19, Ui.FADED), o + Vector2(86, y + 52)); _pays(f.quote() if on and f.logs else j.pay, o + Vector2(610, y + 31))
 		if on: _put(Ui.button("Bırak", func() -> void: _act(f.abandon()), false, "", 22, Vector2(136, 56), true), o + Vector2(762, y + 21))
@@ -83,7 +83,9 @@ func _land(o: Vector2) -> void:
 	_put(Ui.label("Ev: %d odun, %d metal ve %s usta ücreti." % [Plots.WOOD, Plots.METAL, Freight.lira(Plots.FEE)], 19, Ui.FADED), o + Vector2(2, 420))
 
 func _shop() -> void:
-	var c := game.camp; var f := game.freight; var o := _sheet(990, 610, "Market", note if note else "Kasada " + Freight.lira(f.money)); note = ""; var x := 0.0; var y := 8.0; _put(Ui.label("Testere", 24), o + Vector2(0, 236))
+	var c := game.camp; var f := game.freight; var o := _sheet(990, 610, "Market", note if note else "Kasada " + Freight.lira(f.money)); note = ""; _tabs(o + Vector2(500, -82), ["Raf", "Araç"])
+	if tab == 1: _parts(o); return
+	tab = 0; var x := 0.0; var y := 8.0; _put(Ui.label("Testere", 24), o + Vector2(0, 236))
 	for id in Freight.SHOP:
 		if id == "saw": x = 0; y = 276 # the saw and its fuel stand in a corner of their own
 		var own: int = c.bag.count(id) + c.trunk.count(id); var once: bool = id in Freight.ONCE and own > 0
@@ -91,6 +93,12 @@ func _shop() -> void:
 	x = 561; _put(Ui.label("Sat", 24), o + Vector2(x, 236))
 	for id in Freight.CATCH:
 		var n := c.bag.count(id); _ware(id, "%d adet · tanesi %s" % [n, Freight.lira(Freight.CATCH[id])], o + Vector2(x, 276), "Sat · " + Freight.lira(n * Freight.CATCH[id]) if n else "Yok", n == 0, func() -> void: _act(c.sell(f, id))); x += 187
+## What makes the truck better: a line each, fitted at once.
+func _parts(o: Vector2) -> void:
+	var f := game.freight; var y := 8.0
+	for id in Freight.GEAR:
+		var g: Array = Freight.GEAR[id]; var has: bool = f.gear.has(id); _card(o + Vector2(0, y), Vector2(926, 98), has); _pic(g[3], o + Vector2(18, y + 25), 48, Ui.AMBER if has else Ui.INK); _put(Ui.label(g[0], 24), o + Vector2(86, y + 14)); _put(Ui.label(g[1], 19, Ui.FADED), o + Vector2(86, y + 52))
+		var b := Ui.button("Takılı" if has else Freight.lira(g[2]), func() -> void: _act(f.upgrade(id)), not has and f.money >= g[2], "", 22, Vector2(172, 56)); b.disabled = has or f.money < g[2]; b.modulate.a = .4 if b.disabled else 1.0; _put(b, o + Vector2(736, y + 21)); y += 110
 func _ware(id: String, more: String, at: Vector2, price: String, off: bool, act: Callable) -> void:
 	_card(at, Vector2(176, 204)); _pic(Bag.ITEMS[id][2], at + Vector2(64, 14), 48)
 	for t in [[Bag.ITEMS[id][0], 19, Ui.INK, 68], [more, 15, Ui.FADED, 94]]: var w := Ui.label(t[0], t[1], t[2]); w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(w, at + Vector2(0, t[3]), Vector2(176, 26))

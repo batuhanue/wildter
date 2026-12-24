@@ -76,7 +76,7 @@ func _process(dt: float) -> void:
 		if shot.has("near"): var t: Transform3D = game.view.global_transform; cam.position = t * vec(shot.near[0]); cam.position.y = maxf(cam.position.y, World.height(cam.position.x, cam.position.z) + .22); cam.look_at(t * vec(shot.near[1])) # a close look: eye and target in the truck's frame
 		press_in -= dt
 		if press_in < .004: press_in = 1.0 / 15; land.press(game.ground.ruts); Lap.mark("teker izleri")
-	day.tick(0.0 if shot or game and game.frozen else dt, cam.position); Lap.mark("gündüz ve gece")
+	day.tick(0.0 if shot or game and game.frozen else dt, cam.position); day.face(cam); Lap.mark("gündüz ve gece")
 	if shot.has("play"):
 		_script(); return
 	land.step(cam, focus, dt); Lap.mark("arazi")

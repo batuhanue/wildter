@@ -1,4 +1,5 @@
 import {valley,valleyHeight,valleySurface,villageX,populate,SIZE,GRID,type Site} from './valley.ts'
+import type {Sight} from './sights.ts'
 import type {Pole,TownSign,Beacon,Stop} from './valleyProps.ts'
 import type {Home} from './simulation/herds.ts'
 import type {Service} from './townPlans.ts'
@@ -98,6 +99,6 @@ export function buildWorld(){
   blocks.push({kind:'fixture',x:laneX(11)+Math.sin(j),y:h/2,z:-117+3*j,w:1.5,h,d:1.4})
  }
  blocks.push({kind:'fixture',x:laneX(12),y:1,z:-116,w:5,h:2,d:.5})
- return {verts,idx,blocks,sites:[] as Site[],lines:[] as Pole[][],signs:[] as TownSign[],beacons:[] as Beacon[],yards:[] as Stop[],depots:[] as Stop[],services:[] as Service[],missed:[] as string[],herds:[] as Home[]}
+ return {verts,idx,blocks,sites:[] as Site[],lines:[] as Pole[][],signs:[] as TownSign[],beacons:[] as Beacon[],yards:[] as Stop[],depots:[] as Stop[],services:[] as Service[],missed:[] as string[],herds:[] as Home[],sights:[] as Sight[],shops:[] as Stop[]}
 }
 

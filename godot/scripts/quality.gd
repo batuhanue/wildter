@@ -4,11 +4,13 @@ extends Node
 ## picks a start from the GPU.
 signal changed
 
+## split: how near the light model of a thing takes over, 1 being the web game's distance. shade: how deep the sun shadow
+## reaches. lean: the ground takes one copy of its picture instead of two woven together.
 const PRESETS := {
-	low = {label = "Düşük", shadow = 1024, soft = 0, fog = .0042, far = 620.0, reach = .85, msaa = 1, grass = .5, cover = .6, parallax = false, aniso = 1},
-	medium = {label = "Orta", shadow = 2048, soft = 1, fog = .003, far = 820.0, reach = 1.0, msaa = 1, grass = .8, cover = .8, parallax = false, aniso = 2},
-	high = {label = "Yüksek", shadow = 2048, soft = 2, fog = .0022, far = 1050.0, reach = 1.25, msaa = 1, grass = 1.0, cover = 1.0, parallax = false, aniso = 3},
-	ultra = {label = "Ultra", shadow = 4096, soft = 3, fog = .0016, far = 1350.0, reach = 1.55, msaa = 2, grass = 2.0, cover = 1.0, parallax = true, aniso = 4},
+	low = {label = "Düşük", shadow = 1024, soft = 0, fog = .0042, far = 620.0, reach = .6, msaa = 1, grass = .35, cover = .4, parallax = false, aniso = 1, split = .5, shade = 34.0, lean = true},
+	medium = {label = "Orta", shadow = 2048, soft = 1, fog = .003, far = 820.0, reach = .85, msaa = 1, grass = .6, cover = .65, parallax = false, aniso = 2, split = .7, shade = 46.0, lean = false},
+	high = {label = "Yüksek", shadow = 2048, soft = 2, fog = .0022, far = 1050.0, reach = 1.1, msaa = 1, grass = .8, cover = .9, parallax = false, aniso = 3, split = .85, shade = 58.0, lean = false},
+	ultra = {label = "Ultra", shadow = 4096, soft = 3, fog = .0016, far = 1350.0, reach = 1.55, msaa = 2, grass = 2.0, cover = 1.0, parallax = true, aniso = 4, split = 1.0, shade = 58.0, lean = false},
 }
 const ORDER := ["low", "medium", "high", "ultra"]
 var name_: String = "ultra"

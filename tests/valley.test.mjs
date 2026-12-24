@@ -10,6 +10,8 @@ import {COVER} from '../src/cover.ts'
 import '../src/client/procedural.ts'
 import {flora} from '../src/client/flora.ts'
 import {houses} from '../src/client/houses.ts'
+import {village} from '../src/client/village.ts'
+import {alpine} from '../src/client/alpine.ts'
 import {height,buildWorld,surfaceAt,roadX} from '../src/world.ts'
 import {layout,generate} from '../src/client/tiles.ts'
 import {Game} from '../src/simulation/game.ts'
@@ -22,8 +24,10 @@ test('village asset integrity, deterministic clearances',()=>{
  const report=JSON.parse(fs.readFileSync('reports/valley.json'))
  const ids=new Set(a.sites.map(s=>s.id))
  console.log('sites',a.sites.length,'blocks',a.blocks.length,ids.size)
- // Procedural props (valleyProps.ts) and houses (houses.ts) are built in code; every other id is a shipped GLB.
- const glb=[...new Set([...ids,...COVER])].filter(id=>!(id in PROP_SIZE)&&!(id in houses)&&!(id in flora)||fs.existsSync('public/valley/'+id+'.glb'))
+ // Procedural props (valleyProps.ts) and houses (houses.ts, village.ts, alpine.ts) are built in code; every other id is a shipped GLB.
+ // The plain houses of the first valley still shape its first plan, but the houses of villages.ts stand in their place.
+ for(const id of ['red_cabin','green_cabin','stone_house','balcony_townhouse','two_story_house']){assert(!ids.has(id),'replaced '+id);ids.add(id)}
+ const glb=[...new Set([...ids,...COVER])].filter(id=>!(id in PROP_SIZE)&&!(id in houses)&&!(id in village)&&!(id in alpine)&&!(id in flora)||fs.existsSync('public/valley/'+id+'.glb'))
  for(const id of [...Object.keys(BUILDINGS),...Object.keys(MODEL_SIZE)])assert(ids.has(id),'placed '+id)
  assert.deepEqual(glb.sort(),Object.keys(report).sort())
  // What the player builds is not there before they have built it.
@@ -92,7 +96,7 @@ test('real chassis through village, reset and building collision',()=>{
   console.log('road',pos)
   assert(pos.z> -60)
   g.reset()
-  assert.equal(g.chassis.translation().z,-93)
+  assert.equal(g.chassis.translation().z,-82)
   // The barn by the road is solid from every side.
   const barn=lots.find(l=>l.id==='barn'&&l.town==='Çamlıgöl'),dx=barn.x-roadX(barn.z)
   const hit=g.world.castRay(new R.Ray({x:roadX(barn.z),y:height(barn.x,barn.z)+2,z:barn.z},{x:Math.sign(dx),y:0,z:0}),Math.abs(dx),true)

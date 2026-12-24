@@ -21,11 +21,12 @@
   "anisotropy": 8
  },
  "android": {
+  "note": "3.0: Düşük, Orta ve Yüksek kullanıcının isteğiyle hafifletildi ('diğer ayarlar için düşürebilirsin'; bu ayarlarda 60 fps). Ultra değişmedi. Çözünürlük her ayarda tam.",
   "presets": {
-   "low": {"shadow": 1024, "soft": 0, "fog": 0.0042, "far": 620, "reach": 0.85, "msaa": 1, "grass": 0.5, "cover": 0.6, "parallax": false, "aniso": 1},
-   "medium": {"shadow": 2048, "soft": 1, "fog": 0.003, "far": 820, "reach": 1, "msaa": 1, "grass": 0.8, "cover": 0.8, "parallax": false, "aniso": 2},
-   "high": {"shadow": 2048, "soft": 2, "fog": 0.0022, "far": 1050, "reach": 1.25, "msaa": 1, "grass": 1, "cover": 1, "parallax": false, "aniso": 3},
-   "ultra": {"shadow": 4096, "soft": 3, "fog": 0.0016, "far": 1350, "reach": 1.55, "msaa": 2, "grass": 2, "cover": 1, "parallax": true, "aniso": 4}
+   "low": {"shadow": 1024, "soft": 0, "fog": 0.0042, "far": 620, "reach": 0.6, "msaa": 1, "grass": 0.35, "cover": 0.4, "parallax": false, "aniso": 1, "split": 0.5, "shade": 34},
+   "medium": {"shadow": 2048, "soft": 1, "fog": 0.003, "far": 820, "reach": 0.85, "msaa": 1, "grass": 0.6, "cover": 0.65, "parallax": false, "aniso": 2, "split": 0.7, "shade": 46},
+   "high": {"shadow": 2048, "soft": 2, "fog": 0.0022, "far": 1050, "reach": 1.1, "msaa": 1, "grass": 0.8, "cover": 0.9, "parallax": false, "aniso": 3, "split": 0.85, "shade": 58},
+   "ultra": {"shadow": 4096, "soft": 3, "fog": 0.0016, "far": 1350, "reach": 1.55, "msaa": 2, "grass": 2, "cover": 1, "parallax": true, "aniso": 4, "split": 1, "shade": 58, "lean": false}
   },
   "terrainRanges": [140, 260, 400, 700],
   "undergrowthReach": 110,

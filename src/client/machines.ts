@@ -14,50 +14,86 @@ export function trunk(r:number,l:number,x:number,y:number,z:number,n=9):G{
 }
 const lamp=(r:number,x:number,y:number,z:number,dir=1,hex=LAMP)=>[turned([[r*1.18,-.05],[r*1.18,.02],[r,.03]],10,CHROME).rotateX(dir*Math.PI/2).translate(x,y,z),turned([[r,.02],[r*.6,.042],[0,.05]],10,hex).rotateX(dir*Math.PI/2).translate(x,y,z)]
 
-/** A square-shouldered family estate of the eighties. */
-function parked_car():G[][]{
- const arch=(z:number)=>{for(const c of [-1.28,1.28]){const d=Math.abs(z-c);if(d<.42)return .33+Math.sqrt(.42*.42-d*d)*.98}return 0}
- // Half outline: floor, sill, flank, crease, shoulder, window foot, window head, roof edge, roof.
- const cut=(z:number,w:number,deck:number,roof=0,inset=0,sill=.3)=>{
-  const a=arch(z),lo=Math.max(sill,a),fl=Math.max(sill+.06,a)
-  const up:[number,number][]=roof?[[w*.9,.94],[w*.78-inset,roof-.07],[w*.68-inset,roof-.01],[0,roof+.02]]:[[w*.88,deck-.012],[w*.7,deck+.008],[w*.4,deck+.02],[0,deck+.026]]
-  return {z,p:[[0,sill],[w*.92,lo],[w*.985,fl],[w,Math.max(.7,a+.012)],[w*.965,roof?.9:deck-.045],...up] as [number,number][]}
+type Car={/** Tail, nose, half width. */z0:number,z1:number,w:number,axles:[number,number],r:number,/** How far the body stands over the road. */sill:number,
+ /** Outline from tail to nose, straight between the points: roof (0: none) and deck. */roof:[number,number][],deck:[number,number][],head:number,/** Doors part here; side glass runs between the first and the last. */posts:number[],
+ trim:number,bumper:number,rim:number,arch?:number,lugs?:number}
+const along=(l:[number,number][],z:number)=>{for(let i=0;i+1<l.length;i++)if(z<=l[i+1][0])return lerp(l[i][1],l[i+1][1],Math.max(0,(z-l[i][0])/(l[i+1][0]-l[i][0])));return l.at(-1)![1]}
+/** The cars of the eighties that still stand in front of the houses: flat flanks, square lamps, upright glass. */
+function car(o:Car,more:(p:G[],o:Car)=>void):G[]{
+ const {z0,z1,w,sill,axles}=o,A=o.r+.085,cy=o.r,dirt=0x7a6148,[g0,g1]=[o.posts[0],o.posts.at(-1)!],wa=o.deck[0][1]
+ const arch=(z:number)=>{for(const c of axles){const d=Math.abs(z-c);if(d<A)return cy+Math.sqrt(A*A-d*d)*.98}return 0},cabin=(z:number)=>z>=o.roof[0][0]-1e-6&&z<=o.roof.at(-1)![0]+1e-6
+ const cut=(z:number)=>{
+  const end=Math.min(z-z0,z1-z),half=w*(end<.08?.955:end<.3?.985:1),a=arch(z),lo=Math.max(sill,a),fl=Math.max(sill+.13,a),deck=along(o.deck,z),roof=cabin(z)?Math.max(deck+.02,along(o.roof,z)):0,b=Math.max(.0,Math.min(1,(roof-deck)/(o.head-deck)))
+  const up:[number,number][]=roof?[[half*.93,deck+.01],[half*lerp(.92,.79,b),roof-.075*b],[half*lerp(.86,.7,b),roof-.012],[0,roof+.022]]:[[half*.91,deck-.008],[half*.72,deck+.012],[half*.4,deck+.022],[0,deck+.028]]
+  return {z,p:[[0,sill+.04],[half*.93,lo],[half*.985,fl],[half,Math.max(sill+.38,a+.012)],[half*.975,deck-.05],...up] as [number,number][]}
  }
- const wells=(c:number)=>[-.42,-.36,-.22,0,.22,.36,.42].map(d=>c+d)
- const w=.84,cuts=[cut(-2.07,.78,.8,0,0,.42),cut(-2.02,.815,.93,0,0,.34)]
- const roofAt=(z:number):number=>z<-2||z>.98?0:z<-1.66?lerp(1.0,1.41,(z+2)/.34):z<-.9?1.43:z<.34?1.445:lerp(1.43,.96,(z-.34)/.64)
- const deckAt=(z:number)=>z<1?.93:lerp(.92,.8,((z-1)/1.05)**1.5)
- const zs=[-1.98,-1.86,...wells(-1.28),-.78,-.7,-.02,.06,.3,.36,...wells(1.28).filter(z=>z>.7),1.76,1.96,2.04].sort((a,b)=>a-b)
- for(const z of zs){const r=roofAt(z);cuts.push(cut(z,z>1.9?.8:z>1.7?.825:w,deckAt(z),r,z>1.9||z<-1.9?.02:0,z>1.9?.34:.3))}
- const last=cuts.at(-1)!;cuts.push({z:2.08,p:last.p.map(([x,y])=>[x*.97,Math.min(y,.79)] as [number,number])})
- const Z=cuts.map(c=>c.z)
- const p:G[]=[hull(cuts,(k,j)=>{
-  if(k<0||k>=Z.length-1)return j<2?BLACK:BODY
-  const a=Z[k],b=Z[k+1],m=(a+b)/2
+ const wells=(c:number)=>[-1,-.86,-.52,0,.52,.86,1].map(d=>c+d*A),zs=[z0,z0+.06,z1-.05,z1,...axles.flatMap(wells),...o.posts.flatMap(z=>[z-.045,z+.045]),...o.roof.map(q=>q[0]),...o.deck.map(q=>q[0])].filter(z=>z>=z0&&z<=z1).sort((a,b)=>a-b).filter((z,i,l)=>!i||z-l[i-1]>.012)
+ const [scr0,scr1]=[o.roof.at(-2)![0],o.roof.at(-1)![0]],[bk0,bk1]=[o.roof[0][0],o.roof[1][0]]
+ const p:G[]=[hull(zs.map(cut),(k,j)=>{
+  if(k<0||k>=zs.length-1)return j<2?BLACK:BODY
+  const a=zs[k],b=zs[k+1],m=(a+b)/2
   if(j===0)return 0x1b1c1d
-  if(j===1)return 0x38393a
-  if(j===5&&m>-1.72&&m<.3){const post=(a>=-.79&&b<=-.69)||(a>=-.03&&b<=.07);return post?BLACK:m<-.78?GLASS:PANE}
-  if(j>=5&&m>.35&&m<.98)return j===7?PANE:j===6?GLASS:BODY
-  if(j>=6&&m<-1.66&&m>-2)return j===7?GLASS:BODY
+  if(j===1)return dirt
+  if(j===5&&m>g0&&m<g1)return o.posts.some(z=>Math.abs(m-z)<.046)?BODY:m<(g0+g1)/2?GLASS:PANE
+  if(j>=6&&m>scr0+.02&&m<scr1-.01)return j===7?PANE:GLASS
+  if(j>=6&&m>bk0+.03&&m<bk1-.02)return GLASS
   return BODY
  })]
- // Black strips that part doors, bonnet and tailgate; mouldings and handles.
+ const nose=z1+.005,tail=z0-.005,dn=along(o.deck,z1),side=(y:number)=>w*(y>wa-.06?.96:1)
  for(const s of [-1,1]){
-  for(const z of [-.74,.02,.72])p.push(block(.012,.46,.014,s*.838,.66,z,0x4b4c4c,{c:.002,wear:0}))
-  p.push(block(.03,.055,2.1,s*.842,.62,-.02,BLACK,{c:.01}),block(.03,.06,.55,s*.8,.62,-1.86,BLACK,{c:.01}),block(.03,.06,.3,s*.81,.62,1.86,BLACK,{c:.01}))
-  for(const z of [-.62,.16])p.push(block(.03,.03,.14,s*.828,.82,z,CHROME,{c:.008}))
-  p.push(block(.05,.03,.04,s*.8,.97,.52,BLACK),block(.17,.12,.09,s*.9,1.02,.52,BODY,{c:.03}),block(.13,.08,.012,s*.9,1.02,.472,0x9fb0b6,{c:.004}))
-  p.push(pipe([[s*.5,1.49,-1.6],[s*.5,1.52,-1.5],[s*.5,1.52,.1],[s*.5,1.475,.2]],.016,BLACK,5))
-  p.push(...lamp(.1,s*.6,.67,2.075),block(.1,.13,.04,s*.77,.67,2.05,AMBER,{c:.015}),block(.13,.24,.05,s*.72,.76,-2.055,RED,{c:.02}),block(.13,.08,.055,s*.72,.6,-2.05,AMBER,{c:.02}))
+  for(const z of o.posts.slice(1,-1).concat(g1-.08))p.push(block(.012,wa-sill-.16,.014,s*(w-.001),(wa+sill)/2+.05,z,0x3f3b34,{c:.002,wear:0}))
+  p.push(...[g0,g1].map(z=>block(.02,.03,.03,s*w*.93,wa+.0,z,o.trim,{c:.004})),block(.022,.03,g1-g0,s*w*.955,wa-.012,(g0+g1)/2,o.trim,{c:.006}))
+  for(const z of o.posts.slice(1))p.push(block(.03,.032,.15,s*side(wa-.1),wa-.12,z-.24-(z===g1?.55:0),o.trim,{c:.008}))
+  // Mirrors on short arms.
+  p.push(block(.09,.025,.03,s*(w+.0),wa+.06,g1-.13,o.trim),block(.17,.13,.075,s*(w+.1),wa+.11,g1-.13,o.trim,{c:.025}),block(.13,.09,.012,s*(w+.1),wa+.11,g1-.172,0x9fb0b6,{c:.004}))
+  // Square lamps behind a frame, the turn light round the corner.
+  p.push(block(.3,.2,.04,s*w*.7,dn-.17,nose,o.trim,{c:.02}),block(.25,.155,.05,s*w*.7,dn-.17,nose+.01,LAMP,{c:.03,vary:.02}),block(.13,.18,.12,s*w*.925,dn-.17,nose-.035,AMBER,{c:.025}))
+  p.push(block(.13,.14,.05,s*w*.88,wa-.27,tail,RED,{c:.02}),block(.13,.09,.052,s*w*.88,wa-.15,tail,AMBER,{c:.02}))
  }
- p.push(block(1.72,.15,.13,0,.43,2.1,BLACK,{c:.035}),block(1.7,.15,.13,0,.45,-2.09,BLACK,{c:.035}),block(.86,.17,.03,0,.67,2.085,0x232425,{c:.01}))
- for(let i=0;i<4;i++)p.push(block(.84,.012,.02,0,.612+i*.038,2.105,CHROME,{c:.003,wear:0}))
- p.push(block(.42,.1,.015,0,.45,2.172,0xe8e4d8,{c:.004}),block(.42,.1,.015,0,.68,-2.085,0xe8e4d8,{c:.004}),block(.5,.03,.05,0,.76,-2.08,BLACK,{c:.01}))
- for(const x of [-.32,.22])p.push(pipe([[x,.965,.98],[x+.42,1.05,.86]],.009,0x222222,4))
- p.push(pipe([[-.45,.3,-1.7],[-.45,.28,-2.17]],.03,0x6f6a62,6),pipe([[-.6,.93,1.1],[-.62,1.5,1.0]],.006,0x222222,4))
- for(const z of [-1.28,1.28])for(const x of [-.75,.75])p.push(...wheel(.33,.2,x,z,{n:16}))
- return [p]
+ // Painted frame round the glass.
+ const hw=(z:number,top:boolean)=>{const d=along(o.deck,z),r=along(o.roof,z),b=Math.max(0,Math.min(1,(r-d)/(o.head-d)));return top?[w*lerp(.86,.7,b)-.01,r+.004]:[w*.915,d+.02]}
+ for(const [e0,e1] of [[scr1-.03,scr0+.03],[bk0+.05,bk1-.02]]){const [x0]=hw(e0,true),y0=along(o.roof,e0),[x1,y1]=hw(e1,true),t=.036;p.push(...both2(s=>[pipe([[s*x0,y0+.005,e0],[s*(x0+x1)/2,along(o.roof,(e0+e1)/2)+.006,(e0+e1)/2],[s*x1,y1+.004,e1]],t,BODY,5)]),pipe([[-x1,y1+.004,e1],[-x1*.6,y1+.016,e1],[x1*.6,y1+.016,e1],[x1,y1+.004,e1]],t*.8,BODY,5))}
+ for(const s of [-1,1]){const l=[g0,...o.posts.slice(1,-1),g1-.14].map(z=>{const d=along(o.deck,z),r=along(o.roof,z),b=Math.max(0,Math.min(1,(r-d)/(o.head-d)));return [s*w*lerp(.92,.79,b),r-.07*b,z] as P});p.push(pipe(l,.022,o.trim,4));for(const z of o.posts.slice(0,-1)){const d=along(o.deck,z),r=along(o.roof,z);p.push(pipe([[s*w*.935,d,z],[s*w*.795,r-.07,z+(z===g0?.09:0)]],.03,BODY,5))}}
+ // Grille, bumpers, plates, wipers, exhaust.
+ p.push(block(w*1.06,.19,.03,0,dn-.17,nose-.002,0x232425,{c:.01}));for(let i=0;i<5;i++)p.push(block(w*1.04,.014,.025,0,dn-.24+i*.036,nose+.015,o.trim===CHROME?0x55534e:0x3a3b3c,{c:.004,wear:0}))
+ p.push(block(.42,.1,.015,0,sill+.12,nose+.105,0xe8e4d8,{c:.004}),block(.42,.1,.015,0,wa-.22,tail-.012,0xe8e4d8,{c:.004}),pipe([[-.45,sill-.02,z0+.4],[-.45,sill-.03,z0-.09]],.03,0x6f6a62,6))
+ for(const x of [-.36,.2])p.push(pipe([[x,wa+.05,scr1+.0],[x+.44,wa+.14,scr1-.09]],.011,0x222222,4))
+ for(let i=0;i<9;i++)p.push(block(.05,.006,.09,-.36+i*.09,along(o.deck,scr1+.1)+.028,scr1+.12,0x26282a,{c:.001,wear:0}))
+ for(const z of axles)for(const x of [-w+.09,w-.09])p.push(...wheel(o.r,o.r*.62,x,z,{n:18,rim:o.rim,lugs:o.lugs}))
+ more(p,o);return p
 }
+/** Family estate with a rack on its roof. */
+const parked_car=()=>[car({z0:-2.1,z1:2.08,w:.83,axles:[-1.27,1.27],r:.34,sill:.36,head:1.46,trim:CHROME,bumper:0x9d9890,rim:0xa39a8a,posts:[-1.86,-1.0,-.13,.74],
+ roof:[[-2.06,1.0],[-1.8,1.42],[-1.4,1.46],[.05,1.46],[.36,1.41],[1.0,.99]],deck:[[-2.1,.97],[.9,.97],[1.5,.94],[2.08,.85]]},(p,o)=>{
+ for(const [z,d] of [[2.14,1],[-2.15,-1]]){p.push(block(1.7,.15,.12,0,.5,z,0x9d9890,{c:.03,wear:.2}));for(const s of [-1,1])p.push(block(.09,.2,.15,s*.5,.5,z+d*.01,BLACK,{c:.02}),block(.12,.14,.3,s*.83,.5,z-d*.13,0x9d9890,{c:.03}))}
+ for(const s of [-1,1])p.push(block(.018,.022,3.1,s*.838,.77,-.35,CHROME,{c:.005}))
+ // Rack: a tube frame on six feet, eight boards.
+ const F=0x6a6259,x=.52,za=-1.62,zb=.0,y=1.56,Y=1.7
+ for(const [h,q] of [[y,0],[Y,.05]])p.push(pipe([[-x-q,h,za-q],[x+q,h,za-q],[x+q,h,zb+q],[-x-q,h,zb+q],[-x-q,h,za-q]],.018,F,5))
+ for(const s of [-1,1])for(const z of [za,(za+zb)/2,zb])p.push(pipe([[s*x*1.06,1.42,z],[s*x,y,z],[s*(x+.05),Y,z+(z===za?-.05:z===zb?.05:0)]],.014,F,5),block(.06,.04,.06,s*x*1.07,1.425,z,F,{c:.01}))
+ for(let i=0;i<8;i++)p.push(block(.085,.022,zb-za,-.46+i*.1314,y+.012,(za+zb)/2,0x8a6040,{c:.006,vary:.12}))
+})]
+/** Small three-door with big plastic bumpers. */
+const car_hatch=()=>[car({z0:-1.72,z1:1.78,w:.78,axles:[-1.1,1.12],r:.295,sill:.3,head:1.42,trim:BLACK,bumper:BLACK,rim:0xa8a092,posts:[-1.32,-.42,.66],
+ roof:[[-1.68,.98],[-1.2,1.37],[-.9,1.41],[.05,1.42],[.32,1.37],[.88,.96]],deck:[[-1.72,.94],[.8,.93],[1.3,.88],[1.78,.76]]},p=>{
+ for(const [z,d] of [[1.82,1],[-1.75,-1]]){p.push(block(1.58,.2,.16,0,.46,z,BLACK,{c:.045}),block(1.5,.12,.12,0,.33,z-d*.01,0x242526,{c:.03}));for(const s of [-1,1])p.push(block(.13,.2,.42,s*.735,.46,z-d*.22,BLACK,{c:.04}))}
+ for(const s of [-1,1])p.push(block(.022,.05,1.5,s*.785,.56,-.02,BLACK,{c:.008}),block(.2,.07,.02,s*.5,.345,1.885,0xd9d0b8,{c:.008}))
+})]
+/** Work pickup: high on lugged tyres, plank sides round the bed, a bull bar. */
+const car_pickup=()=>[car({z0:-2.05,z1:2.1,w:.84,axles:[-1.22,1.32],r:.44,sill:.5,head:1.9,trim:BLACK,bumper:0x4a4744,rim:0xa39b8c,lugs:13,posts:[-.42,.9],
+ roof:[[-.5,1.8],[-.4,1.88],[.42,1.9],[.56,1.84],[.98,1.24]],deck:[[-2.05,1.16],[.96,1.2],[1.6,1.18],[2.1,1.1]]},p=>{
+ const K=0x4c463f,W=0x9a7a55
+ for(const [z,d] of [[2.2,1],[-2.12,-1]])p.push(block(1.78,.2,.17,0,.64,z,K,{c:.03,wear:.2}),...both2(s=>[block(.1,.14,.26,s*.6,.6,z-d*.18,BLACK)]))
+ for(const s of [-1,1]){p.push(pipe([[s*.33,.6,2.31],[s*.33,.98,2.31],[s*.29,1.1,2.27],[0,1.12,2.26]],.036,K,6));
+  // Wide arches in steps.
+  for(const c of [-1.22,1.32]){const m=new Mold(),n=8,R0=.5,R1=.6;for(let i=0;i<n;i++){const q=(k:number,r:number,x:number):P=>{const a=Math.PI*(.02+.96*k/n);return [s*x,.42+Math.sin(a)*r,c+Math.cos(a)*r]},O:P=[0,.42,c];m.face([q(i,R0,.95),q(i+1,R0,.95),q(i+1,R1,.93),q(i,R1,.93)],O,K,.06);m.face([q(i,R1,.93),q(i+1,R1,.93),q(i+1,R1+.02,.83),q(i,R1+.02,.83)],O,K,.06,.08);m.face([q(i,R0,.95),q(i+1,R0,.95),q(i+1,R0,.8),q(i,R0,.8)],[0,9,c],0x26241f,.03)}p.push(m.done())}
+  for(const y of [1.25,1.41])p.push(block(.045,.15,1.5,s*.8,y,-1.29,W,{c:.012,vary:.1}));for(const z of [-1.98,-1.3,-.62])p.push(block(.075,.42,.07,s*.8,1.29,z,K,{c:.012}))
+  p.push(block(.02,.07,.13,s*.845,.98,1.45,AMBER,{c:.01}))}
+ for(const z of [-2.01,-.58])for(const y of [1.25,1.41])p.push(block(1.56,.15,.045,0,y,z,W,{c:.012,vary:.1}))
+ p.push(block(1.5,.015,1.36,0,1.178,-1.29,0x5d5348,{c:.004}),pipe([[-.32,.8,2.31],[.32,.8,2.31]],.03,K,6))
+ for(const x of [-.4,-.13,.13,.4])p.push(block(.025,.014,0.86,x,1.913,.0,BODY,{c:.004}))
+})]
+const both2=(f:(s:number)=>G[])=>[-1,1].flatMap(f)
 
 /** A working tractor of the seventies: bonnet over an open engine, roll frame with a tin roof. */
 function tractor():G[][]{
@@ -216,4 +252,4 @@ function gas_tank():G[][]{
 }
 const PAINT_OF=new Set([BODY,0xd6d5cf,0xbab9b3,0xc4c3bd])
 const made=(f:()=>G[][],paint=false)=>()=>{coat.of=paint?PAINT_OF:null;try{return twin(f()[0])}finally{coat.of=null}}
-export const machines:Record<string,()=>G[][]>={parked_car:made(parked_car,true),tractor:made(tractor,true),log_truck:made(log_truck),trailer:made(trailer),container:made(container,true),dumpster:made(dumpster),gas_tank:made(gas_tank)}
+export const machines:Record<string,()=>G[][]>={parked_car:made(parked_car,true),car_hatch:made(car_hatch,true),car_pickup:made(car_pickup,true),tractor:made(tractor,true),log_truck:made(log_truck),trailer:made(trailer),container:made(container,true),dumpster:made(dumpster),gas_tank:made(gas_tank)}

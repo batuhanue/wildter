@@ -82,7 +82,9 @@ func note(id: String) -> String:
 	return "%s / %d L" % [Camp.litres(c.can), Camp.WATER.can] if id == "can" else ("açık · %%%d" if c.torch_on else "%%%d") % ceili(c.charge) if id == "flashlight" else "depo %%%d" % ceili(c.tank * 100) if id == "saw" else "×%d" % n if n > 1 else ""
 ## A tap on the strip: true when it was for it.
 func tap(p: Vector2) -> bool:
-	if list.visible: show_list(false); return true
+	if list.visible: # another open mission takes the lead; anywhere else closes
+		for id in spots: if spots[id].has_point(p) and game.story.now().get("id", "") != id: choose(id); return true
+		show_list(false); return true
 	if not strip.visible: return false
 	if p.y < size.y - 200: show_strip(false); return true
 	var i := floori((p.x - (size.x * .5 - _cell() * ids.size() * .5)) / _cell()); if i >= 0 and i < ids.size(): use(ids[i])
@@ -101,6 +103,10 @@ func use(id: String) -> void:
 	key = ""
 
 # --- The list ---
+var spots := {} ## where each open mission is on the screen
+func choose(id: String) -> void: game.story.choose(id); list_at = clock - .2; list.queue_redraw(); game.guide = Guide.find(game)
+## A controller goes from one open mission to the next.
+func lead(way: int) -> void: var l := game.story.open(); if l: choose(l[posmod(l.find(game.story.now()) + way, l.size())].id)
 func show_list(on: bool) -> void:
 	if on == list.visible: return
 	list.visible = on; list_at = clock; if on: show_strip(false); hud.let_go()
@@ -108,7 +114,7 @@ func show_list(on: bool) -> void:
 func rows() -> Array:
 	var s := game.story; var out := []; var now := s.now()
 	for m in s.missions():
-		var at: bool = now and m.id == now.id; out.append(["now" if at else "done" if s.done.has(m.id) else "wait", m.name, ""])
+		var at: bool = now and m.id == now.id; out.append(["now" if at else "done" if s.done.has(m.id) else "open" if s.ready(m) else "wait", m.name, "", m.id])
 		if at: for i in m.steps.size(): var need := Story.need(m.steps[i]); out.append(["step done" if s.full(i) else "step", m.steps[i].text, "%d/%d" % [int(s.count[i]), int(need)] if need > 1 else ""])
 	if not now and s.chapter + 1 < Story.book.size(): out.append(["wait", Story.book[s.chapter + 1].name + " · hazırlanıyor", ""])
 	return out
@@ -117,7 +123,9 @@ func _list(on: Layer) -> void:
 	left(on, Vector2(x, 44), Story.book[s.chapter].name, 29); var m := "Seviye %d · %s" % [s.level(), Freight.lira(game.freight.money)]; left(on, Vector2(right - 34 - Ui.font().get_string_size(m, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x, 46), m, 19, NOTE)
 	on.draw_rect(Rect2(x, 72, 396, 4), Color(1, 1, 1, .15)); on.draw_rect(Rect2(x, 72, 396 * s.part(), 4), Ui.AMBER); var top := 92.0; var step := minf(36, (size.y - top - 14) / all.size()); var y := top + maxf(0, (size.y - top - high) * .35) + step * .5
 	on.draw_line(Vector2(right, y - step * .5), Vector2(right, y + step * (all.size() - .5)), Color(Ui.INK, .35), 2)
+	spots.clear()
 	for r in all:
+		if r[0] == "open": spots[r[3]] = Rect2(x - 20, y - step * .5, right - x + 30, step)
 		var kind: String = r[0]; var sub := kind.begins_with("step"); var ok := kind.ends_with("done"); var here := kind == "now"; var a := .64 if kind == "wait" else .72 if ok else 1.0; var px := 19 if sub else 22; var o := x + (34 if sub else 0); var w := 18.0 if sub else 24.0
 		on.draw_texture_rect(Ui.icon("tick" if ok else "cross", 40, 3), Rect2(o, y - w * .5, w, w), false, Color(DONE if ok else OPEN, 1.0 if kind != "wait" else .64)); left(on, Vector2(o + w + 11, y), r[1], px, Color(Ui.AMBER if here else Ui.INK, a), 330 - (34 if sub else 0))
 		if r[2]: left(on, Vector2(right - 40 - Ui.font().get_string_size(r[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x, y), r[2], 19, NOTE)
@@ -141,10 +149,11 @@ func _frame(dt: float) -> void:
 	if queue and not told:
 		told = queue.pop_front(); var l := []; if told.pay: l.append("+" + Freight.lira(told.pay))
 		while told.kind == "mission" and queue and queue[0].kind == "level": l.append(queue.pop_front().text)
-		told.note = " · ".join(l) if l else "Görev tamamlandı" if told.kind == "mission" else ""; told.long = 2.3 if told.kind == "level" else 3.6; told_at = clock; toast.visible = true; hud.clock.visible = false; goal.visible = false; game.heard.append("done")
+		told.note = told.note if told.has("note") else " · ".join(l) if l else "Görev tamamlandı" if told.kind == "mission" else ""; told.long = 2.3 if told.kind == "level" else 3.6; told_at = clock; toast.visible = true; hud.clock.visible = false; goal.visible = false; game.heard.append("done")
 	if told: toast.queue_redraw()
 	var i := game.story.turn(); var need := 0.0; var t := ""; var c := ""
 	if i >= 0: var st: Dictionary = game.story.step(); need = Story.need(st); t = st.text; c = "%d/%d" % [int(game.story.count[i]), int(need)] if need > 1 else ""
+	elif game.freight.active.is_empty(): t = "Panodan yeni iş al" # the chapter is over, the valley is not
 	var moving := clock - since < 1.1 or clock - bumped < .9 or not game.camp.shelter.work.is_empty() or not game.camp.campsite.work.is_empty()
 	if t != text or c != num or moving or _worked: 
 		if t != text: was = text if clock - since < .2 and not told else ""; num = ""; since = clock

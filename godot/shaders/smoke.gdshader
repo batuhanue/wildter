@@ -41,9 +41,12 @@ void fragment() {
 		vec2 q = (mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * p * 4.0 + vLook.z * 23.0) / 8.0;
 		float n = texture(uNoise, q).r, d = length(p) * 2.0 + (n - 0.5) * 0.75;
 		float cover = smoothstep(1.0, 0.6, d) * smoothstep(vLook.w * 0.75 - 0.1, vLook.w * 0.75 + 0.25, n);
-		vec3 N = normalize(vec3(p * 2.0 + (vec2(texture(uNoise, q + 0.16).r, texture(uNoise, q + 0.89).r) - 0.5) * 1.1, sqrt(max(0.05, 1.0 - dot(p, p) * 4.0))));
-		float lit = 0.48 + 0.62 * clamp(dot(N, normalize(vec3(0.25, 0.85, 0.45))), 0.0, 1.0), l = 0.25 + 0.75 * uDay;
-		ALBEDO = w_raw(mix(mix(vec3(0.05), vec3(0.16, 0.155, 0.15), l), vec3(0.86, 0.86, 0.84) * l, vLook.y) * lit * (0.85 + 0.3 * n));
-		ALPHA = vLook.x * cover;
+		// Most of a puff's square is empty air, all the more the older it is: there the light on it is not worked out.
+		ALBEDO = vec3(0.0); ALPHA = vLook.x * cover;
+		if (ALPHA > 0.0) {
+			vec3 N = normalize(vec3(p * 2.0 + (vec2(texture(uNoise, q + 0.16).r, texture(uNoise, q + 0.89).r) - 0.5) * 1.1, sqrt(max(0.05, 1.0 - dot(p, p) * 4.0))));
+			float lit = 0.48 + 0.62 * clamp(dot(N, normalize(vec3(0.25, 0.85, 0.45))), 0.0, 1.0), l = 0.25 + 0.75 * uDay;
+			ALBEDO = w_raw(mix(mix(vec3(0.05), vec3(0.16, 0.155, 0.15), l), vec3(0.86, 0.86, 0.84) * l, vLook.y) * lit * (0.85 + 0.3 * n));
+		}
 	}
 }

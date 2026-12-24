@@ -8,7 +8,7 @@ var mats := {}
 var lods: Array[ArrayMesh] = []
 var chunks: Array[MeshInstance3D] = []
 var level := PackedInt32Array()
-var patch := MeshInstance3D.new()
+var patch := Node3D.new()
 var corner := Vector2(1e9, 1e9)
 var mid := PackedVector2Array(); var shown := PackedInt32Array() ## where each piece's middle is; what it was last given: 0 nothing, 1 + detail + 10 for the plain and 20 for the far material
 var eye_was := Vector3.INF; var bare_was := 0.0; var due := 0.0; var turn := 0; var road_turn := 0
@@ -27,7 +27,7 @@ func ground_mat(file: String, priority := 0) -> ShaderMaterial:
 	var w := World.maps
 	for p in [["uTerrainAlbedo", load("res://textures/terrain_albedo.webp")], ["uTerrainPbr", load("res://textures/terrain_pbr.png")], ["uWorldNormal", w.normal],
 		["uWorldContext", w.context], ["uRoadMask", w.road], ["uNoise", w.noise], ["uRut", rut_tex], ["uHeight", w.height], ["uWorldSize", 2880.0],
-		["uNormalFit", Vector2(1152.0 / 1153.0, .5 / 1153.0)]]: m.set_shader_parameter(p[0], p[1])
+		["uNormalFit", Vector2(1152.0 / 1153.0, .5 / 1153.0)], ["uLean", Quality.current().lean]]: m.set_shader_parameter(p[0], p[1])
 	return m
 
 func instance(mesh: Mesh, mat: Material, shadow := false) -> MeshInstance3D:
@@ -80,14 +80,17 @@ func build_chunks() -> void:
 func build_patch() -> void:
 	var axis := PackedFloat32Array(); var u := -48.0
 	while u < 48.0:
-		axis.append(u); var r := absf(u + .125); u += .25 if r < 14 else .5 if r < 30 else 1.0
+		axis.append(u); var r := absf(u + .125); u += (.25 if r < 14 else .5 if r < 30 else 1.0) if not Quality.current().lean else .5 if r < 14 else 1.0
 	axis.append(48.0)
-	var n := axis.size(); var pos := PackedVector3Array(); var idx := PackedInt32Array()
-	for j in n: for i in n: pos.append(Vector3(axis[i], 0, axis[j]))
-	for j in n - 1: for i in n - 1:
-		var a := j * n + i; idx.append_array([a, a + 1, a + n, a + 1, a + n + 1, a + n])
 	mats.patch = ground_mat("patch", 19); mats.patch.set_shader_parameter("parallax", Quality.current().parallax)
-	patch = instance(surface(pos, idx), mats.patch); patch.custom_aabb = AABB(Vector3(-48, -500, -48), Vector3(96, 1500, 96))
+	# In 16 squares of 24 m: those out of view cost nothing, and the nearest are drawn first.
+	add_child(patch)
+	for q in 16:
+		var u0 := axis.bsearch(q % 4 * 24 - 48.0); var v0 := axis.bsearch(q / 4 * 24 - 48.0); var nu := axis.bsearch(q % 4 * 24 - 24.0) - u0 + 1; var nv := axis.bsearch(q / 4 * 24 - 24.0) - v0 + 1
+		var pos := PackedVector3Array(); var idx := PackedInt32Array()
+		for j in nv: for i in nu: pos.append(Vector3(axis[u0 + i], 0, axis[v0 + j]))
+		for j in nv - 1: for i in nu - 1: var a := j * nu + i; idx.append_array([a, a + 1, a + nu, a + 1, a + nu + 1, a + nu])
+		var o := instance(surface(pos, idx), mats.patch); o.reparent(patch, false); o.custom_aabb = AABB(Vector3(q % 4 * 24 - 48, -500, q / 4 * 24 - 48), Vector3(24, 1500, 24))
 
 func build_roads() -> void:
 	var d: Dictionary = (load("res://world/lines.res") as Pack).data; var by := {}
@@ -101,12 +104,16 @@ func build_roads() -> void:
 	mats.roads = []
 	for q in by.values(): mats.roads.append_array(q)
 	for l in d.lamps:
-		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = l.mesh; mm.instance_count = l.at.size() / 16
-		for i in mm.instance_count:
-			var e: PackedFloat32Array = l.at.slice(i * 16, i * 16 + 16)
-			mm.set_instance_transform(i, Transform3D(Basis(Vector3(e[0], e[1], e[2]), Vector3(e[4], e[5], e[6]), Vector3(e[8], e[9], e[10])), Vector3(e[12], e[13], e[14])))
 		if l.mat.transparent or l.mat.color[0] >= .031: continue # light pools and bulbs: Effects
-		var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = plain(l.mat); add_child(o)
+		var iron := plain(l.mat); var squares_ := {}
+		for i in l.at.size() / 16:
+			var e: PackedFloat32Array = l.at.slice(i * 16, i * 16 + 16); var k := Vector2i(floori(e[12] / 80), floori(e[14] / 80))
+			if not squares_.has(k): squares_[k] = []
+			squares_[k].append(Transform3D(Basis(Vector3(e[0], e[1], e[2]), Vector3(e[4], e[5], e[6]), Vector3(e[8], e[9], e[10])), Vector3(e[12], e[13], e[14])))
+		for k in squares_: # the lamps of one 80 m square at a time: only those in view, or near enough to cast a shadow into it, are drawn
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = l.mesh; mm.instance_count = squares_[k].size()
+			for i in mm.instance_count: mm.set_instance_transform(i, squares_[k][i])
+			var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = iron; add_child(o)
 
 func plain(m: Dictionary) -> ShaderMaterial:
 	var s := ShaderMaterial.new(); s.shader = load("res://shaders/scenery_two.gdshader"); s.set_shader_parameter("color", Vector3(m.color[0], m.color[1], m.color[2]))
@@ -119,7 +126,7 @@ func build_lines(infra: Dictionary) -> void:
 		if k == "cables" or k == "sway": continue
 		var s := plain({color = [1, 1, 1]}); s.set_shader_parameter("painted", k != "sign-faces")
 		if k == "sign-faces": s.set_shader_parameter("albedo", load("res://textures/town_signs.webp"))
-		instance(infra[k], s, true)
+		for piece: ArrayMesh in infra[k]: instance(piece, s, true) # in squares, so what stands behind the eye or far from the shadow is not drawn
 
 func build_grass() -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 11; var cells := []
@@ -193,7 +200,7 @@ func fold(cam: Camera3D, focus: Vector3) -> void:
 
 ## So far from the eye, everything in view lies deeper than the sun shadow reaches.
 static func unshaded(cam: Camera3D) -> float:
-	var v := tan(deg_to_rad(cam.fov * .5 + 1.5)); var h := v * cam.get_viewport().get_visible_rect().size.aspect(); return Day.SHADED * sqrt(1 + v * v + h * h)
+	var v := tan(deg_to_rad(cam.fov * .5 + 1.5)); var h := v * cam.get_viewport().get_visible_rect().size.aspect(); return Quality.current().shade * sqrt(1 + v * v + h * h)
 
 static func _cut(src: Dictionary, into: Array) -> void: into.append_array(fine(src))
 func _ready_cut(r: Dictionary) -> Array:

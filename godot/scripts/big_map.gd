@@ -2,11 +2,11 @@ class_name BigMap extends Control
 ## The big map (src/client/bigMap.ts): the valley itself from above (overview.gd) under cream pins, the road to the goal
 ## and the player's arrow. One finger drags, two zoom and turn, a tap puts a mark down and the drive to it is drawn.
 const PINK := Color("ff4fa3")
-const FILL := {pin = "e8503f", truck = "3d4a3a", camp = "5d7a48", tent = "7f9a68", fire = "e2762f", water = "3f82b5", wood = "8a6340", job = "ff4fa3", offer = "f2a24a", depot = "8f7a55", shop = "8a5fb0", fuel = "b5452f", sale = "cfae5a", home = "4f8d4a", goal = "f2a24a", town = "7a5638", lake = "3f82b5"}
-const PIC := {truck = "truck", camp = "camp", tent = "tent", fire = "warmth", water = "water", wood = "wood", job = "log", offer = "log", depot = "log", shop = "shop", fuel = "fuel", sale = "coin", home = "home", town = "home", lake = "water"}
+const FILL := {pin = "e8503f", truck = "3d4a3a", camp = "5d7a48", tent = "7f9a68", fire = "e2762f", water = "3f82b5", wood = "8a6340", job = "ff4fa3", offer = "f2a24a", depot = "8f7a55", shop = "8a5fb0", fuel = "b5452f", sale = "cfae5a", home = "4f8d4a", goal = "f2a24a", view = "3f8f86", town = "7a5638", lake = "3f82b5"}
+const PIC := {truck = "truck", camp = "camp", tent = "tent", fire = "warmth", water = "water", wood = "wood", job = "log", offer = "log", depot = "log", shop = "shop", fuel = "fuel", sale = "coin", home = "home", town = "home", lake = "water", view = "view"}
 const CSS := Overview.CSS
 ## What is called by its name, in the order it gets room on the screen, and from how near.
-const NAMED := {goal = ["Görev", 0.0], job = ["Teslimat", 0.0], pin = ["", 0.0], truck = ["Araç", 0.0], camp = ["Kamp", 0.0], home = ["Arsam", 0.0], town = ["", 0.0], lake = ["", .3], fuel = ["Yakıt", .9], shop = ["Market", 1.4], offer = ["İş", 1.4], depot = ["Kereste", 2.2]}
+const NAMED := {goal = ["Görev", 0.0], job = ["Teslimat", 0.0], pin = ["", 0.0], truck = ["Araç", 0.0], camp = ["Kamp", 0.0], home = ["Arsam", 0.0], town = ["", 0.0], lake = ["", .3], view = ["", .45], fuel = ["Yakıt", .9], shop = ["Market", 1.4], offer = ["İş", 1.4], depot = ["Kereste", 2.2]}
 ## Everyday things: a small round sign, only when close enough to walk there.
 const NEAR := {sale = .55, fire = 1.1, tent = 1.1, water = 1.6, wood = 4.5}
 const R := 23.0
@@ -70,7 +70,7 @@ func settle() -> void:
 	zoom = goal; if not is_nan(goal_turn): turn = goal_turn
 	above.aim(_gaze()); _hold()
 func _guide() -> void:
-	var to := game.goal(); var own := game.mark != Vector3.INF; way = Route.net().route(game.focus, to) if to != Vector3.INF else {}; foot.text = "%s %s yol" % ["İşaretin" if own else game.freight.target().get("name", "Göreve"), Route.metres(way.length)] if way else "Bir yere dokun, yol çizilsin"; clear.visible = own; _place()
+	var to := game.goal(); var own := game.mark != Vector3.INF; way = Route.net().route(game.focus, to) if to != Vector3.INF else {}; foot.text = "%s %s yol" % ["İşaretin" if own else game.freight.target().get("name", "Göreve"), Route.metres(way.length)] if way and not way.has("cut") else "Oraya yol yok · yön çizgisi" if way else "Bir yere dokun, yol çizilsin"; clear.visible = own; _place()
 	line.clear(); shown = list() + places
 	if way: for p in way.points: line.append(Vector3(p.x, World.height(p.x, p.y) + .4, p.y))
 func _mark(p: Vector3) -> void: game.mark = p; _guide(); _stir()
@@ -99,6 +99,7 @@ func list() -> Array:
 	for f in c.tents: if not f.fixed: res.append(["tent", f.x, f.z])
 	for f in c.fires: if f.lit: res.append(["fire", f.x, f.z])
 	if game.camp.campsite.at: var own_ := game.camp.campsite.at; res.append(["camp", own_.x, own_.z])
+	for s in game.sights.list(): if game.sights.found.has(s.id): res.append(["view", s.x, s.z, s.name])
 	for q in World.t.campgrounds: res.append(["camp", q[1], q[2], q[0]])
 	for f in c.shops: res.append(["shop", f.x, f.z])
 	for f in c.fuel.pumps: res.append(["fuel", f.at.x, f.at.z])

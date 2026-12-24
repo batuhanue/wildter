@@ -1,5 +1,7 @@
 // Runs inside the real game page (vite dev server) and hands the world, the procedural models,
 // the ground maps and the truck to tools/godot/bake.mjs, so the Android build shares one source.
+import {joins} from '../../src/roadNet.ts'
+import {RoadGraph} from '../../src/client/route.ts'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
@@ -100,7 +102,10 @@ export async function bake(url:string){
  const kinds=['tree','rock','fixture','station','sign','bridge']
  meta.blockKinds=kinds
  meta.blocks=put(world.blocks.flatMap(b=>[kinds.indexOf(b.kind),b.x,b.y,b.z,b.turn?.w??b.w,b.h,b.turn?.d??b.d,b.turn?.yaw??0]))
- Object.assign(meta,{lines:world.lines,signs:world.signs,beacons:world.beacons,yards:world.yards,depots:world.depots,services:world.services,lakes,bridges,river:RIVER,
+ // Metres of road between every two places goods go to, so the game never has to guess or search.
+ const net=new RoadGraph(roads),stops=[...world.yards,...world.depots,...world.shops],hauls:Record<string,number>={}
+ for(const a of stops)for(const b of stops)if(a.id<b.id)hauls[a.id+'|'+b.id]=Math.round(net.route(a.x,a.z,b.x,b.z).length)
+ Object.assign(meta,{lines:world.lines,signs:world.signs,beacons:world.beacons,yards:world.yards,depots:world.depots,joins:joins(roads),sights:world.sights,shops:world.shops,hauls,services:world.services,lakes,bridges,river:RIVER,
   towns:towns.map(t=>({name:t.name,x:t.x,z:t.z,span:t.span})),campgrounds,plots:PLOT_SPOTS,lots,aprons})
  // Where the water stands: the river's middle and level every metre, the brooks point by point.
  const along=Array.from({length:SIZE+1},(_,i)=>i-SIZE/2);meta.riverZ=put(Float32Array.from(along,riverZ));meta.riverY=put(Float32Array.from(along,riverLevel))

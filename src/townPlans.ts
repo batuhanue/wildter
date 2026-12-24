@@ -8,7 +8,11 @@ export const BUILDINGS={
  fuel_station:[13.3,8.2,14.5],market:[11.4,8.3,10.8],repair_shop:[15.6,7.6,10.2],workshop:[12.7,6.2,8.3],
  lumber_mill:[20.3,10,12.5],red_cabin:[8.74,5.83,6.65],green_cabin:[6.7,7.1,7.1],
  stone_house:[7.2,7.6,7.6],balcony_townhouse:[7.7,9.15,9.45],two_story_house:[9.4,8.75,9.2],
- church:[7.6,13.4,13],barn:[11.8,7.6,13.5],wooden_cabin:[6.7,7.1,7.1]
+ church:[7.6,13.4,13],barn:[11.8,7.6,13.5],wooden_cabin:[6.7,7.1,7.1],
+ // Mountain houses, after the user's own references (client/village.ts). A model fills its box, so these are its true sizes.
+ chalet:[9.94,8.38,9.76],chalet_inn:[10.95,10.78,10.68],villa:[10.58,9.67,10.3],hay_store:[9.48,7.93,9.58],gallery_house:[11.79,9.32,12.45],
+ red_farm:[11.12,7.37,10.29],fisher_house:[9.78,7.82,11.74],blue_house:[9.18,8.13,9.74],town_house:[8.28,11.45,8.98],modern_house:[9.18,8.04,10.34],
+ garage_house:[11.6,9.17,9.29],porch_house:[8.65,7.56,9.99],manor:[15.88,16.6,12.42],chapel:[7.3,18,12.45]
 } as const satisfies Record<string,readonly [number,number,number]>
 export type Building=keyof typeof BUILDINGS
 

@@ -4,9 +4,9 @@ import chapters from './chapters.json' with {type:'json'}
 // tells what happened (`tell('fish',1)`) and answers how things stand (`fact('money')`); what that means
 // is in chapters.json, which the Android game reads too. Mirrored in story.gd.
 export type Step={on?:string,has?:string,n?:number,text:string,at?:string}
-export type Mission={id:string,name:string,xp:number,pay?:number,steps:Step[]}
+export type Mission={id:string,name:string,xp:number,pay?:number,steps:Step[],/** Open once these are done; the web game still takes them in a row. */needs?:string[],/** Only in the Android game. */godot?:boolean}
 export type Chapter={id:string,name:string,missions:Mission[]}
-export const CHAPTERS=chapters as Chapter[]
+export const CHAPTERS=(chapters as Chapter[]).map(c=>({...c,missions:c.missions.filter(m=>!m.godot)}))
 /** Experience a level begins at. */
 export const LEVELS=[0,100,250,450,700,1000,1400,1850,2350,2900,3500,4200] as const
 /** What is worth doing outside the missions. */

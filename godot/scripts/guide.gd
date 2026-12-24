@@ -6,8 +6,10 @@ static func near(l: Array, p: Vector3, ok := Callable()) -> Dictionary:
 	return best
 static func up(t: Dictionary, h: float) -> Vector3: return Vector3(t.x, World.height(t.x, t.z) + h, t.z) if t else Vector3.INF
 
+static func game_over(g: Game) -> bool: return g.story.now().is_empty() and g.freight.active.is_empty()
 static func find(g: Game) -> Vector3:
 	var at: String = g.story.step().get("at", ""); var c := g.camp; var me := g.place(); var car := g.truck.global_position; var sites := func(of: Array, r := 90.0, ok := Callable()) -> Dictionary: return near(c.things.near(me.x, me.z, r, of), me, ok)
+	if game_over(g): at = "board"
 	match at:
 		"metal", "brush": return up(near(c.finds, me, func(p: Dictionary) -> bool: return p.kind == at), .4)
 		"trunk": return c.beside(0, -2.08) + Vector3(0, .92, 0)
@@ -30,6 +32,7 @@ static func find(g: Game) -> Vector3:
 		"board": return up(near(c.boards, me), 1.9)
 		"shop": return up(near(c.shops, me), 1.9)
 		"job": var j := g.freight.target(); return up(j if j else near(c.boards, me), 2)
+		"sight": return up(near(g.sights.left(), me), 2.2)
 		"summit": var q: Array = World.t.campgrounds[1]; return up({x = q[1], z = q[2]}, 2)
 		"plot": var own := near(g.plots.list, me, func(p: Dictionary) -> bool: return p.owned); return up(own if own else near(g.plots.list, me), 2)
 	return Vector3.INF
