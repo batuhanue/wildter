@@ -17,26 +17,29 @@ void vertex() {
 	NORMAL = mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0);
 }
 void fragment() {
-	vec3 n0;
 	vec2 at = vTerrainWorld.xz;
-	if (parallax) {
+	WtCtx ctx0 = wtFetchCtx(at);
+	bool shifted = false;
+	if (parallax && ctx0.road <= 0.995) {
 		vec3 toEye = w_eye - vTerrainWorld;
 		float dist = length(toEye);
 		if (dist < 30.0) {
-			WtCtx ctx0 = wtFetchCtx(at);
-			if (ctx0.road <= 0.995) {
-				vec3 v = toEye / dist;
-				float k = (1.0 - smoothstep(18.0, 30.0, dist)) * 0.06;
-				at -= v.xz / max(v.y, 0.25) * (evaluateWildterHeightCtx(at, ctx0) - 0.5) * k;
-			}
+			vec3 v = toEye / dist;
+			float k = (1.0 - smoothstep(18.0, 30.0, dist)) * 0.06;
+			at -= v.xz / max(v.y, 0.25) * (evaluateWildterHeightCtx(at, ctx0) - 0.5) * k;
+			shifted = k > 0.0;
 		}
 	}
-	WtSample wtSurf = evaluateWildterTerrain(at, n0);
+	// The context maps have no mipmaps, so refetching them under a branch is safe; the surface itself is read in uniform flow.
+	if (shifted) ctx0 = wtFetchCtx(at);
+	vec3 n0 = ctx0.worldN;
+	WtSample wtSurf = evaluateWildterTerrainCtx(at, ctx0);
 	vec2 sky = wtSky(vTerrainWorld.xz);
 	wtFoot(wtSurf, vTerrainWorld.xz, sky.y);
 	float pool = rutShade(wtSurf, n0, vTerrainWorld.xz, vGrad, bareGround(wtSurf.col));
 	// The bow of the grass, seen from afar: a paler band that travels over the meadows.
-	wtSurf.col *= 1.0 + 0.3 * smoothstep(1.02, 1.2, wtSurf.col.g / max(wtSurf.col.r, 0.001)) * (windGust(vTerrainWorld.xz, w_time) - 0.3);
+	float meadow = smoothstep(1.02, 1.2, wtSurf.col.g / max(wtSurf.col.r, 0.001));
+	if (meadow > 0.0) wtSurf.col *= 1.0 + 0.3 * meadow * (windGust(vTerrainWorld.xz, w_time) - 0.3);
 	ALBEDO = wtSurf.col; ROUGHNESS = wtSurf.rough; SPECULAR = 0.0; METALLIC = 0.0;
 	vec3 wn = wtNormal(n0, wtSurf);
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
@@ -45,7 +48,12 @@ void fragment() {
 	W_AIR
 }
 void light() {
-	vec3 e = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * W_SUN;
-	DIFFUSE_LIGHT += e / W_PI;
-	SPECULAR_LIGHT += e * w_ggx(NORMAL, LIGHT, VIEW, vec3(0.04), ROUGHNESS);
+	if (ATTENUATION > 0.0) {
+		float ndl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
+		if (ndl > 0.0) {
+			vec3 e = ndl * ATTENUATION * W_SUN;
+			DIFFUSE_LIGHT += e * (1.0 / W_PI);
+			SPECULAR_LIGHT += e * w_ggx(NORMAL, LIGHT, VIEW, vec3(0.04), ROUGHNESS);
+		}
+	}
 }

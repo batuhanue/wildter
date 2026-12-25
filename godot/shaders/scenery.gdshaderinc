@@ -50,23 +50,24 @@ void vertex() {
 		float tall = sqrt(s2.y);
 		vFoot = mix(mix(0.8, 0.5, smoothstep(0.7, 2.2, tall)), 1.0, smoothstep(-0.05, 1.0, VERTEX.y * tall / min(1.5, tall * 0.7)));
 		vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-		if (sway > 0.0) {
-			at += sway > 0.03 ? windLean(VERTEX, origin, tall, w_time, sway) : windTree(VERTEX, origin, tall, w_time, sway, CUSTOM0);
-			if (sway > 0.03) { // undergrowth gives way to the truck: it lies down under it and leans off its sides
-				vec2 off = origin.xz - w_car.xz;
-				if (dot(off, off) < 9.2) {
-					vec2 way = w_car_way.xz;
-					vec2 p = vec2(off.x * way.y - off.y * way.x, dot(off, way));
-					vec2 out_ = p - clamp(p, vec2(-0.92, -2.05), vec2(0.92, 2.05));
-					float press = 1.0 - smoothstep(0.0, 0.75, length(out_));
-					if (press > 0.0) {
-						float lift = max(0.0, at.y - origin.y);
-						float side = p.x < 0.0 ? -1.0 : 1.0;
-						at.y -= lift * 0.74 * press;
-						at.xz += (vec2(way.y, -way.x) * side * 0.75 + way * 0.35) * lift * press;
-					}
+		if (sway > 0.03) {
+			if (VERTEX.y != 0.0) at += windLean(VERTEX, origin, tall, w_time, sway);
+			// undergrowth gives way to the truck: it lies down under it and leans off its sides
+			vec2 off = origin.xz - w_car.xz;
+			if (dot(off, off) < 9.2 && at.y > origin.y) {
+				vec2 way = w_car_way.xz;
+				vec2 p = vec2(off.x * way.y - off.y * way.x, dot(off, way));
+				vec2 out_ = p - clamp(p, vec2(-0.92, -2.05), vec2(0.92, 2.05));
+				float press = 1.0 - smoothstep(0.0, 0.75, length(out_));
+				if (press > 0.0) {
+					float lift = at.y - origin.y;
+					float side = p.x < 0.0 ? -1.0 : 1.0;
+					at.y -= lift * 0.74 * press;
+					at.xz += (vec2(way.y, -way.x) * side * 0.75 + way * 0.35) * lift * press;
 				}
 			}
+		} else if (sway > 0.0) {
+			at += windTree(VERTEX, origin, tall, w_time, sway, CUSTOM0);
 		}
 		if (life == 3 && UV.x >= 4.0) at += vec3(0.8, 0.1, 0.45) * (sin(w_time * 2.1 + at.x * 1.3 + at.z * 0.9) + 0.5 * sin(w_time * 5.3 + at.x * 3.1 - at.y * 2.0)) * (UV.x - 4.0) * (0.07 + 0.16 * windGust(at.xz, w_time));
 		VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz;
@@ -101,9 +102,10 @@ void fragment() {
 		NORMAL = normalize(mix(FRONT_FACING ? NORMAL : -NORMAL, dot(plane, VERTEX) > 0.0 ? -plane : plane, facet));
 	}
 	ALBEDO = c; ROUGHNESS = 1.0; SPECULAR = 0.0;
-	EMISSION = c * vFoot * w_hemi(normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
+	vec3 worldN = mat3(INV_VIEW_MATRIX) * NORMAL;
+	EMISSION = c * vFoot * w_hemi(worldN);
 	if (vFade.z > 0.5 && life == 1) { // glass: the sky and the far wood stand in it, clearer the flatter one looks; no two panes hang quite true
-		vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz + 0.05 * vec3(sin(vFade.w * 40.0), 0.7 * sin(vFade.w * 71.0), cos(vFade.w * 53.0)));
+		vec3 n = normalize(worldN + 0.05 * vec3(sin(vFade.w * 40.0), 0.7 * sin(vFade.w * 71.0), cos(vFade.w * 53.0)));
 		vec3 v = normalize((INV_VIEW_MATRIX * vec4(-VERTEX, 0.0)).xyz), r = reflect(-v, n);
 		float f = 1.0 - clamp(dot(n, v), 0.0, 1.0); f = 0.07 + 0.93 * f * f * f * f;
 		vec3 seen = mix(w_hemi_ground * 0.028, mix(w_fog, w_sky.rgb, smoothstep(0.12, 0.6, r.y)), smoothstep(0.04, 0.16, r.y + 0.05 * sin(r.x * 23.0 + vFade.w * 9.0)));
@@ -116,6 +118,9 @@ void fragment() {
 	W_AIR
 }
 void light() {
-	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * W_SUN / W_PI;
-	if (sway > 0.0) DIFFUSE_LIGHT += leafThrough(ALBEDO, VIEW, LIGHT) / max(ALBEDO, vec3(0.001)) * ATTENUATION * W_SUN / W_PI;
+	if (ATTENUATION > 0.0) {
+		vec3 sun = ATTENUATION * W_SUN * (1.0 / W_PI);
+		DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * sun;
+		if (sway > 0.0 && dot(VIEW, LIGHT) < 0.0) DIFFUSE_LIGHT += leafThrough(ALBEDO, VIEW, LIGHT) / max(ALBEDO, vec3(0.001)) * sun;
+	}
 }

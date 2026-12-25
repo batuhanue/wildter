@@ -64,7 +64,12 @@ func _panel() -> Array:
 			if times.size() % 16 == 0 and report.battery: amps += report.battery.getIntProperty(2) / 1000.0
 		var n := times.size(); var sum: float = times.reduce(func(a: float, b: float) -> float: return a + b, 0.0); var late := times.filter(func(t: float) -> bool: return t > goal * 1.25).size(); times.sort()
 		l.append({hedef = pace, iki_kat = quick, ekran_hz = Report._r(DisplayServer.screen_get_refresh_rate()), kare_ms = Report._r(sum / n, 2), p99_ms = Report._r(times[int(n * .99)]), en_uzun_ms = Report._r(times[-1]), geciken_yuzde = Report._r(100.0 * late / n), gpu_ms = Report._r(_mid(gpu), 2), akim_ma = roundi(amps / maxi(1, n / 16))})
-	screen_rate(Quality.fps); Engine.max_fps = Quality.fps; return l
+	pace_screen(true); Engine.max_fps = Quality.fps; return l
+
+## At 60 fps on a 120 Hz LTPO screen, running the panel on 8.3 ms ticks lets a 17 ms frame land at 25 ms instead of 33 ms; menus idle at 30 Hz.
+static func pace_screen(playing := true) -> void:
+	if not playing: screen_rate(30.0); return
+	screen_rate(120.0 if Quality.fps == 60 and Quality.top_rate() >= 115.0 else float(Quality.fps))
 
 ## Asks Android for a rate of the screen behind the game's surface (Surface.setFrameRate, Android 11 and up). Only a wish.
 static func screen_rate(hz: float) -> bool:

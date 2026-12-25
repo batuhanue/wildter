@@ -7,6 +7,9 @@ const GRASS_SHARES := [1.0, .88, .77, .66, .56, .46, .37, .30, .25, .221]
 const RUT_PX := 768
 var mats := {}
 var lods: Array[ArrayMesh] = []
+var hole_lods := {}
+var _pos0 := PackedVector3Array(); var _uv0 := PackedVector2Array(); var _ring0 := PackedInt32Array()
+var _grass_bytes := PackedByteArray(); var _grass_n := 0
 var chunks: Array[MeshInstance3D] = []
 var level := PackedInt32Array()
 var patch := Node3D.new()
@@ -75,6 +78,7 @@ func build_chunks() -> void:
 		for k in ring.size():
 			var q := (k + 1) % ring.size()
 			idx.append_array([ring[k], base + k, ring[q], ring[q], base + k, base + q, ring[k], ring[q], base + k, ring[q], base + q, base + k])
+		if st == 1: _pos0 = pos; _uv0 = uv; _ring0 = PackedInt32Array(ring)
 		lods.append(surface(pos, idx, uv))
 	mats.ground = ground_mat("terrain", 20); mats.whole = ground_mat("terrain_solid", 20); mats.far = ground_mat("terrain_far", 20)
 	for cz in 36: for cx in 36:
@@ -154,6 +158,7 @@ func build_grass() -> void:
 					idx.append(pos.size()); pos.append(Vector3(cx, k, cz)); uv.append(Vector2(float(i) / count, b))
 			grass_lods[q].append(surface(pos, idx, uv))
 	grass_thin = .8 if Quality.current().grass <= 1.0 else .78
+	var gim: Image = World.maps.grass_image; _grass_n = gim.get_width(); _grass_bytes = gim.get_data()
 	mats.grass = ground_mat("grass", 5); mats.grass.set_shader_parameter("cover", World.maps.grass); mats.grass.set_shader_parameter("step_", 20.0 / side); mats.grass.set_shader_parameter("thin_", grass_thin)
 
 ## The near ribbon is the middle one cut finer (50 cm rows, 24 across), so ruts can bend it.
@@ -199,7 +204,7 @@ func spread(near: bool) -> void:
 	for o in squares: o.visible = not near
 	for i in chunks.size():
 		chunks[i].visible = near
-		if near and level[i]: level[i] = 0; chunks[i].mesh = lods[0]
+		if near and (level[i] or chunks[i].mesh != lods[0]): level[i] = 0; chunks[i].mesh = lods[0]
 		chunks[i].material_override = mats.ground
 	for r in ribbons: var l := 1 if near else 2; r.node.visible = true; r.node.material_override = r.mats[0]; r.lod = l; r.node.mesh = r.lods[l]
 	if corner.x < 1e8: corner.x = 1e9; RenderingServer.global_shader_parameter_set("uPatch", Vector4.ZERO)
@@ -207,9 +212,42 @@ func spread(near: bool) -> void:
 ## Whether any grass at all stands on this 10 m quadrant: roads, water, woods and rock have none.
 func grown(q: Vector2i) -> bool:
 	if not bald.has(q):
-		var im: Image = World.maps.grass_image; var n := im.get_width(); var a := Vector2i(q.x * 10 + n / 2, q.y * 10 + n / 2); var full := Rect2i(a - Vector2i.ONE, Vector2i(13, 13)).intersection(Rect2i(0, 0, n, n))
-		bald[q] = full.has_area() and im.get_region(full).get_data().count(0) < full.get_area()
+		var n := _grass_n; var a := Vector2i(q.x * 10 + n / 2, q.y * 10 + n / 2); var full := Rect2i(a - Vector2i.ONE, Vector2i(13, 13)).intersection(Rect2i(0, 0, n, n))
+		var ok := false
+		if full.has_area():
+			if _grass_bytes.size() == n * n:
+				var x0 := full.position.x; var w := full.size.x
+				for y in range(full.position.y, full.end.y):
+					var row := y * n + x0
+					if _grass_bytes.slice(row, row + w).count(0) < w: ok = true; break
+			else:
+				ok = (World.maps.grass_image as Image).get_region(full).get_data().count(0) < full.get_area()
+		bald[q] = ok
 	return bald[q]
+
+## l == 0 mesh with 2.5 m squares strictly inside uPatch stripped out, so Adreno never rasterizes 3M discarded pixels.
+func _hole_mesh(p: Vector2) -> ArrayMesh:
+	if corner.x > 1e8: return lods[0]
+	var off := corner - (p - Vector2(40.0, 40.0))
+	var key := Vector2i(roundi(off.x / 8.0), roundi(off.y / 8.0))
+	if not hole_lods.has(key):
+		var hx0 := key.x * 8.0 - 47.8; var hx1 := key.x * 8.0 + 47.8
+		var hz0 := key.y * 8.0 - 47.8; var hz1 := key.y * 8.0 + 47.8
+		var idx := PackedInt32Array()
+		for j in 32:
+			var z_in: bool = j * 2.5 >= hz0 and (j + 1) * 2.5 <= hz1
+			for i in 32:
+				if z_in and i * 2.5 >= hx0 and (i + 1) * 2.5 <= hx1: continue
+				var a: int = j * 33 + i; idx.append_array([a, a + 1, a + 33, a + 1, a + 34, a + 33])
+		var base := 33 * 33; var rn := _ring0.size()
+		for k in rn:
+			var q := (k + 1) % rn; var v0: Vector3 = _pos0[_ring0[k]]; var v1: Vector3 = _pos0[_ring0[q]]
+			if minf(v0.x, v1.x) >= hx0 and maxf(v0.x, v1.x) <= hx1 and minf(v0.z, v1.z) >= hz0 and maxf(v0.z, v1.z) <= hz1: continue
+			var rk: int = _ring0[k]; var rq: int = _ring0[q]
+			idx.append_array([rk, base + k, rq, rq, base + k, base + q, rk, rq, base + k, rq, base + q, base + k])
+		if idx.is_empty(): idx.append_array([0, 0, 0])
+		hole_lods[key] = surface(_pos0, idx, _uv0)
+	return hole_lods[key]
 
 func fold(cam: Camera3D, focus: Vector3) -> void:
 	for o in squares: o.visible = false
@@ -250,12 +288,14 @@ func _chunk(i: int, eye: Vector3, bare: float) -> void:
 		# Hysteresis only ever keeps the finer look a few metres longer; a coarser one never stays.
 		if had > 0 and level[i] < l and d <= RANGES[level[i]] + 3.5: l = level[i]
 		var sh_cut := bare + (3.0 if had > 0 and had < 20 else 0.0)
-		s = 1 + l + (0 if absf(p.x - corner.x) < 88.1 and absf(p.y - corner.y) < 88.1 else 20 if d - 57 > sh_cut else 10)
+		s = 1 + l + (0 if absf(p.x - corner.x) < 87.9 and absf(p.y - corner.y) < 87.9 else 20 if d - 57 > sh_cut else 10)
 	if s == had: return
 	var c := chunks[i]; shown[i] = s; c.visible = s > 0
 	if s == 0: return
 	var l := (s - 1) % 10
-	if l != level[i]: level[i] = l; c.mesh = lods[l]
+	level[i] = l
+	var want_mesh: ArrayMesh = _hole_mesh(p) if s < 10 and l == 0 else lods[l]
+	if c.mesh != want_mesh: c.mesh = want_mesh
 	c.material_override = mats.ground if s < 10 else mats.whole if s < 20 else mats.far
 
 func _ribbon(r: Dictionary, eye: Vector3, bare: float) -> void:
@@ -279,12 +319,15 @@ func _ribbon(r: Dictionary, eye: Vector3, bare: float) -> void:
 func _near(eye: Vector3, focus: Vector3) -> void:
 	var at := Vector2(roundf(focus.x / 8) * 8, roundf(focus.z / 8) * 8)
 	if at != corner:
+		var prev := corner
 		corner = at; patch.position = Vector3(at.x, 0, at.y)
 		RenderingServer.global_shader_parameter_set("uPatch", Vector4(at.x - 48, at.y - 48, at.x + 48, at.y + 48))
 		RenderingServer.global_shader_parameter_set("uRutWin", Vector4(at.x - 96.125, at.y - 96.125, 192, 0))
-		# The pieces round it take or leave the material with the hole for it in the same frame.
-		var c := Vector2i(floori((at.x + 1440) / 80), floori((at.y + 1440) / 80))
-		for z in range(maxi(0, c.y - 2), mini(36, c.y + 3)): for x in range(maxi(0, c.x - 2), mini(36, c.x + 3)): _chunk(z * 36 + x, eye, bare_was)
+		# The pieces round both the old and the new patch take or leave the holed mesh in the same frame.
+		for spot: Vector2 in ([at] if prev.x > 1e8 else [prev, at]):
+			var c := Vector2i(floori((spot.x + 1440) / 80), floori((spot.y + 1440) / 80))
+			for z in range(maxi(0, c.y - 2), mini(36, c.y + 3)): for x in range(maxi(0, c.x - 2), mini(36, c.x + 3)):
+				var ci := z * 36 + x; shown[ci] = -1; _chunk(ci, eye, bare_was)
 	var travel := 0.0 if near_eye_was == Vector3.INF else clampf(Vector2(eye.x - near_eye_was.x, eye.z - near_eye_was.z).length() * 1.2, 0.0, 7.5)
 	near_eye_was = eye
 	var here := Vector2i(floori(eye.x / 10), floori(eye.z / 10)); var want := {}

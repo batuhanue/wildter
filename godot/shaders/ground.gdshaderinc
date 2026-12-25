@@ -31,6 +31,7 @@ float farShade(vec2 p,float depth){
  for(int i=0;i<4;i++){
   float t=min(3.0+float(i)*5.5,22.0)/max(rise,.62);
   lit=min(lit,1.0-smoothstep(-.6,2.2,textureLod(uTops,(p+s*t)/2880.0+.5,0.0).r*51.0-t*rise));
+  if(lit<=0.0)break;
  }
  return mix(1.0,lit,k);
 }
@@ -164,13 +165,12 @@ float sampleAreaHeight(int layer,vec2 xz,float scale,float macroNoise){
  const mat2 rot=mat2(vec2(.7986355,-.6018150),vec2(.6018150,.7986355));
  vec2 uvB=(rot*xz)/(scale*1.618034)+vec2(.37,.71);
  float fl=float(layer);
- float far=uLean?1.0:smoothstep(42.0,70.0,distance(vTerrainWorld,w_eye));
- if(far>=1.0)return texture(uTerrainPbr,vec3(uvB,fl)).z;
- if(macroNoise<.36&&far<=0.0)return texture(uTerrainPbr,vec3(uvA,fl)).z;
+ if(uLean)return texture(uTerrainPbr,vec3(uvB,fl)).z;
+ if(macroNoise<.36)return texture(uTerrainPbr,vec3(uvA,fl)).z;
  if(macroNoise>.64)return texture(uTerrainPbr,vec3(uvB,fl)).z;
  float hA=texture(uTerrainPbr,vec3(uvA,fl)).z;
  float hB=texture(uTerrainPbr,vec3(uvB,fl)).z;
- float k=mix(clamp(smoothstep(.36,.64,macroNoise)+(hB-hA)*.9*smoothstep(.36,.42,macroNoise)*(1.0-smoothstep(.58,.64,macroNoise)),0.0,1.0),1.0,far);
+ float k=clamp(smoothstep(.36,.64,macroNoise)+(hB-hA)*.9*smoothstep(.36,.42,macroNoise)*(1.0-smoothstep(.58,.64,macroNoise)),0.0,1.0);
  return mix(hA,hB,k);
 }
 float heightMixH(float ha,float hb,float t,float sharpness){

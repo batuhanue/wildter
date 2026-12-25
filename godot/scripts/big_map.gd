@@ -64,7 +64,7 @@ func open() -> void:
 	goal = _fit(minf(size.x / 420, size.y / 250)); zoom = _fit(goal * 2.6); above.open(_gaze()); _hold(); _guide(); _place() # the eye lifts off from the player
 func close() -> void:
 	if not visible: return
-	visible = false; above.close(); hud.visible = true; hud.let_go(); game.frozen = false; Engine.max_fps = Quality.fps
+	visible = false; above.close(); hud.visible = true; hud.let_go(); game.frozen = false; Engine.max_fps = Quality.fps; Tour.pace_screen(true)
 ## Straight to where it was heading, for tests and pictures.
 func settle() -> void:
 	zoom = goal; if not is_nan(goal_turn): turn = goal_turn

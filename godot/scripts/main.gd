@@ -52,6 +52,7 @@ func _screens(layer: CanvasLayer) -> void:
 func _video() -> void:
 	var q := Quality.current(); var v := get_viewport(); v.msaa_3d = q.msaa; cam.far = q.far; land.mats.patch.set_shader_parameter("parallax", q.parallax); v.anisotropic_filtering_level = q.aniso as Viewport.AnisotropicFiltering
 	var dark: Array = Quality.SHADE[Quality.shade()]; RenderingServer.directional_shadow_atlas_set_size(dark[0], false); RenderingServer.directional_soft_shadow_filter_set_quality(dark[1])
+	if game and not game.frozen: Tour.pace_screen(true)
 
 ## Sends a finger through the engine's own input, so menus are tested like on a phone.
 func _finger(e: InputEvent) -> void: Input.parse_input_event(e.xformed_by(get_viewport().get_final_transform()))

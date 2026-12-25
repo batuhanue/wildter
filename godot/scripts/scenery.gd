@@ -219,12 +219,13 @@ func _sort(e: Array, buf: PackedFloat32Array, first: int, count: int, list: Arra
 			continue
 		var band: Vector4 = l.band
 		if d - h > band.w + slip or d + h < band.x - slip or e[4] > 20: continue
-		var to: Array = l.to; var even: bool = to[1] >= 0 and d - h >= band.y + slip and d + h <= band.z - slip
+		var near_solid: bool = band.y <= 0.0 or d - h >= band.y + slip
+		var to: Array = l.to; var even: bool = to[1] >= 0 and near_solid and d + h <= band.z - slip
 		if not (cell_straddles_shade and to[2] >= 0) and (e[5] <= 0 or l.tris < 60 and e[4] <= 0) and (even or to[1] < 0 and d + h <= band.w):
 			if whole == null: whole = buf if first == 0 and count * 16 == buf.size() else buf.slice(first * 16, (first + count) * 16)
 			full[to[(1 if even else 0) + (2 if to[2] >= 0 and cell_unshaded else 0)]].append_array(whole); continue
 		var ball: Vector2 = l.ball; var some: PackedFloat32Array = full[to[0]]; var most: PackedFloat32Array = full[maxi(to[1], to[0])]; var some2: PackedFloat32Array = full[maxi(to[2], to[0])]; var most2: PackedFloat32Array = full[to[3] if to[3] >= 0 else maxi(to[2], maxi(to[1], to[0]))]; var c1 := bare * bare; var edge: bool = e[5] > 0
-		var a0 := maxf(0, band.x - slip) ** 2 if band.x > slip else -1.0; var a1 := (band.w + slip) ** 2; var b0 := (band.y + slip) ** 2 if band.y + slip > 0 else -1.0; var b1 := maxf(0, band.z - slip) ** 2
+		var a0 := maxf(0, band.x - slip) ** 2 if band.x > slip else -1.0; var a1 := (band.w + slip) ** 2; var b0 := -1.0 if band.y <= 0.0 else ((band.y + slip) ** 2 if band.y + slip > 0 else -1.0); var b1 := maxf(0, band.z - slip) ** 2
 		for i in range(first * 16, (first + count) * 16, 16):
 			var p := Vector3(buf[i + 3], buf[i + 7], buf[i + 11]); var x := p.x - eye.x; var z := p.z - eye.z; var a := x * x + z * z
 			if a > a1 or a < a0: continue

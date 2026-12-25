@@ -127,4 +127,10 @@ void fragment() {
 	W_AIR
 	w_shade *= vStand.y;
 }
-void light() { DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * W_SUN / W_PI + leafThrough(ALBEDO, VIEW, LIGHT) * 0.6 / max(ALBEDO, vec3(0.001)) * ATTENUATION * W_SUN / W_PI; }
+void light() {
+	if (ATTENUATION > 0.0) {
+		vec3 sun = ATTENUATION * W_SUN * (1.0 / W_PI);
+		DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * sun;
+		if (dot(VIEW, LIGHT) < 0.0) DIFFUSE_LIGHT += leafThrough(ALBEDO, VIEW, LIGHT) * 0.6 / max(ALBEDO, vec3(0.001)) * sun;
+	}
+}

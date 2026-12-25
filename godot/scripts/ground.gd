@@ -105,7 +105,7 @@ func cell(k: Vector2i) -> StaticBody3D:
 		var c := CollisionShape3D.new(); c.shape = s; c.transform = Transform3D(Basis(Vector3.UP, b[q + 7]), Vector3(b[q + 1], b[q + 2], b[q + 3])); o.add_child(c)
 	add_child(o); return o
 
-func _sync(have: Dictionary, size: float, reach: float, p: Vector3, make: Callable, all: bool) -> void:
+func _sync(have: Dictionary, size: float, reach: float, p: Vector3, make: Callable, all: bool) -> bool:
 	var want := {}
 	for x in range(floori((p.x - reach) / size), floori((p.x + reach) / size) + 1): for z in range(floori((p.z - reach) / size), floori((p.z + reach) / size) + 1):
 		var k := Vector2i(x, z)
@@ -115,10 +115,12 @@ func _sync(have: Dictionary, size: float, reach: float, p: Vector3, make: Callab
 		if maxf(absf(c.x), absf(c.y)) > reach + size * 1.5:
 			have[k].queue_free(); have.erase(k)
 			if size == TILE: for q in squares(k): parts.erase(q); if stale.has(q): stale.erase(q); fine.erase(q)
+	var made := false
 	for k in want:
 		if not have.has(k):
-			have[k] = make.call(k)
-			if not all: return # one new piece a tick keeps the frame even
+			have[k] = make.call(k); made = true
+			if not all: return true # one new piece a tick keeps the frame even
+	return made
 
 ## Is there ground to stand on yet around a point? Tiles come one a tick after a jump across the map.
 func ready_at(p: Vector3) -> bool:
@@ -126,12 +128,14 @@ func ready_at(p: Vector3) -> bool:
 	return true
 
 func update(p: Vector3, all := false) -> void:
-	_sync(tiles, TILE, 22.0, p, tile, all); _sync(cells, CELL, 40.0, p, cell, all)
+	var built := _sync(tiles, TILE, 22.0, p, tile, all)
+	if all or not built: built = _sync(cells, CELL, 40.0, p, cell, all) or built
 	for q in ruts.touched:
 		if not tiles.has(home(q)): fine.erase(q)
 		elif stale.has(q): stale[q].append_array(ruts.touched[q])
 		else: stale[q] = ruts.touched[q]
 	ruts.touched.clear()
+	if not all and built and stale.size() < 4: return
 	for n in stale.size() if all else mini(1, stale.size()): # one square a tick, the nearest first
 		var best := Vector2i.ZERO; var d := INF
 		for q in stale: var e := Vector2(q.x * World.CELL - World.HALF + 1.25 - p.x, q.y * World.CELL - World.HALF + 1.25 - p.z).length_squared(); if e < d: d = e; best = q
