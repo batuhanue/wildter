@@ -17,7 +17,7 @@ var fallen := 0.0 ## seconds the truck has lain on its side or roof
 var mired := 0.0; var ashore := Transform3D(); var landed := false ## seconds it has stood in water it cannot leave; where it last stood dry
 var about: Array[Dictionary] = [] ## things nearby that something can be done with
 var chocked := true; var rested := 0.0 ## left without its handbrake it rolls until it has come to rest
-var chase := Chase.new(); var trail := 0.0; var rise := 0.0; var pull := 0.0 ## chase camera: heading, height and stretch it has caught up with
+var chase := Chase.new(); var trail := 0.0; var rise := 0.0; var pull := 0.0; var drift_look := 0.0 ## chase camera: heading, height, stretch and cabin drift look
 var low := PackedFloat64Array([0, 0, 0, 0]); var squash_was := PackedFloat64Array([0, 0, 0, 0]); var squash_now := squash_was ## tyre squash as drawn, and a tick ago
 var drawn: Array[Transform3D] = [] ## truck and axles as drawn this frame
 var walker: Walker; var afloat := Afloat.new() ## the truck in water
@@ -305,7 +305,7 @@ func _physics_process(dt: float) -> void:
 			if over > .12: walker.yaw = atan2(c.x - f.x, c.z - f.z); walker.forward = minf(.8, .25 + over)
 		walker.step(dt, clampf(load_ / 60, 0, .72) if load_ else .1 if camp.hands_full() else 0.0)
 		if boat.hull: boat.tick(dt, row.x, row.y, walker.run)
-		truck.throttle = 0; reverse = false; truck.steer_in = 0; ramp = 0
+		truck.throttle = 0; reverse = false; truck.steer_in = 0; truck.ebrake = false; ramp = 0
 		# Nobody holds the brake now: without the handbrake it rolls down the slope, and is left alone once it has stopped.
 		rested = rested + dt if truck.linear_velocity.length() < .04 else 0.0; chocked = chocked or rested > 1.5; truck.brake_in = 1.0 if chocked else 0.0
 	else:
@@ -318,6 +318,7 @@ func _physics_process(dt: float) -> void:
 			if signf(ramp) == -gas: ramp = 0
 			ramp = clampf(ramp + gas * dt * 1.25 * quick, -1, 1)
 		truck.throttle = ramp * fuel.gulp(clock) if truck.running else 0.0; truck.brake_in = 1.0 if Input.is_physical_key_pressed(KEY_SPACE) else float(held.get("brake", 0))
+		truck.ebrake = held.has("ebrake") or (absf(truck.speed) > 2.2 and Input.is_physical_key_pressed(KEY_P))
 		truck.steer_in = wheel if not is_nan(wheel) else key(KEY_A, KEY_LEFT) - key(KEY_D, KEY_RIGHT)
 	# The ground is only solid around the player: a truck left farther away stands still until they come back.
 	var away := walker != null and Vector2(walker.global_position.x - truck.global_position.x, walker.global_position.z - truck.global_position.z).length() > (17.0 if chocked or truck.handbrake else 24.0) or walker != null and not ground.ready_at(truck.global_position)
@@ -364,27 +365,42 @@ func pose(dt: float) -> void:
 		cam.basis = Basis(Vector3.UP, yaw + PI) * Basis(Vector3.RIGHT, pitch + gait.pitch + works.kick) * Basis(Vector3.BACK, gait.roll); cam.position = e + Vector3(0, gait.y, 0) + cam.basis.x * gait.x
 		if boat.riding(): cam.basis = boat.lean(k) * cam.basis
 	elif inside:
-		cam.position = t[0] * Vector3(.34, .85, .05); cam.basis = t[0].basis * Basis(Vector3.UP, yaw + PI) * Basis(Vector3.RIGHT, pitch); focus = at
+		var want_look := clampf(truck.slip_angle * .55, -.48, .48) * truck.drift if idle > .5 and truck.speed > 2.5 else 0.0
+		drift_look += (want_look - drift_look) * (1.0 - exp(-dt * 6.0))
+		cam.position = t[0] * Vector3(.34, .85, .05); cam.basis = t[0].basis * Basis(Vector3.UP, yaw + drift_look + PI) * Basis(Vector3.RIGHT, pitch); focus = at
 		idle += dt
 		if idle > 1.6 and absf(truck.speed) > 2: yaw *= exp(-dt * 2.5); pitch *= exp(-dt * 2.5)
 	else:
+		drift_look = 0.0
 		var off := [Vector3(0, 2.0, -5.7), Vector3.ZERO, Vector3(0, 7.1, -13.5), Vector3(0, 2.35, -4.6)][mode] as Vector3; var turn: Basis
-		# It swings behind the truck and floats over the bumps, but never drops back with speed.
+		# It swings behind the truck and floats over the bumps; while drifting it aligns with the trajectory, drops lower and opens laterally without blocking the road.
 		if snap: chase.reset(heading); trail = heading; rise = at.y; pull = 0
-		chase.head(dt, t[0].basis.z, t[0].basis.y.y, truck.linear_velocity)
+		chase.head(dt, t[0].basis.z, t[0].basis.y.y, truck.linear_velocity, kick.fly, truck.angular_velocity.dot(t[0].basis.y), truck.handbrake or truck.ebrake)
 		# In flight it follows where the truck is going, not where it is turning, and leans over the roof to see the landing.
 		var head := chase.ahead(dt, kick.way, kick.fly); var lean := Basis(Vector3.RIGHT, kick.dive * kick.amount); turn = Basis(Vector3.UP, head)
-		trail += angle_difference(trail, head) * (1 - exp(-dt * 5.0)); rise += (at.y - rise) * (1 - exp(-dt * 11.0)); pull += (minf(.75, absf(truck.speed) * .03) - pull) * (1 - exp(-dt * 2.0))
-		cam.position = Vector3(at.x, rise, at.z) + Basis(Vector3.UP, trail) * lean * (off - Vector3(0, 0, pull)); cam.position.y = maxf(cam.position.y, World.height(cam.position.x, cam.position.z) + .65)
+		var dc := chase.drift; var dp := chase.pan
+		var side_scale := 1.42 if mode == 0 else 1.15 if mode == 3 else 1.85
+		var drop_scale := .46 if mode == 0 else .50 if mode == 3 else .55
+		var downhill := clampf(-t[0].basis.z.y - .08, 0.0, .45) * 1.35
+		trail += angle_difference(trail, head) * (1 - exp(-dt * (5.0 + 3.2 * dc))); rise += (at.y - rise) * (1 - exp(-dt * 11.0))
+		var want_pull := minf(.75, absf(truck.speed) * .03) + (.72 if mode != 2 else 1.1) * dc
+		pull += (want_pull - pull) * (1 - exp(-dt * (2.0 + 2.5 * dc)))
+		var drift_off := Vector3(side_scale * dp, downhill - drop_scale * dc, -pull)
+		cam.position = Vector3(at.x, rise, at.z) + Basis(Vector3.UP, trail) * lean * (off + drift_off); cam.position.y = maxf(cam.position.y, World.height(cam.position.x, cam.position.z) + .65)
 		var q := PhysicsRayQueryParameters3D.create(origin, cam.position); q.collision_mask = 1; q.exclude = [truck.get_rid(), truck.axles[0].get_rid(), truck.axles[1].get_rid()]; var hit := get_world_3d().direct_space_state.intersect_ray(q)
 		var d := cam.position - origin; var want := d.length(); var room := chase.reach(dt, want, maxf(.1, origin.distance_to(hit.position) - .35) if hit else want)
+		var clear := clampf(room / maxf(.1, want), 0.0, 1.0)
 		if room < want - .01: cam.position = origin + d / want * room + Vector3(0, Chase.lift(room), 0)
-		cam.look_at(Vector3(at.x, rise, at.z) + turn * lean * Vector3(0, 0.42 if mode == 0 else .85, 1.2 if mode == 3 else 4.0)); focus = at
+		var base_look_y := 0.42 if mode == 0 else .85; var base_look_z := 1.2 if mode == 3 else 4.0
+		var look_off := Vector3(-.32 * dp * clear, base_look_y + .30 * dc, base_look_z + (1.8 if mode != 3 else 1.5) * dc)
+		cam.look_at(Vector3(at.x, rise, at.z) + turn * lean * look_off)
+		if absf(dp) > .005: cam.basis = cam.basis * Basis(Vector3.BACK, -dp * clear * deg_to_rad(4.2))
+		focus = at
 	tail = move_toward(tail, 1.0 if camp.trunk_open else 0.0, dt * 1.6)
 	view.rim.visible = walker != null and near_truck()
 	# The truck's knocks reach the camera; the driver's own head feels less of them.
 	if not walker and not frozen: var m := .4 if inside else 1.0; kick.pose(dt, truck.speed); cam.basis = cam.basis * Basis(Vector3.UP, kick.yaw * m) * Basis(Vector3.RIGHT, kick.pitch * m) * Basis(Vector3.BACK, kick.roll * m); cam.position += cam.basis.x * kick.x * m - cam.basis.z * (0.0 if inside else kick.z) + Vector3(0, kick.y * (.25 if inside else 1.0), 0)
-	snap = false; var first := inside or walker != null; cam.near = .04 if first else .15; cam.fov = (70.0 if first else 54.0 if mode == 0 else 63.0) + (0.0 if walker else kick.fov * (.4 if inside else 1.0))
+	snap = false; var first := inside or walker != null; cam.near = .04 if first else .15; cam.fov = (70.0 if first else 54.0 if mode == 0 else 63.0) + (0.0 if walker else (kick.fov + (2.2 * chase.drift if not first else 0.0)) * (.4 if inside else 1.0))
 	view.visible = true
 	view.soften(low, truck.normal, truck.tyre.twist, dt); var hubs := truck.hubs(t[0], [t[1], t[2]]); tools.change(t[0], hubs); view.pose(cam.position, hubs, inside, sin(PI * door / .65) * .82 if door > 0 else 0.0, smoothstep(0, 1, tail) * 1.75, truck.handwheel, [t[0].affine_inverse() * t[1], t[0].affine_inverse() * t[2]])
 	view.lights(maxf(day.state.night, .5) if lamps == 1 else 0.0 if lamps == 0 else day.state.night, phase == "RUNNING")

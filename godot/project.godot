@@ -107,6 +107,14 @@ uRutWin={
 "type": "vec4",
 "value": Vector4(0, 0, 192, 0)
 }
+uRutBox={
+"type": "vec4",
+"value": Vector4(1000000, 1000000, -1000000, -1000000)
+}
+uRutGrid={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 uPatch={
 "type": "vec4",
 "value": Vector4(1000000, 1000000, 1000000, 1000000)

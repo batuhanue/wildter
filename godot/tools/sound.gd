@@ -60,6 +60,19 @@ func _init() -> void:
 		m.c = m.get("c", 0.0) * .985
 		return m.a * (.5 + .15 * sin(_t * TAU * 1.25)) + n * m.c * .5
 	out.fire = synth(4.0, true, blaze, rng)
+	# Lateral drift tyre audio: tarmac stick-slip rubber scrub/squeal, and loose gravel/soil plowing crunch.
+	var tarmac_skid := func(t: float, n: float, m: Dictionary) -> float:
+		var ma := lerpf(float(m.get("a", 0.0)), n, .34); var mb := lerpf(float(m.get("b", 0.0)), ma, .09); m.a = ma; m.b = mb; var rub: float = ma - mb
+		var fm := sin(t * TAU * 3.5) * .018 + sin(t * TAU * 6.0 + 1.1) * .011 + rub * .014
+		var squeal := sin(TAU * 715.0 * (t + fm * .04)) * .34 + sin(TAU * 1075.0 * (t + fm * .03) + .7) * .20 + sin(TAU * 1430.0 * t + rub * 1.4) * .08
+		return clampf(rub * .58 + squeal * (.72 + .28 * sin(t * TAU * 2.5 + .4)), -1.0, 1.0) * .72
+	out.skid_asphalt = synth(2.4, true, tarmac_skid, rng)
+	var gravel_skid := func(t: float, n: float, m: Dictionary) -> float:
+		var ma := lerpf(float(m.get("a", 0.0)), n, .58); var mb := lerpf(float(m.get("b", 0.0)), n, .14); var mc := lerpf(float(m.get("c", 0.0)), n, .035); m.a = ma; m.b = mb; m.c = mc
+		var grit: float = (ma - mb) * (.65 + .35 * sin(t * TAU * 4.5) * sin(t * TAU * 7.5 + 1.2))
+		var pebbles := n * .42 if absf(n) > .965 else 0.0
+		return clampf(grit * .68 + mc * 1.35 + pebbles, -1.0, 1.0) * .78
+	out.skid_gravel = synth(2.4, true, gravel_skid, rng)
 	# Animals, the church clock, workshops and running water: src/client/audioLife.ts, written out by tools/godot/life.mjs.
 	var life := root + "/../../.cache/godot-bake/life/"
 	for f in DirAccess.get_files_at(life):

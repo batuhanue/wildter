@@ -10,7 +10,7 @@ var beat := 0; var jobs := {} ## cell on its way -> [task, [what it holds]]
 func ready_(x: float, z: float) -> void:
 	for k in jobs.keys(): if WorkerThreadPool.is_task_completed(jobs[k][0]): _cell(k)
 	var h := BED * 4; var here := Vector2i(floori(x / h), floori(z / h))
-	for i in range(-1, 2): for j in range(-1, 2):
+	for i in range(-2, 3): for j in range(-2, 3):
 		var k := here + Vector2i(i, j); if cells.has(k) or jobs.has(k): continue
 		var out := [{}]; jobs[k] = [WorkerThreadPool.add_task(func() -> void: out[0] = cover.low(k), true), out]
 func _cell(k: Vector2i) -> Dictionary:
@@ -50,7 +50,12 @@ func step(t: Truck, fx: Effects, sound: Sound, driving: bool, me: Vector3, all :
 	beat += 1; var p := t.global_position; var here := Vector2i(floori(p.x / BED), floori(p.z / BED)); var ahead := t.linear_velocity * .5; var next := Vector2i(floori((p.x + ahead.x) / BED), floori((p.z + ahead.z) / BED)); var made := false
 	for at in [here, next]: for i in range(-1, 2): for j in range(-1, 2):
 		var k: Vector2i = at + Vector2i(i, j)
-		if not beds.has(k) and not (made and not all): beds[k] = _bed(k); made = true
+		if beds.has(k) or (made and not all): continue
+		var c := Vector2i(k.x >> 2, k.y >> 2)
+		if not all and at != here and not cells.has(c):
+			if not jobs.has(c): ready_(k.x * BED, k.y * BED)
+			if jobs.has(c) and not WorkerThreadPool.is_task_completed(jobs[c][0]): continue
+		beds[k] = _bed(k); made = true
 	if beat % 30 == 0:
 		for k in beds.keys():
 			if maxi(absi(k.x - here.x), absi(k.y - here.y)) <= 4: continue

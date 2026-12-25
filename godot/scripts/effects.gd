@@ -15,7 +15,7 @@ class Ring:
 var smoke: Ring; var bits: Ring; var drops: Ring; var skids: Ring; var shade: Ring
 var clock := 0.0
 var warm := false; var borrow := Vector3.INF; var power := 0.0 ## a fire or a lantern takes the second street light
-var heads := PackedVector3Array(); var lights: Array[OmniLight3D] = []; var pool: ShaderMaterial; var bulb: ShaderMaterial; var masts: Array[MeshInstance3D] = []; var mast: ShaderMaterial; var pick := 0.0; var chimneys: MeshInstance3D
+var heads := PackedVector3Array(); var lights: Array[OmniLight3D] = []; var pool: ShaderMaterial; var pools: Array[MultiMeshInstance3D] = []; var bulb: ShaderMaterial; var masts: Array[MeshInstance3D] = []; var mast: ShaderMaterial; var pick := 0.0; var chimneys: MeshInstance3D
 var phase := ""; var since := 99.0; var warmth := 0.0; var throttle := 0.0; var acc := 0.0; var dust := [0.0, 0.0, 0.0, 0.0]; var carry := [0.0, 0.0, 0.0, 0.0]; var stamp := [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
 var normal := [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]; var dark := [0.0, 0.0, 0.0, 0.0]; var under := 0.0
 var dirt := .22; var dirt_color := Color.hex(0x6a5840ff).srgb_to_linear()
@@ -46,6 +46,7 @@ func _ready() -> void:
 			var o := i * 16; var t := Transform3D(Vector3(e[o], e[o + 1], e[o + 2]), Vector3(e[o + 4], e[o + 5], e[o + 6]), Vector3(e[o + 8], e[o + 9], e[o + 10]), Vector3(e[o + 12], e[o + 13], e[o + 14])); mm.set_instance_transform(i, t)
 			if glows: heads.append(t * Vector3(0, 4.75, 1.25))
 		var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.material_override = pool if glows else bulb; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
+		if glows: n.visible = false; pools.append(n)
 	# The lantern in the door of a camp's open tent lights up with the street.
 	for s in World.t.sites:
 		if s.id != "tent_gear": continue
@@ -68,6 +69,7 @@ func _ready() -> void:
 ## Lamps, mast and chimneys: everything that needs no truck.
 func town(eye: Vector3, night: float, dt: float) -> void:
 	var on := clampf((night - .25) / .35, 0, 1); bulb.set_shader_parameter("power", on * 3.2); pool.set_shader_parameter("power", on * .32)
+	for p in pools: p.visible = on > 0
 	pick -= dt
 	if pick <= 0 and on > 0:
 		pick = .3; var a := -1; var b := -1; var da := INF; var db := INF

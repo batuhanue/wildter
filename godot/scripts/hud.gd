@@ -10,7 +10,7 @@ var map := ColorRect.new(); var marks := Marks.new(); var strip := Strip.new(); 
 var tip := Label.new(); var tip_time := 0.0
 var train := TrainHud.new()
 var task := Task.new(); var arc := ChopArc.new(); var reel := FishBar.new(); var tapped := 0.0; var since := 0; ## a short tap on the resting float
-var story := StoryHud.new(); var inset := 0.0; var early := false ## how far the right edge is from the screen's; the act button already did its work
+var story := StoryHud.new(); var inset := 0.0; var early := false; var ebrake_hold := false ## how far the right edge is from the screen's; momentary handbrake hold at speed
 var pad_on := false ## a controller is in use: the touch controls step aside
 var walking := false; var near := false; var acting := false
 var edit := false ## the control page moves things about
@@ -343,7 +343,7 @@ func _frame(dt: float) -> void:
 
 func _on(n: String) -> bool:
 	match n:
-		"park": return game.truck.handbrake
+		"park": return game.truck.handbrake or game.truck.ebrake
 		"lock": return game.truck.box.lock_rear
 		"hook": return game.winch.attached()
 		"ignition": return game.phase != "OFF" and game.phase != "STOPPING"
@@ -355,6 +355,7 @@ func _on(n: String) -> bool:
 func _holds() -> void:
 	game.held.clear()
 	if fingers.values().has("act") or fingers.values().has("rod") or fingers.values().has("axe") or tapped > 0: game.held.hold = 1.0
+	if ebrake_hold and fingers.values().has("park"): game.held.ebrake = 1.0
 	for f in fingers.values(): if f in ["gas", "brake", "jump", "reel", "pay"]: game.held["back" if f == "gas" and game.reverse else f] = pads[f].level if f in ["gas", "brake"] else 1.0
 
 ## How far a pedal is down: low on the pad is a little, near its top is all of it.
@@ -363,7 +364,7 @@ func _press(n: String, y: float) -> void:
 
 func _steer() -> void: var a := maxf(0, absf(rad_to_deg(turn)) - 2) / 448 * float(Prefs.read("sense")); game.wheel = -signf(turn) * minf(1, a)
 
-func let_go() -> void: fingers.clear(); _holds(); game.wheel = NAN; game.stick = Vector2.ZERO
+func let_go() -> void: fingers.clear(); ebrake_hold = false; _holds(); game.wheel = NAN; game.stick = Vector2.ZERO
 
 func _input(e: InputEvent) -> void:
 	if not visible: return
@@ -389,12 +390,14 @@ func _input(e: InputEvent) -> void:
 			if walking and game.camp.line and hit in ["", "jump"]:
 				from = e.position; since = Time.get_ticks_msec(); var rests: bool = game.camp.line.phase == "wait" and not game.camp.line.biting(); fingers[e.index] = "tap" if rests else "rod"; _holds(); return
 			if hit == "" and prompts.visible: hit = prompts.hit(e.position); if hit: picked[e.index] = e.position
+			if hit == "park": ebrake_hold = not walking and not game.truck.handbrake and absf(game.truck.speed) > 2.2
 			fingers[e.index] = hit if hit else "look"; _holds(); early = false
 			if hit == "act" and (game.aim.get("kind", "") == "shelter" or game.aim.get("kind", "") == "camp" and game.aim.part.get("how", "") == "raise"): early = true; game.press("act") # it goes on for as long as the finger is down
 			if hit == "stick": _move(e.position)
 			elif hit in ["gas", "brake"]: _press(hit, e.position.y)
 		else:
 			var was: String = fingers.get(e.index, ""); fingers.erase(e.index); _holds(); var there := picked.has(e.index); picked.erase(e.index)
+			if was == "park" and ebrake_hold: ebrake_hold = false; return
 			if was == "wheel": game.wheel = NAN
 			elif was == "tap" and Time.get_ticks_msec() - since < 260 and e.position.distance_to(from) < 24: tapped = .06; _holds()
 			elif was == "stick": game.stick = Vector2.ZERO
@@ -429,7 +432,9 @@ func _input(e: InputEvent) -> void:
 		if e.physical_keycode == KEY_U: game.asked.emit("setup", {}); return
 		if e.physical_keycode == KEY_E and not walking: game.press("up"); return
 		var keys := {KEY_F: "seat", KEY_E: "act", KEY_X: "alt", KEY_T: "torch", KEY_C: "cam", KEY_V: "close", KEY_H: "range", KEY_I: "ignition", KEY_P: "park", KEY_R: "rescue", KEY_L: "lights", KEY_G: "gears", KEY_Q: "down", KEY_N: "lock", KEY_K: "winch"}
-		if keys.has(e.physical_keycode): game.press(keys[e.physical_keycode])
+		if keys.has(e.physical_keycode):
+			if e.physical_keycode == KEY_P and not walking and not game.truck.handbrake and absf(game.truck.speed) > 2.2: return
+			game.press(keys[e.physical_keycode])
 	elif e is InputEventMouseMotion and e.button_mask & 1 and not DisplayServer.is_touchscreen_available(): game.look(e.relative / 1.75, .0045)
 
 func _drag(e: InputEvent) -> void:

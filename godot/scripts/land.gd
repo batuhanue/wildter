@@ -3,6 +3,7 @@ class_name Land extends Node3D
 ## texture, so the CPU only switches detail levels (bigTerrain.ts).
 const STEPS := [1, 2, 4, 8, 16]
 const RANGES := [140.0, 260.0, 400.0, 700.0]
+const GRASS_SHARES := [1.0, .88, .77, .66, .56, .46, .37, .30, .25, .221]
 const RUT_PX := 768
 var mats := {}
 var lods: Array[ArrayMesh] = []
@@ -11,10 +12,14 @@ var level := PackedInt32Array()
 var patch := Node3D.new()
 var corner := Vector2(1e9, 1e9)
 var mid := PackedVector2Array(); var shown := PackedInt32Array() ## where each piece's middle is; what it was last given: 0 nothing, 1 + detail + 10 for the plain and 20 for the far material
-var eye_was := Vector3.INF; var bare_was := 0.0; var due := 0.0; var turn := 0; var road_turn := 0
+var eye_was := Vector3.INF; var way_was := Vector3.FORWARD; var bare_was := 0.0; var due := 0.0; var turn := 0; var road_turn := 0
 var ribbons := []
 var grass_chunks := {}
-var grass_lods: Array[ArrayMesh] = []
+var grass_lods := []
+var grass_pool: Array[MeshInstance3D] = []
+var grass_y := {}
+var grass_thin := .8
+var near_eye_was := Vector3.INF
 var bald := {}
 var rut_image: Image
 var rut_tex: ImageTexture
@@ -130,17 +135,26 @@ func build_lines(infra: Dictionary) -> void:
 
 func build_grass() -> void:
 	var rng := RandomNumberGenerator.new(); rng.seed = 11; var cells := []
-	var side := int(67 * sqrt(Quality.current().grass)); var count := side * side
+	var side := int(67 * sqrt(Quality.current().grass)); var half := side / 2; var count := side * side
 	for i in count: cells.append(i)
 	for i in range(count - 1, 0, -1):
 		var j := rng.randi_range(0, i); var t = cells[i]; cells[i] = cells[j]; cells[j] = t
-	for share in [1.0, .75, .55, .4, .28, .2]:
-		var pos := PackedVector3Array(); var uv := PackedVector2Array(); var idx := PackedInt32Array()
-		for i in int(count * share):
-			for b in 5: for k in 3:
-				idx.append(pos.size()); pos.append(Vector3(cells[i] % side, k, cells[i] / side)); uv.append(Vector2(float(i) / count, b))
-		grass_lods.append(surface(pos, idx, uv))
-	mats.grass = ground_mat("grass", 5); mats.grass.set_shader_parameter("cover", World.maps.grass); mats.grass.set_shader_parameter("step_", 20.0 / side); mats.grass.set_shader_parameter("thin_", .8 if Quality.current().grass <= 1.0 else .78)
+	for q in 4: grass_lods.append([])
+	for share in GRASS_SHARES:
+		var lim := int(count * share)
+		for q in 4:
+			var qx := q & 1; var qz := q >> 1
+			var x0 := 0 if qx == 0 else half; var x1 := half if qx == 0 else side
+			var z0 := 0 if qz == 0 else half; var z1 := half if qz == 0 else side
+			var pos := PackedVector3Array(); var uv := PackedVector2Array(); var idx := PackedInt32Array()
+			for i in lim:
+				var cx: int = cells[i] % side; var cz: int = cells[i] / side
+				if cx < x0 or cx >= x1 or cz < z0 or cz >= z1: continue
+				for b in 5: for k in 3:
+					idx.append(pos.size()); pos.append(Vector3(cx, k, cz)); uv.append(Vector2(float(i) / count, b))
+			grass_lods[q].append(surface(pos, idx, uv))
+	grass_thin = .8 if Quality.current().grass <= 1.0 else .78
+	mats.grass = ground_mat("grass", 5); mats.grass.set_shader_parameter("cover", World.maps.grass); mats.grass.set_shader_parameter("step_", 20.0 / side); mats.grass.set_shader_parameter("thin_", grass_thin)
 
 ## The near ribbon is the middle one cut finer (50 cm rows, 24 across), so ruts can bend it.
 static func fine(src: Dictionary) -> Array:
@@ -165,7 +179,10 @@ func press(ruts: Ruts) -> void:
 	var all := corner != painted
 	if not all and ruts.dirty.is_empty(): return
 	painted = corner
-	if ruts.paint(rut_image, Vector2i(roundi((corner.x - 96) * 4), roundi((corner.y - 96) * 4)), all): rut_tex.update(rut_image)
+	var org := Vector2i(roundi((corner.x - 96) * 4), roundi((corner.y - 96) * 4))
+	if ruts.paint(rut_image, org, all): rut_tex.update(rut_image)
+	RenderingServer.global_shader_parameter_set("uRutBox", ruts.window_box(org, RUT_PX))
+	RenderingServer.global_shader_parameter_set("uRutGrid", ruts.window_grid(Vector2(corner.x - 96.125, corner.y - 96.125), 192.0))
 
 ## For the big map: the ground in one fineness, all of it or the finest near by, and the roads with it.
 func spread(near: bool) -> void:
@@ -187,12 +204,12 @@ func spread(near: bool) -> void:
 	for r in ribbons: var l := 1 if near else 2; r.node.visible = true; r.node.material_override = r.mats[0]; r.lod = l; r.node.mesh = r.lods[l]
 	if corner.x < 1e8: corner.x = 1e9; RenderingServer.global_shader_parameter_set("uPatch", Vector4.ZERO)
 
-## Whether any grass at all stands on this 20 m square: roads, water, woods and rock have none.
-func grown(k: Vector2i) -> bool:
-	if not bald.has(k):
-		var im: Image = World.maps.grass_image; var n := im.get_width(); var a := Vector2i(k.x * 20 + n / 2, k.y * 20 + n / 2); var full := Rect2i(a - Vector2i.ONE, Vector2i(23, 23)).intersection(Rect2i(0, 0, n, n))
-		bald[k] = full.has_area() and im.get_region(full).get_data().count(0) < full.get_area()
-	return bald[k]
+## Whether any grass at all stands on this 10 m quadrant: roads, water, woods and rock have none.
+func grown(q: Vector2i) -> bool:
+	if not bald.has(q):
+		var im: Image = World.maps.grass_image; var n := im.get_width(); var a := Vector2i(q.x * 10 + n / 2, q.y * 10 + n / 2); var full := Rect2i(a - Vector2i.ONE, Vector2i(13, 13)).intersection(Rect2i(0, 0, n, n))
+		bald[q] = full.has_area() and im.get_region(full).get_data().count(0) < full.get_area()
+	return bald[q]
 
 func fold(cam: Camera3D, focus: Vector3) -> void:
 	for o in squares: o.visible = false
@@ -211,14 +228,14 @@ func _exit_tree() -> void:
 
 ## Everything at once: at the start, after the big map and after a jump.
 func update(cam: Camera3D, focus: Vector3) -> void:
-	shown.fill(-1); eye_was = cam.position; due = .2; bare_was = unshaded(cam) + 10; var bare := bare_was; _near(cam.position, focus)
+	shown.fill(-1); near_eye_was = Vector3.INF; eye_was = cam.position; way_was = -cam.global_basis.z; due = .05; bare_was = unshaded(cam) + 10; var bare := bare_was; _near(cam.position, focus)
 	for i in chunks.size(): _chunk(i, cam.position, bare)
 	for r in ribbons: r.seen = -1; _ribbon(r, cam.position, bare)
 
 ## The same work dealt out over the frames, so that none of them carries it all: every piece has its turn within a fifth
 ## of a second, and only a piece that changes is touched.
 func step(cam: Camera3D, focus: Vector3, dt: float) -> void:
-	var eye := cam.position
+	var eye := cam.position; way_was = -cam.global_basis.z
 	if eye.distance_squared_to(eye_was) > 1600: update(cam, focus); return
 	eye_was = eye; due -= dt; bare_was = unshaded(cam) + 10; var bare := bare_was; var part := minf(1, dt / .2)
 	if due < .004: due = .2; _near(eye, focus)
@@ -226,12 +243,15 @@ func step(cam: Camera3D, focus: Vector3, dt: float) -> void:
 	for k in ceili(ribbons.size() * part): road_turn = (road_turn + 1) % ribbons.size(); _ribbon(ribbons[road_turn], eye, bare)
 
 func _chunk(i: int, eye: Vector3, bare: float) -> void:
-	var p := mid[i]; var d := p.distance_to(Vector2(eye.x, eye.z)); var s := 0
-	if d < float(Quality.current().far) + 60:
+	var p := mid[i]; var d := p.distance_to(Vector2(eye.x, eye.z)); var s := 0; var had := shown[i]
+	if d < float(Quality.current().far) + 60.0:
 		var l := 0
 		while l < 4 and d > RANGES[l]: l += 1
-		s = 1 + l + (0 if absf(p.x - corner.x) < 88.1 and absf(p.y - corner.y) < 88.1 else 20 if d - 57 > bare else 10)
-	if s == shown[i]: return
+		# Hysteresis only ever keeps the finer look a few metres longer; a coarser one never stays.
+		if had > 0 and level[i] < l and d <= RANGES[level[i]] + 3.5: l = level[i]
+		var sh_cut := bare + (3.0 if had > 0 and had < 20 else 0.0)
+		s = 1 + l + (0 if absf(p.x - corner.x) < 88.1 and absf(p.y - corner.y) < 88.1 else 20 if d - 57 > sh_cut else 10)
+	if s == had: return
 	var c := chunks[i]; shown[i] = s; c.visible = s > 0
 	if s == 0: return
 	var l := (s - 1) % 10
@@ -239,18 +259,23 @@ func _chunk(i: int, eye: Vector3, bare: float) -> void:
 	c.material_override = mats.ground if s < 10 else mats.whole if s < 20 else mats.far
 
 func _ribbon(r: Dictionary, eye: Vector3, bare: float) -> void:
-	var d := maxf(0.0, r.c.distance_to(eye) - r.r); var close: bool = r.src.mix[0] > 1.5
-	var l := 0 if d < 70 and close else 1 if d < 220 else 2; var s := l + (3 if d > bare else 0) + (6 if d < float(Quality.current().far) else 0)
-	# The near cut of a road that comes closer is worked out in the background: 60 m ahead, well before it is shown.
-	if d < 130 and close and l != 0 and r.lods[0] == null and not r.has("task"):
+	var d := maxf(0.0, r.c.distance_to(eye) - r.r); var close: bool = r.src.mix[0] > 1.5; var had: int = r.get("seen", -1)
+	var l := 0 if d < 70 and close else 1 if d < 220 else 2
+	# As with the land: only the finer cut and the shadowed material are kept a little longer.
+	if had >= 0 and r.lod < l and (r.lod == 0 and close and d < 73.5 or r.lod == 1 and d < 223.5): l = r.lod
+	var sh := d > bare + (3.0 if had >= 0 and (had % 6) < 3 else 0.0)
+	var vis := d < float(Quality.current().far)
+	var s := l + (3 if sh else 0) + (6 if vis else 0)
+	# The near cut of a road that comes closer is worked out in the background: 90 m ahead, well before it is shown.
+	if d < 160 and close and l != 0 and r.lods[0] == null and not r.has("task"):
 		var made := []; r.made = made; r.task = WorkerThreadPool.add_task(_cut.bind(r.src, made), true, "road")
-	if s == r.get("seen", -1): return
-	r.seen = s; r.node.visible = s >= 6; r.node.material_override = r.mats[1 if d > bare else 0]
+	if s == had: return
+	r.seen = s; r.node.visible = s >= 6; r.node.material_override = r.mats[1 if sh else 0]
 	if l != r.lod:
 		if l == 0 and r.lods[0] == null: r.lods[0] = surface.callv(_ready_cut(r))
 		r.lod = l; r.node.mesh = r.lods[l]
 
-## The fine ground under the player and the grass on it.
+## The fine ground under the player and the grass on it (in 10 m quadrants of the 20 m lattice).
 func _near(eye: Vector3, focus: Vector3) -> void:
 	var at := Vector2(roundf(focus.x / 8) * 8, roundf(focus.z / 8) * 8)
 	if at != corner:
@@ -260,14 +285,31 @@ func _near(eye: Vector3, focus: Vector3) -> void:
 		# The pieces round it take or leave the material with the hole for it in the same frame.
 		var c := Vector2i(floori((at.x + 1440) / 80), floori((at.y + 1440) / 80))
 		for z in range(maxi(0, c.y - 2), mini(36, c.y + 3)): for x in range(maxi(0, c.x - 2), mini(36, c.x + 3)): _chunk(z * 36 + x, eye, bare_was)
-	var here := Vector2i(floori(eye.x / 20), floori(eye.z / 20)); var want := {}
-	for i in range(-4, 5): for j in range(-4, 5):
-		var k := here + Vector2i(i, j); var d := Vector2(k.x * 20 + 10 - eye.x, k.y * 20 + 10 - eye.z).length() - 14.2
-		if d < 56 and grown(k): want[k] = clampi(int((1.0 - (1.0 - .72 * clampf((maxf(d, 0) - 14) / 44, 0, 1))) / .15), 0, 5)
-	for k in grass_chunks.keys():
-		if not want.has(k): grass_chunks[k].queue_free(); grass_chunks.erase(k)
-	for k in want:
-		if not grass_chunks.has(k):
-			var o := instance(grass_lods[want[k]], mats.grass); var h := World.height(k.x * 20 + 10, k.y * 20 + 10)
-			o.position = Vector3(k.x * 20, 0, k.y * 20); o.custom_aabb = AABB(Vector3(-1, h - 25, -1), Vector3(22, 50, 22)); grass_chunks[k] = o
-		elif grass_chunks[k].mesh != grass_lods[want[k]]: grass_chunks[k].mesh = grass_lods[want[k]]
+	var travel := 0.0 if near_eye_was == Vector3.INF else clampf(Vector2(eye.x - near_eye_was.x, eye.z - near_eye_was.z).length() * 1.2, 0.0, 7.5)
+	near_eye_was = eye
+	var here := Vector2i(floori(eye.x / 10), floori(eye.z / 10)); var want := {}
+	for i in range(-7, 8): for j in range(-7, 8):
+		var q := here + Vector2i(i, j)
+		var dx := maxf(0.0, absf(q.x * 10.0 + 5.0 - eye.x) - 5.35)
+		var dz := maxf(0.0, absf(q.y * 10.0 + 5.0 - eye.z) - 5.35)
+		var raw_away := sqrt(dx * dx + dz * dz)
+		if raw_away <= 59.0 and grown(q):
+			var min_away := maxf(0.0, raw_away - travel)
+			var max_keep := 1.0 - grass_thin * clampf((min_away - 9.0) / 34.0, 0.0, 1.0)
+			var lod := 0
+			while lod < GRASS_SHARES.size() - 1 and GRASS_SHARES[lod + 1] >= max_keep + .002: lod += 1
+			want[q] = lod
+	for q in grass_chunks.keys():
+		if not want.has(q):
+			var old: MeshInstance3D = grass_chunks[q]; old.visible = false; grass_pool.append(old); grass_chunks.erase(q)
+	for q: Vector2i in want:
+		var q_idx := ((q.y & 1) << 1) | (q.x & 1)
+		var mesh_lod: ArrayMesh = grass_lods[q_idx][want[q]]
+		if not grass_chunks.has(q):
+			var o: MeshInstance3D = grass_pool.pop_back() if not grass_pool.is_empty() else instance(mesh_lod, mats.grass)
+			o.mesh = mesh_lod; o.visible = true
+			var h: float = grass_y.get(q, NAN)
+			if is_nan(h): h = World.height(q.x * 10 + 5, q.y * 10 + 5); grass_y[q] = h
+			var kx := q.x >> 1; var kz := q.y >> 1
+			o.position = Vector3(kx * 20, 0, kz * 20); o.custom_aabb = AABB(Vector3((q.x & 1) * 10 - 2, h - 25, (q.y & 1) * 10 - 2), Vector3(14, 50, 14)); grass_chunks[q] = o
+		elif grass_chunks[q].mesh != mesh_lod: grass_chunks[q].mesh = mesh_lod

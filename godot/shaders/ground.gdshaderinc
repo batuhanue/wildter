@@ -8,6 +8,8 @@ uniform vec2 uNormalFit;
 uniform sampler2D uRoadMask : filter_linear, repeat_disable;
 uniform sampler2D uRut : filter_linear, repeat_disable;
 global uniform vec4 uRutWin;
+global uniform vec4 uRutBox;
+global uniform vec4 uRutGrid;
 global uniform vec4 uPatch;
 global uniform float w_aloft;
 
@@ -154,34 +156,102 @@ float rutSample(vec2 p){
 }
 float rutDepth(vec2 p){
  float e=min(min(p.x-uPatch.x,uPatch.z-p.x),min(p.y-uPatch.y,uPatch.w-p.y));
+ if(e<=0.0)return 0.0;
  return rutSample(p)*smoothstep(0.,6.,e);
 }
-WtSample evaluateWildterTerrain(vec2 xz,out vec3 worldN){
+float sampleAreaHeight(int layer,vec2 xz,float scale,float macroNoise){
+ vec2 uvA=xz/scale;
+ const mat2 rot=mat2(vec2(.7986355,-.6018150),vec2(.6018150,.7986355));
+ vec2 uvB=(rot*xz)/(scale*1.618034)+vec2(.37,.71);
+ float fl=float(layer);
+ float far=uLean?1.0:smoothstep(42.0,70.0,distance(vTerrainWorld,w_eye));
+ if(far>=1.0)return texture(uTerrainPbr,vec3(uvB,fl)).z;
+ if(macroNoise<.36&&far<=0.0)return texture(uTerrainPbr,vec3(uvA,fl)).z;
+ if(macroNoise>.64)return texture(uTerrainPbr,vec3(uvB,fl)).z;
+ float hA=texture(uTerrainPbr,vec3(uvA,fl)).z;
+ float hB=texture(uTerrainPbr,vec3(uvB,fl)).z;
+ float k=mix(clamp(smoothstep(.36,.64,macroNoise)+(hB-hA)*.9*smoothstep(.36,.42,macroNoise)*(1.0-smoothstep(.58,.64,macroNoise)),0.0,1.0),1.0,far);
+ return mix(hA,hB,k);
+}
+float heightMixH(float ha,float hb,float t,float sharpness){
+ float bias=(hb-ha)*sharpness*t*(1.0-t);
+ float k=clamp(smoothstep(.0,.999,t)+bias,0.0,1.0);
+ if(t<=.001)k=0.0;
+ if(t>=.999)k=1.0;
+ return mix(ha,hb,k);
+}
+struct WtCtx {
+ vec4 nTex;
+ vec3 worldN;
+ vec4 ctx;
+ float road;
+ float nMacro;
+ float nEdge;
+};
+WtCtx wtFetchCtx(vec2 xz){
  vec2 worldUV=clamp(xz/uWorldSize+.5,.001,.999);
- vec4 nTex=texture(uWorldNormal,worldUV*uNormalFit.x+uNormalFit.y);
- vec2 tnxz=nTex.xy*2.0-1.0;
- float slope=nTex.z;
- worldN=normalize(vec3(tnxz.x,sqrt(max(.05,1.0-dot(tnxz,tnxz))),tnxz.y));
- vec4 ctx=texture(uWorldContext,worldUV);
-
- float nMacro=wtFbm(xz*.055);
- float nEdge=(wtFbm(xz*.23)-.5);
-
- // --- 1) 2D Area Biome Base (Meadow -> Forest / Autumn / Courtyard / Wetland / Mountain Rock) ---
- // Every weight comes first, so a layer hidden under a full one is never fetched.
- float road=textureLod(uRoadMask,worldUV,0.0).r;
+ WtCtx c;
+ c.nTex=texture(uWorldNormal,worldUV*uNormalFit.x+uNormalFit.y);
+ vec2 tnxz=c.nTex.xy*2.0-1.0;
+ c.worldN=normalize(vec3(tnxz.x,sqrt(max(.05,1.0-dot(tnxz,tnxz))),tnxz.y));
+ c.ctx=texture(uWorldContext,worldUV);
+ c.nMacro=wtFbm(xz*.055);
+ c.nEdge=(wtFbm(xz*.23)-.5);
+ c.road=textureLod(uRoadMask,worldUV,0.0).r;
+ return c;
+}
+float evaluateWildterHeightCtx(vec2 xz,WtCtx c){
+ float slope=c.nTex.z,nMacro=c.nMacro,nEdge=c.nEdge,road=c.road;
+ vec4 ctx=c.ctx;
  float kForest=smoothstep(.04,.72,ctx.g+nEdge*.18)*step(.02,ctx.g);
  float kAutumn=smoothstep(.05,.74,ctx.b+nEdge*.18)*step(.02,ctx.b);
  float kYard=smoothstep(.08,.78,ctx.a+nEdge*.16)*step(.02,ctx.a);
  float kPlaza=smoothstep(.06,.75,ctx.r+nEdge*.14)*step(.02,ctx.r);
- // Under a road ribbon only the plain base shows, if anything does.
+ if(road>.995){kForest=kAutumn=kYard=kPlaza=0.0;}
+ int base=kPlaza>=.999?14:kYard>=.999?2:kAutumn>=.999?13:kForest>=.999?12:9;
+ float gh=sampleAreaHeight(base,xz,base==14?4.6:base==2?5.4:base==13?5.0:base==12?5.2:5.6,nMacro);
+ if(road>.995)return gh;
+ if(kForest>.004&&base==9)gh=heightMixH(gh,sampleAreaHeight(12,xz,5.2,nMacro),kForest,1.1);
+ if(kAutumn>.004&&(base==9||base==12))gh=heightMixH(gh,sampleAreaHeight(13,xz,5.0,nMacro),kAutumn,1.15);
+ if(kYard>.004&&base!=2&&base!=14)gh=heightMixH(gh,sampleAreaHeight(2,xz,5.4,nMacro),kYard,1.0);
+ if(kPlaza>.004&&base!=14)gh=heightMixH(gh,sampleAreaHeight(14,xz,4.6,nMacro),kPlaza,1.35);
+ float wet=c.nTex.a;
+ if(wet>.02)gh=heightMixH(gh,sampleAreaHeight(11,xz,5.0,nMacro),smoothstep(.1,.7,wet+nEdge*.25),1.2);
+ float edgeRim=smoothstep(1370.0,1415.0,max(abs(xz.x),abs(xz.y))+nEdge*30.0);
+ float high=smoothstep(58.0,72.0,vTerrainWorld.y+nEdge*10.0);
+ float quarry=1.0-smoothstep(80.0,100.0,length(xz-vec2(600.0,600.0))+nEdge*14.0);
+ float steepRock=smoothstep(.3,.62,slope+nEdge*.14);
+ float rockMask=clamp(max(max(edgeRim,high),max(quarry,steepRock)),0.0,1.0);
+ if(rockMask>.01){
+  float rh=sampleAreaHeight(10,xz,6.2,nMacro);
+  vec3 tw=pow(abs(c.worldN),vec3(4.0));tw/=tw.x+tw.y+tw.z;
+  if(tw.y<.97){
+   vec3 p=vTerrainWorld/6.2;
+   float pxz=texture(uTerrainPbr,vec3(p.zy,10.0)).z,pzz=texture(uTerrainPbr,vec3(p.xy+.37,10.0)).z;
+   rh=rh*tw.y+pxz*tw.x+pzz*tw.z;
+  }
+  gh=heightMixH(gh,rh,rockMask,1.45);
+ }
+ float snowMask=alpineSnowMask(xz,vTerrainWorld.y,slope,nMacro,nEdge)*(1.0-smoothstep(.55,.92,wet));
+ if(snowMask>.01){
+  float sh=clamp(.42+wtFbm(xz*.42)*.38+wtFbm(xz*1.35+vec2(11.4,5.7))*.2,0.0,1.0);
+  gh=heightMixH(gh,sh,snowMask,1.25);
+ }
+ return gh;
+}
+WtSample evaluateWildterTerrainCtx(vec2 xz,WtCtx c){
+ float slope=c.nTex.z,nMacro=c.nMacro,nEdge=c.nEdge,road=c.road;
+ vec3 worldN=c.worldN;
+ vec4 ctx=c.ctx;
+ float kForest=smoothstep(.04,.72,ctx.g+nEdge*.18)*step(.02,ctx.g);
+ float kAutumn=smoothstep(.05,.74,ctx.b+nEdge*.18)*step(.02,ctx.b);
+ float kYard=smoothstep(.08,.78,ctx.a+nEdge*.16)*step(.02,ctx.a);
+ float kPlaza=smoothstep(.06,.75,ctx.r+nEdge*.14)*step(.02,ctx.r);
  if(road>.995){kForest=kAutumn=kYard=kPlaza=0.0;}
  WtSample ground;
  int base=kPlaza>=.999?14:kYard>=.999?2:kAutumn>=.999?13:kForest>=.999?12:9;
  ground=sampleArea(base,xz,base==14?4.6:base==2?5.4:base==13?5.0:base==12?5.2:5.6,nMacro);
- // Subtle macro meadow tint variation so wide pastures feel sun-dappled, never flat
  if(base==9){
-  // Broad washes of colour: fresh hollows, sun-dried rises and worn patches of bare earth.
   float wash=wtFbm(xz*.021+vec2(7.0,3.0));
   ground.col*=mix(.74,.98,nMacro);
   ground.col=mix(ground.col,ground.col*vec3(1.12,.98,.78),smoothstep(.5,.72,wash));
@@ -191,13 +261,9 @@ WtSample evaluateWildterTerrain(vec2 xz,out vec3 worldN){
  if(road>.995)return ground;
  if(kForest>.004&&base==9)ground=heightMix(ground,sampleArea(12,xz,5.2,nMacro),kForest,1.1);
  if(kAutumn>.004&&(base==9||base==12))ground=heightMix(ground,sampleArea(13,xz,5.0,nMacro),kAutumn,1.15);
- // Rural cabin & barn yards: compacted gravel/earth
  if(kYard>.004&&base!=2&&base!=14)ground=heightMix(ground,sampleArea(2,xz,5.4,nMacro),kYard,1.0);
- // Village stone paver courtyards & gas-station/garage aprons
  if(kPlaza>.004&&base!=14)ground=heightMix(ground,sampleArea(14,xz,4.6,nMacro),kPlaza,1.35);
-
- // Wet ground: lake shores, the river banks and the swamp basin.
- float wet=nTex.a;
+ float wet=c.nTex.a;
  if(wet>.02){
   WtSample marsh=sampleArea(11,xz,5.0,nMacro);
   ground=heightMix(ground,marsh,smoothstep(.1,.7,wet+nEdge*.25),1.2);
@@ -205,16 +271,12 @@ WtSample evaluateWildterTerrain(vec2 xz,out vec3 worldN){
   ground.col=mix(ground.col,ground.col*vec3(.55,.62,.6),sub);
   ground.rough=mix(ground.rough,.2,sub);
  }
-
- // Rock: steep faces, the high ridges, the quarry bowl and the outer rim.
  float edgeRim=smoothstep(1370.0,1415.0,max(abs(xz.x),abs(xz.y))+nEdge*30.0);
  float high=smoothstep(58.0,72.0,vTerrainWorld.y+nEdge*10.0);
  float quarry=1.0-smoothstep(80.0,100.0,length(xz-vec2(600.0,600.0))+nEdge*14.0);
  float steepRock=smoothstep(.3,.62,slope+nEdge*.14);
  float rockMask=clamp(max(max(edgeRim,high),max(quarry,steepRock)),0.0,1.0);
  if(rockMask>.01){
-  // Triplanar on cliffs (as in EthanHermsey/Nature): faces steeper than ~35 degrees also
-  // take the rock tile projected on the vertical planes, so it never smears downhill.
   WtSample rock=sampleArea(10,xz,6.2,nMacro);
   vec3 tw=pow(abs(worldN),vec3(4.0));tw/=tw.x+tw.y+tw.z;
   if(tw.y<.97){
@@ -224,31 +286,38 @@ WtSample evaluateWildterTerrain(vec2 xz,out vec3 worldN){
    rock.col=rock.col*tw.y+cx*tw.x+cz*tw.z;
    rock.h=rock.h*tw.y+px.z*tw.x+pz.z*tw.z;
    rock.rough=rock.rough*tw.y+px.w*tw.x+pz.w*tw.z;
-   // Side projections bend the normal across the face rather than along it.
    rock.nxz=rock.nxz*tw.y+vec2(0.0,(pz.y*2.0-1.0))*tw.z*.8+vec2((px.x*2.0-1.0),0.0)*tw.x*.8;
   }
   ground=heightMix(ground,rock,rockMask,1.45);
  }
-
- // Snow ONLY inside the single NW alpine mountain region; 0 everywhere else on the map.
  float snowMask=alpineSnowMask(xz,vTerrainWorld.y,slope,nMacro,nEdge)*(1.0-smoothstep(.55,.92,wet));
  if(snowMask>.01){
   WtSample snow=sampleSnow(xz,nMacro);
   ground=heightMix(ground,snow,snowMask,1.25);
  }
-
  return ground;
 }
+WtSample evaluateWildterTerrain(vec2 xz,out vec3 worldN){
+ WtCtx c=wtFetchCtx(xz);
+ worldN=c.worldN;
+ return evaluateWildterTerrainCtx(xz,c);
+}
 float reliefAt(vec2 p){
+ float e=min(min(p.x-uPatch.x,uPatch.z-p.x),min(p.y-uPatch.y,uPatch.w-p.y));
+ if(e<=0.0)return 0.0;
  vec2 w=clamp(p/uWorldSize+.5,.001,.999);
+ float road=1.0-textureLod(uRoadMask,w,0.0).r;
+ if(road<=0.0)return 0.0;
+ float rim=1.0-smoothstep(.36,.5,textureLod(uRim,p/2880.0+.5,0.0).r);
+ if(rim<=0.0)return 0.0;
  vec4 n=textureLod(uWorldNormal,w*uNormalFit.x+uNormalFit.y,0.0);
  float rock=smoothstep(.3,.62,n.b),wet=smoothstep(.1,.7,n.a);
+ // mix(d, x, 0.0) is d exactly: a layer with no weight is never fetched.
  float d=(textureLod(uTerrainPbr,vec3(p/5.6,9.0),0.0).z-.5)*.07;
- d=mix(d,(textureLod(uTerrainPbr,vec3(p/5.0,11.0),0.0).z-.5)*.18,wet);
- d=mix(d,(textureLod(uTerrainPbr,vec3(p/6.2,10.0),0.0).z-.5)*.36,rock);
- d*=1.0-textureLod(uRoadMask,w,0.0).r;
- d*=1.0-smoothstep(.36,.5,textureLod(uRim,p/2880.0+.5,0.0).r); // nothing grows up through a paved yard
- float e=min(min(p.x-uPatch.x,uPatch.z-p.x),min(p.y-uPatch.y,uPatch.w-p.y));
+ if(wet>0.0)d=mix(d,(textureLod(uTerrainPbr,vec3(p/5.0,11.0),0.0).z-.5)*.18,wet);
+ if(rock>0.0)d=mix(d,(textureLod(uTerrainPbr,vec3(p/6.2,10.0),0.0).z-.5)*.36,rock);
+ d*=road;
+ d*=rim;
  return d*smoothstep(0.0,4.0,e);
 }
 // The foot of a wall: rain splashes soil there, small stones gather, and no turf is ever mown right up to it.
@@ -282,10 +351,26 @@ float rutShade(inout WtSample wtSurf,inout vec3 wtWorldN,vec2 xz0,vec2 grad,floa
  vec2 xz=xz0;
  const float e=.2;
  // Four of the five lookups are only needed inside the window that holds tracks.
- bool tracked=all(lessThan(abs(xz-uRutWin.xy-uRutWin.z*.5),vec2(uRutWin.z*.5)));
- float r=tracked?rutSample(xz):0.0;
+ vec2 ruv=(xz-uRutWin.xy)/uRutWin.z;
+ bool tracked=all(greaterThanEqual(ruv,vec2(0.0)))&&all(lessThan(ruv,vec2(1.0)));
+ bool boxed=false;
+ if(tracked&&all(greaterThan(xz,uRutBox.xy+e))&&all(lessThan(xz,uRutBox.zw-e))){
+  ivec2 rc=clamp(ivec2(ruv*8.0),ivec2(0),ivec2(7));
+  int rb=rc.y*8+rc.x;
+  int rw=rb<32?(rb<16?int(uRutGrid.x+.5):int(uRutGrid.y+.5)):(rb<48?int(uRutGrid.z+.5):int(uRutGrid.w+.5));
+  boxed=((rw>>(rb&15))&1)!=0;
+ }
+ float r=0.0;
  vec2 g=vec2(0.0);
- if(tracked)g=vec2(rutSample(xz+vec2(e,0.0))-rutSample(xz-vec2(e,0.0)),rutSample(xz+vec2(0.0,e))-rutSample(xz-vec2(0.0,e)))/(2.0*e);
+ if(boxed){
+  r=rutSample(xz);
+  g=vec2(rutSample(xz+vec2(e,0.0))-rutSample(xz-vec2(e,0.0)),rutSample(xz+vec2(0.0,e))-rutSample(xz-vec2(0.0,e)))/(2.0*e);
+ }else if(tracked){
+  if(max(abs(ruv.x-.5),abs(ruv.y-.5))>.425){
+   r=rutSample(xz);
+   g=vec2(rutSample(xz+vec2(e,0.0))-rutSample(xz-vec2(e,0.0)),rutSample(xz+vec2(0.0,e))-rutSample(xz-vec2(0.0,e)))/(2.0*e);
+  }
+ }
  vec2 slope=grad-g;
  wtWorldN=normalize(vec3(wtWorldN.x-slope.x,wtWorldN.y,wtWorldN.z-slope.y));
  // Pressed soil is darker and wetter; the pushed-up lips are drier.

@@ -22,9 +22,10 @@ var ruts: Ruts ## shared with the ground
 var lab := Dynamics.new()
 var kit := Gear.new(); var tyre := SoftTyre.new(); var raw := PackedFloat64Array([0, 0, 0, 0]); var pace := PackedFloat64Array([0, 0, 0, 0]); var rub := PackedFloat64Array([0, 0, 0, 0]) ## the tyres; what presses, moves and slides them
 var box := Gearbox.new()
-var running := true; var handbrake := false; var tethered := false
+var running := true; var handbrake := false; var ebrake := false; var tethered := false
 var throttle := 0.0; var steer_in := 0.0; var brake_in := 0.0
 var speed := 0.0; var steer := 0.0; var handwheel := 0.0; var hill_hold := 0.0; var rpm := 850.0; var pedal := 0.0
+var slip_angle := 0.0; var drift := 0.0; var _grounded_t := 1.0; var _prev_steer := 0.0; var _prev_gas := 0.0; var _flick := 0.0; var _feint := 0.0; var _feint_dir := 0.0
 # Per wheel, in car.axles order: right front (-x), left front (+x), right rear, left rear.
 var length := PackedFloat64Array([.3, .3, .3, .3]); var load_ := PackedFloat64Array([0, 0, 0, 0]); var oil := PackedFloat64Array([20, 20, 20, 20]); var angle := PackedFloat64Array([0, 0, 0, 0])
 var touch: Array[bool] = [false, false, false, false]; var point := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]; var normal := [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]; var under := PackedInt32Array([-1, -1, -1, -1]); var on_board: Array[bool] = [false, false, false, false]
@@ -68,6 +69,7 @@ func place(t: Transform3D) -> void:
 	wake(); global_transform = t; known = Vector3.ZERO; impact.reset(); tyre.reset(); push.fill(0); was_v.fill(Vector3.ZERO); was_w.fill(Vector3.ZERO)
 	for k in 2: axles[k].global_transform = t * Transform3D(Basis(), Vector3(0, -.13 - REST, Z[k]))
 	lab.w.fill(0); lab.e = 850.0 * TAU / 60.0; steer = 0; handwheel = 0; box.gear = 0; box.target = 0
+	ebrake = false; slip_angle = 0; drift = 0; _grounded_t = 1.0; _prev_steer = 0; _prev_gas = 0; _flick = 0; _feint = 0; _feint_dir = 0; lab._fy.fill(0)
 
 static func stop_force(l: float, v: float) -> float:
 	var bump := maxf(0, .06 - l); var ext := maxf(0, l - (DROOP - .03)); var closing := maxf(0, v) if bump > 0 else minf(0, v) if ext > 0 else 0.0
@@ -120,7 +122,9 @@ func _suspend(up: Vector3, st: PhysicsDirectBodyState3D, hold: float) -> void:
 			var c := ratio * (.42 + .58 / (1 + q * q)) * (1 - clampf((oil[i] - 85) / 150, 0, .3)); var rate := spring / xc if xc > 0 else 37200 * ratio
 			var damp := 6820 * c * (1 + .65 * end * end) if s > 0 else 7750 * c * (1 + .32 * maxf(0, 1 - xc / .055))
 			var damper := s * (minf(damp, 670) if x < 0 else damp / (1 + damp * DT / 55))
-			var bar: float = (struts[1 - j] - struts[j]) * (2200 if k else 3600)
+			var rally_arb := smoothstep(.25, .55, _grounded_t)
+			var bar_stiff := lerpf(2200.0 if k else 3600.0, 3450.0 if k else 2350.0, rally_arb)
+			var bar: float = (struts[1 - j] - struts[j]) * bar_stiff
 			var push_ := rate * maxf(0, x) + stop_force(l, s) + damper + bar
 			if setup.springs == "lab": var q_ := _lab(l, s, oil[i], l + struts[1 - j] - struts[j]); bar = q_[3]; damper = q_[2]; push_ = q_[0] + q_[1] + q_[2] + q_[3]
 			# A tyre pressed to the ground is held by it: there the shock works against the body, not the light axle, and
@@ -140,7 +144,7 @@ func _suspend(up: Vector3, st: PhysicsDirectBodyState3D, hold: float) -> void:
 ## Parked with its engine off the truck comes to rest, as in the web game (drive.ts): held by its brakes on four wheels, on
 ## something that does not move, Jolt lets it sleep and nothing is worked out until something touches it or is changed.
 var still := 0; var asleep := false; var slept := 0; var lain := []; var firm: Array[bool] = [false, false, false, false]
-func _ask() -> Array: return [throttle, steer_in, brake_in, handbrake, running, tethered, wetness, mass, setup.hash(), box.mode, box.lock_front, box.lock_rear, box.target, kit.cold.duplicate(), kit.boards.size(), kit.spare.job.is_empty()]
+func _ask() -> Array: return [throttle, steer_in, brake_in, handbrake, ebrake, running, tethered, wetness, mass, setup.hash(), box.mode, box.lock_front, box.lock_rear, box.target, kit.cold.duplicate(), kit.boards.size(), kit.spare.job.is_empty()]
 func _rest() -> bool:
 	if not asleep:
 		if still < 120: return false
@@ -164,11 +168,33 @@ func drive() -> void:
 	var brake := (1.0 if inter else brake_in) if box.auto else maxf(brake_in, -gas)
 	var omega := PackedFloat64Array([lab.w[1], lab.w[0], lab.w[3], lab.w[2]])
 	pedal = brake; box.step(DT, (0.0 if inter else gas) if box.auto else maxf(0, gas), brake, omega, speed)
-	# The front wheels are held at the slip the ground under them pays best for (Dynamics.steer_aim).
-	var blend := .15 / (1 + fast * .05); var across := vel.dot(b.x); var turn := angular_velocity.dot(up) * 1.35; var den := maxf(1, fast); var held_ := 0.0; var most := 0.0; var best := 0.0
+	# The front wheels are held at the slip the ground under them pays best for, with counter-steer lock and SAT in a slide.
+	var across := vel.dot(b.x); var yaw_rate := angular_velocity.dot(up); var turn := yaw_rate * 1.35; var den := maxf(1, fast)
+	slip_angle = atan2(across, maxf(1.5, fast)) if speed > 1.5 else 0.0
+	var steer_vel := (steer_in - _prev_steer) / DT; _prev_steer = steer_in
+	var lift_off := clampf((_prev_gas - absf(gas)) / (DT * 3.2), 0.0, 1.0); _prev_gas = absf(gas)
+	if absf(steer_in) > .32 and fast > 6.0:
+		if _feint > .15 and steer_in * _feint_dir < -.2 and absf(steer_vel) > 2.0: _flick = 1.0; _feint = 0.0
+		else: _feint = minf(1.0, _feint + DT * 3.2); _feint_dir = signf(steer_in)
+	else: _feint = maxf(0.0, _feint - DT * 2.2)
+	var tarmac := (under[0] == 0 or under[1] == 0) and (under[2] == 0 or under[3] == 0)
+	if absf(steer_in) > .65 and absf(steer_vel) > 1.8 and fast > (10.5 if tarmac else 6.5):
+		_flick = maxf(_flick, (.52 + .48 * maxf(lift_off, brake)) if tarmac else 1.0)
+	elif not tarmac and absf(steer_in) > .72 and fast > 8.5 and lift_off > .25:
+		_flick = maxf(_flick, .82)
+	_flick = maxf(0.0, _flick - DT * (1.25 + absf(slip_angle) * 1.35))
+	var hb_active := handbrake or ebrake
+	var want_drift := clampf((absf(slip_angle) - deg_to_rad(5.5)) / deg_to_rad(17.0), 0.0, 1.0) * smoothstep(3.5, 7.2, fast)
+	if hb_active and fast > 4.0 and absf(steer_in) > .2: want_drift = maxf(want_drift, .48)
+	drift += (want_drift - drift) * (1.0 - exp(-DT * (9.5 if want_drift > drift else 4.5)))
+	var trail := clampf((brake - .15) / .48, 0.0, 1.0) * clampf((absf(steer_in) - .14) / .42, 0.0, 1.0) * smoothstep(4.5, 8.8, fast)
+	var initiate := clampf(maxf(_flick, maxf(trail, 1.0 if hb_active and fast > 4.0 else 0.0)), 0.0, 1.0)
+	var held_ := 0.0; var most := 0.0; var best := 0.0
 	for i in 2: if touch[i] and load_[i] > 0: held_ += load_[i]; most += lab.limit[i ^ 1]; best += load_[i] * (Dynamics.HARD[lab.kind[i ^ 1]][4] if Dynamics.HARD.has(lab.kind[i ^ 1]) else .22)
-	var aim := Dynamics.steer_aim(steer_in, speed, (across + turn) / den, (across - turn) / den, most / held_ if held_ > 0 else .7, best / held_ if held_ > 0 else .26)
-	handwheel += (steer_in * 2.5 * PI - handwheel) * blend; steer += (aim - steer) * blend
+	var aim := Dynamics.steer_aim_drift(steer_in, speed, (across + turn) / den, (across - turn) / den, most / held_ if held_ > 0 else .7, best / held_ if held_ > 0 else .26, drift, initiate)
+	var countering := slip_angle * aim > .01 or (absf(slip_angle) > .09 and absf(aim) < absf(steer))
+	var blend := (.15 / (1 + fast * .05)) * (2.6 if countering else 2.15 if initiate > .22 else 1.0)
+	handwheel += (steer_in * 2.5 * PI - handwheel) * blend; steer += (aim - steer) * minf(.58, blend)
 	var dir := signf(box.target) if box.target else signf(gas)
 	if fast < .25 and absf(gas) < .05: hill_hold = 2.0
 	elif speed * dir > 1: hill_hold = 0.0
@@ -178,9 +204,14 @@ func drive() -> void:
 	var release := clampf((absf(gas) - .08) * 2, 0, 1) * clampf((2 - hill_hold) / .4, 0, 1) if soft and running and gas * dir > 0 else 0.0
 	var assist := minf(1, back * 40) * (1 - release) if hill_hold > 0 and back > .02 else 0.0
 	var tangent := tan(steer); var all: bool = touch[0] and touch[1] and touch[2] and touch[3]; var flat := Vector2(vel.x, vel.z).length()
-	for i in 4: angle[i] = atan(tangent / (1 - (1 if i % 2 else -1) * tangent * 1.62 / 5.0)) if i < 2 else 0.0
-	var hold_speed := .6 if (handbrake or brake > .3) and all and absf(vel.y) < .35 else .18
-	var hold := maxf(.045, .95 if handbrake else brake * .88) if absf(gas) < .02 and not tethered and flat < hold_speed else 0.0
+	if not touch.has(true): _grounded_t = 0.0
+	elif touch.count(true) >= 3: _grounded_t = minf(1.0, _grounded_t + DT)
+	var planted := _grounded_t > .38
+	var ack := (1.62 / 5.0) * (1.0 - (.85 * drift if planted else 0.0))
+	for i in 4: angle[i] = atan(tangent / (1 - (1 if i % 2 else -1) * tangent * ack)) if i < 2 else 0.0
+	var hb_on := handbrake or ebrake
+	var hold_speed := .6 if (hb_on or brake > .3) and all and absf(vel.y) < .35 else .18
+	var hold := maxf(.045, .95 if hb_on else brake * .88) if absf(gas) < .02 and not tethered and flat < hold_speed else 0.0
 	_suspend(up, st, hold); tyre.step(DT, kit.cold, raw, touch, pace, rub, under); kit.step(DT, setup, touch, tyre.squash, under, speed)
 	var jack := kit.spare.hold(self, DT)
 	if jack.has("push"): known += jack.push / mass; apply_impulse(jack.push, jack.at)
@@ -189,14 +220,20 @@ func drive() -> void:
 	for i in 4:
 		var k := i ^ 1; var n: Vector3 = normal[i] if touch[i] else Vector3.UP; var f := (b * Vector3(sin(angle[i]), 0, cos(angle[i]))).slide(n).normalized(); var s := n.cross(f); fw[i] = f; sd[i] = s
 		var v := st.get_velocity_at_local_position(point[i] - global_position) if touch[i] else Vector3.ZERO
-		lab.kind[k] = "air" if not touch[i] else "rock" if on_board[i] else "wet" if wetness == 1 and under[i] == 4 else GRIP_KIND[under[i]]; lab.load_[k] = load_[i]; lab.scale[k] = LAX[under[i]] * (1.0 if on_board[i] else lerpf(1, SOAKED[under[i]], wetness)) * tyre.grip[i] if touch[i] else 0.0; lab.air[k] = tyre.psi[i]; lab.roll[k] = tyre.roll[i]; lab.steer[k] = angle[i]; lab.du[k] = v.dot(f); lab.dv[k] = v.dot(s)
+		lab.kind[k] = "air" if not touch[i] else "rock" if on_board[i] else "wet" if wetness == 1 and under[i] == 4 else GRIP_KIND[under[i]]; lab.surface_id[k] = 4 if on_board[i] else maxi(0, under[i]); lab.load_[k] = load_[i]; lab.scale[k] = LAX[under[i]] * (1.0 if on_board[i] else lerpf(1, SOAKED[under[i]], wetness)) * tyre.grip[i] if touch[i] else 0.0
+		if planted and touch[i] and (_flick > .04 or trail > .08 or (not tarmac and fast > 6.5 and absf(steer_in) > .52)):
+			var loose_turn := .85 * smoothstep(6.5, 11.5, fast) * clampf((absf(steer_in) - .48) / .52, 0.0, 1.0) if under[i] != 0 and under[i] != 4 else 0.0
+			var transfer := maxf(maxf(_flick * (.55 + .45 * maxf(lift_off, brake)) if under[i] == 0 else _flick, trail * .92), loose_turn)
+			lab.scale[k] *= (1.0 + .22 * transfer) if i < 2 else (1.0 - .56 * transfer)
+		lab.air[k] = tyre.psi[i]; lab.roll[k] = tyre.roll[i]; lab.steer[k] = angle[i]; lab.du[k] = v.dot(f); lab.dv[k] = v.dot(s)
 		var sunk := maxf(0, ruts.depth(point[i].x, point[i].z)) if touch[i] and ruts and not on_board[i] else 0.0; lab.rut[k] = sunk * tyre.plough[i]
 		if touch[i] and ruts and not on_board[i] and absf(normal[i].y) > .5:
 			var spin := minf(1, maxf(0, absf(lab.slip[k]) - .15) * 1.5) * clampf((absf(lab.w[k]) * RADIUS - 1.2) / 3, 0, 1); var wet := 1.0 if under[i] == 6 else wetness
 			lab.scale[k] *= 1 - minf(.28, minf(.08, sunk * .65) * wet * 3.5)
 			if fast > .65 or absf(gas) > .05 and (fast > .2 or spin > .06): ruts.stamp(point[i].x, point[i].z, f.x, f.z, tyre.press[i], spin, fast, wet, under[i])
+	lab.simcade = planted; lab.ebrake = ebrake and planted; lab.trail_brake = trail if planted else 0.0; lab.drift_assist = drift if planted else 0.0
 	lab.rear_only = box.mode == "2H"; lab.low = box.mode == "4L"; lab.front_only = setup.drive == "fwd" and not lab.rear_only; lab.centre = 0 if lab.rear_only else 2 if setup.drive == "4lock" else 1 if setup.drive == "4lsd" else 0
-	lab.front = 2 if box.lock_front else 1 if setup.lsd_front else 0; lab.rear = 2 if box.lock_rear else 1 if setup.lsd_rear else 0; lab.psi = setup.psi; lab.bias = setup.bias; lab.abs_ = setup.abs; lab.tcs = setup.tcs; lab.own_clutch = setup.clutch == "auto"; lab.engage = setup.engage
+	lab.front = 2 if box.lock_front else 1 if setup.lsd_front else 0; lab.rear = 2 if box.lock_rear else 1 if (setup.lsd_rear or drift > .18) else 0; lab.psi = setup.psi; lab.bias = setup.bias; lab.abs_ = setup.abs; lab.tcs = setup.tcs; lab.own_clutch = setup.clutch == "auto"; lab.engage = setup.engage
 	lab.ratio = box.lab() if running and box.shift_clock <= 0 else 0.0; lab.auto_box = box.auto; lab.off = not running
 	lab.gas = 100 * maxf(0, -gas if box.auto and box.target < 0 else gas) if running and not inter else 0.0; lab.brake = 100 * maxf(brake, assist); lab.park = handbrake
 	var parked := lab.angle.duplicate(); var spun := lab.w[0] + lab.w[1] + lab.w[2] + lab.w[3]; lab.advance()
@@ -214,7 +251,23 @@ func drive() -> void:
 	still = still + 1 if hold > .1 and not running and lab.e <= 0 and kit.spare.job.is_empty() and all and not on_board.has(true) and not firm.has(false) and absf(handwheel - steer_in * 2.5 * PI) < 1e-3 and vel.length() < .01 and angular_velocity.length() < .01 and axles.all(func(a: RigidBody3D) -> bool: return a.linear_velocity.length() < .015) else 0
 	if hold > 0: return
 	for i in 4:
-		if touch[i]: var j_: Vector3 = fw[i] * lab.ix[i ^ 1] + sd[i] * lab.iy[i ^ 1]; known += j_ / mass; apply_impulse(j_, point[i] - global_position)
+		if touch[i]:
+			var j_long: Vector3 = fw[i] * lab.ix[i ^ 1]; var j_lat: Vector3 = sd[i] * lab.iy[i ^ 1]
+			var arm: Vector3 = (point[i] as Vector3) - global_position
+			var relief := (.25 * smoothstep(3200.0, 9200.0, absf(lab.iy[i ^ 1]) / DT)) if planted else 0.0
+			known += (j_long + j_lat) / mass
+			apply_impulse(j_long, arm); apply_impulse(j_lat, arm + up * relief)
+	# Keep full 0.45 roll/pitch damping for jump landings; when planted on ground, free yaw during drift/flick and damp over-rotation.
+	if planted and all and fast > 4.0 and up.y > .82:
+		var yaw_free := clampf(maxf(drift, initiate * .9), 0.0, 1.0) * (1.0 - smoothstep(deg_to_rad(23.0), deg_to_rad(33.0), absf(slip_angle)))
+		if yaw_free > .02 and absf(yaw_rate) < 2.4:
+			apply_torque_impulse(up * (yaw_rate * 1150.0 * yaw_free * DT))
+		if not tarmac and fast > 6.8 and absf(steer_in) > .58 and absf(slip_angle) < deg_to_rad(24.0):
+			var off_rot := signf(steer_in) * smoothstep(6.8, 12.0, fast) * (.45 + .55 * maxf(_flick, 1.0 - absf(gas) * .5)) * (1.0 - smoothstep(deg_to_rad(18.0), deg_to_rad(26.0), absf(slip_angle)))
+			apply_torque_impulse(up * (off_rot * 2400.0 * DT))
+		if absf(slip_angle) > deg_to_rad(26.0) and slip_angle * yaw_rate < 0.0 and absf(yaw_rate) > 1.05:
+			var damp_tau := -signf(yaw_rate) * (absf(yaw_rate) - 1.05) * smoothstep(deg_to_rad(26.0), deg_to_rad(45.0), absf(slip_angle)) * 1850.0 * DT
+			apply_torque_impulse(up * damp_tau)
 
 ## At the start of a tick: what the last one did to the truck.
 func feel() -> void:

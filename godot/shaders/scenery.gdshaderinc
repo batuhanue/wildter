@@ -30,43 +30,53 @@ void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	float dist = distance(origin.xz, w_eye.xz);
 	vFade = vec4(smoothstep(band.x, band.y, dist), 1.0 - smoothstep(band.z, band.w, dist), 0.0, 0.0);
-	if (life == 1 || life == 2) {
-		vFade.w = fract(sin(dot(floor(origin.xz * 4.0), vec2(12.9898, 78.233))) * 43758.5453);
-		if (life == 2) vFade.z = abs(NORMAL.y) < 0.3 ? 1.0 : 0.0;
-		else if (UV.x >= 2.0 && UV.x < 3.5) { vFade.z = 1.0; vFade.w = UV.x > 3.45 ? 0.05 : fract(vFade.w + fract(UV.x) * 2.0); } // a lamp, unlike a window, burns all night
-	}
-	mat3 m = mat3(MODEL_MATRIX);
-	vec3 s2 = vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2]));
-	vTint = color;
-	if (painted) vTint *= w_linear(COLOR.rgb) * (UV.y >= 2.0 ? vec3(1.0) : INSTANCE_TINT); // glass, tyres and lamps keep their own colour
-	else vTint *= INSTANCE_TINT;
-	float tall = sqrt(s2.y);
-	vFoot = mix(mix(0.8, 0.5, smoothstep(0.7, 2.2, tall)), 1.0, smoothstep(-0.05, 1.0, VERTEX.y * tall / min(1.5, tall * 0.7)));
-	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	if (sway > 0.0) {
-		at += sway > 0.03 ? windLean(VERTEX, origin, sqrt(s2.y), w_time, sway) : windTree(VERTEX, origin, sqrt(s2.y), w_time, sway, CUSTOM0);
-		if (sway > 0.03) { // undergrowth gives way to the truck: it lies down under it and leans off its sides
-			vec2 off = origin.xz - w_car.xz, way = w_car_way.xz;
-			vec2 p = vec2(off.x * way.y - off.y * way.x, dot(off, way));
-			vec2 out_ = p - clamp(p, vec2(-0.92, -2.05), vec2(0.92, 2.05));
-			float press = 1.0 - smoothstep(0.0, 0.75, length(out_));
-			if (press > 0.0) {
-				float lift = max(0.0, at.y - origin.y);
-				float side = p.x < 0.0 ? -1.0 : 1.0;
-				at.y -= lift * 0.74 * press;
-				at.xz += (vec2(way.y, -way.x) * side * 0.75 + way * 0.35) * lift * press;
+	if (vFade.x * vFade.y <= 0.001) {
+		vTint = vec3(0.0); vFoot = 1.0; VERTEX = vec3(0.0); NORMAL = vec3(0.0, 1.0, 0.0);
+#ifdef BUMP
+		TANGENT = vec3(1.0, 0.0, 0.0); BINORMAL = vec3(0.0, 0.0, 1.0);
+#endif
+		POSITION = vec4(3.0, 3.0, 0.5, 1.0);
+	} else {
+		if (life == 1 || life == 2) {
+			vFade.w = fract(sin(dot(floor(origin.xz * 4.0), vec2(12.9898, 78.233))) * 43758.5453);
+			if (life == 2) vFade.z = abs(NORMAL.y) < 0.3 ? 1.0 : 0.0;
+			else if (UV.x >= 2.0 && UV.x < 3.5) { vFade.z = 1.0; vFade.w = UV.x > 3.45 ? 0.05 : fract(vFade.w + fract(UV.x) * 2.0); } // a lamp, unlike a window, burns all night
+		}
+		mat3 m = mat3(MODEL_MATRIX);
+		vec3 s2 = vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2]));
+		vTint = color;
+		if (painted) vTint *= w_linear(COLOR.rgb) * (UV.y >= 2.0 ? vec3(1.0) : INSTANCE_TINT); // glass, tyres and lamps keep their own colour
+		else vTint *= INSTANCE_TINT;
+		float tall = sqrt(s2.y);
+		vFoot = mix(mix(0.8, 0.5, smoothstep(0.7, 2.2, tall)), 1.0, smoothstep(-0.05, 1.0, VERTEX.y * tall / min(1.5, tall * 0.7)));
+		vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		if (sway > 0.0) {
+			at += sway > 0.03 ? windLean(VERTEX, origin, tall, w_time, sway) : windTree(VERTEX, origin, tall, w_time, sway, CUSTOM0);
+			if (sway > 0.03) { // undergrowth gives way to the truck: it lies down under it and leans off its sides
+				vec2 off = origin.xz - w_car.xz;
+				if (dot(off, off) < 9.2) {
+					vec2 way = w_car_way.xz;
+					vec2 p = vec2(off.x * way.y - off.y * way.x, dot(off, way));
+					vec2 out_ = p - clamp(p, vec2(-0.92, -2.05), vec2(0.92, 2.05));
+					float press = 1.0 - smoothstep(0.0, 0.75, length(out_));
+					if (press > 0.0) {
+						float lift = max(0.0, at.y - origin.y);
+						float side = p.x < 0.0 ? -1.0 : 1.0;
+						at.y -= lift * 0.74 * press;
+						at.xz += (vec2(way.y, -way.x) * side * 0.75 + way * 0.35) * lift * press;
+					}
+				}
 			}
 		}
-	}
-	if (life == 3 && UV.x >= 4.0) at += vec3(0.8, 0.1, 0.45) * (sin(w_time * 2.1 + at.x * 1.3 + at.z * 0.9) + 0.5 * sin(w_time * 5.3 + at.x * 3.1 - at.y * 2.0)) * (UV.x - 4.0) * (0.07 + 0.16 * windGust(at.xz, w_time));
-	VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz;
-	NORMAL = normalize(mat3(VIEW_MATRIX) * (m * (NORMAL / s2)));
+		if (life == 3 && UV.x >= 4.0) at += vec3(0.8, 0.1, 0.45) * (sin(w_time * 2.1 + at.x * 1.3 + at.z * 0.9) + 0.5 * sin(w_time * 5.3 + at.x * 3.1 - at.y * 2.0)) * (UV.x - 4.0) * (0.07 + 0.16 * windGust(at.xz, w_time));
+		VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz;
+		NORMAL = normalize(mat3(VIEW_MATRIX) * (m * (NORMAL / s2)));
 #ifdef BUMP
-	TANGENT = normalize(mat3(VIEW_MATRIX) * (m * TANGENT));
-	BINORMAL = normalize(mat3(VIEW_MATRIX) * (m * BINORMAL));
+		TANGENT = normalize(mat3(VIEW_MATRIX) * (m * TANGENT));
+		BINORMAL = normalize(mat3(VIEW_MATRIX) * (m * BINORMAL));
 #endif
-	if (vFade.x * vFade.y <= 0.001) POSITION = vec4(3.0, 3.0, 0.5, 1.0);
-	else POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
+		POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
+	}
 }
 void fragment() {
 #ifndef SOLID

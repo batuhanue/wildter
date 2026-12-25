@@ -11,7 +11,7 @@ var clips := {}; var anchors := []; var tires := {}
 var live := {} ## id -> [player, gain now, gain wanted, rate wanted, quiet, time constant]
 var event: AudioStreamPlayer; var shots: Array[AudioStreamPlayer] = []; var turn := 0
 var rpm := 0.0; var load_ := 0.0; var warm := 1.0; var settling := 0.0; var phase := "RUNNING"
-var share := {}; var slip := 0.0; var leaves := 0.0
+var share := {}; var slip := 0.0; var skid_hard := 0.0; var skid_loose := 0.0; var leaves := 0.0
 var volume := .8; var level := {}; var tone := {}; var pans := {}; var door := 0.0; var fire := 0.0; var heavy := 0.0
 
 func _ready() -> void:
@@ -83,11 +83,14 @@ func _engine(t: Truck, dt: float) -> void:
 	if t.box.gear < 0: _want("whine", minf(1, absf(t.speed) / 2.5) * (.012 + .03 * load_) * warm, rpm / 60 * 17 / 441, "Engine", .08)
 
 func _tyres(t: Truck, dt: float) -> void:
-	var here := {}; var spin := 0.0; var on := "dirt"; var v := absf(t.speed)
+	var here := {}; var spin := 0.0; var on := "dirt"; var v := absf(t.speed); var want_hard := 0.0; var want_loose := 0.0
 	for i in 4:
 		if not t.touch[i]: continue
-		var s: String = COVER[t.under[i]]; here[s] = here.get(s, 0.0) + .25; var more := absf(t.lab.w[i ^ 1]) * Truck.RADIUS - v
+		var k := i ^ 1; var s: String = COVER[t.under[i]]; here[s] = here.get(s, 0.0) + .25; var more := absf(t.lab.w[k]) * Truck.RADIUS - v
 		if more > spin: spin = more; on = s
+		var lat := absf(t.lab.dv[k]); var scrub := absf(t.lab.w[k] * Truck.RADIUS - t.lab.du[k]); var slide := sqrt(lat * lat + scrub * scrub * .55)
+		if t.under[i] in FIRM: want_hard = maxf(want_hard, clampf((slide - 1.7) / 6.5, 0.0, 1.0) * (1.0 - .5 * t.wetness) * (.75 if t.under[i] == 4 else 1.0))
+		elif t.under[i] != 6: want_loose = maxf(want_loose, clampf((maxf(lat, scrub * .75) - 1.3) / 5.8, 0.0, 1.0))
 	for s in here: if not share.has(s): share[s] = 0.0
 	for s in share.keys():
 		share[s] = _near(share[s], here.get(s, 0.0), dt, .12)
@@ -103,6 +106,10 @@ func _tyres(t: Truck, dt: float) -> void:
 			while v > row[i + 1][1]: i += 1
 			var x := clampf(log(v / row[i][1]) / log(row[i + 1][1] / row[i][1]), 0, 1); _want(row[i][0], cos(x * PI / 2) * w, clampf(pow(v / row[i][1], .2), 1, 1.2), "Tyres", .08); _want(row[i + 1][0], sin(x * PI / 2) * w, clampf(pow(v / row[i + 1][1], .2), .85, 1), "Tyres", .08)
 	_want("spin_mud", clampf((slip - .7) / 4, 0, 1) * SOFT[on] * .5, .9 + .3 * clampf(slip / 22, 0, 1), "Tyres", .08)
+	skid_hard = _near(skid_hard, want_hard, dt, .05 if want_hard > skid_hard else .18)
+	skid_loose = _near(skid_loose, want_loose, dt, .06 if want_loose > skid_loose else .22)
+	_want("skid_asphalt", skid_hard * .46, .86 + .28 * skid_hard + minf(.12, v * .006), "Tyres", .05)
+	_want("skid_gravel", skid_loose * .54, .88 + .24 * skid_loose + minf(.10, v * .005), "Tyres", .06)
 	leaves = _near(leaves, 0, dt, .22); _want("rustle", minf(.6, leaves), .85 + minf(.4, v * .02), "Tyres", .03)
 	heavy = _near(heavy, 0, dt, .12); var hit := t.jolt; t.jolt = 0
 	if hit > 5200 and hit > heavy * 1.3: heavy = hit; shot("thump", clampf((hit - 5200) / 12000, .06, .8), randf_range(.88, 1.1))

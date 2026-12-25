@@ -23,10 +23,12 @@ void fragment() {
 		vec3 toEye = w_eye - vTerrainWorld;
 		float dist = length(toEye);
 		if (dist < 30.0) {
-			vec3 v = toEye / dist;
-			float k = (1.0 - smoothstep(18.0, 30.0, dist)) * 0.06;
-			// Only the height of this first look is used, so the compiler drops its colours and their fetches.
-			at -= v.xz / max(v.y, 0.25) * (evaluateWildterTerrain(at, n0).h - 0.5) * k;
+			WtCtx ctx0 = wtFetchCtx(at);
+			if (ctx0.road <= 0.995) {
+				vec3 v = toEye / dist;
+				float k = (1.0 - smoothstep(18.0, 30.0, dist)) * 0.06;
+				at -= v.xz / max(v.y, 0.25) * (evaluateWildterHeightCtx(at, ctx0) - 0.5) * k;
+			}
 		}
 	}
 	WtSample wtSurf = evaluateWildterTerrain(at, n0);

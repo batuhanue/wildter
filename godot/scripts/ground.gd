@@ -3,7 +3,8 @@ class_name Ground extends Node3D
 ## (64 m cells), created and dropped as it drives. A tile is one shape for its untouched 2.5 m squares and one
 ## of its own, on the 25 cm grid, for every rutted square, so a passing wheel changes a square and not the tile.
 const TILE := 10.0
-const CELL := 64.0
+const CELL := 32.0
+static var _unit_rock: ConvexPolygonShape3D
 var ruts := Ruts.new()
 var fine := {} ## rutted square -> its faces
 var parts := {} ## rutted square on a standing tile -> its shape
@@ -87,9 +88,11 @@ func _rest(o: StaticBody3D, k: Vector2i) -> void:
 
 ## A boulder w, h, d with its foot at the origin: a wheel climbs its shoulder instead of a box's wall.
 static func rock(s: Vector3, at: Transform3D) -> CollisionShape3D:
-	var p := PackedVector3Array()
-	for r in [[.47, .22], [.37, .62], [.16, .93]]: for i in 8: p.append(Vector3(cos(i * PI / 4) * r[0] * s.x, r[1] * s.y, sin(i * PI / 4) * r[0] * s.z))
-	var h := ConvexPolygonShape3D.new(); h.points = p; h.margin = .01; var c := CollisionShape3D.new(); c.shape = h; c.transform = at; return c
+	if not _unit_rock:
+		var p := PackedVector3Array()
+		for r in [[.47, .22], [.37, .62], [.16, .93]]: for i in 8: p.append(Vector3(cos(i * PI / 4) * r[0], r[1], sin(i * PI / 4) * r[0]))
+		_unit_rock = ConvexPolygonShape3D.new(); _unit_rock.points = p; _unit_rock.margin = .01
+	var c := CollisionShape3D.new(); c.shape = _unit_rock; c.transform = at * Transform3D(Basis.from_scale(s), Vector3.ZERO); return c
 
 func cell(k: Vector2i) -> StaticBody3D:
 	var o := StaticBody3D.new(); o.physics_material_override = solid; var b := blocks; var rocks: StaticBody3D

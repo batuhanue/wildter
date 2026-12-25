@@ -9,15 +9,21 @@ varying flat vec3 vTint;
 void vertex() {
 	vec3 centre = MODEL_MATRIX[3].xyz;
 	vec3 to = w_eye - centre; to.y = 0.0;
-	float dist = length(to); to /= max(dist, 0.001);
-	vec3 p = centre + vec3(to.z, 0.0, -to.x) * VERTEX.x * length(MODEL_MATRIX[0].xyz) + vec3(0.0, VERTEX.y * length(MODEL_MATRIX[1].xyz), 0.0);
-	p.xz += vec2(0.872, 0.49) * VERTEX.y * VERTEX.y * length(MODEL_MATRIX[1].xyz) * 0.03 * (0.1 + windGust(centre.xz, w_time));
-	vFade = smoothstep(near.x - near.y, near.x + near.y, dist);
-	vTint = INSTANCE_CUSTOM.rgb;
-	UV = vec2((VERTEX.x + 0.5 + INSTANCE_CUSTOM.a) / 7.0, 1.0 - VERTEX.y);
-	VERTEX = (VIEW_MATRIX * vec4(p, 1.0)).xyz;
-	NORMAL = mat3(VIEW_MATRIX) * normalize(to + vec3(0.0, 1.4, 0.0));
-	POSITION = dist < near.x - near.y ? vec4(3.0, 3.0, 0.5, 1.0) : PROJECTION_MATRIX * vec4(VERTEX, 1.0);
+	float dist = length(to);
+	if (dist < near.x - near.y) {
+		vFade = 0.0; vTint = vec3(0.0); VERTEX = vec3(0.0); NORMAL = vec3(0.0, 1.0, 0.0);
+		POSITION = vec4(3.0, 3.0, 0.5, 1.0);
+	} else {
+		to /= max(dist, 0.001);
+		vec3 p = centre + vec3(to.z, 0.0, -to.x) * VERTEX.x * length(MODEL_MATRIX[0].xyz) + vec3(0.0, VERTEX.y * length(MODEL_MATRIX[1].xyz), 0.0);
+		p.xz += vec2(0.872, 0.49) * VERTEX.y * VERTEX.y * length(MODEL_MATRIX[1].xyz) * 0.03 * (0.1 + windGust(centre.xz, w_time));
+		vFade = smoothstep(near.x - near.y, near.x + near.y, dist);
+		vTint = INSTANCE_CUSTOM.rgb;
+		UV = vec2((VERTEX.x + 0.5 + INSTANCE_CUSTOM.a) / 7.0, 1.0 - VERTEX.y);
+		VERTEX = (VIEW_MATRIX * vec4(p, 1.0)).xyz;
+		NORMAL = mat3(VIEW_MATRIX) * normalize(to + vec3(0.0, 1.4, 0.0));
+		POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
+	}
 }
 void fragment() {
 	if (vFade < 0.999 && vFade < w_dither(FRAGCOORD.xy)) discard;

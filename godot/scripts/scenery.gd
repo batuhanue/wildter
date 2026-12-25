@@ -9,7 +9,7 @@ var forest_mat := ShaderMaterial.new()
 var cards := MultiMeshInstance3D.new()
 var task := -1
 var out := []
-var sent: Array[PackedFloat32Array] = []; var room: Array[int] = [] ## what each list holds on the graphics card now, and how many it has room for
+var sent: Array[PackedFloat32Array] = []; var room: Array[int] = []; var shown_n: Array[int] = [] ## what each list holds on the graphics card now, how many it has room for, and how many are visible
 const WIDE := AABB(Vector3.ONE * -5000, Vector3.ONE * 10000)
 var last_eye := Vector3(1e9, 0, 0)
 var last_dir := Vector3.ZERO
@@ -110,7 +110,8 @@ func batch(mesh: Mesh, site: Dictionary, mat: ShaderMaterial, shadow := false, r
 	for i in mesh.get_surface_count(): var n: int = mesh.surface_get_array_index_len(i); tris += (n if n else mesh.surface_get_array_len(i)) / 3
 	# to: the lists for things dissolving and things whole, then the same two for beyond the shadow's reach.
 	var look := {band = band, shadow = shadow, far = reach if shadow else band.w, ball = ball, tris = tris, to = [-1, -1, -1, -1]}; var file: String = mat.shader.resource_path
-	for i in 1 if shadow or file.contains("cut") else 4 if band.w > 90 else 2:
+	var slots := [0] if shadow else ([0, 2] if band.w > 65 else [0]) if file.contains("cut") else ([0, 1, 2, 3] if band.w > 65 else [0, 1])
+	for i in slots:
 		var m := mat
 		if i > 0: m = mat.duplicate(); m.shader = load(file.replace(".gdshader", ["", "_solid", "_far", "_solid_far"][i] + ".gdshader"))
 		look.to[i] = batches.size(); one(mesh, site, m, look, i % 2 == 1)
@@ -166,7 +167,7 @@ func _plain(p: Dictionary) -> Array:
 ## Fills every list with what can be seen until the next filling: the eye may have moved `slip` metres by then and
 ## turned by an angle of which `swing` is the sine. No shadow is seen beyond `bare` metres. A square that lies wholly in view and wholly inside a band goes
 ## over in one piece; in the squares on an edge each thing is looked at by itself.
-func pack(eye: Vector3, focus: Vector3, planes: Array[Plane], slip: float, swing: float, bare: float) -> void:
+func pack(eye: Vector3, focus: Vector3, planes: Array[Plane], slip: float, swing: float, bare: float, way := Vector3.ZERO, shade := -1.0) -> void:
 	var reach := 1.0; var dark := 0.0; var full: Array[PackedFloat32Array] = []
 	for b in batches:
 		full.append(PackedFloat32Array())
@@ -176,19 +177,20 @@ func pack(eye: Vector3, focus: Vector3, planes: Array[Plane], slip: float, swing
 	for i in range(-n, n + 1): for j in range(-n, n + 1):
 		var c := Vector3((ex + i + .5) * CELL, 0, (ez + j + .5) * CELL); var d := Vector2(c.x - eye.x, c.z - eye.z).length()
 		if d > reach + 23 + slip: continue
-		c.y = World.height(c.x, c.z) + 6; var gap := outside(planes, c)
-		# [distance, square, distance to the car, half its size, how far out of view its nearest and its farthest corner are]
-		list.append([d, Vector2i(ex + i, ez + j), Vector2(c.x - focus.x, c.z - focus.z).length(), 23.0, gap - 34 - slip - (d + 23) * swing, gap + 34 - slip - maxf(0, d - 23) * swing])
+		c.y = World.height(c.x, c.z) + 6; var gap := outside(planes, c); var d3 := c.distance_to(eye)
+		var vz := (c - eye).dot(way) if way != Vector3.ZERO else d
+		# [distance, square, distance to the car, half its size, how far out of view its nearest and its farthest corner are, min view-z, max view-z]
+		list.append([d, Vector2i(ex + i, ez + j), Vector2(c.x - focus.x, c.z - focus.z).length(), 23.0, gap - 34 - slip - (d3 + 23) * swing, gap + 34 - slip - maxf(0, d3 - 23) * swing, vz - 36.0 - slip - d3 * swing, vz + 36.0])
 	list.sort_custom(func(a, b): return a[0] < b[0])
-	var beds := cover.beds(eye, list, planes, slip, swing); var where := {}
+	var beds := cover.beds(eye, list, planes, slip, swing, way); var where := {}
 	for i in list.size(): if list[i][4] < 20 or list[i][2] <= dark: where[list[i][1]] = i # seen, or near enough to cast a shadow into view
 	for g in looks:
 		if g.site.buffer == null:
-			for e in beds: if e[1].has(g.site.id): _sort(e, e[1][g.site.id], 0, -1, g.list, eye, planes, slip, swing, bare, full)
+			for e in beds: if e[1].has(g.site.id): _sort(e, e[1][g.site.id], 0, -1, g.list, eye, planes, slip, swing, bare, full, way, shade)
 			continue
 		for m in here(g.site.cells, extra.get(g.site.id), list, where):
-			if m[1] != null: _sort(m[0], g.site.buffer, m[1].x, m[1].y, g.list, eye, planes, slip, swing, bare, full)
-			if m[2] != null: _sort(m[0], m[2], 0, -1, g.list, eye, planes, slip, swing, bare, full)
+			if m[1] != null: _sort(m[0], g.site.buffer, m[1].x, m[1].y, g.list, eye, planes, slip, swing, bare, full, way, shade)
+			if m[2] != null: _sort(m[0], m[2], 0, -1, g.list, eye, planes, slip, swing, bare, full, way, shade)
 	var res := []
 	for buf in full: res.append(news(res.size(), buf))
 	var far := PackedFloat32Array(); var limit := minf(Quality.current().far, 2.302 / Quality.current().fog); var near: Vector2 = forest_mat.get_shader_parameter("near")
@@ -204,9 +206,13 @@ static func outside(planes: Array[Plane], p: Vector3) -> float:
 	return far
 
 ## Hands `count` things of a buffer, the plants of square `e`, to the lists that show them.
-func _sort(e: Array, buf: PackedFloat32Array, first: int, count: int, list: Array, eye: Vector3, planes: Array[Plane], slip: float, swing: float, bare: float, full: Array[PackedFloat32Array]) -> void:
+func _sort(e: Array, buf: PackedFloat32Array, first: int, count: int, list: Array, eye: Vector3, planes: Array[Plane], slip: float, swing: float, bare: float, full: Array[PackedFloat32Array], way := Vector3.ZERO, shade := -1.0) -> void:
 	if count < 0: count = buf.size() / 16
 	var d: float = e[0]; var h: float = e[3]; var whole: Variant = null
+	var use_vz := shade > 0.0 and way != Vector3.ZERO and e.size() > 6
+	var shade_reach := shade + 16.0
+	var cell_unshaded := (float(e[6]) > shade_reach) if use_vz else (d - h > bare)
+	var cell_straddles_shade := use_vz and not cell_unshaded and e.size() > 7 and float(e[7]) > shade_reach + 8.0
 	for l in list:
 		if l.shadow:
 			if e[2] <= l.far: full[l.to[0]].append_array(buf.slice(first * 16, (first + count) * 16))
@@ -214,20 +220,31 @@ func _sort(e: Array, buf: PackedFloat32Array, first: int, count: int, list: Arra
 		var band: Vector4 = l.band
 		if d - h > band.w + slip or d + h < band.x - slip or e[4] > 20: continue
 		var to: Array = l.to; var even: bool = to[1] >= 0 and d - h >= band.y + slip and d + h <= band.z - slip
-		if (e[5] <= 0 or l.tris < 60 and e[4] <= 0) and (even or to[1] < 0 and d + h <= band.w):
+		if not (cell_straddles_shade and to[2] >= 0) and (e[5] <= 0 or l.tris < 60 and e[4] <= 0) and (even or to[1] < 0 and d + h <= band.w):
 			if whole == null: whole = buf if first == 0 and count * 16 == buf.size() else buf.slice(first * 16, (first + count) * 16)
-			full[to[(1 if even else 0) + (2 if to[2] >= 0 and d - h > bare else 0)]].append_array(whole); continue
-		var ball: Vector2 = l.ball; var some: PackedFloat32Array = full[to[0]]; var most: PackedFloat32Array = full[maxi(to[1], to[0])]; var some2: PackedFloat32Array = full[maxi(to[2], to[0])]; var most2: PackedFloat32Array = full[maxi(to[3], maxi(to[1], to[0]))]; var c1 := bare * bare; var edge: bool = e[5] > 0
+			full[to[(1 if even else 0) + (2 if to[2] >= 0 and cell_unshaded else 0)]].append_array(whole); continue
+		var ball: Vector2 = l.ball; var some: PackedFloat32Array = full[to[0]]; var most: PackedFloat32Array = full[maxi(to[1], to[0])]; var some2: PackedFloat32Array = full[maxi(to[2], to[0])]; var most2: PackedFloat32Array = full[to[3] if to[3] >= 0 else maxi(to[2], maxi(to[1], to[0]))]; var c1 := bare * bare; var edge: bool = e[5] > 0
 		var a0 := maxf(0, band.x - slip) ** 2 if band.x > slip else -1.0; var a1 := (band.w + slip) ** 2; var b0 := (band.y + slip) ** 2 if band.y + slip > 0 else -1.0; var b1 := maxf(0, band.z - slip) ** 2
 		for i in range(first * 16, (first + count) * 16, 16):
 			var p := Vector3(buf[i + 3], buf[i + 7], buf[i + 11]); var x := p.x - eye.x; var z := p.z - eye.z; var a := x * x + z * z
 			if a > a1 or a < a0: continue
+			var sc := -1.0
 			if edge:
 				p.y += ball.x * buf[i + 5]; var gap := -1e9
 				for q in planes: gap = maxf(gap, q.distance_to(p))
 				gap -= .5 + slip + sqrt(a) * swing
-				if gap > 0 and gap > ball.y * 1.05 * maxf(absf(buf[i + 5]), sqrt(maxf(buf[i] * buf[i] + buf[i + 8] * buf[i + 8], buf[i + 2] * buf[i + 2] + buf[i + 10] * buf[i + 10]))): continue
-			((most if a < c1 else most2) if a >= b0 and a <= b1 else some if a < c1 else some2).append_array(buf.slice(i, i + 16))
+				if gap > 0:
+					sc = ball.y * 1.05 * maxf(absf(buf[i + 5]), sqrt(maxf(buf[i] * buf[i] + buf[i + 8] * buf[i + 8], buf[i + 2] * buf[i + 2] + buf[i + 10] * buf[i + 10])))
+					if gap > sc: continue
+			var unsh: bool
+			if use_vz and to[2] >= 0:
+				var py := (buf[i + 7] + ball.x * buf[i + 5]) - eye.y
+				if sc < 0.0: sc = ball.y * 1.05 * maxf(absf(buf[i + 5]), sqrt(maxf(buf[i] * buf[i] + buf[i + 8] * buf[i + 8], buf[i + 2] * buf[i + 2] + buf[i + 10] * buf[i + 10])))
+				var d3 := sqrt(a + py * py)
+				unsh = (x * way.x + py * way.y + z * way.z) - sc - slip - d3 * swing > shade_reach
+			else:
+				unsh = a >= c1
+			((most if not unsh else most2) if a >= b0 and a <= b1 else some if not unsh else some2).append_array(buf.slice(i, i + 16))
 
 ## The squares in reach where this model stands at all, nearest first. Its near, far and shadow lists share the answer.
 func here(cells: Dictionary, more, list: Array, where: Dictionary) -> Array:
@@ -241,10 +258,20 @@ func here(cells: Dictionary, more, list: Array, where: Dictionary) -> Array:
 ## What the graphics card has to be told about list `i`: how many, room for how many, the numbers. Null when it
 ## holds exactly this already. Runs on the worker, so the frame only hands the finished lists over.
 func news(i: int, buf: PackedFloat32Array) -> Variant:
-	if i >= sent.size(): sent.append(PackedFloat32Array()); room.append(0)
-	if sent[i] == buf: return null
-	var n := buf.size() / 16; var had: int = room[i]; if n > had or n < had / 4: room[i] = ceili(n * 1.3)
-	sent[i] = buf; var all := buf.duplicate(); all.resize(room[i] * 16); return [n, room[i], all]
+	if i >= sent.size(): sent.append(PackedFloat32Array()); room.append(0); shown_n.append(-1)
+	var n := buf.size() / 16; var had: int = room[i]
+	if n == 0:
+		if shown_n[i] == 0: return null
+		shown_n[i] = 0; return [0, had, null]
+	var bsz := buf.size(); var ssz := sent[i].size()
+	if bsz == ssz and sent[i] == buf:
+		if shown_n[i] == n: return null
+		shown_n[i] = n; return [n, had, null]
+	if bsz < ssz and n >= had / 4 and sent[i].slice(0, bsz) == buf:
+		if shown_n[i] == n: return null
+		shown_n[i] = n; return [n, had, null]
+	if n > had or n < had / 4: room[i] = ceili(n * 1.3)
+	sent[i] = buf; shown_n[i] = n; var all := buf.duplicate(); all.resize(room[i] * 16); return [n, room[i], all]
 
 func apply() -> void:
 	for i in out.size():
@@ -252,7 +279,7 @@ func apply() -> void:
 		var mm: MultiMesh = batches[i].mm if i < batches.size() else forest_mm; var n: int = out[i][0]
 		if mm.instance_count != out[i][1]: mm.instance_count = out[i][1]
 		if i < batches.size(): batches[i].node.visible = n > 0
-		if n: mm.buffer = out[i][2]
+		if n and out[i][2] != null: mm.buffer = out[i][2]
 		mm.visible_instance_count = n
 	out = []
 
@@ -266,7 +293,7 @@ func update(cam: Camera3D, focus: Vector3, now := false) -> void:
 	# The lists must hold until the next ones arrive: 3 m or 5 degrees of the eye, and what it covers meanwhile.
 	var us := Time.get_ticks_usec(); var dt := clampf((us - was.at) / 1e6, .004, .1); var to := cam.global_position; var way := -cam.global_basis.z
 	if was.at == 0: was = {at = us, eye = to, dir = way}
-	slip = clampf(maxf(slip * .9, 3.5 + to.distance_to(was.eye) / dt * .07), 3.5, 9); swing = clampf(maxf(swing * .9, .1 + way.distance_to(was.dir) / dt * .07), .1, .6); was = {at = us, eye = to, dir = way}
+	slip = clampf(maxf(slip * exp(-dt * 8.0), 3.5 + to.distance_to(was.eye) / dt * .045), 3.5, 7.0); swing = clampf(maxf(swing * exp(-dt * 10.0), .1 + way.distance_to(was.dir) / dt * .04), .1, .28); was = {at = us, eye = to, dir = way}
 	if task >= 0:
 		if not WorkerThreadPool.is_task_completed(task): return
 		WorkerThreadPool.wait_for_task_completion(task); task = -1; apply()
@@ -275,10 +302,10 @@ func update(cam: Camera3D, focus: Vector3, now := false) -> void:
 	# Once a quick turn is over the lists are packed again without its wide margins, and a last time when the eye has come to rest.
 	if not now and eye.distance_squared_to(last_eye) < 9 and dir.dot(last_dir) > .9962 and wide < slip * .1 + swing + (.02 if slip <= 3.51 and swing <= .11 else .3): return
 	last_eye = eye; last_dir = dir; wide = slip * .1 + swing; var planes := cam.get_frustum()
-	var bare := Land.unshaded(cam) + slip
-	if now: pack(eye, focus, planes, slip, swing, bare); apply()
+	var bare := Land.unshaded(cam) + slip; var shade := float(Quality.current().shade)
+	if now: pack(eye, focus, planes, slip, swing, bare, dir, shade); apply()
 	# High priority: a third of the cores do all the low work, and shaders being compiled can keep those for seconds.
-	else: task = WorkerThreadPool.add_task(pack.bind(eye, focus, planes, slip, swing, bare), true, "scenery")
+	else: task = WorkerThreadPool.add_task(pack.bind(eye, focus, planes, slip, swing, bare, dir, shade), true, "scenery")
 
 func _exit_tree() -> void:
 	if task >= 0: WorkerThreadPool.wait_for_task_completion(task)
