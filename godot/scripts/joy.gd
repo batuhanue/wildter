@@ -120,7 +120,15 @@ func _drive(b: int, yes: bool) -> void:
 			elif not yes: _hold(b, "pay", false)
 			else: _tap("hook"); game.press("winch")
 		JOY_BUTTON_B:
-			if yes: game.press("winch" if hauling else "park")
+			if hauling:
+				if yes: game.press("winch")
+			elif yes:
+				if not game.truck.handbrake and absf(game.truck.speed) > 2.2:
+					hud.ebrake_hold = true; _hold(b, "park", true)
+				else:
+					hud.ebrake_hold = false; game.press("park")
+			elif hud.fingers.get(900 + b, "") == "park":
+				_hold(b, "park", false); hud.ebrake_hold = false
 		JOY_BUTTON_Y: if yes: game.press("seat")
 		JOY_BUTTON_LEFT_STICK: if yes: game.press("lights")
 		JOY_BUTTON_RIGHT_STICK: if yes: game.press("close")

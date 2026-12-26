@@ -27,10 +27,12 @@ void fragment() {
 		WtSample b = sampleRibbon(int(vMix.y + 0.5), u, s, gx, gy, right, tang);
 		wtSurf = heightMix(wtSurf, b, vMix.z, 1.3);
 	}
-	float rdSnow = alpineSnowMask(xz, vTerrainWorld.y, nTex.z, wtFbm(xz * 0.055), wtFbm(xz * 0.23) - 0.5);
-	if (rdSnow > 0.02) {
-		float shoulder = smoothstep(0.12, 0.44, abs(UV.x - 0.5));
-		wtSurf = heightMix(wtSurf, sampleSnow(xz, 0.5), rdSnow * (0.28 + 0.62 * shoulder), 1.15);
+	if (abs(xz.x + 360.0) < 403.0 && abs(xz.y - 680.0) < 281.0) {
+		float rdSnow = alpineSnowMask(xz, vTerrainWorld.y, nTex.z, wtFbm(xz * 0.055), wtFbm(xz * 0.23) - 0.5);
+		if (rdSnow > 0.02) {
+			float shoulder = smoothstep(0.12, 0.44, abs(UV.x - 0.5));
+			wtSurf = heightMix(wtSurf, sampleSnow(xz, 0.5), rdSnow * (0.28 + 0.62 * shoulder), 1.15);
+		}
 	}
 	float pool = rutShade(wtSurf, n0, xz, vec2(0.0), 1.0);
 	float edge = min(UV.x, 1.0 - UV.x) + (wtFbm(xz * 0.45) - 0.5) * 0.16 + (wtSurf.h - 0.5) * 0.08;
@@ -44,7 +46,12 @@ void fragment() {
 	ALPHA = smoothstep(0.015, 0.11, edge);
 }
 void light() {
-	vec3 e = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * W_SUN;
-	DIFFUSE_LIGHT += e / W_PI;
-	if (e.r + e.g + e.b > 0.0) SPECULAR_LIGHT += e * w_ggx(NORMAL, LIGHT, VIEW, vec3(0.04), ROUGHNESS);
+	if (ATTENUATION > 0.0) {
+		float ndl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
+		if (ndl > 0.0) {
+			vec3 e = ndl * ATTENUATION * W_SUN;
+			DIFFUSE_LIGHT += e * (1.0 / W_PI);
+			SPECULAR_LIGHT += e * w_ggx(NORMAL, LIGHT, VIEW, vec3(0.04), ROUGHNESS);
+		}
+	}
 }

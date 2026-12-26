@@ -62,7 +62,25 @@ func _panel() -> Array:
 			if times.size() % 16 == 0: Pace.look(); if report.battery: amps += report.battery.getIntProperty(2) / 1000.0
 		var n := times.size(); var sum: float = times.reduce(func(a: float, b: float) -> float: return a + b, 0.0); var late := times.filter(func(t: float) -> bool: return t > goal * 1.25).size(); times.sort()
 		var d := {yol = way, ekran_hz = Report._r(DisplayServer.screen_get_refresh_rate()), kare_ms = Report._r(sum / n, 2), p99_ms = Report._r(times[int(n * .99)]), en_uzun_ms = Report._r(times[-1]), geciken_yuzde = Report._r(100.0 * late / n), gpu_ms = Report._r(_mid(gpu), 2), akim_ma = roundi(amps / maxi(1, n / 16)), isi_durumu = report.status}; d.merge(Pace.seen()); l.append(d)
-	pace.hinting = keep; Engine.max_fps = Quality.fps; return l
+	pace.hinting = keep; pace_screen(true); Engine.max_fps = Quality.fps; return l
+
+## At 60 fps on a 120 Hz LTPO screen, running the panel on 8.3 ms ticks lets a 17 ms frame land at 25 ms instead of 33 ms; menus idle at 30 Hz.
+static func pace_screen(playing := true) -> void:
+	if not playing: screen_rate(30.0); return
+	screen_rate(panel_hz(Quality.fps, Quality.top_rate()))
+static func panel_hz(fps: int, top: float) -> float: return 120.0 if fps == 60 and top >= 115.0 else float(fps)
+
+## Asks Android for a rate of the screen behind the game's surface (Surface.setFrameRate, Android 11 and up). Only a wish.
+static func screen_rate(hz: float) -> bool:
+	if not Engine.has_singleton("AndroidRuntime") or JavaClassWrapper.wrap("android.os.Build$VERSION").SDK_INT < 30: return false
+	var open: Array = [Engine.get_singleton("AndroidRuntime").getActivity().getWindow().getDecorView()]
+	while open:
+		var v: Object = open.pop_back(); if not v: continue
+		if v.has_java_method("getHolder"):
+			var face: Object = v.getHolder().getSurface(); if not face or not face.isValid(): return false
+			face.setFrameRate(hz, 0); return true
+		if v.has_java_method("getChildCount"): for i in int(v.getChildCount()): open.append(v.getChildAt(i))
+	return false
 
 var took := 0.0 ## how long a frame of the last take was
 func _take() -> float:

@@ -48,14 +48,24 @@ test('contract: Android presets match the locked look',()=>{
  atLeast(nums('godot/scripts/cover.gd',/REACH := ([\d.]+)/),[a.undergrowthReach],'undergrowth')
  assert.equal(nums('godot/shaders/forest.gdshader',/t\.a < ([\d.]+)/)[0],a.forestCardAlphaTest)
 })
-test('contract: nothing caps, scales or upscales the resolution',()=>{
+test('contract: nothing caps, scales or upscales the resolution by itself',()=>{
  for(const f of walk('src',/\.ts$/)){
   const s=read(f)
   assert(!/Math\.min\([^()]*devicePixelRatio/.test(s),f+' çözünürlüğe sınır koyuyor')
   for(const [,arg] of s.matchAll(/setPixelRatio\((.*?)\)(?:\n|;|\{)/g))assert(/^(pixelRatio\(|_:number)/.test(arg),f+' setPixelRatio('+arg)
  }
  assert(/const pixelRatio=\(\)=>Math\.max\(devicePixelRatio,/.test(read('src/client/view.ts')))
- for(const f of [...walk('godot/scripts',/\.gd$/),'godot/project.godot'])assert(!/scaling_3d|fsr|sgsr|screen_scale/i.test(read(f)),f+' iç çözünürlüğü değiştiriyor')
+ assert(!/scaling_3d|fsr|sgsr|screen_scale/i.test(read('godot/project.godot')),'godot/project.godot iç çözünürlüğü değiştiriyor')
+ for(const f of walk('godot/scripts',/\.gd$/)){
+  const s=read(f)
+  assert(!/fsr|sgsr|screen_scale|scaling_3d_mode/i.test(s),f+' ölçekleyici kullanıyor')
+  if(f==='godot/scripts/main.gd'){
+   for(const [,rhs] of s.matchAll(/scaling_3d_scale\s*=\s*([^\n;]+)/g))assert(/^(1\.0 if shot else Quality\.scale_3d\(\)|Quality\.scale_3d\(\))$/.test(rhs.trim()),f+' scaling_3d_scale='+rhs)
+  }else if(f==='godot/scripts/rain.gd'){
+   assert(!/scaling_3d_scale\s*=/.test(s),f+' iç çözünürlüğü yazıyor')
+  }else assert(!/scaling_3d/i.test(s),f+' iç çözünürlüğü değiştiriyor')
+ }
+ assert(/^var lines := 0$/m.test(read('godot/scripts/quality.gd')),'varsayılan çözünürlük tam ekran olmalı')
 })
 test('contract: the game asks for 60 frames unless the player says otherwise',()=>{
  assert.equal(frameCap.fps,60)

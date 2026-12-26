@@ -15,12 +15,40 @@ func _ready() -> void:
 ## The first screen: the cover, the name and two choices, laid out like the web game's. The world draws a few
 ## frames behind it, so its shaders are ready before anyone moves.
 func start() -> void:
+	_finish_warm()
 	hud.visible = false; game.frozen = true; visible = true; title = true; back.texture = load("res://ui/cover.webp"); back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; back.move_to_front(); body.move_to_front(); go("main")
 	if DisplayServer.get_name() == "headless": return
-	for i in 40: await get_tree().process_frame
-	if visible and title: get_viewport().disable_3d = true; Engine.max_fps = 30
+	var omni := OmniLight3D.new(); omni.omni_range = 85.0; omni.light_energy = .001; omni.visible = false
+	var spot := SpotLight3D.new(); spot.spot_range = 85.0; spot.spot_angle = 80.0; spot.light_energy = .001; spot.visible = false
+	game.add_child(omni); game.add_child(spot)
+	omni.global_position = game.cam.global_position; spot.global_transform = game.cam.global_transform
+	var peek: Array[Node3D] = []
+	var cand: Array = [game.fx.smoke.node, game.fx.bits.node, game.fx.drops.node, game.fx.skids.node, game.fx.shade.node]
+	if not game.fx.pools.is_empty(): cand.append(game.fx.pools[0])
+	if not game.works.tongues.is_empty(): cand.append(game.works.tongues[0])
+	for n in cand:
+		if is_instance_valid(n) and not n.visible: n.visible = true; peek.append(n)
+	_warm_end = func() -> void:
+		for n in peek: if is_instance_valid(n): n.visible = false
+		if is_instance_valid(omni): omni.queue_free()
+		if is_instance_valid(spot): spot.queue_free()
+	for i in 40:
+		if not (visible and title): break
+		if is_instance_valid(omni): omni.visible = i >= 8 and (i < 18 or i >= 28) and i < 36
+		if is_instance_valid(spot): spot.visible = i >= 18 and i < 36
+		if i == 36: _finish_warm()
+		await get_tree().process_frame
+	_finish_warm()
+	if visible and title: get_viewport().disable_3d = true; Engine.max_fps = 30; Tour.pace_screen(false)
 
 var title := false ## came from the first screen
+var _warm_end: Callable
+
+func _finish_warm() -> void:
+	if _warm_end.is_valid():
+		var fn := _warm_end; _warm_end = Callable(); fn.call()
+
+func _exit_tree() -> void: _finish_warm()
 func _main() -> void:
 	var s := get_viewport_rect().size; var g := Gradient.new(); g.set_color(0, Color("070c0a00")); g.set_color(1, Color("070c0ae6")); g.add_point(.5, Color("070c0a70")); var t := GradientTexture2D.new(); t.gradient = g; t.width = 4; t.height = 128; t.fill_to = Vector2(0, 1); var shade := TextureRect.new(); shade.texture = t; shade.mouse_filter = MOUSE_FILTER_IGNORE; _put(shade, Vector2(0, s.y * .6), Vector2(s.x, s.y * .4))
 	var name_ := Ui.label("Wildter", 104); name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; name_.add_theme_color_override("font_shadow_color", Color("0a133080")); name_.add_theme_constant_override("shadow_outline_size", 14); _put(name_, Vector2(0, 34), Vector2(s.x, 130))
@@ -35,11 +63,12 @@ func open() -> void:
 	if visible or game.frozen: return
 	hud.visible = false; game.frozen = true
 	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw; back.texture = ImageTexture.create_from_image(get_viewport().get_texture().get_image())
-	SaveGame.store(game); visible = true; get_viewport().disable_3d = true; Engine.max_fps = 30; go("")
+	SaveGame.store(game); visible = true; get_viewport().disable_3d = true; Engine.max_fps = 30; Tour.pace_screen(false); go("")
 
 func close() -> void:
+	_finish_warm()
 	if title: title = false; back.stretch_mode = TextureRect.STRETCH_SCALE; move_child(back, 1)
-	_edit(false); visible = false; back.texture = null; hud.visible = true; hud.let_go(); game.frozen = false; get_viewport().disable_3d = false; Engine.max_fps = Quality.fps
+	_edit(false); visible = false; back.texture = null; hud.visible = true; hud.let_go(); game.frozen = false; get_viewport().disable_3d = false; Engine.max_fps = Quality.fps; Tour.pace_screen(true)
 
 func _edit(on: bool) -> void:
 	# The control page shows the whole screen, smaller, beside the panel.
@@ -82,6 +111,7 @@ func _value(k: String) -> Variant:
 	if draft.has(k): return draft[k]
 	match k:
 		"quality": return Quality.name_
+		"lines": return Quality.active_lines()
 		"fps": return Quality.fps
 		"shadow": return Quality.shade()
 		"meter": return meter.visible
@@ -95,7 +125,7 @@ func _change(v: Variant, k: String, again := true) -> void:
 
 func apply() -> void:
 	var other: bool = draft.get("quality", Quality.name_) != Quality.name_
-	if draft.has("quality") or draft.has("fps") or draft.has("shadow"): Quality.choose(_value("quality"), _value("fps"), _value("shadow")); Engine.max_fps = 30
+	if draft.has("quality") or draft.has("lines") or draft.has("fps") or draft.has("shadow"): Quality.choose(_value("quality"), _value("fps"), _value("shadow"), _value("lines")); Engine.max_fps = 30
 	for k in ["steer", "sense", "pedal", "size", "day_speed", "volume", "volume_engine", "volume_world", "shake"]: if draft.has(k): Prefs.write(k, draft[k])
 	if draft.has("meter"): Prefs.write("meter", draft.meter); meter.show_it(draft.meter)
 	if draft.has("report"): Prefs.write("report", draft.report); report.set_on(draft.report); report.measure(meter.visible)
@@ -109,7 +139,7 @@ func _settings(l: float) -> void:
 	_line(Vector2(l + 310, 136), Vector2(2, 300)); var x := l + 356; y = 134
 	var sizes := []; if tab == "video":
 		var rates := [[30, "30"], [60, "60"]]; if Quality.top_rate() >= 118: rates.append([120, "120"])
-		sizes = [["Görüntü kalitesi", "quality", Quality.ORDER.map(func(k: String) -> Array: return [k, Quality.PRESETS[k].label])], ["Kare hızı", "fps", rates], ["Gölge kalitesi", "shadow", range(4).map(func(i: int) -> Array: return [i, SHADOWS[i]])]]
+		sizes = [["Görüntü kalitesi", "quality", Quality.ORDER.map(func(k: String) -> Array: return [k, Quality.PRESETS[k].label])], ["Çözünürlük", "lines", Quality.resolutions()], ["Kare hızı", "fps", rates], ["Gölge kalitesi", "shadow", range(4).map(func(i: int) -> Array: return [i, SHADOWS[i]])]]
 	elif tab == "sound": sizes = [["Genel", "volume", [0.0, 1.0, .05]], ["Motor", "volume_engine", [0.0, 1.0, .05]], ["Çevre", "volume_world", [0.0, 1.0, .05]]]
 	else: sizes = [["Bir günün süresi", "day_speed", [[.6, "40 dk"], [1.2, "20 dk"], [2.4, "10 dk"], [4.8, "5 dk"]]], ["Kamera sarsıntısı", "shake", [0.0, 1.0, .1]], ["Ölçüm satırı", "meter", [[false, "Kapalı"], [true, "Açık"]]], ["Performans raporu", "report", [[false, "Kapalı"], [true, "Açık"]]]]
 	for r in sizes: _row(Vector2(x, y), r[0], r[1], r[2]); y += 80

@@ -1,7 +1,7 @@
 class_name Pace extends Node
 ## The rhythm of the frames on a phone. Nothing here changes the picture, only when it is shown and how fast the chips
 ## run meanwhile:
-## - the screen refreshes at twice the frame rate the player chose, so a frame that is a millisecond late waits 8 ms
+## - at 60 frames the screen refreshes at 120 Hz where it can (Tour.pace_screen), so a frame that is a millisecond late waits 8 ms
 ##   instead of 17. Measured on an S26 Ultra (3.0.1): 99% of the frames within 17.3 ms instead of 21, same current.
 ## - Android is told how long each frame really took and how long it may take (PerformanceHintManager, Android 12 and up).
 ##   Its governor otherwise sees only an average load, and clocks the graphics chip down until a frame just fits.
@@ -12,12 +12,9 @@ const CHIP := "/sys/class/kgsl/kgsl-3d0/"
 func _ready() -> void: process_mode = PROCESS_MODE_ALWAYS; process_priority = 4096; set_process(OS.has_feature("android"))
 func _notification(what: int) -> void: if what == NOTIFICATION_APPLICATION_RESUMED: again = 1.0 # a new surface knows nothing of the old wish
 
-## The rate to ask the screen for at a frame rate: the double, where the screen can.
-static func wish(fps: int, top: float) -> int: return fps * 2 if fps > 0 and top > fps * 1.9 else fps
-
 func _process(dt: float) -> void:
 	var fps := Engine.max_fps; if again > 0: again -= dt; if again <= 0: asked = -1
-	if fps != asked and not report.touring: asked = fps; screen_rate(wish(fps, Quality.top_rate())); _aim(fps)
+	if fps != asked and not report.touring: asked = fps; Tour.pace_screen(not get_viewport().disable_3d); _aim(fps)
 	if session and hinting: _tell()
 
 func _aim(fps: int) -> void:
@@ -46,15 +43,3 @@ static func look() -> void:
 static func seen() -> Dictionary:
 	if not looks: return {ekran_karti_mhz = -1}
 	var d := {ekran_karti_mhz = roundi(mhz / looks), ekran_karti_dolu_yuzde = roundi(busy / looks)}; mhz = 0; busy = 0; looks = 0; return d
-
-## Asks Android for a rate of the screen behind the game's surface (Surface.setFrameRate, Android 11 and up). Only a wish.
-static func screen_rate(hz: float) -> bool:
-	if not Engine.has_singleton("AndroidRuntime") or JavaClassWrapper.wrap("android.os.Build$VERSION").SDK_INT < 30: return false
-	var open: Array = [Engine.get_singleton("AndroidRuntime").getActivity().getWindow().getDecorView()]
-	while open:
-		var v: Object = open.pop_back(); if not v: continue
-		if v.has_java_method("getHolder"):
-			var face: Object = v.getHolder().getSurface(); if not face or not face.isValid(): return false
-			face.setFrameRate(hz, 0); return true
-		if v.has_java_method("getChildCount"): for i in int(v.getChildCount()): open.append(v.getChildAt(i))
-	return false

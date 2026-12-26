@@ -72,7 +72,10 @@ func _ready() -> void:
 	await tap("pause"); await get_tree().create_timer(.3).timeout; var menu: Menu = main.find_children("*", "Menu", true, false)[0] if main.find_children("*", "Menu", true, false) else null
 	if not menu: for o in main.find_children("*", "", true, false): if o is Menu: menu = o
 	check("menü açılır", menu.visible and game.frozen)
-	await button(menu, "Ayarlar"); await button(menu, "Orta"); check("uygulanmadan değişmez", Quality.name_ != "medium" or menu.draft.quality == "medium"); await button(menu, "30"); await button(menu, "Uygula"); check("görüntü ayarı", Quality.name_ == "medium" and Quality.fps == 30 and Prefs.read("preset", "video") == "medium")
+	check("varsayılan tam çözünürlük", Quality.lines == 0 and is_equal_approx(get_viewport().scaling_3d_scale, 1.0))
+	check("2K ekran seçenekleri", Quality.resolutions(1440) == [[720, "720p"], [1080, "1080p"], [0, "2K"]] and Quality.resolutions(1080) == [[720, "720p"], [0, "1080p"]] and Quality.resolutions(2160) == [[720, "720p"], [1080, "1080p"], [1440, "2K"], [0, "Tam"]])
+	await button(menu, "Ayarlar"); await button(menu, "Orta"); check("uygulanmadan değişmez", Quality.name_ != "medium" or menu.draft.quality == "medium"); await button(menu, "30"); await button(menu, "Uygula"); check("görüntü ayarı", Quality.name_ == "medium" and Quality.fps == 30 and Quality.lines == 0 and Prefs.read("preset", "video") == "medium")
+	Quality.lines = 1080; check("1080p ölçeği", is_equal_approx(Quality.scale_3d(1440), .75) and is_equal_approx(Quality.scale_3d(1080), 1.0)); Quality.lines = 720; check("720p ölçeği", is_equal_approx(Quality.scale_3d(1440), .5)); Quality.lines = 0
 	await button(menu, "Oyun"); await button(menu, "40 dk"); await button(menu, "Uygula"); check("gün süresi", is_equal_approx(game.day.speed, .6))
 	# The report: switched on in the settings, it fills while the game runs and comes out as one JSON file.
 	var rp: Report = menu.report; check("rapor kapalı başlar", not rp.on); draft_report(menu, true); await wait(2); check("rapor açılır", rp.on); menu.close(); rp._sum = 9; await get_tree().create_timer(2.4).timeout

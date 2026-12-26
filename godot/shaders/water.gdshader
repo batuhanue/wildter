@@ -26,12 +26,11 @@ float through=max(wDeep,0.)*min(2.6,1./max(toEye.y,.2));
 vec3 body=mix(vec3(.150,.255,.200),vec3(.034,.182,.190),smoothstep(.1,1.7,wDeep));
 body=mix(body,vec3(.012,.078,.110),smoothstep(1.5,3.6,wDeep));
 // Light the ripples gather on the bed, in the shallows only.
-body+=vec3(.07,.078,.042)*smoothstep(.86,1.02,ripple(wp*4.6))*(1.-smoothstep(.1,1.1,wDeep));
+if(wDeep<1.1)body+=vec3(.07,.078,.042)*smoothstep(.86,1.02,ripple(wp*4.6))*(1.-smoothstep(.1,1.1,wDeep));
 // The edge breathes: a thin broken line of foam that comes and goes with the lap of the water.
 float lap=wDeep+.035*sin(w_time*.8+r0*9.)+(r0-.8)*.09;
-float wFoam=smoothstep(.012,.03,lap)*(1.-smoothstep(.045,.085,lap))*(1.-smoothstep(40.,150.,eyeDist)*.6);
-float broken=ripple(wp*7.+w_time*vec2(.9,.6));
-wFoam=max(wFoam*.8,wRun*smoothstep(.88,1.02,broken)*(1.3-2.*wDeep)*.8);
+float wFoam=smoothstep(.012,.03,lap)*(1.-smoothstep(.045,.085,lap))*(1.-smoothstep(40.,150.,eyeDist)*.6)*.8;
+if(wRun>0.&&wDeep<.65){float broken=ripple(wp*7.+w_time*vec2(.9,.6));wFoam=max(wFoam,wRun*smoothstep(.88,1.02,broken)*(1.3-2.*wDeep)*.8);}
 vec3 c=mix(body,vec3(.62,.66,.6),clamp(wFoam,0.,.8));
 float fres=.03+.97*pow(1.-max(dot(wN,toEye),0.),5.);
 vec3 refl=reflect(-toEye,wN);

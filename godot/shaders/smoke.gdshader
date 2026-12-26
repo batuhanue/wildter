@@ -29,7 +29,13 @@ void vertex() {
 		}
 	}
 	vLook = vec4(alpha, kind > 0.5 ? COLOR.r : g.z, seed, x); vTint = vec4(kind > 0.5 ? w_raw(COLOR.rgb) : COLOR.rgb, kind); // dust is of one colour all over
-	VERTEX = (VIEW_MATRIX * vec4(p, 1.0)).xyz + vec3((UV - 0.5) * size, 0.0) * vec3(1.0, -1.0, 1.0);
+	if (size <= 0.0) {
+		VERTEX = vec3(0.0);
+		POSITION = vec4(3.0, 3.0, 0.5, 1.0);
+	} else {
+		VERTEX = (VIEW_MATRIX * vec4(p, 1.0)).xyz + vec3((UV - 0.5) * size, 0.0) * vec3(1.0, -1.0, 1.0);
+		POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
+	}
 }
 void fragment() {
 	vec2 p = (UV - 0.5) * vec2(1.0, -1.0);

@@ -52,27 +52,33 @@ void vertex() {
 	bool grows = rank <= keep && away <= reach.y;
 	if (grows) {
 		cov = textureLod(cover, root / (CELL * float(GRID)) + 0.5, 0.0).r;
-		vec2 roof = root - w_yards.xy, camp = root - w_yards.zw;
-		if (max(abs(roof.x), abs(roof.y)) < 8.0) cov *= 1.0 - textureLod(yard, vec2((roof.x + 8.0) / 32.0, (roof.y + 8.0) / 16.0), 0.0).r;
-		if (max(abs(camp.x), abs(camp.y)) < 8.0) cov *= 1.0 - textureLod(yard, vec2((camp.x + 24.0) / 32.0, (camp.y + 8.0) / 16.0), 0.0).r;
 		grows = a.z < cov;
+		if (grows) {
+			vec2 roof = root - w_yards.xy, camp = root - w_yards.zw;
+			if (max(abs(roof.x), abs(roof.y)) < 8.0) cov *= 1.0 - textureLod(yard, vec2((roof.x + 8.0) / 32.0, (roof.y + 8.0) / 16.0), 0.0).r;
+			if (max(abs(camp.x), abs(camp.y)) < 8.0) cov *= 1.0 - textureLod(yard, vec2((camp.x + 24.0) / 32.0, (camp.y + 8.0) / 16.0), 0.0).r;
+			grows = a.z < cov;
+		}
 	}
 	// Worn earth, as painted by the ground shader, keeps only a few tufts.
 	if (grows) grows = a.z < cov * (1.0 - 0.88 * clamp((noise(root * 0.16 + vec2(21.0, 4.0)) - 0.68) / 0.05, 0.0, 1.0));
 	if (!grows) {
 		POSITION = vec4(3.0, 3.0, 0.5, 1.0); VERTEX = vec3(0.0); vCol = vec3(0.0); vStand = vec2(1.0);
 	} else {
-		vec4 b = hash4(id, 2u), c = hash4(id, 10u + uint(UV.y)), d = hash4(id, 20u + uint(UV.y));
+		vec4 b = hash4(id, 2u), c = hash4(id, 10u + uint(UV.y));
 		// Short turf with taller drifts through it, in the colours of the painted meadow.
-		float tall = clamp((noise(root * 0.09 + vec2(3.0, 40.0)) - 0.44) / 0.2, 0.0, 1.0);
-		float h = (0.08 + 0.08 * a.w + 0.36 * tall * (0.55 + 0.45 * b.w)) * (0.7 + 0.3 * cov);
 		float wash = clamp((noise(root * 0.021 + vec2(7.0, 3.0)) - 0.5) / 0.22, 0.0, 1.0);
 		float dry = 0.55 * wash + 0.35 * b.x * b.x, shade = (0.86 + 0.22 * noise(root * 0.055)) * (0.76 + 0.36 * b.y);
-		float ang = c.x * 6.2831853, r = 0.24 * sqrt(c.y), w = 0.011 + 0.012 * c.z, face = c.w * W_PI;
-		float lean = (0.15 + 0.45 * d.x) * h, la = ang + d.y - 0.5, lift = 0.0;
+		float ang = c.x * 6.2831853, r = 0.24 * sqrt(c.y), lift = 0.0;
 		vec2 p = root + vec2(cos(ang), sin(ang)) * r;
-		vec3 col = vec3(0.37 + 0.07 * dry, 0.42 + 0.01 * dry, 0.155 + 0.01 * dry) * shade;
+		float shown = (1.0 - smoothstep(reach.x, reach.y, away)) * (1.0 - smoothstep(keep * 0.8, keep, rank) * step(keep, 0.999));
+		float y = groundAt(root) - 0.03;
+		vec3 col;
 		if (corner > 1.5) {
+			vec4 d = hash4(id, 20u + uint(UV.y));
+			float tall = clamp((noise(root * 0.09 + vec2(3.0, 40.0)) - 0.44) / 0.2, 0.0, 1.0);
+			float h = (0.08 + 0.08 * a.w + 0.36 * tall * (0.55 + 0.45 * b.w)) * (0.7 + 0.3 * cov);
+			float lean = (0.15 + 0.45 * d.x) * h, la = ang + d.y - 0.5;
 			lift = h * (0.65 + 0.45 * d.z);
 			p += vec2(cos(la), sin(la)) * lean;
 			col = vec3(0.53 + 0.12 * dry, 0.575 + 0.01 * dry, 0.225 + 0.03 * dry) * shade;
@@ -81,24 +87,31 @@ void vertex() {
 				int f = int(clamp((noise(root * 0.013 + vec2(5.0, 17.0)) - 0.35) / 0.3 + 0.25 * (b.w - 0.5), 0.0, 0.999) * 3.0);
 				col = f == 0 ? vec3(0.863, 0.780, 0.455) : f == 1 ? vec3(0.902, 0.878, 0.800) : vec3(0.663, 0.545, 0.690);
 			}
+			vec2 off = p - w_car.xz;
+			float press = smoothstep(1.4, 2.7, length(off));
+			float rut = rutDepth(p);
+			float k = shown * mix(0.2, 1.0, press) * (1.0 - 0.87 * smoothstep(0.004, 0.031, rut));
+			// The field bows as a gust runs over it, and the bowed blades catch the light.
+			float g = windGust(p, w_time), bow = 0.1 + 0.62 * g + 0.13 * (0.3 + g) * sin(w_time * 3.4 + p.x * 1.9 + p.y * 2.7);
+			y += lift * k * (1.0 - 0.42 * bow * bow) - rut;
+			p += lift * k * (vec2(0.872, 0.49) * bow + vec2(-0.49, 0.872) * 0.09 * sin(w_time * 5.9 + p.x * 4.1 + p.y * 3.3));
+			if (press < 1.0) p += normalize(off + 1e-4) * lift * 0.55 * (1.0 - press) * shown;
+			vCol = w_linear(col) * (0.93 + (0.1 + 0.22 * step(0.001, lift)) * g);
+		} else {
+			col = vec3(0.37 + 0.07 * dry, 0.42 + 0.01 * dry, 0.155 + 0.01 * dry) * shade;
+			float w = 0.011 + 0.012 * c.z, face = c.w * W_PI;
+			p += vec2(cos(face), sin(face)) * w * (corner * 2.0 - 1.0) * min(3.0, 1.35 / keep) * step(0.001, shown);
+			y -= rutDepth(p);
+			float g = windGust(p, w_time);
+			vCol = w_linear(col) * (0.93 + 0.1 * g);
 		}
-		float y = groundAt(root) - 0.03;
-		float shown = (1.0 - smoothstep(reach.x, reach.y, away)) * (1.0 - smoothstep(keep * 0.8, keep, rank) * step(keep, 0.999));
-		if (corner < 1.5) p += vec2(cos(face), sin(face)) * w * (corner * 2.0 - 1.0) * min(3.0, 1.35 / keep) * step(0.001, shown);
-		vec2 off = p - w_car.xz;
-		float press = smoothstep(1.4, 2.7, length(off)), rut = rutDepth(p);
-		float k = shown * mix(0.2, 1.0, press) * (1.0 - 0.87 * smoothstep(0.004, 0.031, rut));
-		// The field bows as a gust runs over it, and the bowed blades catch the light.
-		float g = windGust(p, w_time), bow = 0.1 + 0.62 * g + 0.13 * (0.3 + g) * sin(w_time * 3.4 + p.x * 1.9 + p.y * 2.7);
-		y += lift * k * (1.0 - 0.42 * bow * bow) - rut;
-		p += lift * k * (vec2(0.872, 0.49) * bow + vec2(-0.49, 0.872) * 0.09 * sin(w_time * 5.9 + p.x * 4.1 + p.y * 3.3)) + normalize(off + 1e-4) * lift * 0.55 * (1.0 - press) * shown;
-		vCol = w_linear(col) * (0.93 + (0.1 + 0.22 * step(0.001, lift)) * g);
 		vStand = vec2(textureLod(uOcc, root / 2880.0 + 0.5, 0.0).r, 1.0);
 		if (away > uShade * 0.86 && w_sunny.y > 0.03) { // beyond the engine's shadow: as farShade in ground.gdshaderinc
 			float l = max(length(w_sunny.xz), 0.05), rise = w_sunny.y / l;
 			for (int i = 0; i < 4; i++) {
 				float t = min(3.0 + float(i) * 5.5, 22.0) / max(rise, 0.62);
 				vStand.y = min(vStand.y, 1.0 - smoothstep(-0.6, 2.2, textureLod(uTops, (root + w_sunny.xz / l * t) / 2880.0 + 0.5, 0.0).r * 51.0 - t * rise));
+				if (vStand.y <= 0.0) break; // min() of values in [0, 1]: from here on it stays 0
 			}
 			vStand.y = mix(1.0, vStand.y, smoothstep(uShade * 0.86, uShade, away));
 		}
@@ -114,4 +127,10 @@ void fragment() {
 	W_AIR
 	w_shade *= vStand.y;
 }
-void light() { DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * W_SUN / W_PI + leafThrough(ALBEDO, VIEW, LIGHT) * 0.6 / max(ALBEDO, vec3(0.001)) * ATTENUATION * W_SUN / W_PI; }
+void light() {
+	if (ATTENUATION > 0.0) {
+		vec3 sun = ATTENUATION * W_SUN * (1.0 / W_PI);
+		DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * sun;
+		if (dot(VIEW, LIGHT) < 0.0) DIFFUSE_LIGHT += leafThrough(ALBEDO, VIEW, LIGHT) * 0.6 / max(ALBEDO, vec3(0.001)) * sun;
+	}
+}

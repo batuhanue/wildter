@@ -20,8 +20,8 @@ void fragment() {
 	wtFoot(wtSurf, vTerrainWorld.xz, sky.y);
 	float pool = rutShade(wtSurf, n0, vTerrainWorld.xz, vec2(0.0), bareGround(wtSurf.col));
 	// The bow of the grass, seen from afar: a paler band that travels over the meadows.
-	float green = smoothstep(1.02, 1.2, wtSurf.col.g / max(wtSurf.col.r, 0.001));
-	if (green > 0.0) wtSurf.col *= 1.0 + 0.3 * green * (windGust(vTerrainWorld.xz, w_time) - 0.3);
+	float meadow = smoothstep(1.02, 1.2, wtSurf.col.g / max(wtSurf.col.r, 0.001));
+	if (meadow > 0.0) wtSurf.col *= 1.0 + 0.3 * meadow * (windGust(vTerrainWorld.xz, w_time) - 0.3);
 	ALBEDO = wtSurf.col; ROUGHNESS = wtSurf.rough; SPECULAR = 0.0; METALLIC = 0.0;
 	vec3 wn = wtNormal(n0, wtSurf);
 	// Beyond the grass the land itself shows its facets.
@@ -35,7 +35,12 @@ void fragment() {
 	w_shade *= farShade(vTerrainWorld.xz, -VERTEX.z);
 }
 void light() {
-	vec3 e = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * W_SUN;
-	DIFFUSE_LIGHT += e / W_PI;
-	if (e.r + e.g + e.b > 0.0) SPECULAR_LIGHT += e * w_ggx(NORMAL, LIGHT, VIEW, vec3(0.04), ROUGHNESS);
+	if (ATTENUATION > 0.0) {
+		float ndl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
+		if (ndl > 0.0) {
+			vec3 e = ndl * ATTENUATION * W_SUN;
+			DIFFUSE_LIGHT += e * (1.0 / W_PI);
+			SPECULAR_LIGHT += e * w_ggx(NORMAL, LIGHT, VIEW, vec3(0.04), ROUGHNESS);
+		}
+	}
 }
