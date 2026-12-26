@@ -94,3 +94,21 @@ export function canopy(k,s,{x,y,z0,z1,out=1.5,drop=.28,side=-1,hex=0xcdb68c,box=
  const P=(u,v)=>[lerp(X+e*.06,O,u),y-.01-drop*u-.035*sin(PI*u)-.012*sin(PI*v)*sin(PI*u)*2,lerp(z0,z1,v)];k.bone('awning',()=>{const m=f?3:12,n=f?2:10;k.on('canvas',hex).grid(m,n,P,{flip:e<0});k.grid(m,n,(u,v)=>{const p=P(u,v);return [p[0],p[1]-.005,p[2]]},{flip:e>0});const E=v=>P(1,v);k.on('alloy').tube([E(0),E(.5),E(1)],.017,f?5:9);if(!f){k.on('canvas',dim(hex,.90));k.grid(1,24,(u,v)=>{const p=E(v);return [p[0]+e*.018,p[1]-u*(.075+.018*sin(v*PI*16)),p[2]]},{flip:e<0});k.grid(1,24,(u,v)=>{const p=E(v);return [p[0]+e*.014,p[1]-u*(.075+.018*sin(v*PI*16)),p[2]]},{flip:e>0})}})
  k.bone('poles',()=>{for(const v of [0,1]){const p=P(1,v);k.on('alloy').rod([p[0],p[1],p[2]],[p[0]+e*.02,.02,p[2]],.013,f?5:9);if(f)continue;k.on('black').box(.07,.016,.07,[p[0]+e*.02,.012,p[2]],.005);k.rod([p[0]+e*.008,p[1]*.52,p[2]],[p[0]+e*.012,p[1]*.52-.06,p[2]],.018,9)}})
 }
+/** The tent that stands open on the roof: ridge across the car, a gable with a window and a porch on either side, a wide fly over all.
+ *  The base (floor and folded frame) is the car's; the cloth is `tent`, which the game folds flat onto `s.camp.base`. */
+export function rooftent(k,s,{y,z=-.9,w=.66,l=.68,h=1.0,cloth=0xb09a74,fly=0xa79a74,win=0x2e2d29,base=0x4a4c48}={}){
+ const f=k.far,Y=y+.09;s.camp={...s.camp,top:[0,Y,z],base:Y,ridge:h}
+ k.on('cover',base).box(2*l+.06,.075,2*w+.06,[0,y+.040,z],.014);if(!f){k.on('alloy');k.both(()=>k.box(.014,.030,2*w+.07,[l+.034,y+.040,z],.003));for(const e of [-1,1])k.box(2*l+.07,.030,.014,[0,y+.040,z+e*(w+.034)],.003)}
+ const yk=.58,wk=.82,wall=t=>t<yk?[lerp(w,w*wk,t/yk),h*t]:[lerp(w*wk,.012,(t-yk)/(1-yk)),h*t],sag=(u,v)=>.016*sin(PI*clamp(u,0,1))*sin(PI*clamp(v,0,1))
+ const lay=(m,L,hex,o,q)=>{const P=(a,b)=>{const p=m(a,b);return [p[0]+q[0],p[1],p[2]+q[2]]};k.on('canvas',hex).panel(L,[],P,{r:0,deep:0,...o});k.on('canvas',dim(cloth,.78)).bead(L,P,[[-.013,0],[-.009,.004],[.009,.004],[.013,0]],{flip:o.flip})}
+ // One half, drawn twice: the wall at +x and the gable at +z; the second time turned about.
+ const half=()=>{const n=f?2:12,P=(i,j)=>{const [x,q]=wall(j);return [x-sag(i,j),q,lerp(-l,l,i)]};k.on('canvas',cloth).grid(n,f?3:10,P,{flip:true});if(!f){k.grid(n,10,(i,j)=>{const p=P(i,j);return [p[0]-.006,p[1],p[2]]})
+   lay((a,v)=>P((a+l)/(2*l),v),round([[-l*.54,.14,.03],[l*.54,.14,.03],[l*.46,.50,.03],[-l*.46,.50,.03]],0,3),win,{flip:true,du:[0],dv:[.3]},[.006,0,0]);k.on('trim');for(const e of [l-.01,-l+.01])k.tube([0,.3,yk,.8,1].map(t=>{const [x,q]=wall(t);return [x+.004,q,e]}),.008,5)}
+  const G=[[w,0],[w*wk,yk*h],[0,h],[-w*wk,yk*h],[-w,0]].reverse(),m=(x,q)=>[x,q,l-.03*sin(PI*clamp(q/h,0,1))*(1-(x/w)**2)];k.on('canvas',cloth).panel(G,[],m,{du:f?[0]:[-.4,-.2,0,.2,.4],dv:f?[]:[.2*h,.4*h,yk*h,.8*h],r:0,deep:.005,back:true})
+  if(!f){lay(m,round([[-w*.55,.16*h,.03],[w*.55,.16*h,.03],[w*.50,.60*h,.03],[-w*.50,.60*h,.03]],0,3),win,{du:[0],dv:[.38*h]},[0,0,.006])
+   const R=(u,v)=>[lerp(-w*.62,w*.62,u),lerp(.68,.50,v)*h-.02*sin(PI*u)*v,l+.012+.34*v];k.on('canvas',dim(cloth,1.08)).grid(6,4,R);k.grid(6,4,(u,v)=>{const p=R(u,v);return [p[0],p[1]-.006,p[2]]},{flip:true});for(const q of [0,1]){const x=lerp(-w*.62,w*.62,q),a=[x,.68*h,l+.012],b=[x,.50*h,l+.012],c=R(q,1);k.on('canvas',dim(cloth,.95));k.tri(a,b,c);k.tri(c,b,a);k.on('steel').rod([x*.85,.18*h,l+.01],R(q?.95:.05,1),.004,5)}}
+  // The fly, standing off the walls; its corners are tied down.
+  const F=(u,v)=>[(w+.30)*v,h+.05-h*.44*v**1.04-.016*sin(PI*Math.min(1,v*1.02))+.018*v*sin(PI*u),lerp(-l-.34,l+.34,u)];k.on('canvas',fly).grid(f?2:12,f?2:8,F,{flip:true});k.grid(f?2:12,f?2:8,(u,v)=>{const p=F(u,v);return [p[0],p[1]-.007,p[2]]});if(f)return
+  k.on('canvas',dim(fly,.80));for(const e of [0,1])k.grid(16,1,(u,v)=>{const p=F(u,1);return [p[0]+(e?-.002:.002),p[1]-v*.045,p[2]]},{flip:!e});for(const u of [0,1]){const p=F(u,1),c=u?l:-l;k.on('steel').rod([w*wk+.01,yk*h*.9,c],p,.004,5);k.on('rope').tube([p,[w+.12,.16*h,c*1.06],[w+.02,-.05,c*.98]],.0025,4)}}
+ k.bone('tent',()=>{for(const a of [Q,-Q])k.at([0,Y,z],[0,a,0],half)})
+}

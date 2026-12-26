@@ -1,0 +1,36 @@
+import * as K from './kin.mjs'
+import {van,vanunder,vanin} from './w05.mjs'
+import {hard} from './w44.mjs'
+const {rect,lerp,bend}=K,Q=Math.PI/2,D=.188
+const pt=L=>L.map(([z,y])=>[z+(z>.45?-D:z<-1.2?D:0),y]),TEAL=0x3a7378,CREAM=0xd3c6a4
+/** The short one for the lake shore: cream over teal, its beds and drawers behind curtains. */
+export default {...van,id:'45',name:'Lakeside Camper',wb:2.794,nose:van.nose-D,rear:[[.4,-2.62+D],[1.3,-2.62+D],[2.0,-2.56+D]],edge:pt(van.edge),rail:pt(van.rail),A:pt(van.A),zf:1.4-D,doors:[{a:1.42-D,a1:1.46-D,b:.28,sill:.46,hy:1.03}],
+ colours:{paint:CREAM,paint2:TEAL,cloth:0xb8a684,soft:0x3a3836,hard:0x4a4640,liner:0xc9bfa8,carpet:0x5a4030,rim:0x8b8f8e,inpaint:CREAM,trim:0x34363a,inwood:0x64421f,pan:0x4c5a58},
+ tone:[[0,.965,'paint2'],[.965,.985,'paint',0xe9e2cc]],roofStuff:'plate',roofHex:0xe4dfd0,side:[[[.06,1.27,.04],[.06,1.80,.05],[-.74,1.80,.05],[-.74,1.27,.04]]],mouth:[rect(-.76,.80,.76,1.00,.012,1)],
+ wheel:{tread:'at',rim:'steel',stuff:'rim',hub:'cap',capStuff:'black',dish:.30,hr:.02},spare:{at:[-.44,1.06,-2.64],out:[0,0,-1]},
+ under:{...vanunder,pipe:{...vanunder.pipe,cat:.58,muffler:-2.02,L:.01,tail:[.62,.42,-2.34],two:0},tank:[{at:[-.20,.44,-.40],size:[.28,.20,.86],stuff:'steel',hex:0x9aa4a8},{at:[.24,.44,-.52],size:[.27,.19,.74],stuff:'steel',hex:0xa3a9aa}],more(k,s,g){K.loose(k,{R:s.R,tw:s.tw,rr:s.rr,...s.wheel},[0,.46,-1.98],[0,-1,0])}},
+ in:{...vanin,dog:[.22,.465,.67-D,1.54-D],sz:.46,back:-2.45+D,fl:.52,hump:.14,deckZ:-.02,deckY:.69,tunnel:[.19,.10],card:'vinyl',cardHex:0xa8946c,liner:'liner',pillar:'liner',floor:'carpet',carpetHex:0x5a4030,door:{stuff:'cloth',hex:0x9f8658},curtain:1,
+  seat:{stuff:'cloth',hex:0xc0ad88,side:'leather',sideHex:0xb39d74,pipes:6,seam:0xe0d2b0,fold:0x8a7752,w:.56,back:.68},
+  dash:{h:.36,topHex:0x3d3a36,stuff:'hard',hex:0x46433e,cluster:{w:.52,h:.160,hood:.012,out:.0,kind:'twin',stuff:'inwood',hex:0x6b4a2c,rim:'hard',max:160,r:.056,ring:'inchrome'},vents:[[-.74,.05,.06,.07],[-.10,.045,.050,.14],[.74,.05,.12,.055]],list:[{t:'vents',x:.10,y:.080,w:.22,h:.050},{t:'radio',x:.10,y:.015,w:.22,h:.055},{t:'knobs',x:-.09,y:-.075,w:.12,h:.035,n:2}],glove:[.26,-.14,.80,.0]},
+  wheel:{kind:'y3',hub:'round',hr:.046,r:.212,t:.0135},mid:{box:0,gear:{kind:'column'},transfer:null,brake:0}},
+ within(k,s,r){const f=k.far,y=r.fl
+  // Drawers of wood over the engine with a tray and the coffee, a tall lever by them.
+  k.on('inwood',0x64421f).box(.38,.43,.84,[-.05,y+.235,1.12-D],.03);k.on('inwood',0x5a3a20).box(.40,.026,.86,[-.05,y+.455,1.12-D],.012);if(!f){k.on('inwood',0x5f4025);for(const [h,q] of [[.11,.36],[.12,.22],[.12,.08]])k.box(.33,h,.012,[-.05,y+q,.70-D],.006);k.on('inchrome');for(const q of [.36,.22,.08])k.box(.09,.012,.016,[-.05,y+q,.688-D],.004);k.on('plate',0xe9e3d3).lathe([[.028,0],[.033,.006],[.034,.074],[.030,.074],[.029,.064],[0,.064]],22,[.06,y+.469,1.30-D]);k.on('inwood',0x2e1b10).lathe([[.030,.060],[0,.0605]],20,[.06,y+.469,1.30-D]);k.on('plate',0xe9e3d3).tube(bend([[.022,y+.535,1.30-D],[-.010,y+.535,1.30-D],[-.010,y+.492,1.30-D],[.024,y+.492,1.30-D]],.016),.005,7)
+   k.on('soft');for(let i=0;i<5;i++)k.lathe([[.066-i*.010,0],[.066-i*.010,.012],[.052-i*.010,.020]],16,[.17,y+.02+i*.019,.60-D]);k.on('inchrome').tube([[.17,y+.10,.60-D],[.165,y+.30,.62-D],[.165,y+.42,.62-D]],.007,8);k.on('black').lathe([[0,-.02],[.017,-.012],[.023,.006],[.016,.022],[0,.026]],14,[.165,y+.44,.62-D])}
+  // Curtains by the screen; the kitchen, the bench and the bed.
+  k.both(()=>k.on('canvas',0xb59f78).loft(Array.from({length:9},(_,i)=>[[.77-.02*(i%2),1.80,1.16-D+i*.012],[.79-.02*(i%2),1.45,1.34-D+i*.010],[.81-.02*(i%2),1.22,1.44-D+i*.012]]),{closed:false,flip:false}))
+  const Y=r.deckY;k.on('inwood',0x75512f).box(.44,.78,1.05,[-.64,Y+.39,-.52],.012);k.on('hard2',0xd2c8b2).box(.46,.034,1.07,[-.64,Y+.80,-.52],.008);if(!f){k.on('steel').lathe([[.12,.002],[.13,.006],[.13,0]],20,[-.64,Y+.818,-.78]);k.on('inblack');for(const z of [-.20,-.42])k.lathe([[.07,0],[.07,.012],[.05,.014],[0,.014]],16,[-.64,Y+.818,z]);k.on('inwood',0x64421f);for(const z of [-.86,-.52,-.18])k.box(.010,.60,.30,[-.415,Y+.38,z],.005);k.on('inchrome');for(const z of [-.74,-.40,-.06])k.box(.012,.05,.012,[-.405,Y+.50,z],.003)}
+  k.on('inwood',0x75512f).box(1.10,.36,.92,[0,Y+.18,-1.80],.012);k.on('cloth',0x4d8086).box(1.58,.13,.94,[0,Y+.44,-1.80],.045);k.on('cloth',0xd8cbac).box(1.46,.05,.52,[0,Y+.52,-1.66],.02);k.on('liner',0xe9e1cc);k.both(()=>k.box(.52,.12,.30,[.36,Y+.56,-2.08],.05))
+  for(const x of [-.44,.44])for(const q of [-.20,.20])K.curtain(k,[x+q,1.33,-2.36],1.80,{hex:0xcfc09c,w:.15,ax:[1,0,0]});k.both(()=>{for(const z of [-.02,-.66])K.curtain(k,[.86,1.26,z],1.80,{hex:0xcfc09c,w:.16})})},
+ body(k,s){const f=k.far
+  const M=K.front(k,s),T=M.tail;K.grille(k,s,M,{x0:-.47,x1:.47,y0:.808,y1:.992,n:7,t:.011,d:.03,stuff:'silver',frame:'silver',badge:.05,bo:.016});K.lamp(k,M,{kind:'box',x:.615,y:.915,w:.22,h:.145,o:-.014,ribs:6,ring:'chrome'});K.lamp(k,M,{kind:'box',x:.615,y:.822,w:.22,h:.034,o:-.012,ring:'black',lens:'amber'})
+  K.sweep(k,M.nose,1.10,[[0,.69],[.08,.69],[.125,.675],[.135,.61],[.125,.545],[.08,.525],[0,.525]],'silver',{y:.70});k.both(()=>k.on('trim').box(.070,.24,.10,[.34,.62,s.nose+.105],.016));K.plate(k,s,[0,.61,s.nose+.143],0,0,.36,.09);K.side(k,s,1.96-D,.80,()=>k.on('amber').box(.09,.04,.012,[0,0,.002],.004))
+  // Two leaves behind, the wheel on the right one.
+  K.barn(k,s,{y0:.62,y1:1.90,win:{y0:1.34,y1:1.78}});K.rearlamp(k,M,.815,.930,[[.93,1.06,'red'],[.865,.925,'red']],{rib:.03,frame:'black'});K.sweep(k,T,1.10,[[0,.60],[.10,.60],[.145,.585],[.150,.53],[.140,.47],[.10,.45],[0,.45]],'trim',{y:.62});K.plate(k,s,[.44,.80,s.dish(.44,.80)-.008],Math.PI);k.on('iron').box(.10,.26,.12,[-.44,1.06,-2.49],.012);K.hitch(k,-2.56,.40);k.bone('hatch',()=>{K.script(k,s,'LAKESIDE',.74,1.04,.032,'silver');K.emblem(k,s,.44,1.18,.042)})
+  K.slide(k,s,.22,-1.0,.90);k.other(()=>{k.on('black');for(const z of [.22,-.80])k.tube(Array.from({length:8},(_,i)=>{const y=lerp(.47,1.88,i/7),p=s.skin(...s.at(z,y));return [p[0]+.0005,y,z]}),.003,4);k.at(s.skin(...s.at(.12,1.06)),[0,Q,0],()=>{k.on('black').box(.15,.044,.006,[0,0,0],.002);k.box(.10,.03,.014,[0,0,.006],.004)})})
+  k.both(()=>{const R=rect(-2.28,1.24,-.84,1.84,.09,f?1:5);k.faint(()=>k.on('paint').bead(R,(z,y)=>s.skin(...s.at(z,y)),[[-.012,.0],[-.004,.006],[.004,.006],[.012,.0]],{flip:true,du:K.range(-2.28,-.84,.3)}))})
+  K.side(k,s,-1.62,.82,()=>k.on('black').box(.34,.026,.010,[0,0,.002],.004));s.sideBars=[[-.34,1.27,1.80]];K.fit(k,s,{mirror:{kind:'west',w:.16,h:.22,out:.19,stuff:'trim',arm:'trim'},handles:{kind:'flap'}});K.flares(k,s,{stuff:'paint2',prof:[[0,-.02],[-.002,.012],[.006,.018],[.030,.016],[.045,.004],[.05,-.004]]});K.flaps(k,s,[1],{y0:.20,y1:.44,w:.24})
+  // A low white roof piece, the tray, three cases.
+  const H=K.hightop(k,s,{zf:.98,zb:-2.38,h:.16,front:.34,back:.06,stuff:'plate',hex:0xe4dfd0,tum:.05}),Y=K.rack(k,s,{a:.34,b:-2.18,w:.70,y:H.top(-.9)+.085,h:.14,n:11,feet:0,r:.014});k.on('trim');k.both(()=>{for(const z of [.24,-.52,-1.28,-2.06])k.tube(bend([[.69,Y,z],[.80,Y-.02,z],[H.x(z,1.98)+.014,2.0,z],[H.x(z,1.98)+.016,1.95,z]],.05),.014,f?5:8)})
+  hard(k,[.02,Y,-.62],[.74,.25,.66],0x9a6a3e);hard(k,[.06,Y,-1.30],[.80,.28,.50],0x6a7367);hard(k,[.02,Y,-1.86],[.76,.32,.48],0x59635a)
+ }}
