@@ -2,14 +2,13 @@ class_name Dynamics extends RefCounted
 ## Engine, converter, clutch, differentials and tyres: the live path of src/simulation/dynamics.mjs,
 ## formula by formula. Wheels: FL FR RL RR. tools/godot/trace.mjs holds both to the same numbers.
 const DT := 1.0 / 480.0
-const R := .43
-const IW := 3.8
-const IE := .42
-const M := 1840.0
-const IZ := 2950.0
-const FINAL := 4.1
 const RAD := 180.0 / PI
 const ENGINE := [[0.0, 0.0], [500.0, 95.0], [850.0, 165.0], [1500.0, 235.0], [2500.0, 275.0], [3500.0, 265.0], [4500.0, 220.0], [5200.0, 130.0], [5700.0, 0.0]]
+# What a vehicle is, in numbers; these are the Wildter's. `fit` puts another one's in their place (cars.gd).
+var R := .43; var IW := 3.8; var IE := .42; var M := 1840.0; var IZ := 2950.0; var FINAL := 4.1; var LOW := 2.7
+var table: Array = ENGINE; var idle := 850.0; var red := 5700.0; var over := 6500.0; var rub_ := 1.0 ## its torque, where it idles and stops, and its own friction
+var grab_ := 440.0; var pump_ := 290.0; var stall := 2300.0; var joins := 1250.0; var converter := true ## clutch, torque converter
+var turns := 1.0; var stop_ := 1700.0; var tail_ := .78; var air_ := .46; var heavy_ := 4512.6; var tread_ := .28 ## what the hubs rub, brakes, the wind, a wheel's share of the weight, the tyre's width
 # hard: mu, peak, slide, rr, side, scrub. soft: c, tan phi, K, k, n, rr, wear.
 const HARD := {rock = [.90, .11, .73, .025, .19, .86], asphalt = [1.03, .10, .78, .014, .17, .86], gravel = [.68, .19, .78, .035, .26, .95], ice = [.09, .07, .55, .012, .11, .7], wet = [.42, .13, .69, .022, .20, .8]}
 const SOFT := {mud = [1800.0, 19.0, .064, 180000.0, 1.12, .08, .39], sand = [350.0, 30.0, .045, 310000.0, 1.08, .055, .25]}
@@ -38,10 +37,17 @@ var ix := PackedFloat64Array([0, 0, 0, 0]); var iy := PackedFloat64Array([0, 0, 
 var vx := 0.0; var vy := 0.0; var r := 0.0; var yaw := 0.0
 var _seen := false
 
-static func torque(rpm: float) -> float:
-	for i in range(1, ENGINE.size()):
-		if rpm <= ENGINE[i][0]:
-			var a: Array = ENGINE[i - 1]; var b: Array = ENGINE[i]
+## Another vehicle's numbers (cars.gd).
+func fit(c: Dictionary) -> void:
+	R = c.R; M = c.kg; IZ = c.iz; FINAL = c.final; LOW = c.low; IW = maxf(.5, 3.8 * c.wheel * c.R * c.R / 6.6564); IE = c.spin
+	table = c.engine; idle = c.idle; red = c.red; over = c.red + 700.0; rub_ = c.drag; var big: float = c.peak / 275.0
+	grab_ = 440.0 * big; pump_ = 290.0 * big; stall = clampf(2300.0 * c.red / 5700.0, 1350.0, 2700.0); joins = c.idle * 1.45; converter = c.shift != "MT"
+	turns = c.kg * c.R / 791.2; stop_ = c.brake; tail_ = c.tail; air_ = c.area; heavy_ = c.kg * 2.4525; tread_ = c.width * 1.037
+	var h: float = c.half; px = PackedFloat64Array([h, h, -h, -h]); py = PackedFloat64Array([c.track[0], -c.track[0], c.track[1], -c.track[1]]); e = idle * TAU / 60.0
+static func torque(rpm: float, table_: Array = ENGINE) -> float:
+	for i in range(1, table_.size()):
+		if rpm <= table_[i][0]:
+			var a: Array = table_[i - 1]; var b: Array = table_[i]
 			return a[1] + (b[1] - a[1]) * clampf((rpm - a[0]) / (b[0] - a[0]), 0.0, 1.0)
 	return 0.0
 
@@ -67,15 +73,15 @@ func _ready_tick() -> void:
 		var bx := px[i] * sa - py[i] * ca; var by := px[i] * ca + py[i] * sa; _inv_x[i] = 1.0 / M + bx * bx / IZ; _inv_y[i] = 1.0 / M + by * by / IZ
 		var peak := 0.0; var length := 0.0; var deep := 0.0; var rr := 0.0; var lk := 1.0
 		if N > 0.0 and name != "air":
-			var A := clampf(N / (air[i] * 6894.76 * .85 + 21000.0), .012, .24); length = clampf(A / .28, .08, .8)
+			var A := clampf(N / (air[i] * 6894.76 * .85 + 21000.0), .012, .24); length = clampf(A / tread_, .08, .8)
 			if is_soft: peak = soft[0] * A + N * tan(soft[1] / RAD); deep = clampf(pow(N / (A * soft[3]), 1.0 / soft[4]), 0.0, .32)
 			else:
 				var sens := 1.0
 				if simcade:
 					# Tire load sensitivity (mu drops with heavy vertical load, optimum slip angle widens: RBR NGP / Pacejka).
 					var kl := .145 if name in ["asphalt", "rock"] else .085 if name in ["gravel", "wet"] else .05
-					sens = clampf(1.0 - kl * (N - 4512.6) / 4512.6, .78, 1.08)
-					lk = lerpf(.93, 1.15, clampf((N / 4512.6 - .45) / 1.25, 0.0, 1.0))
+					sens = clampf(1.0 - kl * (N - heavy_) / heavy_, .78, 1.08)
+					lk = lerpf(.93, 1.15, clampf((N / heavy_ - .45) / 1.25, 0.0, 1.0))
 				peak = hard[0] * N * sens; rr = hard[3] * roll[i]
 		else: _fy[i] = 0.0
 		_peak[i] = peak; _length[i] = length; _deep[i] = deep; _rr[i] = rr; _load_k[i] = lk
@@ -88,7 +94,7 @@ func advance() -> void:
 
 func _step() -> void:
 	var co := cos(yaw); var sn := sin(yaw); var rpm := e * 60.0 / TAU
-	var g := gas / 100.0; var G := ratio * FINAL * (2.7 if low else 1.0)
+	var g := gas / 100.0; var G := ratio * FINAL * (LOW if low else 1.0)
 	var hb := park or (simcade and ebrake); var hb_free := simcade and hb and (absf(w[0]) + absf(w[1])) * R > 1.1
 	var tb_free := simcade and not low and brake > 15.0 and trail_brake > .28 and (absf(w[0]) + absf(w[1])) * R > 3.5
 	var loose_drive := float(kind[2] == "gravel" or _yielding) * clampf(absf(steer[0]) / .20, 0.0, 1.0) * clampf(g, .25, 1.0)
@@ -99,7 +105,7 @@ func _step() -> void:
 	if auto_box and G != 0.0:
 		speed_ratio = clampf(absf(G * (c0 * (w[0] + w[1]) + c2 * (w[2] + w[3]))) / maxf(1.0, e), 0.0, 1.0)
 		G *= 2.1 - 1.1 * minf(speed_ratio, .86) / .86
-	if g > 0.0: g = 1.0 - pow(1.0 - g, 1.0 + 2.5 * clampf(1.0 - rpm / 5700.0, 0.0, 1.0))
+	if g > 0.0: g = 1.0 - pow(1.0 - g, 1.0 + 2.5 * clampf(1.0 - rpm / red, 0.0, 1.0))
 	var way := -1.0 if G < 0.0 else 1.0; var free := gas > 85.0 and _mud
 	var tcs_fade := (0.0 if hb else 1.0 - .92 * rear_bias_k) if simcade else 1.0
 	if tcs and tcs_fade > 0.0:
@@ -110,32 +116,32 @@ func _step() -> void:
 				if (c0 if i < 2 else c2) != 0.0 and load_[i] > 0.0: mx = maxf(mx, clampf((slip[i] * way - from) / .55, 0.0, 1.0))
 		g *= 1.0 - .68 * mx * tcs_fade
 	cut = g
-	var burn := 0.0 if off else (g * torque(rpm) + clampf((850.0 - rpm) / 400.0, 0.0, 1.0) * 100.0) * clampf((5700.0 - rpm) / 350.0, 0.0, 1.0)
-	et = burn - (16.0 + .014 * rpm + .000001 * rpm * rpm)
+	var burn := 0.0 if off else (g * torque(rpm, table) + clampf((idle - rpm) / 400.0, 0.0, 1.0) * 100.0 * rub_) * clampf((red - rpm) / 350.0, 0.0, 1.0)
+	et = burn - (16.0 + .014 * rpm + .000001 * rpm * rpm) * rub_
 	e = maxf(0.0, e + et / IE * DT)
 	var mag := sqrt(vx * vx + vy * vy)
-	if mag > .001: vx -= .46 * mag * vx / M * DT; vy -= .46 * mag * vy / M * DT
-	var fore := vx * co + vy * sn; var left := -vx * sn + vy * co; var push := 1700.0 * brake / 100.0; var grab := .45 if _yielding else .16
+	if mag > .001: vx -= air_ * mag * vx / M * DT; vy -= air_ * mag * vy / M * DT
+	var fore := vx * co + vy * sn; var left := -vx * sn + vy * co; var push := stop_ * brake / 100.0; var firm := stop_ / 1700.0; var grab := .45 if _yielding else .16
 	for i in 4:
 		var o := w[i]; var u := (fore - r * py[i]) * _cos[i] + (left + r * px[i]) * _sin[i] + du[i]; var ro := R * o; var k := (ro - u) / maxf(.55, maxf(absf(ro), absf(u))); var tc := 0.0
-		if tcs and tcs_fade > 0.0 and not free and (c0 if i < 2 else c2) != 0.0: tc = clampf((k * way - grab) / .45, 0.0, 1.0) * 750.0 * tcs_fade
-		var abs_slip := .17; var front_share := 1.0; var rear_share := .78; var abs_cut := .82
+		if tcs and tcs_fade > 0.0 and not free and (c0 if i < 2 else c2) != 0.0: tc = clampf((k * way - grab) / .45, 0.0, 1.0) * 750.0 * firm * tcs_fade
+		var abs_slip := .17; var front_share := 1.0; var rear_share := tail_; var abs_cut := .82
 		if simcade:
 			# Cornering EBD: trail-braking reserves front friction circle for turn-in lateral bite and saturates unloaded rear.
 			front_share = lerpf(1.0, .44, trail_brake)
-			rear_share = lerpf(.78, 2.25, trail_brake)
+			rear_share = lerpf(tail_, 2.25, trail_brake)
 			var loose_surface := .55 if kind[i] == "gravel" or _yielding else 0.0
 			abs_slip = lerpf(.17, .68, maxf(trail_brake if i >= 2 else 0.0, loose_surface))
 			if i >= 2 and trail_brake > .12: abs_cut = lerpf(.82, .05, trail_brake)
 		var ab := 1.0 - abs_cut * clampf((-k - abs_slip) / .55, 0.0, 1.0) if abs_ else 1.0
-		var hb_cap := (4000.0 if simcade else 2800.0) if hb and i >= 2 else 0.0
+		var hb_cap := (4000.0 if simcade else 2800.0) * firm if hb and i >= 2 else 0.0
 		var cap := (hb_cap + push * ab * (front_share if i < 2 else rear_share) + tc) * DT
 		var b := clampf(-o * IW, -cap, cap); braked[i] = -b / DT; o += b / IW
-		var d := (4.0 + .12 * absf(o)) * DT; w[i] = o + clampf(-o * IW, -d, d) / IW
-	var bite := clampf((rpm - 560.0) / 420.0, 0.0, 1.0) * (.95 if gas > 1.0 else clampf((rpm - 800.0) / 350.0, 0.0, 1.0)) if own_clutch else engage / 100.0; var clutch := 440.0 * bite * DT
+		var d := (4.0 + .12 * absf(o)) * turns * DT; w[i] = o + clampf(-o * IW, -d, d) / IW
+	var bite := clampf((rpm - (idle - 290.0)) / 420.0, 0.0, 1.0) * (.95 if gas > 1.0 else clampf((rpm - (idle - 50.0)) / 350.0, 0.0, 1.0)) if own_clutch else engage / 100.0; var clutch := grab_ * bite * DT
 	if auto_box:
-		var pump := 290.0 * minf(1.25, (rpm / 2300.0) * (rpm / 2300.0)) * clampf((1.0 - speed_ratio) / .12, 0.0, 1.0); var locked := speed_ratio > .9 and rpm > 1250.0
-		bite = 1.0 if locked else clampf(pump / 440.0, 0.0, 1.0); clutch = (440.0 if locked else pump) * DT
+		var pump := pump_ * minf(1.25, (rpm / stall) * (rpm / stall)) * clampf((1.0 - speed_ratio) / .12, 0.0, 1.0); var locked := speed_ratio > .9 and rpm > joins
+		bite = 1.0 if locked else clampf(pump / grab_, 0.0, 1.0); clutch = (grab_ if locked else pump) * DT
 	if hb_free and rear_only: clutch = 0.0
 	engagement = bite
 	_J.fill(0); _L.fill(0); var heavy := 1.0 / IE + G * G * cc / IW
@@ -204,7 +210,7 @@ func _step() -> void:
 	_solve(12, G, c0, c2, heavy, clutch, hb_free or tb_free, lsd_4h); fore = vx * co + vy * sn; left = -vx * sn + vy * co
 	for i in 4:
 		slip[i] = _slip(w[i], (fore - r * py[i]) * _cos[i] + (left + r * px[i]) * _sin[i] + du[i]); drive[i] = _J[i] / DT; angle[i] += w[i] * DT
-	_seen = true; yaw += r * DT; e = clampf(e, 0.0, 6500.0 * TAU / 60.0); ct = _L[3] / DT
+	_seen = true; yaw += r * DT; e = clampf(e, 0.0, over * TAU / 60.0); ct = _L[3] / DT
 	cs = e - G * (c0 * (w[0] + w[1]) + c2 * (w[2] + w[3]))
 
 ## Where the driver's hands put the front wheels: `steerAim` in dynamics.mjs. nose and tail are the tangents of the ways
@@ -217,9 +223,9 @@ static func steer_aim(input: float, speed: float, nose: float, tail: float, mu: 
 
 ## Layered simcade steering: tracks front-axle travel vector, preserves optimum slip on gentle turns,
 ## opens full peak turn-in bite on aggressive entry/handbrake/trail-brake, and grants 45° counter-steer + SAT self-steer.
-static func steer_aim_drift(input: float, speed: float, nose: float, tail: float, _mu: float, side_: float, drift: float, initiate: float) -> float:
-	var v := absf(speed); var slow := maxf(0.0, 1.0 - v / 7.0); var base_lock := .54 + .11 * slow * slow
-	var lock := lerpf(base_lock, .785, clampf(drift * 1.3, 0.0, 1.0)); var fast := clampf((speed - 3.0) / 3.0, 0.0, 1.0)
+static func steer_aim_drift(input: float, speed: float, nose: float, tail: float, _mu: float, side_: float, drift: float, initiate: float, far := .54, more := .11, most := .785) -> float:
+	var v := absf(speed); var slow := maxf(0.0, 1.0 - v / 7.0); var base_lock := far + more * slow * slow
+	var lock := lerpf(base_lock, most, clampf(drift * 1.3, 0.0, 1.0)); var fast := clampf((speed - 3.0) / 3.0, 0.0, 1.0)
 	var beta_f := atan(nose); var beta_r := atan(tail)
 	var counter := clampf(drift * (1.0 if input * beta_r > .01 else 0.0), 0.0, 1.0)
 	var alpha_cap := atan(side_) * (1.28 + .42 * initiate)

@@ -9,6 +9,7 @@ const SPRUNG := {kg = KG - AXLES, at = Vector3(0, UP - .76, -.07), turn = Vector
 # By World.KINDS: asphalt, gravel, dirt, mud, rock, grass, water, sand, snow.
 const MU := [.78, .68, .66, .38, .78, .6, .38, .55, .2]
 const GIVE := [1.0, .92, .9, .7, 1.0, .86, .75, .72, .68] ## soft ground swallows part of a landing
+var stock := KG ## what the vehicle weighs by itself
 var air := 0.0; var time := 0.0; var metres := 0.0 ## in flight now; the flight before the last touchdown
 var landed := 0.0 ## speed into the ground at this step's touchdown, as a stock truck on asphalt would feel it
 var hits := 0; var force := 0.0; var crashed := false ## hard hits, landings and crashes alike
@@ -39,7 +40,7 @@ func step(dt: float, vel: Vector3, known: Vector3, turn_: Vector3, b: Basis, tou
 	else:
 		var into := -before.dot(ground)
 		if air > .12 and into > .8 and quiet <= 0:
-			landed = into * sqrt(kg / KG) * GIVE[kind]; var t := touch.map(func(o): return float(o))
+			landed = into * sqrt(kg / stock) * GIVE[kind]; var t := touch.map(func(o): return float(o))
 			nose = (t[0] + t[1] - t[2] - t[3]) / down; side = (t[1] + t[3] - t[0] - t[2]) / down; time = air; metres = gone
 			if landed > 1.6: _strike(landed, false)
 		air = 0; gone = 0; belly = 0

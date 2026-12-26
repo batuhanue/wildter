@@ -152,10 +152,10 @@ func _wheels(game: Game, t: Truck, body: Transform3D, v: Vector3, light: float, 
 	for i in 4:
 		var on := t.touch[i]; var kind := t.under[i]; var n: Vector3 = t.normal[i]
 		if on: normal[i] = normal[i].lerp(n, settle).normalized()
-		var up: Vector3 = normal[i]; foot.append(body * hubs[i].origin - up * (Truck.RADIUS - game.low[i]))
+		var up: Vector3 = normal[i]; foot.append(body * hubs[i].origin - up * (game.truck.radius - game.low[i]))
 		var head := (body.basis * Vector3(sin(t.angle[i]), 0, cos(t.angle[i])))
 		dark[i] += ((minf(.78, (.36 + .34 * clampf(t.load_[i] / 4200, .25, 1.25)) * dim) if on else 0.0) - dark[i]) * settle
-		shade.mm.set_instance_transform(i, Transform3D(lay(up, head) * Basis.from_scale(Vector3(.26 * 1.8, 1, Truck.RADIUS * 1.9)), foot[i] + up * .085)); shade.mm.set_instance_custom_data(i, Color(dark[i], 0, 0, 0))
+		shade.mm.set_instance_transform(i, Transform3D(lay(up, head) * Basis.from_scale(Vector3(.26 * 1.8, 1, game.truck.radius * 1.9)), foot[i] + up * .085)); shade.mm.set_instance_custom_data(i, Color(dark[i], 0, 0, 0))
 		if not on: stamp[i] = Vector3.INF; carry[i] = 0.0; continue
 		down += 1; var p: Vector3 = t.point[i]; var k := i ^ 1; var slip := absf(t.lab.slip[k]); var side := rad_to_deg(atan2(absf(t.lab.dv[k]), maxf(1, absf(t.lab.du[k])))); var hard := kind == 0 or kind == 4
 		if DIRT.has(kind):
@@ -182,7 +182,7 @@ func _wheels(game: Game, t: Truck, body: Transform3D, v: Vector3, light: float, 
 		# Rain lies on hard ground: the tread lifts it as it does the shallows of a lake.
 		var film := hard and game.day.weather.z > .3
 		if not film and not SPRAY.has(kind) or game.walker: carry[i] = 0.0; continue
-		var s: Array = SPRAY[6 if film else kind]; var tread := t.lab.w[k] * Truck.RADIUS; var gap2 := absf(tread - t.lab.du[k]); var wet := film or kind == 6; var depth := .34 * game.day.weather.z * minf(1, absf(t.lab.du[k]) / 9) if film else 1.0
+		var s: Array = SPRAY[6 if film else kind]; var tread := t.lab.w[k] * game.truck.radius; var gap2 := absf(tread - t.lab.du[k]); var wet := film or kind == 6; var depth := .34 * game.day.weather.z * minf(1, absf(t.lab.du[k]) / 9) if film else 1.0
 		carry[i] += (s[0] * maxf(0, gap2 - .3) + s[1] * maxf(0, absf(t.lab.du[k]) - 1.2)) * depth * minf(dt, .05); var count := mini(12, int(carry[i])); carry[i] -= count
 		if count: _throw(count, s, wet, p, head, tread, v, gap2)
 	if game.day.weather.y: rate -= .16 * game.day.weather.y; seen += 1 # the rain washes the truck

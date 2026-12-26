@@ -100,9 +100,9 @@ func _tyres(t: Truck, dt: float) -> void:
 	var here := {}; var spin := 0.0; var on := "dirt"; var v := absf(t.speed); var want_hard := 0.0; var want_loose := 0.0
 	for i in 4:
 		if not t.touch[i]: continue
-		var k := i ^ 1; var s: String = COVER[t.under[i]]; here[s] = here.get(s, 0.0) + .25; var more := absf(t.lab.w[k]) * Truck.RADIUS - v
+		var k := i ^ 1; var s: String = COVER[t.under[i]]; here[s] = here.get(s, 0.0) + .25; var more := absf(t.lab.w[k]) * t.radius - v
 		if more > spin: spin = more; on = s
-		var lat := absf(t.lab.dv[k]); var scrub := absf(t.lab.w[k] * Truck.RADIUS - t.lab.du[k]); var slide := sqrt(lat * lat + scrub * scrub * .55)
+		var lat := absf(t.lab.dv[k]); var scrub := absf(t.lab.w[k] * t.radius - t.lab.du[k]); var slide := sqrt(lat * lat + scrub * scrub * .55)
 		if t.under[i] in FIRM: want_hard = maxf(want_hard, clampf((slide - 1.7) / 6.5, 0.0, 1.0) * (1.0 - .5 * t.wetness) * (.75 if t.under[i] == 4 else 1.0))
 		elif t.under[i] != 6: want_loose = maxf(want_loose, clampf((maxf(lat, scrub * .75) - 1.3) / 5.8, 0.0, 1.0))
 	for s in here: if not share.has(s): share[s] = 0.0
