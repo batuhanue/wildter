@@ -63,5 +63,6 @@ export function loose(k,w,p,out=[0,1,0]){const q=[p[0]+out[0]*.1,p[1]+out[1]*.1,
 /** The four on their hubs (and what stands spare). */
 export function wheels(k,s,c){
  const w={R:c.R,tw:c.tw,rr:c.rr,...c.wheel},H=c.R;for(const [i,b] of [[0,'hub1'],[1,'hub3']])k.both(()=>k.bone(b,()=>k.at([c.trackB&&i?c.trackB:c.track,H,i?-s.F:s.F],[0,0,-Q],()=>wheel(k,w,{drum:i&&c.drum}))))
+ if(c.dual)k.both(()=>k.bone('hub3',()=>k.at([(c.trackB??c.track)-c.dual,H,-s.F],[0,0,-Q],()=>wheel(k,w,{bare:1})))) // twin tyres: the inner one
  if(c.spare)k.bone('spare',()=>loose(k,w,c.spare.at,c.spare.out??[0,0,-1]))
 }
