@@ -1,0 +1,30 @@
+import * as K from './kin.mjs'
+import {cab,cabunder,cabin} from './w12.mjs'
+const {rect,round,lerp,bend}=K
+const Q=(w0,w1,w2,y0,y1,y2,r)=>[[-w0,y0,r],[w0,y0,r],[w1,y1,r],[w2,y2,r],[-w2,y2,r],[-w1,y1,r]]
+/** The blue-grey double cab: a big barred mouth, lamps on the roof bar, wooden boxes in the bed. */
+export default {...cab,id:'49',name:'Frontier 4x4',wb:3.22,R:.415,colours:{paint:0x4c5c70,cloth:0x56657a,soft:0x282b30,hard:0x2f3338,liner:0x565b62,clad:0x33363a,carpet:0x222529,inpaint:0x45546a},
+ sec:[[.54,.050],[.72,.014],[.92,0],[1.08,.006],[1.30,.030]],
+ swell:(x,z)=>.030*K.smooth(.60,.48,Math.abs(x))*K.smooth(2.4,2.0,z)-.014*K.smooth(.30,.20,Math.abs(x))*K.smooth(2.4,1.9,z),
+ mouth:[round(Q(.46,.58,.50,.780,.930,1.095,.05),0,3),rect(-.40,.585,.40,.665,.02,2)],
+ wheel:{tread:'mud',rim:'split',stuff:'black',hex:0x2b2d30,N:6,n:6,dish:.40,hub:'cap',capStuff:'black',sw:.36},
+ under:{...cabunder,rail:.42,engine:{type:'I',n:5,diesel:1,cover:'cover',air:'cover'},box:{auto:1,L:.62},pipe:{x:-.27,cat:.60,muffler:-.62,tail:[-.60,.50,-2.62],two:1},more(k,s,g){K.loose(k,{R:s.R-.02,tw:s.tw,rr:s.rr,tread:'at',rim:'steel',stuff:'steel'},[0,.66,-2.30],[0,-1,0]);K.shield(k,[-.44,2.34,.44,1.70],.55,{stuff:'steel',holes:4})}},
+ in:cabin({seat:{stuff:'leather',hex:0x56647c,side:'leather',sideHex:0x46536a,seam:0xa9b7ca,fold:0x35404f,pipes:1,w:.54,back:.66,bolster:.10},door:{mod:1,trim:'insilver',stuff:'leather',hex:0x3c4654},
+  dash:{h:.35,bow:.05,topHex:0x373b41,stuff:'hard',hex:0x2d3035,cluster:{w:.40,h:.160,hood:.055,out:.045,kind:'mod',max:220,rev:6,ring:'inchrome',r:.058},vents:[[-.72,.03,.060,.13],[-.10,.050,.050,.13],[.255,.050,.050,.13],[.78,.03,.060,.12]],trim:'insilver',trimHex:0x6b7076,trimY:-.055,trimH:.014,stack:{w:.25,x:.078,y:.165,panel:'hard',hex:0x24272b,list:[{t:'screen',h:.135,sw:.92},{t:'heater',h:.054,dials:1},{t:'switches',h:.026,n:6,lit:[2]},{t:'switches',h:.026,n:5}]}},
+  wheel:{kind:'air',hub:'round',hr:.064,r:.198,trim:'insilver',grips:1,t:.0158},mid:{w:.155,h:.28,hex:0x2f3338,gear:{kind:'auto',x:.03,h:.18,rim:'inchrome'},transfer:null,cups:1,arm:'leather',armHex:0x46536a,brake:{x:.055}}}),
+ body(k,s){const f=k.far,M=K.front(k,s),T=M.tail,L=round(Q(.445,.562,.485,.792,.930,1.082,.05),0,5)
+  // Two thick bars across a honeycomb, the oval badge between them.
+  K.grille(k,s,M,{line:L,x0:-.562,x1:.562,y0:.792,y1:1.082,kind:'hex',n:7,nv:16,t:.007,d:.030,stuff:'black',frame:'grille',fat:.034,badge:0});for(const y of [.885,.990]){const w=lerp(.52,.50,(y-.88)/.12);k.on('grille').loft([[0,-.019],[.016,-.014],[.020,0],[.016,.014],[0,.019]].map(([o,h])=>Array.from({length:9},(_,i)=>{const x=lerp(-w,w,i/8),p=M.nose(x,y+h);return [x,y+h,p[2]+o-.004]})),{closed:false})}
+  {const p=M.nose(0,.937)[2]+.012;k.at([0,.937,p],[Math.PI/2,0,0],()=>{const E=(r,h)=>Array.from({length:f?12:32},(_,i)=>{const a=i/(f?12:32)*2*Math.PI;return [Math.cos(a)*r*2.1,h,Math.sin(a)*r]});k.on('silver').loft([E(.052,-.02),E(.052,.010),E(.047,.014)],{closed:true,flip:true,caps:true});k.on('ink',0x1d2a3c).loft([E(.046,.0135),E(.045,.017)],{closed:true,flip:true,caps:true})});K.word(k,'IRONWOOD',[0,.937,p+.018],.026,'silver',{deep:.003,gap:.3})}
+  K.cover(k,s,M,[[.615,.955,.04],[.86,.930,.05],[1.10,1.030,.03],[1.17,1.130,.02],[.90,1.120,.05],[.575,1.095,.03]],{ring:'black',back:'silver',bulge:.006,things:[{x:.74,y:1.020,r:.050},{x:.89,y:1.030,r:.036},{x:1.03,y:1.075,w:.09,h:.036,lens:'amber'}]})
+  // Dark bumper with the silver plate let into it, fog pockets on the corners.
+  K.sweep(k,M.nose,1.14,[[-.02,.775],[.055,.765],[.085,.730],[.085,.62],[.045,.54],[-.03,.53]],'clad',{y:.70});K.sweep(k,M.nose,.60,[[.055,.745],[.108,.735],[.116,.665],[.108,.655],[.05,.655]],'silver',{y:.70});K.sweep(k,M.nose,.52,[[.05,.612],[.104,.605],[.090,.535],[.02,.515]],'silver',{y:.70});k.on('black').box(.70,.050,.02,[0,.635,s.nose+.090],.006);K.plate(k,s,[0,.703,s.nose+.122],0,0,.40,.085);for(const q of [1,-1]){const p=M.nose(.80*q,.690);k.on('black').box(.22,.090,.02,[p[0],p[1],p[2]+.074],.016,[0,q*.24,0]);K.lamps(k,[[p[0],p[1],p[2]+.084]],{r:.036,ring:'silver',cage:0})}k.both(()=>k.on('red',0xa02a20).tube(bend([[.36,.60,s.nose+.07],[.36,.60,s.nose+.145],[.36,.545,s.nose+.145],[.36,.545,s.nose+.06]],.02),.012,f?4:8))
+  K.cabback(k,s,{y0:.80});K.tub(k,s,{y:.80,lining:'cover',cap:'trim',gate:{y0:.77,y1:1.295}});k.bone('hatch',()=>{k.on('black').box(.22,.055,.02,[0,1.19,s.dish(0,1.19)-.006],.008);K.word(k,'FRONTIER',[0,.97,s.dish(0,.97)-.004],.085,'clad',{rot:[0,Math.PI,0],deep:.005});K.script(k,s,'4x4',-.62,.84,.032,'silver')});K.rearlamp(k,M,.765,.905,[[1.10,1.27,'red'],[1.045,1.095,'clear'],[.93,1.040,'red']],{frame:'black',rib:.03})
+  K.sweep(k,T,1.02,[[0,.79],[.14,.78],[.16,.75],[.155,.65],[.12,.61],[0,.61]],'clad',{y:.78});K.plate(k,s,[0,.70,-3.01],Math.PI,0,.36,.09);K.hitch(k,-2.95,.56)
+  // The bar behind the cab with two rows of lamps, falling to the rails.
+  K.hoop(k,s,{z:-1.27,x:.80,y0:1.31,y1:1.95,back:1.05,r:.038,stuff:'clad',lean:.06});K.hoop(k,s,{z:-1.37,x:.75,y0:1.31,y1:1.90,back:0,r:.028,stuff:'clad',lean:.06});K.flood(k,[[-.45,2.030,-1.29],[-.27,2.030,-1.29],[.27,2.030,-1.29],[.45,2.030,-1.29]],{w:.16,h:.080})
+  // Wooden boxes and a crate behind the cab.
+  const y=s.bedY;K.crate(k,[-.36,y,-1.62],{});K.crate(k,[.38,y,-1.60],{});K.box(k,[0,y,-2.24],[.95,.34,.48],{hex:0x7a5a38,stuff:'wood'});K.jerry(k,[.62,y,-2.30],{hex:0x55573f})
+  K.flares(k,s,{stuff:'clad',bolts:2,prof:[[0,-.03],[-.004,.070],[.006,.088],[.052,.082],[.092,.040],[.100,-.004]]});K.steps(k,s,{y:.50,out:.09,r:.036});K.strip(k,s,.92,-1.08,[[0,.715],[.014,.710],[.016,.640],[-.01,.625]],'clad');k.both(()=>{const p=s.skin(...s.at(1.10,1.05));k.on('black').box(.012,.070,.170,[p[0]+.002,1.05,1.10],.005);k.on('silver').box(.010,.012,.150,[p[0]+.008,1.05,1.10],.002)});K.sideword(k,s,'FRONTIER',.62,1.12,.032,'silver')
+  K.fit(k,s,{wipers:{x:[.60,-.10],len:.56},mirror:{kind:'mod',stuff:'trim',w:.24,h:.18,out:.18},handles:{kind:'mod',stuff:'black'}});K.flaps(k,s,[0,1],{y0:.34,y1:.62})
+ }}

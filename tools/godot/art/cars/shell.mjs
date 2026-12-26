@@ -69,10 +69,12 @@ export function shell(k,s){
   const xs=f?[]:[.995,.96,.85,.6,.4,.2,0,-.2,-.4,-.6,-.85,-.96,-.995].map(x=>x*s.FX),front=xs.map(x=>[x,s.hoodEnd(x)-g]),hu=f?[-.4,0,.4]:[...range(-.9,.9,.07)],hv=f?[1]:[...range(z0,s.N,.1),...[0,.2,.4,.6,.8].map(a=>s.N+(s.face(0,s.yt)-s.N)*Q*a)]
   const L=[...side,...front,...side.map(([x,z])=>[-x,z]).reverse()].filter((p,i,l)=>!i||hypot(p[0]-l[i-1][0],p[1]-l[i-1][1])>.003)
   const hb=s.bonnetFixed?'body':'hood';k.bone(hb,()=>{paint();toned(k,s,()=>k.panel(L,f?[]:s.holes?.hood??[],(x,v)=>s.hood(x,v),{du:hu,dv:hv,flip:true,deep:.014,r:.004}),s.toneHood??[])
-   k.on('inpaint').panel(grow(L,-.004),[],(x,v)=>{const p=s.hood(x,v);return [p[0],p[1]-.008,p[2]-.006]},{du:f?[0]:[-.5,-.25,0,.25,.5],dv:f?[]:[...range(z0,s.N,.25),s.N,s.N+.04,s.N+.08],r:0,deep:0})
+   k.on('inpaint').panel(grow(L,-.004),[],(x,v)=>{const p=s.hood(x,v);return [p[0],p[1]-.008,p[2]-.006]},{du:f?[0]:hu,dv:f?[]:[...range(z0,s.N,.2),s.N,s.N+.04,s.N+.08],r:0,deep:0})
    if(!f&&!s.bonnetFixed){const low=d=>(u,v)=>{const p=s.hood(u,v);return [p[0],p[1]-d,p[2]]},w=s.FX-.03,a=z0+.05,b=s.N-.03,c=(a+b)/2;k.panel(rect(-w,a,w,b,.03,3),[[-w+.07,a+.07,-.05,c-.04],[.05,a+.07,w-.07,c-.04],[-w+.07,c+.04,-.05,b-.07],[.05,c+.04,w-.07,b-.07]].map(q=>rect(...q,.05,4)),low(.032),{du:[-.5,-.25,0,.25,.5],dv:range(a,b,.2),r:.006,deep:.017});k.on('steel').box(.06,.03,.03,[0,s.hood(0,b)[1]-.045,b],.005)}})
   // Cowl.
   const c0=z0-.004,cx=flank(s.slim?s.slim[0]:z0,KR)[0]-.002,ch=[];paint();toned(k,s,()=>k.panel([[cx,c0],[cx,A[0][0]-.02],...(f?[]:[.5,0,-.5].map(x=>[x*cx*1.4,A[0][0]-.02+(s.sb??.05)*(1-abs(x*1.4)**2.4)])),[-cx,A[0][0]-.02],[-cx,c0]].reverse(),[],(x,z)=>{const h=s.hoodY(x,z0);return [x,h-.012,z]},{du:f?[0]:[-.5,-.25,0,.25,.5],r:0,deep:.02,flip:true}))
+  // The bulkhead under the glass: nothing of the engine shows from the seats.
+  {const zc=x=>A[0][0]-.022+(s.sb??.05)*max(0,1-abs(x/cx)**2.4),P=(a,b)=>{const x=lerp(cx,-cx,a);return [x,s.hoodY(x,z0)-.010-.17*b,zc(x)-.004*b]};for(const flip of [false,true])k.on('inblack').grid(f?2:10,1,P,{flip})}
   if(!f){k.on('black');const n=s.cowl??8;for(let i=-n;i<=n;i++)if(abs(i)>1)k.box(.024,.004,.012,[i*cx*.82/n,s.hoodY(i*cx*.82/n,z0)-.010,z0-.018],.001)}
  }
  // Screen frame, and the one behind.
