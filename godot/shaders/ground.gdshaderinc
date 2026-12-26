@@ -254,7 +254,7 @@ WtSample evaluateWildterTerrainCtx(vec2 xz,WtCtx c){
  if(base==9){
   float wash=wtFbm(xz*.021+vec2(7.0,3.0));
   ground.col*=mix(.74,.98,nMacro);
-  ground.col=mix(ground.col,ground.col*vec3(1.12,.98,.78),smoothstep(.5,.72,wash));
+  ground.col=mix(ground.col*vec3(.80,1.04,.62),ground.col*vec3(1.04,1.04,.64),smoothstep(.5,.72,wash));
   float bare=smoothstep(.69,.73,wtFbm(xz*.16+vec2(21.0,4.0)));
   ground.col=mix(ground.col,vec3(.235,.178,.105)*(.72+.6*ground.h),bare*.85);
  }

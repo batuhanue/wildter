@@ -219,6 +219,31 @@ export function wares(w,f32,put){
  V.keep(put);const sum={};for(const m of mine)(sum[m.town]??={})[m.id]=(sum[m.town][m.id]??0)+1;console.log('wares',mine.length,'crates left',P.length-gone.size,JSON.stringify(sum));return mine
 }
 
+// ---- By the walls of the houses ----
+// Firewood under the eaves, where a wall is bare and the ground level: beside the door first, else along a side.
+export const FIREWOOD=[1.7,.78,.46]
+export function hearths(w,f32,put,ids){
+ const V=survey(w,f32),[W,h,D]=FIREWOOD,mine=[],inside=(px,pz,x,z,yaw,W,D,m)=>{const dx=px-x,dz=pz-z,c=Math.cos(yaw),s=Math.sin(yaw);return Math.abs(dx*c-dz*s)<W/2+m&&Math.abs(dx*s+dz*c)<D/2+m}
+ for(const id of ids){
+  const list=V.all[id];if(!list?.length)continue
+  // Where the walls are, read from the model itself: turned so that each side in turn looks to +Z.
+  const p=f32(w.models[id][0].pos),a0=list[0],wall=[0,1,2,3].map(t=>{const c=Math.round(Math.cos(t*Q2)),s=Math.round(Math.sin(t*Q2)),low=[];for(let i=0;i<p.length;i+=3){const x=p[i]*a0.w,y=p[i+1]*a0.h,z=p[i+2]*a0.d;if(y>-.1&&y<1.05)low.push([x*c-z*s,x*s+z*c])}
+   const out=(u,r)=>low.reduce((m,q)=>Math.abs(q[0]-u)<r?Math.max(m,q[1]):m,-99),far=[],n=Math.max(...low.map(q=>q[0]));for(let u=-n+W/2+.25;u<=n-W/2-.25;u+=.25)far.push([u,out(u,W/2+.12)]);const face=Math.min(...far.map(q=>q[1]).filter(v=>v>1));return {t,free:far.filter(q=>q[1]<face+.12&&q[1]>1),face}})
+  const {road}=V.around(list,30)
+  for(const a of list){
+   let best=null;for(const {t,free,face} of wall)for(const [u,z0] of free){
+    const c0=Math.cos(t*Q2),s0=Math.sin(t*Q2),v=z0+D/2+.04,U=u*c0+v*s0,Z=-u*s0+v*c0,c=Math.cos(a.yaw),s=Math.sin(a.yaw),x=a.x+U*c+Z*s,z=a.z-U*s+Z*c,yaw=a.yaw+t*Q2,C=Math.cos(yaw),S=Math.sin(yaw)
+    const pts=[-1,0,1].flatMap(i=>[-1,1].map(j=>[x+i*W/2*C+j*D/2*S,z-i*W/2*S+j*D/2*C])),ys=pts.map(q=>V.ground(...q)),lo=Math.min(...ys),hi=Math.max(...ys);if(hi-lo>.22||lo-a.y>.5||a.y-lo>.25||pts.some(q=>road(...q)[0]<.5))continue
+    const score=(t?t===2?3:1.5:0)+(hi-lo)*4+Math.abs(Math.abs(u)-2.2)*.2;if(best&&best.score<=score)continue
+    if(V.solid.some(q=>Math.hypot(q[1]-x,q[3]-z)<3&&inside(q[1],q[3],x,z,yaw,W,D,.7)))continue
+    if(Object.values(V.all).some(l=>l.some(q=>q!==a&&Math.abs(q.x-x)<16&&Math.abs(q.z-z)<16&&(TREE.test(q.id)?Math.hypot(q.x-x,q.z-z)<1.6:pts.some(r=>inside(...r,q.x,q.z,q.yaw,q.w,q.d,.2))||inside(q.x,q.z,x,z,yaw,W,D,.4)))))continue
+    best={x,z,yaw,lo,hi,score}}
+   if(best){V.lay('split_logs',best,FIREWOOD,{mid:true});mine.push({id:'split_logs',...best,w:W,d:D})}
+  }
+ }
+ V.keep(put);console.log('firewood by',mine.length,'houses');return mine
+}
+
 // ---- Along the lonely roads ----
 // Where for long nothing but trees and stones stands by the road, somebody has been at work: hay on the open meadow, timber
 // at the edge of the wood, a bench where the land falls away, a cairn on the pass, a field wall. One place to a stretch.

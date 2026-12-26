@@ -16,6 +16,7 @@ var smoke: Ring; var bits: Ring; var drops: Ring; var skids: Ring; var shade: Ri
 var clock := 0.0
 var warm := false; var borrow := Vector3.INF; var power := 0.0 ## a fire or a lantern takes the second street light
 var heads := PackedVector3Array(); var lights: Array[OmniLight3D] = []; var pool: ShaderMaterial; var pools: Array[MultiMeshInstance3D] = []; var bulb: ShaderMaterial; var masts: Array[MeshInstance3D] = []; var mast: ShaderMaterial; var pick := 0.0; var chimneys: MeshInstance3D
+var halos: ShaderMaterial; var flares := MultiMesh.new() ## round the street lamps; and on the truck (two tail lights, two head lights) and the nearest fire
 var phase := ""; var since := 99.0; var warmth := 0.0; var throttle := 0.0; var acc := 0.0; var dust := [0.0, 0.0, 0.0, 0.0]; var carry := [0.0, 0.0, 0.0, 0.0]; var stamp := [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
 var normal := [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]; var dark := [0.0, 0.0, 0.0, 0.0]; var under := 0.0
 var dirt := .22; var dirt_color := Color.hex(0x6a5840ff).srgb_to_linear()
@@ -61,14 +62,22 @@ func _ready() -> void:
 		for i in e.size() / 16:
 			var o := i * 16; var b := Basis(Vector3(e[o], e[o + 4], e[o + 8]), Vector3(e[o + 1], e[o + 5], e[o + 9]), Vector3(e[o + 2], e[o + 6], e[o + 10])).orthonormalized(); heads.append(Vector3(e[o + 3], e[o + 7], e[o + 11]) + b * Vector3(-.2, 3.3, 4.15))
 	for i in 2: var o := OmniLight3D.new(); o.light_color = Color("ffc68a"); o.omni_range = 26; o.omni_attenuation = 1.6; o.visible = false; add_child(o); lights.append(o)
+	# Soft light round every lamp, and round what shines on the truck.
+	halos = mat("halo", 15); var round_ := MultiMesh.new(); var bloom := MultiMeshInstance3D.new(); round_.transform_format = MultiMesh.TRANSFORM_3D; round_.use_colors = true; round_.mesh = quad; round_.instance_count = heads.size()
+	for i in heads.size(): round_.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 1.7), heads[i] + Vector3.UP * .1)); round_.set_instance_color(i, Color(1, .62, .26))
+	bloom.multimesh = round_; bloom.material_override = halos; flares.transform_format = MultiMesh.TRANSFORM_3D; flares.use_colors = true; flares.mesh = quad; flares.instance_count = 5
+	for i in 5: flares.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3.DOWN * 900)); flares.set_instance_color(i, Color.BLACK)
+	var own := MultiMeshInstance3D.new(); own.multimesh = flares; own.material_override = mat("halo", 15); own.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
+	for n in [bloom, own]: n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n)
 	mast = mat("glow", 15); mast.set_shader_parameter("color", Vector3(1, .235, .157)); mast.set_shader_parameter("mast", true)
 	for b in World.t.beacons: var o := MeshInstance3D.new(); o.mesh = quad; o.material_override = mast; o.position = Vector3(b.x, b.y, b.z); o.extra_cull_margin = 10; add_child(o); masts.append(o)
 	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = d.smoke; a[Mesh.ARRAY_TEX_UV] = d.puff; var pm := ArrayMesh.new(); pm.add_surface_from_arrays(Mesh.PRIMITIVE_POINTS, a)
 	chimneys = MeshInstance3D.new(); chimneys.mesh = pm; chimneys.material_override = mat("chimney", 13); chimneys.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(chimneys)
 
 ## Lamps, mast and chimneys: everything that needs no truck.
-func town(eye: Vector3, night: float, dt: float) -> void:
-	var on := clampf((night - .25) / .35, 0, 1); bulb.set_shader_parameter("power", on * 3.2); pool.set_shader_parameter("power", on * .32)
+func town(eye: Vector3, night: float, dt: float, low := 0.0) -> void:
+	var on := clampf((night - .25) / .35, 0, 1); var glim := maxf(on, .55 * low); bulb.set_shader_parameter("power", glim * 3.2); halos.set_shader_parameter("power", glim * 1.5) # lit already while the sun stands low
+	pool.set_shader_parameter("power", on * .32)
 	for p in pools: p.visible = on > 0
 	pick -= dt
 	if pick <= 0 and on > 0:
@@ -87,7 +96,18 @@ func drive(game: Game, dt: float) -> void:
 	dt = minf(dt, .1); clock += dt; RenderingServer.global_shader_parameter_set("w_fx", clock)
 	var light: float = game.day.state.daylight; var t := game.truck; var body := game.view.global_transform; var v := t.linear_velocity
 	for r in [smoke, bits, drops]: r.node.material_override.set_shader_parameter("uDay", light); r.node.visible = r.last > clock
-	_exhaust(game, t, body, v, dt); _wheels(game, t, body, v, light, dt)
+	_shine(game, body, t); _exhaust(game, t, body, v, dt); _wheels(game, t, body, v, light, dt)
+
+## Tail lights burn with the engine and flare up with the brakes; head lights by night.
+var lit := Vector2(-1, -1)
+func _shine(game: Game, body: Transform3D, t: Truck) -> void:
+	var night: float = game.day.state.night; var now := Vector2(1.0 if t.running else 0.0, 1.0 if t.running and (t.pedal > .06 or t.handbrake) else 0.0)
+	if now != lit: lit = now; for m: ShaderMaterial in game.view.mats.values(): m.set_shader_parameter("lit", lit)
+	var eye := (game.cam.global_position - body.origin).normalized().dot(body.basis.z)
+	for i in 4:
+		var back := i < 2; var side := -1 if i % 2 else 1; var k := clampf((-eye if back else eye) * 1.6 - .15, 0, 1) * ((.35 * lit.x + .75 * lit.y) * (.55 + .45 * night) if back else clampf((night - .28) * 2, 0, 1) * 1.6)
+		flares.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * (.62 if back else 1.2)), body * (Vector3(side * .80, .38, -2.02) if back else Vector3(side * .6, .3, 2.05)))); flares.set_instance_color(i, Color(k, k * .05, k * .025) if back else Color(k, k * .88, k * .66))
+	var fire := borrow != Vector3.INF and power > 0; flares.set_instance_transform(4, Transform3D(Basis.from_scale(Vector3.ONE * (2.6 if warm else 1.0)), borrow if fire else Vector3.DOWN * 900)); flares.set_instance_color(4, Color(1, .42, .12) * clampf(power / 30, 0, .6) if fire else Color.BLACK)
 
 func _puff(n: int, tip: Vector3, dir: Vector3, vel: Vector3, dt: float, o: Array) -> void: # speed, shade, alpha, size, grow, life, spread
 	for i in n:

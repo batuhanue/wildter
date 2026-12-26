@@ -24,5 +24,8 @@ func _ready() -> void:
 	check("daha az köşe işi: %d → %d" % [before, after], after < before * .9); check("aynı köşe bir kez: %d" % a[Mesh.ARRAY_VERTEX].size(), a[Mesh.ARRAY_VERTEX].size() < pos.size() * .7)
 	var models: Dictionary = (load("res://world/models.res") as Pack).data; var out := 0
 	for id in ["spruce", "birch", "heather"]:
-		var b: Array = models[id][0].mesh.surface_get_arrays(0); var ix: PackedInt32Array = b[Mesh.ARRAY_INDEX]; var r := Order.turns(ix, b[Mesh.ARRAY_VERTEX].size()) * 3.0 / ix.size(); out += int(r < 2.7); print("%s: üçgen başına %.2f köşe" % [id, r])
+		var b: Array = models[id][0].mesh.surface_get_arrays(0); var ix: PackedInt32Array = b[Mesh.ARRAY_INDEX]; var r := Order.turns(ix, b[Mesh.ARRAY_VERTEX].size()) * 3.0 / ix.size()
+		var apart := {}; for i in b[Mesh.ARRAY_VERTEX].size(): apart[[b[Mesh.ARRAY_VERTEX][i], b[Mesh.ARRAY_NORMAL][i], b[Mesh.ARRAY_COLOR][i] if b[Mesh.ARRAY_COLOR] else null, b[Mesh.ARRAY_TEX_UV][i] if b[Mesh.ARRAY_TEX_UV] else null]] = 1
+		var least := apart.size() * 3.0 / ix.size(); out += int(r < 2.7 or r < least * 1.02) # loose leaves (heather) share no corner: each one once is the least there is
+		print("%s: üçgen başına %.2f köşe, en az %.2f" % [id, r, least])
 	check("oyundaki bitkiler sıralı", out == 3); print("%d kontrol, %d hata" % [n, bad]); get_tree().quit(1 if bad else 0)

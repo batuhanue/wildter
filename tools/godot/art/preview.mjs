@@ -19,7 +19,7 @@ for(const [k,[id,turn]] of cells.entries()){
  const sun=[.45,.72,.53]
  const tri=(P,col,N)=>{
   const q=P.map(p=>{const d=[p[0]-e[0],p[1]-e[1],p[2]-e[2]],Z=d[0]*F[0]+d[1]*F[1]+d[2]*F[2];return [w/2+(d[0]*Rr[0]+d[2]*Rr[2])/Z*f,h/2-(d[0]*U[0]+d[1]*U[1]+d[2]*U[2])/Z*f,Z]})
-  if(q.some(a=>a[2]<.1))return;const A=(q[1][0]-q[0][0])*(q[2][1]-q[0][1])-(q[2][0]-q[0][0])*(q[1][1]-q[0][1]);if(A>=0)return // backs are culled as in the game
+  if(q.some(a=>a[2]<.1))return;const A=(q[1][0]-q[0][0])*(q[2][1]-q[0][1])-(q[2][0]-q[0][0])*(q[1][1]-q[0][1]);if(A>=0&&!opt.two)return // backs are culled as in the game
   const x0=Math.max(0,Math.floor(Math.min(q[0][0],q[1][0],q[2][0]))),x1=Math.min(w-1,Math.ceil(Math.max(q[0][0],q[1][0],q[2][0]))),y0=Math.max(0,Math.floor(Math.min(q[0][1],q[1][1],q[2][1]))),y1=Math.min(h-1,Math.ceil(Math.max(q[0][1],q[1][1],q[2][1])))
   const lit=1.9*Math.max(0,N[0]*sun[0]+N[1]*sun[1]+N[2]*sun[2]),a=.42+.2*N[1]
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){

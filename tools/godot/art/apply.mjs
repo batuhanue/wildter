@@ -3,20 +3,27 @@
 //  node tools/godot/art/apply.mjs [.cache/godot-bake]
 import fs from 'node:fs'
 import {fuel_station} from './fuel_station.ts'
+import * as flora from './flora.ts'
 import * as homes from './homes.ts'
 import * as nature from './nature.ts'
 import * as props from './props.ts'
 import * as trade from './trade.ts'
 import * as goods from './wares.ts'
 import * as yard from './yard.ts'
-import {LIFE,lives,lone,mow,places,slabs,tidy,wares,wayside,within} from './places.mjs'
+import {hearths,FIREWOOD,LIFE,lives,lone,mow,places,slabs,tidy,wares,wayside,within} from './places.mjs'
+import * as cosy from './cosy.ts'
+import {HOMES} from './skins.mjs'
+import {meadow} from './meadow.mjs'
+import {skins} from './skins.mjs'
 import {occlusion} from './occlusion.mjs'
 // Boxes of the valley's buildings, as in valleyProps.ts and townPlans.ts; the wheel of the mill is in metres.
-const SIZE={barn:[11.8,7.6,13.5],market:[11.4,8.3,10.8],repair_shop:[15.6,7.6,10.2],workshop:[12.7,6.2,8.3],lumber_mill:[20.3,10,12.5],wooden_cabin:[6.7,7.1,7.1],chapel:[7.3,18,12.45],church:[7.6,13.4,13],manor:[15.88,16.6,12.42],watermill:[10.3,9.5,10.3],mill_wheel:[1,1,1],
- mossy_rock:[1.39,.9,1.36],mossy_rock_2:[1.39,.9,1.36],mossy_rock_3:[1.39,.9,1.36],pebble:[1,.5,1],tree_stump:[.88,.65,.88],tree_stump_2:[.88,.65,.88],fallen_log:[1.89,.54,.55],fallen_log_2:[1.89,.54,.55],
+const SIZE={split_logs:FIREWOOD,dock:[3.2,.55,15],bench:[1.57,.96,.76],picnic_table:[1.8,.78,1.6],barn:[11.8,7.6,13.5],market:[11.4,8.3,10.8],repair_shop:[15.6,7.6,10.2],workshop:[12.7,6.2,8.3],lumber_mill:[20.3,10,12.5],wooden_cabin:[6.7,7.1,7.1],chapel:[7.3,18,12.45],church:[7.6,13.4,13],manor:[15.88,16.6,12.42],watermill:[10.3,9.5,10.3],mill_wheel:[1,1,1],
+ mossy_rock:[1.39,.9,1.36],mossy_rock_2:[1.39,.9,1.36],mossy_rock_3:[1.39,.9,1.36],pebble:[1,.5,1],boulder:[1.5,1,1.3],tree_stump:[.88,.65,.88],tree_stump_2:[.88,.65,.88],fallen_log:[1.89,.54,.55],fallen_log_2:[1.89,.54,.55],
  wood_crate:[.85,.85,.8],oil_drum:[.62,.88,.62],water_tank:[1.05,1.25,1.1],camp_chair:[.68,.94,.62],concrete_barrier:[2.4,1,.76],oil_lantern:[.2,.38,.18],utility_pole:[3.2,9.2,.55],rowboat:[4.2,.97,1.87],
  shed:[3.8,2.9,3.05],silo:[3.6,8.8,3.7],mailbox:[.26,1.37,.46],dumpster:[1.8,1.2,1.12],stone_wall:[3.3,.9,.56],...LIFE,
  ...Object.fromEntries(['','_10','_8','_6','_4','_2','_0'].map(n=>['wood_rack'+n,[2.1,1.8,1.02]]))}
+// Plants: the boxes the game stretches them with (SHAPE in cover.gd), and how the shore's reeds stand.
+const PLANTS={heather:[1.48,1,1.05],daisies:[.65,1,.55],fern_plant:[1.45,1,1.38],berry_bush:[1.27,1,1.05],bell_spikes:[.95,1,.95],grass_clump:[2.2,1,2.2],tall_grass:[1,1,.88],arnica:[.8,1,.8],fallen_leaves:[1,1,1],cattail_reeds:[1.12,1.08,1.11]}
 // Things there are thousands of come in several shapes: each place keeps its own, chosen by where it lies.
 const KIN={mossy_rock:['mossy_rock','mossy_rock_2','mossy_rock','mossy_rock_3','mossy_rock_3'],tree_stump:['tree_stump','tree_stump_2','tree_stump'],fallen_log:['fallen_log','fallen_log_2']},TONE=[0xffffff,0xf1ebe0,0xe4e8ea,0xfff6e6,0xdcd8d0]
 // The old white sheds were coloured by their tint; the new ones have their own boards and only lean towards it.
@@ -35,10 +42,10 @@ export async function apply(dir){
  const w=JSON.parse(fs.readFileSync(kept));w.art??={base:fs.statSync(bin).size}
  // The first run knows how long the bake was; later runs cut their own tail off again.
  const old=JSON.parse(fs.readFileSync(file)).art;if(old){w.art=old;fs.truncateSync(bin,old.base)}
- let at=w.art.base;const tail=[]
- const put=(a,t)=>{const v=t==='u32'?Uint32Array.from(a):Float32Array.from(a),b=Buffer.from(v.buffer);const r={o:at,n:v.length,t};tail.push(b);at+=b.length;return r}
+ let at=w.art.base;const tail=[],laid=new Map()
+ const put=(a,t)=>{const v=t==='u32'?Uint32Array.from(a):Float32Array.from(a),b=Buffer.from(v.buffer);const r={o:at,n:v.length,t};tail.push(b);if(b.length)laid.set(at,b);at+=b.length;return r}
  const mat={...w.models.garage_house[0].mat}
- const model=(id,twins,[W,H,D])=>{
+ const model=(id,twins,[W,H,D],paint=mat)=>{
   w.models[id]=twins.map(list=>{
    const pos=[],nor=[],uv=[],col=[]
    for(let g of list){
@@ -50,16 +57,21 @@ export async function apply(dir){
    }
    // Godot fronts are clockwise: every triangle turns round.
    const n=pos.length/3;console.log(id,n/3,'triangles',box(pos,[W,H,D]))
-   return {pos:{...put(pos,'f32'),k:3},nor:{...put(nor,'f32'),k:3},uv:{...put(uv,'f32'),k:2},col:{...put(col,'f32'),k:3},tan:null,idx:put(Array.from({length:n},(_,i)=>i%3?i-i%3+3-i%3:i),'u32'),mat,lod:0,proc:true}
+   return {pos:{...put(pos,'f32'),k:3},nor:{...put(nor,'f32'),k:3},uv:{...put(uv,'f32'),k:2},col:{...put(col,'f32'),k:3},tan:null,idx:put(Array.from({length:n},(_,i)=>i%3?i-i%3+3-i%3:i),'u32'),mat:paint,lod:0,proc:true}
   })
  }
  model('fuel_station',fuel_station(),[13.3,8.2,14.5])
- for(const [id,size] of Object.entries(SIZE))model(id,(trade[id]??homes[id]??nature[id]??props[id]??yard[id]??goods[id])(),size)
+ for(const [id,size] of Object.entries(SIZE))model(id,(cosy[id]??trade[id]??homes[id]??nature[id]??props[id]??yard[id]??goods[id])(),size)
+ for(const [id,size] of Object.entries(PLANTS))model(id,flora[id](),size,{...mat,side:2,rough:1})
  // What this pass has put away is not in the file yet.
- const data=fs.readFileSync(bin),f32=a=>{const b=a.o<data.length?data.subarray(a.o,a.o+a.n*4):Buffer.concat(tail).subarray(a.o-data.length,a.o-data.length+a.n*4);return new Float32Array(Uint8Array.from(b).buffer)}
- await yards(w,f32,put);places(w,f32,put);within(w,f32,put,trade.SOLIDS);kin(w,f32,put);lone(w,f32,put);const spots=lives(w,f32,put);spots.push(...wayside(w,f32,put),...wares(w,f32,put),...tidy(w,f32,put));mow(dir,w,fresh,spots);mouths(w,f32,put);slabs(w,f32,put)
+ const data=fs.readFileSync(bin),f32=a=>{const b=a.n?laid.get(a.o)??data.subarray(a.o,a.o+a.n*4):Buffer.alloc(0);return new Float32Array(Uint8Array.from(b).buffer)}
+ await yards(w,f32,put);places(w,f32,put);within(w,f32,put,trade.SOLIDS);kin(w,f32,put);lone(w,f32,put);const spots=lives(w,f32,put);spots.push(...hearths(w,f32,put,HOMES),...wayside(w,f32,put),...wares(w,f32,put),...tidy(w,f32,put));mow(dir,w,fresh,spots);mouths(w,f32,put);slabs(w,f32,put)
+ const reeds=await meadow(dir,w,fresh,f32,spots),r=w.sites.find(s=>s.id==='cattail_reeds'),old_=[...f32(r.data)]
+ for(let i=0;i<old_.length;i+=8){const h=old_[i+5];old_[i+4]=h*.52;old_[i+6]=h*.52}
+ r.data=put([...old_,...reeds.flatMap(([x,y,z,a,h])=>[x,y,z,a,h*.52,h,h*.52,0xffffff])],'f32')
+ skins(w,f32,put)
  fs.appendFileSync(bin,Buffer.concat(tail));fs.writeFileSync(file,JSON.stringify(w))
- return occlusion(dir)
+ return process.env.QUICK?{}:occlusion(dir) // QUICK: only models changed, the shade on the ground is still right
 }
 // Where the smoke leaves the chimneys that moved: [right, front, up] in metres from the foot of the lot.
 const MOUTHS={wooden_cabin:[1.35,-1,7.15],market:[2.9,-2.05,8.15],workshop:[3.4,-.9,6.75],manor:[3.25,-1.85,12.75],watermill:[-2.55,-1.65,9.1]},PUFFS=16

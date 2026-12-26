@@ -14,7 +14,7 @@ func _ready() -> void:
 ## [name, nodes] of every layer.
 func layers() -> Array:
 	var land: Land = main.land; var s: Scenery = main.scenery; var day: Day = main.day; var g: Game = main.game; var kinds := {"ağaçlar": [], "çalı ve çiçekler": [], "binalar ve eşyalar": []}; var pools := []; var casts := []
-	for b in s.batches: (casts if b.shadow else kinds["ağaçlar"] if b.id in Scenery.TREES else kinds["çalı ve çiçekler"] if b.id in s.cover.ids else kinds["binalar ve eşyalar"]).append(b.node)
+	for b in s.batches: (casts if b.shadow else kinds["ağaçlar"] if b.id in Scenery.TREES else kinds["çalı ve çiçekler"] if b.id in s.cover.all else kinds["binalar ve eşyalar"]).append(b.node)
 	for o in land.get_children(): if o is MeshInstance3D and o.material_override == land.mats.sea: pools.append(o)
 	var l := [["çim", land.grass_chunks.values()], ["yakın zemin", [land.patch]], ["uzak zemin", land.chunks], ["yollar", land.ribbons.map(func(r: Dictionary) -> Node: return r.node)], ["su", pools]]
 	for k in kinds: l.append([k, kinds[k]])

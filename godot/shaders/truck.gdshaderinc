@@ -17,15 +17,18 @@ varying vec3 vWorld;
 varying float vMetal;
 varying vec3 vBase;
 
+uniform vec2 lit = vec2(0.0); // tail lights, brakes
+
 vec3 sky_at(float y) {
-	vec3 top = vec3(0.3864, 0.5271, 0.6867), horizon = vec3(0.7682, 0.7157, 0.5520), ground = vec3(0.0782, 0.0685, 0.0369);
+	// What stands round the truck colours it: the haze of the hour at the horizon, the sky of the hour above.
+	vec3 top = w_sky.rgb / max(dot(w_sky.rgb, vec3(0.333)), 1e-4) * 0.533, horizon = w_fog / max(dot(w_fog, vec3(0.333)), 1e-4) * 0.70, ground = vec3(0.0782, 0.0685, 0.0369);
 	return y > 0.0 ? mix(horizon, top, pow(y, 0.55)) : mix(horizon * 0.8, ground, pow(-y, 0.35));
 }
 vec3 env(vec3 d, float rough) {
 	float w = rough * 0.8; // wider lobe: average over a band of heights
 	vec3 c = (sky_at(clamp(d.y - w, -1.0, 1.0)) + 2.0 * sky_at(d.y) + sky_at(clamp(d.y + w, -1.0, 1.0))) * 0.25;
 	float s = mix(48.0, 2.0, sqrt(rough));
-	return c + vec3(1.0, 0.93, 0.78) * pow(max(0.0, dot(d, normalize(vec3(0.5, 0.55, 0.35)))), s) * 3.0 * (s + 1.0) / 49.0;
+	return c + vec3(1.0, 0.93, 0.78) * pow(max(0.0, dot(d, normalize(w_sunny.xyz))), s) * 3.0 * (s + 1.0) / 49.0;
 }
 vec2 dfg(float nv, float rough) {
 	vec4 r = rough * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04);

@@ -4,7 +4,7 @@ import type {P} from '../../../src/client/craft.ts'
 // Stones, stumps and fallen trunks of the valley, several shapes of each. A stone is what a few straight breaks leave of
 // a block: whole facets with one colour each, no noise in between, so a hundred triangles say more than six hundred did.
 // Metres at the size most of them stand in; every place stretches them a little differently.
-export const STONE=[0x8d8778,0x7f7a6d,0x9a9383,0x767268,0x948c7a,0x86827a],MOSS=[0x4f5c2c,0x596531,0x465228],LICHEN=0x9d9a66,BARK=[0x5b4636,0x4f3c2e,0x665040,0x57432f],CUTWOOD=[0xcaa270,0xb98f5e,0xd4ae7c]
+export const STONE=[0x74716a,0x67655f,0x817d74,0x5f5d59,0x7a766b,0x6e6c67],MOSS=[0x4f5c2c,0x596531,0x465228],LICHEN=0x9d9a66,BARK=[0x5b4636,0x4f3c2e,0x665040,0x57432f],CUTWOOD=[0xcaa270,0xb98f5e,0xd4ae7c]
 type Plane={n:P,d:number,hex:number}
 export const tool=(fine:boolean,seed:number)=>new Hall({w:1,d:1,foot:0,eave:99,trim:LARCH,bands:[],roof:{rise:0,eave:0,gable:0,kind:'shingle',hex:SHINGLE}},fine,seed)
 const dot=(a:P,b:P)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],unit=(a:P):P=>{const l=Math.hypot(...a);return [a[0]/l,a[1]/l,a[2]/l]},cross=(a:P,b:P):P=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
@@ -57,6 +57,8 @@ export const mossy_rock_3=both(fine=>{
  const b=breaks(o,[.31,.6,.49],10,4,.2,6),g:P=unit([-1,.28,-.1]);b.push({n:g,d:.12,hex:STONE[4]});hewn(o,[.32,.04,.04],b,.8)
  if(fine)hewn(o,[.08,.04,.55],breaks(o,[.16,.15,.13],8,5),0);return deep(o)
 })
+/** Field stones by the wayside, 1.5 x 1 x 1.3 to one of height: clean breaks, no moss. */
+export const boulder=both(fine=>{const o=tool(fine,215);hewn(o,[0,.06,0],breaks(o,[.72,.9,.62],fine?13:8,8,.18,5),0);return deep(o)})
 /** Small stones among the grass, half a metre across. */
 export const pebble=both(fine=>{const o=tool(fine,212);hewn(o,[0,.06,0],breaks(o,[.42,.4,.36],fine?11:8,6),.3);return deep(o)})
 

@@ -19,6 +19,9 @@ void fragment() {
 	vMetal = metal; vBase = base;
 	ALBEDO = base; ROUGHNESS = rough; SPECULAR = 0.0; METALLIC = 0.0;
 	vec3 glow; shade(base, rough, metal, NORMAL, VIEW, INV_VIEW_MATRIX, glow);
+	// The rear lenses are lit from inside, cell by cell; the strip under the roof only by the brakes.
+	float cell = 0.62 + 0.38 * smoothstep(-0.3, 0.3, sin(h * 74.0)), burn = h > 0.75 ? lit.y : 0.45 * lit.x + 0.9 * lit.y;
+	glow += lens * (1.0 - k) * step(dot(vWorld - car_pos, car_fwd), -1.2) * vec3(1.0, 0.045, 0.02) * burn * cell * 1.7 * w_gain;
 	EMISSION = glow;
 	W_AIR
 }
