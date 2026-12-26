@@ -450,7 +450,7 @@ dikdörtgene açılması gerekir. Maliyetin ne kadarının uzak kartta olduğu �
 - **Ekran denemesi**: 60 karede 120 Hz ekran, karelerin %99'u ≤17,3 ms ve hiç geç kare yok; 60 Hz ekranda 18,7–21,0 ms. Akım aynı (≈2255 ve ≈2300 mA).
 
 ### P6-2 Kare ritmi ve kartın hızı (Android, bütün ayarlar)
-- **Ne**: `godot/scripts/pace.gd`. Ekran, seçilen kare hızının iki katında yenilenir (60 kare için 120 Hz; yapamayan ekranda eskisi gibi). 1 ms geciken kare 17 ms değil
+- **Ne**: `Tour.pace_screen` ve `godot/scripts/pace.gd`. 60 karede ekran 120 Hz yenilenir (yapamayan ekranda eskisi gibi), menüde 30 Hz. 1 ms geciken kare 17 ms değil
   8 ms bekler. Android'e her karenin gerçek süresi ve hedefi bildirilir (PerformanceHintManager). Rapora kartın hızı ve doluluğu yazılır (telefon izin verirse).
 - **Görüntü**: hiç değişmez. **Ölçü**: ekran denemesi P1-9'da; ADPF'in etkisi telefonda **henüz ölçülmedi**.
 - **Geri alma**: `main.gd` içindeki `Pace` düğümü.
@@ -458,6 +458,7 @@ dikdörtgene açılması gerekir. Maliyetin ne kadarının uzak kartta olduğu �
 ### P2-9 Sonucu sıfır olan ışık hesabı yapılmaz (Android, bütün ayarlar)
 - **Ne**: 10 m'den yakında hava pusu tam sıfırdır, hesaplanmaz. Güneş yokken bulut gölgesi okunmaz. Parıltısı sıfır olan ışık toplanmaz. Ot olmayan zeminde rüzgâr hesaplanmaz.
 - **Görüntü karşılaştırması** (640×296 Ultra, aynı dünya, eski ve yeni gölgelendirici): öğle 0, gece 0, akşam 0 piksel farklı; sabah 189 440 pikselin 2'si 1/255 farklı.
+- Karşılaştırma, main'deki 25–26 Aralık GPU işi birleşmeden önce yapıldı. Işık satırlarında artık main'in sürümü var (gölgede ve güneşe dönük olmayan yüzeyde hesap yok).
 - **Kazanç**: telefonda **henüz ölçülmedi**. Çizim çağrısı ve üçgen değişmez.
 - **Geri alma**: `common.gdshaderinc` (`w_haze`, `W_AIR`) ve beş yüzey gölgelendiricisindeki `if` satırları.
 
@@ -477,7 +478,7 @@ dikdörtgene açılması gerekir. Maliyetin ne kadarının uzak kartta olduğu �
 | Doğu yolu, orman kıyısı (yeni tomruk istifi) | 646 → 709 | 2 357 304 → 2 427 564 (+%3,0) |
 | Çiftlikköy, süt sehpası (yeni) | 507 → 522 | 3 058 784 → 2 970 348 (−%2,9) |
 
-Canlılar ve bulutlar yüzünden birkaç binlik oynama olağandır.
+Canlılar ve bulutlar yüzünden birkaç binlik oynama olağandır. Sayılar main'deki 25–26 Aralık GPU işi birleşmeden öncedir.
 
 - **Sınır**: telefonda **henüz ölçülmedi**.
 - **Geri alma**: `tools/godot/art/` (özgün pişirme `world.base.json` ve `cover.base.bin` içinde durur).

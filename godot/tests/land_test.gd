@@ -12,6 +12,17 @@ func state(land: Land) -> Dictionary:
 func differ(a: Array, b: Array) -> int:
 	var k := 0; for i in a.size(): k += int(a[i] != b[i])
 	return k
+## Pieces that differ in any way but the allowed one: a finer cut, or the shadowed material, may stay a few metres longer
+## (Land's hysteresis). A coarser look, or a missing piece, never may. Materials count from the fullest to the plainest.
+func worse(a: Array, b: Array) -> int:
+	var k := 0
+	for i in a.size():
+		if a[i] == b[i]: continue
+		if a[i] == null or b[i] == null: k += 1; continue
+		var fine_a: int = a[i][0]; var fine_b: int = b[i][0]
+		if fine_a > fine_b or a[i][1] > b[i][1]: k += 1
+	return k
+func same(a: Dictionary, b: Dictionary) -> bool: return worse(a.chunks, b.chunks) == 0 and worse(a.roads, b.roads) == 0 and a.grass == b.grass and a.at == b.at
 func _ready() -> void:
 	DirAccess.remove_absolute(SaveGame.FILE); var main: Node = load("res://main.tscn").instantiate(); add_child(main); for i in 5: await get_tree().process_frame
 	main.set_process(false); var land: Land = main.land; var cam := Camera3D.new(); add_child(cam); cam.fov = 63; cam.make_current(); var dt := 1.0 / 60
@@ -31,14 +42,14 @@ func _ready() -> void:
 				check("yakın zeminin altı, bacak %d" % leg, ok)
 		for i in 26: land.step(cam, eye, dt)
 		var a := state(land); var t := Time.get_ticks_usec(); land.update(cam, eye); all.append((Time.get_ticks_usec() - t) / 1000.0); var b := state(land)
-		check("zemin parçaları aynı (%d fark)" % differ(a.chunks, b.chunks), a.chunks == b.chunks); check("yollar aynı (%d fark)" % differ(a.roads, b.roads), a.roads == b.roads); check("ot aynı", a.grass == b.grass); check("yakın zemin aynı", a.at == b.at)
+		check("zemin parçaları en az o kadar ince (%d kötü)" % worse(a.chunks, b.chunks), worse(a.chunks, b.chunks) == 0); check("yollar en az o kadar ince (%d kötü)" % worse(a.roads, b.roads), worse(a.roads, b.roads) == 0); check("fark az", differ(a.chunks, b.chunks) + differ(a.roads, b.roads) < 12); check("ot aynı", a.grass == b.grass); check("yakın zemin aynı", a.at == b.at)
 		check("bir şey değişti", b != last); last = b
 	# A jump is caught up with at once.
-	cam.position = Vector3(700, 60, 900); land.step(cam, cam.position, dt); var a := state(land); land.update(cam, cam.position); var b := state(land); check("sıçrama", a == b)
+	cam.position = Vector3(700, 60, 900); land.step(cam, cam.position, dt); var a := state(land); land.update(cam, cam.position); var b := state(land); check("sıçrama", same(a, b))
 	# At 30 and at 120 frames a second a fifth of a second is enough as well.
 	for hz in [30, 120]:
 		cam.position += Vector3(30, 0, 22); for i in ceili(hz * .22) + 1: land.step(cam, cam.position, 1.0 / hz)
-		a = state(land); land.update(cam, cam.position); b = state(land); check("%d kare: %d parça, %d yol" % [hz, differ(a.chunks, b.chunks), differ(a.roads, b.roads)], a == b)
+		a = state(land); land.update(cam, cam.position); b = state(land); check("%d kare: %d parça, %d yol" % [hz, worse(a.chunks, b.chunks), worse(a.roads, b.roads)], same(a, b))
 	# What a road's near cut would cost a frame if it were not made in the background.
 	var cut := PackedFloat64Array()
 	for r in land.ribbons: if r.src.mix[0] > 1.5: var t := Time.get_ticks_usec(); Land.fine(r.src); cut.append((Time.get_ticks_usec() - t) / 1000.0)
