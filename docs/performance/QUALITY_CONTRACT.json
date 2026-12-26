@@ -2,8 +2,8 @@
  "schema": "wildter-quality/1",
  "locked": "2026-12-23",
  "commit": "9ac74adbc090098566faeb1b5889801e3a6aa783",
- "rule": "Bu değerler tabandır. Kod bunların altına inemez; yükseltmek serbesttir. Çözünürlük ve ön ayar kendiliğinden değişmez.",
- "resolution": {"scale": 1, "cap": null, "dynamic": false, "upscaler": null, "frameGeneration": false},
+ "rule": "Bu değerler tabandır. Kod bunların altına inemez; yükseltmek serbesttir. Çözünürlük ve ön ayar kendiliğinden değişmez; çözünürlük yalnız oyuncunun menüdeki seçimiyle düşebilir.",
+ "resolution": {"scale": 1, "cap": null, "dynamic": false, "upscaler": null, "frameGeneration": false, "playerChoiceOnly": true},
  "web": {
   "presets": {
    "low": {"shadowMap": 1024, "softShadows": false, "fog": 0.0042, "far": 620, "reach": 0.85},

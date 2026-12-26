@@ -39,7 +39,9 @@ func set_on(v: bool) -> void:
 func measure(also := false) -> void: Lap.on = on or also; Lap.clear(); last = 0; RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), on or also)
 
 static func _r(v: float, n := 1) -> float: return snappedf(v, pow(10, -n))
-func setting() -> String: return "%s · %d fps · gölge %s" % [Quality.current().label, Quality.fps, Quality.PRESETS[Quality.ORDER[Quality.shade()]].label]
+func setting() -> String:
+	var res := "" if Quality.active_lines() == 0 else " · " + Quality.resolution_label()
+	return "%s · %d fps · gölge %s%s" % [Quality.current().label, Quality.fps, Quality.PRESETS[Quality.ORDER[Quality.shade()]].label, res]
 func note(what: String) -> void: if on: news.append({sn = _r(clock), ne = what}); _put(news.back())
 func _put(d: Dictionary) -> void: if line: line.store_line(JSON.stringify(d)); line.flush()
 

@@ -111,6 +111,7 @@ func _value(k: String) -> Variant:
 	if draft.has(k): return draft[k]
 	match k:
 		"quality": return Quality.name_
+		"lines": return Quality.active_lines()
 		"fps": return Quality.fps
 		"shadow": return Quality.shade()
 		"meter": return meter.visible
@@ -124,7 +125,7 @@ func _change(v: Variant, k: String, again := true) -> void:
 
 func apply() -> void:
 	var other: bool = draft.get("quality", Quality.name_) != Quality.name_
-	if draft.has("quality") or draft.has("fps") or draft.has("shadow"): Quality.choose(_value("quality"), _value("fps"), _value("shadow")); Engine.max_fps = 30
+	if draft.has("quality") or draft.has("lines") or draft.has("fps") or draft.has("shadow"): Quality.choose(_value("quality"), _value("fps"), _value("shadow"), _value("lines")); Engine.max_fps = 30
 	for k in ["steer", "sense", "pedal", "size", "day_speed", "volume", "volume_engine", "volume_world", "shake"]: if draft.has(k): Prefs.write(k, draft[k])
 	if draft.has("meter"): Prefs.write("meter", draft.meter); meter.show_it(draft.meter)
 	if draft.has("report"): Prefs.write("report", draft.report); report.set_on(draft.report); report.measure(meter.visible)
@@ -138,7 +139,7 @@ func _settings(l: float) -> void:
 	_line(Vector2(l + 310, 136), Vector2(2, 300)); var x := l + 356; y = 134
 	var sizes := []; if tab == "video":
 		var rates := [[30, "30"], [60, "60"]]; if Quality.top_rate() >= 118: rates.append([120, "120"])
-		sizes = [["Görüntü kalitesi", "quality", Quality.ORDER.map(func(k: String) -> Array: return [k, Quality.PRESETS[k].label])], ["Kare hızı", "fps", rates], ["Gölge kalitesi", "shadow", range(4).map(func(i: int) -> Array: return [i, SHADOWS[i]])]]
+		sizes = [["Görüntü kalitesi", "quality", Quality.ORDER.map(func(k: String) -> Array: return [k, Quality.PRESETS[k].label])], ["Çözünürlük", "lines", Quality.resolutions()], ["Kare hızı", "fps", rates], ["Gölge kalitesi", "shadow", range(4).map(func(i: int) -> Array: return [i, SHADOWS[i]])]]
 	elif tab == "sound": sizes = [["Genel", "volume", [0.0, 1.0, .05]], ["Motor", "volume_engine", [0.0, 1.0, .05]], ["Çevre", "volume_world", [0.0, 1.0, .05]]]
 	else: sizes = [["Bir günün süresi", "day_speed", [[.6, "40 dk"], [1.2, "20 dk"], [2.4, "10 dk"], [4.8, "5 dk"]]], ["Kamera sarsıntısı", "shake", [0.0, 1.0, .1]], ["Ölçüm satırı", "meter", [[false, "Kapalı"], [true, "Açık"]]], ["Performans raporu", "report", [[false, "Kapalı"], [true, "Açık"]]]]
 	for r in sizes: _row(Vector2(x, y), r[0], r[1], r[2]); y += 80

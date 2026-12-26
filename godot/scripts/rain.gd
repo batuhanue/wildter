@@ -51,7 +51,8 @@ func update(dt: float, hard: float, cab: bool) -> void:
 	var cam := game.cam; var eye := cam.global_position; var now := fmod(Day.since(), 3600.0); var day := game.day
 	var shine: Vector3 = (day.v3(day.pale) * .55 + Vector3.ONE * .3 * day.state.daylight) * Day.gain
 	for m in mats: m.set_shader_parameter("u_eye", eye); m.set_shader_parameter("u_now", now); m.set_shader_parameter("u_hard", hard); m.set_shader_parameter("u_light", shine)
-	mats[0].set_shader_parameter("u_px", 2 * tan(deg_to_rad(cam.fov) / 2) / maxf(1, get_viewport().get_visible_rect().size.y * get_viewport().get_final_transform().get_scale().y))
+	var vp := get_viewport()
+	mats[0].set_shader_parameter("u_px", 2 * tan(deg_to_rad(cam.fov) / 2) / maxf(1, vp.get_visible_rect().size.y * vp.get_final_transform().get_scale().y * vp.scaling_3d_scale))
 	look -= dt
 	if look <= 0:
 		look = .7; _pipes(eye); var b := game.camp.barns.near(eye.x, eye.z, 22); var roof := Vector3.ZERO
