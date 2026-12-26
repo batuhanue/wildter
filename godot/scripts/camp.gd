@@ -9,7 +9,7 @@ const COST := 3
 const WATER := {can = 5.0, sip = .5, pot = 3.0, boil = 24.0, start = 1.0} ## litres, and seconds over the fire
 const TORCH_MINUTES := 240.0
 var plots: Plots; var shops := []; var boards := []
-var fuel := Fuel.new(); var barns: Barns; var things: Things; var needs: Needs; var truck: Truck
+var fuel := Fuel.new(); var barns: Barns; var hangar: Hangar; var things: Things; var needs: Needs; var truck: Truck
 var bag := Bag.new(8); var trunk := Bag.new(12); var trunk_open := false; var hood_open := false
 var fires: Array[Dictionary] = []; var tents: Array[Dictionary] = []; var racks: Array[Dictionary] = []; var finds: Array[Dictionary] = []; var taps := []; var fruit: Array[Dictionary] = []
 var hand := {}; var roof := 0; var work: Chop; var struck := []; var falls := []; var rounds := {}; var landed := []; var chips := [] ## what the view still has to show
@@ -22,7 +22,7 @@ var tell := func(_what: String, _n := 1.0) -> void: pass ## what was done, for t
 var fresh := {} ## the finds as the valley first had them
 
 func _init(t: Things, n: Needs, car: Truck) -> void:
-	things = t; needs = n; truck = car; barns = Barns.new(t.ground); for id in ["matches", "tarp", "pot", "rod"]: trunk.add(id)
+	things = t; needs = n; truck = car; barns = Barns.new(t.ground); hangar = Hangar.new(t.ground); for id in ["matches", "tarp", "pot", "rod"]: trunk.add(id)
 	for id in ["can", "flashlight"]: bag.add(id)
 	bag.add("battery", 2)
 	for s in things.all("fire"): fires.append({id = _id(s), x = s.x, y = s.y, z = s.z, lit = false, fuel = 0.0, fixed = true, site = s})
@@ -99,7 +99,7 @@ func burning(p: Vector3, r: float) -> bool: return fires.any(func(f: Dictionary)
 var rain := 0.0 ## how hard it rains now, 0 to 1 (Weather)
 var sail: Callable ## a boat on the shore is pushed off, one on the water carries the player, {} steps out of it (boat.gd)
 ## Under the canvas the player tied, or under the awning of the camp.
-func roofed(x: float, z: float) -> bool: return not den.is_empty() and Vector2(x - den.x, z - den.z).length() < 2 or shelter.done() and not shelter.at.is_empty() and Cover.trodden([shelter.at, false], x, z) or campsite.roofed(x, z) or barns.roofed(x, z)
+func roofed(x: float, z: float) -> bool: return not den.is_empty() and Vector2(x - den.x, z - den.z).length() < 2 or shelter.done() and not shelter.at.is_empty() and Cover.trodden([shelter.at, false], x, z) or campsite.roofed(x, z) or barns.roofed(x, z) or hangar.roofed(x, z)
 ## Points on the truck and the player's own place: no gate may shut on them.
 func _bodies() -> Array:
 	var o := [_eye]
@@ -107,7 +107,7 @@ func _bodies() -> Array:
 	return o
 
 func step(dt: float, now: float, on_foot: bool) -> void:
-	clock = now; _torch(on_foot); _axe(dt); _step_camp(dt); barns.step(dt)
+	clock = now; _torch(on_foot); _axe(dt); _step_camp(dt); barns.step(dt); hangar.step(dt)
 	for k in racks: if not k.own and k.left < RACK.full and clock - k.at >= RACK.refill: var n := floori((clock - k.at) / RACK.refill); k.left = mini(RACK.full, k.left + n); k.at += n * RACK.refill; _dress(k)
 	for f in fires: if f.lit:
 		if f.get("pot", WATER.boil) < WATER.boil:
@@ -212,6 +212,9 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 		if _see(p, REACH.tent - (.6 if t.fixed else 0.0), .24): _take("tent", p, "Barınak" if t.id == "shelter" else "Çadırın" if t.has("own") else "Çadır", "tent", "İçeri gir", "" if t.fixed else "Topla", "metal", {tent = t})
 	var barn := barns.near(eye.x, eye.z)
 	if barn: var p := barns.grip(barn, eye.x, eye.z); if _see(p, 2.7, .3): _take("gate", p, "Ambar kapısı", "gate", "Kapat" if barn.to else "Aç", "", "", {barn = barn})
+	if hangar.near(eye.x, eye.z):
+		var p := hangar.grip(eye.x, eye.z); if _see(p, 3.0, .3): _take("hangar", p, "Hangar kapısı" if hangar.owned else "Hangar kapısı · kilitli", "gate", ("Kapat" if hangar.to else "Aç") if hangar.owned else "")
+		p = hangar.at(Hangar.DESK.x, Hangar.DESK.y, Hangar.DESK.z); if _see(p, 3.4, .35): _take("catalogue", p, "WILDTER araç kataloğu", "log", "Kataloğa bak")
 	for f in taps: var p := Vector3(f.x, f.y + .8, f.z); if absf(p.x - eye.x) < 4 and _see(p, 2.8, .2): _take("tap", p, "Su tankı", "water", "İç, doldur", "Yıkan", "clean")
 	for k in racks: var p := Vector3(k.x, k.y + .9, k.z); if absf(p.x - eye.x) < 4 and _see(p, 2.6, .2): _take("rack", p, "Odunluğun · %d/%d" % [k.left, RACK.full] if k.own else "Odunluk · %d odun" % k.left if k.left else "Odunluk boş", "wood", "Diz" if k.own and wood and k.left < RACK.full else "Odun al" if k.left else "", "Kucakla" if k.left and arm_room("wood") > 0 else "", "hand", {rack = k})
 	for s in shops: var p := Vector3(s.x, s.y + 1.1, s.z); if absf(p.x - eye.x) < 4 and _see(p, 3, .2): _take("shop", p, "Market · " + Freight.lira(plots.purse.money), "shop", "Alışveriş")
@@ -486,6 +489,7 @@ func use(t: Dictionary) -> String:
 			if k.hole[t.wheel]: k.mend(t.wheel); return ""
 			return k.turn(t.wheel, false)
 		"boat": return sail.call(t.get("site", {})) if sail.is_valid() else ""
+		"hangar": return hangar.use(_bodies())
 		"gate": return barns.use(t.barn, _bodies())
 		"tyres":
 			var cost: int = truck.kit.worn() * Spare.JACK.price; var o := truck.global_position
@@ -772,14 +776,14 @@ func sleep(day: Day, tent: Dictionary, until: float, hours := 0.0) -> float:
 
 func snapshot() -> Dictionary:
 	var racks_ := []; for i in racks.size(): if not racks[i].has("camp") and racks[i].left != (0 if racks[i].own else RACK.full): racks_.append([i, racks[i].left, clock - racks[i].at])
-	return {barns = barns.snapshot(), campsite = campsite.snapshot(), stash = racks.filter(func(k: Dictionary) -> bool: return k.has("camp")).reduce(func(_n: int, k: Dictionary) -> int: return k.left, stash), can = can, record = record, shelter = shelter.snapshot(), bag = bag.save(), trunk = trunk.save(), things = things.snapshot(), hand = hand, gear = truck.kit.snapshot(), fuel = fuel.snapshot(), roof = roof, racks = racks_, charge = charge, tank = tank,
+	return {barns = barns.snapshot(), hangar = hangar.snapshot(), campsite = campsite.snapshot(), stash = racks.filter(func(k: Dictionary) -> bool: return k.has("camp")).reduce(func(_n: int, k: Dictionary) -> int: return k.left, stash), can = can, record = record, shelter = shelter.snapshot(), bag = bag.save(), trunk = trunk.save(), things = things.snapshot(), hand = hand, gear = truck.kit.snapshot(), fuel = fuel.snapshot(), roof = roof, racks = racks_, charge = charge, tank = tank,
 		fires = fires.filter(func(f: Dictionary) -> bool: return not f.fixed).map(func(f: Dictionary) -> Array: return [f.x, f.z, f.yaw, f.fuel, int(f.lit)]), tents = tents.filter(func(f: Dictionary) -> bool: return not f.fixed and f.id != "shelter").map(func(f: Dictionary) -> Array: return [f.x, f.z, f.yaw]),
 		camps = fires.filter(func(f: Dictionary) -> bool: return f.fixed and (f.lit or f.fuel > 0)).map(func(f: Dictionary) -> Array: return [f.id, f.fuel, int(f.lit)]), found = fresh.keys(), drops = finds.filter(func(s: Dictionary) -> bool: return s.n < 0).map(func(s: Dictionary) -> Array: return [s.kind, s.x, s.z, s.yaw]),
 		axe = things.all("block").filter(func(s: Dictionary) -> bool: return s.id == "chop_block_bare").map(func(s: Dictionary) -> Array: return [s.x, s.z]), fruit = fruit.map(func(t: Dictionary) -> float: return maxf(0, t.ready - clock)), needs = [needs.hunger, needs.thirst, needs.hygiene, needs.energy, needs.warmth]}
 
 ## Into a fresh valley only: the game is started again for another save.
 func restore(d: Dictionary, now: float) -> void:
-	clock = now; bag.restore(d.get("bag")); trunk.restore(d.get("trunk")); things.restore(d.get("things")); barns.restore(d.get("barns")); truck.kit.restore(d.get("gear"), truck.setup); fuel.restore(d.get("fuel")); roof = clampi(int(d.get("roof", 0)), 0, ROOF.max); charge = clampf(float(d.get("charge", 100)), 0, 100); tank = clampf(float(d.get("tank", 1)), 0, 1)
+	clock = now; bag.restore(d.get("bag")); trunk.restore(d.get("trunk")); things.restore(d.get("things")); barns.restore(d.get("barns")); hangar.restore(d.get("hangar")); truck.kit.restore(d.get("gear"), truck.setup); fuel.restore(d.get("fuel")); roof = clampi(int(d.get("roof", 0)), 0, ROOF.max); charge = clampf(float(d.get("charge", 100)), 0, 100); tank = clampf(float(d.get("tank", 1)), 0, 1)
 	var ok := func(e: Variant, n: int) -> bool: return e is Array and e.size() == n and e.slice(1 if e[0] is String else 0).all(Things.number)
 	var h: Variant = d.get("hand"); if h is Dictionary and Things.KINDS.has(h.get("id", "")) and [h.get("w"), h.get("h"), h.get("d"), h.get("yaw")].all(Things.number) and h.get("tint") is Array and h.tint.size() == 3: hand = {id = h.id, w = h.w, h = h.h, d = h.d, yaw = h.yaw, tint = h.tint, lit = bool(h.get("lit", false))}
 	if h is Dictionary and h.get("id") == "armful" and ARMS.has(h.get("of")) and Things.number(h.get("n")) and h.n >= 1: _arm(h.of, int(h.n))

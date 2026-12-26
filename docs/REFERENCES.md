@@ -256,10 +256,23 @@ Aynalanmış parçalar (sağ kapı) pişirilirken üçgen yönü ters çevrilmez
   yukarıda açılır, kuzey düğmesi durur. Yol çizgisi geride kalan yol noktasına dönmez, oyuncunun yanından başlar (`route.gd`).
 - Testler: `godot/tests/hands_test.gd`, `hud_test.gd`, `joy_test.gd` (iki harita dört yönde gerçek kamerayla karşılaştırılır).
 
+## Hangar, katalog, sinematik ve prolog (yalnız Android; `hangar.gd`, `catalogue.gd`, `cinema.gd`, `prologue.gd`)
+
+- **Araç alınan yer** Çamlıgöl'deki hangardır (`tools/godot/art/hangar.ts`). Sahiplik `camp.hangar.owned` listesindedir. Kayıtta liste yoksa
+  (3.0.5 öncesi) oyuncunun aracı vardır ve prolog bitmiş sayılır.
+- **Yeni bir aracı açmak**: katalogdaki sayfası, `Catalogue.take()` ve hangara konacak model. Kalan sayfalar şimdilik yalnız bakılır.
+- **Sayfa** (`page.gdshader`) düz bir ızgaradır; bükülme köşe gölgelendiricisindedir. Dönüş eğrisi kullanıcının videosundan kare kare ölçüldü.
+  Bellekte yalnız açık sayfa ve iki yanı durur. Katalog açıkken vadi çizilmez.
+- **Sinematik** (`cinema.gd`): çekim listesi (süre, göz, hedef, görüş açısı) ve saatli olaylar. Biten ya da geçilen film aynı `then` işlevini
+  çağırır; oyunun durumu yalnız orada kesinleşir, bu yüzden film geçilince hiçbir şey eksik kalmaz.
+- **Alım ezgileri**: `tools/godot/cheers/` içine konan mp3, ogg ya da wav dosyaları yerleşik beş ezginin yerini alır
+  (`node tools/godot/stage.mjs`, sonra `godot --headless --path godot --script res://tools/sound.gd`). Aynı ezgi art arda çalmaz.
+- Testler: `godot/tests/prologue_test.gd`, `anew_test.gd`, `hangar_test.gd`.
+
 ## Görevler ve barınak (`src/simulation/story.ts`, `shelter.ts`, `guide.ts`; Android'de aynı adlı `.gd` dosyaları)
 
 Bölüm, görev ve adımlar tek veri dosyasındadır: `src/simulation/chapters.json`. Android bire bir aynı kopyayı okur
-(`godot/data/chapters.json`). Yeni görev eklemek için kod gerekmez, yeni bir olay adı gerekiyorsa oyunun onu bildirmesi yeter.
+(`godot/data/chapters.json`; web testi eşitliği denetler). Prolog yalnız Android'dedir ve ayrı durur: `godot/data/prologue.json`. Yeni görev eklemek için kod gerekmez, yeni bir olay adı gerekiyorsa oyunun onu bildirmesi yeter.
 
 - **Adım türleri.** `on`: oyunun bildirdiği olay (`plant`, `boil`, `deliver`), `n` kez. `has`: ölçülen durum (para, arsa, seviye).
   `at`: yön işaretinin arayacağı yer; bulmayı `guide` yapar. Adımlar sırayla ilerler, görev bitince sıradaki açılır.

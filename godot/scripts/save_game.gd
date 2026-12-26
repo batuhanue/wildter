@@ -1,19 +1,19 @@
 class_name SaveGame
 ## Where the player left off, in user://save.json. A damaged file changes nothing it cannot read.
 const FILE := "user://save.json"
-## The valley's own number. In 3 the villages grew and some now lie on slopes.
-const WORLD := 3
+## The valley's own number. In 3 the villages grew and some now lie on slopes; in 4 the hangar came to Çamlıgöl.
+const WORLD := 4
 
 ## A save from an earlier valley: what stands where a house is now steps aside, what lay on the ground lies on it again.
 ## Doing it twice changes nothing.
 static func migrate(d: Dictionary) -> void:
 	if Things.number(d.get("world")) and d.world >= WORLD: return
-	d.world = WORLD; var c: Dictionary = d.camp if d.get("camp") is Dictionary else {}
+	var before := int(d.world) if Things.number(d.get("world")) else 0; d.world = WORLD; var c: Dictionary = d.camp if d.get("camp") is Dictionary else {}
 	for l in [[d.get("truck"), 0, 3.2], [d.get("foot"), 0, .8], [c.get("shelter"), 0, 3.0]] + [[c.campsite.get("at"), 0, 9.0] if c.get("campsite") is Dictionary else [null, 0, 0]]: _aside(l[0], l[1], l[2])
 	for k in [["fires", 0, 1.2], ["tents", 0, 2.4], ["drops", 1, .5]]: if c.get(k[0]) is Array: for e in c[k[0]]: _aside(e, k[1], k[2])
 	if c.get("things") is Dictionary and c.things.get("placed") is Array: for e in c.things.placed: if e is Array and e.size() > 4 and [e[1], e[2], e[3]].all(Things.number): _flat(e)
 	# These were counted by their place in a list that is another one now: they are full again.
-	c.erase("racks"); c.erase("fruit")
+	c.erase("fruit"); if before < 3: c.erase("racks")
 static func _flat(e: Array) -> void:
 	var p := clear_of(e[1], e[3], .6); e[1] = p.x; e[3] = p.y; e[2] = World.height(p.x, p.y)
 static func _aside(e: Variant, i: int, room: float) -> void:
@@ -31,10 +31,14 @@ static func clear_of(x: float, z: float, room: float) -> Vector2:
 	for r in range(1, 60): for a in 24: var p := here + Vector2.from_angle(a * TAU / 24) * r; if ok.call(p) and World.kind(p.x, p.y) != 6: return p
 	return here
 static func store(g: Game) -> void:
+	if g.fresh: return # nothing has been played yet
 	var t := g.truck.global_position; var p := g.place(); var f := FileAccess.open(FILE + ".new", FileAccess.WRITE)
 	if not f: return
 	f.store_string(JSON.stringify({v = 1, world = WORLD, truck = [t.x, t.z, g.truck.global_basis.get_euler().y, g.truck.box.mode, g.truck.handbrake], foot = [p.x, p.z, g.yaw] if g.walker else [], time = [g.day.day, g.day.minutes], camp = g.camp.snapshot(), mark = [g.mark.x, g.mark.z] if g.mark != Vector3.INF else [], work = g.freight.snapshot(), land = g.plots.snapshot(), sights = g.sights.snapshot(), story = g.story.snapshot(), setup = g.truck.setup, box = [g.truck.box.auto, g.truck.box.lock_front, g.truck.box.lock_rear]})); f.close(); DirAccess.rename_absolute(FILE + ".new", FILE)
 
+## A game begun anew keeps the old one beside it.
+static func forget() -> void:
+	if FileAccess.file_exists(FILE): DirAccess.rename_absolute(FILE, FILE + ".old")
 static func load_into(g: Game) -> bool:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(FILE)) if FileAccess.file_exists(FILE) else null
 	if not d is Dictionary or d.get("v") != 1.0 or not d.get("truck") is Array or d.truck.size() != 5 or not d.truck.slice(0, 3).all(Things.number) or not d.get("time") is Array or d.time.size() != 2 or not d.time.all(Things.number): return false

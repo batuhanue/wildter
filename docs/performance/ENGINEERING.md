@@ -533,6 +533,27 @@ Kıyı bitkileri tablodan sonra eklendi; hedef görselin açısında öncesi 734
 - **Sınır**: telefonda **henüz ölçülmedi**. Sayılar yazılım ekran kartındandır; kare süresi için sonuç çıkmaz.
 - **Sınama**: `godot/tests/truck_test.gd`. **Geri alma**: `tools/godot/art/wildter/`, `godot/tools/truck.gd`, `truck_view.gd`.
 
+### 3.0.5 Hangar, katalog, sinematik (Android; görüntü bilerek değişti)
+- **Ne eklendi**: Çamlıgöl'e girilebilir bir hangar, katalog sahnesi, üç kısa film. Çözünürlük, gölge, görüş mesafesi, bitki yoğunluğu aynı.
+- **Hangar iki parçadır**: dışı köyün öteki binaları gibi toplu çizilir; içi ve ışık huzmeleri yalnız kapı açıkken ya da oyuncu içerideyken çizilir.
+  Kapalı ve uzakta iki küçük kapı kanadı kalır, 330 m ötede o da çizilmez.
+- **Katalog açıkken vadi çizilmez.** Bellekte yalnız açık sayfa ve iki yanı durur; kapanınca hepsi bırakılır.
+- **Işık**: hangarın bir lambası var, gölge atmaz. Farlar ve lamba görünür/görünmez olur; gölgelendirici yeniden derlenmez.
+- **Ölçü** (Ultra, 1400×640, 16:45; 3.0.4 ve 3.0.5 aynı yerde, aynı makinede):
+
+| Bakış | Çizim | Üçgen |
+|---|---|---|
+| Sürüş kamerası, Çamlıgöl | 697 → 698 | 2 277 018 → 2 274 850 |
+| Kokpit | 768 → 768 | 2 332 587 → 2 329 747 |
+| Hangarın önü, kapı kapalı | 838 → 851 | 2 446 358 → 2 394 433 (−%2,1; arkasındaki ağaçlar yerini binaya bıraktı) |
+| Hangarın önü, kapı açık | 838 → 854 | 2 446 358 → 2 408 365 |
+| Doku belleği | 372 → 373 MB | |
+
+- **Pahalanan**: ses paketi 8,3 → 10,1 MB (sinematik ve alım ezgileri), katalog sayfaları içe aktarılmış hâliyle 13 MB.
+- **Sınır**: telefonda **henüz ölçülmedi**. Sayılar yazılım ekran kartındandır; kare süresi için sonuç çıkmaz.
+- **Sınama**: `godot/tests/hangar_test.gd`, `prologue_test.gd`, `anew_test.gd`. **Geri alma**: `hangar*.gd`, `catalogue.gd`, `cinema.gd`, `prologue.gd` ve
+  `main.gd` içindeki bağlantıları.
+
 ### Denendi, alınmadı (2.6)
 - **Yakındaki nesneleri önce çizmek**: yazılım ekran kartında 2340×1080'de en iyi kare 13,6 → 12,6 sn, ortanca aynı (24,95 / 24,81); bir piksel değişti.
   Kazanç kanıtlanmadı, fark sıfır değil.

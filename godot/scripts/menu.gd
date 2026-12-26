@@ -53,7 +53,17 @@ func _main() -> void:
 	var s := get_viewport_rect().size; var g := Gradient.new(); g.set_color(0, Color("070c0a00")); g.set_color(1, Color("070c0ae6")); g.add_point(.5, Color("070c0a70")); var t := GradientTexture2D.new(); t.gradient = g; t.width = 4; t.height = 128; t.fill_to = Vector2(0, 1); var shade := TextureRect.new(); shade.texture = t; shade.mouse_filter = MOUSE_FILTER_IGNORE; _put(shade, Vector2(0, s.y * .6), Vector2(s.x, s.y * .4))
 	var name_ := Ui.label("Wildter", 104); name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; name_.add_theme_color_override("font_shadow_color", Color("0a133080")); name_.add_theme_constant_override("shadow_outline_size", 14); _put(name_, Vector2(0, 34), Vector2(s.x, 130))
 	var x := s.x * .5 - 330
-	for r in [["Oyuna başla", close], ["Ayarlar", go.bind("settings")]]: _word(Vector2(x, s.y - 118), r[0], r[1]); x += 350
+	var l := [["Oyuna başla", _begin], ["Ayarlar", go.bind("settings")]] if game.fresh else [["Devam et", close], ["Emin misin?" if sure else "Yeni oyun", _again], ["Ayarlar", go.bind("settings")]]; x = s.x * .5 - 175.0 * l.size() + 20
+	for r in l: _word(Vector2(x, s.y - 118), r[0], r[1]); x += 350
+
+static var anew := false ## the valley is being built again for a new game
+var sure := false
+func _begin() -> void: close(); Prologue.begin(game)
+## The first press asks, the second one means it.
+func _again() -> void:
+	if not sure: sure = true; go("main"); return
+	SaveGame.forget(); anew = true; _finish_warm(); get_viewport().disable_3d = false; Engine.max_fps = Quality.fps; get_tree().reload_current_scene()
+func anew_() -> void: Tour.pace_screen(true); _begin()
 
 func _word(at: Vector2, s: String, act: Callable) -> void:
 	var b := Ui.button(s, act, false, "", 32, Vector2(310, 72)); b.add_theme_color_override("font_pressed_color", Color("ffd98a")); for k in ["normal", "hover", "pressed", "hover_pressed"]: b.add_theme_stylebox_override(k, StyleBoxEmpty.new())
@@ -66,7 +76,7 @@ func open() -> void:
 	SaveGame.store(game); visible = true; get_viewport().disable_3d = true; Engine.max_fps = 30; Tour.pace_screen(false); go("")
 
 func close() -> void:
-	_finish_warm()
+	_finish_warm(); game.fresh = false; sure = false
 	if title: title = false; back.stretch_mode = TextureRect.STRETCH_SCALE; move_child(back, 1)
 	_edit(false); visible = false; back.texture = null; hud.visible = true; hud.let_go(); game.frozen = false; get_viewport().disable_3d = false; Engine.max_fps = Quality.fps; Tour.pace_screen(true)
 
@@ -81,6 +91,7 @@ func _edit(on: bool) -> void:
 func _side() -> float: return maxf(24, hud.map.position.x) + 416
 
 func go(p: String) -> void:
+	if p != "main": sure = false
 	if page == "controls" and p != page: _edit(false)
 	page = p
 	for c in body.get_children(): body.remove_child(c); c.queue_free()

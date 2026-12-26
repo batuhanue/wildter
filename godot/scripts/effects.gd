@@ -104,8 +104,9 @@ func _shine(game: Game, body: Transform3D, t: Truck) -> void:
 	var night: float = game.day.state.night; var now := Vector2(1.0 if t.running else 0.0, 1.0 if t.running and (t.pedal > .06 or t.handbrake) else 0.0)
 	if now != lit: lit = now; for m: ShaderMaterial in game.view.mats.values(): m.set_shader_parameter("lit", lit)
 	var eye := (game.cam.global_position - body.origin).normalized().dot(body.basis.z)
+	var head: float = (2.0 if game.cinema.on else maxf(night, .72)) if game.lamps == 1 else 0.0 if game.lamps == 0 else night # as the lamps themselves
 	for i in 4:
-		var back := i < 2; var side := -1 if i % 2 else 1; var k := clampf((-eye if back else eye) * 1.6 - .15, 0, 1) * ((.35 * lit.x + .75 * lit.y) * (.55 + .45 * night) if back else clampf((night - .28) * 2, 0, 1) * 1.6)
+		var back := i < 2; var side := -1 if i % 2 else 1; var k := clampf((-eye if back else eye) * 1.6 - .15, 0, 1) * ((.35 * lit.x + .75 * lit.y) * (.55 + .45 * night) if back else clampf((head - .28) * 2, 0, 1) * (1.6 if head <= 1 else 1.9))
 		flares.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * (.62 if back else 1.2)), body * (Vector3(side * .803, .18, -2.04) if back else Vector3(side * .61, .18, 1.87)))); flares.set_instance_color(i, Color(k, k * .05, k * .025) if back else Color(k, k * .88, k * .66))
 	var fire := borrow != Vector3.INF and power > 0; flares.set_instance_transform(4, Transform3D(Basis.from_scale(Vector3.ONE * (2.6 if warm else 1.0)), borrow if fire else Vector3.DOWN * 900)); flares.set_instance_color(4, Color(1, .42, .12) * clampf(power / 30, 0, .6) if fire else Color.BLACK)
 

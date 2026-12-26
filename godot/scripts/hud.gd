@@ -305,7 +305,7 @@ func _frame(dt: float) -> void:
 	var mm := map.material as ShaderMaterial; var p := game.focus; var h := game.yaw if walking else game.truck.global_basis.get_euler().y
 	mm.set_shader_parameter("at", Vector2(.5 - p.x / 2880.0, .5 - p.z / 2880.0)); mm.set_shader_parameter("turn", -h)
 	var to := Vector2.INF
-	if walking: var d := (game.truck.global_position - p) / 1.15; to = Vector2(-d.x, -d.z).rotated(h)
+	if walking and game.camp.hangar.owned: var d := (game.truck.global_position - p) / 1.15; to = Vector2(-d.x, -d.z).rotated(h)
 	# Everything on the small map moves with the ground under it, so any step redraws the signs.
 	if finding >= 0 and WorkerThreadPool.is_task_completed(finding): WorkerThreadPool.wait_for_task_completion(finding); finding = -1; seen = Vector3.INF; if found.to == game.goal(): way = found.way
 	if p.distance_squared_to(seen) > .04 or absf(angle_difference(marks.heading, -h)) > .004 or (to == Vector2.INF) != (marks.truck == Vector2.INF) or game.goal() != marked:

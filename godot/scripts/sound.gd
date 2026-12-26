@@ -19,6 +19,7 @@ func _ready() -> void:
 	for t in d.tires: if not tires.has(t[1]): tires[t[1]] = []
 	for t in d.tires: tires[t[1]].append([t[0], float(t[2])])
 	for k in tires: tires[k].sort_custom(func(a: Array, b: Array) -> bool: return a[1] < b[1])
+	if AudioServer.get_bus_index("Ui") < 0: AudioServer.add_bus(AudioServer.bus_count); AudioServer.set_bus_name(AudioServer.bus_count - 1, "Ui")
 	for b in ["Engine", "Tyres", "Bed"]:
 		if AudioServer.get_bus_index(b) >= 0: continue
 		var i := AudioServer.bus_count; AudioServer.add_bus(i); AudioServer.set_bus_name(i, b); AudioServer.set_bus_send(i, "Master")
@@ -42,6 +43,19 @@ func shot(id: String, gain: float, rate := 1.0, bus := "Tyres") -> void:
 	if gain < .02 or game.frozen: return
 	var p := shots[turn]; turn = (turn + 1) % shots.size(); p.bus = bus; p.stream = clips[id]; p.pitch_scale = rate; p.volume_db = linear_to_db(minf(gain, 1.2)); p.play()
 
+## A noise of the screen itself: it is heard while the world stands still.
+func ui(id: String, gain: float, rate := 1.0) -> AudioStreamPlayer:
+	if not clips.has(id): return null
+	var p := AudioStreamPlayer.new(); p.bus = "Ui"; p.stream = clips[id]; p.pitch_scale = rate; p.volume_db = linear_to_db(maxf(.001, gain)); add_child(p); p.finished.connect(p.queue_free); p.play(); return p
+## One of the tunes of an order, never the same twice running.
+var cheered := -1
+func cheer() -> void:
+	var n := 0
+	while clips.has("cheer%d" % n): n += 1
+	if n == 0: return
+	var i := randi() % n; if n > 1 and i == cheered: i = (i + 1 + randi() % (n - 1)) % n
+	cheered = i; ui("cheer%d" % i, .9)
+
 func _bus(name_: String, gain: float, cut: float, pan: float, dt: float) -> void:
 	var i := AudioServer.get_bus_index(name_); tone[name_] = _near(tone.get(name_, cut), cut, dt, .16); (AudioServer.get_bus_effect(i, 0) as AudioEffectLowPassFilter).cutoff_hz = tone[name_]; AudioServer.set_bus_volume_db(i, linear_to_db(maxf(1e-4, gain * float(level.get(name_, 1.0)))))
 	if name_ != "Bed": pans[name_] = _near(pans.get(name_, pan), pan, dt, .08); (AudioServer.get_bus_effect(i, 1) as AudioEffectPanner).pan = pans[name_]
@@ -49,7 +63,7 @@ func _bus(name_: String, gain: float, cut: float, pan: float, dt: float) -> void
 func _process(dt: float) -> void: Lap.start(); _frame(dt); Lap.mark("sesler")
 func _frame(dt: float) -> void:
 	dt = minf(dt, .1); var quiet := game.frozen or volume <= .001; var t := game.truck
-	var master := AudioServer.get_bus_volume_linear(0); AudioServer.set_bus_volume_linear(0, _near(master, 0.0 if quiet else volume * BOOST, dt, .06))
+	var master := AudioServer.get_bus_volume_linear(0); AudioServer.set_bus_volume_linear(0, _near(master, 0.0 if quiet and not (game.aloud and volume > .001) else volume * BOOST, dt, .06))
 	for v in live.values(): v[2] = 0.0
 	if not quiet:
 		var cabin := not game.walker and game.mode == 1; var d := t.global_position - game.cam.global_position; var far := 5 / maxf(5, d.length()); var pan := clampf(d.normalized().dot(game.cam.global_basis.x), -1, 1) * .7 * (1 - far * .6) if d.length() > .1 else 0.0

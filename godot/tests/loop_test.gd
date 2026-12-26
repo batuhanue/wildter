@@ -32,7 +32,7 @@ func _ready() -> void:
 	t.tell("start"); t.tell("board"); check("köy biter, önceki keşif sayılır, para %d" % paid[0], t.done.has("koy") and t.done.has("manzara") and paid[0] == 100); check("sıradaki görev var: " + t.now().get("id", ""), t.now().id in ["ilkis", "daggolu", "kasif"])
 	var twin := Story.new(); twin.restore(JSON.parse_string(JSON.stringify(t.snapshot()))); check("görev kaydı", twin.done.keys() == t.done.keys() and twin.now().id == t.now().id and twin.counts.keys().size() == t.counts.keys().size())
 	var old := Story.new(); old.restore({chapter = 0.0, xp = 420.0, done = ["barinak", "su", "odunluk"], at = "aksam", count = [1.0, 0.0, 0.0]}); check("eski görev kaydı", old.now().id == "aksam" and old.count[0] == 1 and old.ready(old.missions().filter(func(m: Dictionary) -> bool: return m.id == "koy")[0]))
-	for m in Story.book[0].missions: for q in m.get("needs", []): check("bağ geçerli " + q, Story.book[0].missions.any(func(k: Dictionary) -> bool: return k.id == q))
+	for m in Story.book[1].missions: for q in m.get("needs", []): check("bağ geçerli " + q, Story.book[1].missions.any(func(k: Dictionary) -> bool: return k.id == q))
 	# Loads, parts, and what two hours bring.
 	var f := Freight.new(); check("başta yalnız tomruk", f.offers.size() == 3 and f.offers.all(func(j: Dictionary) -> bool: return j.load == "log")); f.deliveries = 5; f.refresh(); var kinds := {}; for j in f.offers: kinds[j.load] = true
 	check("üç çeşit yük %s" % [kinds.keys()], kinds.size() == 3)

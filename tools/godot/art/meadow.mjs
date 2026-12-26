@@ -37,7 +37,7 @@ export async function meadow(dir,w,fresh,f32,spots=[]){
  const rows=function*(test){for(const s of w.sites)if(test.test(s.id)){const d=f32(s.data);for(let i=0;i<d.length;i+=8)yield [d[i],d[i+2],d[i+3],d[i+4],d[i+5],d[i+6],s.id]}}
  const lush=(x,z)=>g[at(x,z)]/255
  // Along the walls: shrubs at the corners, lupins and ferns between, the door left free.
- for(const [x,z,a,W,,D] of rows(/^(chalet|chalet_inn|blue_house|town_house|villa|fisher_house|garage_house|porch_house|red_farm|gallery_house|manor|wooden_cabin|chapel|church|market|barn|hay_store|shed|workshop|watermill)$/)){
+ for(const [x,z,a,W,,D] of rows(/^(chalet|chalet_inn|blue_house|town_house|villa|fisher_house|garage_house|porch_house|red_farm|gallery_house|manor|wooden_cabin|chapel|church|market|barn|hay_store|shed|workshop|watermill|hangar)$/)){
   const c=Math.cos(a),s=Math.sin(a),round=2*(W+D);for(let q=.4;q<round;q+=.62){
    let u,v;const side=q<W?0:q<W+D?1:q<2*W+D?2:3,t=side===0?q:side===1?q-W:side===2?q-W-D:q-2*W-D,r=hash(x+q,z,3),off=.16+.5*r
    if(side===0){u=t-W/2;v=D/2+off;if(Math.abs(u)<W*.24+.6)continue}else if(side===1){u=W/2+off;v=D/2-t}else if(side===2){u=W/2-t;v=-D/2-off}else{u=-W/2-off;v=t-D/2}

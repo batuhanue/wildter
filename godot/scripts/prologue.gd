@@ -1,0 +1,66 @@
+class_name Prologue
+## How the story starts: on foot at the camp with no car, down to the hangar of WILDTER for the first one, and back with
+## it as far as the camp, where a tyre lets go. Three filmed moments (cinema.gd) and what they leave behind.
+const WHEEL := 1 ## front left, the side the camp is on
+const NEAR := 15.0 ## metres from its place at the camp where the tyre goes
+static func fact(g: Game, what: String) -> float:
+	match what:
+		"own": return float(not g.camp.hangar.owned.is_empty())
+		"tyres": return float(not g.truck.kit.spare.torn.has(true))
+		"jackdown": return float(g.truck.kit.spare.job.is_empty())
+	return -1.0
+static func ease_(k: float) -> float: return k * k * (3 - 2 * k)
+static func on(g: Game) -> bool: return Story.book[g.story.chapter].id == "prolog"
+
+## A new game.
+static func begin(g: Game) -> void:
+	var h := g.camp.hangar; h.owned.clear(); h.put(0); bay(g); g.go_home(); g.story.start("prolog"); morning(g)
+## Puts the truck into the hall, looking out. Whoever is on foot stays where they are.
+static func bay(g: Game) -> void:
+	var h := g.camp.hangar; var on_foot := g.walker != null; var p := g.place(); var y := g.yaw; var look := g.pitch; var b := h.at(Hangar.BAY.x, 0, Hangar.BAY.y); g.reset(Vector3(b.x, 0, b.z), h.site.yaw); g.phase = "OFF"; g.truck.running = false; g.truck.handbrake = true; g.truck.kit.spare.job = {}; g.door = 0
+	if on_foot: g.stand(p, y); g.pitch = look
+static func step(g: Game) -> void:
+	if g.cinema.on or not on(g): return
+	var p := g.place(); var h := g.camp.hangar; if h.near(p.x, p.z, 15): g.story.tell("hangar")
+	if g.story.step().get("on", "") == "camphome" and not g.walker and g.story.turn() == 3 and Vector2(p.x - Game.HOME.truck[0], p.z - Game.HOME.truck[1]).length() < NEAR: arrive(g)
+
+## Ordered from the book: it is theirs, and it is waiting behind the doors.
+static func ordered(g: Game, id: String) -> void:
+	g.camp.hangar.own(id); g.camp.hangar.put(0); bay(g); g.story.look(); reveal(g)
+static func fetched(g: Game, _id: String) -> void: g.camp.hangar.put(0); bay(g); reveal(g)
+
+static func morning(g: Game) -> void:
+	var w := g.walker; var e := w.eye(); var y := g.yaw; var way := Vector3(sin(y), 0, cos(y)); var side := Vector3(cos(y), 0, -sin(y)); var c := g.cinema
+	c.play([ # in over the lake to the camp with nobody and no car in it, then up from the grass by the fire
+		{s = 6.2, at = func(k: float, _t: float) -> Array: var q := 1 - pow(1 - k, 1.8); return [e + way * lerpf(41, 21, q) + side * lerpf(-11, 4, q) + Vector3(0, lerpf(9.5, 2.6, q), 0), e + way * lerpf(2, 4, q) + Vector3(0, lerpf(2.6, .1, q), 0), lerpf(50, 42, q)]},
+		{s = 3.4, dip = true, cut = true, at = func(k: float, _t: float) -> Array: var q := ease_(k); return [e + side * .5 * (1 - q) - Vector3(0, .75 * (1 - q), 0), e + way * 6 + Vector3(0, lerpf(-.5, 0, q), 0), lerpf(62, 70, q)]}],
+		[[1.0, func() -> void: c.say("PROLOG", "Araçsız bir sabah", 4.2)]], func() -> void: g.yaw = y; g.pitch = 0)
+
+## From the ground before the doors: they roll apart, the lamps strike, and there it stands.
+static func reveal(g: Game) -> void:
+	var h := g.camp.hangar; var v := g.hall; var c := g.cinema; var o := Hangar.OUT; var was := g.lamps; g.lamps = 0; v.burn = 0; v.spot = Vector3(1.7, 3.2, 2.7)
+	var lit := func(t: float) -> void:
+		var u := t - 3.35; v.burn = 0.0 if u < 0 else 1.5 if u < .07 else .15 if u < .19 else 1.1 if u < .25 else .3 if u < .36 else lerpf(.4, 1.25, smoothstep(.36, 1.3, u))
+	c.play([
+		{s = 6.9, at = func(k: float, _t: float) -> Array: var q := ease_(k); return [h.at(lerpf(2.7, 1.25, q), .24, o + lerpf(8.6, 1.5, q)), h.at(lerpf(.5, -.05, q), lerpf(2.75, 1.12, ease_(minf(1, k * 1.25))), lerpf(o, .6, q)), lerpf(50, 38, q)]},
+		{s = 2.9, at = func(k: float, _t: float) -> Array: return [h.at(lerpf(-1.55, -.75, k), .40, lerpf(3.35, 3.15, k)), h.at(lerpf(.10, .30, k), .78, 1.1), 40.0]},
+		{s = 4.0, at = func(k: float, _t: float) -> Array: var q := ease_(k); return [h.at(lerpf(1.9, 2.5, q), lerpf(.5, .95, q), lerpf(4.7, 6.1, q)), h.at(-.1, .98, -.3), lerpf(46, 44, q)]}],
+		[[0.0, func() -> void: c.music("score_reveal", .75)], [.9, func() -> void: h.slide(1)], [3.33, func() -> void: g.sound.ui("lamp", .8)], [5.0, func() -> void: g.lamps = 1; g.sound.ui("lamp", .3, 1.5)], [10.1, func() -> void: c.say("WILDTER", "Alp Temel Modeli", 3.4)]],
+		func() -> void: # the player stands before the open doors
+			h.put(1); v.burn = 1; v.spot = Vector3(0, 3.4, 1.2); g.lamps = was; var p := h.at(1.7, 0, o + 2.4); p.y = World.height(p.x, p.z) + .05; g.leave_walk(); var d := g.truck.global_position - p; g.stand(p, atan2(d.x, d.z)), lit)
+
+## Almost home. The tyre goes, and the film goes on when the jack is already under the bumper.
+static func arrive(g: Game) -> void:
+	var c := g.cinema; var kit := g.truck.kit; var hub := Vector3(.86, -.42, 1.25); var home := {}
+	var tear := func() -> void: kit.spare.reset(); kit.spare.torn[WHEEL] = true; kit.hole[WHEEL] = true; kit.cold[WHEEL] = minf(kit.cold[WHEEL], 1.5)
+	var set_ := func() -> void:
+		g.reset(Vector3(NAN, 0, 0)); g.phase = "OFF"; g.truck.running = false; g.truck.handbrake = true; tear.call(); var t := g.truck.global_transform; home.t = t; var p := t * Vector3(2.5, 0, 2.05); p.y = World.height(p.x, p.z) + .05; var d := t * hub - p; g.stand(p, atan2(d.x, d.z)); g.pitch = -.42
+	var local := func(v: Vector3) -> Vector3: return (home.get("t", g.truck.global_transform) as Transform3D) * v
+	tear.call(); g.story.tell("camphome"); c.play([
+		{s = 3.1, at = func(k: float, _t: float) -> Array: var t := g.drawn[0]; return [t * Vector3(lerpf(3.4, 2.75, k), lerpf(.05, -.2, k), lerpf(3.1, 2.4, k)), t * Vector3(.75, -.36, 1.2), lerpf(46, 40, k)]},
+		{s = 4.3, dip = true, hold = .35, at = func(k: float, _t: float) -> Array: return [local.call(Vector3(lerpf(2.35, 1.95, k), -.66, lerpf(3.55, 3.25, k))), local.call(Vector3(.70, lerpf(-.42, -.18, k), 1.75)), lerpf(44, 40, k)]},
+		{s = 3.6, at = func(k: float, _t: float) -> Array: var q := ease_(k); return [local.call(Vector3(lerpf(4.0, 4.6, q), lerpf(-.35, .12, q), lerpf(3.2, 3.7, q))), local.call(Vector3(0, .25, .5)), 46.0]}],
+		[[0.0, func() -> void: g.sound.ui("tyre_burst", 1.0); kit.pops.append(WHEEL); c.shake = 1.0; c.brake = .12; if g.kick.amount > 0: Input.vibrate_handheld(160, .8)], [.7, func() -> void: c.brake = .5], [3.1, set_], [3.45, func() -> void: c.music("score_jack", .7)], [4.0, func() -> void: kit.spare.job = {wheel = WHEEL, stage = 1, t = 0.0, wait = false}]],
+		func() -> void:
+			if home.is_empty(): set_.call()
+			kit.spare.job = {wheel = WHEEL, stage = 1, t = Spare.CHANGE[1].s, wait = true}, Callable(), false)

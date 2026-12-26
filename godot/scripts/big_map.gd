@@ -107,7 +107,7 @@ func list() -> Array:
 	var j := game.freight.target(); for d in World.t.depots: if d != j: res.append(["depot", d.x, d.z])
 	if j: res.append(["job", j.x, j.z])
 	else: for y in game.freight.offers.map(func(o: Dictionary) -> Dictionary: return o.from): if not res.any(func(m: Array) -> bool: return m[0] == "offer" and m[1] == y.x): res.append(["offer", y.x, y.z])
-	if game.walker: var p := game.truck.global_position; res.append(["truck", p.x, p.z])
+	if game.walker and game.camp.hangar.owned: var p := game.truck.global_position; res.append(["truck", p.x, p.z])
 	if game.guide != Vector3.INF: res.append(["goal", game.guide.x, game.guide.z])
 	if game.mark != Vector3.INF: res.append(["pin", game.mark.x, game.mark.z])
 	return res

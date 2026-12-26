@@ -80,6 +80,17 @@ func _init() -> void:
 		if f in ["brook.s16", "breeze.s16", "shore.s16", "pump.s16", "hiss.s16", "flow.s16", "glug.s16", "rain.s16", "drum.s16", "saw.s16"]: v.loop_mode = AudioStreamWAV.LOOP_FORWARD; v.loop_end = len_ - 4
 		v.data = raw; out[f.get_basename()] = v
 	assert(out.has("moo0"), "run tools/godot/life.mjs first")
+	# Paper, pencil, the hangar, a tyre letting go, and the tunes of an order: tools/godot/stage.mjs. The player's own tunes come first.
+	var stage := root + "/../../.cache/godot-bake/stage/"; var own := root + "/../../tools/godot/cheers/"; var tunes := []
+	if DirAccess.dir_exists_absolute(own):
+		for f in DirAccess.get_files_at(own):
+			var end := f.get_extension().to_lower(); var a: AudioStream = AudioStreamMP3.load_from_file(own + f) if end == "mp3" else AudioStreamOggVorbis.load_from_file(own + f) if end == "ogg" else AudioStreamWAV.load_from_file(own + f, {"compress/mode": 2}) if end == "wav" else null
+			if a: tunes.append(a)
+	for f in DirAccess.get_files_at(stage):
+		if tunes and f.begins_with("cheer"): continue
+		out[f.get_basename()] = clip(stage + f, false)
+	for i in tunes.size(): out["cheer%d" % i] = tunes[i]
+	assert(out.has("cheer0"), "run tools/godot/stage.mjs first")
 	# Straight-cut reverse idler: one triangle wave, pitched by engine speed.
 	var tri := PackedByteArray(); tri.resize(208)
 	for i in 104: tri.encode_s16(i * 2, int((absf(fmod(i, 100) / 25.0 - 2) - 1) * 24000))

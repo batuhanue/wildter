@@ -24,10 +24,11 @@ var drawn: Array[Transform3D] = [] ## truck and axles as drawn this frame
 var walker: Walker; var afloat := Afloat.new() ## the truck in water
 var scenery: Scenery
 var gait := Gait.new()
-var camp: Camp; var works := CampView.new(); var tools := GearView.new(); var boat := Boat.new(); var gates := BarnView.new(); var vents := VentView.new(); var mill := MillView.new(); var diesel := FuelView.new() ## what the player does by hand, and how it looks
+var camp: Camp; var works := CampView.new(); var tools := GearView.new(); var boat := Boat.new(); var gates := BarnView.new(); var hall := HangarView.new(); var vents := VentView.new(); var mill := MillView.new(); var diesel := FuelView.new() ## what the player does by hand, and how it looks
 var freight: Freight; var plots: Plots; var winch := Winch.new(); var trade := TradeView.new(); var kick := Kick.new(); var felt := 0; var air := Air.new(); var rain := Rain.new(); var hook := false; var riding := Vector2i(-1, -1) ## work, land, the cable, and what is on the roof
 var aim := {} ## what the eye is on
 var mark := Vector3.INF ## place put on the map
+var cinema := Cinema.new(); var hud: Hud; var fresh := false ## filmed moments; the screen; nobody has pressed start on a new game yet
 var story := Story.new(); var sights := Sights.new(); var roofs := ShelterView.new(); var yard := CampsiteView.new(); var guide := Vector3.INF; var heard: Array[String] = [] ## the missions, the roof as it is built, where the step at hand is, sounds the screen asks for
 var _seen := {running = false, job = "", load = false, trips = 0, litres = 0.0}
 var cam: Camera3D
@@ -42,6 +43,7 @@ var snap := true
 var frozen := false:
 	set(v):
 		frozen = v; PhysicsServer3D.set_active(not v)
+var aloud := false ## the world stands still, but the screen has sounds of its own
 var focus := Vector3.ZERO
 var held := {} ## inputs held on the screen: gas, brake, back, jump
 var wheel := NAN ## touch steering, -1..1, left positive
@@ -51,13 +53,15 @@ var needs := Needs.new(); var quick := 1.0
 
 func _ready() -> void:
 	add_child(ground); truck.ruts = ground.ruts; add_child(truck); add_child(view); add_child(fx); add_child(brush); sound.game = self; add_child(sound); add_child(herds); crows.game = self; add_child(crows); life.game = self; add_child(life)
-	var things := Things.new(); things.scenery = scenery; things.ground = ground; things.brush = brush; camp = Camp.new(things, needs, truck); works.game = self; add_child(works); tools.game = self; add_child(tools); boat.game = self; add_child(boat); camp.sail = boat.sail; gates.game = self; add_child(gates); vents.game = self; add_child(vents); mill.game = self; add_child(mill); diesel.game = self; add_child(diesel); roofs.game = self; add_child(roofs); yard.game = self; add_child(yard); freight = Freight.new(); plots = Plots.new(freight); camp.plots = plots; camp.fuel.purse = freight; trade.game = self; add_child(trade); add_child(air); rain.game = self; add_child(rain); camp.tell = story.tell; story.pay = func(n: int) -> void: freight.money += n
-	story.fact = _fact
+	var things := Things.new(); things.scenery = scenery; things.ground = ground; things.brush = brush; camp = Camp.new(things, needs, truck); works.game = self; add_child(works); tools.game = self; add_child(tools); boat.game = self; add_child(boat); camp.sail = boat.sail; gates.game = self; add_child(gates); hall.game = self; add_child(hall); vents.game = self; add_child(vents); mill.game = self; add_child(mill); diesel.game = self; add_child(diesel); roofs.game = self; add_child(roofs); yard.game = self; add_child(yard); freight = Freight.new(); plots = Plots.new(freight); camp.plots = plots; camp.fuel.purse = freight; trade.game = self; add_child(trade); add_child(air); rain.game = self; add_child(rain); camp.tell = story.tell; story.pay = func(n: int) -> void: freight.money += n
+	cinema.game = self; add_child(cinema); story.fact = _fact
 	reset(Vector3(NAN, 0, 0)); go_home(); recall()
 
 func recall() -> void: quick = Prefs.read("pedal"); day.speed = Prefs.read("day_speed"); kick.amount = Prefs.read("shake"); sound.recall()
 func lamps_on() -> bool: return lamps == 1 or lamps < 0 and day.state.get("night", 0.0) > .28
-func near_truck() -> bool: var d := walker.global_position - truck.global_position; return Vector2(d.x, d.z).length() < 3.2 and absf(d.y) < 2.5
+func near_truck() -> bool:
+	if camp.hangar.owned.is_empty(): return false
+	var d := walker.global_position - truck.global_position; return Vector2(d.x, d.z).length() < 3.2 and absf(d.y) < 2.5
 
 ## Puts the truck on its wheels at a place, or at the camp.
 func reset(at: Vector3, heading := 0.0) -> void:
@@ -71,9 +75,10 @@ func go_home() -> void: phase = "OFF"; stand(Vector3(HOME.x, World.height(HOME.x
 ## Where the line on the map leads.
 func goal() -> Vector3:
 	if mark != Vector3.INF or freight.active: return mark if mark != Vector3.INF else freight.goal()
-	return guide if guide != Vector3.INF and Vector2(guide.x - focus.x, guide.z - focus.z).length() > 90 else Vector3.INF
+	return guide if guide != Vector3.INF and Vector2(guide.x - focus.x, guide.z - focus.z).length() > (16 if Prologue.on(self) else 90) else Vector3.INF
 ## How things stand, for the story.
 func _fact(what: String) -> float:
+	var first := Prologue.fact(self, what); if first >= 0: return first
 	var own := plots.list.filter(func(p: Dictionary) -> bool: return p.owned); var psi := 0.0
 	match what:
 		"money": return freight.money
@@ -98,7 +103,7 @@ func _watch() -> void:
 	if f.logs and not s.load: story.tell("load")
 	if f.deliveries > s.trips and s.job: story.tell("deliver")
 	if l > s.litres: story.tell("fuel", l - s.litres)
-	s.running = on and not walker; s.job = job; s.load = f.logs > 0; s.trips = f.deliveries; s.litres = l
+	Prologue.step(self); s.running = on and not walker; s.job = job; s.load = f.logs > 0; s.trips = f.deliveries; s.litres = l
 	if n % 15: return
 	var seen_ := sights.step(.25, place(), 0.0 if walker else truck.linear_velocity.length())
 	if seen_: story.tell("discover"); story.news.append({kind = "sight", text = seen_.name, pay = 0, note = "Seyir noktası %d/%d" % [sights.found.size(), sights.list().size()]})
@@ -151,6 +156,7 @@ func plight() -> String:
 	if mired > 2 and place().distance_to(truck.global_position) < 40: return "Sudan çıkar"
 	return "Kurtar" if not walker and phase == "OFF" and camp.fuel.tank <= 0 and camp.fuel.can <= 0 else ""
 func rescue() -> void:
+	if camp.hangar.owned.is_empty(): return
 	if walker and camp.hands_full(): say("Önce elindekini bırak"); return
 	var wet := drowned(); var p := truck.global_position; var h := atan2(truck.global_basis.z.x, truck.global_basis.z.z)
 	truck.kit.rescue(); camp.fuel.rescue(); freight.spill("Araç kurtarıldı · yük geride kaldı")
@@ -177,6 +183,7 @@ func _wade(dt: float) -> void:
 	mired = 0; if Engine.get_physics_frames() % 30 or truck.global_basis.y.y < .9 or truck.touch.has(false): return
 	var t := truck.global_transform; if (not landed or t.origin.distance_to(ashore.origin) > 2) and dry(t.origin.x, t.origin.z, 5): ashore = Transform3D(Basis(Vector3.UP, atan2(t.basis.z.x, t.basis.z.z)), t.origin); landed = true
 
+signal browse ## the order book in the hangar is opened
 signal asked(what: String, t: Dictionary) ## a window is wanted: "sleep" or "bag"
 func _told(s: String) -> void: if s: say(s)
 func act() -> void:
@@ -195,6 +202,7 @@ func act() -> void:
 		"plot":
 			if t.plot.stage >= Plots.DONE: asked.emit("sleep", {tent = t.plot})
 			else: _told(camp.at_plot(t.plot))
+		"catalogue": browse.emit()
 		"trunk": camp.trunk_open = true; asked.emit("bag", t)
 		_: _told(camp.use(t))
 	_aim()
@@ -285,6 +293,7 @@ func _physics_process(dt: float) -> void:
 	if camp.rain == 0 and day.weather.y > 0 and day.hold == null: camp.messages.append("Yağmur başladı · yerler kayganlaşır")
 	camp.rain = day.weather.y; truck.wetness = Weather.ground(day.weather); needs.heat(dt, day, walker == null or not camp.den.is_empty(), walker == null and truck.running, walker != null and camp.burning(place(), Camp.FIRE.warm), 0.0 if walker and camp.roofed(walker.global_position.x, walker.global_position.z) else day.weather.y)
 	var gas := key(KEY_W, KEY_UP) + float(held.get("gas", 0)) - key(KEY_S, KEY_DOWN) - float(held.get("back", 0)); gas = clampf(gas, -1, 1)
+	if cinema.on: gas = 0; stick = Vector2.ZERO; wheel = NAN; held.clear()
 	if walker:
 		walker.forward = gas if gas != 0 else -stick.y; walker.strafe = key(KEY_D, KEY_D) - key(KEY_A, KEY_A) + stick.x; walker.yaw = yaw
 		walker.run = (sprint or Input.is_physical_key_pressed(KEY_SHIFT)) and not needs.weak(); needs.step(day, walker.run and walker.speed > 3.5); walker.jump = held.has("jump") or Input.is_physical_key_pressed(KEY_SPACE); needs.resting = walker.seat != Vector3.INF and (camp.lying and not camp.den.is_empty() or camp.burning(place(), 6))
@@ -321,6 +330,9 @@ func _physics_process(dt: float) -> void:
 		truck.throttle = ramp * fuel.gulp(clock) if truck.running else 0.0; truck.brake_in = 1.0 if Input.is_physical_key_pressed(KEY_SPACE) else float(held.get("brake", 0))
 		truck.ebrake = held.has("ebrake") or (absf(truck.speed) > 2.2 and Input.is_physical_key_pressed(KEY_P))
 		truck.steer_in = wheel if not is_nan(wheel) else key(KEY_A, KEY_LEFT) - key(KEY_D, KEY_RIGHT)
+	if cinema.on:
+		if walker: walker.forward = 0; walker.strafe = 0; walker.jump = false
+		else: truck.throttle = 0; truck.steer_in = 0; truck.brake_in = maxf(truck.brake_in, cinema.brake)
 	# The ground is only solid around the player: a truck left farther away stands still until they come back.
 	var away := walker != null and Vector2(walker.global_position.x - truck.global_position.x, walker.global_position.z - truck.global_position.z).length() > (17.0 if chocked or truck.handbrake else 24.0) or walker != null and not ground.ready_at(truck.global_position)
 	if away != truck.freeze: for b: RigidBody3D in [truck] + truck.axles: b.freeze = away
@@ -349,9 +361,10 @@ func pose(dt: float) -> void:
 	# The pressed tyres carry each axle that much lower (soft_tyre.gd).
 	for i in 4: low[i] = lerpf(squash_was[i], squash_now[i], k)
 	for a in 2: t[a + 1] = Transform3D(Basis(t[0].basis.z.normalized(), (low[a * 2] - low[a * 2 + 1]) / 1.62) * t[a + 1].basis, t[a + 1].origin - t[0].basis.y * (low[a * 2] + low[a * 2 + 1]) / 2)
-	drawn = t; view.global_transform = t[0]; door = maxf(0, door - dt); var inside := not walker and mode == 1
+	drawn = t; view.global_transform = t[0]; door = maxf(0, door - dt); var inside := not walker and mode == 1 and not cinema.on
 	var at := t[0].origin; var heading := atan2(t[0].basis.z.x, t[0].basis.z.z); var origin := at + Vector3(0, .85, 0)
-	if walker:
+	if cinema.on: cinema.frame(0.0 if frozen else dt, cam); focus = place()
+	elif walker:
 		var e := eye_last.lerp(eye_next, k)
 		if not is_nan(camp.face): yaw += angle_difference(yaw, camp.face); camp.face = NAN; pitch = -.08
 		# Sitting down and getting up take a moment.
@@ -401,17 +414,18 @@ func pose(dt: float) -> void:
 	hood = move_toward(hood, 1.0 if camp.hood_open else 0.0, dt * 1.3); view.hood = smoothstep(0, 1, hood) * .92; view.cargo = not trade.rack.visible and not works.stack.visible; view.uncapped = camp.fuel.pouring or camp.fuel.nozzle.get("to", "") == "tank"
 	view.tell({speed = truck.speed, rpm = truck.rpm, fuel = camp.fuel.tank / Fuel.size, warm = fx.warmth, gear = truck.box.gear, low = 1.0 if truck.box.mode == "4L" else 0.0 if truck.box.mode == "4H" else -1.0, gas = absf(truck.throttle), brake = truck.brake_in, clutch = 1.0 if truck.box.shift_clock > 0 else 0.0,
 		head = heading, wet = day.weather.y, running = phase == "RUNNING", key = phase != "OFF", night = day.state.night, open = door > 0 or camp.trunk_open}, 0.0 if frozen else dt)
-	view.rim.visible = walker != null and near_truck()
+	view.rim.visible = walker != null and near_truck() and not cinema.on
 	# The truck's knocks reach the camera; the driver's own head feels less of them.
-	if not walker and not frozen: var m := .4 if inside else 1.0; kick.pose(dt, truck.speed); cam.basis = cam.basis * Basis(Vector3.UP, kick.yaw * m) * Basis(Vector3.RIGHT, kick.pitch * m) * Basis(Vector3.BACK, kick.roll * m); cam.position += cam.basis.x * kick.x * m - cam.basis.z * (0.0 if inside else kick.z) + Vector3(0, kick.y * (.25 if inside else 1.0), 0)
+	if not walker and not frozen and not cinema.on: var m := .4 if inside else 1.0; kick.pose(dt, truck.speed); cam.basis = cam.basis * Basis(Vector3.UP, kick.yaw * m) * Basis(Vector3.RIGHT, kick.pitch * m) * Basis(Vector3.BACK, kick.roll * m); cam.position += cam.basis.x * kick.x * m - cam.basis.z * (0.0 if inside else kick.z) + Vector3(0, kick.y * (.25 if inside else 1.0), 0)
 	snap = false; var first := inside or walker != null; cam.near = .04 if first else .15; cam.fov = (70.0 if first else 54.0 if mode == 0 else 63.0) + (0.0 if walker else (kick.fov + (2.2 * chase.drift if not first else 0.0)) * (.4 if inside else 1.0))
+	if cinema.on: cam.near = .08; cam.fov = cinema.fov
 	view.visible = true
 	view.soften(low, truck.normal, truck.tyre.twist, dt); var hubs := truck.hubs(t[0], [t[1], t[2]]); tools.change(t[0], hubs); view.pose(cam.position, hubs, inside, sin(PI * door / .65) * .82 if door > 0 else 0.0, smoothstep(0, 1, tail) * 1.75, truck.handwheel, [t[0].affine_inverse() * t[1], t[0].affine_inverse() * t[2]])
-	view.lights(maxf(day.state.night, .5) if lamps == 1 else 0.0 if lamps == 0 else day.state.night, phase == "RUNNING")
+	view.lights((.72 if cinema.on else maxf(day.state.night, .5)) if lamps == 1 else 0.0 if lamps == 0 else day.state.night, phase == "RUNNING" or cinema.on)
 	RenderingServer.global_shader_parameter_set("w_car", at); RenderingServer.global_shader_parameter_set("w_car_way", Vector3(sin(heading), 0, cos(heading)))
 	Lap.mark("kamera ve araç"); fx.town(cam.position, day.state.night, dt, day.low); Lap.mark("kasaba ışıkları")
 	var go := 0.0 if frozen else dt
-	works.update(go); tools.update(go); Lap.mark("el işleri ve aletler"); boat.update(go, k); Lap.mark("kayık"); gates.update(); vents.update(go); mill.update(go); diesel.update(go); Lap.mark("kapı, baca, pompa")
+	works.update(go); tools.update(go); Lap.mark("el işleri ve aletler"); boat.update(go, k); Lap.mark("kayık"); gates.update(); hall.update(); vents.update(go); mill.update(go); diesel.update(go); Lap.mark("kapı, baca, pompa")
 	roofs.update(); yard.update(); trade.update(dt); Lap.mark("kamp ve dükkân görünümü"); air.update(self, go, not first, inside); rain.update(go, 0.0 if day.aloft else day.weather.y, inside); Lap.mark("hava ve yağmur")
 	if not frozen: herds.step(minf(dt, .1), self)
 	herds.draw(); Lap.mark("hayvanlar")

@@ -21,7 +21,7 @@ const STONES := ["boulder", "felled_trunk", "felled_birch"] ## the others are cu
 const CLOTH := ["stall", "stall_green", "stall_yellow", "parasol", "flagpole", "clothesline", "camp_awning"]
 const GLAZED := ["green_cabin", "stone_house"]
 const RELIEF := 36.0 ## up to here a building's shadow comes from its fine model, shutters and all; beyond, the light one has the same outline
-const HOUSES := ["barn", "red_cabin", "two_story_house", "balcony_townhouse", "church", "shed", "chalet", "chalet_inn", "gallery_house", "red_farm", "fisher_house", "blue_house", "town_house", "modern_house", "garage_house", "porch_house", "villa", "manor", "fuel_station", "chapel", "market", "repair_shop", "workshop", "lumber_mill", "wooden_cabin", "watermill", "oil_lantern"]
+const HOUSES := ["barn", "hangar", "hangar_door", "hangar_inside", "red_cabin", "two_story_house", "balcony_townhouse", "church", "shed", "chalet", "chalet_inn", "gallery_house", "red_farm", "fisher_house", "blue_house", "town_house", "modern_house", "garage_house", "porch_house", "villa", "manor", "fuel_station", "chapel", "market", "repair_shop", "workshop", "lumber_mill", "wooden_cabin", "watermill", "oil_lantern"]
 var cover := Cover.new()
 var by := {} ## id -> its table entry
 var extra := {} ## things put down since: id -> {cell: buffer}
@@ -134,7 +134,7 @@ func one(mesh: Mesh, site: Dictionary, mat: Material, look: Dictionary, solid: b
 func _ready() -> void:
 	var models: Dictionary = (load("res://world/models.res") as Pack).data; var k: float = Quality.current().reach
 	for s in World.t.sites: by[s.id] = s
-	for id in Things.KINDS.keys() + Things.RACKS + Things.FINDS + ["barn_inside"]:
+	for id in Things.KINDS.keys() + Things.RACKS + Things.FINDS + ["barn_inside", "hangar_inside", "hangar_door"]:
 		if not by.has(id) and models.has(id): by[id] = {id = id, station = false, buffer = PackedFloat32Array(), cells = {}, high = 1.2 if Things.KINDS.get(id, "") in ["trunk", "bough", "lamp", "smoker", "barrel", "part", "sign"] else 1.0, big = 1.0}; World.t.sites.append(by[id])
 	for id in ["axe", "pole", "mallet", "pot", "bedroll", "firewood", "rod_piece", "rod_ring", "rod_grip", "float", "fish_perch", "fish_trout", "fish_carp", "fish_pike", "compressor", "recovery_board", "plug_tool", "jack_bar", "jack_runner", "jack_handle", "cross_wrench", "oar", "rowlock", "motor_saw", "saw_link", "vent", "mill_wheel", "plug_kit", "jerrycan", "fuel_nozzle", "fuel_holster", "fuel_holster_bare"]: shapes[id] = _plain(models[id][0])
 	for s in World.t.sites:
@@ -143,7 +143,7 @@ func _ready() -> void:
 		var casts: bool = s.station or s.high > 3 or s.id in CAMP
 		for i in parts.size():
 			var p: Dictionary = parts[i]; var far := lod and i > 0; var m := dress(s, p, Vector4(split - 8, split + 8, fade, end) if far else Vector4(-2, -1, split - 8 if lod else fade, split + 8 if lod else end), far); last[s.id] = p
-			if not far and (Things.KINDS.has(s.id) or s.id in Things.RACKS or s.id in Things.FINDS or s.id == "barn_door"): shapes[s.id] = shapes.get(s.id, []) + [[p.mesh, m]]
+			if not far and (Things.KINDS.has(s.id) or s.id in Things.RACKS or s.id in Things.FINDS or s.id in ["barn_door", "hangar_door"]): shapes[s.id] = shapes.get(s.id, []) + [[p.mesh, m]]
 			batch(p.mesh, s, m)
 			# Near shadows only, cast by the light model: a shadow shows no more than the outline.
 			if casts and (not lod or i == 1 or s.station):

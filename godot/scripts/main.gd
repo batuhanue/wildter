@@ -46,7 +46,12 @@ func _screens(layer: CanvasLayer) -> void:
 	var chart := BigMap.new(); chart.above = above; chart.game = game; chart.hud = hud; layer.add_child(chart); var sheet := Sheet.new(); sheet.game = game; sheet.hud = hud; layer.add_child(sheet); game.asked.connect(sheet.open); hud.chart.connect(chart.open)
 	var menu := Menu.new(); menu.game = game; menu.hud = hud; menu.meter = meter; menu.report = report; menu.tour = tour; layer.add_child(menu); hud.menu.connect(menu.open)
 	var joy := Joy.new(); joy.game = game; joy.hud = hud; joy.menu = menu; joy.sheet = sheet; joy.chart = chart; add_child(joy)
-	if not shot: SaveGame.load_into(game); menu.start()
+	var book := Catalogue.new(); book.game = game; book.hud = hud; layer.add_child(book); layer.move_child(book, menu.get_index()); game.browse.connect(book.open); joy.book = book; game.hud = hud
+	book.ordered.connect(func(id: String) -> void: Prologue.ordered(game, id)); book.fetched.connect(func(id: String) -> void: Prologue.fetched(game, id))
+	if not shot:
+		game.fresh = not SaveGame.load_into(game)
+		if Menu.anew: Menu.anew = false; game.fresh = true; menu.anew_.call_deferred()
+		else: menu.start()
 	Quality.changed.connect(_video); get_tree().quit_on_go_back = false
 
 func _scale() -> void: get_viewport().scaling_3d_scale = 1.0 if shot else Quality.scale_3d()
