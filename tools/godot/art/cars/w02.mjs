@@ -11,7 +11,7 @@ export default {
  doors:[{a:.66,b:-.56,b2:-.54,sill:.57}],side:[],
  dome:.025,edgeH:.03,crown:.02,swell:(x,z)=>.02*K.smooth(.46,.40,Math.abs(x))*K.smooth(2.16,2.0,z),drip:'paint',cm:.09,
  wheel:{tread:'mud',rim:'steel',stuff:'rim',hub:'lock',dish:.34,pcd:.062},
- under:{kind:'ladder',transfer:1,rail:.40,bedpan:0,engine:{type:'V',n:6,cover:'black',air:'round',airR:.135},front:{kind:'ttb',drive:'4',ix:.24,big:.10,off:-.14,sub:0},rear:{kind:'solid',spring:'leaf',leaf:.62},pipe:{x:.24,cat:.30,muffler:-.55,tail:[.55,.50,-2.18]},tank:{at:[-.20,.42,-.35],size:[.26,.22,.70]},
+ under:{kind:'ladder',transfer:1,rail:.40,bedpan:0,engine:{type:'V',n:6,cover:'black',air:'round',airR:.135},front:{kind:'ttb',drive:'4',ix:.24,big:.10,off:-.14,sub:0},rear:{kind:'solid',spring:'leaf',leaf:.62},pipe:{x:-.24,cat:.30,muffler:-.55,tail:[-.55,.50,-2.18]},tank:{at:[.20,.42,-.35],size:[.26,.22,.70]},
   more(k,s,g){k.on('frame').box(.10,.09,1.0,[0,.02+g.over(0)-.14,1.45],.01)}},
  in:{sz:-.16,back:-.64,card:'vinyl',cardHex:0xa8602a,tunnel:[.17,.17],floor:'carpet',carpetHex:0x4a3526,pillar:'inpaint',liner:'liner',mats:1,door:{stuff:'vinyl',hex:0x9a5424},
   seat:{stuff:'leather',hex:0x8a5630,side:'leather',sideHex:0x74452a,pipes:5,seam:0xc08a56,w:.56,head:0,back:.66},

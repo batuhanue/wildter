@@ -11,7 +11,7 @@ export function toned(k,s,f,extra){
 export function cuts(s,far){
  const {ys,K,T0,T1,TAIL0,NOSE,tr,cr}=s
  const dv=far?[lerp(s.sill,ys,.5),K,K+RL*.6,K+RL,T0,lerp(T0,T1,.5)]:[...range(s.sill,ys,.09),...(s.sec.length>2?s.sec.slice(1,-1).map(p=>p[0]):[]),...(s.tone??[]).flatMap(t=>[t[0],t[1]]).filter(y=>y>.1&&y<ys),...(s.dv??[]),lerp(ys,K,.5),K,K+RL*.2,K+RL*.4,K+RL*.6,K+RL*.8,K+RL,T0-.003,T0+.003,lerp(T0,T1,.33),lerp(T0,T1,.66),T1-.02]
- const du=far?[NOSE,NOSE+cr*.8,TAIL0,TAIL0-tr*.8,...range(TAIL0,NOSE,.5)]:[...range(TAIL0+.02,NOSE-.02,.13),...[0,.2,.4,.6,.8,1,1.2,1.4,Q].map(a=>NOSE+cr*a),...[0,.3,.6,.9,1.2,Q].map(a=>TAIL0-tr*a)]
+ const du=far?[NOSE,NOSE+cr*.8,TAIL0,TAIL0-tr*.8,...range(TAIL0,NOSE,.5)]:[...range(TAIL0+.02,NOSE-.02,.13),...[0,.2,.4,.6,.8,1,1.2,1.4,Q].map(a=>NOSE+cr*a),...[0,.3,.6,.9,1.2,Q].map(a=>TAIL0-tr*a),...(s.slim?[s.slim[0],s.slim[0]+.012]:[])]
  return {du:[...new Set(du.map(v=>+v.toFixed(4)))],dv:[...new Set(dv.map(v=>+v.toFixed(4)))].filter(v=>v<ys||v>=ys)}
 }
 /** Along one v from u0 to u1. */
@@ -72,7 +72,7 @@ export function shell(k,s){
    k.on('inpaint').panel(grow(L,-.004),[],(x,v)=>{const p=s.hood(x,v);return [p[0],p[1]-.008,p[2]-.006]},{du:f?[0]:[-.5,-.25,0,.25,.5],dv:f?[]:[...range(z0,s.N,.25),s.N,s.N+.04,s.N+.08],r:0,deep:0})
    if(!f&&!s.bonnetFixed){const low=d=>(u,v)=>{const p=s.hood(u,v);return [p[0],p[1]-d,p[2]]},w=s.FX-.03,a=z0+.05,b=s.N-.03,c=(a+b)/2;k.panel(rect(-w,a,w,b,.03,3),[[-w+.07,a+.07,-.05,c-.04],[.05,a+.07,w-.07,c-.04],[-w+.07,c+.04,-.05,b-.07],[.05,c+.04,w-.07,b-.07]].map(q=>rect(...q,.05,4)),low(.032),{du:[-.5,-.25,0,.25,.5],dv:range(a,b,.2),r:.006,deep:.017});k.on('steel').box(.06,.03,.03,[0,s.hood(0,b)[1]-.045,b],.005)}})
   // Cowl.
-  const c0=z0-.004,cx=flank(z0,KR)[0]-.002,ch=[];paint();toned(k,s,()=>k.panel([[cx,c0],[cx,A[0][0]-.02],...(f?[]:[.5,0,-.5].map(x=>[x*cx*1.4,A[0][0]-.02+(s.sb??.05)*(1-abs(x*1.4)**2.4)])),[-cx,A[0][0]-.02],[-cx,c0]].reverse(),[],(x,z)=>{const h=s.hoodY(x,z0);return [x,h-.012,z]},{du:f?[0]:[-.5,-.25,0,.25,.5],r:0,deep:.02,flip:true}))
+  const c0=z0-.004,cx=flank(s.slim?s.slim[0]:z0,KR)[0]-.002,ch=[];paint();toned(k,s,()=>k.panel([[cx,c0],[cx,A[0][0]-.02],...(f?[]:[.5,0,-.5].map(x=>[x*cx*1.4,A[0][0]-.02+(s.sb??.05)*(1-abs(x*1.4)**2.4)])),[-cx,A[0][0]-.02],[-cx,c0]].reverse(),[],(x,z)=>{const h=s.hoodY(x,z0);return [x,h-.012,z]},{du:f?[0]:[-.5,-.25,0,.25,.5],r:0,deep:.02,flip:true}))
   if(!f){k.on('black');const n=s.cowl??8;for(let i=-n;i<=n;i++)if(abs(i)>1)k.box(.024,.004,.012,[i*cx*.82/n,s.hoodY(i*cx*.82/n,z0)-.010,z0-.018],.001)}
  }
  // Screen frame, and the one behind.

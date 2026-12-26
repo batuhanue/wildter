@@ -8,7 +8,7 @@ export const hauler={brand:'Kuroda',wb:2.845,hw:.845,R:.375,tw:.225,rr:.205,trac
  A:[[.74,1.12],[.24,1.645]],C:[[-.62,1.155],[-.52,1.64]],cr:.10,tr:.05,bow:.04,sb:.06,cb:.02,lip:.05,lipY:.04,tf:.035,tb:0,tum:.105,
  archF:[.49,.29,.945,.32],archB:[.50,.30,.95,.30],nowell:[0,1],doors:[{a:.70,b:-.50,b2:-.47,sill:.55}],side:[],
  dome:.025,edgeH:.03,crown:.022,cm:.08,swell:(x,z)=>.016*K.smooth(.50,.44,Math.abs(x))*K.smooth(2.08,1.9,z)}
-export const haulunder={kind:'ladder',transfer:1,rail:.40,bedpan:0,engine:{n:4,cover:'alloy',air:'round',airR:.13},front:{kind:'solid',spring:'leaf',off:-.20,drive:1},rear:{kind:'solid',spring:'leaf',leaf:.64},pipe:{x:.24,cat:.35,muffler:-.55,tail:[.52,.50,-2.05]},tank:{at:[-.22,.41,-.45],size:[.26,.20,.62]}}
+export const haulunder={kind:'ladder',transfer:1,rail:.40,bedpan:0,engine:{n:4,cover:'alloy',air:'round',airR:.13},front:{kind:'solid',spring:'leaf',off:-.20,drive:1},rear:{kind:'solid',spring:'leaf',leaf:.64},pipe:{x:-.24,cat:.35,muffler:-.55,tail:[-.52,.50,-2.05]},tank:{at:[.22,.41,-.45],size:[.26,.20,.62]}}
 export default {...hauler,id:'16',name:'Farmhand',colours:{paint:0x6b5f48,cloth:0x6f6248,soft:0x3c352a,hard:0x4b4336,liner:0x5f5644,carpet:0x4a3d2b,rim:0x8a7a5c,wood:0x7d6244,wood2:0x6b5138},
  mouth:[rect(-.705,.755,.705,.965,.012,1)],wheel:{tread:'mud',rim:'steel',stuff:'rim',hub:'lock',dish:.32,n:6,lugN:6},
  under:{...haulunder,front:{kind:'sla',drive:1,ix:.28,spring:'coil'},more(k,s,g){K.loose(k,{R:s.R,tw:s.tw,rr:s.rr,...s.wheel},[0,.60,-2.0],[0,-1,0])}},

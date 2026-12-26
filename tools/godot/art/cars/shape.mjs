@@ -14,7 +14,9 @@ export function shape(c){
  const rw=z=>lerp(rwB,rwH,q(z)),rh=z=>lerp(rhB,rhH,q(z))
  const NOSE=c.nose-bow-cr,N=c.N??c.nose-bow-(c.lip??.08),yt=c.yt??edge(NOSE)-(c.lipY??.10)
  const zf=c.zf??F-.35,zb=c.zb??-F+.15,TAIL0=rz(.6)+tr
- const W=z=>c.hw-(c.tf??.02)*clamp((z-zf)/(NOSE-zf),0,1)**2-(c.tb??.015)*clamp((zb-z)/(zb-TAIL0),0,1)**2
+ const W0=z=>c.hw-(c.tf??.02)*clamp((z-zf)/(NOSE-zf),0,1)**2-(c.tb??.015)*clamp((zb-z)/(zb-TAIL0),0,1)**2
+ // slim: [z where the bonnet's own flanks begin, half their width there, and at the nose] for cars whose wings stand apart.
+ const sl=c.slim,W=sl?z=>z<=sl[0]?W0(z):z>=sl[0]+.012?lerp(sl[1],sl[2],(z-sl[0]-.012)/(NOSE-sl[0]-.012)):lerp(W0(sl[0]),sl[1],(z-sl[0])/.012):W0
  let lo=1e9,sum=0,n=0,hs=0;for(let z=TAIL0;z<=NOSE;z+=.05){const w=edge(z)-rh(z);lo=min(lo,w);sum+=w;n++}const ys=c.ys??lo-.02,K=ys+max(.03,sum/n-ys)
  {let m=0;for(let z=C?C[1][0]:TAIL0;z<=A[1][0];z+=.05){hs+=rail(z)-edge(z);m++}hs/=max(1,m)}
  const T0=K+RL+LG,T1=T0+hs,KR=K+RL,FX=W(NOSE)-inset(ys)-cr

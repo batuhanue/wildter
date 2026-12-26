@@ -21,7 +21,7 @@ export function guardBody(k,s,o={}){
  return M}
 /** One door behind, off the middle, with the wheel on it when it is asked. */
 export function guardBack(k,s,{y0=.66,y1=1.86,x0=-.50,x1=.42,win=[1.36,1.76]}={}){
- const top=s.railU(s.TAIL0)-.03,m=(x,y)=>[x,y,s.dish(x,y)],f=k.far;y1=Math.min(y1,top);const h=y=>K.gape(s,y)
+ const top=s.railU(s.TAIL0)-.03,m=(x,y)=>[x,y,s.dish(x,y)],f=k.far;y1=Math.min(y1,top);s.backTop=top;const h=y=>K.gape(s,y)
  // The panel round the door.
  const L=[[h(y0-.04),y0-.04],[h(1.0),1.0],[h(1.30),1.30],[h(s.T0>0?1.36:1.36),1.36],[h(1.6),1.6],[h(top),top]],R=[...L,...L.map(([x,y])=>[-x,y]).reverse()];k.on('paint').panel(R,[rect(x0-.004,y0-.004,x1+.004,y1+.004,.03,3),...[1,-1].map(q=>{const a=q>0?x1+.055:-h(1.45)+.06,b=q>0?h(1.45)-.06:x0-.055;return b-a>.09?rect(a,win[0],b,win[1],.03,3):null}).filter(Boolean)],m,{du:f?[0]:K.range(-.9,.9,.14),flip:true,deep:.03,r:.004})
  for(const q of [1,-1]){const a=q>0?x1+.055:-h(1.45)+.06,b=q>0?h(1.45)-.06:x0-.055;if(b-a>.09){const w=rect(a,win[0],b,win[1],.03,3);k.on('seal').bead(w,m,[[-.010,-.004],[-.010,.004],[-.003,.007],[.006,.006],[.010,-.004]],{flip:true});k.on('glass').panel(w,[],(x,y)=>[x,y,s.dish(x,y)+.008],{r:0,deep:0,flip:true})}}

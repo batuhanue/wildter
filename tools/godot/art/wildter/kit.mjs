@@ -3,7 +3,7 @@
 // Every point carries its colour, how rough and how metallic it is, what it is made of and which moving part it belongs to.
 import {ShapeUtils,Vector2,Matrix4,Vector3,Euler,Quaternion} from 'three'
 
-export const BONES=['body','doorL','doorR','hood','gate','hatch','steering','gear','transfer','gas','brake','clutch','speed','fuel','heat','compass','wiperL','wiperR','hub0','hub1','hub2','hub3','spare','axleF','axleR','knuckle0','knuckle1','cargo','fan','cap','crank','revs','tie','linkF','linkR','strut','prop','link0','link1','link2','link3','knuckle2','knuckle3']
+export const BONES=['body','doorL','doorR','hood','gate','hatch','steering','gear','transfer','gas','brake','clutch','speed','fuel','heat','compass','wiperL','wiperR','hub0','hub1','hub2','hub3','spare','axleF','axleR','knuckle0','knuckle1','cargo','fan','cap','crank','revs','tie','linkF','linkR','strut','prop','link0','link1','link2','link3','knuckle2','knuckle3','tent','poptop','awning','poles']
 const TWIN={doorL:'doorR',hub1:'hub0',hub3:'hub2',knuckle1:'knuckle0',link1:'link0',link3:'link2',knuckle3:'knuckle2'}
 /** These hang between the body and another part: how far they go along with it is written in the first of their two measures. */
 export const LINK={linkF:'axleF',linkR:'axleR',strut:'hatch',prop:'hood',link0:'hub0',link1:'hub1',link2:'hub2',link3:'hub3'}

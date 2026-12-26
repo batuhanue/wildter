@@ -8,6 +8,7 @@ export * from './face.mjs';export * from './tail.mjs';export * from './gear.mjs'
 export {rect,round,disc,bend,spline,lerp,clamp,smooth,add,grow} from '../wildter/kit.mjs'
 export {range} from './shape.mjs'
 export {wheel,loose} from './wheel.mjs'
+export {pillow} from '../wildter/inside.mjs'
 export {shield,tank} from './under.mjs'
 /** Rubbers, wipers, mirrors, handles. */
 export function fit(k,s,o={}){panes(k,s,o.panes??{});if(o.wipers!==null)wipers(k,s,o.wipers??{});if(o.mirror!==null)mirror(k,s,o.mirror??{});if(o.handles!==null)handles(k,s,o.handles??{})}

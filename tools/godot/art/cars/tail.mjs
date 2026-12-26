@@ -80,3 +80,14 @@ export function snorkel(k,s,{side=-1,z,y,stuff='trim',head=1}={}){const f=k.far,
  side>0?go():k.other(go)}
 /** A ladder on the tail or a side: two rails through the points, rungs between. */
 export function ladder(k,p,w,ax,{r=.013,rung=.23,stuff='trim',bone}={}){const f=k.far,go=()=>{k.on(stuff);const L=bend(p,.05);for(const q of [0,w])k.tube(L.map(v=>add(v,ax,q)),r,f?5:8);let acc=rung*.6;for(let i=0;i+1<L.length;i++){const a=L[i],b=L[i+1],l=hypot(...sub(b,a));let t=acc;while(t<l){const c=[0,1,2].map(j=>lerp(a[j],b[j],t/l));k.rod(c,add(c,ax,w),r*.8,f?4:7);t+=rung}acc=t-l}};bone?k.bone(bone,go):go()}
+
+/** The frame over the doors behind: from their upper edge round to the edge of the roof. */
+export function header(k,s){
+ if(s.C||s.noroof||!s.lids?.length)return
+ const y1=s.backTop??max(...s.lids.map(l=>l[1])),v=s.RR,f=k.far,G=min(gape(s,y1),s.roofX(v+.01)-.004),e=s.roof(0,v);const X0=f?[-1,-.6,0,.6,1]:[-1,-.8,-.5,-.25,0,.25,.5,.8,1]
+ if(e[2]-s.dish(0,y1)<.006||e[1]-y1<.0065){k.on(s.headerStuff??s.upper??s.stuff??'paint',s.roofHex);k.loft(X0.map(q=>{const x=q*G,r=s.roof(x*min(1,s.roofX(v+.01)/G),v+.03),d=s.dish(x,y1);return [[x,y1-.035,d+.036],[x,r[1]-.002,d+.036]]}),{closed:false});return}
+ const X=f?[-1,-.6,0,.6,1]:[-1,-.97,-.85,-.65,-.4,-.15,0,.15,.4,.65,.85,.97,1],y0=y1+.006
+ k.on(s.headerStuff??s.upper??s.stuff??'paint',s.roofHex);toned(k,s,()=>k.loft(X.map(q=>{const x=q*G,r=s.roof(x*min(1,s.roofX(v+.01)/G),v),d=s.dish(x,y0),h=r[1]-y0,g=min(.014,h*.45);return [[x,y1-.03,d+.034],[x,y0,d+.034],[x,y0,d+.003],[x,y0+.003,d],[x,r[1]-g,d+.001],[x,r[1]-g*.3,d+g*.35],[x,r[1]+.001,min(d+g+.004,r[2]+.004)],[x,r[1]+.001,r[2]+.006]]}),{closed:false}))
+ // The rounded corners: the posts are closed up to the roof.
+ const p0=s.postU??s.post??.05,N=f?2:7;k.both(()=>toned(k,s,()=>k.loft(Array.from({length:N+1},(_,i)=>{const u=lerp(s.TAIL0+.05,s.RU-p0,i/N),p=s.skin(u,s.T1),x=min(p[0],s.roofX(v+.02))-.03,z=max(p[2],v)+.03,r=s.roof(max(0,x),min(z,s.RF));return [p,[lerp(p[0],x,.4),max(p[1],r[1]-.004),lerp(p[2],z,.4)],[x,r[1]-.003,z]]}),{closed:false})))
+}
