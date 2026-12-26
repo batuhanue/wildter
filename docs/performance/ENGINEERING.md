@@ -474,7 +474,9 @@ dikdörtgene açılması gerekir. Maliyetin ne kadarının uzak kartta olduğu �
 | Ova, atölye | 658 → 696 | 2 584 863 → 2 629 649 (+%1,7) |
 | Nehirköy, su değirmeni | 666 → 670 | 2 772 752 → 2 722 987 (−%1,8) |
 | Doğanlı, kilise | 772 → 794 | 2 596 939 → 2 570 180 (−%1,0) |
-YOL
+| Doğu yolu, orman kıyısı (yeni tomruk istifi) | 646 → 709 | 2 357 304 → 2 427 564 (+%3,0) |
+| Çiftlikköy, süt sehpası (yeni) | 507 → 522 | 3 058 784 → 2 970 348 (−%2,9) |
+
 Canlılar ve bulutlar yüzünden birkaç binlik oynama olağandır.
 
 - **Sınır**: telefonda **henüz ölçülmedi**.

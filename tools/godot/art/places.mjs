@@ -262,15 +262,18 @@ export function wayside(w,f32,put){
 const TROD={trough:1.5,milk_stand:1.1,bee_house:1.5,hay_rack:0,stone_blocks:.6,derrick:.8,tree_bench:.9,picnic_table:.9,bench:.9,cairn:.8,shed:1.2,log_pile:.6,wood_rack:.8}
 // ---- Nothing inside another thing ----
 // A pole that came up through a market stall, an oak in a shed: whatever can be carried is carried to the nearest free spot.
-const CARRY=['shed','stall','stall_yellow','picnic_table','bench','hay_cart','cairn','fountain','notice_board','water_tank','clothesline']
+const CARRY=['shed','stall','stall_yellow','picnic_table','bench','hay_cart','cairn','fountain','notice_board','water_tank','clothesline','mailbox','planter','net_rack']
+// How thick a trunk stands in its box, and how far off its middle: solids are thinner than what the eye sees.
+const TRUNK={oak:[.135,.03,-.055],fir:[.07,.015,.01],larch:[.06,-.01,-.02],spruce:[.055,-.01,-.01],birch:[.045,0,-.03],birch_bent:[.05,.08,-.05],scots_pine:[.05,-.08,.07]}
 export function tidy(w,f32,put){
  const V=survey(w,f32),B=[],b=f32(w.blocks),moved=[];for(let i=0;i<b.length;i+=8)B.push([...b.subarray(i,i+8)])
  const ins=(x,z,q,m)=>{const dx=x-q[0],dz=z-q[1],c=Math.cos(q[2]),s=Math.sin(q[2]);return Math.abs(dx*c-dz*s)<q[3]/2-m&&Math.abs(dx*s+dz*c)<q[4]/2-m},grid=(q,m)=>{const c=Math.cos(q[2]),s=Math.sin(q[2]),l=[];for(let i=-2;i<3;i++)for(let j=-2;j<3;j++){const u=i/2*(q[3]/2-m),v=j/2*(q[4]/2-m);l.push([q[0]+u*c+v*s,q[1]-u*s+v*c])}return l}
  const meet=(p,q,m)=>grid(p,m).some(a=>ins(...a,q,Math.min(m,q[3]/4,q[4]/4)))||ins(q[0],q[1],p,m)
+ const trunks=Object.entries(TRUNK).flatMap(([id,[r,u,v]])=>(V.all[id]??[]).map(q=>{const c=Math.cos(q.yaw),n=Math.sin(q.yaw);return [q.x+(u*c+v*n)*q.w,q.z+(v*c-u*n)*q.w,q.yaw,q.w*r*1.8,q.w*r*1.8]}))
  for(const id of CARRY){
   const site=w.sites.find(s=>s.id===id);if(!site)continue;const d=f32(site.data);let n=0
   for(let i=0;i<d.length;i+=8){
-   const at=[d[i],d[i+2],d[i+3],d[i+4],d[i+6]],up=d[i+1]-V.ground(d[i],d[i+2]),own=B.filter(q=>Math.hypot(q[1]-d[i],q[3]-d[i+2])<.12),near=B.filter(q=>!own.includes(q)&&Math.hypot(q[1]-d[i],q[3]-d[i+2])<26&&q[2]+q[5]/2>d[i+1]+.15&&q[2]-q[5]/2<d[i+1]+d[i+5]*.7).map(q=>[q[1],q[3],q[7],q[4],q[6]])
+   const at=[d[i],d[i+2],d[i+3],d[i+4],d[i+6]],up=d[i+1]-V.ground(d[i],d[i+2]),own=B.filter(q=>Math.hypot(q[1]-d[i],q[3]-d[i+2])<.12),near=B.filter(q=>w.blockKinds[q[0]]!=='tree'&&!own.includes(q)&&Math.hypot(q[1]-d[i],q[3]-d[i+2])<26&&q[2]+q[5]/2>d[i+1]+.15&&q[2]-q[5]/2<d[i+1]+d[i+5]*.7).map(q=>[q[1],q[3],q[7],q[4],q[6]]).concat(trunks.filter(q=>Math.hypot(q[0]-d[i],q[1]-d[i+2])<16))
    if(!near.some(q=>meet(at,q,.08)))continue
    const {road}=V.around([{x:d[i],z:d[i+2]}],30),others=Object.values(V.all).flat().filter(q=>!TREE.test(q.id)&&!LOOSE.test(q.id)&&!(q.id===id&&Math.hypot(q.x-d[i],q.z-d[i+2])<.02)&&Math.hypot(q.x-d[i],q.z-d[i+2])<22&&q.w<9).map(q=>q.id==='utility_pole'?[q.x,q.z,q.yaw,.35,.35]:[q.x,q.z,q.yaw,q.w,q.d])
    let to=null;for(let r=.5;r<=7&&!to;r+=.25)for(let k=0;k<24&&!to;k++){const p=[at[0]+Math.sin(at[2]+k*.2618)*r,at[1]+Math.cos(at[2]+k*.2618)*r,...at.slice(2)],y=grid(p,0).map(a=>V.ground(...a));if(Math.max(...y)-Math.min(...y)>.5||grid(p,0).some(a=>road(...a)[0]<.8)||near.some(q=>meet(p,q,-.2))||others.some(q=>meet(p,q,-.12)))continue;to=p}
