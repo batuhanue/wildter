@@ -86,7 +86,7 @@ function doorcard(k,s,r,d,i){
 }
 /** A seat: its middle at x, z; the top of its cushion at y. */
 export function seat(k,r,x,z,o={}){
- const f=k.far,S={...(r.seat??{}),...o},w=S.w??.50,A=S.stuff??'cloth',B=S.side??'soft',ha=S.hex,hb=S.sideHex,y=r.st,n=S.pipes??3,bw=S.bolster??.085,bh=S.back??.60,tilt=S.tilt??.24,d=S.d??.50
+ const f=k.far,S={...(r.seat??{}),...o},w=S.w??.50,A=S.stuff??'cloth',B=S.side??'soft',ha=S.hex,hb=S.sideHex,y=r.st,n=(S.pipes??3)||1,bw=S.bolster??.085,bh=S.back??.60,tilt=S.tilt??.24,d=S.d??.50
  k.on('iron').box(w*.80,.05,.40,[x,y-.17,z],.008);if(!f)for(const q of [-1,1])k.box(.030,.030,.50,[x+q*w*.36,r.fl+.03,z-.02],.004);if(!f)for(const q of [-1,1])for(const e of [-.17,.17])k.rod([x+q*w*.36,r.fl+.04,z+e],[x+q*w*.34,y-.18,z+e],.012,7)
  k.on(A,ha).at([x,y-.135,z],[-.07,0,0],()=>pillow(k,w-bw*1.5,.140,d,n));k.on(B,hb);for(const q of [-1,1])k.at([x+q*(w/2-bw/2),y-.140,z],[-.07,0,0],()=>pillow(k,bw,.165,d+.01,1,{r:.035}));if(!f)k.at([x,y-.150,z],[-.07,0,0],()=>pillow(k,w-.01,.08,d+.012,1))
  k.at([x,y-.05,z-d/2+.01],[Q-tilt,0,0],()=>{ // the back: along -Z of its own is up

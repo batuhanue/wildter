@@ -2,7 +2,7 @@ import * as K from './kin.mjs'
 import {t3,t3under,t3in,berth,t3face,t3back,t3side,t3windows} from './w25.mjs'
 const {rect,round,lerp,bend}=K,Q=Math.PI/2
 /** The same box with a tall lid of its own, driven by its rear wheels. */
-export default {...t3,id:'30',name:'T3 High-Top',R:.325,colours:{paint:0xddd2ac,cloth:0xa8906a,soft:0x34322f,hard:0x3b3937,liner:0xc4b48c,clad:0x44464a,carpet:0x46301f,rim:0x8d8a80,inpaint:0xcbbd92,pan:0x7c6f50},
+export default {fifth:[0,.36,1.62],...t3,id:'30',name:'T3 High-Top',R:.325,colours:{paint:0xddd2ac,cloth:0xa8906a,soft:0x34322f,hard:0x3b3937,liner:0xc4b48c,clad:0x44464a,carpet:0x46301f,rim:0x8d8a80,inpaint:0xcbbd92,pan:0x7c6f50},
  tone:[[0,.78,'paint',0xb79a68],[.78,1.022,'paint',0xcdbb8c]],side:[t3windows[0],...[]],
  wheel:{tread:'road',rim:'steel',stuff:'rim',hub:'cap',capStuff:'alloy',dish:.30},
  under:{...t3under,awd:0,front:{kind:'sla',ix:.30,sub:1,drive:0},engine:{...t3under.engine,type:'I',n:4,diesel:1,cover:'black',air:'box',at:[0,.47,-1.52]}},

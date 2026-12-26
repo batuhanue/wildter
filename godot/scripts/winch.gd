@@ -3,7 +3,8 @@ class_name Winch
 ## drum slows with load and stalls at its rated pull. Electric: with the engine dead, drowned in a lake, the battery
 ## still turns it, only slower.
 static var reach := 28.0 ## a longer cable can be bought
-const HOOK := Vector3(0, .05, 2.05); const RATED := 42000.0; const LINE := .55; const PAYOUT := 1.2; const STIFF := 260000.0; const DAMP := 24000.0; const BATTERY := .55
+static var HOOK := Vector3(0, .05, 2.05) ## on the vehicle in use (Cars.use)
+const RATED := 42000.0; const LINE := .55; const PAYOUT := 1.2; const STIFF := 260000.0; const DAMP := 24000.0; const BATTERY := .55
 var anchor := Vector3.INF; var length := 0.0; var tension := 0.0
 func attached() -> bool: return anchor != Vector3.INF
 

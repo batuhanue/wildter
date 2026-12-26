@@ -36,7 +36,7 @@ func _crates(n: int, glass: bool) -> void:
 	rack.mesh = st.commit()
 
 func _logs(n: int) -> void:
-	shown = n; rack.visible = n > 0
+	shown = n; rack.visible = n > 0; rack.position = Vector3(0, 1.235, -.80) + Cars.at.load
 	if not n: return
 	if game.freight.active.load != "log": _crates(n, game.freight.active.load == "glass"); return
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var parts: Array = (load("res://world/kit.res") as Pack).data.roofLogs

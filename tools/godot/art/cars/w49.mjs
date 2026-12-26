@@ -24,7 +24,7 @@ export default {...cab,id:'49',name:'Frontier 4x4',wb:3.22,R:.415,colours:{paint
   // The bar behind the cab with two rows of lamps, falling to the rails.
   K.hoop(k,s,{z:-1.27,x:.80,y0:1.31,y1:1.95,back:1.05,r:.038,stuff:'clad',lean:.06});K.hoop(k,s,{z:-1.37,x:.75,y0:1.31,y1:1.90,back:0,r:.028,stuff:'clad',lean:.06});K.flood(k,[[-.45,2.030,-1.29],[-.27,2.030,-1.29],[.27,2.030,-1.29],[.45,2.030,-1.29]],{w:.16,h:.080})
   // Wooden boxes and a crate behind the cab.
-  const y=s.bedY;K.crate(k,[-.36,y,-1.62],{});K.crate(k,[.38,y,-1.60],{});K.box(k,[0,y,-2.24],[.95,.34,.48],{hex:0x7a5a38,stuff:'wood'});K.jerry(k,[.62,y,-2.30],{hex:0x55573f})
+  const y=s.bedY;K.crate(k,[-.36,y,-1.62],.46,.30,.40);K.crate(k,[.38,y,-1.60],.44,.26,.42);K.box(k,[0,y,-2.24],[.95,.34,.48],{hex:0x7a5a38,stuff:'wood'});K.jerry(k,[.62,y,-2.30],{hex:0x55573f})
   K.flares(k,s,{stuff:'clad',bolts:2,prof:[[0,-.03],[-.004,.070],[.006,.088],[.052,.082],[.092,.040],[.100,-.004]]});K.steps(k,s,{y:.50,out:.09,r:.036});K.strip(k,s,.92,-1.08,[[0,.715],[.014,.710],[.016,.640],[-.01,.625]],'clad');k.both(()=>{const p=s.skin(...s.at(1.10,1.05));k.on('black').box(.012,.070,.170,[p[0]+.002,1.05,1.10],.005);k.on('silver').box(.010,.012,.150,[p[0]+.008,1.05,1.10],.002)});K.sideword(k,s,'FRONTIER',.62,1.12,.032,'silver')
   K.fit(k,s,{wipers:{x:[.60,-.10],len:.56},mirror:{kind:'mod',stuff:'trim',w:.24,h:.18,out:.18},handles:{kind:'mod',stuff:'black'}});K.flaps(k,s,[0,1],{y0:.34,y1:.62})
  }}

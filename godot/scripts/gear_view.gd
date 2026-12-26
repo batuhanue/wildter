@@ -33,10 +33,10 @@ func update(dt: float) -> void:
 	if boards.is_empty(): _late()
 	clock += dt; var kit := game.truck.kit; var held: bool = game.walker != null and game.camp.hand.get("id", "") == "boards"; var yaw := game.truck.global_basis.get_euler().y; var g := game.gait
 	for i in 2:
-		boards[i].visible = true
+		boards[i].visible = held or not kit.boards.is_empty() or Cars.at.shown or game.tail > .03 # what lies in a shut boot is not seen
 		if kit.boards: boards[i].global_transform = Gear.lie(kit.boards[i])
 		elif held: boards[i].global_transform = game.cam.global_transform * Transform3D(Basis.from_euler(Vector3(.16, .1, -1.25)), Vector3(.37 + i * .045 - g.x, -.43 + g.y * .8 + i * .012, -.62))
-		else: boards[i].global_transform = game.view.global_transform * Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(-.735 - i * .045, 1.40, -.92)) # on edge outside the roof rack
+		else: boards[i].global_transform = game.view.global_transform * Cars.at.boards * Transform3D(Basis(), Vector3(0, i * .045, 0)) # on edge outside the roof rack, or flat in the bed or the boot
 	var w: int = kit.pump.get("wheel", -1)
 	if w != laid:
 		laid = w; lines.visible = w >= 0; pump.visible = w >= 0
@@ -81,7 +81,7 @@ func change(at: Transform3D, hubs: Array) -> void:
 	var i: int = s.job.wheel; var h := Gear.HUBS[i]; var x := signf(h.x); var z := signf(h.y); var stage: int = s.job.stage; var wait: bool = s.job.wait; var t: float = s.job.t; var k: float = 1.0 if wait else t / Spare.CHANGE[stage].s
 	var yaw := at.basis.get_euler().y; var turn := Basis(Vector3.UP, yaw); var face := func(a: float, b := 0.0) -> Basis: return turn * Basis.from_euler(Vector3(b, a, 0))
 	# The jack: the runner's nose is under the bumper, the handle goes down with each stroke and swings back up.
-	var nose: Vector3 = at * Vector3(x * Spare.JACK.x, Spare.JACK.y, z * Spare.JACK.z); var n := s.stroke(); var u := n - floorf(n); var foot := _at(yaw, x * Spare.JACK.x, z * (Spare.JACK.z + .105), 0); var way: Basis = face.call(PI if z > 0 else 0.0)
+	var nose: Vector3 = at * Spare.nose(h); var n := s.stroke(); var u := n - floorf(n); var foot := _at(yaw, x * Spare.JACK.x, Spare.nose(h).z + z * .105, 0); var way: Basis = face.call(PI if z > 0 else 0.0)
 	var up := .95 - 1.25 * (smoothstep(0, 1, u / .59) if u < .59 else 1 - smoothstep(0, 1, (u - .59) / .41)) if stage == 1 and not wait else 1.42
 	jack[0].transform = Transform3D(way, foot); jack[1].transform = Transform3D(way, Vector3(foot.x, nose.y, foot.z)); jack[2].transform = Transform3D(way * Basis(Vector3.RIGHT, up), Vector3(foot.x, nose.y - .075, foot.z)); for j in 3: jack[j].visible = stage > 0
 	# The wrench goes from nut to nut.
@@ -92,8 +92,8 @@ func change(at: Transform3D, hubs: Array) -> void:
 	game.view.loose = stage == 3 or stage == 2 and (wait or t > 0)
 	if not game.view.loose: return
 	# Where the wheels rest on their way; a wheel here has its axle along Z and its face to -Z.
-	var side: Basis = face.call(-x * PI / 2); var tail := at * Transform3D(Basis(), Spare.HOME); var on := Transform3D(side, hub); var clear := Transform3D(side, hub + out * .34); var lying := Transform3D(face.call(-x * .5, PI / 2), _at(yaw, x * 1.55, h.y - z * 1.02, .15))
-	var round_ := Transform3D(face.call(-x * .7), _at(yaw, x * 1.42, -2.45, .55)); var ready_ := Transform3D(side, _at(yaw, x * 1.5, h.y - z * .1, .45)); var back := at.affine_inverse()
+	var side: Basis = face.call(-x * PI / 2); var tail := at * Transform3D(Spare.rest(), Spare.HOME); var on := Transform3D(side, hub); var clear := Transform3D(side, hub + out * .34); var lying := Transform3D(face.call(-x * .5, PI / 2), _at(yaw, x * 1.55, h.y - z * 1.02, .15))
+	var round_ := Transform3D(face.call(-x * .7), _at(yaw, x * 1.42, Cars.at.rear, .55)); var ready_ := Transform3D(side, _at(yaw, x * 1.5, h.y - z * .1, .45)); var back := at.affine_inverse()
 	if stage == 2 and not wait:
 		hubs[i] = back * _along([[0.0, on], [.13, clear], [.3, lying], [1.0, lying]], k) * Transform3D(Basis(Vector3.UP, x * PI / 2), Vector3.ZERO) # the road wheel's own mesh has its axle along X
 		game.view.spare = back * _along([[0.0, tail], [.3, tail], [.46, round_], [.72, ready_], [.84, clear], [1.0, on]], k)

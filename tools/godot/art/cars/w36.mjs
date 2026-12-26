@@ -2,7 +2,7 @@ import * as K from './kin.mjs'
 const {rect,round,lerp,bend}=K,Q=Math.PI/2
 const GREEN=0x35563f
 /** The forest lorry: a cab over the front axle, twin tyres behind, boards round the platform. */
-export default {
+export default {tray:1.10,filler:{p:[-1.02,.78,-.20]},
  id:'36',brand:'Kronberg',name:'Forst-LKW',wb:3.20,hw:1.02,R:.44,tw:.235,rr:.235,track:.855,trackB:.965,dual:.265,colours:{paint:GREEN,cloth:0x5f6a60,soft:0x2c2f2e,hard:0x343837,hard2:0x454a48,liner:0x6b6d64,carpet:0x26282a,rim:0x77746a,clad:0x2f3331,inpaint:0x2f5039,wood:0x9a7a52,wood2:0x876842,frame:0x3a3b38},
  nose:2.82,rear:[[.5,-2.60],[1.6,-2.60]],sill:.62,lowF:.62,lowB:.66,cab:[.96],deck:'bed',noquarter:1,
  edge:[[2.78,1.30],[2.46,1.455],[1.9,1.52],[.96,1.54],[-2.60,1.54]],rail:[[1.86,2.40],[1.4,2.445],[.96,2.435]],

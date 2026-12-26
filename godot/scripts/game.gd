@@ -4,7 +4,7 @@ class_name Game extends Node3D
 signal said(text: String, seconds: float)
 const DOORS := [[1.55, .05], [-1.55, .05], [1.6, -1.2], [-1.6, -1.2], [0.0, -3.1], [0.0, 3.1]]
 ## A new game starts on foot by the camp's fire with the truck parked beside (src/home.ts).
-const EYE := Vector3(.355, .79, -.30) ## the driver's
+static var EYE := Vector3(.355, .79, -.30) ## the driver's, in the vehicle in use (Cars.use)
 const HOME := {x = 104.4, z = 43.3, yaw = -1.72, truck = [103.8, 40.4, -1.571]}
 const RANGES := ["2H", "4H", "4L"]
 var ground := Ground.new()
@@ -61,14 +61,19 @@ func recall() -> void: quick = Prefs.read("pedal"); day.speed = Prefs.read("day_
 func lamps_on() -> bool: return lamps == 1 or lamps < 0 and day.state.get("night", 0.0) > .28
 func near_truck() -> bool:
 	if camp.hangar.owned.is_empty(): return false
-	var d := walker.global_position - truck.global_position; return Vector2(d.x, d.z).length() < 3.2 and absf(d.y) < 2.5
+	var d := walker.global_position - truck.global_position; return Vector2(d.x, d.z).length() < Cars.at.reach and absf(d.y) < 2.5
+
+## Another vehicle from now on, where this one stands; `pack` when its model has been read already.
+func drive(id: String, pack: Resource = null) -> void:
+	truck.fit(id); Cars.use(truck.id); view.wear(truck.id, pack); var t := truck.global_transform; var foot := walker.global_position if walker else Vector3.INF; var way := yaw; reset(t.origin, t.basis.get_euler().y)
+	if foot != Vector3.INF: stand(foot, way)
 
 ## Puts the truck on its wheels at a place, or at the camp.
 func reset(at: Vector3, heading := 0.0) -> void:
 	if is_nan(at.x): at = Vector3(HOME.truck[0], 0, HOME.truck[1]); heading = HOME.truck[2]
 	var b := Basis(Vector3.UP, heading); var y := -INF
-	for i in 4: var w := b * Vector3(-.81 if i % 2 == 0 else .81, 0, 1.25 if i < 2 else -1.25) + at; y = maxf(y, World.height(w.x, w.z))
-	at.y = y + .13 + .3 + .43 + .035; ground.update(at, true); truck.place(Transform3D(b, at)); afloat.flood = 0; chocked = true; brush.step(truck, fx, sound, false, at, true); leave_walk(); snap = true; winch.release(); kick.reset(); if air.glass.multimesh: air.clean()
+	for i in 4: var w := b * Vector3(Gear.HUBS[i].x, 0, Gear.HUBS[i].y) + at; y = maxf(y, World.height(w.x, w.z))
+	at.y = y + .13 + .3 + truck.radius + .035; ground.update(at, true); truck.place(Transform3D(b, at)); afloat.flood = 0; chocked = true; brush.step(truck, fx, sound, false, at, true); leave_walk(); snap = true; winch.release(); kick.reset(); if air.glass.multimesh: air.clean()
 	_capture(); _capture()
 
 func go_home() -> void: phase = "OFF"; stand(Vector3(HOME.x, World.height(HOME.x, HOME.z), HOME.z), HOME.yaw)
@@ -225,7 +230,7 @@ func toggle_seat() -> void:
 		return
 	if truck.linear_velocity.length() > 1.6: say("Önce dur"); return
 	var h := truck.global_basis.get_euler().y; var b := Basis(Vector3.UP, h)
-	for o in DOORS:
+	for o in Cars.at.doors:
 		var p: Vector3 = truck.global_position + b * Vector3(o[0], 0, o[1]); p.y = maxf(World.height(p.x, p.z), truck.global_position.y - .6)
 		if not Walker.clear(get_world_3d().direct_space_state, p): continue
 		door = .65; stand(p, h); chocked = false; rested = 0

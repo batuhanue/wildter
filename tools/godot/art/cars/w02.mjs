@@ -1,6 +1,6 @@
 import * as K from './kin.mjs'
 const {rect,round,lerp}=K
-export default {
+export default {filler:{p:[.95,.74,-.92]},
  id:'02',brand:'Ironwood',name:'Workhorse 85',wb:2.90,hw:.845,R:.385,tw:.235,rr:.205,track:.735,colours:{paint:0xd07a1e,cloth:0x8a5630,soft:0x4a3324,hard:0x553c2b,liner:0xa8683a,carpet:0x3a2a20,rim:0x4a4744},
  nose:2.20,rear:[[.5,-2.40],[1.2,-2.40]],sill:.52,lowF:.70,lowB:.60,cab:[-.70],deck:'bed',noquarter:1,
  edge:[[2.18,1.10],[1.5,1.135],[.8,1.165],[0,1.17],[-.7,1.18],[-2.4,1.18]],rail:[[.3,1.70],[-.1,1.715],[-.7,1.70]],

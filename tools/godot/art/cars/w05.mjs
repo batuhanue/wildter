@@ -31,7 +31,7 @@ export default {...van,id:'05',name:'Nomad 250',colours:{paint:0xd9cda6,paint2:0
   K.sweep(k,M.nose,1.10,[[0,.66],[.10,.66],[.13,.64],[.13,.545],[.10,.525],[0,.525]],'trim',{y:.70});K.plate(k,s,[0,.60,s.nose+.138],0,0,.36,.09);K.side(k,s,1.96,.80,()=>k.on('amber').box(.09,.04,.012,[0,0,.002],.004))
   // Two leaves behind, a ladder on one, the spare on the other.
   K.barn(k,s,{y0:.62,y1:1.90,win:{y0:1.30,y1:1.80}});const T=M.tail;K.rearlamp(k,M,.865,.965,[[.98,1.14,'red'],[.90,.975,'amber'],[.83,.895,'clear']],{rib:.03});K.sweep(k,T,1.10,K.lip(.46,.60,.12),'trim',{y:.62});K.plate(k,s,[.42,.80,s.dish(.42,.80)-.008],Math.PI)
-  K.ladder(k,[[-.86,.80,-2.78],[-.86,1.98,-2.76],[-.86,2.36,-2.60]],.34,[1,0,0],{bone:'body',r:.013});k.both(()=>{});k.on('iron').box(.10,.30,.10,[.42,1.10,-2.68],.01)
+  K.ladder(k,[[-.86,.80,-2.78],[-.86,1.98,-2.76],[-.86,2.36,-2.60]],.34,[1,0,0],{bone:'gate',r:.013});k.both(()=>{});k.on('iron').box(.10,.30,.10,[.42,1.10,-2.68],.01)
   K.slide(k,s,.40,-1.0,1.215);k.other(()=>{k.on('black');for(const z of [.40,-.95]){const L=Array.from({length:8},(_,i)=>{const y=lerp(.47,1.88,i/7),p=s.skin(...s.at(z,y));return [p[0]+.0005,y,z]});k.tube(L,.003,4)}k.at(s.skin(...s.at(.28,1.03)),[0,Q,0],()=>{k.on('black').box(.15,.044,.006,[0,0,0],.002);k.box(.10,.03,.014,[0,0,.006],.004)})})
   k.both(()=>{k.on('seal');});s.sideBars=[[-.34,1.27,1.80]];K.fit(k,s,{mirror:{kind:'west',w:.16,h:.24,out:.20,stuff:'trim',arm:'trim'},handles:{kind:'bar'}});K.flares(k,s,{stuff:'paint2',prof:[[0,-.02],[-.002,.012],[.006,.018],[.030,.016],[.045,.004],[.05,-.004]]})
   // The tall roof and all it carries.

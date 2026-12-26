@@ -24,4 +24,4 @@ export default {...xj,id:'37',name:'Trail-XJ',R:.385,tw:.25,track:.765,colours:{
   // Lamps on the bar, hooks on the bumper.
   const p=M.nose(0,.70)[2];k.both(()=>{k.on('red',0xa02a20).tube(bend([[.30,.64,p+.13],[.30,.64,p+.21],[.30,.59,p+.21],[.30,.59,p+.13]],.02),.011,f?4:8)})
  }}
-function tool(k,p,hex,w,h,d){k.at(p,[0,0,0],()=>{k.on('red',hex).box(w,h,d,[0,h/2+.004,0],.014);if(k.far)return;k.on('steel');for(const x of [-.32,.32])k.box(.035,.05,.012,[x*w,h*.62,-d/2-.004],.003);k.on('black').tube(bend([[-.10,h+.004,0],[-.10,h+.045,0],[.10,h+.045,0],[.10,h+.004,0]],.02),.009,7);k.on('red',hex).box(w+.008,.014,d+.008,[0,h*.70,0],.004)})}
+function tool(k,p,hex,w,h,d){k.bone('cargo',()=>k.at(p,[0,0,0],()=>{k.on('red',hex).box(w,h,d,[0,h/2+.004,0],.014);if(k.far)return;k.on('steel');for(const x of [-.32,.32])k.box(.035,.05,.012,[x*w,h*.62,-d/2-.004],.003);k.on('black').tube(bend([[-.10,h+.004,0],[-.10,h+.045,0],[.10,h+.045,0],[.10,h+.004,0]],.02),.009,7);k.on('red',hex).box(w+.008,.014,d+.008,[0,h*.70,0],.004)}))}

@@ -4,6 +4,10 @@ import {front,grille,lamp,cover,lens,sweep,plate,sheets,raised} from './face.mjs
 import {lid,panes,wipers,mirror,handles,strip,flares,steps,flaps,snorkel,ladder} from './tail.mjs'
 import {badge,word} from './marks.mjs'
 const Q=Math.PI/2,{PI,abs,min,max}=Math
+import * as G from './gear.mjs'
+/** What lies on the roof or in the bed is its load: it makes room when the game puts something else there. */
+export const laid=f=>(k,p,...r)=>k.deck?.(p[0],p[2])<p[1]?k.bone('cargo',()=>f(k,p,...r)):f(k,p,...r)
+export const box=laid(G.box),jerry=laid(G.jerry),bike=laid(G.bike),coil=laid(G.coil),bale=laid(G.bale),crate=laid(G.crate),skis=(k,...r)=>k.bone('cargo',()=>G.skis(k,...r))
 export * from './face.mjs';export * from './tail.mjs';export * from './gear.mjs';export * from './marks.mjs';export * from './bed.mjs'
 export {rect,round,disc,bend,spline,lerp,clamp,smooth,add,grow} from '../wildter/kit.mjs'
 export {range} from './shape.mjs'
@@ -37,7 +41,7 @@ export function slide(k,s,z0,z1,y){k.other(()=>{k.on('black').loft([[0,.006],[.0
 export function hightop(k,s,{zf,zb,h=.42,stuff,hex,front=.5,back=.16,tum=.10,band,bandHex,round:q=.10,crown=.03,over=.012,step=.045}={}){
  const f=k.far,n=f?8:22,soft=(t)=>{t=clamp01(t);return 1-(1-t)**1.9},top=z=>max(.012,h*min(soft((zf-z)/front),soft((z-zb)/back))),Y=z=>s.rail(clampz(s,z))-.012
  const sec=z=>{const w=s.roofX(clampz(s,z))+over,H=top(z),b=Y(z),r=min(q,H*.45),st=min(step,H*.3),xt=w-.012-tum*(H/h),half=[[w,b],[w,b+st*.8],[w-.012,b+st],...(f?[0,.5,1]:[0,.25,.5,.75,1]).map(t=>{const a=t*PI/2;return [xt-r*(1-Math.cos(a)),b+H-r*(1-Math.sin(a))]}),...(f?[.5]:[.72,.42]).map(t=>[(xt-r)*t,b+H+crown*(1-t*t)*(H/h)])];return [...half,[0,b+H+crown*(H/h)],...half.map(([x,y])=>[-x,y]).reverse()].map(([x,y])=>[x,y,z])}
- const zs=Array.from({length:n+1},(_,i)=>{const t=i/n;return t<.45?lerp(zf,zf-front,(t/.45)**1.5):t<.7?lerp(zf-front,zb+back,(t-.45)/.25):lerp(zb+back,zb,1-(1-(t-.7)/.3)**1.6)});k.on(stuff??s.stuff??'paint',hex).loft(zs.map(sec),{closed:false,flip:true})
+ const zs=Array.from({length:n+1},(_,i)=>{const t=i/n;return t<.45?lerp(zf,zf-front,(t/.45)**1.5):t<.7?lerp(zf-front,zb+back,(t-.45)/.25):lerp(zb+back,zb,1-max(0,1-(t-.7)/.3)**1.6)});k.on(stuff??s.stuff??'paint',hex).loft(zs.map(sec),{closed:false,flip:true})
  if(band&&!f){k.on(band,bandHex);for(const e of [1,-1])k.loft([[.001,.002],[.005,.004],[.005,step*.78],[.001,step*.8]].map(([o,g])=>zs.slice(0,-1).map(z=>{const p=sec(z)[0];return [e*(p[0]+o),p[1]+min(g,top(z)*.24),z]})),{closed:false,flip:e<0});}
  return {sec,top:z=>Y(z)+top(z)+crown*top(z)/h,x:(z,y)=>s.roofX(clampz(s,z))+over-.012-tum*clamp01((y-Y(z))/h)}}
 const clamp01=t=>min(1,max(0,t))

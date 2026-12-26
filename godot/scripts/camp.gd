@@ -91,6 +91,8 @@ func enter(t: Dictionary, lie := false) -> Vector3:
 	den = t; lying = lie; return Vector3(t.x, World.height(t.x, t.z), t.z) + (f * -.7 + side * -.55 + Vector3(0, .42, 0) if lie else f * (-.1 if low else -.4) + Vector3(0, .88 if low else .95, 0))
 func hands_full() -> bool: return not hand.is_empty() and hand.id != "oil_lantern"
 func beside(x: float, z: float) -> Vector3: return truck.global_position + Basis(Vector3.UP, truck.global_basis.get_euler().y) * Vector3(x, 0, z)
+## A place on the vehicle in use (Cars.at), as it stands now.
+func spot(p: Vector3) -> Vector3: return beside(p.x, p.z) + Vector3(0, p.y, 0)
 func near_water(p: Vector3) -> bool:
 	for k in 8: if World.kind(p.x + cos(k * PI / 4) * 2.6, p.z + sin(k * PI / 4) * 2.6) == 6: return true
 	return World.kind(p.x, p.z) == 6
@@ -103,7 +105,7 @@ func roofed(x: float, z: float) -> bool: return not den.is_empty() and Vector2(x
 ## Points on the truck and the player's own place: no gate may shut on them.
 func _bodies() -> Array:
 	var o := [_eye]
-	for u in [-.9, 0, .9]: for v in [-2.2, -1.5, -.75, 0, .75, 1.5, 2.2]: o.append(beside(u, v))
+	for u in [-1, 0, 1]: for v in [-2.2, -1.5, -.75, 0, .75, 1.5, 2.2]: o.append(beside(u * (Cars.at.side.x - .02), v * Cars.at.under.y / 4.75))
 	return o
 
 func step(dt: float, now: float, on_foot: bool) -> void:
@@ -183,11 +185,11 @@ func nearby(eye: Vector3, yaw: float, pitch: float) -> Array[Dictionary]:
 	_marks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return eye.distance_squared_to(a.at) < eye.distance_squared_to(b.at)); return _marks
 func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 	_eye = eye; _way = Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)); _score = 1e9; _best = {}; var held: String = hand.get("id", ""); var full := hands_full(); var axe := bag.count("axe") + bag.count("saw") > 0; var wood := have("wood")
-	var tp := beside(0, -2.08) + Vector3(0, .42, 0)
+	var tp := spot(Cars.at.trunk)
 	if held in ["camp_chair", "oil_lantern", "armful"]:
 		if _see(tp, REACH.trunk + .3, .2): _take("stow", tp, "Bagaj", "bag", "Bagaja koy")
 	elif _see(tp, REACH.trunk, .28): _take("trunk", tp, "Bagaj", "bag", "Bagaja bak")
-	if not held and truck.linear_velocity.length() < .3: var hp := beside(0, 1.72) + Vector3(0, .34, 0); if _see(hp, 1.9, .55): _take("hood", hp, "Kaput", "truck", "Kapat" if hood_open else "Aç")
+	if not held and truck.linear_velocity.length() < .3: var hp := spot(Cars.at.hood); if _see(hp, 1.9, .55): _take("hood", hp, "Kaput", "truck", "Kapat" if hood_open else "Aç")
 	_gear(eye, held); _fuel(eye, held); shelter.ghost = {}
 	if held.is_empty() or armful("metal"): if shelter.work: var w := shelter.work; _take("shelter", Vector3.INF, "Direk dikiliyor" if w.what == "plant" else "Köşe bağlanıyor", "metal" if w.what == "plant" else "tarp", "Dik" if w.what == "plant" else "Bağla", "", "", {what = "work", i = w.i}); return _best
 	campsite.ghost = {}
@@ -196,7 +198,7 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 	if held.is_empty() or armful("metal"): _roof(eye, yaw, pitch)
 	var brush := have("brush")
 	if (wood or roof) and (not full or armful("wood")): for s in [-1, 1]:
-		var q := beside(s * .95, -.1) + Vector3(0, 1.15, 0)
+		var q := spot(Cars.at.rail * Vector3(s, 1, 1))
 		if _see(q, ROOF.reach, .35): _take("roof", q, "Tavan · %d/%d odun" % [roof, ROOF.max], "wood", "Odunu bağla" if wood and roof < ROOF.max else "", "İndir" if roof else "", "wood")
 	for f in fires:
 		var p := Vector3(f.x, f.y + .35, f.z); if absf(p.x - eye.x) > 4 or absf(p.z - eye.z) > 4 or not _see(p, REACH.fire, .25): continue
@@ -457,7 +459,7 @@ func _gear(eye: Vector3, held: String) -> void:
 			elif k.mending: _take("wheel", p, "Delik kapatılıyor…", "tyre", "", "", "", more)
 			elif k.hole[i]: _take("wheel", p, name_ + " · patlak", "tyre", "Onar", "", "", more)
 			else: _take("wheel", p, "%s · %s psi%s" % [name_, ("%.1f" % k.cold[i]).replace(".", ","), " → %d" % k.pump.goal if k.blowing() else ""], "minus", "İndir", "Şişir", "plus", more)
-		if mine or k.stowed: var p := beside(-.95, -1.05) + Vector3(0, .75, 0); if _see(p, 2, .62): _take("boards", p, "Kurtarma levhası", "boards", "Yerine tak" if mine else "Al")
+		if mine or k.stowed: var p := spot(Cars.at.board); if _see(p, 2, .62): _take("boards", p, "Kurtarma levhası", "boards", "Yerine tak" if mine else "Al")
 	if not held: for b in k.boards: if absf(b.x - eye.x) < 3 and absf(b.z - eye.z) < 3: var p := Vector3(b.x, World.height(b.x, b.z) + .05, b.z); if _see(p, 2.4, .5): _take("boards", p, "Kurtarma levhası", "boards", "Al")
 
 ## The diesel pump, the filler ahead of the left rear wheel and the can on its shelf behind the right one.

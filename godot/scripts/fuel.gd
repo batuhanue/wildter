@@ -3,7 +3,8 @@ class_name Fuel
 ## a can on the truck's side. The nozzle, its hose and the can are all handled by hand.
 static var size := 80.0 ## a larger tank can be bought
 const RESERVE := 12.0; const START := 60.0; const CAN := 20.0; const TOW := 10.0; const PRICE := 4; const FLOW := 2.4; const POUR := 1.6; const HOSE := 7.0
-const FILLER := Vector3(.886, .08, -.64); const SHELF := Vector3(-.995, .03, -1.78); const ROOT := Vector3(.03, .7, -.24); const ISLAND := .34
+static var FILLER := Vector3(.886, .08, -.64); static var SHELF := Vector3(-.995, .03, -1.78) ## on the vehicle in use (Cars.use)
+const ROOT := Vector3(.03, .7, -.24); const ISLAND := .34
 var tank := START; var can := CAN; var pouring := false; var clicks := 0; var due := 0.0
 var at: Variant = "truck" ## "truck", "hand" or [x, z, yaw] on the ground
 var pumps: Array[Dictionary] = []; var nozzle := {}; var purse: Freight; var messages: Array[String] = []

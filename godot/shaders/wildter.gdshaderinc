@@ -1,10 +1,11 @@
-// The Wildter: one material for all of it. What each point is made of comes with the point (tools/godot/art/wildter):
+// The Wildter and the other cars: one material for all of a car. What each point is made of comes with the point (tools/godot/art/wildter, tools/godot/art/cars):
 // colour and how much sky it sees, how rough, how metallic, what kind of stuff, and which moving part it belongs to.
 #include "common.gdshaderinc"
 const int HUB = 18, AXLE = 23, LINK = 33; // first of each in the list of parts
-uniform vec4 part[129]; // three rows for every part, in the truck's own space
+uniform vec4 part[141]; // three rows for every part, in the truck's own space
 uniform vec4 hubs[4]; // middle of each wheel, how far its tyre is pressed
 uniform vec3 feet[4]; // the ground under it
+uniform vec3 tyre = vec3(0.24, 0.16, 0.43); // where its wall begins, how high the wall is, the wheel's radius
 uniform float twist = 0.0; // of the frame
 uniform float thin = 0.0; // the caster of the shadow stands a little inside the skin it falls on
 uniform float dirt = 0.36;
@@ -24,15 +25,15 @@ void vertex() {
 	vec4 c = floor(CUSTOM0 * 255.0 + 0.5); int b = int(c.w), k = int(c.z);
 	vStuff = vec4(CUSTOM0.xy, float(k & 15), float(k >> 4)); vPaint = vec4(w_linear(COLOR.rgb), COLOR.a); vSpot = VERTEX;
 	vec3 p = VERTEX, n = NORMAL;
-	if (b >= LINK) { // hangs between the body and an axle or the rear window
-		int t = b == LINK ? AXLE : b == LINK + 1 ? AXLE + 1 : b == LINK + 2 ? 5 : 3; p = mix(p, go(t, p, 1.0), UV.x); n = mix(n, go(t, n, 0.0), UV.x);
+	if (b >= LINK && b < LINK + 8) { // hangs between the body and an axle or the rear window
+		int t = b == LINK ? AXLE : b == LINK + 1 ? AXLE + 1 : b == LINK + 2 ? 5 : b == LINK + 3 ? 3 : b; p = mix(p, go(t, p, 1.0), UV.x); n = mix(n, go(t, n, 0.0), UV.x);
 	} else if (b > 0) { p = go(b, p, 1.0); n = go(b, n, 0.0); }
 	if (b >= HUB && b < HUB + 4) {
 		// The tyre is soft: what would reach below the ground lies flat on it, and the wall above swells sideways, ahead and behind.
 		int i = b - HUB; vec3 g = feet[i], a = vec3(part[b * 3].x, part[b * 3 + 1].x, part[b * 3 + 2].x), f = cross(a, g), r = p - hubs[i].xyz;
-		float sq = hubs[i].w, s = dot(r, a), h = -dot(r, g), wall = clamp((length(r - a * s) - 0.24) / 0.16, 0.0, 1.0), lower = smoothstep(0.05, 0.43 - sq, h);
-		p += g * max(0.0, h - 0.43 + sq) + a * s * lower * (2.6 * wall * (1.0 - wall) + 0.35 * wall) * sq * 6.0 + f * dot(r, f) * lower * wall * sq * 0.9;
-	} else if (b < AXLE || b >= AXLE + 4 && b < LINK - 1) p.xy += vec2(-p.y - 0.2, p.x) * twist * 0.6 * clamp(p.z / 2.5, -0.75, 0.75);
+		float sq = hubs[i].w, s = dot(r, a), h = -dot(r, g), wall = clamp((length(r - a * s) - tyre.x) / tyre.y, 0.0, 1.0), lower = smoothstep(0.05, tyre.z - sq, h);
+		p += g * max(0.0, h - tyre.z + sq) + a * s * lower * (2.6 * wall * (1.0 - wall) + 0.35 * wall) * sq * 6.0 + f * dot(r, f) * lower * wall * sq * 0.9;
+	} else if (b < AXLE || b >= AXLE + 4 && b < LINK - 1 || b >= LINK + 10) p.xy += vec2(-p.y - 0.2, p.x) * twist * 0.6 * clamp(p.z / 2.5, -0.75, 0.75);
 	n = normalize(n); vNow = p; VERTEX = p - n * thin; NORMAL = n;
 }
 vec3 sky_at(float y) {

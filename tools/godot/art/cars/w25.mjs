@@ -35,7 +35,7 @@ export function t3side(k,s,{rail=1.075}={}){
 }
 export const t3windows=[[[.70,1.255,.03],[.70,1.735,.05],[-.28,1.735,.05],[-.28,1.255,.03]],[[-.46,1.255,.03],[-.46,1.735,.05],[-1.72,1.725,.05],[-1.72,1.255,.03]]]
 const CREAM=0xd6c08a,ORANGE=0xb8742a,fade=Array.from({length:24},(_,i)=>{const t=i/23;return [lerp(1.10,.42,t),lerp(1.10,.42,(i+1)/23),t]})
-export default {...t3,id:'25',name:'Camp-T3',R:.345,colours:{paint:CREAM,cloth:0xb79a6a,soft:0x2f2d2b,hard:0x353331,liner:0xb59c70,clad:0x3a3b3c,carpet:0x5a3a24,rim:0x7d8081,inpaint:0xc4ac74,pan:0x7a6844},
+export default {fifth:[0,.36,1.62],...t3,filler:{y:.93,hex:0xe0a860},id:'25',name:'Camp-T3',R:.345,colours:{paint:CREAM,cloth:0xb79a6a,soft:0x2f2d2b,hard:0x353331,liner:0xb59c70,clad:0x3a3b3c,carpet:0x5a3a24,rim:0x7d8081,inpaint:0xc4ac74,pan:0x7a6844},
  tone:fade.map(([a,b,t])=>[b,a,'paint',mix(CREAM,ORANGE,K.smooth(.12,.92,t))]),side:t3windows,
  wheel:{tread:'at',rim:'steel',stuff:'alloy',hex:0x6f7273,hub:'cap',capStuff:'black',dish:.30},under:t3under,
  in:t3in(),within(k,s,r){berth(k,s,r)},

@@ -59,10 +59,13 @@ export function wheel(k,w,o={}){
  k.on('steel').lathe([[r*.34,-.045],[r*.78,-.045],[r*.79,-.042],[r*.79,-.026],[r*.78,-.023],[r*.34,-.023]],34);k.on('iron').lathe([[r*.36,-.055],[r*.36,-.02],[r*.28,.0]],20)
 }
 /** A wheel laid or stood somewhere: `out` the way its outside looks. */
-export function loose(k,w,p,out=[0,1,0]){const q=[p[0]+out[0]*.1,p[1]+out[1]*.1,p[2]+out[2]*.1];k.along(p,q,()=>wheel(k,w,{bare:1}))}
+export function loose(k,w,p,out=[0,1,0],o={}){
+ // The first one is the spare: it can be taken from its place. More of them are only carried along.
+ if(!o.stays&&!o.own&&!k.spare){k.spare={at:p,out};k.bone('spare',()=>loose(k,w,p,out,{own:1}));return}
+ const q=[p[0]+out[0]*.1,p[1]+out[1]*.1,p[2]+out[2]*.1],go=()=>k.along(p,q,()=>wheel(k,w,{bare:1}));!o.own&&k.deck?.(p[0],p[2])<p[1]?k.bone('cargo',go):go()}
 /** The four on their hubs (and what stands spare). */
 export function wheels(k,s,c){
  const w={R:c.R,tw:c.tw,rr:c.rr,...c.wheel},H=c.R;for(const [i,b] of [[0,'hub1'],[1,'hub3']])k.both(()=>k.bone(b,()=>k.at([c.trackB&&i?c.trackB:c.track,H,i?-s.F:s.F],[0,0,-Q],()=>wheel(k,w,{drum:i&&c.drum}))))
  if(c.dual)k.both(()=>k.bone('hub3',()=>k.at([(c.trackB??c.track)-c.dual,H,-s.F],[0,0,-Q],()=>wheel(k,w,{bare:1})))) // twin tyres: the inner one
- if(c.spare)k.bone('spare',()=>loose(k,w,c.spare.at,c.spare.out??[0,0,-1]))
+ if(c.spare){k.spare=null;loose(k,w,c.spare.at,c.spare.out??[0,0,-1])}
 }

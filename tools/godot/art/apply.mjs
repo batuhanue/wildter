@@ -73,6 +73,7 @@ export async function apply(dir){
  skins(w,f32,put)
  fs.appendFileSync(bin,Buffer.concat(tail));fs.writeFileSync(file,JSON.stringify(w))
  await (await import('./wildter/make.mjs')).make(dir)
+ await (await import('./cars/make.mjs')).make(dir+'/cars')
  return process.env.QUICK?{}:occlusion(dir) // QUICK: only models changed, the shade on the ground is still right
 }
 // Where the smoke leaves the chimneys that moved: [right, front, up] in metres from the foot of the lot.

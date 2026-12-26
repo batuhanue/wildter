@@ -4,7 +4,7 @@ const {rect,round,lerp}=K,CREAM=0xd2c3a0,BROWN=0x7a4a30
 const mix=(a,b,t)=>[16,8,0].reduce((o,q)=>o|Math.round(lerp(a>>q&255,b>>q&255,t))<<q,0)
 const fade=Array.from({length:10},(_,i)=>{const t=i/9;return [lerp(.66,.44,t),lerp(.66,.44,(i+1)/9),t]})
 /** The one with driven front wheels and heavy tyres, its roof raised for the night. */
-export default {...t3,id:'50',name:'Syncro-T3',wb:2.48,R:.365,tw:.235,rr:.200,track:.800,colours:{paint:CREAM,cloth:0xa8916a,soft:0x2e2c2a,hard:0x35332f,liner:0xb7a98a,clad:0x3a3a39,carpet:0x3b332a,rim:0x70706c,inpaint:0xc2b392,pan:0x8a7a58},
+export default {fifth:[0,.36,1.62],...t3,id:'50',name:'Syncro-T3',wb:2.48,R:.365,tw:.235,rr:.200,track:.800,colours:{paint:CREAM,cloth:0xa8916a,soft:0x2e2c2a,hard:0x35332f,liner:0xb7a98a,clad:0x3a3a39,carpet:0x3b332a,rim:0x70706c,inpaint:0xc2b392,pan:0x8a7a58},
  archF:[.435,.255,.795,.24],archB:[.435,.255,.795,.24],tone:fade.map(([a,b,t])=>[b,a,'paint',mix(CREAM,BROWN,K.smooth(.05,.95,t)*.9)]),side:t3windows,
  wheel:{tread:'at',rim:'steel',stuff:'rim',hub:'cap',capStuff:'black',dish:.30},
  under:{...t3under,front:{kind:'sla',drive:1,ix:.30,sub:1},tank:[{at:[-.27,.42,-.36],size:[.30,.18,.40],stuff:'steel',hex:0xa8adb0},{at:[-.27,.42,.06],size:[.30,.18,.36],stuff:'steel',hex:0x9ea4a7},{at:[.27,.42,.16],size:[.28,.16,.56]}],more(k,s,g){K.shield(k,[-.34,1.92,.34,1.44],.38,{stuff:'frame',holes:2});K.shield(k,[-.38,-1.28,.38,-1.86],.32,{stuff:'frame',holes:4})}},

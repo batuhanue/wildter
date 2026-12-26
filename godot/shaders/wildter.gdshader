@@ -1,6 +1,9 @@
 shader_type spatial;
 render_mode cull_back,ambient_light_disabled;
 #include "wildter.gdshaderinc"
+uniform vec4 lamp[6]; // the head lamps of one side: middle (x, y), half width, half height
+uniform vec3 dome = vec3(0.0, 1.0, -0.7);
+uniform float tail = -1.9; // red glass behind this burns
 float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float grain(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1)), f.x), f.y); }
 void fragment() {
@@ -25,14 +28,15 @@ void fragment() {
 	vec3 e = around(base, rough, metal, open, 1.0 - 0.94 * inside, wn, wv, dot(NORMAL, VIEW));
 	// Lamps: red burns with the engine and flares with the brakes, the head lamp has its fluted glass, the dials glow at night.
 	float clear_ = (1.0 - k) * w_gain;
-	if (kind == 4) e += clear_ * step(vNow.z, -1.9) * vec3(1.0, 0.045, 0.02) * (0.45 * lit.x + 0.9 * lit.y) * 1.7;
+	if (kind == 4) e += clear_ * step(vNow.z, tail) * vec3(1.0, 0.045, 0.02) * (0.45 * lit.x + 0.9 * lit.y) * 1.7;
 	else if (kind == 5) e += clear_ * base * (0.10 + 0.5 * glow.x);
-	else if (kind == 6) { vec2 q = vec2(abs(vSpot.x) - 0.61, vSpot.y - 0.18); float r = length(q) * 10.4, rib = 0.5 + 0.5 * sin(q.x * 520.0); e = mix(e, e * (0.55 + 0.5 * rib), 0.6 * step(r, 0.9)); e *= 0.55 + 0.45 * smoothstep(0.95, 0.2, r); e += clear_ * vec3(1.0, 0.9, 0.68) * glow.x * (0.5 + 3.0 * smoothstep(0.8, 0.0, r)) * (0.7 + 0.3 * rib); }
+	else if (kind == 6) { vec4 l = lamp[0]; for (int i = 1; i < 6; i++) if (abs(abs(vSpot.x) - lamp[i].x) <= lamp[i].z && abs(vSpot.y - lamp[i].y) <= lamp[i].w) { l = lamp[i]; break; }
+		vec2 q = vec2(abs(vSpot.x), vSpot.y) - l.xy, u = abs(q) / l.zw; float r = max(l.z, l.w) < 1.15 * min(l.z, l.w) ? length(u) : pow(dot(u * u, u * u), 0.25), rib = 0.5 + 0.5 * sin(q.x * 520.0); e = mix(e, e * (0.55 + 0.5 * rib), 0.6 * step(r, 0.9)); e *= 0.55 + 0.45 * smoothstep(0.95, 0.2, r); e += clear_ * vec3(1.0, 0.9, 0.68) * glow.x * (0.5 + 3.0 * smoothstep(0.8, 0.0, r)) * (0.7 + 0.3 * rib); }
 	else if (kind == 7) e += w_gain * smoothstep(0.35, 0.8, base.g) * vec3(1.0, 0.72, 0.38) * glow.y;
 	else if (kind == 12) e += w_gain * vec3(1.0, 0.26, 0.08) * (0.10 + glow.y);
 	else if (kind == 8) e += w_gain * vec3(1.0, 0.82, 0.55) * glow.z * 1.6;
 	// The dome lamp's own light on what is near it.
-	if (inside > 0.5) { vec3 to = vec3(0.0, 1.0, -0.7) - vNow; e += base * open * w_gain * vec3(1.0, 0.78, 0.5) * glow.z * 0.22 / (0.35 + dot(to, to)); }
+	if (inside > 0.5) { vec3 to = dome - vNow; e += base * open * w_gain * vec3(1.0, 0.78, 0.5) * glow.z * 0.22 / (0.35 + dot(to, to)); }
 	EMISSION = e;
 	W_AIR
 }
