@@ -704,7 +704,7 @@ func _axe(dt: float) -> void:
 		else: work = null
 	else:
 		chips.append([at + Vector3(0, .1, 0), s.yaw]); tell.call("split"); _give("wood", Things.CUT.wood, s)
-		if s.id == "fallen_log":
+		if s.id.begins_with("fallen_log"):
 			var rest := Things.shorter(s, feet); things.take(s)
 			if rest: things.put(rest); work.next(rest)
 			else: work = null

@@ -440,6 +440,49 @@ dikdörtgene açılması gerekir. Maliyetin ne kadarının uzak kartta olduğu �
 - **Sınır**: gölgelendiricilere eklenen doku okumalarının piksel maliyeti çizim ve üçgen sayısında görünmez. Telefonda **henüz ölçülmedi**; 3.0.1 raporu bekleniyor.
 - **Geri alma**: `tools/godot/art/`, `godot/tools/stand.gd`, zemin gölgelendiricilerinde `wtSky`, `farShade`, `uRim`.
 
+### P1-9 Telefon raporu 3.0.1'in okunması (S26 Ultra)
+- **Koşul**: Ultra, 3120×1440, 60 hedef, %25 → %21 pil, 33 → 42 °C. İki dosya: serbest oyun ve "Kartı ölç".
+- **Oyun**: ortalama 53,1 kare/sn, %1 en düşük 24,1. Karelerin %15,0'ı geç; bunların 1535'inde (27,1 sn) kart yetişemedi, 189'unda (1,1 sn) sistem ya da ekran bekletti.
+- **İşlemci boşta**: betik 3–5 ms, fizik 1–3,6 ms, çizim ≈2 ms. Sınır ekran kartı.
+- **Kart**: soğukken 9,5 ms, ısınınca aynı yerde 13,7–14,1 ms; Çamlıgöl merkezinde 16,4–19,9 ms (41–52 kare/sn). Raporda kart hızı (MHz) olmadığı için
+  artışın ne kadarı ısı, ne kadarı Android'in kartı bilerek yavaşlatması, **bilinmiyor**.
+- **Katmanlar** (toplam 10,4 ms): hepsi bir arada 7,9; yakın zemin 1,37; çalı ve çiçek 0,53; gök 0,41; ağaç 0,36; uzak zemin 0,27; araç 0,21; gölge 0,15; binalar ≈0.
+- **Ekran denemesi**: 60 karede 120 Hz ekran, karelerin %99'u ≤17,3 ms ve hiç geç kare yok; 60 Hz ekranda 18,7–21,0 ms. Akım aynı (≈2255 ve ≈2300 mA).
+
+### P6-2 Kare ritmi ve kartın hızı (Android, bütün ayarlar)
+- **Ne**: `Tour.pace_screen` ve `godot/scripts/pace.gd`. 60 karede ekran 120 Hz yenilenir (yapamayan ekranda eskisi gibi), menüde 30 Hz. 1 ms geciken kare 17 ms değil
+  8 ms bekler. Android'e her karenin gerçek süresi ve hedefi bildirilir (PerformanceHintManager). Rapora kartın hızı ve doluluğu yazılır (telefon izin verirse).
+- **Görüntü**: hiç değişmez. **Ölçü**: ekran denemesi P1-9'da; ADPF'in etkisi telefonda **henüz ölçülmedi**.
+- **Geri alma**: `main.gd` içindeki `Pace` düğümü.
+
+### P2-9 Sonucu sıfır olan ışık hesabı yapılmaz (Android, bütün ayarlar)
+- **Ne**: 10 m'den yakında hava pusu tam sıfırdır, hesaplanmaz. Güneş yokken bulut gölgesi okunmaz. Parıltısı sıfır olan ışık toplanmaz. Ot olmayan zeminde rüzgâr hesaplanmaz.
+- **Görüntü karşılaştırması** (640×296 Ultra, aynı dünya, eski ve yeni gölgelendirici): öğle 0, gece 0, akşam 0 piksel farklı; sabah 189 440 pikselin 2'si 1/255 farklı.
+- Karşılaştırma, main'deki 25–26 Aralık GPU işi birleşmeden önce yapıldı. Işık satırlarında artık main'in sürümü var (gölgede ve güneşe dönük olmayan yüzeyde hesap yok).
+- **Kazanç**: telefonda **henüz ölçülmedi**. Çizim çağrısı ve üçgen değişmez.
+- **Geri alma**: `common.gdshaderinc` (`w_haze`, `W_AIR`) ve beş yüzey gölgelendiricisindeki `if` satırları.
+
+### 3.0.2 Sanat geçişinin maliyeti (Android; görüntü bilerek değişti)
+- **Ne değişti**: 10 eski bina türü ve bütün hazır eşya kendi modellerimle değişti; ayrıntı `docs/art/3.0.2-RAPOR.md`. Işık sayısı, çözünürlük, ağaç yoğunluğu, görüş ve gölge mesafesi aynı.
+- **Ucuzlayan**: kaya 619 → 174–275 üçgen (17 853 yer), kütük 1800 → 212–311 (2 554), devrik ağaç 318 → 232–284 (2 432), direk 900 → 561, çit taşı 1013 → 432.
+- **Pahalanan**: binalar (ör. ambar 3 357 → 10 768, market 4 198 → 16 278); hepsinin uzak hâli var.
+- **Ölçü** (Ultra, 1200×560, aynı nokta; 3.0.1 → 3.0.2):
+
+| Yer | Çizim | Üçgen |
+|---|---|---|
+| Çamlıgöl, market | 918 → 923 | 2 862 824 → 2 936 245 (+%2,6) |
+| Çamlıgöl, tamirhane | 910 → 930 | 2 933 509 → 2 632 958 (−%10,2) |
+| Ova, atölye | 658 → 696 | 2 584 863 → 2 629 649 (+%1,7) |
+| Nehirköy, su değirmeni | 666 → 670 | 2 772 752 → 2 722 987 (−%1,8) |
+| Doğanlı, kilise | 772 → 794 | 2 596 939 → 2 570 180 (−%1,0) |
+| Doğu yolu, orman kıyısı (yeni tomruk istifi) | 646 → 709 | 2 357 304 → 2 427 564 (+%3,0) |
+| Çiftlikköy, süt sehpası (yeni) | 507 → 522 | 3 058 784 → 2 970 348 (−%2,9) |
+
+Canlılar ve bulutlar yüzünden birkaç binlik oynama olağandır. Sayılar main'deki 25–26 Aralık GPU işi birleşmeden öncedir.
+
+- **Sınır**: telefonda **henüz ölçülmedi**.
+- **Geri alma**: `tools/godot/art/` (özgün pişirme `world.base.json` ve `cover.base.bin` içinde durur).
+
 ### Denendi, alınmadı (2.6)
 - **Yakındaki nesneleri önce çizmek**: yazılım ekran kartında 2340×1080'de en iyi kare 13,6 → 12,6 sn, ortanca aynı (24,95 / 24,81); bir piksel değişti.
   Kazanç kanıtlanmadı, fark sıfır değil.

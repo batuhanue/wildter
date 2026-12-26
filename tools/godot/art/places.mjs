@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 // What stands round the places of the Godot game beyond the shared map. Nothing without a reason: each line says who put
 // it there. Measured from the middle of the lot, u to its right and v to the front, as in valleyProps.ts.
 const Q=Math.PI/2
@@ -63,6 +64,12 @@ export function places(w,f32,put){
  for(const id in add){const q=w.sites.find(q=>q.id===id);q.data=put([...f32(q.data),...add[id]],'f32')}
  w.blocks=put([...f32(w.blocks),...solid],'f32')
 }
+/** What stands in the open halls is solid too. */
+export function within(w,f32,put,list){
+ const solid=[]
+ for(const id in list){const d=f32(w.sites.find(s=>s.id===id).data);for(let i=0;i<d.length;i+=8)for(const [x0,x1,z0,z1,h] of list[id]){const [x,y,z,a]=d.subarray(i,i+4),u=(x0+x1)/2,v=(z0+z1)/2;solid.push(w.blockKinds.indexOf('fixture'),x+u*Math.cos(a)+v*Math.sin(a),y+h/2,z-u*Math.sin(a)+v*Math.cos(a),x1-x0,h,z1-z0,a)}}
+ w.blocks=put([...f32(w.blocks),...solid],'f32')
+}
 const lot=(w,f32,p)=>{const d=f32(w.sites.find(s=>s.id===p.id).data);let best;for(let i=0;i<d.length;i+=8){const e=Math.hypot(d[i]-p.near[0],d[i+2]-p.near[1]);if(!best||e<best.e)best={e,x:d[i],z:d[i+2],yaw:d[i+3]}}return best}
 /** Stone slabs under the roof of every filling station: spilt fuel eats asphalt. Laid into the ground mesh of the town. */
 export function slabs(w,f32,put){
@@ -88,3 +95,214 @@ export function slabs(w,f32,put){
  }
 }
 const u32=(w,f32,a)=>new Uint32Array(f32(a).buffer)
+
+// ---- What each settlement lives by ----
+// Looked up on the ground, not thrown on it: every line says beside what, how far from the road and which way it looks.
+// The best level spot that keeps clear of roads, walls, crops and water gets it.
+const LIVES={
+ 'Çamlıgöl':[['trough','market'],['hay_rack','hay_store',2]],
+ 'Kayalı':[['trough','notice_board'],['stone_blocks','repair_shop'],['stone_blocks','lumber_mill']],
+ 'Çiftlikköy':[['trough','notice_board'],['milk_stand','barn'],['hay_rack','barn',4],['bee_house','red_farm']],
+ 'Ova':[['trough','notice_board'],['bee_house','porch_house'],['bee_house','red_farm'],['hay_rack','barn',2],['milk_stand','barn']],
+ 'Nehirköy':[['trough','notice_board','market','town_house','porch_house'],['milk_stand','barn'],['hay_rack','barn',3]],
+ 'Gölbaşı':[['bee_house','red_farm'],['hay_rack','hay_store',2],['tree_bench','oak']],
+ 'Kuzey Yayla':[['trough','notice_board'],['hay_rack','barn',5],['milk_stand','barn']],
+ 'Güney Geçit':[['trough','red_farm'],['hay_rack','red_farm',2]],
+ 'Doğanlı':[['trough','notice_board'],['tree_bench','oak'],['bee_house','porch_house'],['milk_stand','barn']],
+ 'Güneykaya':[['trough','notice_board'],['stone_blocks','workshop'],['derrick','workshop'],['stone_blocks','repair_shop']],
+ 'Değirmendere':[['trough','notice_board'],['trough','workshop'],['hay_rack','barn',2],['tree_bench','oak']],
+ 'Karaağaç':[['tree_bench','oak'],['trough','notice_board'],['bee_house','red_farm'],['hay_rack','barn',2]],
+ 'Akçaova':[['trough','notice_board'],['bee_house','red_farm'],['bee_house','porch_house'],['bee_house','blue_house'],['milk_stand','barn']],
+ 'Yukarıyayla':[['trough','notice_board','red_farm','gallery_house','chalet'],['hay_rack','barn',6],['hay_rack','hay_store',3],['milk_stand','barn']],
+ 'Taş Ocağı':[['derrick','workshop'],['stone_blocks','workshop',2],['stone_blocks','wooden_cabin']]
+}
+// [size], [nearest, farthest from the anchor], [nearest, farthest from the edge of a road], how steep under it, which way it looks.
+const WAYS={
+ trough:{size:[2.6,1.55,1.4],by:[4,22],road:[1.2,9],steep:.3,look:'road'},milk_stand:{size:[2.2,1.55,1.8],by:[7,75],road:[.9,2.6],steep:.35,look:'road'},
+ hay_rack:{size:[5.3,2.15,1.2],by:[13,75],road:[7,60],steep:1.1,look:'slope',gap:3.1},bee_house:{size:[3.7,1.7,1.2],by:[9,45],road:[6,60],steep:.5,look:'south'},
+ stone_blocks:{size:[3.3,1.2,2],by:[9,30],road:[1.5,14],steep:.4,look:'road',gap:2.7},derrick:{size:[4.8,5.5,4],by:[11,38],road:[2.5,22],steep:.5,look:'road'},tree_bench:{size:[5,.95,5],by:[0,0],road:[2.7,24],steep:.62,look:'road'}
+}
+export const LIFE=Object.fromEntries(Object.entries(WAYS).map(([k,v])=>[k,v.size]))
+const TREE=/^(oak|spruce|fir|larch|birch|birch_bent|scots_pine)$/,LOOSE=/^(mossy_rock|tree_stump|fallen_log|cattail|heather|pebble)/
+/** What a surveyor knows of the valley: the lie of the land, what stands where, and how far the next road is. */
+function survey(w,f32){
+ const H=f32(w.height),N=1153,ground=(x,z)=>{const fx=(x+1440)/2.5,fz=(z+1440)/2.5,i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,h=(a,b)=>H[b*N+a];return u+v<=1?h(i,j)+(h(i+1,j)-h(i,j))*u+(h(i,j+1)-h(i,j))*v:h(i+1,j+1)+(h(i,j+1)-h(i+1,j+1))*(1-u)+(h(i+1,j)-h(i+1,j+1))*(1-v)}
+ const B=f32(w.blocks),blocks=[],solid=[],all={},out={};for(let i=0;i<B.length;i+=8)blocks.push([...B.subarray(i,i+8)])
+ for(const s of w.sites){const d=f32(s.data);all[s.id]=[];for(let i=0;i<d.length;i+=8)all[s.id].push({id:s.id,x:d[i],y:d[i+1],z:d[i+2],yaw:d[i+3],w:d[i+4],h:d[i+5],d:d[i+6],tint:d[i+7]})}
+ const lines=[...w.roads,...(w.brooks??[]).map(b=>({...b,width:b.half*2,water:true}))].map(r=>({id:r.id,kind:r.kind,water:r.water,half:r.width/2,x:f32(r.x),z:f32(r.z)}));lines.push({water:true,half:14,x:f32(w.river?.x??w.riverZ).map((v,i,a)=>w.river?.x?v:-1440+2880*i/(a.length-1)),z:f32(w.riverZ)})
+ const river=f32(w.riverZ)
+ /** The same knowledge, near some points only, so that asking is quick. */
+ const around=(points,R=95)=>{
+  const near=blocks.filter(b=>points.some(a=>Math.hypot(b[1]-a.x,b[3]-a.z)<R)),things=Object.entries(all).filter(([k])=>!TREE.test(k)&&!LOOSE.test(k)).flatMap(e=>e[1]).filter(b=>points.some(a=>Math.hypot(b.x-a.x,b.z-a.z)<R))
+  const way=lines.map(r=>{const l=[];for(let i=1;i<r.x.length;i++)if(points.some(a=>Math.hypot(r.x[i]-a.x,r.z[i]-a.z)<R+20))l.push([r.x[i-1],r.z[i-1],r.x[i],r.z[i]]);return {half:r.half,water:r.water,l}}).filter(r=>r.l.length)
+  const road=(x,z,wet=true)=>{let e=1e9,to=[x,z+1];for(const r of way)if(wet||!r.water)for(const [ax,az,bx,bz] of r.l){const dx=bx-ax,dz=bz-az,k=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1))),q=Math.hypot(x-ax-dx*k,z-az-dz*k)-r.half;if(q<e){e=q;to=[ax+dx*k,az+dz*k]}}return [e,to]}
+  /** Can a thing of this size stand here? Not on a road, in a brook, a lake, a wall, another thing or on too steep a slope. */
+  const judge=(id,[W,h,D],x,z,yaw,{steep=.4,off=.7,pad=1}={})=>{
+   const c=Math.cos(yaw),s=Math.sin(yaw);let lo=1e9,hi=-1e9;for(const a of [-1,0,1])for(const b of [-1,0,1]){const px=x+a*W/2*c+b*D/2*s,pz=z-a*W/2*s+b*D/2*c,y=ground(px,pz);lo=Math.min(lo,y);hi=Math.max(hi,y);if(road(px,pz)[0]<off)return null}
+   if(hi-lo>steep||Math.abs(x)>1380||Math.abs(z)>1380)return null
+   for(const l of w.lakes)if(((x-l.x)/(l.rx+9))**2+((z-l.z)/(l.rz+9))**2<1&&lo<l.level+1.2)return null
+   for(const b of [...near,...solid]){const dx=x-b[1],dz=z-b[3],C=Math.cos(b[7]),S=Math.sin(b[7]),u=Math.abs(dx*C-dz*S),v=Math.abs(dx*S+dz*C),r=Math.max(W,D)/2+(b[0]===3?2.2:pad*.5);if(id==='tree_bench'&&b[0]===0&&Math.hypot(dx,dz)<.6)continue;if(u<b[4]/2+r&&v<b[6]/2+r)return null}
+   for(const q of things)if(Math.hypot(q.x-x,q.z-z)<Math.max(W,D)/2+Math.min(3,Math.min(q.w,q.d)/2)+.35)return null
+   return {x,z,yaw,lo,hi}
+  }
+  return {road,judge}
+ }
+ const slope=(x,z,e=2)=>[(ground(x+e,z)-ground(x-e,z))/(2*e),(ground(x,z+e)-ground(x,z-e))/(2*e)]
+ const lay=(id,q,[W,h,D],o={})=>{(out[id]??=[]).push(q.x,(o.mid?(q.lo+q.hi)/2:q.lo)-.03,q.z,q.yaw,W,h,D,o.tint??0xffffff);if(id!=='tree_bench')solid.push([w.blockKinds.indexOf('fixture'),q.x,ground(q.x,q.z)+h/2,q.z,W*.94,h,D*(D<1.3?1:.8),q.yaw])}
+ const keep=()=>{for(const id in out){const s=w.sites.find(s=>s.id===id);if(s)s.data=put([...f32(s.data),...out[id]],'f32');else w.sites.push({id,data:put(out[id],'f32'),station:false})}w.blocks=put([...B,...solid.flat()],'f32')}
+ let put;return {ground,slope,all,lines,solid,around,lay,keep:p=>{put=p;keep()}}
+}
+export function lives(w,f32,put){
+ const V=survey(w,f32),{all,solid,slope}=V,mine=[]
+ for(const t of w.towns)for(const [id,...rest] of LIVES[t.name]??[]){
+  const how=WAYS[id],count=rest.find(v=>typeof v==='number')??1,names=rest.filter(v=>typeof v==='string'),[W,h,D]=how.size
+  const anchors=names.flatMap(n=>(all[n]??[]).filter(s=>Math.hypot(s.x-t.x,s.z-t.z)<(id==='tree_bench'?125:190)));if(!anchors.length){console.log('  no',names,'in',t.name);continue}
+  const {road,judge:ask}=V.around(anchors),judge=(x,z,yaw,pad=1)=>ask(id,how.size,x,z,yaw,{steep:how.steep,off:Math.min(.7,how.road[0]),pad})
+  const facing=(x,z)=>{if(how.look==='south')return Math.PI;if(how.look==='slope'){const [gx,gz]=slope(x,z);return Math.atan2(gx,gz)+(Math.hypot(gx,gz)<.0125?.6:0)}const [,to]=road(x,z,false);return Math.atan2(to[0]-x,to[1]-z)}
+  let got=0;const spots=[]
+  if(id==='tree_bench'){for(const a of anchors){const [e]=road(a.x,a.z);if(e<how.road[0]||e>how.road[1]||mine.some(m=>m.id===id&&Math.hypot(m.x-a.x,m.z-a.z)<20))continue;const q=judge(a.x,a.z,0);if(q)spots.push({...q,score:Math.hypot(a.x-t.x,a.z-t.z)*.1+a.h*-.8+(q.hi-q.lo)*8})}}
+  else for(const a of anchors)for(let r=how.by[0];r<=how.by[1];r+=1.5)for(let k=0;k<32;k++){
+   const x=a.x+Math.cos(k*.19635)*r,z=a.z+Math.sin(k*.19635)*r,[e]=road(x,z);if(e<how.road[0]+D/2||e>how.road[1]+D/2)continue
+   if(mine.some(m=>m.id===id&&Math.hypot(m.x-x,m.z-z)<(how.gap?10:14)))continue
+   const q=judge(x,z,facing(x,z));if(q)spots.push({...q,score:r*.12+(q.hi-q.lo)*9+(how.road[1]<10?e*.4:0)})
+  }
+  spots.sort((a,b)=>a.score-b.score)
+  const lay=q=>{V.lay(id,q,how.size,{mid:id==='trough'||id==='milk_stand'});mine.push({id,town:t.name,...q});got++}
+  // Those that come in rows stand one behind the other.
+  for(const q of spots){
+   if(got>=count)break;if(got&&how.gap)break;lay(q)
+   if(how.gap)for(const [a,b] of [[0,1],[0,-1],[1,0],[-1,0],[0,2],[1,1],[1,-1],[-1,1],[-1,-1],[0,-2]]){if(got>=count)break;const c=Math.cos(q.yaw),s=Math.sin(q.yaw),u=a*(W+1.1),v=b*how.gap,x=q.x+u*c+v*s,z=q.z-u*s+v*c,own=solid.splice(-got),p=judge(x,z,q.yaw+(got%3-1)*.05,.1);solid.push(...own);if(p)lay(p)}
+  }
+  if(got<count)console.log('  only',got,'of',count,id,'in',t.name)
+ }
+ V.keep(put);for(const m of mine){m.w=WAYS[m.id].size[0];m.d=WAYS[m.id].size[2];console.log('  ',m.town,m.id,m.x.toFixed(1),m.z.toFixed(1),m.yaw.toFixed(2),'rise',(m.hi-m.lo).toFixed(2))}
+ return mine
+}
+
+const Q2=Math.PI/2
+// ---- Small wares ----
+// The same crate stood in every village. Now the small things by the walls are those the place works with; the station keeps
+// its own, and one crate in four stays a crate.
+const WARE={churns:[1.26,.63,.8],skeps:[1.28,.92,.55],sacks:[1.24,.65,.85],net_rack:[1.5,1.48,.6],rubble:[1.45,.5,1],millstone:[1.32,.94,.98],planks:[1.5,.68,.8],fruit_crates:[1.28,.7,.6],sledge:[1.4,.73,.8],wool:[1.26,.84,.72]}
+const WORK={'Çamlıgöl':['fruit_crates','sacks','churns'],'Kayalı':['planks','rubble'],'Çiftlikköy':['sacks','churns','fruit_crates'],'Ova':['sacks','skeps'],'Nehirköy':['net_rack','planks','churns'],'Gölbaşı':['net_rack','fruit_crates'],
+ 'Kuzey Yayla':['churns','wool','sledge'],'Güney Geçit':['sledge','planks'],'Doğanlı':['skeps','fruit_crates'],'Güneykaya':['rubble','planks'],'Değirmendere':['millstone','sacks'],'Karaağaç':['planks','skeps','fruit_crates'],'Akçaova':['fruit_crates','skeps'],'Yukarıyayla':['wool','sledge','churns'],'Taş Ocağı':['rubble']}
+Object.assign(LIFE,WARE)
+export function wares(w,f32,put){
+ const crates=w.sites.find(s=>s.id==='wood_crate'),d=f32(crates.data),P=[],B=[],b=f32(w.blocks),next={},mine=[],fuel=f32(w.sites.find(s=>s.id==='fuel_station').data)
+ for(let i=0;i<d.length;i+=8)P.push([...d.subarray(i,i+8)]);for(let i=0;i<b.length;i+=8)B.push([...b.subarray(i,i+8)])
+ const town=(x,z)=>w.towns.map(t=>[Math.hypot(t.x-x,t.z-z),t.name]).sort((a,b)=>a[0]-b[0])[0],pick=t=>{next[t]=(next[t]??0)+1;return next[t]%4===0?null:WORK[t][(next[t]-(next[t]>>2)-1)%WORK[t].length]}
+ const box=p=>B.find(q=>Math.hypot(q[1]-p[0],q[3]-p[2])<.15&&q[4]<1.2),gone=new Set(),extra={}
+ const near=p=>Object.values(w.sites).reduce((m,s)=>{if(/^(spruce|oak|fir|larch|birch|scots)/.test(s.id))return m;const a=f32(s.data);for(let i=0;i<a.length;i+=8){const e=Math.hypot(a[i]-p[0],a[i+2]-p[2]);if(e>.02&&Math.min(a[i+4],a[i+6])<2.5)m=Math.min(m,e)}return m},9)
+ P.forEach((p,i)=>{
+  if(gone.has(i))return;for(let k=0;k<fuel.length;k+=8)if(Math.hypot(fuel[k]-p[0],fuel[k+2]-p[2])<16)return
+  const j=P.findIndex((q,n)=>n>i&&!gone.has(n)&&Math.hypot(q[0]-p[0],q[2]-p[2])<1.1),two=j>=0;if(!two&&near(p)<1.25)return
+  const id=pick(town(p[0],p[2])[1]);if(!id)return;const q=two?P[j]:p,x=(p[0]+q[0])/2,z=(p[2]+q[2])/2,yaw=two?Math.atan2(-(q[2]-p[2]),q[0]-p[0]):p[3],s=box(p),t=two&&box(q)
+  gone.add(i);if(two)gone.add(j);if(t)B.splice(B.indexOf(t),1);const [W,h,D]=WARE[id];if(s){s[2]+=(h-s[5])/2;s[1]=x;s[3]=z;s[4]=W*.92;s[5]=h;s[6]=D*.9;s[7]=yaw}
+  ;(extra[id]??=[]).push(x,(p[1]+q[1])/2,z,yaw,W,h,D,0xffffff);mine.push({id,x,z,yaw,w:W,d:D,town:town(x,z)[1]})
+ })
+ crates.data=put(P.filter((_,i)=>!gone.has(i)).flat(),'f32');w.blocks=put(B.flat(),'f32');for(const id in extra)w.sites.push({id,data:put(extra[id],'f32'),station:false})
+ // A few more along the side walls of sheds and barns, where such things are kept out of the rain.
+ const V=survey(w,f32),inside=(px,pz,x,z,yaw,W,D,m)=>{const dx=px-x,dz=pz-z,c=Math.cos(yaw),s=Math.sin(yaw);return Math.abs(dx*c-dz*s)<W/2+m&&Math.abs(dx*s+dz*c)<D/2+m}
+ for(const t of w.towns){
+  const walls=['shed','barn','hay_store','workshop','lumber_mill','watermill'].flatMap(id=>(V.all[id]??[]).filter(a=>Math.hypot(a.x-t.x,a.z-t.z)<170)).sort((a,b)=>Math.hypot(a.x-t.x,a.z-t.z)-Math.hypot(b.x-t.x,b.z-t.z));let got=0;if(!walls.length)continue;const {road}=V.around(walls,30)
+  for(const a of walls){
+   if(got>=7)break;const id=WORK[t.name][got%WORK[t.name].length],[W,h,D]=WARE[id];let done=false
+   for(const side of [1,-1])for(const slide of [0,.7,-.7]){
+    if(done)break;const u=side*(a.w*(a.id==='barn'||a.id==='workshop'||a.id==='lumber_mill'||a.id==='watermill'?.44:.5)+D/2+.1),v=slide*(a.d/2-W/2),c=Math.cos(a.yaw),s=Math.sin(a.yaw),x=a.x+u*c+v*s,z=a.z-u*s+v*c,yaw=a.yaw+side*Q2,C=Math.cos(yaw),S=Math.sin(yaw)
+    const pts=[-1,0,1].flatMap(i=>[-1,0,1].map(j=>[x+i*W/2*C+j*D/2*S,z-i*W/2*S+j*D/2*C])),ys=pts.map(p=>V.ground(...p));if(Math.max(...ys)-Math.min(...ys)>.28||pts.some(p=>road(...p)[0]<1)||mine.some(m=>Math.hypot(m.x-x,m.z-z)<9))continue
+    if([...B,...V.solid].some(q=>Math.hypot(q[1]-x,q[3]-z)<14&&Math.hypot(q[1]-a.x,q[3]-a.z)>.4&&(pts.some(p=>inside(...p,q[1],q[3],q[7],q[4],q[6],.15))||inside(q[1],q[3],x,z,yaw,W,D,.3))))continue
+    if(Object.values(V.all).some(l=>l.some(q=>q!==a&&Math.abs(q.x-x)<16&&Math.abs(q.z-z)<16&&!LOOSE.test(q.id)&&(TREE.test(q.id)?Math.hypot(q.x-x,q.z-z)<1.6:pts.some(p=>inside(...p,q.x,q.z,q.yaw,q.w,q.d,.15))||inside(q.x,q.z,x,z,yaw,W,D,.3)))))continue
+    V.lay(id,{x,z,yaw,lo:Math.min(...ys),hi:Math.max(...ys)},[W,h,D],{mid:true});mine.push({id,x,z,yaw,w:W,d:D,town:t.name});got++;done=true
+   }
+  }
+ }
+ V.keep(put);const sum={};for(const m of mine)(sum[m.town]??={})[m.id]=(sum[m.town][m.id]??0)+1;console.log('wares',mine.length,'crates left',P.length-gone.size,JSON.stringify(sum));return mine
+}
+
+// ---- Along the lonely roads ----
+// Where for long nothing but trees and stones stands by the road, somebody has been at work: hay on the open meadow, timber
+// at the edge of the wood, a bench where the land falls away, a cairn on the pass, a field wall. One place to a stretch.
+// [thing, along the road, away from its edge, turned from facing the road, options]
+const SCENES={
+ hay:[['hay_rack',0,13,0],['hay_rack',.6,16.3,.05],['hay_rack',-6.6,13.6,-.06],['shed',-13,11,0]],
+ timber:[['log_pile',-3.4,3.2,0],['log_pile',2.6,3.4,.03],['wood_rack',7.6,3.0,0],['tree_stump',-8,5.5,1],['tree_stump_2',-6.4,8.2,2.4],['tree_stump',3,8.4,.6]],
+ rest:[['picnic_table',0,5.4,.1],['bench',4.6,6.2,Math.PI],['trough',-5.2,2.6,0]],
+ pass:[['cairn',0,3.4,.4],['bench',4.4,5.2,Math.PI]],
+ wall:[-9.9,-6.6,-3.3,0,3.3,6.6].map((u,i)=>['stone_wall',u,4.2+[0,.06,-.05,.04,0,.1][i],0]),
+ bees:[['bee_house',0,9,0],['bench',4.8,7.4,0]]
+}
+export function wayside(w,f32,put){
+ const V=survey(w,f32),{all,lines,ground,slope}=V,EMPTY=90,made=[]
+ const seen=Object.entries(all).filter(([k])=>!TREE.test(k)&&!LOOSE.test(k)&&!/^(guardrail|utility_pole|road_sign|sapling)$/.test(k)).flatMap(e=>e[1]),trees=Object.entries(all).filter(([k])=>TREE.test(k)).flatMap(e=>e[1])
+ const lonely=(x,z)=>!seen.some(p=>Math.abs(p.x-x)<EMPTY&&Math.hypot(p.x-x,p.z-z)<EMPTY)&&!made.some(p=>Math.hypot(p.x-x,p.z-z)<240)
+ const size=id=>{const s=all[id][Math.floor(all[id].length/2)];return id in LIFE?LIFE[id]:[s.w,s.h,s.d]};let last=''
+ for(const r of lines){if(r.water)continue
+  for(let i=6;i<r.x.length-6;i++){const x=r.x[i],z=r.z[i];if(!lonely(x,z))continue
+   // How the place is: under trees or open, level or on a slope, high or low.
+   const wood=trees.filter(t=>Math.abs(t.x-x)<34&&Math.hypot(t.x-x,t.z-z)<34).length,[gx,gz]=slope(x,z,12),steep=Math.hypot(gx,gz),high=ground(x,z)
+   const fall=[0,1,2,3,4,5,6,7].reduce((m,k)=>Math.max(m,high-ground(x+Math.cos(k*.785)*60,z+Math.sin(k*.785)*60)),0)
+   const kinds=(high>38&&fall>9&&wood<30?['pass','rest','wall']:wood>14?['timber','rest','wall']:high>34||r.kind==='rock'&&fall>9?['pass','rest','wall']:fall>7?['rest','wall','hay','pass']:steep<.08?['hay','bees','wall','rest']:['wall','rest','hay','bees','pass']).sort((a,b)=>(a===last)-(b===last))
+   const near=V.around([{x,z}],70),tx=r.x[i+1]-r.x[i-1],tz=r.z[i+1]-r.z[i-1],l=Math.hypot(tx,tz);let best=null
+   for(const kind of kinds){for(const side of [1,-1])for(const shift of [0,9,-9,18,-18]){
+     const cx=x+tx/l*shift,cz=z+tz/l*shift,ax=tx/l,az=tz/l,nx=-az*side,nz=ax*side,look=Math.atan2(-nx,-nz),got=[]
+     for(const [id,u,v,turn] of SCENES[kind]){
+      const s=size(id),e=r.half+v+s[2]/2;let px=cx+ax*u*side+nx*e,pz=cz+az*u*side+nz*e
+      // The road bends: the thing keeps its distance from the edge, not from a straight line.
+      const [d,to]=near.road(px,pz,false);if(d<900){const k=v+s[2]/2-d,m=Math.hypot(px-to[0],pz-to[1])||1;px+=(px-to[0])/m*k;pz+=(pz-to[1])/m*k}
+      const face=Math.atan2(to[0]-px,to[1]-pz),q=near.judge(id,s,px,pz,(Math.cos(face-look)>.5?face:look)+turn,{steep:id==='hay_rack'?1.1:id==='stone_wall'?.75:id==='log_pile'?.6:.42,off:Math.min(1.2,v*.6),pad:kind==='wall'?-6:.2});if(q)got.push([id,q,s])}
+     if(got.length&&got[0][0]===SCENES[kind][0][0]&&(!best||got.length/SCENES[kind].length>best.part+.01))best={kind,got,part:got.length/SCENES[kind].length}}
+    if(best&&best.part>=.66)break}
+   if(!best||best.part<.5||best.kind==='wall'&&best.got.length<4)continue
+   for(const [id,q,s] of best.got){V.lay(id,q,s,{mid:/bench|picnic|trough/.test(id)});made.push({...q,id,w:s[0],d:s[2]})}
+   last=best.kind;console.log('  ',r.id,best.kind,best.got.length,x.toFixed(0),z.toFixed(0),'trees',wood,'high',high.toFixed(0),'fall',fall.toFixed(0))
+  }}
+ V.keep(put);return made
+}
+// Where people stand and work nothing tall grows: the plants (cover.gd) under these things and before them are taken out.
+const TROD={trough:1.5,milk_stand:1.1,bee_house:1.5,hay_rack:0,stone_blocks:.6,derrick:.8,tree_bench:.9,picnic_table:.9,bench:.9,cairn:.8,shed:1.2,log_pile:.6,wood_rack:.8}
+// ---- Nothing inside another thing ----
+// A pole that came up through a market stall, an oak in a shed: whatever can be carried is carried to the nearest free spot.
+const CARRY=['shed','stall','stall_yellow','picnic_table','bench','hay_cart','cairn','fountain','notice_board','water_tank','clothesline','mailbox','planter','net_rack']
+// How thick a trunk stands in its box, and how far off its middle: solids are thinner than what the eye sees.
+const TRUNK={oak:[.135,.03,-.055],fir:[.07,.015,.01],larch:[.06,-.01,-.02],spruce:[.055,-.01,-.01],birch:[.045,0,-.03],birch_bent:[.05,.08,-.05],scots_pine:[.05,-.08,.07]}
+export function tidy(w,f32,put){
+ const V=survey(w,f32),B=[],b=f32(w.blocks),moved=[];for(let i=0;i<b.length;i+=8)B.push([...b.subarray(i,i+8)])
+ const ins=(x,z,q,m)=>{const dx=x-q[0],dz=z-q[1],c=Math.cos(q[2]),s=Math.sin(q[2]);return Math.abs(dx*c-dz*s)<q[3]/2-m&&Math.abs(dx*s+dz*c)<q[4]/2-m},grid=(q,m)=>{const c=Math.cos(q[2]),s=Math.sin(q[2]),l=[];for(let i=-2;i<3;i++)for(let j=-2;j<3;j++){const u=i/2*(q[3]/2-m),v=j/2*(q[4]/2-m);l.push([q[0]+u*c+v*s,q[1]-u*s+v*c])}return l}
+ const meet=(p,q,m)=>grid(p,m).some(a=>ins(...a,q,Math.min(m,q[3]/4,q[4]/4)))||ins(q[0],q[1],p,m)
+ const trunks=Object.entries(TRUNK).flatMap(([id,[r,u,v]])=>(V.all[id]??[]).map(q=>{const c=Math.cos(q.yaw),n=Math.sin(q.yaw);return [q.x+(u*c+v*n)*q.w,q.z+(v*c-u*n)*q.w,q.yaw,q.w*r*1.8,q.w*r*1.8]}))
+ for(const id of CARRY){
+  const site=w.sites.find(s=>s.id===id);if(!site)continue;const d=f32(site.data);let n=0
+  for(let i=0;i<d.length;i+=8){
+   const at=[d[i],d[i+2],d[i+3],d[i+4],d[i+6]],up=d[i+1]-V.ground(d[i],d[i+2]),own=B.filter(q=>Math.hypot(q[1]-d[i],q[3]-d[i+2])<.12),near=B.filter(q=>w.blockKinds[q[0]]!=='tree'&&!own.includes(q)&&Math.hypot(q[1]-d[i],q[3]-d[i+2])<26&&q[2]+q[5]/2>d[i+1]+.15&&q[2]-q[5]/2<d[i+1]+d[i+5]*.7).map(q=>[q[1],q[3],q[7],q[4],q[6]]).concat(trunks.filter(q=>Math.hypot(q[0]-d[i],q[1]-d[i+2])<16))
+   if(!near.some(q=>meet(at,q,.08)))continue
+   const {road}=V.around([{x:d[i],z:d[i+2]}],30),others=Object.values(V.all).flat().filter(q=>!TREE.test(q.id)&&!LOOSE.test(q.id)&&!(q.id===id&&Math.hypot(q.x-d[i],q.z-d[i+2])<.02)&&Math.hypot(q.x-d[i],q.z-d[i+2])<22&&q.w<9).map(q=>q.id==='utility_pole'?[q.x,q.z,q.yaw,.35,.35]:[q.x,q.z,q.yaw,q.w,q.d])
+   let to=null;for(let r=.5;r<=7&&!to;r+=.25)for(let k=0;k<24&&!to;k++){const p=[at[0]+Math.sin(at[2]+k*.2618)*r,at[1]+Math.cos(at[2]+k*.2618)*r,...at.slice(2)],y=grid(p,0).map(a=>V.ground(...a));if(Math.max(...y)-Math.min(...y)>.5||grid(p,0).some(a=>road(...a)[0]<.8)||near.some(q=>meet(p,q,-.2))||others.some(q=>meet(p,q,-.12)))continue;to=p}
+   if(!to){console.log('  no room for',id,at[0].toFixed(1),at[1].toFixed(1));continue}
+   const y=V.ground(to[0],to[1])+up;for(const q of own){q[1]+=to[0]-at[0];q[2]+=y-d[i+1];q[3]+=to[1]-at[1]}d[i]=to[0];d[i+1]=y;d[i+2]=to[1];n++;moved.push({id,x:to[0],z:to[1],yaw:at[2],w:at[3],d:at[4]});console.log('   carried',id,at[0].toFixed(1),at[1].toFixed(1),'by',Math.hypot(to[0]-at[0],to[1]-at[1]).toFixed(2))
+  }
+  if(n)site.data=put([...d],'f32')
+ }
+ w.blocks=put(B.flat(),'f32');return moved
+}
+export function mow(dir,w,fresh,spots){
+ const file=dir+'/cover.bin',kept=dir+'/cover.base.bin';if(fresh||!fs.existsSync(kept))fs.copyFileSync(file,kept)
+ const b=fs.readFileSync(kept),cell=w.cover.cell,side=w.SIZE/cell,n=side*side,imul=Math.imul,mul=[1],add=[0];for(let i=0;i<2048*7+9;i++){add.push((imul(add[i],1664525)+1013904223)>>>0);mul.push(imul(mul[i],1664525)>>>0)}
+ const start=[0];for(let i=0;i<n;i++)start.push(start[i]+b.readUInt16LE(i*2));const drop=new Set(),count=Buffer.from(b.subarray(0,n*2))
+ for(const m of spots){const R=Math.hypot(m.w,m.d)/2+2,c=Math.cos(m.yaw),s=Math.sin(m.yaw)
+  for(let kz=Math.floor((m.z-R)/cell);kz<=Math.floor((m.z+R)/cell);kz++)for(let kx=Math.floor((m.x-R)/cell);kx<=Math.floor((m.x+R)/cell);kx++){
+   const j=(kz+side/2)*side+kx+side/2,seed=(imul(kx,83492791)^imul(kz,29765729))>>>0
+   for(let q=start[j];q<start[j+1];q++){if(drop.has(q))continue;const o=(b.readUInt16LE(n*2+q*2)&2047)*7+1,at=k=>((imul(mul[k],seed)+add[k])>>>0)/4294967296,dx=(kx+at(o))*cell-m.x,dz=(kz+at(o+1))*cell-m.z,u=dx*c-dz*s,v=dx*s+dz*c,front=TROD[m.id]??0
+    if(m.id==='tree_bench'?Math.hypot(u,v)<2.5+front:Math.abs(u)<m.w/2+.35&&v>-m.d/2-.35&&v<m.d/2+.35+front){drop.add(q);count.writeUInt16LE(count.readUInt16LE(j*2)-1,j*2)}}
+  }}
+ const rest=[count];let from=0;for(const q of [...drop].sort((a,b)=>a-b)){rest.push(b.subarray(n*2+from*2,n*2+q*2));from=q+1}rest.push(b.subarray(n*2+from*2));fs.writeFileSync(file,Buffer.concat(rest));console.log('plants taken out',drop.size)
+}
+/** One length of wall or fence with nothing on either side holds nothing in and keeps nothing out: it goes, and its solid with it. */
+export function lone(w,f32,put){
+ let B=[];const b=f32(w.blocks);for(let i=0;i<b.length;i+=8)B.push([...b.subarray(i,i+8)]);let n=0
+ for(const id of ['stone_wall','fence','wire_fence']){
+  const s=w.sites.find(s=>s.id===id),d=f32(s.data),P=[];for(let i=0;i<d.length;i+=8)P.push([...d.subarray(i,i+8)])
+  const stay=P.filter(p=>P.some(q=>q!==p&&Math.hypot(p[0]-q[0],p[2]-q[2])<p[4]*1.35)),gone=P.filter(p=>!stay.includes(p));n+=gone.length
+  s.data=put(stay.flat(),'f32');B=B.filter(k=>!/fixture|rock/.test(w.blockKinds[k[0]])||!gone.some(g=>Math.hypot(k[1]-g[0],k[3]-g[2])<.4&&k[4]<g[4]*1.2))
+ }
+ console.log('single lengths of fence taken away',n,'solids',b.length/8-B.length);w.blocks=put(B.flat(),'f32')
+}

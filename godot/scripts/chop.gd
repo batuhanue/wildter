@@ -47,6 +47,6 @@ static func cut_at(s: Dictionary, from: Vector3) -> Array:
 	if of == "nail": # the side of the piece the carpenter stands at
 		var q := clampf((from.x - s.x) * c + (from.z - s.z) * n, -s.w * .42, s.w * .42); var r := clampf(-(from.x - s.x) * n + (from.z - s.z) * c, -s.d * .42, s.d * .42); return [Vector3(s.x + c * q - n * r, s.y + minf(s.h * .75, 1.15), s.z + n * q + c * r), Vector3.UP]
 	if of == "limb": return [Vector3(s.x - c * s.w * .42, s.y + s.h * .24, s.z - n * s.w * .42), Vector3(c * .9, .42, n * .9)] # where it meets the trunk
-	var u: float = (from.x - s.x) * c + (from.z - s.z) * n; var log_: bool = s.id == "fallen_log"
+	var u: float = (from.x - s.x) * c + (from.z - s.z) * n; var log_: bool = (s.id as String).begins_with("fallen_log")
 	var k: float = (0.0 if s.w < .975 else (1.0 if u > 0 else -1.0) * (s.w / 2 - .65)) if log_ else clampf(u, -s.w * .35, s.w * .35)
 	return [Vector3(s.x + c * k, s.y + s.h * (.5 if log_ else .8) + k * tilt, s.z + n * k), Vector3(c, tilt, n)]

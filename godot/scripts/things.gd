@@ -1,16 +1,16 @@
 class_name Things
 ## The placed things a player can use by hand (things.ts): stones, timber, seats, camp fires, tents, lanterns,
 ## wood racks. They are the instances the scenery draws; taking or putting one tells the view and the colliders.
-const KINDS := {mossy_rock = "stone", boulder = "stone", pebble = "stone", fallen_log = "timber", log_stack = "timber", tree_stump = "timber", log_pile = "timber",
+const KINDS := {mossy_rock = "stone", mossy_rock_2 = "stone", mossy_rock_3 = "stone", boulder = "stone", pebble = "stone", fallen_log = "timber", fallen_log_2 = "timber", log_stack = "timber", tree_stump = "timber", tree_stump_2 = "timber", log_pile = "timber",
 	spruce = "tree", fir = "tree", scots_pine = "tree", larch = "tree", birch = "tree", birch_bent = "tree", oak = "tree", felled_trunk = "trunk", felled_birch = "trunk", bough_fir = "bough", bough_leaf = "bough", bench = "seat", camp_chair = "seat", log_seat = "seat", picnic_table = "seat",
 	camp_fire = "fire", fire_pit = "fire", camp_tent = "tent", oil_lantern = "lantern", wood_rack = "rack", chop_block = "block", chop_block_bare = "block",
 	camp_table = "seat", lantern_post = "lamp", smoke_rack = "smoker", smoke_rack_full = "smoker", water_barrel = "barrel", camp_sign = "sign", camp_deck = "part", camp_awning = "part", tyre_stack = "tyres", rowboat = "boat"}
 const RACKS := ["wood_rack_10", "wood_rack_8", "wood_rack_6", "wood_rack_4", "wood_rack_2", "wood_rack_0"]
 const FINDS := ["pickup_brush", "pickup_wood", "pickup_metal", "pickup_pallet"]
 const SEAT := {bench = .47, camp_chair = .43, log_seat = .55, picnic_table = .46, camp_table = .44}
-const TIMBER := {fallen_log = 3, log_stack = 6, tree_stump = 1, log_pile = 15} ## clean strokes each piece takes; a single log loses a length of CUT.long with each
+const TIMBER := {fallen_log = 3, fallen_log_2 = 3, log_stack = 6, tree_stump = 1, tree_stump_2 = 1, log_pile = 15} ## clean strokes each piece takes; a single log loses a length of CUT.long with each
 const CUT := {long = .65, wood = 2}
-const NAMES := {fallen_log = "Devrik kütük", log_stack = "Kütük yığını", tree_stump = "Ağaç kütüğü", log_pile = "Tomruk istifi", felled_trunk = "Devrilen gövde", felled_birch = "Devrilen gövde", bough_fir = "Dal", bough_leaf = "Dal",
+const NAMES := {fallen_log = "Devrik kütük", fallen_log_2 = "Devrik kütük", log_stack = "Kütük yığını", tree_stump = "Ağaç kütüğü", tree_stump_2 = "Ağaç kütüğü", log_pile = "Tomruk istifi", felled_trunk = "Devrilen gövde", felled_birch = "Devrilen gövde", bough_fir = "Dal", bough_leaf = "Dal",
 	spruce = "Ladin", fir = "Köknar", scots_pine = "Sarıçam", larch = "Karaçam", birch = "Huş", birch_bent = "Huş", oak = "Meşe", bench = "Bank", camp_chair = "Kamp sandalyesi", log_seat = "Kütük", picnic_table = "Piknik masası", camp_table = "Masa"}
 const LIFT := {hand = 45.0, roll = 1600.0}
 var scenery: Scenery; var ground: Ground; var brush: Brush ## what has to know; tests may leave them out
@@ -84,7 +84,8 @@ func restore(q: Variant) -> void:
 	if not q is Dictionary: return
 	for e in q.get("gone", []).slice(0, 5000):
 		if not (e is Array and e.size() == 3 and KINDS.has(e[0]) and number(e[1]) and number(e[2])): continue
-		var hit: Array = near(e[1], e[2], .1).filter(func(s: Dictionary) -> bool: return s.home == e[0] and s.has("i") or s.has("loose") and s.id == e[0])
+		# Saves from before 3.0.2 know one shape of each stone and trunk.
+		var hit: Array = near(e[1], e[2], .1).filter(func(s: Dictionary) -> bool: return (s.home == e[0] or s.home.begins_with(e[0] + "_") and KINDS.get(s.home) == KINDS[e[0]]) and s.has("i") or s.has("loose") and s.id == e[0])
 		if hit: take(hit[0])
 	for e in q.get("placed", []).slice(0, 3000):
 		if not (e is Array and e.size() in [10, 11] and KINDS.has(e[0]) and e.slice(1, 8).all(number)) or maxf(absf(e[1]), absf(e[3])) > World.HALF or maxf(e[5], maxf(e[6], e[7])) > 12 or minf(e[5], minf(e[6], e[7])) < .02 or absf(e[2] - World.height(e[1], e[3])) > 4: continue

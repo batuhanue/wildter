@@ -10,6 +10,8 @@ var began := 0; var passed := 0; var steps := 0; var turns := 0 ## microseconds
 var worked := Vector2i.ZERO ## all of both since the start: scripts of the frames, physics steps (meter.gd)
 var layers := [] ## what each layer of the picture costs (tour.gd)
 var touring := false ## tour.gd holds the world still; its frames belong to no setting
+var bodies := 0; var spent := 0 ## scripts and physics of the last frame, microseconds
+var pace: Pace; var peek := 0.0
 var tail := 0; var phys := 0 ## since the last look, microseconds: scripts after it until the picture was handed over, all physics
 var why := ""; var why_at := -99.0; var causes := {} ## the last late frame in words, and every cause so far: name -> [frames, ms too long, worst ms]
 var app: Object; var power: Object; var battery: Object; var sdk := 0
@@ -36,7 +38,7 @@ func set_on(v: bool) -> void:
 	elif line: line.close(); line = null
 
 ## The graphics chip is timed only while somebody reads it.
-func measure(also := false) -> void: Lap.on = on or also; Lap.clear(); last = 0; RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), on or also)
+func measure(also := false) -> void: Lap.on = on or also; Lap.clear(); last = 0; RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), on or also or pace != null and pace.session != null)
 
 static func _r(v: float, n := 1) -> float: return snappedf(v, pow(10, -n))
 func setting() -> String:
@@ -70,10 +72,10 @@ func heat() -> Dictionary:
 ## The first script of every physics step and the end of all of them; then the scripts of the frame until it is drawn.
 func _physics_process(_dt: float) -> void: if began == 0: began = Time.get_ticks_usec()
 func _stepped() -> void:
-	passed = Time.get_ticks_usec(); if began: steps += passed - began; worked.y += passed - began; phys += passed - began; began = 0
+	passed = Time.get_ticks_usec(); if began: steps += passed - began; worked.y += passed - began; phys += passed - began; bodies += passed - began; began = 0
 func _drawn() -> void:
 	if not passed: return
-	var now := Time.get_ticks_usec(); var t := now - passed; turns += t; worked.x += t; tail = now - last; passed = 0
+	var now := Time.get_ticks_usec(); var t := now - passed; turns += t; worked.x += t; tail = now - last; spent = t + bodies; bodies = 0; passed = 0
 
 func _process(_dt: float) -> void:
 	if not Lap.on or not game: return
@@ -91,7 +93,8 @@ func _process(_dt: float) -> void:
 		if calm > 1:
 			s.h[mini(BUCKETS, int(ms * 2))] += 1; s.n += 1; s.ms += ms; s.gpu += g; s.cpu += c; s.worst = maxf(s.worst, ms); if ms > goal * 1.25: s.late += 1
 			if ms > maxf(50, goal * 2.5): s.jolts += 1; _jolt(ms, g, c)
-	pipes = _pipes(); if _sum >= EVERY: _row()
+	pipes = _pipes(); peek += ms / 1000; if peek >= 1: peek = 0; Pace.look()
+	if _sum >= EVERY: _row()
 	_sum += ms / 1000
 var _sum := 0.0
 
@@ -131,7 +134,7 @@ func _jolt(ms: float, g: float, c: float) -> void:
 func _row() -> void:
 	frames.sort(); var n := frames.size(); var rs := RenderingServer; var mb := func(m: int) -> int: return roundi(Performance.get_monitor(m) / 1048576)
 	var d := {sn = _r(clock), ayar = setting(), fps = _r(n / _sum), fps_dusuk1 = _r(1000 / frames[int(n * .99)]), en_kotu_ms = _r(frames[n - 1]), gpu_ms = _r(gpu / timed, 2), cizim_ms = _r(cpu / timed, 2), oyun_ms = _r(turns / 1000.0 / timed, 2), fizik_ms = _r(steps / 1000.0 / timed, 2), oyun_tepe_ms = _r(Performance.get_monitor(Performance.TIME_PROCESS) * 1000, 2), fizik_tepe_ms = _r(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000, 2), cizim = rs.get_rendering_info(rs.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), ucgen = rs.get_rendering_info(rs.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), goruntu_mb = mb.call(Performance.RENDER_VIDEO_MEM_USED), golgelendirici = pipes}
-	d.merge(_where()); d.merge(heat()); rows.append(d); _put(d); frames.clear(); _sum = 0; gpu = 0; cpu = 0; timed = 0; steps = 0; turns = 0; last = Time.get_ticks_usec()
+	d.merge(_where()); d.merge(heat()); d.merge(Pace.seen()); rows.append(d); _put(d); frames.clear(); _sum = 0; gpu = 0; cpu = 0; timed = 0; steps = 0; turns = 0; last = Time.get_ticks_usec()
 	# A very long session keeps every second row of its older half.
 	if rows.size() > ROWS: var old := rows.slice(0, ROWS / 2); rows = range(0, old.size(), 2).map(func(i: int) -> Dictionary: return old[i]) + rows.slice(ROWS / 2)
 
@@ -163,7 +166,7 @@ func whole() -> Dictionary:
 	var before := []
 	if FileAccess.file_exists(BEFORE):
 		for s in FileAccess.get_file_as_string(BEFORE).split("\n", false).slice(-400): var d: Variant = JSON.parse_string(s); if d: before.append(d)
-	return {rapor = 3, cihaz = device(), acilis = opening, simdi = heat(), sure_sn = _r(clock), ayarlar = summary(), dusme_nedenleri = blame(), katmanlar = layers, takilmalar = jolts, olaylar = news, satirlar = rows, kapanmalar = ends(), onceki_oturum = before}
+	return {rapor = 4, hiz_ipucu = "açık" if pace and pace.session else pace.fault if pace and pace.fault else "kapalı", cihaz = device(), acilis = opening, simdi = heat(), sure_sn = _r(clock), ayarlar = summary(), dusme_nedenleri = blame(), katmanlar = layers, takilmalar = jolts, olaylar = news, satirlar = rows, kapanmalar = ends(), onceki_oturum = before}
 
 ## Writes the file where the phone keeps its downloads; returns where it went, or nothing.
 func save() -> String:

@@ -1,7 +1,7 @@
 class_name VentView extends MultiMeshInstance3D
 ## Turbine ventilators on the ridges of barns and workshops (ventView.ts): one draw call for all of them near by, turned
 ## by the wind in the vertex shader. Shares of the building's box, along and across, and up.
-const PLACES := {barn = [[.1025, .985, -.24], [.1025, .985, .22]], workshop = [[-.27, .985, 0], [.21, .985, 0]], repair_shop = [[-.3, .985, 0], [.02, .985, 0]], lumber_mill = [[-.33, .985, 0], [.1, .985, 0]]}
+const PLACES := {barn = [[.1025, 1.005, -.24], [.1025, 1.005, .22]], repair_shop = [[-.3, .972, -.0245], [.02, .972, -.0245]], lumber_mill = [[-.33, .956, -.032], [.1, .956, -.032]]}
 const REACH := 230.0; const MOST := 24; const SIZE := 1.15
 var game: Game; var at: Array[Transform3D] = []; var last := Vector3(1e9, 0, 0); var pace := 1.0; var turn := 0.0
 

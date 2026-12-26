@@ -8,11 +8,15 @@ Geliştirme sunucusu 5199 portunda açıkken, depo kökünden sırayla:
 2. `node tools/godot/bake.mjs` (dünya, modeller, araç)
    ve `node tools/godot/life.mjs` (hayvan, çan, atölye ve su sesleri)
    ve `node tools/godot/cabins.mjs`, ardından `godot --headless --path godot --script res://tools/cabins.gd -- "$PWD/.cache/godot-bake"` (arsalar ve kulübenin yapım aşamaları)
+   ve `node tools/godot/art/apply.mjs` (Godot'un sanat geçişi: kendi modellerim, köy eşyası, yol kenarları; özgün pişirmeyi `world.base.json` olarak saklar)
 3. `node tools/godot/textures.mjs` (dokular ve içe aktarma ayarları)
 4. `godot --headless --path godot --import`
 5. `godot --headless --path godot --script res://tools/cook.gd -- "$PWD/.cache/godot-bake"`
    and `godot --headless --path godot --script res://tools/sound.gd` (recordings and synthesised noises into `world/audio.res`)
    ve `godot --headless --path godot --script res://tools/grade.gd` (renk tablosu)
+   ve `godot --headless --path godot --script res://tools/stand.gd -- "$PWD/.cache/godot-bake"` (zemine işlenmiş gök payı ve duvar dibi)
+
+Model önizleme: `node tools/godot/art/preview.mjs out.png wares.ts:churns yard.ts:silo --cols=2`.
 
 ## Arayüz, sınama ve APK
 
