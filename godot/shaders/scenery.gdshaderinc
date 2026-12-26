@@ -25,13 +25,18 @@ global uniform vec3 w_car;
 global uniform vec3 w_car_way;
 varying flat vec4 vFade; // z: a pane, w: whose
 varying vec3 vTint;
+// Plaster, wood or stone (tools/godot/art/skins.mjs): a relief laid along the grain of every facet near the eye.
+uniform bool grain = false; // only my own models carry it; a tree's UV points into its picture
+uniform sampler2DArray uSkins : filter_linear_mipmap_anisotropic, repeat_enable;
+varying flat float vSkin; // 1 plaster, 2 wood, 3 stone, 0 none
+varying vec2 vGrain; // metres along and across the grain; on glass, where in its window
 varying float vFoot; // the lowest part of a thing sees less of the sky
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	float dist = distance(origin.xz, w_eye.xz);
 	vFade = vec4(smoothstep(band.x, band.y, dist), 1.0 - smoothstep(band.z, band.w, dist), 0.0, 0.0);
 	if (vFade.x * vFade.y <= 0.001) {
-		vTint = vec3(0.0); vFoot = 1.0; VERTEX = vec3(0.0); NORMAL = vec3(0.0, 1.0, 0.0);
+		vTint = vec3(0.0); vFoot = 1.0; vSkin = 0.0; vGrain = vec2(0.0); VERTEX = vec3(0.0); NORMAL = vec3(0.0, 1.0, 0.0);
 #ifdef BUMP
 		TANGENT = vec3(1.0, 0.0, 0.0); BINORMAL = vec3(0.0, 0.0, 1.0);
 #endif
@@ -42,6 +47,7 @@ void vertex() {
 			if (life == 2) vFade.z = abs(NORMAL.y) < 0.3 ? 1.0 : 0.0;
 			else if (UV.x >= 2.0 && UV.x < 3.5) { vFade.z = 1.0; vFade.w = UV.x > 3.45 ? 0.05 : fract(vFade.w + fract(UV.x) * 2.0); } // a lamp, unlike a window, burns all night
 		}
+		vSkin = grain && UV.x > 0.2 && UV.x < 0.8 && dist < 75.0 ? round(UV.x * 4.0) : 0.0; vGrain = UV2;
 		mat3 m = mat3(MODEL_MATRIX);
 		vec3 s2 = vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2]));
 		vTint = color;
@@ -97,11 +103,30 @@ void fragment() {
 	b.z = sqrt(max(0.0, 1.0 - dot(b.xy, b.xy)));
 	NORMAL = normalize(TANGENT * b.x + BINORMAL * b.y + NORMAL * b.z);
 #endif
+	float rough = 1.0;
+	if (vSkin > 0.5) {
+		vec2 q = vGrain * (vSkin < 1.5 ? vec2(0.417) : vSkin < 2.5 ? vec2(0.5, 2.0) : vec2(0.83));
+		vec3 rel = texture(uSkins, vec3(q, vSkin - 1.0)).rgb; rel.xy = rel.xy * 2.0 - 1.0;
+		float near = 1.0 - smoothstep(30.0, 75.0, -VERTEX.z);
+		c *= mix(1.0, rel.z * 1.992, near);
+		vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX); vec2 gx = dFdx(vGrain), gy = dFdy(vGrain); float turn = gx.x * gy.y - gy.x * gx.y;
+		if (abs(turn) > 1e-12) {
+			vec3 along = (dx * gy.y - dy * gx.y) / turn, over = (dy * gx.x - dx * gy.x) / turn;
+			NORMAL = normalize(NORMAL + (normalize(along + 1e-9) * rel.x + normalize(over + 1e-9) * rel.y) * near * (vSkin < 1.5 ? 1.15 : 0.8));
+		}
+		// Oiled wood shines along its grain, dressed stone faintly, lime plaster not at all.
+		if (vSkin > 1.5) rough = mix(1.0, vSkin < 2.5 ? 0.72 - 0.5 * rel.z : 0.86 - 0.42 * rel.z, near);
+	} else if (vFade.z > 0.5 && life == 1 && UV.x < 3.45 && vGrain.x + vGrain.y > 0.0) { // curtains, drawn back to either side, and a short one over the top
+		float side = abs(vGrain.x - 0.5) * 2.0, own = fract(vFade.w * 13.0), hem = 0.50 + 0.22 * own + 0.16 * abs(vGrain.y - 0.42), fold = 0.5 + 0.5 * sin(vGrain.x * 74.0 + sin(vGrain.y * 5.0));
+		float cloth = max(smoothstep(hem, hem + 0.02, side), smoothstep(0.83, 0.85, vGrain.y + 0.02 * sin(vGrain.x * 40.0))) * step(own, 0.8);
+		c = mix(c, mix(vec3(0.34, 0.29, 0.21), vec3(0.36, 0.20, 0.15), step(0.6, own)) * (0.35 + 0.65 * fold), cloth);
+	}
 	if (facet >= 0.0) {
 		vec3 plane = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
 		NORMAL = normalize(mix(FRONT_FACING ? NORMAL : -NORMAL, dot(plane, VERTEX) > 0.0 ? -plane : plane, facet));
 	}
-	ALBEDO = c; ROUGHNESS = 1.0; SPECULAR = 0.0;
+	if (vFade.z > 0.5 && life == 1) rough = 0.13; // panes flash when the sun stands right
+	ALBEDO = c; ROUGHNESS = rough; SPECULAR = 0.0;
 	vec3 worldN = mat3(INV_VIEW_MATRIX) * NORMAL;
 	EMISSION = c * vFoot * w_hemi(worldN);
 	if (vFade.z > 0.5 && life == 1) { // glass: the sky and the far wood stand in it, clearer the flatter one looks; no two panes hang quite true
@@ -121,6 +146,12 @@ void light() {
 	if (ATTENUATION > 0.0) {
 		vec3 sun = ATTENUATION * W_SUN * (1.0 / W_PI);
 		DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * sun;
-		if (sway > 0.0 && dot(VIEW, LIGHT) < 0.0) DIFFUSE_LIGHT += leafThrough(ALBEDO, VIEW, LIGHT) / max(ALBEDO, vec3(0.001)) * sun;
+		if (ROUGHNESS < 0.99) SPECULAR_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * sun * min(W_PI * w_ggx(NORMAL, LIGHT, VIEW, vec3(0.04), ROUGHNESS), vec3(1.2)); // a grazing board may shine, not glare
+	}
+	// Leaves between the eye and the sun light up from within, each facet by the way it turns. A crown stands in its own
+	// shade, yet thin leaves hand the light on, so a part of it gets through there too.
+	if (sway > 0.0 && dot(VIEW, LIGHT) < 0.0) {
+		float lets = sway > 0.03 ? ATTENUATION : mix(0.5, 1.0, ATTENUATION) * (1.4 + 2.2 * clamp(-dot(NORMAL, LIGHT), 0.0, 1.0));
+		DIFFUSE_LIGHT += leafThrough(ALBEDO, VIEW, LIGHT) / max(ALBEDO, vec3(0.001)) * vec3(0.82, 1.12, 0.6) * lets * W_SUN * (1.0 / W_PI);
 	}
 }

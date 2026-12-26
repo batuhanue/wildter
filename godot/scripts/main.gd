@@ -37,7 +37,7 @@ func _ready() -> void:
 		RenderingServer.global_shader_parameter_set("w_car", focus)
 	day.tick(0, cam.position)
 	if shot.has("quat"):
-		truck.lights(day.state.night, true); var fx := Effects.new(); add_child(fx); fx.town(cam.position, day.state.night, 0)
+		truck.lights(day.state.night, true); var fx := Effects.new(); add_child(fx); fx.town(cam.position, day.state.night, 0, day.low)
 	land.update(cam, focus); scenery.update(cam, focus, true)
 
 func _screens(layer: CanvasLayer) -> void:

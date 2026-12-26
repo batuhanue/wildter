@@ -3,6 +3,7 @@ class_name Land extends Node3D
 ## texture, so the CPU only switches detail levels (bigTerrain.ts).
 const STEPS := [1, 2, 4, 8, 16]
 const RANGES := [140.0, 260.0, 400.0, 700.0]
+const GRASS_CLOSE := 7.5 ## as in grass.gdshader
 const GRASS_SHARES := [1.0, .88, .77, .66, .56, .46, .37, .30, .25, .221]
 const RUT_PX := 768
 var mats := {}
@@ -57,7 +58,7 @@ func _ready() -> void:
 	var s: Dictionary = (load("res://world/scene.res") as Pack).data
 	var yard := ground_mat("yard", -8); var paint := ground_mat("yard", 8)
 	for g in s.ground: instance(g.mesh, paint if g.paint else yard)
-	var sea := ShaderMaterial.new(); sea.shader = load("res://shaders/water.gdshader"); sea.render_priority = 10; sea.set_shader_parameter("uNoise", World.maps.noise); mats.sea = sea
+	var sea := ShaderMaterial.new(); sea.shader = load("res://shaders/water.gdshader"); sea.render_priority = 10; sea.set_shader_parameter("uNoise", World.maps.noise); sea.set_shader_parameter("uWaves", load("res://textures/ripples.png")); sea.set_shader_parameter("uTerrainAlbedo", load("res://textures/terrain_albedo.webp")); mats.sea = sea
 	for w in s.water: instance(w, sea)
 	build_lines(s.infra)
 
@@ -144,8 +145,10 @@ func build_grass() -> void:
 	for i in range(count - 1, 0, -1):
 		var j := rng.randi_range(0, i); var t = cells[i]; cells[i] = cells[j]; cells[j] = t
 	for q in 4: grass_lods.append([])
-	for share in GRASS_SHARES:
-		var lim := int(count * share)
+	# First the sward at one's feet: half its blades bend, and on the finest settings more of them (they shrink away
+	# before the next cut takes over); then ever fewer straight ones.
+	for step in GRASS_SHARES.size() + 1:
+		var close: bool = step == 0; var lim := int(count * GRASS_SHARES[maxi(0, step - 1)]); var blades := 8 if close and Quality.current().grass >= 1.0 else 5
 		for q in 4:
 			var qx := q & 1; var qz := q >> 1
 			var x0 := 0 if qx == 0 else half; var x1 := half if qx == 0 else side
@@ -154,8 +157,9 @@ func build_grass() -> void:
 			for i in lim:
 				var cx: int = cells[i] % side; var cz: int = cells[i] / side
 				if cx < x0 or cx >= x1 or cz < z0 or cz >= z1: continue
-				for b in 5: for k in 3:
-					idx.append(pos.size()); pos.append(Vector3(cx, k, cz)); uv.append(Vector2(float(i) / count, b))
+				for b in blades:
+					var n := pos.size(); idx.append_array([n, n + 1, n + 2] if not close or b > 2 else [n, n + 1, n + 3, n + 1, n + 4, n + 3, n + 3, n + 4, n + 2])
+					for k in (5 if close and b < 3 else 3): pos.append(Vector3(cx, k, cz)); uv.append(Vector2(float(i) / count, b))
 			grass_lods[q].append(surface(pos, idx, uv))
 	grass_thin = .8 if Quality.current().grass <= 1.0 else .78
 	var gim: Image = World.maps.grass_image; _grass_n = gim.get_width(); _grass_bytes = gim.get_data()
@@ -341,7 +345,7 @@ func _near(eye: Vector3, focus: Vector3) -> void:
 			var max_keep := 1.0 - grass_thin * clampf((min_away - 9.0) / 34.0, 0.0, 1.0)
 			var lod := 0
 			while lod < GRASS_SHARES.size() - 1 and GRASS_SHARES[lod + 1] >= max_keep + .002: lod += 1
-			want[q] = lod
+			want[q] = 0 if raw_away - travel * .2 < GRASS_CLOSE else lod + 1
 	for q in grass_chunks.keys():
 		if not want.has(q):
 			var old: MeshInstance3D = grass_chunks[q]; old.visible = false; grass_pool.append(old); grass_chunks.erase(q)

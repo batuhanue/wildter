@@ -483,6 +483,30 @@ Canlılar ve bulutlar yüzünden birkaç binlik oynama olağandır. Sayılar mai
 - **Sınır**: telefonda **henüz ölçülmedi**.
 - **Geri alma**: `tools/godot/art/` (özgün pişirme `world.base.json` ve `cover.base.bin` içinde durur).
 
+### 3.0.3 Görsel güncellemenin maliyeti ve telafisi (Android; görüntü bilerek değişti)
+- **Ne değişti**: ışık, gök, su, yüzey kabartısı, bitkiler, köy ayrıntısı; `docs/art/3.0.3-RAPOR.md`. Işık sayısı, çözünürlük, ağaç yoğunluğu, görüş ve gölge mesafesi aynı.
+- **Telafi 1, aracın gölgesi**: yakın araç modelinin gölgesini her ayarda hafif model atar (`truck_view.gd`). Aynı görüntü, −138 bin üçgen.
+- **Telafi 2, binaların gölgesi**: 36 m içinde ince, ötesinde hafif model gölge atar; eskiden ikisi birden atıyordu (`scenery.gd`, `RELIEF`).
+- **Telafi 3, bitkiler**: yeni çayır modelleri daha az noktalı (ör. funda 192, uzakta 36 üçgen); yalnız 7,5 m içindeki ot eğilir.
+- **Ölçü** (Ultra, 1400×640, aynı nokta ve saat; 3.0.2 → 3.0.3):
+
+| Yer | Çizim | Üçgen |
+|---|---|---|
+| Çamlıgöl, hedef kadraj | 734 → 735 | 2 450 956 → 2 311 158 (−%5,7) |
+| Çamlıgöl, sokak (yürürken) | 799 → 798 | 2 617 205 → 2 454 765 (−%6,2) |
+| Çamlıgöl, göl kıyısı | 300 → 301 | 1 922 283 → 1 667 702 (−%13,2) |
+| Orman (−234, 312) | 831 → 835 | 3 250 326 → 2 624 077 (−%19,3) |
+| Açık çayır (726, −110) | 868 → 898 | 2 445 871 → 2 213 154 (−%9,5) |
+| Yukarıyayla | 623 → 627 | 2 623 372 → 2 450 083 (−%6,6) |
+| Kayalı | 870 → 883 | 2 639 044 → 2 526 330 (−%4,3) |
+
+Kıyı bitkileri tablodan sonra eklendi; hedef görselin açısında öncesi 734 çizim, 2 357 898 üçgen, sonrası 733 ve 2 351 859.
+
+- **Pahalanan**: piksel başına iş. Su en çok 6 yerine 12 (sığ kıyıda; açıkta 6–8), kabartmalı duvar bir yerine iki doku okur; ağaç güneşe karşı bakınca birkaç işlem fazla yapar. Zemin dokuları 1024 piksel oldu: yaklaşık +31 MB bellek.
+- **Piksel süresi**: yazılım ekran kartında hedef kadraj 3.0.3'te 7,5 ve 9,4 sn, 3.0.2'de 8,9 sn. Fark ölçüm gürültüsü içinde; buradan telefon için sonuç çıkmaz.
+- **Sınır**: telefonda **henüz ölçülmedi**. Çamlıgöl'ün ortası 3.0.1'de ısınınca 16–20 ms idi; ilk bakılacak yer orası.
+- **Geri alma**: yüzey kabartısı `skins.mjs`, su `water.gdshader`, bitki `flora.ts` ve `meadow.mjs`.
+
 ### Denendi, alınmadı (2.6)
 - **Yakındaki nesneleri önce çizmek**: yazılım ekran kartında 2340×1080'de en iyi kare 13,6 → 12,6 sn, ortanca aynı (24,95 / 24,81); bir piksel değişti.
   Kazanç kanıtlanmadı, fark sıfır değil.

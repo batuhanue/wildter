@@ -19,16 +19,15 @@ uniform vec3 uHorizon;
 uniform vec3 uSunColor;
 uniform float uNight;
 uniform float uCloud = 0.0;
+uniform float uGold = 0.0; // the golden hours
 
 
 
 float skyHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 
-float skyClouds(vec2 p){
- // A slow warp folds the noise into streaks instead of round blobs.
- vec2 w=vec2(textureLod(uNoise,p*.006+.3,0.).r,textureLod(uNoise,p*.006+.7,0.).r)-.5;
- vec2 q=(p+w*7.)*vec2(.7,1.25);
- return textureLod(uNoise,q*.0125,0.).r*.62+textureLod(uNoise,q*.041+.4,0.).r*.26+textureLod(uNoise,q*.12,0.).r*.12;
+float heaps(vec2 p){
+ p+=(vec2(textureLod(uNoise,p*.011+.3,1.).r,textureLod(uNoise,p*.011+.7,1.).r)-.5)*2.2;
+ return textureLod(uNoise,p*vec2(.017,.026),0.).r*.62+textureLod(uNoise,p*.062+.4,0.).r*.25+textureLod(uNoise,p*.17,0.).r*.13;
 }
 
 // The ceiling of a rainy day: soft lumps, without the streaks of fair weather.
@@ -47,16 +46,21 @@ void fragment(){
  float dayMask=1.0-uNight*.85;
  // Warm golden horizon scatter & Mie halo around the sun
  float horizonBand=1.0-smoothstep(0.0,.34,abs(dir.y));
- col+=uSunColor*(pow(mu,5.0)*.24+pow(mu,22.0)*.52+pow(mu,4.0)*horizonBand*.22)*dayMask;
+ col+=uSunColor*(pow(mu,5.0)*.20+pow(mu,22.0)*.46+pow(mu,3.0)*horizonBand*mix(.16,.34,uGold)*(1.0+uNight*1.6))*dayMask;
 
- // Subtle high sunlit or moonlit cirrus wisps above the horizon
- if(h>.08){
-  vec2 uv=dir.xz/(h+.22)*1.8+vec2(w_time*.004,w_time*.002);
-  float c=smoothstep(.54,.82,skyClouds(uv))*smoothstep(.08,.28,h)*(1.0-smoothstep(.7,.98,h));
-  vec3 dayCloud=mix(vec3(.92,.95,.99),uSunColor*1.35,pow(mu,3.0)*.65+.2);
-  vec3 nightCloud=vec3(.14,.19,.28);
-  vec3 cloudCol=mix(dayCloud,nightCloud,uNight);
-  col=mix(col,cloudCol,c*mix(.14,.12,uNight));
+ // Fair-weather clouds: soft heaps in loose streets, thinner towards their edges, each lit on the side of the sun
+ // and violet-grey in its own shade. Low down they pale into the haze.
+ if(h>.015&&uCloud<.98){
+  vec2 uv=dir.xz/(h+.13)*1.25+vec2(w_time*.0035,w_time*.0018);
+  float n=heaps(uv),n2=heaps(uv-uSunDir.xz*.55);
+  float c=smoothstep(.0,.15,n-.535)*smoothstep(.015,.10,h)*(1.-.75*smoothstep(.55,.95,h))*(1.-uCloud);
+  if(c>.002){
+   float lit=clamp(.55+(n-n2)*3.4-(n-.535)*.9,0.,1.);
+   vec3 bright=mix(vec3(1.02,1.0,.97),uSunColor*vec3(1.12,1.2,1.22),.35+.65*uGold)+uSunColor*pow(mu,6.)*.55;
+   vec3 dark=mix(uMid,uHorizon,.5)*mix(vec3(.80,.84,.92),vec3(.86,.78,.80),uGold);
+   vec3 day=mix(dark,bright,lit);
+   col=mix(col,mix(mix(day,uHorizon*1.02,.55*(1.-smoothstep(.02,.22,h))),vec3(.10,.13,.20),uNight),c*mix(.9,.4,uNight));
+  }
  }
 
  // Radiant HDR solar corona + crisp sun disc
@@ -68,7 +72,7 @@ void fragment(){
  // Night sky: moon disc + lunar glow + procedural twinkling stars
  if(uNight>.04){
   float mmu=max(dot(dir,uMoonDir),0.0);
-  float moonAbove=smoothstep(-.03,.05,uMoonDir.y)*smoothstep(-.02,.04,dir.y);
+  float moonAbove=smoothstep(-.03,.3,uMoonDir.y)*smoothstep(-.02,.04,dir.y);
   float moonGlow=pow(mmu,18.0)*.14+pow(mmu,140.0)*.45;
   float moonDisc=smoothstep(.99945,.99978,mmu)*2.6;
   col+=vec3(.76,.85,1.0)*(moonGlow+moonDisc)*moonAbove*uNight;

@@ -405,7 +405,7 @@ func pose(dt: float) -> void:
 	view.soften(low, truck.normal, truck.tyre.twist, dt); var hubs := truck.hubs(t[0], [t[1], t[2]]); tools.change(t[0], hubs); view.pose(cam.position, hubs, inside, sin(PI * door / .65) * .82 if door > 0 else 0.0, smoothstep(0, 1, tail) * 1.75, truck.handwheel, [t[0].affine_inverse() * t[1], t[0].affine_inverse() * t[2]])
 	view.lights(maxf(day.state.night, .5) if lamps == 1 else 0.0 if lamps == 0 else day.state.night, phase == "RUNNING")
 	RenderingServer.global_shader_parameter_set("w_car", at); RenderingServer.global_shader_parameter_set("w_car_way", Vector3(sin(heading), 0, cos(heading)))
-	Lap.mark("kamera ve araç"); fx.town(cam.position, day.state.night, dt); Lap.mark("kasaba ışıkları")
+	Lap.mark("kamera ve araç"); fx.town(cam.position, day.state.night, dt, day.low); Lap.mark("kasaba ışıkları")
 	var go := 0.0 if frozen else dt
 	works.update(go); tools.update(go); Lap.mark("el işleri ve aletler"); boat.update(go, k); Lap.mark("kayık"); gates.update(); vents.update(go); mill.update(go); diesel.update(go); Lap.mark("kapı, baca, pompa")
 	roofs.update(); yard.update(); trade.update(dt); Lap.mark("kamp ve dükkân görünümü"); air.update(self, go, not first, inside); rain.update(go, 0.0 if day.aloft else day.weather.y, inside); Lap.mark("hava ve yağmur")

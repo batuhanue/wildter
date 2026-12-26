@@ -26,6 +26,7 @@ func mesh(p: Dictionary, o := {}) -> ArrayMesh:
 	a[Mesh.ARRAY_VERTEX] = arr(p.pos, "v3")
 	a[Mesh.ARRAY_NORMAL] = arr(p.nor, "v3")
 	if p.get("uv") != null: a[Mesh.ARRAY_TEX_UV] = arr(p.uv, "v2")
+	if p.get("uv2") != null: a[Mesh.ARRAY_TEX_UV2] = arr(p.uv2, "v2")
 	if o.get("flip", false): # pictures drawn on a canvas run bottom up in the web game
 		var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
 		for i in uv.size(): uv[i].y = 1.0 - uv[i].y
@@ -121,7 +122,9 @@ func _init() -> void:
 	# Undergrowth: plants per cell, then two bytes each (cover.gd).
 	var cb := FileAccess.get_file_as_bytes(dir + "/cover.bin"); var side := int(w.SIZE) / int(w.cover.cell); var start := PackedInt32Array([0])
 	for i in side * side: start.append(start[i] + cb.decode_u16(i * 2))
-	keep("cover", {ids = w.cover.ids, side = side, start = start, plants = cb.slice(side * side * 2)})
+	var eb := FileAccess.get_file_as_bytes(dir + "/extra.bin"); var from := PackedInt32Array([0]) # and those with a place of their own, eight bytes each
+	for i in side * side: from.append(from[i] + eb.decode_u16(i * 2))
+	keep("cover", {ids = w.cover.ids, side = side, start = start, plants = cb.slice(side * side * 2), from = from, more = eb.slice(side * side * 2)})
 	keep("bounds", {bounds = bounds})
 	var hi := Image.create_from_data(gn, gn, false, Image.FORMAT_RF, (arr(w.height) as PackedFloat32Array).to_byte_array())
 	var gi := Image.create_from_data(int(w.SIZE), int(w.SIZE), false, Image.FORMAT_R8, FileAccess.get_file_as_bytes(dir + "/grass.bin"))

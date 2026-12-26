@@ -1,6 +1,7 @@
 // Texture sources for the Godot project, with their import settings.
 import fs from 'node:fs'
 import sharp from 'sharp'
+import {ground} from './art/ground.mjs'
 const src=process.argv[2]??'.cache/godot-bake',dst='godot/textures'
 fs.mkdirSync(dst,{recursive:true})
 const vram=(o={})=>({'compress/mode':2,'compress/high_quality':true,'mipmaps/generate':true,'detect_3d/compress_to':0,...o})
@@ -10,14 +11,11 @@ function settings(file,params,importer='texture',type='CompressedTexture2D'){
 }
 const jobs=[]
 // Terrain: albedo and (normal xz, height, roughness), five by three layers.
-const T='public/terrain/'
 jobs.push((async()=>{
- fs.copyFileSync(T+'albedo.webp',dst+'/terrain_albedo.webp')
- const p=await sharp(T+'pbr.webp').removeAlpha().raw().toBuffer({resolveWithObject:true}),r=await sharp(T+'rough.webp').extractChannel(0).raw().toBuffer()
- const n=p.info.width*p.info.height,o=Buffer.alloc(n*4)
- for(let i=0;i<n;i++){o[i*4]=p.data[i*3];o[i*4+1]=p.data[i*3+1];o[i*4+2]=p.data[i*3+2];o[i*4+3]=r[i]}
- await sharp(o,{raw:{width:p.info.width,height:p.info.height,channels:4}}).png().toFile(dst+'/terrain_pbr.png')
+ await ground(dst)
  for(const f of ['terrain_albedo.webp','terrain_pbr.png'])settings(dst+'/'+f,{'compress/mode':2,'compress/high_quality':true,'compress/channel_pack':1,'mipmaps/generate':true,'slices/horizontal':5,'slices/vertical':3},'2d_array_texture','CompressedTexture2DArray')
+ settings(dst+'/skins.png',{'compress/mode':2,'compress/high_quality':true,'compress/channel_pack':1,'mipmaps/generate':true,'slices/horizontal':1,'slices/vertical':3},'2d_array_texture','CompressedTexture2DArray')
+ settings(dst+'/ripples.png',{'compress/mode':0,'mipmaps/generate':true,'process/fix_alpha_border':false,'detect_3d/compress_to':0})
 })())
 // Models keep their original webp pictures; files the world does not use stay out.
 const world=JSON.parse(fs.readFileSync(src+'/world.json'))

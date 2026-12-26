@@ -20,6 +20,7 @@ const CAMP := ["camp_tent", "tent_gear", "backpack", "camp_fire", "log_seat", "l
 const STONES := ["boulder", "felled_trunk", "felled_birch"] ## the others are cut in whole facets and bring their own planes
 const CLOTH := ["stall", "stall_green", "stall_yellow", "parasol", "flagpole", "clothesline", "camp_awning"]
 const GLAZED := ["green_cabin", "stone_house"]
+const RELIEF := 36.0 ## up to here a building's shadow comes from its fine model, shutters and all; beyond, the light one has the same outline
 const HOUSES := ["barn", "red_cabin", "two_story_house", "balcony_townhouse", "church", "shed", "chalet", "chalet_inn", "gallery_house", "red_farm", "fisher_house", "blue_house", "town_house", "modern_house", "garage_house", "porch_house", "villa", "manor", "fuel_station", "chapel", "market", "repair_shop", "workshop", "lumber_mill", "wooden_cabin", "watermill", "oil_lantern"]
 var cover := Cover.new()
 var by := {} ## id -> its table entry
@@ -91,7 +92,9 @@ func dress(s: Dictionary, p: Dictionary, band: Vector4, invert: bool, solid := f
 	m.shader = load("res://shaders/%s.gdshader" % (file + "_solid" if solid and p.cut <= 0 else file))
 	for q in [["albedo", p.albedo], ["bump", p.normal]]: if q[1]: m.set_shader_parameter(q[0], q[1])
 	m.set_shader_parameter("color", Vector3(p.color[0], p.color[1], p.color[2])); m.set_shader_parameter("cut", p.cut); m.set_shader_parameter("painted", p.tint)
-	m.set_shader_parameter("band", band); m.set_shader_parameter("invert", invert); look(s.id, m); return m
+	m.set_shader_parameter("band", band); m.set_shader_parameter("invert", invert); look(s.id, m)
+	if p.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2: m.set_shader_parameter("grain", true); m.set_shader_parameter("uSkins", load("res://textures/skins.png"))
+	return m
 
 ## How far a plant bows: grass and flowers with every gust, woody bushes hardly.
 const LIMP := {heather = .13, berry_bush = .13, fern_plant = .26, tall_grass = .4, grass_clump = .32, cattail_reeds = .22, sapling = .1}
@@ -101,15 +104,15 @@ func look(id: String, m: ShaderMaterial) -> void: # landscape.ts
 	elif id in CLOTH: m.set_shader_parameter("life", 3)
 	elif id in GLAZED: m.set_shader_parameter("life", 2)
 	elif id in HOUSES: m.set_shader_parameter("life", 1)
-	elif id == "cattail_reeds" or id in cover.ids: m.set_shader_parameter("sway", LIMP.get(id, .24)); m.set_shader_parameter("facet", .25)
+	elif id == "cattail_reeds" or id in cover.all and id != "fallen_leaves": m.set_shader_parameter("sway", LIMP.get(id, .24)); m.set_shader_parameter("facet", .25)
 
 ## One look of a model between two distances, as two lists: things dissolving at an end of the band, and things
 ## wholly there, which draw without discard so the graphics card can reject what they hide before shading it.
-func batch(mesh: Mesh, site: Dictionary, mat: ShaderMaterial, shadow := false, reach := 0.0) -> void:
+func batch(mesh: Mesh, site: Dictionary, mat: ShaderMaterial, shadow := false, reach := 0.0, side := 0) -> void:
 	var band: Vector4 = mat.get_shader_parameter("band"); var ball := _ball(mesh); var tris := 0
 	for i in mesh.get_surface_count(): var n: int = mesh.surface_get_array_index_len(i); tris += (n if n else mesh.surface_get_array_len(i)) / 3
 	# to: the lists for things dissolving and things whole, then the same two for beyond the shadow's reach.
-	var look := {band = band, shadow = shadow, far = reach if shadow else band.w, ball = ball, tris = tris, to = [-1, -1, -1, -1]}; var file: String = mat.shader.resource_path
+	var look := {band = band, shadow = shadow, side = side, far = reach if shadow else band.w, ball = ball, tris = tris, to = [-1, -1, -1, -1]}; var file: String = mat.shader.resource_path
 	var slots := [0] if shadow else ([0, 2] if band.w > 65 else [0]) if file.contains("cut") else ([0, 1, 2, 3] if band.w > 65 else [0, 1])
 	for i in slots:
 		var m := mat
@@ -144,10 +147,10 @@ func _ready() -> void:
 			batch(p.mesh, s, m)
 			# Near shadows only, cast by the light model: a shadow shows no more than the outline.
 			if casts and (not lod or i == 1 or s.station):
-				var sm := m.duplicate(); sm.set_shader_parameter("band", Vector4(-2, -1, 900, 1000)); batch(p.mesh, s, sm, true, float(Quality.current().shade) + 17)
+				var sm := m.duplicate(); sm.set_shader_parameter("band", Vector4(-2, -1, 900, 1000)); batch(p.mesh, s, sm, true, float(Quality.current().shade) + 17, 0 if not lod or not s.station else 1 if i == 0 else 2)
 	var under := Cover.REACH * float(Quality.current().cover)
-	for id in cover.ids:
-		var parts: Array = models[id]; var end := under * (.5 if id == "turf" else 1.0 if id in ["bell_spikes", "berry_bush", "heather", "boulder", "sapling", "arnica"] else .8); var lod := parts.size() > 1
+	for id in cover.all:
+		var parts: Array = models[id]; var end := under * (.5 if id in ["turf", "fallen_leaves"] else 1.0 if id in ["bell_spikes", "berry_bush", "heather", "boulder", "sapling", "arnica"] else .8); var lod := parts.size() > 1
 		for i in parts.size():
 			var p: Dictionary = parts[i]; var far := i > 0; var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % ("scenery_two" if p.two else "scenery"))
 			if p.albedo: m.set_shader_parameter("albedo", p.albedo)
@@ -162,7 +165,7 @@ func _ready() -> void:
 	add_child(o)
 
 func _plain(p: Dictionary) -> Array:
-	var m := ShaderMaterial.new(); m.shader = load("res://shaders/scenery.gdshader"); m.set_shader_parameter("color", Vector3(p.color[0], p.color[1], p.color[2])); m.set_shader_parameter("painted", true); m.set_shader_parameter("facet", .5); return [[p.mesh, m]]
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/scenery.gdshader"); m.set_shader_parameter("grain", true); m.set_shader_parameter("uSkins", load("res://textures/skins.png")); m.set_shader_parameter("color", Vector3(p.color[0], p.color[1], p.color[2])); m.set_shader_parameter("painted", true); m.set_shader_parameter("facet", .5); return [[p.mesh, m]]
 
 ## Fills every list with what can be seen until the next filling: the eye may have moved `slip` metres by then and
 ## turned by an angle of which `swing` is the sine. No shadow is seen beyond `bare` metres. A square that lies wholly in view and wholly inside a band goes
@@ -215,7 +218,10 @@ func _sort(e: Array, buf: PackedFloat32Array, first: int, count: int, list: Arra
 	var cell_straddles_shade := use_vz and not cell_unshaded and e.size() > 7 and float(e[7]) > shade_reach + 8.0
 	for l in list:
 		if l.shadow:
-			if e[2] <= l.far: full[l.to[0]].append_array(buf.slice(first * 16, (first + count) * 16))
+			if e[2] > l.far: continue
+			if l.side == 0: full[l.to[0]].append_array(buf.slice(first * 16, (first + count) * 16)); continue
+			for i in range(first * 16, (first + count) * 16, 16): # a building throws the shadow of one model, never of both
+				if (Vector2(buf[i + 3] - eye.x, buf[i + 11] - eye.z).length() < RELIEF) == (l.side == 1): full[l.to[0]].append_array(buf.slice(i, i + 16))
 			continue
 		var band: Vector4 = l.band
 		if d - h > band.w + slip or d + h < band.x - slip or e[4] > 20: continue

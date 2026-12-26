@@ -1,6 +1,10 @@
 class_name Day extends Node3D
 ## Sun, moon, fog, sky and exposure. Numbers from time.ts, view.ts and sky.ts.
+var low := 0.0 ## 1 in the golden hours, when lamps are lit already
 var speed := 1.2
+## What the light is made of: at noon, and in the golden hours.
+static var P := {fog = [0xb8cbdc, 0xf2dab4], up = [0xb9c6d6, 0xb6aca2], down = [0xab9870, 0xa88350], sun = [0xffe0b4, 0xffb96c], mid = [0x78a4d4, 0xbfc2c4], zenith = [0x3a6eb0, 0x6d92bb],
+	power = [1.36, 1.09], force = [4.5, 5.0], shine = [.34, .58], thick = .0009}
 var minutes := 9.0 * 60.0
 var day := 1
 var sun := DirectionalLight3D.new()
@@ -54,6 +58,7 @@ func _ready() -> void:
 	dome.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5); dome.sorting_offset = -1e4
 	add_child(dome)
 	for g in (load("res://world/scene.res") as Pack).data.vista:
+		if g.name == "clouds": continue # the sky paints its own
 		var o := MeshInstance3D.new(); var m := ShaderMaterial.new(); m.shader = load("res://shaders/vista.gdshader"); m.set_shader_parameter("cloud", g.name == "clouds")
 		o.mesh = g.mesh; o.material_override = m; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; o.custom_aabb = dome.custom_aabb; add_child(o); vista.append(m); clouds.append(o)
 		if g.name != "clouds": var b: AABB = g.mesh.get_aabb(); peaks.append([o, b.get_center(), b.size.length() * .5])
@@ -64,10 +69,12 @@ static func since() -> float: return held if held >= 0 else Time.get_ticks_msec(
 static func clock() -> float: return fmod(since(), 20000 * PI) # every wave of the wind and the drift of the clouds stand where they began then (AIR_TURN)
 
 func calc(at := minutes) -> Dictionary:
+	# North is +z and east is -x, as on the map. A midsummer sun of the Alps: up in the north-east, over the south at
+	# noon no higher than half way up, down in the north-west; so the light is long and warm for most of the day.
 	var h := at / 60.0; var a := (h - 6.0) / 24.0 * TAU; var s := sin(a); var c := cos(a)
-	var d := Vector3(c * .82 + .18, s * .86, .48 + s * .24).normalized(); var e := d.y
-	var light := smoothstep(-.08, .18, e)
-	return {hours = h, sun = d, moon = -d, elevation = e, daylight = light, twilight = smoothstep(-.18, .02, e) * (1.0 - smoothstep(.06, .30, e)), night = 1.0 - light}
+	var d := Vector3(-c * .86, .95 * s - .3 * s * absf(s), 1.05 - 1.72 * s).normalized(); var e := d.y
+	var light := smoothstep(-.08, .13, e)
+	return {hours = h, sun = d, moon = -d, elevation = e, daylight = light, twilight = smoothstep(-.18, .0, e) * (1.0 - smoothstep(.02, .17, e)), gold = smoothstep(-.10, .06, e) * lerpf(1.0, .1, smoothstep(.34, .70, e)), night = 1.0 - light}
 
 func tick(dt: float, eye: Vector3) -> void:
 	minutes += dt * speed
@@ -76,24 +83,26 @@ func tick(dt: float, eye: Vector3) -> void:
 	if hold != null: weather = hold
 	elif asked <= 0 or dt > 1: asked = 6; weather = Weather.at(day, minutes)
 	asked -= 1; var grey := 0.0 if aloft else weather.x
-	var fog := lin(0x16233c).lerp(lin(0xa3b8ce), c.daylight).lerp(lin(0xc98b66), c.twilight * .72)
-	var up: Color = lin(0x5b7196).lerp(lin(0xcad2dc), c.daylight).lerp(lin(0xdc9a76), c.twilight * .55)
-	var down: Color = lin(0x3a4148).lerp(lin(0x9f9c68), c.daylight)
-	var power: float = lerpf(.85, 1.84, c.daylight) + c.twilight * .2
+	# Two suns share the day: the clear one of noon and the golden one either side of it (`gold`); dusk is redder still.
+	var gold: float = c.gold * (1 - .85 * grey); low = smoothstep(.60, .78, c.gold)
+	var fog := lin(0x16233c).lerp(lin(P.fog[0]).lerp(lin(P.fog[1]), gold), c.daylight).lerp(lin(0x8f829c), c.twilight * .75)
+	var up: Color = lin(0x5b7196).lerp(lin(P.up[0]).lerp(lin(P.up[1]), gold), c.daylight).lerp(lin(0xa396b4), c.twilight * .5)
+	var down: Color = lin(0x3a4148).lerp(lin(P.down[0]).lerp(lin(P.down[1]), gold), c.daylight)
+	var power: float = lerpf(.85, lerpf(P.power[0], P.power[1], gold), c.daylight) + c.twilight * .15
 	# A closed sky takes most of the sun and spreads what is left; the picture opens up a little for it.
 	if grey: fog = fog.lerp(lin(0x16233c).lerp(lin(0x96a2aa), c.daylight), .72 * grey); up = up.lerp(lin(0xc2ccd2), .6 * grey * c.daylight); power *= 1 + .06 * grey * c.daylight
 	pale = fog
 	var dir: Vector3; var col: Color; var force: float
 	if c.elevation >= -.02:
 		dir = Vector3(c.sun.x, maxf(.08, c.sun.y), c.sun.z).normalized()
-		col = lin(0xffe2b8).lerp(lin(0xff924c), c.twilight * .85); force = lerpf(.45, 3.35, c.daylight)
+		col = lin(P.sun[0]).lerp(lin(P.sun[1]), gold).lerp(lin(0xff8a4a), c.twilight * .7); force = lerpf(.45, lerpf(P.force[0], P.force[1], gold), c.daylight)
 	else:
 		dir = Vector3(c.moon.x, maxf(.14, c.moon.y), c.moon.z).normalized()
 		col = lin(0x88a8dc); force = 1.3 * clampf((c.moon.y + .1) / .4, 0.0, 1.0) + .14
 	if aloft: col = col.lerp(lin(0xfff8ea), .55)
 	force *= 1 - .78 * grey
-	# By day the sun carries the picture: what it does not reach stays clearly darker, and cool, for the blue sky alone lights it.
-	force *= lerpf(1.0, 1.36, c.daylight); power *= lerpf(1.0, .74, c.daylight * (1 - grey)); up = up.lerp(lin(0xb4c6e0), .5 * c.daylight * (1 - grey)); down = down.lerp(lin(0xb39a72), .8 * c.daylight)
+	# By day the sun carries the picture: what it does not reach stays clearly darker. A closed sky has no such contrast.
+	power *= lerpf(1.0, 1.35, c.daylight * grey)
 	# The phone renderer keeps 10 bits a channel. Night light would fall below its smallest step,
 	# so it is stored up to 2.5 times brighter and the exposure takes that back.
 	gain = 1.0 + 1.5 * c.night; power *= gain; force *= gain
@@ -106,21 +115,22 @@ func tick(dt: float, eye: Vector3) -> void:
 	fog = Color(fog.r * gain, fog.g * gain, fog.b * gain); env.background_color = Color.hex(0x2f362bff) if aloft else fog.linear_to_srgb()
 	var rs := RenderingServer
 	rs.global_shader_parameter_set("w_eye", eye); rs.global_shader_parameter_set("w_time", clock())
-	rs.global_shader_parameter_set("w_fog", v3(fog)); rs.global_shader_parameter_set("w_fog_density", aloft if aloft else q.fog + c.twilight * .0012 + c.night * .0016 + .0014 * weather.y)
+	rs.global_shader_parameter_set("w_fog", v3(fog)); rs.global_shader_parameter_set("w_fog_density", aloft if aloft else q.fog + gold * P.thick * c.daylight + c.twilight * .0008 + c.night * .0016 + .0014 * weather.y)
 	# Mist, the clouds' shade and the glow of the haze towards the sun (air.ts).
-	var up_: bool = c.elevation >= -.02; mist = 0.0 if aloft else mist_at(c.hours, c.night, weather.y); shade = .36 * c.daylight * (1 - grey); var land := World.height(eye.x, eye.z) + (1.5 if World.kind(eye.x, eye.z) == 6 else 0.0)
+	var up_: bool = c.elevation >= -.14; # the afterglow stands where the sun went down
+	var to: Vector3 = Vector3(c.sun.x, maxf(.05, c.sun.y), c.sun.z).normalized() if up_ and c.elevation < -.02 else dir; mist = 0.0 if aloft else mist_at(c.hours, c.night, weather.y); shade = .36 * c.daylight * (1 - grey); var land := World.height(eye.x, eye.z) + (1.5 if World.kind(eye.x, eye.z) == 6 else 0.0)
 	if not aloft: base = land if is_nan(base) or absf(land - base) > 60 else base + (land - base) * (1 - exp(-maxf(dt, 0.0) * .25))
-	rs.global_shader_parameter_set("w_mist", Vector4(mist, base, 9, clock())); rs.global_shader_parameter_set("w_sunny", Vector4(dir.x, dir.y, dir.z, shade))
-	var shine: Color = (col if up_ else lin(0x88a8dc)).linear_to_srgb() * (.34 * c.daylight + .3 * c.twilight if up_ else .1) * (1 - .8 * grey); var haze := Color(fog.r / gain, fog.g / gain, fog.b / gain)
+	rs.global_shader_parameter_set("w_mist", Vector4(mist, base, 9, clock())); rs.global_shader_parameter_set("w_sunny", Vector4(to.x, to.y, to.z, shade))
+	var shine: Color = (col if c.elevation >= -.02 else lin(0xff7a3c) if up_ else lin(0x88a8dc)).linear_to_srgb() * (lerpf(P.shine[0], P.shine[1], gold) * c.daylight + .5 * c.twilight if up_ else .1) * (1 - .8 * grey); var haze := Color(fog.r / gain, fog.g / gain, fog.b / gain)
 	var lit: Color = haze.linear_to_srgb() + shine * (0.0 if aloft else 1.0); lit.a = 1; rs.global_shader_parameter_set("w_glow", (v3(lit.srgb_to_linear()) - v3(haze)) * gain)
 	rs.global_shader_parameter_set("w_hemi_sky", v3(up) * power); rs.global_shader_parameter_set("w_hemi_ground", v3(down) * power)
 	rs.global_shader_parameter_set("w_night", c.night); rs.global_shader_parameter_set("w_gain", gain)
 	var h: float = c.hours; rs.global_shader_parameter_set("w_homes", Vector2(.1 if h < 4.5 else .1 + (h - 4.5) * .2 if h < 7 else maxf(.1, .78 - (h - 22) * .42) if h > 22 else .78, clampf((c.night - .2) / .3, 0, 1) * 1.05))
 	dome.position = eye
-	var mid: Color = lin(0x0e192d).lerp(lin(0x7299c4), c.daylight).lerp(lin(0xc97352), c.twilight * .82).lerp(pale, .75 * grey) # the colour the water mirrors greys with the sky
+	var mid: Color = lin(0x0e192d).lerp(lin(P.mid[0]).lerp(lin(P.mid[1]), gold), c.daylight).lerp(lin(0xa98fa4), c.twilight * .75).lerp(pale, .75 * grey) # the colour the water mirrors greys with the sky
 	rs.global_shader_parameter_set("w_rain", weather.z); rs.global_shader_parameter_set("w_sky", Vector4(mid.r * gain, mid.g * gain, mid.b * gain, weather.y)); sky.set_shader_parameter("uCloud", grey)
-	for p in [["uSunDir", c.sun], ["uMoonDir", c.moon], ["uNight", c.night], ["uHorizon", v3(fog) / gain], ["uMid", v3(mid)],
-		["uZenith", v3(lin(0x060b18).lerp(lin(0x3c6ba6), c.daylight).lerp(lin(0x26355e), c.twilight * .75))], ["uSunColor", v3(lin(0xffe6b3).lerp(lin(0xff8c48), c.twilight))]]: sky.set_shader_parameter(p[0], p[1])
+	for p in [["uSunDir", c.sun], ["uMoonDir", c.moon], ["uNight", c.night], ["uGold", gold], ["uHorizon", v3(fog) / gain], ["uMid", v3(mid)],
+		["uZenith", v3(lin(0x060b18).lerp(lin(P.zenith[0]).lerp(lin(P.zenith[1]), gold), c.daylight).lerp(lin(0x46598f), c.twilight * .75))], ["uSunColor", v3(lin(0xffe6b3).lerp(lin(0xffc27a), gold).lerp(lin(0xff8c48), c.twilight))]]: sky.set_shader_parameter(p[0], p[1])
 	for m in vista:
 		m.set_shader_parameter("uSun", dir); m.set_shader_parameter("uLight", v3(col) * force / PI); m.set_shader_parameter("uSky", v3(up) * power / PI * 1.1)
 		if m.get_shader_parameter("cloud"): m.set_shader_parameter("drift", since() * .00035); m.set_shader_parameter("shut", grey)
