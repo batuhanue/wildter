@@ -549,7 +549,7 @@ Kıyı bitkileri tablodan sonra eklendi; hedef görselin açısında öncesi 734
 | Hangarın önü, kapı açık | 838 → 854 | 2 446 358 → 2 408 365 |
 | Doku belleği | 372 → 373 MB | |
 
-- **Pahalanan**: ses paketi 8,3 → 10,1 MB (sinematik ve alım ezgileri), katalog sayfaları içe aktarılmış hâliyle 13 MB.
+- **Pahalanan**: ses paketi 8,3 → 10,1 MB (sinematik ve alım ezgileri), katalog sayfaları içe aktarılmış hâliyle 13 MB; paket 195 → 211 MB.
 - **Sınır**: telefonda **henüz ölçülmedi**. Sayılar yazılım ekran kartındandır; kare süresi için sonuç çıkmaz.
 - **Sınama**: `godot/tests/hangar_test.gd`, `prologue_test.gd`, `anew_test.gd`. **Geri alma**: `hangar*.gd`, `catalogue.gd`, `cinema.gd`, `prologue.gd` ve
   `main.gd` içindeki bağlantıları.
