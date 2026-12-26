@@ -500,6 +500,8 @@ Canlılar ve bulutlar yüzünden birkaç binlik oynama olağandır. Sayılar mai
 | Yukarıyayla | 623 → 627 | 2 623 372 → 2 450 083 (−%6,6) |
 | Kayalı | 870 → 883 | 2 639 044 → 2 526 330 (−%4,3) |
 
+Kıyı bitkileri tablodan sonra eklendi; hedef görselin açısında öncesi 734 çizim, 2 357 898 üçgen, sonrası 733 ve 2 351 859.
+
 - **Pahalanan**: piksel başına iş. Su en çok 6 yerine 12 (sığ kıyıda; açıkta 6–8), kabartmalı duvar bir yerine iki doku okur; ağaç güneşe karşı bakınca birkaç işlem fazla yapar. Zemin dokuları 1024 piksel oldu: yaklaşık +31 MB bellek.
 - **Piksel süresi**: yazılım ekran kartında hedef kadraj 3.0.3'te 7,5 ve 9,4 sn, 3.0.2'de 8,9 sn. Fark ölçüm gürültüsü içinde; buradan telefon için sonuç çıkmaz.
 - **Sınır**: telefonda **henüz ölçülmedi**. Çamlıgöl'ün ortası 3.0.1'de ısınınca 16–20 ms idi; ilk bakılacak yer orası.

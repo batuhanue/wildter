@@ -65,9 +65,11 @@ export async function meadow(dir,w,fresh,f32,spots=[]){
   const x=l.x+i+st*hash(l.x+i,l.z+j,14),z=l.z+j+st*hash(l.x+i,l.z+j,15),e=Math.hypot((x-l.x)/l.rx,(z-l.z)/l.rz);if(e<.75||e>1.5||!free(x,z))continue
   const level=V.waterLevel(x,z);if(level<-1e8)continue;const up=V.valleyHeight(x,z)-level;if(up<-.6||up>.7||V.distances(x,z).edge<.4)continue
   const k=kind[at(x,z)];if(k<3)continue
-  const r=hash(x,z,16),p=hash(x,z,17),bed=blur(x,z,5.5),marsh=smooth(town?.44:.52,town?.6:.68,bed)
+  const r=hash(x,z,16),p=hash(x,z,17),bed=blur(x,z,5.5),marsh=smooth(town?.38:.52,town?.54:.68,bed)
   if(up>-.22&&up<.3){const n=(1-marsh)*(1-Math.abs(up-.03)/.32);if(p<.34*n){put('pebble',x,z,.07+.24*r*r);continue}if(p<.4*n){put('boulder',x,z,.2+.42*r*r);continue}}
-  if(up>-.42&&up<.06&&p>1-.3*marsh){reeds.push([x,V.valleyHeight(x,z)-.05,z,r*6.28,1.5+.5*hash(x,z,18)]);continue}
+  if(up>-.42&&up<.06&&p>1-(town?.42:.3)*marsh){reeds.push([x,V.valleyHeight(x,z)-.05,z,r*6.28,1.5+.5*hash(x,z,18)]);continue}
+  // On the bank the stones lie in families, a big one and those that split from it, and lupins stand in drifts.
+  if(up>.06&&up<.7){const q=hash(x,z,31);if(q<(town?.34:.16)*smooth(.62,.8,blur(x+80,z,2.6))){put('boulder',x,z,.26+.62*r*r);continue}if(up>.16&&q>1-(town?.42:.24)*smooth(.6,.74,blur(x+500,z,3.6))){put('bell_spikes',x,z,.6+.34*r);continue}}
   if(up>.12&&p<(town?.4:.3)){const m=hash(x,z,19),id=m<.45?'grass_clump':m<.62?'tall_grass':m<.76?'daisies':m<.86?'fern_plant':m<.92?'bell_spikes':'berry_bush';put(id,x,z,{grass_clump:.36+.26*r,tall_grass:.4+.24*r,daisies:.38+.18*r,fern_plant:.5+.3*r,bell_spikes:.6+.3*r,berry_bush:.5+.42*r}[id])}
  }}
  // Leaves: under every broad crown, and blown into the corners of squares and streets.
