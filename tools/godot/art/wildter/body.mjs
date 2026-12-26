@@ -75,10 +75,10 @@ function shell(k){
  // Bonnet, cowl and screen frame.
  k.bone('hood',()=>k.on('paint').panel([[-.739,.548],[.739,.548],[.739,1.795],[.739,1.70+.09*Q-.02],[.72,1.70+.09*Q],[-.72,1.70+.09*Q],[-.739,1.70+.09*Q-.02]].filter((p,i)=>i!==3&&i!==6||1).filter((p,i)=>i!==2),f?[]:[-1,1].flatMap(s=>[0,1,2,3,4,5].map(i=>rect(s*.56+(i-2.5)*.026-.008,.628,s*.56+(i-2.5)*.026+.008,.672,.007,2))),bonnet,{du:f?[-.4,0,.4]:[-.66,-.55,-.47,-.44,-.41,-.38,-.35,-.32,-.2,0,.2,.32,.35,.38,.41,.44,.47,.55,.66],dv:f?[1.2,1.7]:[.6,.7,.85,1,1.2,1.4,1.55,1.66,1.70,1.72,1.74,1.76,1.78,1.80,1.82],flip:true,deep:.014,r:.005}))
  // Its inside: the skin again, a pressed frame that stiffens it, the latch, and the rod that holds it up (drawn out as it opens).
- k.bone('hood',()=>{const low=d=>(u,v)=>{const p=bonnet(u,v);return [p[0],p[1]-d,p[2]]};k.on('inpaint').panel(rect(-.728,.560,.728,1.700,.02,f?1:3),[],low(.014),{du:f?[0]:[-.5,-.3,0,.3,.5],dv:f?[]:[.7,.9,1.1,1.3,1.5],r:0,deep:0})
+ k.bone('hood',()=>{const low=d=>(u,v)=>{const p=bonnet(u,v);return [p[0],p[1]-d,p[2]]};k.on('inpaint').panel(rect(-.7385,.549,.7385,1.794,.004,1),[],(u,v)=>{const p=bonnet(u,v);return [p[0],p[1]-.007,p[2]-.006]},{du:f?[0]:[-.5,-.3,0,.3,.5],dv:f?[1.70]:[.7,.9,1.1,1.3,1.5,1.70,1.74,1.77],r:0,deep:0})
   if(f)return;k.panel(rect(-.700,.590,.700,1.675,.03,3),[[-.640,.660,-.050,1.090],[.050,.660,.640,1.090],[-.640,1.170,-.050,1.600],[.050,1.170,.640,1.600]].map(q=>rect(...q,.05,4)),low(.032),{du:[-.5,-.3,0,.3,.5],dv:[.7,.9,1.1,1.3,1.5],r:.006,deep:.017})
   k.on('steel').box(.060,.030,.030,[0,bonnet(0,1.62)[1]-.045,1.62],.005);k.on('steel').rod([0,bonnet(0,1.62)[1]-.05,1.62],[0,bonnet(0,1.62)[1]-.10,1.62],.008,8)})
- if(!f){k.on('inpaint');k.both(()=>k.box(.22,.012,.20,[.700,.330,1.665],.003))}
+ if(!f){k.on('inpaint');k.both(()=>{k.box(.22,.012,.20,[.700,.330,1.665],.003);const y=x=>bonnet(x,1.66)[1]-.017;k.on('inpaint').quad([.560,.330,1.672],[.735,.330,1.672],[.735,y(.735),1.672],[.560,y(.560),1.672]);k.quad([.735,.330,1.672],[.735,.330,1.40],[.735,y(.735),1.40],[.735,y(.735),1.672]);k.on('inblack').quad([.28,-.09,1.690],[.72,-.09,1.690],[.72,-.005,1.690],[.28,-.005,1.690]);k.on('paint').quad([.715,.335,1.768],[.800,.335,1.768],[.800,.371,1.768],[.715,.380,1.768]);k.on('inpaint')})}
  if(!f){const a=[.655,top(1.40)-.035,1.40],b=[.655,bonnet(.655,1.22)[1]-.040,1.22];k.link('prop',a,b,()=>k.on('steel').rod(a,b,.0065,8))}
  k.on('paint').panel([[-.80,.499],[.80,.499],[.80,.543],[-.80,.543]],[],(u,v)=>[u,.483+.024*(1-(u/.8)**2),v],{du:f?[0]:[-.5,-.25,0,.25,.5],flip:true,deep:.02,r:.003})
  k.panel([[-.833,0],[.833,0],[.772,SCREEN],[-.772,SCREEN]],[round(FRONTGLASS,0,f?1:4)],screen,{deep:.035,r:.005,flip:false})
@@ -104,7 +104,7 @@ function nose(k){
   k.at([.61,.180,1.752],[Q,0,0],()=>{
    if(!f)k.on('black').lathe([[.118,.012],[.112,-.01],[.02,-.03]].reverse().map(([r,y])=>[r,y]),24)
    k.on('chrome').lathe([[.116,.0],[.117,.018],[.112,.031],[.105,.036],[.098,.033],[.096,.022]],32)
-   k.on('lamp').lathe([[.0965,.022],[.090,.034],[.074,.044],[.052,.051],[.027,.055],[0,.056]],f?16:28)
+   k.on('lamp').lathe([[.0965,.022],[.090,.034],[.074,.044],[.052,.051],[.027,.055],[0,.056]],f?20:48)
   })
   k.on('amber').box(.132,.052,.022,[.403,.1765,1.775],.006);if(!f){for(let i=0;i<9;i++)k.box(.004,.046,.004,[.347+i*.014,.1765,1.787],.0015);k.on('grille').panel(rect(.332,.1455,.474,.2075,.008,2),[rect(.340,.153,.466,.200,.006,2)],(u,v)=>[u,v,1.783],{deep:.02,r:.003})}
  })
@@ -114,7 +114,7 @@ const LETTER={W:[[0,1],[.17,1],[.29,.30],[.42,.92],[.58,.92],[.71,.30],[.83,1],[
 const EYE={D:[[.2,.19],[.2,.81],[.5,.81],[.68,.70],[.75,.56],[.75,.44],[.68,.30],[.5,.19]],R:[[.2,.56],[.2,.81],[.58,.81],[.70,.75],[.72,.68],[.70,.61],[.58,.56]]}
 /** Raised letters round a middle point, h tall, one every `step`. `back`: read from behind. */
 export function text(k,word,at,h,step,stuff,deep=.006,{w=.92,back=false}={}){
- const n=word.length;k.on(stuff);k.at(at,back?[0,PI,0]:[0,0,0],()=>{for(let i=0;i<n;i++){const x0=(i-(n-1)/2)*step-h*w/2,g=p=>p.map(([x,y])=>[x0+x*h*w,(y-.5)*h]),e=EYE[word[i]];k.plate(g(LETTER[word[i]]),e?[g(e)]:[],{deep,r:deep?.0015:0,at:[0,0,deep]})}})
+ const n=word.length;k.on(stuff);k.at(at,back?[0,PI,0]:[0,0,0],()=>{for(let i=0;i<n;i++){const x0=(i-(n-1)/2)*step-h*w/2,g=p=>p.map(([x,y])=>[x0+x*h*w,(y-.5)*h]),e=EYE[word[i]];k.plate(g(LETTER[word[i]]),e?[g(e)]:[],{deep,r:deep?Math.min(.0015,h*.03):0,at:[0,0,deep]})}})
 }
 function doors(k){
  const f=k.far
@@ -146,7 +146,7 @@ function doors(k){
  k.on('strap').box(.03,.052,.018,[X(-1.6)+.035,.384,-1.615],.004)
  // Side lamps, name in chrome, aerial.
  k.both(()=>{for(const [z,c] of [[1.565,'amber'],[-1.800,'red']]){const x=flank(z,.205)[0];k.on('chrome').box(.010,.050,.118,[x+.003,z>0?.205:.128,z],.005);k.on(c).box(.014,.034,.100,[x+.0065,z>0?.205:.128,z],.005)}})
- script(k);k.other(()=>script(k,-1))
+ k.faint(()=>{script(k);k.other(()=>script(k,-1))})
  k.at([.80,top(.70)+.004,.700],[0,0,0],()=>{k.on('chrome').lathe([[.018,-.006],[.017,.006],[.008,.014],[.005,.030],[0,.032]],14);k.tube([[0,.02,0],[0,.20,-.004],[-.002,.38,-.012]],q=>.0028-.0016*q,6)})
 }
 // The name in one stroke of wire, as it was written on wings: W i l d t e r.

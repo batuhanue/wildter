@@ -36,7 +36,7 @@ func update(dt: float) -> void:
 		boards[i].visible = true
 		if kit.boards: boards[i].global_transform = Gear.lie(kit.boards[i])
 		elif held: boards[i].global_transform = game.cam.global_transform * Transform3D(Basis.from_euler(Vector3(.16, .1, -1.25)), Vector3(.37 + i * .045 - g.x, -.43 + g.y * .8 + i * .012, -.62))
-		else: boards[i].global_transform = game.view.global_transform * Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(-.735 - i * .045, 1.42, -.52)) # on edge outside the roof rack
+		else: boards[i].global_transform = game.view.global_transform * Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(-.735 - i * .045, 1.40, -.92)) # on edge outside the roof rack
 	var w: int = kit.pump.get("wheel", -1)
 	if w != laid:
 		laid = w; lines.visible = w >= 0; pump.visible = w >= 0

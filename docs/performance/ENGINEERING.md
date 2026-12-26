@@ -286,7 +286,7 @@ dikdörtgene açılması gerekir. Maliyetin ne kadarının uzak kartta olduğu �
 
 ### P3-1 Teker izi dokusu yalnız renk değişince yüklenir (Android)
 - **Çözüm**: iz derinliği iki milimetreden az değişip aynı griye denk gelirse o kare parçası yeniden gönderilmez (`ruts.gd`).
-  Aks çubukları da yalnız aks ya da direksiyon oynayınca kurulur (`undercarriage.gd`).
+  Aks çubukları da yalnız aks ya da direksiyon oynayınca kurulurdu (`undercarriage.gd`; 3.0.4'te yerini yeni aracın gölgelendiricisi aldı).
 - **Görüntü**: gönderilen baytlar aynı; fark yok.
 
 ### P5-3 Sürüş fiziğinin en ağır üç parçası (Android)
@@ -506,6 +506,32 @@ Kıyı bitkileri tablodan sonra eklendi; hedef görselin açısında öncesi 734
 - **Piksel süresi**: yazılım ekran kartında hedef kadraj 3.0.3'te 7,5 ve 9,4 sn, 3.0.2'de 8,9 sn. Fark ölçüm gürültüsü içinde; buradan telefon için sonuç çıkmaz.
 - **Sınır**: telefonda **henüz ölçülmedi**. Çamlıgöl'ün ortası 3.0.1'de ısınınca 16–20 ms idi; ilk bakılacak yer orası.
 - **Geri alma**: yüzey kabartısı `skins.mjs`, su `water.gdshader`, bitki `flora.ts` ve `meadow.mjs`.
+
+### 3.0.4 Wildter aracı: 41 parça yerine dört parça (Android; görüntü bilerek değişti)
+- **Ne değişti**: ana araç baştan modellendi (`docs/art/3.0.4-RAPOR.md`). Fizik, çarpışma kutusu, ışık sayısı, gölge ve çözünürlük aynı.
+- **Çözüm**: kapı, teker, yay, ibre, pedal, vites kolu… 37 hareketli parça ayrı nesne değil, aynı dört modelin içindedir. Parçanın yeri
+  gölgelendiriciye bir dizi olarak gider (`truck_view.gd` → `wildter.gdshaderinc`). Hareket eden parça yeni çizim çağrısı açmaz.
+- **Doku yok**: renk, pürüz, metallik ve pişmiş gölge noktalarda durur; deri, kumaş ve ahşap dokusu gölgelendiricide üretilir. Eski
+  aracın 27 resmi paketten çıktı (içe aktarılmış hâli 63 MB).
+- **Görünmeyeni çizmemek**: kokpitte alt takım, öne bakarken tekerler çizilmez. Üç bakış yönünde açık/kapalı karşılaştırıldı: fark yok (yalnız
+  ekrandaki uçan zerreler, en çok bir piksel).
+- **Ölçü** (Ultra, 1400×640, Çamlıgöl, 16:45; 3.0.3 → 3.0.4):
+
+| Bakış | Çizim | Üçgen |
+|---|---|---|
+| Sürüş kamerası | 734 → 696 | 2 351 992 → 2 308 641 (−%1,8) |
+| Kokpit | 815 → 794 | 2 462 773 → 2 450 543 (−%0,5) |
+
+| Araç | 3.0.3 | 3.0.4 |
+|---|---|---|
+| Yakın model | 191 132 üçgen, 41 parça | 191 887 üçgen, 4 parça |
+| Uzak model ve gölge | 53 437 üçgen | 16 953 üçgen |
+| Doku belleği (bütün oyun) | 305 MB | 274 MB |
+
+- **Pahalanan**: yakında deri, kumaş ve ahşap için piksel başına birkaç gürültü işlemi; karşılığında aracın üç doku okuması kalktı. Köşe başına iş arttı
+  (parçanın yeri okunur).
+- **Sınır**: telefonda **henüz ölçülmedi**. Sayılar yazılım ekran kartındandır; kare süresi için sonuç çıkmaz.
+- **Sınama**: `godot/tests/truck_test.gd`. **Geri alma**: `tools/godot/art/wildter/`, `godot/tools/truck.gd`, `truck_view.gd`.
 
 ### Denendi, alınmadı (2.6)
 - **Yakındaki nesneleri önce çizmek**: yazılım ekran kartında 2340×1080'de en iyi kare 13,6 → 12,6 sn, ortanca aynı (24,95 / 24,81); bir piksel değişti.

@@ -1,0 +1,65 @@
+// The Wildter: one material for all of it. What each point is made of comes with the point (tools/godot/art/wildter):
+// colour and how much sky it sees, how rough, how metallic, what kind of stuff, and which moving part it belongs to.
+#include "common.gdshaderinc"
+const int HUB = 18, AXLE = 23, LINK = 33; // first of each in the list of parts
+uniform vec4 part[111]; // three rows for every part, in the truck's own space
+uniform vec4 hubs[4]; // middle of each wheel, how far its tyre is pressed
+uniform vec3 feet[4]; // the ground under it
+uniform float twist = 0.0; // of the frame
+uniform float thin = 0.0; // the caster of the shadow stands a little inside the skin it falls on
+uniform float dirt = 0.36;
+uniform vec3 dirt_color = vec3(0.1441, 0.0976, 0.0513);
+uniform vec2 lit = vec2(0.0); // tail lights, brakes
+uniform vec4 glow = vec4(0.0); // head lights, dials, dome lamp, warmth of the cabin's own light
+global uniform float w_night;
+varying flat vec4 vStuff; // rough, metal, kind, clean
+varying vec4 vPaint; // base, sky
+varying vec3 vSpot; // where on the truck, with its parts at rest
+varying vec3 vNow; // and where now
+varying float vMetal;
+varying vec3 vBase;
+
+vec3 go(int b, vec3 p, float w) { vec4 q = vec4(p, w); b *= 3; return vec3(dot(part[b], q), dot(part[b + 1], q), dot(part[b + 2], q)); }
+void vertex() {
+	vec4 c = floor(CUSTOM0 * 255.0 + 0.5); int b = int(c.w), k = int(c.z);
+	vStuff = vec4(CUSTOM0.xy, float(k & 15), float(k >> 4)); vPaint = vec4(w_linear(COLOR.rgb), COLOR.a); vSpot = VERTEX;
+	vec3 p = VERTEX, n = NORMAL;
+	if (b >= LINK) { // hangs between the body and an axle or the rear window
+		int t = b == LINK ? AXLE : b == LINK + 1 ? AXLE + 1 : b == LINK + 2 ? 5 : 3; p = mix(p, go(t, p, 1.0), UV.x); n = mix(n, go(t, n, 0.0), UV.x);
+	} else if (b > 0) { p = go(b, p, 1.0); n = go(b, n, 0.0); }
+	if (b >= HUB && b < HUB + 4) {
+		// The tyre is soft: what would reach below the ground lies flat on it, and the wall above swells sideways, ahead and behind.
+		int i = b - HUB; vec3 g = feet[i], a = vec3(part[b * 3].x, part[b * 3 + 1].x, part[b * 3 + 2].x), f = cross(a, g), r = p - hubs[i].xyz;
+		float sq = hubs[i].w, s = dot(r, a), h = -dot(r, g), wall = clamp((length(r - a * s) - 0.24) / 0.16, 0.0, 1.0), lower = smoothstep(0.05, 0.43 - sq, h);
+		p += g * max(0.0, h - 0.43 + sq) + a * s * lower * (2.6 * wall * (1.0 - wall) + 0.35 * wall) * sq * 6.0 + f * dot(r, f) * lower * wall * sq * 0.9;
+	} else if (b < AXLE || b >= AXLE + 4 && b < LINK - 1) p.xy += vec2(-p.y - 0.2, p.x) * twist * 0.6 * clamp(p.z / 2.5, -0.75, 0.75);
+	n = normalize(n); vNow = p; VERTEX = p - n * thin; NORMAL = n;
+}
+vec3 sky_at(float y) {
+	// What stands round the truck colours it: the haze of the hour at the horizon, the sky of the hour above.
+	vec3 top = w_sky.rgb / max(dot(w_sky.rgb, vec3(0.333)), 1e-4) * 0.533, horizon = w_fog / max(dot(w_fog, vec3(0.333)), 1e-4) * 0.70, ground = vec3(0.0782, 0.0685, 0.0369);
+	return y > 0.0 ? mix(horizon, top, pow(y, 0.55)) : mix(horizon * 0.8, ground, pow(-y, 0.35));
+}
+vec3 env(vec3 d, float rough, float sun) {
+	float w = rough * 0.8; // wider lobe: average over a band of heights
+	vec3 c = (sky_at(clamp(d.y - w, -1.0, 1.0)) + 2.0 * sky_at(d.y) + sky_at(clamp(d.y + w, -1.0, 1.0))) * 0.25;
+	float s = mix(48.0, 2.0, sqrt(rough));
+	return c + sun * vec3(1.0, 0.93, 0.78) * pow(max(0.0, dot(d, normalize(w_sunny.xyz))), s) * 3.0 * (s + 1.0) / 49.0;
+}
+vec2 dfg(float nv, float rough) {
+	vec4 r = rough * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04);
+	float a = min(r.x * r.x, exp2(-9.28 * nv)) * r.x + r.y;
+	return vec2(-1.04, 1.04) * a + r.zw;
+}
+vec3 around(vec3 base, float rough, float metal, float open, float sun, vec3 wn, vec3 wv, float nv) {
+	vec3 f0 = mix(vec3(0.04), base, metal), diff = base * (1.0 - metal);
+	vec2 ab = dfg(clamp(nv, 0.0, 1.0), rough);
+	vec3 single = f0 * ab.x + ab.y;
+	float day = (0.12 + 0.4 * (1.0 - w_night)) * w_gain, seen = clamp(pow(open + nv, exp2(-16.0 * rough - 1.0)) - 1.0 + open, 0.0, 1.0);
+	return diff * open * (w_hemi(wn) + day * env(wn, 1.0, sun) * (1.0 - max(single.r, max(single.g, single.b)))) + day * seen * env(reflect(-wv, wn), rough, sun) * single;
+}
+void light() {
+	vec3 e = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * W_SUN;
+	DIFFUSE_LIGHT += e / W_PI * (1.0 - vMetal);
+	if (e.r + e.g + e.b > 0.0) SPECULAR_LIGHT += e * w_ggx(NORMAL, LIGHT, VIEW, mix(vec3(0.04), vBase, vMetal), ROUGHNESS);
+}

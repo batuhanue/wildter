@@ -84,6 +84,8 @@ export class Kit{
  /** A sheet of points, soft where it bends little: fn(i/nu, j/nv) => [x, y, z]. */
  grid(nu,nv,fn,{flip=false}={}){this.g++;const P=Array.from({length:nu+1},(_,i)=>Array.from({length:nv+1},(_,j)=>fn(i/nu,j/nv)));for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const q=[P[i][j],P[i+1][j],P[i+1][j+1],P[i][j+1]];flip?this.quad(...q.reverse()):this.quad(...q)}return this}
  /** From here on what is made hangs between two parts: at a it stays with the body, at b it goes with the part. */
+ /** Too fine to keep the sky from what is behind it. */
+ faint(f){const n=this.t.length;f();for(const q of this.t.slice(n))q.fine=1;return this}
  link(name,a,b,f){const n=this.t.length,d=sub(b,a),l=dot(d,d);this.bone(name,f);for(const q of this.t.slice(n))q.w=q.p.map(p=>clamp(dot(sub(p,a),d)/l,0,1));return this}
  quad(a,b,c,d,n,shade){this.tri(a,b,c,n&&[n[0],n[1],n[2]],shade);this.tri(a,c,d,n&&[n[0],n[2],n[3]],shade)}
  /** A box with broken edges that catch the light. */
@@ -189,7 +191,7 @@ function shade(t,all,rays=40,reach=.9){
 }
 /** Everything as one mesh: points shared where all they carry is the same. */
 export function finish(kit,{solid,rays=40}={}){
- normals(kit.t);const own=q=>/^hub|^spare|^steering|^fan|^link|^axle|^knuckle/.test(BONES[q.b]),open=q=>q.m.name!=='glass'
+ normals(kit.t);const own=q=>/^hub|^spare|^steering|^fan|^link|^axle|^knuckle/.test(BONES[q.b]),open=q=>q.m.name!=='glass'&&!q.fine
  for(const part of new Set(kit.t.filter(own).map(q=>q.b))){const l=kit.t.filter(q=>q.b===part);shade(l,l,rays,.35)}
  const rest=kit.t.filter(q=>!own(q));shade(rest,(solid??kit.t).filter(q=>open(q)&&!/^hub|^link|^axle|^knuckle|^cargo/.test(BONES[q.b])),rays)
  const pos=[],nor=[],uv=[],col=[],dat=[],idx=[],seen=new Map()

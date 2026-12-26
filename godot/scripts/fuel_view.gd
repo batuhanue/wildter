@@ -2,10 +2,10 @@ class_name FuelView extends Node3D
 ## Diesel as it is seen and heard (fuelView.ts): the shelf, filler and can on the truck's flank, the holster on
 ## the nearest pump, the nozzle in the hand or the neck with the hose behind it.
 const TAIL := Vector3(0, -.15, -.15)
-var game: Game; var side: Array[Node3D] = []; var hook: Array[Node3D] = []; var can: Node3D; var gun: Node3D; var line := MeshInstance3D.new(); var was := Vector3.INF; var look := 0.0; var at := -1; var air := AudioStreamPlayer3D.new(); var level := 0.0
+var game: Game; var hook: Array[Node3D] = []; var can: Node3D; var gun: Node3D; var line := MeshInstance3D.new(); var was := Vector3.INF; var look := 0.0; var at := -1; var air := AudioStreamPlayer3D.new(); var level := 0.0
 
 func _late() -> void:
-	side = [game.tools._one("fuel_side"), game.tools._one("fuel_side_open")]; hook = [game.tools._one("fuel_holster"), game.tools._one("fuel_holster_bare")]; can = game.tools._one("jerrycan"); gun = game.tools._one("fuel_nozzle")
+	hook = [game.tools._one("fuel_holster"), game.tools._one("fuel_holster_bare")]; can = game.tools._one("jerrycan"); gun = game.tools._one("fuel_nozzle")
 	line.material_override = game.scenery.plain(); line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; line.visible = false; add_child(line)
 	air.bus = "Bed"; air.unit_size = 2.5; air.attenuation_filter_cutoff_hz = 20500; add_child(air)
 
@@ -21,8 +21,8 @@ static func tube(p: PackedVector3Array, r: float, color: Color) -> ArrayMesh:
 func update(dt: float) -> void:
 	if game.scenery.shapes.is_empty() or game.tools.boards.is_empty(): return
 	if not can: _late()
-	var f := game.camp.fuel; var n := f.nozzle; var car := game.view.global_transform; var eye := game.cam.global_transform; var g := game.gait; var fed: bool = f.pouring or n.get("to", "") == "tank"
-	side[0].visible = not fed; side[1].visible = fed; side[int(fed)].global_transform = car; can.visible = true
+	var f := game.camp.fuel; var n := f.nozzle; var car := game.view.global_transform; var eye := game.cam.global_transform; var g := game.gait
+	can.visible = true
 	if f.at is Array: can.global_transform = Transform3D(Basis(Vector3.UP, f.at[2]), Vector3(f.at[0], World.height(f.at[0], f.at[1]), f.at[1]))
 	elif f.at == "truck": can.global_transform = car * Transform3D(Basis(Vector3.UP, PI / 2), Fuel.SHELF)
 	elif f.pouring: # its spout in the neck; the emptier it gets the higher the bottom comes
