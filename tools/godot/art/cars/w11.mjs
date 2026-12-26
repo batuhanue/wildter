@@ -1,0 +1,37 @@
+import * as K from './kin.mjs'
+const {rect,round,lerp,bend}=K,Q=Math.PI/2
+export default {
+ id:'11',brand:'Kronberg',name:'Wanderer 4x4',wb:3.665,hw:.995,R:.375,tw:.245,rr:.215,track:.83,yy:.25,colours:{paint:0xb3a27c,cloth:0x9a8a6c,soft:0x5a5146,hard:0x403d39,liner:0xa99d87,clad:0x3a3c3e,carpet:0x3e3a34},
+ nose:2.76,rear:[[.4,-3.10],[1.3,-3.09],[2.5,-3.01]],sill:.52,lowF:.48,lowB:.54,
+ edge:[[2.7,1.08],[2.4,1.22],[2.05,1.345],[1.4,1.40],[-3,1.42]],rail:[[1.16,2.36],[.6,2.50],[-.6,2.555],[-2.95,2.53]],
+ sec:[[.52,.05],[.70,.012],[.95,0],[1.20,.006],[1.42,.02]],roll:[.12,.10,.008,.012],
+ A:[[2.10,1.335],[1.16,2.35]],C:null,cr:.24,tr:.09,bow:.14,sb:.13,lip:.20,lipY:.16,tf:.09,tb:.02,tum:.115,post:.06,postU:.06,ledge:.003,rake:[[.48,-.06],[.75,0],[1.0,-.03],[1.1,-.08]],
+ archF:[.50,.28,.965,.32],archB:[.50,.28,.94,.32],dv:[.78,.92],
+ doors:[{a:1.92,a1:1.96,b:.94,sill:.60,hy:1.20,mt:.30,mb:.03}],cowl:9,dome:.05,edgeH:.05,rib:(x,z)=>.010*Math.max(0,Math.cos(z*Math.PI/.34))**4,
+ mouth:[round([[-.44,.90,.03],[.44,.90,.03],[.56,1.03,.03],[-.56,1.03,.03]],0,3)],
+ side:[[[.74,1.50,.06],[.74,2.05,.06],[-.10,2.05,.06],[-.10,1.50,.06]],[[-1.32,1.62,.05],[-1.32,1.88,.05],[-2.02,1.88,.05],[-2.02,1.62,.05]]],
+ wheel:{tread:'at',rim:'steel',stuff:'black',hub:'grease',dish:.28,n:6,lugN:6},
+ under:{kind:'ladder',rail:.43,rh:.11,mid:.54,over:[.68,.70],transfer:1,engine:{n:4,cover:'cover',air:'box',diesel:1,y:.62},box:{auto:0,L:.62},front:{kind:'sla',drive:1,ix:.30,sub:1},rear:{kind:'solid',spring:'leaf',leaf:.72},pipe:{x:.24,cat:.95,muffler:-.75,tail:[.55,.46,-2.95]},tank:{at:[-.26,.52,-.55],size:[.30,.22,.90],stuff:'plate',hex:0xd9d8d2},more(k,s,g){K.loose(k,{R:s.R,tw:s.tw,rr:s.rr,...s.wheel},[0,.56,-2.55],[0,-1,0])}},
+ in:{sz:1.16,back:-2.94,fl:.625,hump:.15,deckZ:.62,deckY:.79,tunnel:[.10,.05],card:'hard2',cardHex:0x8d8069,pillar:'liner',door:{mod:1,trim:'hard2',stuff:'cloth'},floor:'hard',pod:1,
+  seat:{stuff:'cloth',hex:0x9c8c70,side:'leather',sideHex:0x8a7b60,seam:0xc3b594,pipes:1,fold:0x6f6350,w:.54,back:.66},
+  dash:{h:.38,bow:.05,topHex:0x3a3734,stuff:'hard',hex:0x46423c,under:'hard2',cluster:{w:.38,h:.15,hood:.055,out:.05,kind:'mod',max:200,r:.05,ring:'inchrome'},vents:[[-.78,.02,.08,.09],[-.13,.05,.05,.12],[.76,.04,.09,.09]],stack:{w:.30,x:.02,y:.16,panel:'hard',hex:0x2f2d2b,list:[{t:'screen',h:.125,sw:.74},{t:'heater',h:.055,dials:1},{t:'switches',h:.032,n:7,lit:[3]},{t:'cb',h:.055},{t:'cubby',h:.05}]}},
+  wheel:{kind:'air',hub:'round',hr:.062,r:.200,trim:'insilver'},mid:{box:0,gear:{kind:'dash',x:.02,h:.17,z:1.62,y:.98},transfer:null,brake:{x:.02,z:1.05}}},
+ within(k,s,r){ // over the screen a shelf with the set and a case; behind, the rooms of a traveller
+  const y=2.02;k.on('inwood',0xa87c4c).box(1.50,.025,.55,[0,y,1.02],.006);k.on('hard2',0x8d8069).box(1.52,.05,.025,[0,y,.74],.006);K.radio(k,[.30,y+.013,.92],-.12);K.box(k,[-.28,y+.013,.96],[.36,.20,.30],{hex:0x5d6b52});K.curtain(k,[.66,2.40,.70],2.02,{hex:0xa8977a,ax:[1,0,0]});K.curtain(k,[-.66,2.40,.70],2.02,{hex:0xa8977a,ax:[1,0,0]})
+  k.on('inwood',0xa87c4c);k.both(()=>k.loft([-.25,-2.15].map(z=>[[.49,1.98],[.845,1.98],[.80,2.20],[.72,2.36],[.49,2.36]].map(([x,y])=>[x,y,z])),{caps:true}));k.both(()=>{for(const z of [-.45,-1.08,-1.72]){k.on('inwood',0xb58a58).box(.012,.32,.58,[.485,2.17,z],.004);k.on('insilver').at([.478,2.06,z],[0,0,Q],()=>k.lathe([[.014,0],[.012,.012],[0,.015]],12))}})
+  k.on('inwood',0xa87c4c).box(.55,.86,1.45,[-.66,r.deckY+.43,-.55],.012);k.on('hard2',0x55504a).box(.57,.035,1.47,[-.66,r.deckY+.88,-.55],.008);k.on('steel').lathe([[.15,.002],[.16,.006],[.16,0]],22,[-.66,r.deckY+.899,-.20]);k.on('inblack').box(.42,.010,.42,[-.66,r.deckY+.90,-.80],.004);k.on('inwood',0x966c40).box(1.10,.55,1.25,[0,r.deckY+.275,-2.28],.012);k.on('cloth',0x8d7f66).box(1.70,.15,1.27,[0,r.deckY+.62,-2.28],.045);k.on('liner',0xd9cfb8);k.both(()=>k.box(.60,.12,.36,[.38,r.deckY+.76,-2.70],.05));k.on('cloth',0x6b7558).box(1.6,.05,.65,[0,r.deckY+.72,-2.05],.02)},
+ body(k,s){
+  const M=K.front(k,s),T=M.tail;K.grille(k,s,M,{line:round([[-.43,.91,.03],[.43,.91,.03],[.55,1.02,.03],[-.55,1.02,.03]],0,4),x0:-.55,x1:.55,y0:.91,y1:1.02,n:4,t:.012,d:.02,stuff:'grille',frame:'chrome',badge:.055,by:.965,bo:.024});const L=[[.56,.88,.03],[.82,.90,.05],[1.04,1.0,.04],[1.06,1.12,.02],[.84,1.08,.05],[.62,1.02,.02]];K.cover(k,s,M,L,{things:[{x:.70,y:.955,r:.050},{x:.86,y:.985,r:.044},{x:1.0,y:1.045,w:.08,h:.05,lens:'amber'}]})
+  K.sweep(k,M.nose,1.18,[[-.02,.86],[.045,.85],[.085,.80],[.09,.62],[.06,.50],[.0,.46],[-.05,.46]],'clad',{y:.72});K.plate(k,s,[0,.77,s.nose+.092]);K.grille(k,s,{nose:K.raised(M.nose,.085)},{x0:-.45,x1:.45,y0:.565,y1:.66,n:4,t:.010,d:.004,stuff:'black'})
+  // The dark lower side with its strips, flares, step.
+  K.strip(k,s,1.36,-1.26,[[0,.90],[.010,.895],[.010,.79],[0,.785]],'clad');K.strip(k,s,-2.40,-2.96,[[0,.90],[.010,.895],[.010,.79],[0,.785]],'clad');K.flares(k,s,{stuff:'clad',prof:[[0,-.03],[-.002,.030],[.008,.042],[.050,.038],[.078,.016],[.085,-.004]]});K.steps(k,s,{a:1.20,b:-1.15,y:.47,out:.05,r:.030});K.flaps(k,s,[0,1],{y0:.34,y1:.66})
+  // Window fields: dark glass-black panels set in the side.
+  k.both(()=>{const m=(z,y)=>s.skin(...s.at(z,y));k.faint(()=>{const R=rect(-.20,1.42,.84,2.13,.05,k.far?1:4);k.on('clad',0x4b4d4e).panel(R,[round(s.side[0].map(([z,y,r])=>[z,y,r]),0,k.far?1:4)],(z,y)=>K.add(m(z,y),[.004,0,0]),{flip:true,du:K.range(-.2,.84,.13),dv:K.range(1.42,2.13,.1),r:.002,deep:.004})})})
+  K.barn(k,s,{y0:.66,y1:2.47,win:{y0:1.42,y1:2.02,in:.05,r:.06}});k.faint(()=>{for(const [b,q] of [['hatch',1],['gate',-1]])k.bone(b,()=>{const x0=.02*q,x1=q*(K.gape(s,1.7)-.02);k.on('dial',0x1c1f20).bead(rect(Math.min(.045*q,q*(K.gape(s,1.7)-.045)),1.415,Math.max(.045*q,q*(K.gape(s,1.7)-.045)),2.025,.06,4),(x,y)=>[x,y,s.dish(x,y)-.003],[[-.004,.0],[-.003,-.004],[.03,-.004],[.034,.0]],{flip:true})})})
+  K.rearlamp(k,M,.895,.985,[[1.16,1.36,'red'],[1.07,1.155,'clear'],[.93,1.065,'red']],{rib:.035,frame:'black'});K.sweep(k,T,1.16,K.lip(.50,.66,.13),'clad',{y:.72});k.both(()=>k.on('red').box(.16,.05,.012,[.70,.58,-3.235],.004));K.plate(k,s,[.40,.80,s.dish(.4,.80)-.008],Math.PI);K.hitch(k,-3.2,.48);k.bone('gate',()=>K.emblem(k,s,-.02,1.33,.055));K.ladder(k,[[.42,.86,-3.20],[.42,2.15,-3.17],[.42,2.42,-3.10]],.30,[1,0,0],{bone:'hatch',r:.013})
+  K.slide(k,s,.80,-1.9,1.36);k.other(()=>{k.on('black');for(const z of [.86,-.24]){k.tube(Array.from({length:8},(_,i)=>{const y=lerp(.60,2.44,i/7),p=s.skin(...s.at(z,y));return [p[0]+.0005,y,z]}),.003,4)}})
+  K.snorkel(k,s,{side:-1,z:2.10,y:1.14});K.fit(k,s,{wipers:{x:[.62,-.14],len:.62},mirror:{kind:'west',w:.18,h:.28,out:.19,stuff:'trim',arm:'trim',y:1.62},handles:{kind:'mod',stuff:'trim'}})
+  // Roof: a long platform with three panels, a black box and lamps.
+  const zs=[.30,-.45,-1.2,-1.95,-2.6],Y=2.70;k.on('trim');k.both(()=>{k.box(.05,.055,3.1,[.72,Y,-1.15],.008);for(const z of zs)k.box(.03,.12,.07,[.74,Y-.06,z],.006)});for(let i=0;i<12;i++)k.box(1.40,.022,.045,[0,Y-.004,.30-i*.265],.005);K.solar(k,[0,Y+.03,-.22],1.36,.70);K.solar(k,[0,Y+.03,-.98],1.36,.70)
+  k.on('cover').loft([[-1.42,.05,.06],[-1.50,.16,.02],[-1.9,.25,0],[-2.45,.24,0],[-2.58,.14,.03],[-2.62,.05,.07]].map(([z,h,g])=>[[-.60+g,Y+.03],[-.62+g,Y+.09],[-.56+g,Y+.03+h*.8],[-.40,Y+.03+h],[.40,Y+.03+h],[.56-g,Y+.03+h*.8],[.62-g,Y+.09],[.60-g,Y+.03]].map(([x,y])=>[x,y,z])),{caps:true});K.lamps(k,[-.5,-.17,.17,.5].map(x=>[x,Y+.10,.42]),{r:.062})
+ }}

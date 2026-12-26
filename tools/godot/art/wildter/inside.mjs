@@ -10,7 +10,7 @@ export const DASH=[0,.308,.300],DIAL={speed:[-.36,.030,.066],fuel:[-.468,.064,.0
 export const PEDAL={clutch:.475,brake:.365,gas:.255},COMPASS=[0,.505,.385],STICK={gear:[0,-.075,.02],transfer:[.105,-.085,-.09]}
 
 /** A cushion: w wide, h thick, d long, its top sewn into n pipes along its length. */
-function pillow(k,w,h,d,n,{r=.035,pipe=.010}={}){
+export function pillow(k,w,h,d,n,{r=.035,pipe=.010}={}){
  const f=k.far,ends=f?[0,.5,1]:[0,.18,.42,.7,1],m=f?1:4,secs=[],top=[]
  for(let i=0;i<=n*m;i++){const t=i/(n*m),c=abs(sin(t*n*PI));top.push([lerp(-w/2+r,w/2-r,t),n>1?-pipe*(1-c**.55):0])}
  const at=(z,q)=>{const R=r-q,ring=[];for(const [x,y] of top)ring.push([x*(1-q/w*1.2),h-q+y*(q<r*.7?1:.3),z]);const corner=(sx,sy,a0,cy)=>{for(let i=1;i<=(f?1:3);i++){const a=a0-i/(f?1:3)*Q;ring.push([sx*(w/2-r)+cos(a)*(r-q*.8),cy+sin(a)*(r-q*.8),z])}}
@@ -33,11 +33,11 @@ function seat(k,x,z){
  const o=Math.sign(x);k.on('inblack').box(.03,.10,.022,[x-o*.275,.10,z-.20],.005,[0,0,o*.18]);k.on('red').box(.014,.004,.012,[x-o*.284,.151,z-.20],.001)
 }
 /** Thin strokes on a flat face: a line of points, w wide. */
-function stroke(k,p,w){for(let i=0;i+1<p.length;i++){const a=p[i],b=p[i+1],l=hypot(b[0]-a[0],b[1]-a[1])||1,x=-(b[1]-a[1])/l*w/2,y=(b[0]-a[0])/l*w/2,e=[(b[0]-a[0])/l*w/2,(b[1]-a[1])/l*w/2];k.quad([a[0]-x-e[0],a[1]-y-e[1],0],[b[0]-x+e[0],b[1]-y+e[1],0],[b[0]+x+e[0],b[1]+y+e[1],0],[a[0]+x-e[0],a[1]+y-e[1],0])}}
+export function stroke(k,p,w){for(let i=0;i+1<p.length;i++){const a=p[i],b=p[i+1],l=hypot(b[0]-a[0],b[1]-a[1])||1,x=-(b[1]-a[1])/l*w/2,y=(b[0]-a[0])/l*w/2,e=[(b[0]-a[0])/l*w/2,(b[1]-a[1])/l*w/2];k.quad([a[0]-x-e[0],a[1]-y-e[1],0],[b[0]-x+e[0],b[1]-y+e[1],0],[b[0]+x+e[0],b[1]+y+e[1],0],[a[0]+x-e[0],a[1]+y-e[1],0])}}
 const O=[[.5,1],[.15,.9],[0,.6],[0,.4],[.15,.1],[.5,0],[.85,.1],[1,.4],[1,.6],[.85,.9],[.5,1]]
 const DIGIT={0:[O],1:[[[.2,.75],[.55,1],[.55,0]]],2:[[[.05,.8],[.3,1],[.75,1],[.95,.75],[.85,.5],[.05,0],[1,0]]],3:[[[.05,.95],[.7,1],[.9,.78],[.7,.55],[.35,.53]],[[.7,.55],[.98,.3],[.75,.02],[.3,0],[.02,.15]]],4:[[[.7,0],[.7,1],[0,.3],[1,.3]]],5:[[[.92,1],[.15,1],[.08,.55],[.6,.62],[.98,.35],[.8,.05],[.35,0],[.03,.12]]],6:[[[.8,1],[.3,.75],[.03,.35],[.25,.02],[.7,.0],[.97,.28],[.75,.55],[.3,.55],[.05,.35]]],8:[[[.5,.54],[.12,.72],[.2,.96],[.5,1],[.8,.96],[.88,.72],[.5,.54],[.05,.28],[.2,.03],[.5,0],[.8,.03],[.95,.28],[.5,.54]]],
  F:[[[.05,0],[.05,1],[.9,1]],[[.05,.52],[.7,.52]]],E:[[[.95,0],[.05,0],[.05,1],[.95,1]],[[.05,.52],[.75,.52]]],C:[[[.95,.85],[.6,1],[.2,.9],[0,.5],[.2,.1],[.6,0],[.95,.15]]],H:[[[.05,0],[.05,1]],[[.95,0],[.95,1]],[[.05,.5],[.95,.5]]],k:[[[.1,0],[.1,1]],[[.8,.62],[.1,.28]],[[.35,.42],[.85,0]]],m:[[[.05,0],[.05,.6]],[[.05,.5],[.3,.62],[.48,.5],[.48,0]],[[.48,.5],[.75,.62],[.95,.5],[.95,0]]],'/':[[[.1,-.1],[.9,1.05]]],h:[[[.1,0],[.1,1]],[[.1,.45],[.5,.62],[.85,.45],[.85,0]]],x:[[[.05,0],[.9,.6]],[[.05,.6],[.9,0]]]}
-function words(k,s,x,y,h,w=.13){const st=h*.86;[...s].forEach((c,i)=>{for(const l of DIGIT[c]??[])stroke(k,l.map(([a,b])=>[x+(i-(s.length-1)/2)*st+(a-.5)*h*.58,y+(b-.5)*h]),h*w)})}
+export function words(k,s,x,y,h,w=.13){const st=h*.86;[...s].forEach((c,i)=>{for(const l of DIGIT[c]??[])stroke(k,l.map(([a,b])=>[x+(i-(s.length-1)/2)*st+(a-.5)*h*.58,y+(b-.5)*h]),h*w)})}
 const inDash=(k,f)=>k.at(DASH,[-.06,PI,0],f)
 /** A round gauge: deep black face, marks, needle on its own bone. `sweep`: from, to, clockwise from the top. */
 function gauge(k,bone,[x,y,r],marks,numbers,sweep,rest){

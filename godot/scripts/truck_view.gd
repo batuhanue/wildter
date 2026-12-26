@@ -10,7 +10,7 @@ var now := {speed = 0.0, rpm = 0.0, fuel = 0.0, heat = 0.0, gear = 0.0, range = 
 const GATE := {0: Vector2(0, 0), 1: Vector2(-1, 1), 2: Vector2(-1, -1), 3: Vector2(0, 1), 4: Vector2(0, -1), 5: Vector2(1, 1), -1: Vector2(1, -1)}
 
 func _ready() -> void:
-	data = (load("res://world/truck.res") as Pack).data; rows.resize(111)
+	data = (load("res://world/truck.res") as Pack).data; rows.resize(129)
 	for i in data.bones.size(): bone[data.bones[i]] = i; move(data.bones[i], Transform3D())
 	for k in ["paint", "glass", "shade"]: var m := ShaderMaterial.new(); m.shader = load("res://shaders/wildter%s.gdshader" % ("_glass" if k == "glass" else "")); mats[k] = m
 	for id in data.meshes:

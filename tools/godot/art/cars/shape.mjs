@@ -1,0 +1,71 @@
+// The skin of a car from its measures. Metres, the ground at y = 0, +Z ahead, +X the driver's side, z = 0 between the axles.
+// The flank is laid out in two measures: u along the car (past the ends it turns the corners), v up it. v is the height up to
+// `ys`; from there it is stretched, so that the shoulder, the belt and the roof rail each lie at one v along the whole car.
+import {curve,round,lerp,clamp,smooth,grow} from '../wildter/kit.mjs'
+const {sin,cos,PI,abs,min,max,hypot,sign,sqrt,ceil}=Math,Q=PI/2
+const line=p=>p.length>2?curve(p):p.length===1?()=>p[0][1]:x=>lerp(p[0][1],p[1][1],(x-p[0][0])/(p[1][0]-p[0][0]))
+const up=p=>line([...p].sort((a,b)=>a[0]-b[0]))
+export const RL=.06,LG=.02
+export const range=(a,b,s)=>{const o=[];for(let v=ceil(a/s+1e-6)*s;v<b-1e-6;v+=s)o.push(v);return o}
+export function shape(c){
+ const s={...c},F=c.wb/2,edge=up(c.edge),rail=up(c.rail),rz=up(c.rear),rake=up(c.rake??[[0,0]]),inset0=up(c.sec),yT=Math.max(...c.sec.map(p=>p[0])),inset=y=>inset0(min(y,yT)),cr=c.cr??.10,tr=c.tr??.05,bow=c.bow??.02,bowT=c.bowT??0,A=[c.A[0],[c.A[1][0],rail(c.A[1][0])-.002]],C=c.C&&[c.C[0],[c.C[1][0],rail(c.C[1][0])-.002]]
+ const [rwH,rhH,rwB,rhB]=c.roll??[.05,.05,.015,.02],zc=A[0][0],mix=z=>smooth(zc-.02,zc+.18,z)*(C&&c.deck==='boot'?1:1)
+ const back=z=>C&&c.deck==='boot'?1-smooth(C[0][0]-.10,C[0][0]+.02,z):0,q=z=>max(mix(z),back(z))
+ const rw=z=>lerp(rwB,rwH,q(z)),rh=z=>lerp(rhB,rhH,q(z))
+ const NOSE=c.nose-bow-cr,N=c.N??c.nose-bow-(c.lip??.08),yt=c.yt??edge(NOSE)-(c.lipY??.10)
+ const zf=c.zf??F-.35,zb=c.zb??-F+.15,TAIL0=rz(.6)+tr
+ const W=z=>c.hw-(c.tf??.02)*clamp((z-zf)/(NOSE-zf),0,1)**2-(c.tb??.015)*clamp((zb-z)/(zb-TAIL0),0,1)**2
+ let lo=1e9,sum=0,n=0,hs=0;for(let z=TAIL0;z<=NOSE;z+=.05){const w=edge(z)-rh(z);lo=min(lo,w);sum+=w;n++}const ys=c.ys??lo-.02,K=ys+max(.03,sum/n-ys)
+ {let m=0;for(let z=C?C[1][0]:TAIL0;z<=A[1][0];z+=.05){hs+=rail(z)-edge(z);m++}hs/=max(1,m)}
+ const T0=K+RL+LG,T1=T0+hs,KR=K+RL,FX=W(NOSE)-inset(ys)-cr
+ const X0=z=>W(z)-inset(min(ys,edge(z)-rh(z)))
+ const face=(x,y)=>{const b=min(1,abs(x)/FX);return c.nose-bow*b**2.2+rake(y)}
+ const squash=(x,y,z)=>{if(z<=N||y<=yt)return y;const f=face(x,yt),g=clamp((z-N)/(f-N),0,1);return yt+(y-yt)*sqrt(max(0,1-g*g))}
+ // Near the tail u is laid out anew, so that one u is one place on the corner whatever the slope of the tail.
+ const RM=c.rm??TAIL0+.45,toZ=(u,y)=>u>=RM?u:RM-(RM-u)/(RM-TAIL0)*(RM-rz(y)-tr),toU=(z,y)=>z>=RM?z:RM-(RM-z)/(RM-rz(y)-tr)*(RM-TAIL0)
+ // How high the rail stands over that u: the rail is known by its true place, and the tail leans.
+ const yTop=(()=>{let y=rail(TAIL0);for(let i=0;i<4;i++)y=rail(rz(y)+tr*.5);return y})(),railU=u=>C||u>=RM?rail(u):rail(toZ(max(u,TAIL0),yTop))
+ const tailHalf=y=>{const e=edge(TAIL0);return y<=e||C?W(TAIL0)-inset(min(y,e-rh(TAIL0)))-tr:cabX(TAIL0,(y-e)/(yTop-e))-tr},dish=(x,y)=>rz(y)-bowT*(1-min(1,abs(x)/tailHalf(y))**2)
+ function flank(u,v){
+  const z0=min(u,NOSE),z=max(z0,TAIL0);let x,y,shelf=0
+  if(v<=ys){y=v;x=W(z)-inset(y)}
+  else if(v<=K){y=lerp(ys,edge(z)-rh(z),(v-ys)/(K-ys));x=W(z)-inset(y)}
+  else{const a=min(1,(v-K)/RL)*Q,sw=edge(z)-rh(z);x=W(z)-inset(sw)-rw(z)*(1-cos(a));y=sw+rh(z)*sin(a);if(v>KR){shelf=min(1,(v-KR)/LG)*(c.ledge??.012);x-=shelf}}
+  if(u>NOSE){const a=min(Q,(u-NOSE)/cr);if(x>FX)x=FX+(x-FX)*cos(a);const zz=NOSE+(cr+rake(min(y,yt)))*sin(a);y=squash(x,y,zz);const over=u-NOSE-cr*Q;if(over>0){x=max(0,FX-over);return [x,y,face(x,y)]}return [x,y,zz]}
+  if(z0<TAIL0){const a=(TAIL0-z0)/tr,e=rz(y);if(a<Q)return [x-tr*(1-cos(a)),y,e+tr-tr*sin(a)];x=x-tr-(TAIL0-z0-tr*Q);return [x,y,dish(x,y)]}
+  return [x,y,toZ(z0,y)]
+ }
+ const cabX=(z,t)=>W(z)-inset(edge(z)-rh(z))-rw(z)-(c.ledge??.012)-(c.tum??.12)*(.72*t+.28*t*t)
+ function cabin(u,v){
+  const t=(v-T0)/(T1-T0),z=C?u:max(u,TAIL0),y=lerp(edge(z),railU(z),t);let x=cabX(max(z,TAIL0),t)
+  if(C)return [x,y,u];if(u>=TAIL0)return [x,y,toZ(u,y)]
+  const a=(TAIL0-u)/tr,e=rz(y);if(a<Q)return [x-tr*(1-cos(a)),y,e+tr-tr*sin(a)];x=x-tr-(TAIL0-u-tr*Q);return [x,y,dish(x,y)]
+ }
+ const skin=(u,v)=>v<=T0?flank(u,v):cabin(u,v)
+ /** The second measure of a height y at z. */
+ const V=(z,y)=>{const e=edge(z);if(y<=ys)return y;const w=e-rh(z);if(y<=w)return lerp(ys,K,(y-ys)/(w-ys));if(y<e)return K+Math.asin((y-w)/rh(z))/Q*RL;return T0+(y-e)/(railU(z)-e)*(T1-T0)}
+ const at=(z,y,...r)=>{const u=toU(z,y);return [u,V(max(u,TAIL0),y),...r]}
+ // The two big panes stand between their foot and their head.
+ const pane=(L,bw,way)=>{const hx=t=>{const z=lerp(L[0][0],L[1][0],t),y=lerp(L[0][1],L[1][1],t);return cabX(z,clamp((y-edge(z))/(rail(z)-edge(z)),0,1))},len=hypot(L[1][0]-L[0][0],L[1][1]-L[0][1]);const m=(u,v)=>{const t=v/len,h=hx(clamp(t,0,1));return [u,lerp(L[0][1],L[1][1],t),lerp(L[0][0],L[1][0],t)+way*bw*(1-min(1.2,abs(u)/h)**2.4)]};m.half=v=>hx(clamp(v/len,0,1));m.len=len;m.tilt=Math.atan2(L[0][0]-L[1][0],L[1][1]-L[0][1]);return m}
+ const screen=pane(A,c.sb??.05,1),rearpane=C?pane(C,c.cb??.03,-1):null
+ const hoodY=(x,z)=>{const h=X0(min(z,NOSE))-rw(min(z,NOSE));return edge(z)+(c.crown??.03)*(1-min(1,abs(x)/h)**2)+(c.swell?c.swell(x,z):0)}
+ function hood(x,v){if(v<=N)return [x,hoodY(x,v),v];const f=face(x,yt),a=min(Q,(v-N)/(f-N)),z=N+(f-N)*sin(a);return [x,yt+(hoodY(x,N)-yt)*cos(a),z]}
+ const hoodEnd=x=>N+(face(x,yt)-N)*Q
+ const RF=A[1][0],RR=C?C[1][0]:rz(rail(TAIL0))+.02
+ const roofX=z=>cabX(max(z,TAIL0),1)
+ function roof(x,v){
+  const zz=clamp(v,RR,RF),h=roofX(zz),n_=min(1,abs(x)/h),m=clamp((v-(RF+RR)/2)/((RF-RR)/2),-1,1),a=(1-n_**8)**.45,b=(1-abs(m)**(c.rp??30))**.45,dz=(m>.5?(c.sb??.05)*smooth(.5,1,m)*(1-n_**2.4):0)-(m<-.5?(C?(c.cb??.03):bowT)*smooth(.5,1,-m)*(1-n_**2.4):0)
+  return [x,rail(zz)+(c.edgeH??.03)*a*b+(c.dome??.03)*(1-n_*n_)*(.12+.88*b)+(c.rib?c.rib(x,v)*a*b:0),v+dz]
+ }
+ const arch=(i,seg=6,o=0)=>{const a=(i?c.archB:c.archF)??c.archF,z=i?-F:F,[hb,ht,y,r]=a,sill=c.sill??.25,yb=[a[4]??(i?sill:c.lowF??sill),a[5]??(i?c.lowB??sill:sill)];return grow(round([[z+hb,yb[0]],[z+ht,y,r],[z-ht,y,r],[z-hb,yb[1]]],0,seg),o,true)}
+ const low=z=>z>F?c.lowF??c.sill:z<-F?c.lowB??c.sill:c.sill
+ /** Along the foot of the flank from z0 back to z1, over whatever wheel openings lie between. */
+ function foot(z0,z1,seg=6,o=0,least=0){
+  const lo=z=>max(low(z),least),R=[0,1].map(i=>arch(i,seg,o).map(p=>({z:p[0],y:p[1],i}))),L=[]
+  for(const r of R){const e=r[0],g=r.at(-1);L.push({...e,y:min(e.y,lo(e.z+.001))});r.forEach((p,n)=>{const w=r[n-1];if(w){const a=w.y-lo(w.z),b=p.y-lo(p.z);if(a*b<0){const t=a/(a-b),z=lerp(w.z,p.z,t);L.push({z,y:lerp(w.y,p.y,t)+1e-6,i:p.i})}}L.push(p)});L.push({...g,y:min(g.y,lo(g.z-.001))})}
+  const h=z=>{let b=lo(z);for(let n=0;n+1<L.length;n++){const p=L[n],q=L[n+1];if(p.i===q.i&&z<=p.z&&z>=q.z&&p.z>q.z)b=max(b,lerp(p.y,q.y,(p.z-z)/(p.z-q.z)))}return b}
+  const out=[[...at(z0,h(z0)),z0,h(z0)]];for(const p of L)if(p.z<z0-.004&&p.z>z1+.004&&p.y>=lo(p.z)-.001&&hypot(p.z-out.at(-1)[2],p.y-out.at(-1)[3])>.0015)out.push([...at(p.z,p.y),p.z,p.y]);out.push([...at(z1,h(z1)),z1,h(z1)]);return out.map(p=>[p[0],p[1]])
+ }
+ if(c.mouth){const x=max(...c.mouth.flatMap(h=>h.map(p=>abs(p[0]))));if(x+.012>FX-(c.faceIn??0))s.faceIn=FX-x-.012}
+ return Object.assign(s,{A,C,railU,yTop,F,edge,rail,rz,rake,W,NOSE,N,yt,FX,ys,K,KR,T0,T1,TAIL0,tr,cr,bowT,face,tailHalf,dish,RU:TAIL0-tr*Q,FU:NOSE+cr*Q,flank,cabin,skin,V,at,cabX,screen,rearpane,hood,hoodY,hoodEnd,roof,roofX,RF,RR,arch,foot,low,toU,toZ,X0,rw,rh,inset,lineA:y=>lerp(A[0][0],A[1][0],(y-A[0][1])/(A[1][1]-A[0][1])),lineC:y=>C?lerp(C[0][0],C[1][0],(y-C[0][1])/(C[1][1]-C[0][1])):0})
+}

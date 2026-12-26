@@ -1,0 +1,68 @@
+// Front and back of a car: grilles, lamps, bumpers, plates. s runs round the nose from its middle; past the corner it goes on along the flank.
+import {round,rect,disc,grow,bend,spline,lerp,clamp,smooth,add,sub,cross,unit} from '../wildter/kit.mjs'
+import {range,RL} from './shape.mjs'
+import {toned,RUB} from './shell.mjs'
+import {badge,word} from './marks.mjs'
+const {sin,cos,PI,abs,min,max,hypot,sign}=Math,Q=PI/2
+export const raised=(map,o)=>{const h=1e-3;return (u,v,w=0)=>{const a=sub(map(u+h,v),map(u-h,v)),b=sub(map(u,v+h),map(u,v-h)),n=unit(cross(a,b));return add(map(u,v),n,(typeof o==='function'?o(u,v):o)+w)}}
+/** The nose as one sheet: (s, y), looking ahead it faces the viewer. `back`: the tail, its s runs to the car's right as seen from behind. */
+export function sheets(s){
+ const HX=s.tailHalf(.7),V=(z,y)=>s.V(z,y)
+ const nose=(q,v)=>{const p=s.flank(s.FU+s.FX-abs(q),v);return [q<0?-p[0]:p[0],p[1],p[2]]}
+ const tail=(q,v)=>{const p=s.flank(s.RU-(HX-abs(q)),v);return [q<0?p[0]:-p[0],p[1],p[2]]}
+ return {nose:(q,y)=>nose(q,V(min(s.NOSE,s.FU+s.FX-abs(q)),y)),noseV:nose,tail:(q,y)=>tail(q,V(max(s.TAIL0,s.RU-HX+abs(q)),y)),HX,sOf:z=>s.FU+s.FX-z,sOfB:z=>z-s.RU+HX}
+}
+const fine=(a,b,S)=>[...range(a,b,.12),...[S,S+.03,S+.06,S+.09,S+.13,S+.18].flatMap(v=>[v,-v])]
+/** The front skin between the wings, with its holes in (s, y). */
+export function front(k,s,holes=s.mouth??[]){
+ const f=k.far,M=sheets(s),S=s.FX-(s.faceIn??0),z=s.FU+s.FX-S,y0=s.lowF??s.sill,o={du:f?[0]:fine(-S,S,s.FX),dv:f?[]:[...range(y0,s.ys,.1),...(s.tone??[]).flatMap(t=>[t[0],t[1]]).filter(y=>y>y0&&y<s.ys),lerp(s.ys,s.K,.5),s.K,s.K+RL*.5]}
+ k.on(s.stuff??'paint');const foot=z<s.NOSE?s.foot(s.NOSE,z,f?2:6).map(([u,v])=>[s.FU+s.FX-u,v]):[[S,y0]];const g=.002,R=[...foot.slice(0,-1),[foot.at(-1)[0]-g,foot.at(-1)[1]]],top=s.hoodless?s.T0:s.KR-.003
+ const L=[...R,[S-g,top],[-S+g,top],...[...R].reverse().map(([a,b])=>[-a,b])];M.S=S
+ toned(k,s,()=>k.panel(L,holes.map(h=>round(h.map(([a,b,r])=>[a,s.V(min(s.NOSE,s.FU+s.FX-abs(a)),b),r??.01]),0,f?1:4)),M.noseV,{...o,r:.004,deep:s.faceDeep??.03}));return M
+}
+export function grille(k,s,M,g){
+ const f=k.far,{x0,x1,y0,y1}=g,dz=g.d??.035,m=raised((a,b)=>M.nose(a,b),-dz),w=x1-x0,h=y1-y0,st=g.stuff??'grille',line=g.line??rect(x0,y0,x1,y1,g.r??.01,3)
+ k.on('black').panel(grow(line,.012),[],raised(M.nose,-dz-.03),{du:f?[0]:range(x0,x1,.15),r:0,deep:0})
+ const B=(a,b,c,d,o=.0,t=.012)=>{const n=max(1,Math.round(abs(c-a)/.12));for(let i=0;i<n;i++){const p=m(lerp(a,c,i/n),lerp(b,d,i/n),o),q=m(lerp(a,c,(i+1)/n),lerp(b,d,(i+1)/n),o);bar(k,p,q,g.t??.012,t)}}
+ const inside=y=>{let a=1e9,b=-1e9;for(let i=0;i<line.length;i++){const p=line[i],q=line[(i+1)%line.length];if((p[1]-y)*(q[1]-y)<=0&&abs(p[1]-q[1])>1e-9){const x=lerp(p[0],q[0],(y-p[1])/(q[1]-p[1]));a=min(a,x);b=max(b,x)}}return [a,b]},insideX=x=>{let a=1e9,b=-1e9;for(let i=0;i<line.length;i++){const p=line[i],q=line[(i+1)%line.length];if((p[0]-x)*(q[0]-x)<=0&&abs(p[0]-q[0])>1e-9){const y=lerp(p[1],q[1],(x-p[0])/(q[0]-p[0]));a=min(a,y);b=max(b,y)}}return [a,b]}
+ k.on(st);const n=f?Math.ceil((g.n??6)/2):g.n??6,nv=f?0:g.nv??0,skip=g.skip
+ if(g.kind!=='v')for(let i=0;i<n;i++){const y=y0+h*(i+.5)/n,[a,b]=inside(y);if(b>a)B(a,y,b,y,0,g.deep??.022)}
+ if(g.kind==='v'||g.kind==='egg')for(let i=0;i<(g.kind==='v'?n*(f?1:1):nv);i++){const N=g.kind==='v'?n:nv,x=x0+w*(i+.5)/N,[a,b]=insideX(x);if(b>a)B(x,a,x,b,g.kind==='v'?0:-.004,g.deep??.022)}
+ if(g.kind==='hex'&&!f){const c=g.cell??.03;for(let j=0;j*c*.87<h;j++)for(let i=0;i*c<w;i++){const x=x0+(i+.5+(j%2)*.5)*c,y=y0+(j+.5)*c*.87,[a,b]=inside(y);if(x<a+.01||x>b-.01)continue;k.at(m(x,y,-.004),[Q,0,0],()=>k.lathe([[c*.36,0],[c*.44,.008],[c*.50,.004]],6))}}
+ if(g.frame)k.on(g.frame).bead(line,raised(M.nose,0),g.fat?[[-.002-g.fat,-.02],[-g.fat,.008],[-g.fat*.6,.014],[.006,.012],[.012,-.004]]:[[-.012,-.02],[-.010,.004],[-.004,.009],[.006,.007],[.010,-.004]],{du:f?[]:range(x0,x1,.12)})
+ if(g.badge)badge(k,s.brand,m(g.bx??0,g.by??(y0+y1)/2,g.bo??.022),g.badge,{metal:g.bm})
+ if(g.word){const p=m(g.bx??0,g.by??(y0+y1)/2,.024);word(k,g.word,p,g.wh??.04,g.wm??'chrome',{deep:.005,gap:g.gap??.4})}
+}
+/** A flat bar from p to q, w broad across the look of it and t deep. */
+export function bar(k,p,q,w,t){const L=hypot(...sub(q,p));if(L<1e-6)return;const mid=[0,1,2].map(i=>(p[i]+q[i])/2),vert=abs(q[1]-p[1])>hypot(q[0]-p[0],q[2]-p[2]),yaw=Math.atan2(-(q[2]-p[2]),q[0]-p[0]);vert?k.box(w,L,t,mid,.002):k.box(L,w,t,mid,.002,[0,yaw,0])}
+/** Sealed-beam lamps and their kin. kind: round, box; ring: stuff of the rim. */
+export function lamp(k,M,l){
+ const f=k.far,z=l.o??0;for(const sg of l.one?[l.one]:[1,-1]){const x=l.x*sg,p=M.nose(x,l.y),yaw=l.yaw??0;k.at([p[0],p[1],p[2]+z],[0,yaw*sg,0],()=>{
+  if(l.kind==='round'){const r=l.r;k.at([0,0,0],[Q,0,0],()=>{if(!f)k.on('black').lathe([[r*.2,-.03],[r*1.0,-.012],[r*1.06,.004]],24);if(l.ring!==null)k.on(l.ring??'chrome').lathe([[r*1.10,-.012],[r*1.13,.004],[r*1.07,.014],[r*.99,.016],[r*.95,.006]],f?14:34);k.on(l.lens??'lamp').lathe([[r*.96,.004],[r*.86,.014],[r*.68,.023],[r*.45,.029],[r*.2,.032],[0,.033]],f?14:36)});if(!f&&l.flute!==0){const Y=q=>.0335-.029*(q/(r*.96))**2.4;for(let i=-4;i<=4;i++){const x=i*r*.2,h=Math.sqrt(Math.max(0,(r*.90)**2-x*x));if(h<r*.2)continue;k.tube([-1,-.6,0,.6,1].map(t=>[x,t*h,Y(hypot(x,t*h))+.0002]),.0014,4)}}if(l.cage&&!f){k.on('black');for(const a of [0,1,2,3])k.at([0,0,.036],[0,0,a*PI/4],()=>k.rod([-r*1.05,0,-.01],[r*1.05,0,-.01],.0032,5))}}
+  else{const w=l.w/2,h=l.h/2,r=l.cr??.012,R=rect(-w,-h,w,h,r,f?1:4);if(!f&&l.ring!==null)k.on(l.ring??'chrome').bead(R,(u,v)=>[u,v,0],[[-.002,-.012],[0,.010],[.005,.012],[.010,.002],[.010,-.012]]);k.on(l.lens??'lamp').panel(R,[],(u,v)=>[u,v,.006+.010*(1-(u/w)**2)*(1-(v/h)**2)],{du:f?[]:[-w*.6,-w*.25,w*.25,w*.6],dv:f?[]:[-h*.5,0,h*.5],r:.003,deep:.02})
+   if(!f)for(let i=1;i<(l.ribs??0);i++)k.box(.0025,l.h*.9,.003,[-w+l.w*i/l.ribs,0,.0055+.010*(1-(2*i/l.ribs-1)**2)],.001)
+  }})}
+}
+/** A lamp under a clear cover that follows the skin: outline in (s, y), what is in it by name. */
+export function cover(k,s,M,L,{ring='black',back='iron',things=[],bulge=.015,deep=.05,trim}={}){
+ const f=k.far;for(const sg of [1,-1]){const l=round(L.map(([a,b,r])=>[a*sg,b,r??.012]),0,f?1:4),m=raised(M.nose,0),du=f?[]:range(-1.6,1.6,.05)
+  k.on(back).panel(grow(l,.002),[],raised(M.nose,.006),{du,dv:f?[]:range(0,2,.04),r:0,deep:0});k.on(ring).bead(l,m,[[-.006,.004],[-.005,.016],[.002,.018],[.007,.010],[.009,-.003]],{du})
+  for(const t of things){const p=M.nose(t.x*sg,t.y),yaw=Math.atan2(M.nose(t.x*sg+.01,t.y)[2]-M.nose(t.x*sg-.01,t.y)[2],-.02*1)+0,a=-(M.nose(t.x*sg+.01,t.y)[2]-M.nose(t.x*sg-.01,t.y)[2])/.02
+   k.at([p[0],p[1],p[2]+(t.d??.004)],[0,Math.atan(a)*(t.follow??.35),0],()=>{if(t.r){k.at([0,0,0],[Q,0,0],()=>{k.on('chrome').lathe([[t.r*.9,-.002],[t.r*1.0,.004],[t.r*1.14,.008],[t.r*1.22,.0]],f?10:26);k.on(t.lens??'lamp').lathe([[t.r*1.0,.002],[t.r*.8,.007],[t.r*.45,.010],[0,.011]],f?10:26)})}else k.on(t.lens??'amber').box(t.w,t.h,.012,[0,0,0],.004)})
+   if(t.strip){k.on(t.lens??'lamp').tube(spline(t.strip.map(([a,b])=>raised(M.nose,.008)(a*sg,b)),4),t.sr??.006,6)}}
+  k.on('glass').panel(l,[],raised(M.nose,bulge),{du,dv:f?[]:range(0,2,.06),r:0,deep:0})}
+}
+/** Lens straight on the skin: turn lamps, side lights, tail lamps. */
+export function lens(k,map,L,stuff,{r=.008,o=.004,rib=0,frame,both=true,deep=.012,du}={}){
+ const f=k.far;for(const sg of both?[1,-1]:[1]){const l=round(L.map(([a,b,q])=>[a*sg,b,q??r]),0,f?1:3),d=f?[]:du??range(-1.9,1.9,.06);if(frame&&!f)k.on(frame).bead(l,raised(map,0),[[-.001,-.006],[0,o+.003],[.005,o+.002],[.008,-.006]],{du:d});k.on(stuff).panel(l,[],raised(map,o),{du:d,r:.0025,deep})
+  if(rib&&!f){const xs=l.map(p=>p[0]),ys=l.map(p=>p[1]),a=min(...xs),b=max(...xs),c=min(...ys),e=max(...ys),n=Math.round((e-c)/rib);for(let i=1;i<n;i++){const y=lerp(c,e,i/n),q=raised(map,o+.001);bar(k,q(a+.008,y),q(b-.008,y),.003,.003)}}}
+}
+/** A bumper swept round an end. prof: [out of the skin, height] from the top round to the bottom. */
+export function sweep(k,map,s1,prof,stuff,{y,cuts=[],caps=true,off=0,s0}={}){
+ const f=k.far,pts=[];const base=[...(f?[-1,-.8,-.4,0,.4,.8,1]:[-1,-.96,-.9,-.84,-.78,-.7,-.6,-.45,-.3,-.15,0,.15,.3,.45,.6,.7,.78,.84,.9,.96,1])].map(t=>t*s1);for(const q of s0!==undefined?base.map(t=>lerp(s0,s1,(t/s1+1)/2)):base)pts.push(q)
+ const nrm=q=>{const a=map(q+.004,y),b=map(q-.004,y),t=unit([a[0]-b[0],0,a[2]-b[2]]);return [t[2]*-1,0,t[0]*1]},sg=map(.01,y)[0]>map(-.01,y)[0]?1:-1
+ const rings=pts.map(q=>{const p=map(q,y);let n=nrm(q);n=unit(n.map(v=>v*1));const c=map(0,y),flip=(n[2]*(c[2]>0?1:-1)<0&&abs(n[2])>.2)||(abs(n[2])<=.2&&n[0]*p[0]<0)?-1:1;return prof.map(([o,h])=>[p[0]+n[0]*flip*(o+off),h,p[2]+n[2]*flip*(o+off)])})
+ k.on(stuff).loft(rings,{closed:true,caps,flip:map(0,y)[2]>0?sg<0:sg>0?false:false});return rings
+}
+/** A plate with the maker's letters. */
+export function plate(k,s,p,yaw=0,tilt=0,w=.44,h=.105){k.at(p,[tilt,yaw,0],()=>{k.on('plate').box(w,h,.006,[0,0,0],.003);if(k.far)return;k.on('ink').panel(rect(-w/2+.006,-h/2+.005,w/2-.006,h/2-.005,.006,2),[rect(-w/2+.010,-h/2+.009,w/2-.010,h/2-.009,.004,2)],(u,v)=>[u,v,.0042],{deep:.001,r:0});word(k,'WLD-'+s.id,[.016,0,.003],h*.62,'ink',{deep:.0012,t:.13,gap:.30});k.on('red').box(.026,h-.016,.001,[-w/2+.022,0,.0033],.0004)})}

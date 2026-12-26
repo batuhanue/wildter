@@ -1,0 +1,67 @@
+// Wheels: a tyre with its blocks and a rim of its own kind. Axis along Y, +Y is the outside.
+import {round,rect,disc,grow,lerp,clamp,smooth} from '../wildter/kit.mjs'
+import {word} from './marks.mjs'
+const {sin,cos,PI,abs,min,max,hypot}=Math,Q=PI/2
+/** w: {R, tw, rr (rim radius), tread: mud|at|road, rim: kind, stuff, hex, hub, n, off} */
+function tyre(k,w){
+ const f=k.far,{R}=w,h=w.tw/2,rr=w.rr,sh=R-rr,T=(a,b)=>[rr-.006+sh*a,h*b]
+ const road=w.tread==='road',deep=road?.006:w.tread==='at'?.010:.0145,top=R,C=R-deep
+ const wall=[T(0,.70),T(.06,.80),T(.16,.90),T(.32,.985),T(.335,1.01),T(.45,1.025),T(.47,1.0),T(.62,1.005),T(.76,.985),T(.78,1.0),T(.86,.96)],edge=[[C-.012,h*(road?.90:.86)],[C,h*(road?.76:.70)]]
+ k.on('tyre');k.lathe(f?[T(0,-.75),T(.4,-1),T(.85,-.96),[R-.004,-h*.76],[R-.004,h*.76],T(.85,.96),T(.4,1),T(0,.75)]:[...wall.map(([r,a])=>[r,-a]),...edge.map(([r,a])=>[r,-a]),...[...edge].reverse(),...[...wall].reverse()],f?22:44);if(f)return
+ const lug=(L,a,tp=top,d=deep+.002)=>{const at=(u,v,r)=>{const g=a+v/R;return [sin(g)*r,u,cos(g)*r]},I=grow(L,-.0022),n=L.length;k.g++;for(let i=0;i<n;i++){const j=(i+1)%n;k.quad(at(...L[j],tp-d),at(...L[i],tp-d),at(...I[i],tp),at(...I[j],tp))}k.panel(I,[],(u,v)=>at(u,v,tp),{r:0,deep:0})}
+ if(road){const N=w.lugs??36,P=2*PI*R/N;for(const u of [-.50,-.0,.50]){const x=u*h,b=h*.17;k.lathe([[C,x-b],[R,x-b+.002],[R,x+b-.002],[C,x+b]],40)}
+  for(let n=0;n<N;n++)for(const s of [-1,1]){const a=(n+(s>0?.5:0))*P/R,U=[[h*.72,R-.0005],[h*.84,R-.004],[h*.95,R-.018],[h*.985,R-.030]],v=P*.40,pt=([u,r],q)=>{const g=a+q/R;return [sin(g)*r,s*u,cos(g)*r]};for(let i=0;i<3;i++){k.g++;const q=(a_,b,c,d)=>s>0?k.quad(a_,b,c,d):k.quad(d,c,b,a_);q(pt(U[i],-v),pt(U[i],v),pt(U[i+1],v),pt(U[i+1],-v))}const B=[[h*.72,C],[h*.86,C-.010]];const q=(a_,b,c,d)=>s>0?k.quad(a_,b,c,d):k.quad(d,c,b,a_);k.g++;q(pt(B[0],-v),pt(U[0],-v),pt(U[2],-v),pt(B[1],-v));q(pt(U[0],v),pt(B[0],v),pt(B[1],v),pt(U[2],v));q(pt(B[0],-v),pt(B[0],v),pt(U[0],v),pt(U[0],-v))}}
+ else{const mud=w.tread!=='at',N=w.lugs??(mud?24:32),P=2*PI*R/N,c=h/.15
+  for(let n=0;n<N;n++){const a=n/N*2*PI
+   if(mud){lug([[-.022*c,-P*.42],[.014*c,-P*.46],[.022*c,-P*.05],[.013*c,P*.02],[.022*c,P*.10],[.014*c,P*.44],[-.022*c,P*.40],[-.013*c,P*.03],[-.022*c,-P*.06]],a)}
+   else for(const u of [-.026*c,.026*c])lug([[u-.020*c,-P*.40],[u+.016*c,-P*.44],[u+.022*c,0],[u+.016*c,P*.40],[u-.020*c,P*.44],[u-.014*c,0]],a+(u>0?.5*P/R:0))
+   for(const s of [-1,1]){const o=a+(s>0?.33:.67)*P/R,m=l=>s>0?l:l.map(([u,v])=>[-u,v]).reverse();lug(m(mud?[[.030,-P*.38],[.066,-P*.44],[.074,-P*.08],[.064,P*.02],[.072,P*.36],[.036,P*.42],[.028,P*.06],[.036,-P*.05]].map(([u,v])=>[u*c,v]):[[.056,-P*.40],[.092,-P*.40],[.096,0],[.092,P*.40],[.056,P*.40],[.062,0]].map(([u,v])=>[u*c,v])),o)
+    const e=a+(s>0?.06:.44)*P/R,b=n%2?0:.007,wv=P*.385,u0=mud?.55:.68,U=[[h*u0,R-.0004],[h*.72,R-.003],[h*.83,R-.013],[h*(.90)-b*.2,R-.031+b*.6],[h*.99,R-.047+b]],B=[[h*u0,C-.002],[h*.71,C-.002],[h*.78,C-.012],[h*.86,R-.039],[h*.965,R-.051+b]],pt=([u,r],v)=>{const g=e+v/R;return [sin(g)*r,s*u,cos(g)*r]}
+    for(let i=0;i+1<U.length;i++){k.g++;const q=(a_,b_,c_,d)=>s>0?k.quad(a_,b_,c_,d):k.quad(d,c_,b_,a_),A0=pt(U[i],-wv+.0025),A1=pt(U[i],wv-.0025),B0=pt(U[i+1],-wv+.0025),B1=pt(U[i+1],wv-.0025);q(A0,A1,B1,B0);q(pt(B[i],-wv),A0,B0,pt(B[i+1],-wv));q(A1,pt(B[i],wv),pt(B[i+1],wv),B1);if(!i)q(pt(B[0],-wv),pt(B[0],wv),A1,A0);if(i===U.length-2)q(B0,B1,pt(B[i+1],wv),pt(B[i+1],-wv))}}}}
+ // Its name on the wall.
+ const r=rr+sh*.55,hh=sh*.20;for(const h0 of [0,PI])[...(w.name??'WILDTER')].forEach((c,i,l)=>{const a=h0-(i-(l.length-1)/2)*hh*1.05/r;k.at([sin(a)*r,h*1.008,cos(a)*r],[0,a,0],()=>k.at([0,0,0],[-Q,PI,0],()=>word(k,c,[0,0,0],hh,'tyre',{deep:.0014})))})
+}
+const lugs=(k,n,r,y,cap)=>{for(let i=0;i<n;i++){const a=i/n*2*PI;k.on(cap??'steel').lathe([[.0145,-.002],[.014,.003],[.0105,.004],[.010,.016],[.007,.021],[0,.0215]],6,[sin(a)*r,y,cos(a)*r])}}
+function rim(k,w,bare){
+ const f=k.far,{rr:r,tw}=w,h=tw/2,st=w.stuff??'rim',P=(a,b)=>[r*a,h*b],kind=w.rim??'steel',hex=w.hex,on=()=>k.on(st,hex),D=w.dish??.42 // how far out the centre stands
+ on();const lip=[P(.93,.62),P(.985,.70),P(1.02,.76),P(1.03,.80),P(1.0,.825),P(.965,.80),P(.94,.72),P(.905,.52),P(.875,.40)]
+ k.lathe(f?[P(1.0,.6),P(1.02,.80),P(.95,.78),P(.88,.40)]:lip,f?20:40);k.lathe([P(.86,-.78),P(.99,-.82),P(1.02,-.76),P(1.0,-.70)],f?16:30);k.lathe([P(.87,-.78),P(.84,-.4),P(.84,.40)].reverse(),f?16:30)
+ const N=w.n??5,lug=w.lugN??5,c=w.pcd??.062
+ if(f){k.lathe([P(.88,.40),P(.7,D-.1),P(.45,D+.12),P(.2,D),[0,h*D]],18);if(kind!=='cap'&&/spoke|multi|split/.test(kind)){k.on('black');for(let i=0;i<N;i++){const a=(i+.5)/N*2*PI;k.lathe([[r*.18,0],[0,.001]],5,[sin(a)*r*.58,h*(D+.10),cos(a)*r*.58])}}k.on('iron').lathe([[r*.2,h*D],[r*.17,h*D+.02],[0,h*D+.024]],10);return}
+ const back=()=>{on();k.lathe([[r*.2,h*(D-.22)],[r*.5,h*(D-.16)],[r*.80,h*(D-.35)],[r*.88,h*.1]],24)}
+ if(kind==='steel'||kind==='holes'||kind==='slots'){
+  const H=q=>h*(D+.10*smooth(.80,.68,q)*1.2-.14*smooth(.48,.36,q)-.30*smooth(.80,.9,q)),hole=kind==='steel'?8:kind==='slots'?12:N*1
+  // The face is one sheet in (angle, radius); its openings are cut out of it.
+  const N0=kind==='holes'?w.holes??10:hole,sh=kind==='slots'?[.060,.060]:kind==='steel'?[.115,.050]:[w.hr??.058,w.hr??.058],rc=w.hc??(kind==='slots'?.70:.665),hs=Array.from({length:N0},(_,i)=>{const a=(i+.5)/N0*2*PI,A=sh[0]/rc,B=sh[1];return kind==='holes'||kind==='slots'?Array.from({length:12},(_,q)=>{const t=q/12*2*PI;return [a+cos(t)*A,rc+sin(t)*B]}):round([[a-A,rc-B],[a+A,rc-B],[a+A*.92,rc+B],[a-A*.92,rc+B]],.032,3)})
+  k.panel([[0,.16],[2*PI,.16],[2*PI,.90],[0,.90]],hs,(a,q)=>[sin(a)*r*q,H(q),cos(a)*r*q],{du:Array.from({length:35},(_,i)=>(i+1)/36*2*PI),dv:[.34,.40,.48,.55,.70,.78,.84],r:.0022,deep:.009,seg:1,flip:true})
+  back()
+ }else if(/spoke|multi|split/.test(kind)){
+  // Spokes: each a loft from the hub to the lip.
+  const split=kind==='split',two=split?[-.16,.16]:[0],base=2*PI/N,ww=w.sw??(kind==='multi'?.16:.30)
+  on();k.lathe([P(.90,.36),P(.86,.44),P(.80,.40)],40);k.lathe([[r*.34,h*(D-.1)],[r*.33,h*(D+.02)],[r*.30,h*(D+.05)],[r*.14,h*(D+.05)],[r*.13,h*(D-.02)],[0,h*(D-.02)]],30)
+  for(let i=0;i<N;i++)for(const t of two){const a=i*base+t*base*1.0;const sec=(q,b,hh,th,tw_=0)=>{const A=a+tw_;const l=[[-b,-th],[-b*.72,0],[b*.72,0],[b,-th],[b*.8,-th-.014],[-b*.8,-th-.014]];return l.map(([x,y])=>{const X=x*r,Z=q*r;return [sin(A)*Z+cos(A)*X,hh+y,cos(A)*Z-sin(A)*X]})}
+   const A0=split?t*base*-.55:0;k.on(st,hex).loft([sec(.26,ww*.42,h*(D+.05),.012,A0),sec(.45,ww*.40,h*(D+.10),.012,A0*.6),sec(.68,ww*.42,h*(D+.08),.012,A0*.2),sec(.87,ww*(split?.40:.58),h*(D+.02),.014)],{caps:false})
+   if(w.face){k.on(w.face,w.faceHex);const e=sec(.30,ww*.30,h*(D+.05)+.0012,.0,A0),g=sec(.45,ww*.27,h*(D+.10)+.0012,0,A0*.6),m=sec(.68,ww*.29,h*(D+.08)+.0012,0,A0*.2),o=sec(.86,ww*(split?.26:.42),h*(D+.02)+.0012,0);for(const [p,q] of [[e,g],[g,m],[m,o]])k.quad(p[1],p[2],q[2],q[1])}}
+  back()
+ }else if(kind==='cap'||kind==='wire'){
+  on();k.lathe([P(.90,.38),P(.82,.36),P(.70,.50),P(.60,.50)],36);k.on(w.capStuff??'chrome',w.capHex);const n=w.capN??0;k.lathe([P(.80,.42),P(.80,.50),P(.76,.56),P(.62,.60),P(.44,.62),P(.40,.70),P(.26,.76),[0,h*.78]],40)
+  if(n){k.on('black');for(let i=0;i<n;i++){const a=i/n*2*PI;k.box(r*.05,.003,r*.20,[sin(a)*r*.60,h*.605,cos(a)*r*.60],.001,[0,a,0])}}
+ }
+ if(kind==='cap')return
+ // Hub.
+ const y=h*(D-.06);lugs(k,lug,c,y+.004,w.nut);if(bare){k.on('black').lathe([[r*.16,y],[0,y+.001]],16);return}
+ const hb=w.hub??'cap';if(hb==='cap'){k.on(w.hubStuff??'black').lathe([[c*.62,y],[c*.62,y+.018],[c*.50,y+.026],[0,y+.028]],24)}else if(hb==='lock'){k.on('steel').lathe([[c*.70,y],[c*.70,y+.030],[c*.55,y+.036],[c*.55,y+.066],[c*.48,y+.072]],22);k.on('iron').lathe([[c*.50,y+.070],[c*.45,y+.077],[0,y+.075]],18);k.on('orange').box(.006,.005,.028,[0,y+.0775,0],.001)}else if(hb==='chrome')k.on('chrome').lathe([[c*1.45,y],[c*1.45,y+.010],[c*1.25,y+.028],[c*.7,y+.042],[0,y+.046]],32);else if(hb==='grease')k.on('iron').lathe([[c*.55,y],[c*.52,y+.045],[c*.40,y+.052],[0,y+.053]],18)
+}
+export function wheel(k,w,o={}){
+ tyre(k,w);rim(k,w,o.bare);if(o.bare||k.far)return
+ // The brake behind it.
+ const r=w.rr;if(o.drum){k.on('iron').lathe([[r*.2,-.05],[r*.74,-.05],[r*.76,-.045],[r*.76,.0],[r*.70,.012],[r*.3,.016]],32);return}
+ k.on('steel').lathe([[r*.34,-.045],[r*.78,-.045],[r*.79,-.042],[r*.79,-.026],[r*.78,-.023],[r*.34,-.023]],34);k.on('iron').lathe([[r*.36,-.055],[r*.36,-.02],[r*.28,.0]],20)
+}
+/** A wheel laid or stood somewhere: `out` the way its outside looks. */
+export function loose(k,w,p,out=[0,1,0]){const q=[p[0]+out[0]*.1,p[1]+out[1]*.1,p[2]+out[2]*.1];k.along(p,q,()=>wheel(k,w,{bare:1}))}
+/** The four on their hubs (and what stands spare). */
+export function wheels(k,s,c){
+ const w={R:c.R,tw:c.tw,rr:c.rr,...c.wheel},H=c.R;for(const [i,b] of [[0,'hub1'],[1,'hub3']])k.both(()=>k.bone(b,()=>k.at([c.trackB&&i?c.trackB:c.track,H,i?-s.F:s.F],[0,0,-Q],()=>wheel(k,w,{drum:i&&c.drum}))))
+ if(c.spare)k.bone('spare',()=>loose(k,w,c.spare.at,c.spare.out??[0,0,-1]))
+}

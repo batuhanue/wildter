@@ -3,10 +3,10 @@
 // Every point carries its colour, how rough and how metallic it is, what it is made of and which moving part it belongs to.
 import {ShapeUtils,Vector2,Matrix4,Vector3,Euler,Quaternion} from 'three'
 
-export const BONES=['body','doorL','doorR','hood','gate','hatch','steering','gear','transfer','gas','brake','clutch','speed','fuel','heat','compass','wiperL','wiperR','hub0','hub1','hub2','hub3','spare','axleF','axleR','knuckle0','knuckle1','cargo','fan','cap','crank','revs','tie','linkF','linkR','strut','prop']
-const TWIN={doorL:'doorR',hub1:'hub0',hub3:'hub2',knuckle1:'knuckle0'}
+export const BONES=['body','doorL','doorR','hood','gate','hatch','steering','gear','transfer','gas','brake','clutch','speed','fuel','heat','compass','wiperL','wiperR','hub0','hub1','hub2','hub3','spare','axleF','axleR','knuckle0','knuckle1','cargo','fan','cap','crank','revs','tie','linkF','linkR','strut','prop','link0','link1','link2','link3','knuckle2','knuckle3']
+const TWIN={doorL:'doorR',hub1:'hub0',hub3:'hub2',knuckle1:'knuckle0',link1:'link0',link3:'link2',knuckle3:'knuckle2'}
 /** These hang between the body and another part: how far they go along with it is written in the first of their two measures. */
-export const LINK={linkF:'axleF',linkR:'axleR',strut:'hatch',prop:'hood'}
+export const LINK={linkF:'axleF',linkR:'axleR',strut:'hatch',prop:'hood',link0:'hub0',link1:'hub1',link2:'hub2',link3:'hub3'}
 export const KIND={plain:0,paint:1,leather:2,rubber:3,red:4,amber:5,head:6,dial:7,dome:8,canvas:9,wood:10,clear:11,needle:12,glass:13}
 // name: colour, rough, metal, kind, clean (inside: no mud reaches it)
 export const MATS={
@@ -47,7 +47,7 @@ export function grow(p,d,open=false){
  const n=p.length,s=open||area(p)>0?1:-1
  return p.map((c,i)=>{
   const a=p[open?Math.max(0,i-1):(i+n-1)%n],b=p[open?Math.min(n-1,i+1):(i+1)%n],e=(q,w)=>{const x=w[0]-q[0],y=w[1]-q[1],l=Math.hypot(x,y);return l<1e-9?null:[y/l*s,-x/l*s]}
-  const u=e(a,c)??e(c,b),v=e(c,b)??u,x=u[0]+v[0],y=u[1]+v[1],l=x*x+y*y,k=l<.2?1:2/l*1;return [c[0]+x*k*d,c[1]+y*k*d]
+  const u=e(a,c)??e(c,b)??[0,0],v=e(c,b)??u,x=u[0]+v[0],y=u[1]+v[1],l=x*x+y*y,k=l<.2?1:2/l*1;return [c[0]+x*k*d,c[1]+y*k*d]
  })
 }
 /** A bent line made round at its corners; 3D. */

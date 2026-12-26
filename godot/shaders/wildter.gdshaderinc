@@ -2,7 +2,7 @@
 // colour and how much sky it sees, how rough, how metallic, what kind of stuff, and which moving part it belongs to.
 #include "common.gdshaderinc"
 const int HUB = 18, AXLE = 23, LINK = 33; // first of each in the list of parts
-uniform vec4 part[111]; // three rows for every part, in the truck's own space
+uniform vec4 part[129]; // three rows for every part, in the truck's own space
 uniform vec4 hubs[4]; // middle of each wheel, how far its tyre is pressed
 uniform vec3 feet[4]; // the ground under it
 uniform float twist = 0.0; // of the frame
