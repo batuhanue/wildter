@@ -8,7 +8,7 @@ func _ready() -> void:
 	var c := CylinderMesh.new(); c.top_radius = 1.3; c.bottom_radius = 2.2; c.height = 70; c.radial_segments = 20; c.rings = 0; c.cap_top = false; c.cap_bottom = false; beam.mesh = c
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/beam.gdshader"); m.render_priority = 5; beam.material_override = m; cable.mesh = rope; var dark := StandardMaterial3D.new(); dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; dark.albedo_color = Color("1c1c1c"); dark.cull_mode = BaseMaterial3D.CULL_DISABLED; cable.material_override = dark
 	for o in [beam, stakes, cable]: o.visible = false; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(o)
-	cable.custom_aabb = AABB(Vector3.ONE * -5000, Vector3.ONE * 10000); rack.visible = false; rack.position = Vector3(0, 1.22, -.45); game.view.add_child(rack)
+	cable.custom_aabb = AABB(Vector3.ONE * -5000, Vector3.ONE * 10000); rack.visible = false; rack.position = Vector3(0, 1.235, -.80); game.view.add_child(rack)
 
 static func _box(st: SurfaceTool, size: Vector3, at: Vector3, c: Color) -> void:
 	st.set_color(c)

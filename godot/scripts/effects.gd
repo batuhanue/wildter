@@ -106,7 +106,7 @@ func _shine(game: Game, body: Transform3D, t: Truck) -> void:
 	var eye := (game.cam.global_position - body.origin).normalized().dot(body.basis.z)
 	for i in 4:
 		var back := i < 2; var side := -1 if i % 2 else 1; var k := clampf((-eye if back else eye) * 1.6 - .15, 0, 1) * ((.35 * lit.x + .75 * lit.y) * (.55 + .45 * night) if back else clampf((night - .28) * 2, 0, 1) * 1.6)
-		flares.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * (.62 if back else 1.2)), body * (Vector3(side * .80, .38, -2.02) if back else Vector3(side * .6, .3, 2.05)))); flares.set_instance_color(i, Color(k, k * .05, k * .025) if back else Color(k, k * .88, k * .66))
+		flares.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * (.62 if back else 1.2)), body * (Vector3(side * .803, .18, -2.04) if back else Vector3(side * .61, .18, 1.87)))); flares.set_instance_color(i, Color(k, k * .05, k * .025) if back else Color(k, k * .88, k * .66))
 	var fire := borrow != Vector3.INF and power > 0; flares.set_instance_transform(4, Transform3D(Basis.from_scale(Vector3.ONE * (2.6 if warm else 1.0)), borrow if fire else Vector3.DOWN * 900)); flares.set_instance_color(4, Color(1, .42, .12) * clampf(power / 30, 0, .6) if fire else Color.BLACK)
 
 func _puff(n: int, tip: Vector3, dir: Vector3, vel: Vector3, dt: float, o: Array) -> void: # speed, shade, alpha, size, grow, life, spread
@@ -133,7 +133,7 @@ func _exhaust(game: Game, t: Truck, body: Transform3D, v: Vector3, dt: float) ->
 		phase = game.phase
 	since += dt; var on := phase == "RUNNING" or phase == "CATCHING"; warmth = minf(1, warmth + dt / 120) if on else maxf(0, warmth - dt / 600); var gas := absf(t.throttle)
 	if on:
-		var tip := body * Vector3(-.58, -.2, -2.02); var dir := (body.basis * Vector3(-.12, -.08, -1)).normalized(); var r := t.rpm / 1000; var cold := 1 - warmth; var heavy := gas * clampf(t.lab.et / 265, 0, 1); var rate := 7 + r * 4 + heavy * 26
+		var tip := body * Vector3(-.58, -.318, -2.13); var dir := (body.basis * Vector3(-.12, -.08, -1)).normalized(); var r := t.rpm / 1000; var cold := 1 - warmth; var heavy := gas * clampf(t.lab.et / 265, 0, 1); var rate := 7 + r * 4 + heavy * 26
 		var o := [2.2 + r * 1.3, .72 - .5 * heavy + .18 * cold, .07 + .22 * heavy + .07 * cold, .1, .5 + .2 * r, 2.2 + cold, .35]
 		if since < 3.2:
 			var k := pow(1 - since / 3.2, .7); o = [o[0] + 1.4 * k, o[1] * (1 - k) + .24 * k, o[2] * (1 - k) + .24 * k, .1, o[4] + .35 * k, o[5] + 1.1 * k, .7]; rate += 50 * k

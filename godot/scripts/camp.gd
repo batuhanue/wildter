@@ -10,7 +10,7 @@ const WATER := {can = 5.0, sip = .5, pot = 3.0, boil = 24.0, start = 1.0} ## lit
 const TORCH_MINUTES := 240.0
 var plots: Plots; var shops := []; var boards := []
 var fuel := Fuel.new(); var barns: Barns; var things: Things; var needs: Needs; var truck: Truck
-var bag := Bag.new(8); var trunk := Bag.new(12); var trunk_open := false
+var bag := Bag.new(8); var trunk := Bag.new(12); var trunk_open := false; var hood_open := false
 var fires: Array[Dictionary] = []; var tents: Array[Dictionary] = []; var racks: Array[Dictionary] = []; var finds: Array[Dictionary] = []; var taps := []; var fruit: Array[Dictionary] = []
 var hand := {}; var roof := 0; var work: Chop; var struck := []; var falls := []; var rounds := {}; var landed := []; var chips := [] ## what the view still has to show
 var clock := 0.0; var line: Angling; var record := []; var _reel := 0.0; var sounds: Array[String] = []; var messages: Array[String] = []
@@ -187,6 +187,7 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 	if held in ["camp_chair", "oil_lantern", "armful"]:
 		if _see(tp, REACH.trunk + .3, .2): _take("stow", tp, "Bagaj", "bag", "Bagaja koy")
 	elif _see(tp, REACH.trunk, .28): _take("trunk", tp, "Bagaj", "bag", "Bagaja bak")
+	if not held and truck.linear_velocity.length() < .3: var hp := beside(0, 1.72) + Vector3(0, .34, 0); if _see(hp, 1.9, .55): _take("hood", hp, "Kaput", "truck", "Kapat" if hood_open else "Aç")
 	_gear(eye, held); _fuel(eye, held); shelter.ghost = {}
 	if held.is_empty() or armful("metal"): if shelter.work: var w := shelter.work; _take("shelter", Vector3.INF, "Direk dikiliyor" if w.what == "plant" else "Köşe bağlanıyor", "metal" if w.what == "plant" else "tarp", "Dik" if w.what == "plant" else "Bağla", "", "", {what = "work", i = w.i}); return _best
 	campsite.ghost = {}
@@ -456,7 +457,7 @@ func _gear(eye: Vector3, held: String) -> void:
 		if mine or k.stowed: var p := beside(-.95, -1.05) + Vector3(0, .75, 0); if _see(p, 2, .62): _take("boards", p, "Kurtarma levhası", "boards", "Yerine tak" if mine else "Al")
 	if not held: for b in k.boards: if absf(b.x - eye.x) < 3 and absf(b.z - eye.z) < 3: var p := Vector3(b.x, World.height(b.x, b.z) + .05, b.z); if _see(p, 2.4, .5): _take("boards", p, "Kurtarma levhası", "boards", "Al")
 
-## The diesel pump, the filler and the can beside it on the left rear panel.
+## The diesel pump, the filler ahead of the left rear wheel and the can on its shelf behind the right one.
 func _fuel(eye: Vector3, held: String) -> void:
 	if held and held != "nozzle" and held != "jerrycan": return
 	var o := truck.global_position; var put := func(what: String, p: Vector3, i := 0) -> void: var s := fuel.offer(what, held); _take("fuel", p, s[0], "can" if what == "can" else "fuel", s[1], "", "", {what = what, pump = i})
@@ -464,13 +465,15 @@ func _fuel(eye: Vector3, held: String) -> void:
 		var p: Vector3 = fuel.pumps[i].at; if absf(p.x - eye.x) < 4 and absf(p.z - eye.z) < 4 and fuel.nozzle.get("pump", i) == i and _see(p + Vector3(0, 1.2, 0), 2.7, .45): put.call("pump", p + Vector3(0, 1.2, 0), i)
 	if Vector2(o.x - eye.x, o.z - eye.z).length() < 4.5:
 		# The neck and the shelf above it are a hand apart: the one the eye points at, not the nearer.
-		var q := beside(.95, Fuel.FILLER.z); var a := q + Vector3(0, Fuel.FILLER.y, 0); var b := q + Vector3(0, .78, 0); var shelf: bool = (fuel.at is String and fuel.at == "truck" or held == "jerrycan") and (b - eye).normalized().dot(_way) > (a - eye).normalized().dot(_way)
-		if _see(b if shelf else a, 2.1, .72): put.call("can" if shelf else "filler", b if shelf else a)
+		var a := beside(Fuel.FILLER.x, Fuel.FILLER.z) + Vector3(0, Fuel.FILLER.y, 0); var b := beside(Fuel.SHELF.x, Fuel.SHELF.z) + Vector3(0, Fuel.SHELF.y + .22, 0)
+		if _see(a, 2.1, .72): put.call("filler", a)
+		if (fuel.at is String and fuel.at == "truck" or held == "jerrycan") and _see(b, 2.1, .72): put.call("can", b)
 	if not held and fuel.at is Array: var p := Vector3(fuel.at[0], World.height(fuel.at[0], fuel.at[1]) + .25, fuel.at[1]); if _see(p, 2.4, .45): put.call("can", p)
 
 ## The main action. Sitting, sleeping and the trunk window belong to the game (it asks for `kind`).
 func use(t: Dictionary) -> String:
 	match t.get("kind", ""):
+		"hood": hood_open = not hood_open; return ""
 		"fuel":
 			var was: String = hand.get("id", ""); var got := fuel.use(t.what, t.pump, was)
 			if got[0] != was: hand = {id = got[0], w = 1.0, h = 1.0, d = 1.0, yaw = 0.0, tint = [1.0, 1.0, 1.0], lit = false} if got[0] else {}

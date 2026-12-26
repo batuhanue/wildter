@@ -30,10 +30,10 @@ for(const f of fs.readdirSync('public/valley')){
   fs.writeFileSync(o,b.subarray(bin+(v.byteOffset??0),bin+(v.byteOffset??0)+v.byteLength));settings(o,vram(k==='normal'?{'compress/normal_map':1}:{}))
  }
 }
-for(const f of fs.readdirSync(src).filter(f=>f.endsWith('.png'))){
+// The truck brings its own colours (art/wildter): no pictures of it.
+for(const f of fs.readdirSync(src).filter(f=>f.endsWith('.png')&&!f.startsWith('truck_'))){
  const o=dst+'/'+f.replace('.png','.webp')
- // The truck's unpacked KTX2 pictures come out of WebGL bottom up.
- jobs.push(sharp(src+'/'+f).flip(f.startsWith('truck_')).webp({quality:f.includes('normal')?96:94,alphaQuality:100,effort:5}).toFile(o).then(()=>settings(o,vram(f.includes('_normal')?{'compress/normal_map':1}:{}))))
+ jobs.push(sharp(src+'/'+f).webp({quality:f.includes('normal')?96:94,alphaQuality:100,effort:5}).toFile(o).then(()=>settings(o,vram(f.includes('_normal')?{'compress/normal_map':1}:{}))))
 }
 await Promise.all(jobs)
 console.log(fs.readdirSync(dst).filter(f=>!f.endsWith('.import')).length,'textures',fs.readdirSync(dst).reduce((a,f)=>a+fs.statSync(dst+'/'+f).size,0)/1e6)

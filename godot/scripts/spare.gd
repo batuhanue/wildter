@@ -7,7 +7,7 @@ const CHANGE := [
 	{s = 6.0, now = "Tekerlek değişiyor…", next = "İndir"},
 	{s = 5.0, now = "İniyor, bijonlar sıkılıyor…", next = ""}]
 const JACK := {x = .56, y = -.36, z = 1.98, lift = .55, strokes = 9.0, k = 150000.0, c = 14000.0, max = 16000.0, slide = .22, tilt = .93, price = 140, rip = 6.0}
-const HOME := Vector3(.26, .33, -2.115) ## the middle of the fifth wheel in the truck's frame
+const HOME := Vector3(-.26, .33, -2.12) ## the middle of the fifth wheel in the truck's frame
 var torn: Array[bool] = [false, false, false, false]; var good := true ## tyres with a torn side; whether the one on the tailgate is sound
 var job := {} ## {wheel, stage, t, wait}
 var heard: Array[String] = []; var foot := Vector3.INF

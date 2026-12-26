@@ -150,7 +150,7 @@ func _init() -> void:
 		else: infra[g.name] = Order.split(mesh(g, {flip = g.name == "sign-faces"}), Order.square)
 	var vista := []
 	for g in w.vista: for m in [mesh(g)] if g.name == "clouds" else Order.split(mesh(g), Order.side): vista.append({name = g.name, mesh = m})
-	keep("scene", {ground = ground, water = water, infra = infra, vista = vista, load = mesh(w.load)})
+	keep("scene", {ground = ground, water = water, infra = infra, vista = vista})
 	var ribbons := []
 	for r in w.ribbons:
 		var e := {road = r.road, order = r.order}
@@ -199,16 +199,6 @@ func _init() -> void:
 		for p in w.kit[id]: parts.append({mesh = mesh(p), mat = p.mat})
 		kit[id] = parts
 	keep("kit", kit)
-	# The truck: one mesh per moving part and material, repeated meshes counted once.
-	var truck := {pivots = {}, parts = [], mats = {}}
-	for k in w.truck.pivots:
-		var e: Array = w.truck.pivots[k]
-		truck.pivots[k] = Transform3D(Basis(Vector3(e[0], e[1], e[2]), Vector3(e[4], e[5], e[6]), Vector3(e[8], e[9], e[10])), Vector3(e[12], e[13], e[14]))
-	for p in w.truck.meshes: truck.parts.append({name = p.name, part = p.part, mat = p.mat, mesh = mesh(p, {tangents = p.tan == null and w.truck.mats[p.mat].normalMap})})
-	for k in w.truck.mats:
-		var m: Dictionary = w.truck.mats[k].duplicate()
-		for s in ["albedo", "normal", "orm"]: m[s] = picture("truck_%s_%s" % [k, s])
-		truck.mats[k] = m
-	keep("truck", truck)
+	keep("truck", preload("res://tools/truck.gd").cook(dir))
 	print("cooked in ", Time.get_ticks_msec() - t, " ms")
 	quit()

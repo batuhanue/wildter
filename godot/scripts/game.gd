@@ -4,6 +4,7 @@ class_name Game extends Node3D
 signal said(text: String, seconds: float)
 const DOORS := [[1.55, .05], [-1.55, .05], [1.6, -1.2], [-1.6, -1.2], [0.0, -3.1], [0.0, 3.1]]
 ## A new game starts on foot by the camp's fire with the truck parked beside (src/home.ts).
+const EYE := Vector3(.355, .79, -.30) ## the driver's
 const HOME := {x = 104.4, z = 43.3, yaw = -1.72, truck = [103.8, 40.4, -1.571]}
 const RANGES := ["2H", "4H", "4L"]
 var ground := Ground.new()
@@ -34,7 +35,7 @@ var day: Day
 var phase := "RUNNING"; var clock := 0.0; var radio := -1e9 ## ignition; when the radio last spoke
 var mode := 0 ## camera: 0 chase, 1 cabin, 2 far, 3 close
 var yaw := 0.0; var pitch := 0.0; var idle := 0.0
-var settle := Vector3.ZERO; var tail := 0.0; var door := 0.0
+var settle := Vector3.ZERO; var tail := 0.0; var hood := 0.0; var door := 0.0
 var last: Array[Transform3D] = []; var next: Array[Transform3D] = []; var eye_last := Vector3.ZERO; var eye_next := Vector3.ZERO
 var snap := true
 ## Menus and the map hold the whole world still; the truck keeps its place on its springs.
@@ -228,7 +229,7 @@ func stand(p: Vector3, h: float) -> void:
 
 func leave_walk() -> void:
 	if not walker: return
-	boat.moor(); walker.queue_free(); walker = null; aim = {}; camp.den = {}; camp.work = null; camp.line = null; camp.trunk_open = false; camp.torch_on = false; yaw = 0; pitch = 0; door = .65; snap = true; held.clear(); stick = Vector2.ZERO
+	boat.moor(); walker.queue_free(); walker = null; aim = {}; camp.den = {}; camp.work = null; camp.line = null; camp.trunk_open = false; camp.hood_open = false; camp.torch_on = false; yaw = 0; pitch = 0; door = .65; snap = true; held.clear(); stick = Vector2.ZERO
 
 func look(d: Vector2, k: float) -> void:
 	if not walker and mode != 1: return
@@ -367,7 +368,7 @@ func pose(dt: float) -> void:
 	elif inside:
 		var want_look := clampf(truck.slip_angle * .55, -.48, .48) * truck.drift if idle > .5 and truck.speed > 2.5 else 0.0
 		drift_look += (want_look - drift_look) * (1.0 - exp(-dt * 6.0))
-		cam.position = t[0] * Vector3(.34, .85, .05); cam.basis = t[0].basis * Basis(Vector3.UP, yaw + drift_look + PI) * Basis(Vector3.RIGHT, pitch); focus = at
+		cam.position = t[0] * EYE; cam.basis = t[0].basis * Basis(Vector3.UP, yaw + drift_look + PI) * Basis(Vector3.RIGHT, pitch - .13); focus = at
 		idle += dt
 		if idle > 1.6 and absf(truck.speed) > 2: yaw *= exp(-dt * 2.5); pitch *= exp(-dt * 2.5)
 	else:
@@ -397,6 +398,9 @@ func pose(dt: float) -> void:
 		if absf(dp) > .005: cam.basis = cam.basis * Basis(Vector3.BACK, -dp * clear * deg_to_rad(4.2))
 		focus = at
 	tail = move_toward(tail, 1.0 if camp.trunk_open else 0.0, dt * 1.6)
+	hood = move_toward(hood, 1.0 if camp.hood_open else 0.0, dt * 1.3); view.hood = smoothstep(0, 1, hood) * .92; view.cargo = not trade.rack.visible and not works.stack.visible; view.uncapped = camp.fuel.pouring or camp.fuel.nozzle.get("to", "") == "tank"
+	view.tell({speed = truck.speed, rpm = truck.rpm, fuel = camp.fuel.tank / Fuel.size, warm = fx.warmth, gear = truck.box.gear, low = 1.0 if truck.box.mode == "4L" else 0.0 if truck.box.mode == "4H" else -1.0, gas = absf(truck.throttle), brake = truck.brake_in, clutch = 1.0 if truck.box.shift_clock > 0 else 0.0,
+		head = heading, wet = day.weather.y, running = phase == "RUNNING", key = phase != "OFF", night = day.state.night, open = door > 0 or camp.trunk_open}, 0.0 if frozen else dt)
 	view.rim.visible = walker != null and near_truck()
 	# The truck's knocks reach the camera; the driver's own head feels less of them.
 	if not walker and not frozen: var m := .4 if inside else 1.0; kick.pose(dt, truck.speed); cam.basis = cam.basis * Basis(Vector3.UP, kick.yaw * m) * Basis(Vector3.RIGHT, kick.pitch * m) * Basis(Vector3.BACK, kick.roll * m); cam.position += cam.basis.x * kick.x * m - cam.basis.z * (0.0 if inside else kick.z) + Vector3(0, kick.y * (.25 if inside else 1.0), 0)

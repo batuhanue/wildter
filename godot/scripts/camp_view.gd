@@ -23,7 +23,7 @@ func _ready() -> void:
 func _late() -> void: # the scenery is ready only after the game
 	axe = game.scenery.loose("axe"); axe.visible = false; add_child(axe); chair = game.scenery.loose("camp_chair"); chair.visible = false; add_child(chair); pot = game.tools._one("pot"); var p: Array = game.scenery.shapes.firewood[0]
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = p[0]; mm.instance_count = Camp.ROOF.max
-	for i in mm.instance_count: var c := i % 4; var r := i / 4; mm.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(i * 1.3, (i * 3 % 5 - 2) * .018, 0)), Vector3((i * 7 % 5 - 2) * .012, 1.335 + r * .118, .115 + c * .128 + (r % 2) * .012))); mm.set_instance_custom_data(i, Color.WHITE)
+	for i in mm.instance_count: var c := i % 4; var r := i / 4; mm.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(i * 1.3, (i * 3 % 5 - 2) * .018, 0)), Vector3((i * 7 % 5 - 2) * .012, 1.305 + r * .118, -.09 - c * .128 + (r % 2) * .012))); mm.set_instance_custom_data(i, Color.WHITE)
 	stack.multimesh = mm; stack.material_override = p[1]; stack.visible = false; stack.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON; game.view.add_child(stack)
 
 ## Pieces lying across the forearms, three to a row.
@@ -87,7 +87,7 @@ func update(dt: float) -> void:
 	game.fx.borrow = light; game.fx.power = power
 	torch.visible = w != null and c.torch_on; if torch.visible: torch.global_transform = view.translated_local(Vector3(.22, -.25, 0)); torch.light_energy = 9 / PI * Day.gain * clampf(.35 + c.charge / 40, 0, 1)
 	stack.visible = c.roof > 0; stack.multimesh.visible_instance_count = c.roof
-	chair.visible = game.tail > .03 and c.trunk.count("chair") > 0; if chair.visible: chair.global_transform = game.view.global_transform * Transform3D(Basis(Vector3.UP, -1.2) * Basis.from_scale(Vector3(.5, .62, .34)), Vector3(.5, .12, -1.42))
+	chair.visible = game.tail > .03 and c.trunk.count("chair") > 0; if chair.visible: chair.global_transform = game.view.global_transform * Transform3D(Basis(Vector3.UP, -1.2) * Basis.from_scale(Vector3(.5, .62, .34)), Vector3(.42, .16, -1.42))
 	# The axe, its chips and trees on their way down.
 	axe.visible = w != null and c.work != null and c.work.job != "nail" and not c.work is Saw
 	if axe.visible:

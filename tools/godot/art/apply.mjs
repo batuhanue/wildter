@@ -71,6 +71,7 @@ export async function apply(dir){
  r.data=put([...old_,...reeds.flatMap(([x,y,z,a,h])=>[x,y,z,a,h*.52,h,h*.52,0xffffff])],'f32')
  skins(w,f32,put)
  fs.appendFileSync(bin,Buffer.concat(tail));fs.writeFileSync(file,JSON.stringify(w))
+ await (await import('./wildter/make.mjs')).make(dir)
  return process.env.QUICK?{}:occlusion(dir) // QUICK: only models changed, the shade on the ground is still right
 }
 // Where the smoke leaves the chimneys that moved: [right, front, up] in metres from the foot of the lot.
