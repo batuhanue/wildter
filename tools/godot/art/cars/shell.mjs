@@ -31,6 +31,8 @@ export function doorLine(s,i,gap=.0025){
   const zf=min(L(yb(a1)),a1-m),zt=L(yt(L(rail(a1)-.05)));win=[[at(zf,yb(zf),d.rf??.012),at(R(yb(b1)),yb(b1),r*.7),at(R(yt(b2)),yt(b2),r),at(zt,yt(zt),r)]]}
  return {line:o,win}
 }
+/** The front edge of the first door's frame, from the belt (0) to the rail (1): the pillar ends on it. */
+export function doorFront(s,t,g=.0025){const d=s.doors[0],a1=d.a1??d.a,zA=y=>s.lineA(y)-(s.apil??.05),top=z=>s.rail(z)-(s.top??.022),z0=Math.min(zA(top(s.A[1][0])),s.A[1][0]-.01),y0=s.edge(a1);return [lerp(min(a1-g,zA(y0)),z0,t),lerp(y0,top(z0),t)]}
 export function shell(k,s){
  const f=k.far,{du,dv}=cuts(s,f),{at,flank,cabin,skin,edge,rail,K,KR,T0,T1,RU,FU,F,NOSE,TAIL0,A,C,doors}=s,seg=f?2:6,opt={du,dv,flip:true,r:.004,deep:.024};s.far=f
  const paint=()=>k.on(s.stuff??'paint'),upper=()=>k.on(s.upper??s.stuff??'paint'),D0=doors[0],Dn=doors.at(-1),cut=(l,h,map,o)=>toned(k,s,()=>k.panel(l,h,map,{...opt,...o}))
@@ -53,7 +55,7 @@ export function shell(k,s){
   }
   // Front pillar.
   upper();{const ya=edge(A[0][0]),yb=rail(A[1][0]),ap=(s.apil??.05)-.003,l=[],m=[];for(const t of [0,.2,.4,.6,.8,1]){const y=lerp(ya,yb,t),z=s.lineA(y);l.push(at(z,y));m.push(at(z-ap,min(y,rail(z-ap)-(t===1?0:0))))}
-   const d=(D0.a1??D0.a)+.0025;if(d<A[0][0]-ap){m[0]=[d,T0]}cut([...l,...m.reverse()],[],cabin,{r:.003,deep:.03})}
+   const d=(D0.a1??D0.a)+.0025;if(D0.top!=='none'){m.length=0;for(const t of [0,.25,.5,.75,1]){const [z,y]=doorFront(s,t);m.push(t?at(z+.005,y):[z+.005,T0])}}else if(d<A[0][0]-ap){m[0]=[d,T0]}cut([...l,...m.reverse()],[],cabin,{r:.003,deep:.03})}
   // The black of the wheel wells.
   for(const i of [0,1]){if(s.nowell?.[i])continue;const e=s.arch(i,f?2:5).map(([z,y])=>[z,y]),o=grow(e,.02,true),z=i?-F:F,xi=s.tub??max(.42,s.hw-s.tw-.16);k.on('black');k.loft([1,.5,0].map(t=>o.map(([zz,y])=>{const x=flank(...at(zz,clamp(y,.2,s.ys+.1)))[0]-.012;return [lerp(xi,x,t),y+.006,zz]})),{closed:false,flip:true});if(!f)k.panel([...o,[o.at(-1)[0],s.sill-.02],[o[0][0],s.sill-.02]].filter((p,n,l)=>!n||hypot(p[0]-l[n-1][0],p[1]-l[n-1][1])>.004),[],(u,v)=>[xi,v,u],{flip:true,r:0,deep:0})}
   // A cab over its wheels: the well seen from the seats.
