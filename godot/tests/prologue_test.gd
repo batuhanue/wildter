@@ -35,9 +35,9 @@ func _ready() -> void:
 	for q in 3: b._go(1); await wait(130)
 	check("sayfa %d" % b.spread, b.spread == 3); b.take(); await wait(200); check("öteki araçlar alınmaz", h.owned.is_empty() and b.sign_ < 0)
 	for q in 3: b._go(-1); await wait(130)
-	check("ilk sayfa", b.spread == 0 and b.buy.visible); b.take()
+	check("ilk sayfa", b.spread == 0 and b.buys[0].visible); b.take()
 	k = 0
-	while h.owned.is_empty() and k < 900: await wait(1); k += 1
+	while (h.owned.is_empty() or b.pic.visible) and k < 900: await wait(1); k += 1
 	check("aldı %d" % k, h.owned == ["wildter"] and not b.pic.visible and not g.frozen); await wait(2); check("film başladı", g.cinema.on and h.to == 0)
 	await wait(110); check("kapılar kayıyor", h.to == 1 and h.open > 0 and h.open < 1); k = await film(); check("film %d" % k, k > 500 and h.open == 1.0); at = g.walker.global_position; var i := h.inside(at.x, at.z); check("kapının önünde %s" % i, i.y > Hangar.OUT + 1 and i.y < Hangar.OUT + 4)
 	check("binmeyi bekler " + s.step().text, s.turn() == 2); t = h.at(1.4, 0, Hangar.BAY.y); await go(t, g.truck.global_position); g.toggle_seat(); await wait(200); check("bindi " + s.step().text, g.walker == null and s.turn() == 3 and g.phase == "RUNNING")

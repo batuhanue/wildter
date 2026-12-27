@@ -134,20 +134,20 @@ func _exhaust(game: Game, t: Truck, body: Transform3D, v: Vector3, dt: float) ->
 		phase = game.phase
 	since += dt; var on := phase == "RUNNING" or phase == "CATCHING"; warmth = minf(1, warmth + dt / 120) if on else maxf(0, warmth - dt / 600); var gas := absf(t.throttle)
 	if on:
-		var tip: Vector3 = body * Cars.at.tip; var dir := (body.basis * Vector3(.12 * signf(Cars.at.tip.x), -.08, -1)).normalized(); var r := t.rpm / 1000; var cold := 1 - warmth; var heavy := gas * clampf(t.lab.et / 265, 0, 1); var rate := 7 + r * 4 + heavy * 26
+		var tip: Vector3 = body * Cars.at.tip; var dir := (body.basis * Vector3(.12 * signf(Cars.at.tip.x), -.08, -1)).normalized(); var r := t.rpm / 1000; var cold := 1 - warmth; var heavy := gas * clampf(t.lab.et / game.sound.full, 0, 1); var rate := 7 + r * 4 + heavy * 26
 		var o := [2.2 + r * 1.3, .72 - .5 * heavy + .18 * cold, .07 + .22 * heavy + .07 * cold, .1, .5 + .2 * r, 2.2 + cold, .35]
 		if since < 3.2:
 			var k := pow(1 - since / 3.2, .7); o = [o[0] + 1.4 * k, o[1] * (1 - k) + .24 * k, o[2] * (1 - k) + .24 * k, .1, o[4] + .35 * k, o[5] + 1.1 * k, .7]; rate += 50 * k
 		acc += dt * rate; var n := int(acc); acc -= n; _puff(n, tip, dir, v, dt, o)
 		var stab := (gas - throttle) / maxf(dt, 1e-3)
-		if stab > 2.5 and phase == "RUNNING": _puff(mini(10, roundi(stab * 1.2)), tip, dir, v, dt, [3.4, .1, .42, .16, 1.25, 2.4, .5])
+		if stab > 2.5 and phase == "RUNNING": var soot := "d" in str(Cars.of(t.id).get("sound", ["", 8, ""])[2]); _puff(mini(18 if soot else 10, roundi(stab * (2.2 if soot else 1.2))), tip, dir, v, dt, [3.4, .05 if soot else .1, .62 if soot else .42, .16, 1.25, 2.4, .5])
 	throttle = gas
 
 static func lay(n: Vector3, f: Vector3) -> Basis:
 	f = f.slide(n); f = f.normalized() if f.length_squared() > 1e-5 else n.cross(Vector3.RIGHT).normalized(); return Basis(n.cross(f), n, f)
 
 func _wheels(game: Game, t: Truck, body: Transform3D, v: Vector3, light: float, dt: float) -> void:
-	var fast := absf(t.speed); var fw := body.basis.z; var settle := 1 - exp(-dt * 9); var foot := []; var dim := .32 + .68 * light; var down := 0; var rate := 0.0; var seen := 0; var goal := dirt_color; var hubs := t.hubs(body, game.drawn.slice(1))
+	var fast := absf(t.speed); var fw := body.basis.z; var settle := 1 - exp(-dt * 9); var foot := []; var wide: float = Cars.of(t.id).get("width", .26); var dim := .32 + .68 * light; var down := 0; var rate := 0.0; var seen := 0; var goal := dirt_color; var hubs := t.hubs(body, game.drawn.slice(1))
 	shade.node.visible = true
 	for i in 4:
 		var on := t.touch[i]; var kind := t.under[i]; var n: Vector3 = t.normal[i]
@@ -155,7 +155,7 @@ func _wheels(game: Game, t: Truck, body: Transform3D, v: Vector3, light: float, 
 		var up: Vector3 = normal[i]; foot.append(body * hubs[i].origin - up * (game.truck.radius - game.low[i]))
 		var head := (body.basis * Vector3(sin(t.angle[i]), 0, cos(t.angle[i])))
 		dark[i] += ((minf(.78, (.36 + .34 * clampf(t.load_[i] / 4200, .25, 1.25)) * dim) if on else 0.0) - dark[i]) * settle
-		shade.mm.set_instance_transform(i, Transform3D(lay(up, head) * Basis.from_scale(Vector3(.26 * 1.8, 1, game.truck.radius * 1.9)), foot[i] + up * .085)); shade.mm.set_instance_custom_data(i, Color(dark[i], 0, 0, 0))
+		shade.mm.set_instance_transform(i, Transform3D(lay(up, head) * Basis.from_scale(Vector3(wide * 1.8, 1, game.truck.radius * 1.9)), foot[i] + up * .085)); shade.mm.set_instance_custom_data(i, Color(dark[i], 0, 0, 0))
 		if not on: stamp[i] = Vector3.INF; carry[i] = 0.0; continue
 		down += 1; var p: Vector3 = t.point[i]; var k := i ^ 1; var slip := absf(t.lab.slip[k]); var side := rad_to_deg(atan2(absf(t.lab.dv[k]), maxf(1, absf(t.lab.du[k])))); var hard := kind == 0 or kind == 4
 		if DIRT.has(kind):
@@ -167,7 +167,7 @@ func _wheels(game: Game, t: Truck, body: Transform3D, v: Vector3, light: float, 
 		else:
 			var gap: Vector3 = p - stamp[i]
 			if gap.length_squared() > .18:
-				if gap.length_squared() < 16: skids.add(Transform3D(lay(n, gap) * Basis.from_scale(Vector3(.26 * 1.12, 1, clampf(gap.length() * 1.18, .48, 1.05))), (p + stamp[i]) * .5 + n * .073), Color(lin(0x141517), 1) * .72, Color()); skids.node.visible = true
+				if gap.length_squared() < 16: skids.add(Transform3D(lay(n, gap) * Basis.from_scale(Vector3(wide * 1.12, 1, clampf(gap.length() * 1.18, .48, 1.05))), (p + stamp[i]) * .5 + n * .073), Color(lin(0x141517), 1) * .72, Color()); skids.node.visible = true
 				stamp[i] = p
 		var much: float = (minf(1.5, slip * 2.2 + side * .04) if skid and fast > 2.2 else 0.0) if hard else (maxf(0, fast - 2.2) * .075 + maxf(0, slip - .14) * 1.9) * DUST[kind][1] * (1.0 if kind in [3, 6] else 1 - .9 * game.day.weather.z) # wet ground raises no dust
 		if much > .06:

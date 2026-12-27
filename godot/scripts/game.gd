@@ -65,7 +65,7 @@ func near_truck() -> bool:
 ## Another vehicle from now on, where this one stands; `pack` when its model has been read already.
 var garage := {} ## the player's other vehicles as they were left
 func drive(id: String, pack: Resource = null) -> void:
-	truck.fit(id); Cars.use(truck.id); view.wear(truck.id, pack); var t := truck.global_transform; var foot := walker.global_position if walker else Vector3.INF; var way := yaw; reset(t.origin, t.basis.get_euler().y)
+	truck.fit(id); Cars.use(truck.id); view.wear(truck.id, pack); sound.wear(truck.id); var t := truck.global_transform; var foot := walker.global_position if walker else Vector3.INF; var way := yaw; reset(t.origin, t.basis.get_euler().y)
 	if foot != Vector3.INF: stand(foot, way)
 	if hud: hud.refit()
 ## How the levers and the settings were left, from a save.

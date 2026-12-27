@@ -12,10 +12,12 @@ var live := {} ## id -> [player, gain now, gain wanted, rate wanted, quiet, time
 var event: AudioStreamPlayer; var shots: Array[AudioStreamPlayer] = []; var turn := 0
 var rpm := 0.0; var load_ := 0.0; var warm := 1.0; var settling := 0.0; var phase := "RUNNING"
 var share := {}; var slip := 0.0; var skid_hard := 0.0; var skid_loose := 0.0; var leaves := 0.0
+## The engine of the vehicle in use: its recordings, the speeds they were taken at, how its own speed is told to them.
+var engine := {}; var car := false; var family := ""; var tune := 1.0; var idle := 850.0; var full := 265.0; var turbo := 0.0; var boost := 0.0; var stock := []
 var volume := .8; var level := {}; var tone := {}; var pans := {}; var door := 0.0; var fire := 0.0; var heavy := 0.0
 
 func _ready() -> void:
-	var d: Dictionary = (load("res://world/audio.res") as Pack).data; clips = d.clips; anchors = d.anchors
+	var d: Dictionary = (load("res://world/audio.res") as Pack).data; clips = d.clips; anchors = d.anchors; stock = d.anchors; clips.whistle = _whistle()
 	for t in d.tires: if not tires.has(t[1]): tires[t[1]] = []
 	for t in d.tires: tires[t[1]].append([t[0], float(t[2])])
 	for k in tires: tires[k].sort_custom(func(a: Array, b: Array) -> bool: return a[1] < b[1])
@@ -33,10 +35,24 @@ func _player(bus: String) -> AudioStreamPlayer: var p := AudioStreamPlayer.new()
 static func _near(now: float, goal: float, dt: float, t: float) -> float: return goal + (now - goal) * exp(-dt / t)
 
 func _want(id: String, gain: float, rate: float, bus: String, t := .04) -> void:
-	if gain < .001 or not clips.has(id): return
+	if gain < .001 or not (engine.has(id) or clips.has(id)): return
 	if not live.has(id):
-		var p := _player(bus); p.stream = clips[id]; p.pitch_scale = maxf(.01, rate); p.volume_db = -80; p.play(randf() * p.stream.get_length()); live[id] = [p, 0.0, 0.0, rate, 0.0, t]
+		var p := _player(bus); p.stream = engine.get(id, clips.get(id)); p.pitch_scale = maxf(.01, rate); p.volume_db = -80; p.play(randf() * p.stream.get_length()); live[id] = [p, 0.0, 0.0, rate, 0.0, t]
 	var v: Array = live[id]; v[2] = gain; v[3] = rate; v[4] = 0.0; v[5] = t
+
+## A turbine heard through the bonnet: one plain wave, pitched by the boost.
+static func _whistle() -> AudioStreamWAV:
+	var b := PackedByteArray(); b.resize(136)
+	for i in 68: b.encode_s16(i * 2, int(sin(i * TAU / 32) * 20000 + sin(i * TAU / 16) * 3500))
+	var w := AudioStreamWAV.new(); w.format = AudioStreamWAV.FORMAT_16_BITS; w.mix_rate = 44100; w.data = b; w.loop_mode = AudioStreamWAV.LOOP_FORWARD; w.loop_end = 64; return w
+## Another vehicle, another engine (tools/godot/art/cars/voices.mjs). The big V8s share the Wildter's recordings.
+func wear(id: String) -> void:
+	for k: String in live.keys(): if k.begins_with("on_") or k.begins_with("off_") or k == "whistle": live[k][0].queue_free(); live.erase(k)
+	var c := Cars.of(id); car = not c.is_empty(); family = c.voice[0] if c else ""; tune = c.voice[1] if c else 1.0; turbo = float("t" in c.sound[2]) * (.55 if "d" in c.sound[2] else 1.0) if c else 0.0; boost = 0; engine = {}; anchors = stock; idle = c.idle if c else 850.0; full = c.peak if c else 265.0
+	if family != "": var d: Dictionary = (load("res://world/voices/%s.res" % family) as Pack).data; engine = d.clips; anchors = d.anchors
+	rpm = 0; event.stop()
+## The Wildter's bank was taken from an engine that turns slower than the game says; another V8 is told so.
+func _told(r: float) -> float: return (850 + (r - 670) * 1.189 if family == "" and car else r) * tune
 
 ## One short noise. The tyres' bus places it at the truck.
 func shot(id: String, gain: float, rate := 1.0, bus := "Tyres") -> void:
@@ -77,7 +93,7 @@ func _engine(t: Truck, dt: float) -> void:
 	var gas := absf(t.throttle)
 	if game.phase != phase:
 		# One recording runs from the solenoid through the catch into idle; the loops take over from it.
-		if game.phase == "CRANKING" or game.phase == "STOPPING": event.stream = clips.start if game.phase == "CRANKING" else clips.shutdown; event.volume_db = 0; event.play()
+		if game.phase == "CRANKING" or game.phase == "STOPPING": var e := "start" if game.phase == "CRANKING" else "shutdown"; event.stream = engine.get(e, clips[e]); event.pitch_scale = tune if engine else 1.0; event.volume_db = 0; event.play()
 		if game.phase == "RUNNING": settling = 1.5 if phase == "CATCHING" else 0.0
 		phase = game.phase
 	if phase != "RUNNING": warm = 0; rpm = 0; return
@@ -86,14 +102,15 @@ func _engine(t: Truck, dt: float) -> void:
 		warm = minf(1, warm + dt / (.25 if gas > 0 else .5))
 		if event.playing: event.volume_db = linear_to_db(maxf(1e-4, 1 - warm)); if warm >= 1: event.stop()
 	# The lift of converter slip at standstill, then a glide so shifts do not click.
-	var pull := clampf(absf(t.lab.et) / 265, 0, 1); var launch := gas * 650 * clampf(1 - absf(t.speed) / 4, 0, 1) if pull > 0 else 0.0; var n := anchors.size()
-	var goal := clampf(maxf(t.rpm, 850 + launch), anchors[0], anchors[n - 1]); var push := gas if pull > 0 else 0.0
+	var pull := clampf(absf(t.lab.et) / full, 0, 1); var launch := gas * 650 * clampf(1 - absf(t.speed) / 4, 0, 1) if pull > 0 else 0.0; var n := anchors.size()
+	var goal := clampf(_told(maxf(t.rpm, idle + launch)), anchors[0], anchors[n - 1] * (1.1 if car else 1.0)); var push := gas if pull > 0 else 0.0
 	rpm = goal if rpm == 0 else _near(rpm, goal, dt, .05); load_ = _near(load_, push, dt, .07 if push > load_ else .18)
 	var i := 0
 	while i < n - 2 and rpm > anchors[i + 1]: i += 1
 	var x := clampf(log(rpm / anchors[i]) / log(anchors[i + 1] / anchors[i]), 0, 1)
 	for k in 2: for on in 2:
 		var g := (sin(x * PI / 2) if k else cos(x * PI / 2)) * (sin(load_ * PI / 2) if on else cos(load_ * PI / 2) * 1.5); _want("%s_%04d" % ["on" if on else "off", int(anchors[i + k])], g * warm, rpm / anchors[i + k], "Engine", .03)
+	if turbo: boost = _near(boost, load_ * clampf((t.rpm - 1300) / 2200, 0, 1), dt, .55 if load_ > boost else .16); _want("whistle", turbo * .016 * boost * boost * warm, 1.6 + 3.2 * boost, "Engine", .06)
 	if t.box.gear < 0: _want("whine", minf(1, absf(t.speed) / 2.5) * (.012 + .03 * load_) * warm, rpm / 60 * 17 / 441, "Engine", .08)
 
 func _tyres(t: Truck, dt: float) -> void:

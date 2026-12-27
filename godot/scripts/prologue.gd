@@ -14,10 +14,13 @@ static func on(g: Game) -> bool: return Story.book[g.story.chapter].id == "prolo
 
 ## A new game.
 static func begin(g: Game) -> void:
-	var h := g.camp.hangar; h.owned.clear(); h.put(0); bay(g); g.go_home(); g.story.start("prolog"); morning(g)
-## Puts the truck into the hall, looking out. Whoever is on foot stays where they are.
+	var h := g.camp.hangar; h.owned.clear(); g.garage.clear(); if g.truck.id != Cars.FIRST: g.drive(Cars.FIRST)
+	h.put(0); bay(g); g.go_home(); g.story.start("prolog"); morning(g)
+## How far the nose of the vehicle in use reaches beyond the Wildter's, and how much taller it stands.
+static func more(g: Game) -> Vector2: var c := Cars.of(g.truck.id); return Vector2(c.spots.ends[0] - 2.06, maxf(0, c.spots.high - 1.2)) if c else Vector2.ZERO
+## Puts the truck into the hall, looking out, its nose always at the same line. Whoever is on foot stays where they are.
 static func bay(g: Game) -> void:
-	var h := g.camp.hangar; var on_foot := g.walker != null; var p := g.place(); var y := g.yaw; var look := g.pitch; var b := h.at(Hangar.BAY.x, 0, Hangar.BAY.y); g.reset(Vector3(b.x, 0, b.z), h.site.yaw); g.phase = "OFF"; g.truck.running = false; g.truck.handbrake = true; g.truck.kit.spare.job = {}; g.door = 0
+	var h := g.camp.hangar; var on_foot := g.walker != null; var p := g.place(); var y := g.yaw; var look := g.pitch; var b := h.at(Hangar.BAY.x, 0, Hangar.BAY.y - more(g).x); g.reset(Vector3(b.x, 0, b.z), h.site.yaw); g.phase = "OFF"; g.truck.running = false; g.truck.handbrake = true; g.truck.kit.spare.job = {}; g.door = 0
 	if on_foot: g.stand(p, y); g.pitch = look
 static func step(g: Game) -> void:
 	if g.cinema.on or not on(g): return
@@ -26,8 +29,8 @@ static func step(g: Game) -> void:
 
 ## Ordered from the book: it is theirs, and it is waiting behind the doors.
 static func ordered(g: Game, id: String) -> void:
-	g.camp.hangar.own(id); g.camp.hangar.put(0); bay(g); g.story.look(); reveal(g)
-static func fetched(g: Game, _id: String) -> void: g.camp.hangar.put(0); bay(g); reveal(g)
+	g.camp.hangar.own(id); g.change(id); g.camp.hangar.put(0); bay(g); g.story.look(); reveal(g)
+static func fetched(g: Game, id: String) -> void: g.change(id); g.camp.hangar.put(0); bay(g); reveal(g)
 
 static func morning(g: Game) -> void:
 	var w := g.walker; var e := w.eye(); var y := g.yaw; var way := Vector3(sin(y), 0, cos(y)); var side := Vector3(cos(y), 0, -sin(y)); var c := g.cinema
@@ -38,14 +41,14 @@ static func morning(g: Game) -> void:
 
 ## From the ground before the doors: they roll apart, the lamps strike, and there it stands.
 static func reveal(g: Game) -> void:
-	var h := g.camp.hangar; var v := g.hall; var c := g.cinema; var o := Hangar.OUT; var was := g.lamps; g.lamps = 0; v.burn = 0; v.spot = Vector3(1.7, 3.2, 2.7)
+	var h := g.camp.hangar; var v := g.hall; var c := g.cinema; var o := Hangar.OUT; var was := g.lamps; g.lamps = 0; v.burn = 0; v.spot = Vector3(1.7, 3.2, 2.7); var up := more(g).y; var car := Cars.of(g.truck.id); var words := [str(car.brand).to_upper(), str(car.name)] if car else ["WILDTER", "Alp Temel Modeli"]
 	var lit := func(t: float) -> void:
 		var u := t - 3.35; v.burn = 0.0 if u < 0 else 1.5 if u < .07 else .15 if u < .19 else 1.1 if u < .25 else .3 if u < .36 else lerpf(.4, 1.25, smoothstep(.36, 1.3, u))
 	c.play([
-		{s = 6.9, at = func(k: float, _t: float) -> Array: var q := ease_(k); return [h.at(lerpf(2.7, 1.25, q), .24, o + lerpf(8.6, 1.5, q)), h.at(lerpf(.5, -.05, q), lerpf(2.75, 1.12, ease_(minf(1, k * 1.25))), lerpf(o, .6, q)), lerpf(50, 38, q)]},
+		{s = 6.9, at = func(k: float, _t: float) -> Array: var q := ease_(k); return [h.at(lerpf(2.7, 1.25, q), .24, o + lerpf(8.6, 1.5, q)), h.at(lerpf(.5, -.05, q), lerpf(2.75, 1.12 + up * .4, ease_(minf(1, k * 1.25))), lerpf(o, .6, q)), lerpf(50, 38, q) + up * 5 * q]},
 		{s = 2.9, at = func(k: float, _t: float) -> Array: return [h.at(lerpf(-1.55, -.75, k), .40, lerpf(3.35, 3.15, k)), h.at(lerpf(.10, .30, k), .78, 1.1), 40.0]},
-		{s = 4.0, at = func(k: float, _t: float) -> Array: var q := ease_(k); return [h.at(lerpf(1.9, 2.5, q), lerpf(.5, .95, q), lerpf(4.7, 6.1, q)), h.at(-.1, .98, -.3), lerpf(46, 44, q)]}],
-		[[0.0, func() -> void: c.music("score_reveal", .75)], [.9, func() -> void: h.slide(1)], [3.33, func() -> void: g.sound.ui("lamp", .8)], [5.0, func() -> void: g.lamps = 1; g.sound.ui("lamp", .3, 1.5)], [10.1, func() -> void: c.say("WILDTER", "Alp Temel Modeli", 3.4)]],
+		{s = 4.0, at = func(k: float, _t: float) -> Array: var q := ease_(k); return [h.at(lerpf(1.9, 2.5, q), lerpf(.5, .95, q), lerpf(4.7, 6.1, q)), h.at(-.1, .98 + up * .45, -.3), lerpf(46, 44, q) + up * 7]}],
+		[[0.0, func() -> void: c.music("score_reveal", .75)], [.9, func() -> void: h.slide(1)], [3.33, func() -> void: g.sound.ui("lamp", .8)], [5.0, func() -> void: g.lamps = 1; g.sound.ui("lamp", .3, 1.5)], [10.1, func() -> void: c.say(words[0], words[1], 3.4)]],
 		func() -> void: # the player stands before the open doors
 			h.put(1); v.burn = 1; v.spot = Vector3(0, 3.4, 1.2); g.lamps = was; var p := h.at(1.7, 0, o + 2.4); p.y = World.height(p.x, p.z) + .05; g.leave_walk(); var d := g.truck.global_position - p; g.stand(p, atan2(d.x, d.z)), lit)
 

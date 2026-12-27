@@ -55,6 +55,8 @@ func _in_window(w: Control, b: int) -> bool:
 	if w == book:
 		match b:
 			JOY_BUTTON_A, JOY_BUTTON_X: book.take()
+			JOY_BUTTON_Y: book._open_at(Catalogue.CONTENTS)
+			JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN: book.other()
 			JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_RIGHT_SHOULDER: book._go(1)
 			JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_LEFT_SHOULDER: book._go(-1)
 		return true

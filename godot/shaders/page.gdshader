@@ -10,8 +10,9 @@ uniform float way = 1.0; // which way it is being turned
 uniform float base = 0.0;
 uniform float haste = 0.0; // it blurs a little as it flies
 uniform vec4 cast_ = vec4(2.0, .1, 0.0, 0.0); // the shadow of the sheet in the air: how far from the spine, how soft, how dark, over which side
-uniform vec2 ink[16];
-uniform float drawn = 0.0; // how much of the tick is on the paper, in points
+uniform vec2 ink[16]; // the tick, about the middle of its box
+uniform vec2 box_front; uniform vec2 box_back;
+uniform float drawn_front = 0.0; uniform float drawn_back = 0.0; // how much of it is on the paper, in points
 const float TOP_R[25] = {0.6045, 0.6083, 0.6114, 0.6134, 0.6145, 0.6146, 0.6155, 0.6155, 0.6145, 0.6145, 0.6134, 0.6122, 0.6106, 0.6101, 0.6095, 0.6085, 0.6075, 0.6072, 0.6065, 0.6065, 0.6065, 0.6065, 0.6065, 0.6065, 0.6075};
 const float LOW_R[25] = {-0.5995, -0.6030, -0.6055, -0.6072, -0.6080, -0.6085, -0.6085, -0.6085, -0.6085, -0.6075, -0.6067, -0.6058, -0.6046, -0.6044, -0.6035, -0.6025, -0.6015, -0.6013, -0.6005, -0.6005, -0.6005, -0.5995, -0.5995, -0.5995, -0.5995};
 const float TOP_L[25] = {0.6047, 0.6093, 0.6121, 0.6143, 0.6154, 0.6155, 0.6165, 0.6155, 0.6151, 0.6143, 0.6133, 0.6125, 0.6107, 0.6095, 0.6088, 0.6085, 0.6075, 0.6065, 0.6065, 0.6057, 0.6055, 0.6055, 0.6055, 0.6055, 0.6055};
@@ -42,11 +43,12 @@ float grain(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2
 void fragment() {
 	bool face = FRONT_FACING; vec2 uv = face ? at : vec2(1.0 - at.x, at.y); vec3 c;
 	if (face) c = texture(front, uv, haste).rgb; else c = texture(back, uv, haste).rgb;
-	if (!face && drawn > 0.0) { // graphite: it catches on the grain of the paper
-		vec2 q = uv * vec2(1.0, 1.25); float m = 1.0; float w = 0.0;
+	float drawn = face ? drawn_front : drawn_back;
+	if (drawn > 0.0) { // graphite: it catches on the grain of the paper
+		vec2 q = uv * vec2(1.0, 1.25); vec2 at_ = q - (face ? box_front : box_back); float m = 1.0; float w = 0.0;
 		for (int i = 0; i < 15; i++) {
 			float part = clamp(drawn - float(i), 0.0, 1.0); if (part <= 0.0) break;
-			vec2 e = (ink[i + 1] - ink[i]) * part; vec2 g = q - ink[i]; float t = clamp(dot(g, e) / max(dot(e, e), 1e-9), 0.0, 1.0); float d = length(g - e * t);
+			vec2 e = (ink[i + 1] - ink[i]) * part; vec2 g = at_ - ink[i]; float t = clamp(dot(g, e) / max(dot(e, e), 1e-9), 0.0, 1.0); float d = length(g - e * t);
 			float wide = .00150 + .00085 * smoothstep(3.0, 6.0, float(i) + t) - .0008 * smoothstep(10.0, 15.0, float(i) + t); float l = smoothstep(wide + .0005, wide - .0004, d); w = max(w, l);
 		}
 		m = .60 + .55 * grain(q * 1500.0) * (.5 + .5 * grain(q * 640.0 + 7.0)); c = mix(c, c * vec3(.17, .165, .175) + .012, clamp(w * m * 1.12, 0.0, .97));
