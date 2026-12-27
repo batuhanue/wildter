@@ -26,17 +26,18 @@ export function lid(k,s,{y0,y1,x0,x1,bone='hatch',win,holes=[],stuff,mould,sag=0
  return {L,m}
 }
 /** The panes of the sides and the doors with their rubbers; the screen before and behind. */
-export function panes(k,s,{trim='seal',chrome,split=[],divide=[]}={}){
+export function panes(k,s,{trim='seal',chrome,fat=1,split=[],divide=[]}={}){
+ const CP=[[-.002,.0005],[0,.007],[.007*fat,.006],[.002+.007*fat,.0005]]
  const f=k.far,{skin,at,V}=s,{du,dv}=cuts(s,f),B=(l,map,p=RUB,st=trim,o)=>{if(!f)k.on(st).bead(l,map,p,{flip:true,du,dv,...o})},G=(l,map,o)=>k.on('glass').panel(l,[],map,{r:0,deep:0,du:f?[]:du,dv:f?[]:dv,flip:true,...o}),inn=(m,d=.012)=>raised(m,-d),
   // Within, the rubber goes on from the pane to the lining: no strip of daylight between them.
   R=l=>{if(!f)k.faint(()=>k.on('seal').bead(l,S,[[.020,-.041],[.004,-.034],[-.0105,-.0055]],{flip:true,du,dv}))}
  const S=(u,v)=>s.skin(u,v),IN=(u,v)=>{const p=skin(u,v);return [p[0]-.012,p[1],p[2]]}
- k.both(()=>{s.doors.forEach((d,i)=>{const go=()=>{for(const w of doorLine(s,i).win){const l=round(w,0,f?1:4);if(!s.frame)B(l,S);R(l);if(chrome)B(grow(l,.012),S,[[-.002,.0005],[0,.007],[.007,.006],[.009,.0005]],chrome);G(l,IN)}
+ k.both(()=>{s.doors.forEach((d,i)=>{const go=()=>{for(const w of doorLine(s,i).win){const l=round(w,0,f?1:4);if(!s.frame)B(l,S);R(l);if(chrome)B(grow(l,.012),S,CP,chrome);G(l,IN)}
     for(const [z,za] of d.bars??[]){if(f)continue;const e=s.edge(z)+(d.mb??.018),t=s.rail(za??z)-(s.top??.022)-(d.mt??.045);k.on(s.frame??trim).tube(Array.from({length:4},(_,j)=>{const y=lerp(e,t,j/3),zz=lerp(z,za??z,j/3);return add(skin(...at(zz,y)),[-.004,0,0])}),.010,6)}};i===0?k.bone('doorL',go):go()})
-  for(const w of s.side??[]){const l=round(w.map(([z,y,r])=>at(z,y,r??.04)),0,f?1:5);B(l,S);R(l);if(chrome)B(grow(l,.012),S,[[-.002,.0005],[0,.007],[.007,.006],[.009,.0005]],chrome);G(l,IN)}
+  for(const w of s.side??[]){const l=round(w.map(([z,y,r])=>at(z,y,r??.04)),0,f?1:5);B(l,S);R(l);if(chrome)B(grow(l,.012),S,CP,chrome);G(l,IN)}
   for(const [z,y0,y1] of s.sideBars??[])if(!f)k.on(trim).tube(Array.from({length:4},(_,j)=>add(skin(...at(z,lerp(y0,y1,j/3))),[-.004,0,0])),.009,6)})
  const xs=f?[0]:[-.6,-.45,-.3,-.15,0,.15,.3,.45,.6]
- if(!f)k.on(trim).bead(s.glassF,s.screen,RUB,{du:xs});const RI=[[.016,-.036],[.004,-.030],[-.0105,-.0045]];if(!f)k.faint(()=>k.on('seal').bead(s.glassF,s.screen,RI,{du:xs}));if(chrome&&!f)k.on(chrome).bead(grow(s.glassF,.012),s.screen,[[-.002,.0005],[0,.007],[.007,.006],[.009,.0005]],{du:xs})
+ if(!f)k.on(trim).bead(s.glassF,s.screen,RUB,{du:xs});const RI=[[.016,-.036],[.004,-.030],[-.0105,-.0045]];if(!f)k.faint(()=>k.on('seal').bead(s.glassF,s.screen,RI,{du:xs}));if(chrome&&!f)k.on(chrome).bead(grow(s.glassF,.012),s.screen,[...CP.slice(0,2),...CP.slice(2).map(([a,b])=>[a*(fat>1?1.5:1),b])],{du:xs})
  k.on('glass').panel(s.glassF,[],(u,v)=>add(s.screen(u,v),[0,0,-.008]),{du:xs,r:0,deep:0})
  if(s.C&&s.glassB&&!s.noback)for(const l of s.backs?s.backs.map(b=>round(b,0,f?1:4)):[s.glassB]){if(!f){k.on(trim).bead(l,s.rearpane,RUB,{du:xs,flip:true});k.faint(()=>k.on('seal').bead(l,s.rearpane,RI,{du:xs,flip:true}))}k.on('glass').panel(l,[],(u,v)=>add(s.rearpane(u,v),[0,0,.008]),{du:xs,r:0,deep:0,flip:true})}
 }
