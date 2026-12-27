@@ -576,7 +576,9 @@ Kıyı bitkileri tablodan sonra eklendi; hedef görselin açısında öncesi 734
 | 08 Piko | 694 | 2 223 448 | 764 | 2 293 220 | 134 MB |
 
 - **Sonuç**: en ağır araç sahneye Wildter'a göre en çok %1,2 üçgen ekler (kokpitte %0,2); çizim çağrısı en çok 2 artar. Doku belleği hepsinde 373 MB.
-- **Pahalanan**: paket büyür. Araç modelleri 136 MB, motor sesleri 7 MB, katalog sayfaları 47 MB (içe aktarılmış hâliyle). Açılışta yüklenmezler.
+- **Pahalanan**: paket 211 → 390 MB. Araç modelleri 136 MB, katalog sayfaları 47 MB, motor sesleri 7 MB. Oyun açılırken yüklenmezler.
+- **Katalog sayfaları pakete olduğu gibi girer** (`keep`), oyun onları arka planda kendisi açar. Motor sayfaları kayıpsız yeniden yazıyordu: 2,8 MB yerine
+  0,7 MB, aynı piksel; paket 500 yerine 390 MB. Araç sayfalarına küçültülmüş basamaklar da eklendi, ince yazı uzaktan titremez.
 - **Sınır**: telefonda **henüz ölçülmedi**. Sayılar yazılım ekran kartındandır; kare süresi için sonuç çıkmaz.
 - **Sınama**: `godot/tests/fleet_test.gd`, `car_test.gd`, `hangar_test.gd`. Wildter'ın sürüşü 3.0.5 ile bit bit aynı çıkar. **Geri alma**: `cars.gd` ve `data/cars.json`.
 

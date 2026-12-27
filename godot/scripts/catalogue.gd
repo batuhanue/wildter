@@ -81,20 +81,30 @@ func _bare() -> void: for b: Control in [buys[0], buys[1], quit_, names, purse]:
 func close(then := Callable()) -> void:
 	if busy or not visible: return
 	busy = true; _bare(); var t := create_tween(); t.tween_property(veil, "color:a", 1.0, .35); await t.finished
-	set_process(false); view.render_target_update_mode = SubViewport.UPDATE_DISABLED; pages.clear(); for m: MeshInstance3D in [left, right, sheet]: for k in ["front", "back"]: m.material_override.set_shader_parameter(k, null)
+	set_process(false); view.render_target_update_mode = SubViewport.UPDATE_DISABLED; _drop(); pages.clear(); for m: MeshInstance3D in [left, right, sheet]: for k in ["front", "back"]: m.material_override.set_shader_parameter(k, null)
 	desk.material_override.set_shader_parameter("wood", null); view.size = Vector2i(2, 2); pic.visible = false; get_viewport().disable_3d = false; game.frozen = false; game.aloud = false; hud.visible = true; hud.let_go(); busy = false
 	if then.is_valid(): then.call()
 	mouse_filter = MOUSE_FILTER_IGNORE; var o := create_tween(); o.tween_property(veil, "color:a", 0.0, .4); await o.finished
 	if not pic.visible: visible = false
 
+## A page as it is printed, read off the main thread. The game carries the pictures as they were made (`keep` in
+## their import): written out again by the engine they are four times the size and not one pixel better.
+class Leaf:
+	var job := -1; var pic: Texture2D
+	func read(path: String) -> void: var o := Image.new(); o.load_webp_from_buffer(FileAccess.get_file_as_bytes(path)); o.generate_mipmaps(); pic = ImageTexture.create_from_image(o)
+	func done() -> Texture2D:
+		if job >= 0: WorkerThreadPool.wait_for_task_completion(job); job = -1
+		return pic
+
 ## The sheets at hand: this opening and the ones beside it. The rest of the book stays on the disk.
 func _want() -> void:
 	var there := spread + way * leap; var keep := range(maxi(0, spread * 2 - 2), mini(SPREADS * 2, spread * 2 + 4)) + [there * 2, there * 2 + 1]
-	for i: int in keep: if not pages.has(i): pages[i] = null; ResourceLoader.load_threaded_request(_path(i))
+	for i: int in keep: if not pages.has(i): var l := Leaf.new(); l.job = WorkerThreadPool.add_task(l.read.bind(_path(i))); pages[i] = l
 	for i: int in pages.keys():
 		if i in keep: continue
-		if pages[i] == null: ResourceLoader.load_threaded_get(_path(i))
-		pages.erase(i)
+		pages[i].done(); pages.erase(i)
+func _drop() -> void: for l: Leaf in pages.values(): l.done()
+func _exit_tree() -> void: _drop()
 static func _path(i: int) -> String: return "res://catalogue/%s.webp" % BOOK.pages[i]
 ## The vehicle a page sells, if any.
 static func who(i: int) -> String: return "" if i < 0 or i >= SPREADS * 2 else Cars.FIRST if i == 0 else BOOK.pages[i].trim_prefix("car_") if BOOK.pages[i].begins_with("car_") else ""
@@ -103,8 +113,8 @@ static func _box(i: int) -> Vector2: return BOX if i == 0 else BOX_CAR
 func _has(id: String) -> bool: return id != "" and game.camp.hangar.has(id)
 func _page(i: int) -> Texture2D:
 	if i < 0 or i >= SPREADS * 2: return null
-	if pages.get(i) == null: pages[i] = ResourceLoader.load_threaded_get(_path(i)) if pages.has(i) else load(_path(i))
-	return pages[i]
+	if not pages.has(i): pages[i] = Leaf.new(); pages[i].read(_path(i))
+	return pages[i].done()
 ## One side of a sheet: its picture, and the tick if that one is theirs.
 func _face(m: MeshInstance3D, face: String, i: int) -> void:
 	var s: ShaderMaterial = m.material_override; var b := _box(i); s.set_shader_parameter(face, _page(i)); s.set_shader_parameter("drawn_" + face, 15.0 if _has(who(i)) else 0.0); s.set_shader_parameter("box_" + face, Vector2(b.x, b.y * 1.25))
