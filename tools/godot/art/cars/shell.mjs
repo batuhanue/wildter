@@ -28,25 +28,34 @@ export function cuts(s,far){
 const run=(u0,u1,v,n=1)=>Array.from({length:n+1},(_,i)=>[lerp(u0,u1,i/n),v])
 const swung=(s,d,a,b,e)=>d.turn===undefined||a===b?[]:[0,.35,.65,.85].map(t=>{const y=lerp(d.turn,s.edge(b)-.012,t);return s.at(lerp(a,b,smooth(0,1,t)**1.3)+e,y)})
 /** The outline of door i, its hole for the glass, and where it is hung. */
+/** Where the front pillar gives way to the door's frame at the height y: `apil` behind the screen's edge, but never through the first door's own window. */
+function need(s,y){
+ if(s.needF===undefined){s.needF=null;const w=s.doors[0]?.win;if(w?.length)s.needF=w.flatMap(l=>round(l.map(([p,q,r])=>[p,q,r??.03]),0,4))}
+ if(!s.needF)return -9;const k=(s.A[1][0]-s.A[0][0])/(s.A[1][1]-s.A[0][1]);let n=-9;for(const p of s.needF)n=max(n,p[0]+k*(y-p[1])-.25*abs(y-p[1]));return n+.017
+}
+export function postF(s,y){const a=s.lineA(y);return max(a-(s.apil??.05),min(a-.008,need(s,y)))}
+/** Where the top of the first door's frame meets that pillar. */
+function postTop(s){const top=z=>s.rail(z)-(s.top??.022),e=s.A[1][0]-.01;let z=Math.min(postF(s,top(s.A[1][0])),e);if(s.top>.1){z=e;for(let i=0;i<30;i++)z=lerp(z,postF(s,top(z)),.5)}return z}
+const FT=[.125,.25,.375,.5,.625,.75,.875]
 export function doorLine(s,i,gap=.0025){
- const d=s.doors[i],{T0,T1,at,edge,rail}=s,g=gap,zA=y=>s.lineA(y)-(s.apil??.05),o=[]
+ const d=s.doors[i],{T0,T1,at,edge,rail}=s,g=gap,zA=y=>postF(s,y),o=[]
  const b1=d.b1??d.b,b2=d.b2??b1,a1=d.a1??d.a,top=z=>rail(z)-(s.top??.022),sill=d.sill
  const ft=s.foot(d.a-g,d.b+g,s.far?2:6,-.004-(d.arch??0),sill??0);o.push([...ft[0],.02],...ft.slice(1,-1),[...ft.at(-1),.02])
  if(d.top==='none'){o.push([...at(b1+g,edge(b1)-.004)],at(a1-g,edge(a1)-.004));return {line:o,win:[]}}
  // `turn`: up to this height the seams stand as at the sill, only then do they swing over to where they meet the belt.
  const swing=(a,b,e)=>swung(s,d,a,b,e)
  o.push(...swing(d.b,b1,g),[b1+g,T0],at(b2+g,top(b2),d.rt??.02))
- if(i===0||d.lead){const zt=zA(top(s.A[1][0])),z0=Math.min(zt,s.A[1][0]-.01);o.push(at(z0,top(z0),.03));for(const t of [.75,.5,.25,.08]){const y=lerp(edge(a1),top(z0),t),z=lerp(min(a1-g,zA(edge(a1))),z0,t);o.push(at(z,y))}o.push([a1-g,T0])}
+ if(i===0||d.lead){const z0=postTop(s);o.push(at(z0,top(z0),.03));for(const t of [...[...FT].reverse(),.06]){const [z,y]=doorFront(s,t,g,i);o.push(at(z,y))}o.push([a1-g,T0])}
  else o.push(at(d.a2??a1-g,top(d.a2??a1),.02),[a1-g,T0])
  o.push(...swing(d.a,a1,-g).reverse())
  const m=d.m??.045,mb=d.mb??.018,mt=d.mt??.045,r=d.r??.03;let win=[]
  if(d.win)win=d.win.map(w=>w.map(([z,y,q])=>at(z,y,q??r)))
  else if(d.win!==null){const yt=z=>rail(z)-mt-(s.top??.022),yb=z=>edge(z)+mb,L=y=>i===0||d.lead?zA(y)-m*1.05:lerp(a1,d.a2??a1,(y-edge(a1))/(rail(a1)-edge(a1)))-m,R=y=>lerp(b1,b2,(y-edge(b1))/(rail(b1)-edge(b1)))+m
-  const zf=min(L(yb(a1)),a1-m),zt=L(yt(L(rail(a1)-.05)));win=[[at(zf,yb(zf),d.rf??.012),at(R(yb(b1)),yb(b1),r*.7),at(R(yt(b2)),yt(b2),r),at(zt,yt(zt),r)]]}
+  const zf=min(L(yb(a1)),a1-m);let zt=L(yt(L(rail(a1)-.05)));if(s.top>.1)for(let q=0;q<30;q++)zt=lerp(zt,L(yt(zt)),.5);win=[[at(zf,yb(zf),d.rf??.012),at(R(yb(b1)),yb(b1),r*.7),at(R(yt(b2)),yt(b2),r),at(zt,yt(zt),r)]]}
  return {line:o,win}
 }
 /** The front edge of the first door's frame, from the belt (0) to the rail (1): the pillar ends on it. */
-export function doorFront(s,t,g=.0025){const d=s.doors[0],a1=d.a1??d.a,zA=y=>s.lineA(y)-(s.apil??.05),top=z=>s.rail(z)-(s.top??.022),z0=Math.min(zA(top(s.A[1][0])),s.A[1][0]-.01),y0=s.edge(a1);return [lerp(min(a1-g,zA(y0)),z0,t),lerp(y0,top(z0),t)]}
+export function doorFront(s,t,g=.0025,i=0){const d=s.doors[i],a1=d.a1??d.a,z0=postTop(s),y0=s.edge(a1),y=lerp(y0,s.rail(z0)-(s.top??.022),t),b=s.lineA(y0)-(s.apil??.05);return [max(lerp(min(a1-g,b),z0,t),t>0&&t<1?min(postF(s,y),i?-9:need(s,y)):-9),y]}
 export function shell(k,s){
  const f=k.far,{du,dv}=cuts(s,f),{at,flank,cabin,skin,edge,rail,K,KR,T0,T1,RU,FU,F,NOSE,TAIL0,A,C,doors}=s,seg=f?2:6,opt={du,dv,flip:true,r:.004,deep:.024};s.far=f
  const paint=()=>k.on(s.stuff??'paint'),upper=()=>k.on(s.upper??s.stuff??'paint'),D0=doors[0],Dn=doors.at(-1),cut=(l,h,map,o)=>toned(k,s,()=>k.panel(l,h,map,{...opt,...o}))
@@ -71,7 +80,7 @@ export function shell(k,s){
   }
   // Front pillar.
   upper();{const ya=edge(A[0][0]),yb=rail(A[1][0]),ap=(s.apil??.05)-.003,l=[],m=[];for(const t of [0,.2,.4,.6,.8,1]){const y=lerp(ya,yb,t),z=s.lineA(y);l.push(at(z,y));m.push(at(z-ap,min(y,rail(z-ap)-(t===1?0:0))))}
-   const d=(D0.a1??D0.a)+.0025;if(D0.top!=='none'){m.length=0;for(const t of [0,.25,.5,.75,1]){const [z,y]=doorFront(s,t);m.push(t?at(z+.005,y):[z+.005,T0])}}else if(d<A[0][0]-ap){m[0]=[d,T0]}cut([...l,...m.reverse()],[],cabin,{r:.003,deep:.03})}
+   const d=(D0.a1??D0.a)+.0025;if(D0.top!=='none'){m.length=0;for(const t of [0,...FT,1]){const [z,y]=doorFront(s,t);m.push(t?at(z+.005,y):[z+.005,T0])}if(s.top>.1){const z=A[1][0]-.0095;m.push(at(z,rail(z)-s.top+.005))}}else if(d<A[0][0]-ap){m[0]=[d,T0]}cut([...l,...m.reverse()],[],cabin,{r:.003,deep:.03})}
   // The lip rolled round each wheel opening.
   if(!f&&s.archLip!==0)for(const i of [0,1]){const e=s.arch(i,8),q=s.archLip??.006;paint();toned(k,s,()=>k.loft([[-.001,-.016],[-.001,q*.5],[.004,q],[.011,q],[.017,q*.35],[.019,-.002]].map(([d,o])=>grow(e,-d,true).map(([z,y])=>{const p=flank(...at(z,min(y,s.ys+.1)));return [p[0]+o,p[1],p[2]]})),{closed:false,flip:true}))}
   // The black of the wheel wells.

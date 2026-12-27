@@ -2,7 +2,7 @@
 import {round,rect,disc,grow,bend,spline,lerp,clamp,smooth,add,sub,unit,cross} from '../wildter/kit.mjs'
 import {pillow,stroke,words} from '../wildter/inside.mjs'
 import {range,LG} from './shape.mjs'
-import {doorLine,doorFront,cuts} from './shell.mjs'
+import {doorLine,doorFront,postF,cuts} from './shell.mjs'
 import {raised} from './face.mjs'
 import {gape} from './tail.mjs'
 import {badge,word} from './marks.mjs'
@@ -23,7 +23,7 @@ function lining(k,s,r){
   s.doors.forEach((d,i)=>{const {line,win}=doorLine(s,i,.012),go=()=>{const has=win.length;k.on(card,r.cardHex);
     // The card up to the belt, the frame above it.
     const lo=line.filter(p=>p[1]<=T0+1e-6),L=[...lo];if(L.length>3)k.panel(L,[],(u,v)=>{const p=skin(u,min(v,s.K));return [min(p[0]-.055,s.X0(u)-.055),p[1],p[2]]},{du:A.du,dv:A.dv,r:.004,deep:.04});
-    if(has)k.on(r.frameIn??up).panel(line.filter(p=>p[1]>=T0-1e-6),win.map(w=>round(w,0,f?1:3)).filter(w=>w.every(p=>p[1]>T0)),(u,v)=>{let p=skin(u,v);const zm=s.lineA(min(p[1],s.A[1][1]))-(s.apil??.05);if(i===0&&p[2]>zm)p=skin(...at(zm,p[1]));return [p[0]-.036,p[1],p[2]]},{du:A.du,dv:A.dv,r:.003,deep:.02});
+    if(has)k.on(r.frameIn??up).panel(line.filter(p=>p[1]>=T0-1e-6),win.map(w=>round(w,0,f?1:3)).filter(w=>w.every(p=>p[1]>T0)),(u,v)=>{let p=skin(u,v);const zm=postF(s,min(p[1],s.A[1][1]));if(i===0&&p[2]>zm)p=skin(...at(zm,p[1]));return [p[0]-.036,p[1],p[2]]},{du:A.du,dv:A.dv,r:.003,deep:.02});
     if(!f)doorcard(k,s,r,d,i)};i===0?k.bone('doorL',go):go()})
   // Quarter: trim below, pillars above, round the windows there.
   const Dn=s.doors.at(-1),zr=(Dn.b1??Dn.b)-.004,zt=(Dn.b2??Dn.b1??Dn.b)-.004,zb=C?null:s.TAIL0+(s.rz(s.T1)-s.TAIL0>.3?.10:.02)
@@ -34,7 +34,7 @@ function lining(k,s,r){
    k.on(r.quarterLow??card,r.cardHex).grid(f?1:4,1,(a,b)=>{const z=lerp(zr+.03,ze,a);return [lerp(X(z,edge(z)),cabin(max(z,C?-99:s.TAIL0),T0)[0]-.03,b),edge(z)+.004,z]},{flip:false})
   }
   // Front pillar and foot-well side.
-  k.on(up);const ya=edge(s.A[0][0]),yb=rail(s.A[1][0]),n=f?2:6;k.loft([0,1].map(q=>Array.from({length:n+1},(_,i)=>{const y=lerp(ya,yb-.02,i/n),z=s.lineA(y)-(q?(s.apil??.05)+.028:-.010),p=skin(...at(z,y));return [p[0]-(q?.036:.050),y,z-(q?0:.02)]})),{closed:false,flip:false})
+  k.on(up);const ya=edge(s.A[0][0]),yb=rail(s.A[1][0]),n=f?2:6;k.loft([0,1].map(q=>Array.from({length:n+1},(_,i)=>{const y=lerp(ya,yb-.02,i/n),z=q?postF(s,y)-.028:s.lineA(y)+.010,p=skin(...at(z,y));return [p[0]-(q?.036:.050),y,z-(q?0:.02)]})),{closed:false,flip:false})
   const za=(s.doors[0].a1??s.doors[0].a)+.01;if(r.fw>za)k.on(card,r.cardHex).grid(3,3,(a,b)=>{const z=lerp(za-.02,r.fw,a),y=lerp(r.fl,edge(z)-.02,b);return [s.flank(z,min(y,s.K))[0]-.06,y,z]},{flip:false})
   // What shows at the door's edges.
   const D={...s.doors[0]};D.a=min(D.a,s.F-(s.archF?.[0]??.4)-.02);const jd=D.a<s.doors[0].a-.001?.045:.10;const sl=D.sill??s.sill,xo=(z,y=sl)=>s.flank(...at(z,min(y,edge(z)-.004)))[0]-.014;k.on('inpaint').quad([xo(D.a)-.06,sl-.006,D.a],[xo(D.a)+.006,sl-.006,D.a],[xo(D.b)+.006,sl-.006,D.b],[xo(D.b)-.06,sl-.006,D.b]);for(const [z,w] of [[D.b-.004,0],[D.a+.004,1]]){{const e=edge(z),ys=w&&!f?[sl,lerp(sl,e-.15,.5),e-.15,e-.10,e]:f?[sl,e]:[0,1,2,3,4].map(i=>lerp(sl,e,i/4)),J=y=>w?lerp(jd,.014,smooth(e-.15,e-.10,y)):.10;for(let i=0;i+1<ys.length;i++){const a=ys[i],t=ys[i+1],q=[[xo(z,a)-J(a),a,z],[xo(z,a),a,z],[xo(z,t),t,z],[xo(z,t)-J(t),t,z]];w?k.quad(q[3],q[2],q[1],q[0]):k.quad(...q)}}}
@@ -89,7 +89,7 @@ function posts(k,s,r){
   s.doors.forEach((d,i)=>{const open=d.top==='none',go=()=>{k.on(r.frameIn??up);const a=min((d.a1??d.a)-.004,i===0?s.lineA(T0)-(s.apil??.05):99),b=(d.b1??d.b)+.004;sheet([0,1,2].map(q=>Array.from({length:7},(_,j)=>{const z=lerp(b,a,j/6),l=skin(z,s.K),u=skin(z,T0);return q?[u[0]-(q===1?.030:.036),u[1]+(q===1?.004:.020),u[2]]:[min(l[0]-.055,s.X0(z)-.055),l[1]-.006,l[2]]})))}
    // The leg of the first door's frame ahead of its window: it swings with the door.
    const leg=()=>{const w=doorLine(s,0).win[0];if(!w)return;const at_=y=>{let z=null;w.forEach((p,j)=>{const q=w[(j+1)%w.length];if((p[1]-y)*(q[1]-y)<=0&&p[1]!==q[1]){const v=lerp(p[0],q[0],(y-p[1])/(q[1]-p[1]));z=z===null?v:max(z,v)}});return z};const F=t=>at(...doorFront(s,t)),[cz,cy]=F(1),top=w.reduce((m,p)=>hypot(p[0]-cz,p[1]-cy)<hypot(m[0]-cz,m[1]-cy)?p:m)[1],low=min(...w.map(p=>p[1]))
-    k.on(r.frameIn??up);const R=Array.from({length:9},(_,j)=>{const [z1,v]=F(j/8),z=min(z1,s.lineA(max(v,T0))-(s.apil??.05)),e=at_(clamp(v,low+.002,top-.002));return e===null?null:[[z+.004,.020],[min(e,z)-.003,.020],[min(e,z)-.003,.004]].map(([q,d])=>{const p=skin(q,max(v,T0));return [p[0]-d,p[1],p[2]]})}).filter(Boolean);if(R.length>1)sheet(R[0].map((_,c)=>R.map(l=>l[c])))}
+    k.on(r.frameIn??up);const R=Array.from({length:9},(_,j)=>{const [z1,v]=F(j/8),z=min(z1,postF(s,max(v,T0))),e=at_(clamp(v,low+.002,top-.002));return e===null?null:[[z+.004,.020],[min(e,z)-.003,.020],[min(e,z)-.003,.004]].map(([q,d])=>{const p=skin(q,max(v,T0));return [p[0]-d,p[1],p[2]]})}).filter(Boolean);if(R.length>1)sheet(R[0].map((_,c)=>R.map(l=>l[c])))}
    if(!open)i===0?k.bone('doorL',()=>{go();leg()}):go()
    // The post behind this door, sill to rail.
    if(open)return;k.on(up);const b1=d.b1??d.b,b2=d.b2??b1,top=rail(b2)-.01,low=max(d.sill??s.sill,r.fl-.02,s.foot(b1+.03,b1-.03).reduce((m,p)=>max(m,p[1]),0)+.012),Y=[low,lerp(low,s.K,.5),s.K-.002,T0+.002,lerp(T0,top,.33),lerp(T0,top,.66),top]
@@ -98,7 +98,7 @@ function posts(k,s,r){
   // Over the doors and the side windows, up to the roof lining.
   if(!s.noroof){k.on(up);const n=16,za=s.A[1][0]-.02,zE=C?Math.max(zb,C[1][0]+.02):Math.max(zb,s.RR+.012);sheet(Array.from({length:n+1},(_,i)=>{const z=lerp(za,zE,i/n),y=rail(z),h=s.roofH(clamp(z,s.RR,s.RF)),q=clamp(z,s.RR+.03,s.RF-.03),zi=C?z:max(z,s.RR+.03),c=s.roof(h-.03,q),e=s.roof(h-.075,q);return [side(z,y-.022,.031),side(z,y-.012,.031),side(z,y-.002,.034),[c[0],c[1]-.030,zi],[e[0],e[1]-.030,zi]]}))}
   // The front pillar behind the door's own front edge.
-  if(s.doors[0].top!=='none'){k.on(up);sheet([-.030,.004,.5,1].map((o,i)=>[0,.25,.5,.75,1].map(t=>{const [z,y]=doorFront(s,t),e=s.lineA(y)-.003,p=skin(...at(i<2?min(e,z+o):lerp(min(e,z+.004),e,o),t?y:y+.002));return [p[0]-[.030,.032,.034,.012][i],p[1],p[2]-(i===3?.020:0)]})));const [z0,y0]=doorFront(s,0);sheet([[z0-.03,.030],[z0+.03,.040],[max(z0+.05,s.A[0][0]+.01),.055]].map(([z,d],i)=>[r.fl,lerp(r.fl,y0,.5),s.K-.02,s.K,T0+.006].map(y=>{const p=y<=s.K?s.flank(z,y):s.flank(z,s.K),e=s.edge(z)-(i===2?.055:0);const Y=y>s.K?e+(y-s.K)*.8:min(p[1],e);if(y<=s.K)return [p[0]-d,Y,z];const zi=min(z,s.lineA(Y)-.012);return [min(p[0]-d,skin(...at(zi,Y))[0]-.030),Y,zi]})))}
+  if(s.doors[0].top!=='none'){k.on(up);sheet([-.030,.004,.5,1].map((o,i)=>[0,.125,.25,.375,.5,.625,.75,.875,1].map(t=>{const [z,y]=doorFront(s,t),e=s.lineA(y)-.003,p=skin(...at(i<2?min(e,z+o):lerp(min(e,z+.004),e,o),t?y:y+.002));return [p[0]-[.030,.032,.034,.012][i],p[1],p[2]-(i===3?.020:0)]})));const [z0,y0]=doorFront(s,0);sheet([[z0-.03,.030],[z0+.03,.040],[max(z0+.05,s.A[0][0]+.01),.055]].map(([z,d],i)=>[r.fl,lerp(r.fl,y0,.5),s.K-.02,s.K,T0+.006].map(y=>{const p=y<=s.K?s.flank(z,y):s.flank(z,s.K),e=s.edge(z)-(i===2?.055:0);const Y=y>s.K?e+(y-s.K)*.8:min(p[1],e);if(y<=s.K)return [p[0]-d,Y,z];const zi=min(z,s.lineA(Y)-.012);return [min(p[0]-d,skin(...at(zi,Y))[0]-.030),Y,zi]})))}
  })
 }
 function doorcard(k,s,r,d,i){
