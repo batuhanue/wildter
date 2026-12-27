@@ -48,7 +48,9 @@ export function shape(c){
   else if(v<=K){y=lerp(ys,edge(z)-rh(z),(v-ys)/(K-ys));x=W(z)-inset(y)}
   else{const a=min(1,(v-K)/RL)*Q,sw=edge(z)-rh(z);x=W(z)-inset(sw)-rw(z)*(1-cos(a));y=sw+rh(z)*sin(a);if(v>KR){shelf=min(1,(v-KR)/LG)*(c.ledge??.012);x-=shelf}}
   if(bulge&&v<KR)x+=swelled(toZ(z0,y),y);if(c.blister&&v<KR)x+=pressed(toZ(z0,y),y)
-  if(u>NOSE){const over=u-NOSE-cr*Q;if(over>0){x=max(0,FX-over);y=squash(x,y,face(x,min(y,yt)));return [x,y,face(x,y)]}const p=noseTurn(max(x,FX+.0005),min(y,yt),max(0,over/(cr*Q)+1));x=min(x,p[0]);return [x,squash(x,y,p[1]),p[1]]}
+  if(u>NOSE){const over=u-NOSE-cr*Q;if(over>0){x=max(0,FX-over);y=squash(x,y,face(x,min(y,yt)));return [x,y,face(x,y)]}const p=noseTurn(max(x,FX+.0005),min(y,yt),max(0,over/(cr*Q)+1));x=min(x,p[0]);if(y<=yt)return [x,y,p[1]]
+   // Over the lip the pressing-down is the one of the seam above, reached little by little: the wing rolls over in one sweep, without a dent.
+   const xe=W(NOSE)-inset(edge(NOSE)-rh(NOSE))-rw(NOSE),e=noseTurn(max(xe,FX+.0005),yt,max(0,over/(cr*Q)+1)),r=(q,w)=>(squash(q,yt+1,w)-yt),m=clamp((v-(yt<ys?yt:ys))/(KR-min(yt,ys)),0,1);return [x,yt+(y-yt)*lerp(r(x,p[1]),r(min(xe,e[0]),e[1]),m*m*(3-2*m)),p[1]]}
   if(z0<TAIL0)return tailTurn(x,y,TAIL0-z0)
   return [x,y,toZ(z0,y)]
  }

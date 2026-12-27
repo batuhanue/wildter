@@ -14,11 +14,14 @@ export function sheets(s){
  const tail=(q,v)=>{const p=s.flank(s.RU-(HX-abs(q)),v),x=mid(p,s.RU-HX,v,q,.5);return [q<0?x:-x,p[1],p[2]]}
  return {nose:(q,y)=>nose(q,V(min(s.NOSE,s.FU+s.FX-abs(q)),y)),noseV:nose,tail:(q,y)=>tail(q,V(max(s.TAIL0,s.RU-HX+abs(q)),y)),HX,sOf:z=>s.FU+s.FX-z,sOfB:z=>z-s.RU+HX}
 }
-const fine=(a,b,S)=>[...range(a,b,.12),...[S,S+.03,S+.06,S+.09,S+.13,S+.18].flatMap(v=>[v,-v])]
+const fine=(a,b,S)=>[...range(a,b,.12),...[S,S+.015,S+.03,S+.045,S+.06,S+.075,S+.09,S+.11,S+.13,S+.155,S+.18].flatMap(v=>[v,-v])]
 /** The front skin between the wings, with its holes in (s, y). */
 export function front(k,s,holes=s.mouth??[]){
- const f=k.far,M=sheets(s),S=s.FX-(s.faceIn??0),z=s.FU+s.FX-S,y0=s.lowF??s.sill,o={du:f?[0]:fine(-S,S,s.FX),dv:f?[]:[...range(y0,s.ys,.1),...(s.tone??[]).flatMap(t=>[t[0],t[1]]).filter(y=>y>y0&&y<s.ys),lerp(s.ys,s.K,.5),s.K,s.K+RL*.5]}
- k.on(s.stuff??'paint');const foot=z<s.NOSE?s.foot(s.NOSE,z,f?2:6).map(([u,v])=>[s.FU+s.FX-u,v]):[[S,y0]];const g=.002,R=[...foot.slice(0,-1),[foot.at(-1)[0]-g,foot.at(-1)[1]]],top=s.hoodless?s.T0:s.KR-.003
+ const f=k.far,M=sheets(s),S=s.FX-(s.faceIn??0),z=s.FU+s.FX-S,y0=s.lowF??s.sill,o={du:f?[0]:fine(-S,S,s.FX),dv:f?[]:[...range(y0,s.ys,.1),...(s.tone??[]).flatMap(t=>[t[0],t[1]]).filter(y=>y>y0&&y<s.ys),lerp(s.ys,s.K,.5),lerp(s.ys,s.K,.75),...[0,.2,.4,.6,.8].map(t=>s.K+RL*t)]}
+ k.on(s.stuff??'paint');const foot=z<s.NOSE?s.foot(s.NOSE,z,f?2:6).map(([u,v])=>[s.FU+s.FX-u,v]):[[S,y0]]
+ // An opening that reaches round the corner of the nose is cut in the face too.
+ if(z<s.NOSE&&foot[0][1]>y0+.005){const q=s.FU+s.FX;foot.unshift([q-s.legZ(0,0,y0),y0],...s.arch(0,f?2:6).filter(p=>p[0]>s.NOSE+.003&&p[1]>y0+.003).map(([a,b])=>[q-a,s.V(s.NOSE,b)]))}
+ const g=.002,R=[...foot.slice(0,-1),[foot.at(-1)[0]-g,foot.at(-1)[1]]],top=s.hoodless?s.T0:s.KR-.003
  const lip=x=>s.hoodless?top:min(top,s.V(min(s.NOSE,s.FU+s.FX-abs(x)),s.yt+.003)),FX=s.FX-.004,T=s.hoodless?[[S-g,top]]:S>s.FX+.02?[[S-g,top],[s.FX+.004,top],[FX,lip(FX)]]:[[S-g,lip(S-g)]]
  const L=[...R,...T,...[...T].reverse().map(([a,b])=>[-a,b]),...[...R].reverse().map(([a,b])=>[-a,b])];M.S=S
  toned(k,s,()=>k.panel(L,holes.map(h=>round(h.map(([a,b,r])=>[a,s.V(min(s.NOSE,s.FU+s.FX-abs(a)),b),r??.01]),0,f?1:4)),M.noseV,{...o,r:.004,deep:s.faceDeep??.03}));return M
@@ -26,7 +29,7 @@ export function front(k,s,holes=s.mouth??[]){
 export function grille(k,s,M,g){
  const f=k.far,{x0,x1,y0,y1}=g,dz=g.d??.035,m=raised((a,b)=>M.nose(a,b),-dz),w=x1-x0,h=y1-y0,st=g.stuff??'grille',line=g.line??rect(x0,y0,x1,y1,g.r??.01,3)
  k.on('black').panel(grow(line,.012),[],raised(M.nose,-dz-.03),{du:f?[0]:range(x0,x1,.15),r:0,deep:0})
- const B=(a,b,c,d,o=.0,t=.012)=>{const n=max(1,Math.round(abs(c-a)/.12));for(let i=0;i<n;i++){const p=m(lerp(a,c,i/n),lerp(b,d,i/n),o),q=m(lerp(a,c,(i+1)/n),lerp(b,d,(i+1)/n),o);bar(k,p,q,g.t??.012,t)}}
+ const B=(a,b,c,d,o=.0,t=.012)=>{const e=g.t??.012,r=min(.003,e*.3,t*.3);if(!f&&abs(b-d)<1e-6&&abs(c-a)>.02){const n=max(2,Math.ceil(abs(c-a)/.07));k.loft([[-e/2,-t/2],[-e/2,t/2-r],[-e/2+r,t/2],[e/2-r,t/2],[e/2,t/2-r],[e/2,-t/2]].map(([h,q])=>Array.from({length:n+1},(_,i)=>m(lerp(a,c,i/n),b+h,o+q))),{closed:false,flip:c<a});return}const n=max(1,Math.round(abs(c-a)/.12));for(let i=0;i<n;i++){const p=m(lerp(a,c,i/n),lerp(b,d,i/n),o),q=m(lerp(a,c,(i+1)/n),lerp(b,d,(i+1)/n),o);bar(k,p,q,g.t??.012,t)}}
  const inside=y=>{let a=1e9,b=-1e9;for(let i=0;i<line.length;i++){const p=line[i],q=line[(i+1)%line.length];if((p[1]-y)*(q[1]-y)<=0&&abs(p[1]-q[1])>1e-9){const x=lerp(p[0],q[0],(y-p[1])/(q[1]-p[1]));a=min(a,x);b=max(b,x)}}return [a,b]},insideX=x=>{let a=1e9,b=-1e9;for(let i=0;i<line.length;i++){const p=line[i],q=line[(i+1)%line.length];if((p[0]-x)*(q[0]-x)<=0&&abs(p[0]-q[0])>1e-9){const y=lerp(p[1],q[1],(x-p[0])/(q[0]-p[0]));a=min(a,y);b=max(b,y)}}return [a,b]}
  k.on(st);const n=f?Math.ceil((g.n??6)/2):g.n??6,nv=f?0:g.nv??0,skip=g.skip
  if(g.kind!=='v')for(let i=0;i<n;i++){const y=y0+h*(i+.5)/n,[a,b]=inside(y);if(b>a)B(a,y,b,y,0,g.deep??.022)}
@@ -88,6 +91,8 @@ export function plate(k,s,p,yaw=0,tilt=0,w=.40,h=.088){k.at(p,[tilt,yaw,0],()=>{
 export function bezel(k,map,L,stuff,{w=.010,h=.010,deep=.02,closed=true,r}={}){const f=k.far,l=r===null?L:round(L.map(([a,b,q])=>[a,b,q??r??.01]),0,f?1:4);k.on(stuff).bead(l,raised(map,0),[[-w,-deep],[-w,h*.55],[-w*.45,h],[w*.45,h],[w,h*.55],[w,-deep*.3]],{du:f?[]:range(-1.6,1.6,.10)})}
 /** The end as it stands at one height, upright: what sits on a bumper lies on this, not on the leaning skin behind it. */
 export const wall=(map,y0,o=0)=>raised((q,y)=>{const p=map(q,y0);return [p[0],y,p[2]]},o)
+/** The bright guard under a bumper: a sheet that tapers to its ends, slots pressed in it. y: the height it is hung at; half widths a below, b above. */
+export function guard(k,map,y,a,b,y0,y1,{o=.034,n=4,w=.070,stuff='silver'}={}){const p=wall(map,y),h=y1-y0;sheet(k,p,[[-a,y0,.012],[a,y0,.012],[b,y1,.03],[-b,y1,.03]],stuff,{o,deep:.05,edge:.010});if(!k.far)for(let i=0;i<n;i++){const x=n>1?lerp(-b*.75,b*.75,i/(n-1)):0;sheet(k,p,[[x-w,y0+h*.10,.006],[x+w,y0+h*.10,.006],[x+w*.74,y0+h*.44,.006],[x-w*.74,y0+h*.44,.006]],'black',{o:o+.001,deep:.001,r:.004})}}
 /** A sheet of anything cut to a line on the nose or tail, o out of it; `edge`: how round its rim is. */
 /** The same on both sides: the line given for the car's left. */
 export const twin=(k,map,L,stuff,o)=>{for(const q of [1,-1])sheet(k,map,L.map(([a,b,r])=>[a*q,b,r]),stuff,o)}

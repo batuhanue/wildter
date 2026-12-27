@@ -3,7 +3,7 @@ import {cab,cabunder,cabin} from './w12.mjs'
 const {rect,round,lerp,bend}=K
 /** The mid-size double cab with the big open mouth. */
 export default {...cab,id:'24',brand:'Kuroda',name:'Canyon Crew',wb:3.236,hw:.925,R:.395,tw:.265,rr:.210,track:.795,colours:{paint:0x676b6d,cloth:0x4a4d51,soft:0x2d2f32,hard:0x34373a,liner:0x4a4c4f,clad:0x2f3134},
- nose:2.372,rear:[[.5,-2.74],[1.27,-2.74]],sill:.52,lowF:.46,lowB:.60,cab:[-1.12],yt:1.112,tum:.185,tone:null,
+ nose:2.372,faceIn:-.55,rear:[[.5,-2.74],[1.27,-2.74]],sill:.52,lowF:.46,lowB:.60,cab:[-1.12],yt:1.112,tum:.185,tone:null,
  edge:[[2.318,1.165],[1.883,1.222],[.90,1.285],[.088,1.300],[-1.179,1.318],[-2.7,1.328]],rail:[[.435,1.742],[-.05,1.788],[-.50,1.802],[-1.04,1.790]],
  sec:[[.50,.050],[.66,.016],[.80,.002],[.96,.006],[1.12,.004],[1.24,.022]],lines:[[1.215,.012,.06],[.795,.016,.07]],bulge:[{w:.20,h:.018,flat:.4},{w:.20,h:.018,flat:.4}],roll:[.08,.075,.014,.018],
  A:[[.92,1.236],[.395,1.727]],C:[[-1.14,1.314],[-.93,1.778]],cr:.24,tr:.12,bow:.13,lip:.12,lipY:.05,rake:[[.48,-.10],[.68,-.02],[.84,0],[1.0,-.03],[1.06,-.06]],
