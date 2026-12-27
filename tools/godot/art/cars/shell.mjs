@@ -83,6 +83,8 @@ export function shell(k,s){
    if(!whole)cut(ln,wins(),cabin,{deep:.03})
    // Rail over the doors.
    cut([at(zt,rail(zt)-(s.top??.022)+.004),[zt,T1],[A[1][0]-.0,T1],at(A[1][0]-.012,rail(A[1][0])-(s.top??.022)+.004)],[],cabin,{r:.002,deep:.02})
+   // The rubber the doors close against: without it daylight stands over them.
+   if(!f&&D0.top!=='none'&&!s.noroof){k.on('black');const g=s.top??.022;k.loft(range(zt-.004,A[1][0]-.010,.09).map(z=>[-g-.016,-g*.4,.002].map(d=>{const y=rail(z)+d,p=cabin(...at(z,y));return [p[0]-.021,p[1],z]})),{closed:false});for(const d of doors){const a=d.b1??d.b,b=d.b2??a,y0=edge(a)+.004,y1=rail(b)-g;k.loft([0,.25,.5,.75,1].map(t=>{const y=lerp(y0,y1,t),z=lerp(a,b,t);return [-.020,0,.020].map(e=>{const p=cabin(...at(z+e,min(y,rail(z+e)-.004)));return [p[0]-.021,p[1],z+e]})}),{closed:false,flip:true})}}
   }
   // Front pillar.
   upper();{const ya=edge(A[0][0]),yb=rail(A[1][0]),ap=(s.apil??.05)-.003,l=[],m=[];for(const t of [0,.2,.4,.6,.8,1]){const y=lerp(ya,yb,t),z=s.lineA(y);l.push(at(z,y));m.push(at(z-ap,min(y,rail(z-ap)-(t===1?0:0))))}
@@ -129,7 +131,9 @@ export function shell(k,s){
   const L=round([...R,...R.map(([x,v,r])=>[-x,v,r]).reverse()],0,f?1:4),w=s.roofX((RF+RR)/2),e=f?[-.9,-.6,0,.6,.9]:[-.985,-.95,-.89,-.8,-.65,-.45,-.22,0,.22,.45,.65,.8,.89,.95,.985],lz=(RF-RR)
   toned(k,s,()=>k.panel(L,(f?[]:s.holes?.roof??[]),C?s.roof:(x,v)=>s.roof(x*s.roofH(clamp(v,RR,RF))/s.roofX(clamp(v,RR,RF)),v),{du:[...e.map(q=>q*w),...(f?[]:s.ribs??[])],dv:rows,flip:true,deep:0,r:0}))
   // The head of each big pane is closed up to the edge of the roof, so that nothing of the lining shows between them.
-  if(!f)toned(k,s,()=>{for(const [P,v,w] of C?[[S,RF-.004,1],[s.rearpane,RR+.004,-1]]:[[S,RF-.004,1]]){const h=P.half(P.len),X=Array.from({length:19},(_,i)=>i/9-1),lo=X.map(a=>{const p=P(a*(h-.001),P.len-.006);return [p[0],p[1],p[2]-w*.001]}),hi=X.map(a=>{const r=s.roof(a*(s.roofX(v)-.001),v);return [r[0],r[1]-.0015,r[2]-w*.001]});for(let i=0;i<18;i++){const q=[lo[i],lo[i+1],hi[i+1],hi[i]];k.quad(...(w>0?q:q.reverse()))}}})
+  if(!f)toned(k,s,()=>{for(const [P,v,w] of C?[[S,RF-.004,1],[s.rearpane,RR+.004,-1]]:[[S,RF-.004,1]]){const h=P.half(P.len),X=Array.from({length:19},(_,i)=>i/9-1),lo=X.map(a=>{const p=P(a*(h-.001),P.len-.006);return [p[0],p[1],p[2]-w*.001]}),hi=X.map(a=>{const t=v-w*.016,r=s.roof(a*(s.roofX(t)-.004),t);return [r[0],r[1]-.0012,r[2]]});for(let i=0;i<18;i++){const q=[lo[i],lo[i+1],hi[i+1],hi[i]];k.quad(...(w>0?q:q.reverse()))}}})
+  // The same along both sides, under the seam of roof and wall.
+  if(!f)k.both(()=>toned(k,s,()=>{const Z=[RR+.004,...range(RR+.02,RF-.01,.06),RF-.004],l=Z.map(z=>{const p=cabin(...at(z,rail(z)-.010)),r=s.roof(s.roofX(z)-.016,z);return [[p[0]-.0014,p[1],p[2]],[r[0],r[1]-.0014,z]]});for(let i=0;i+1<l.length;i++)k.quad(l[i][0],l[i][1],l[i+1][1],l[i+1][0])}))
   if(s.drip)k.both(()=>k.faint(()=>k.on(s.drip).tube(Array.from({length:(f?3:44)+1},(_,i)=>{const z=lerp(A[1][0],C?C[1][0]:TAIL0-s.tr*Math.PI/2*.92,i/(f?3:44)),p=cabin(z,T1);return [p[0]+(s.dripO??.004),p[1]-.004,p[2]]}),s.dripR??.007,f?4:6)))
  }
 }
