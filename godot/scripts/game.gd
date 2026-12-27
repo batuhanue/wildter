@@ -450,6 +450,7 @@ func pose(dt: float) -> void:
 	if cinema.on: cam.near = .08; cam.fov = cinema.fov
 	view.visible = true
 	view.soften(low, truck.normal, truck.tyre.twist, dt); var hung := t.slice(1); var hubs := truck.hubs(t[0], hung); tools.change(t[0], hubs); view.pose(cam.position, hubs, inside, sin(PI * door / .65) * .82 if door > 0 else 0.0, smoothstep(0, 1, tail) * 1.75, truck.handwheel, [t[0].affine_inverse() * truck.beam(0, hung), t[0].affine_inverse() * truck.beam(1, hung)])
+	var rips := truck.kit.spare.torn; view.cut = view.cut + (Vector4(float(rips[0]), float(rips[1]), float(rips[2]), float(rips[3])) - view.cut).clampf(0, dt * 5) if rips.has(true) else Vector4.ZERO
 	view.lights((.72 if cinema.on else maxf(day.state.night, .5)) if lamps == 1 else 0.0 if lamps == 0 else day.state.night, phase == "RUNNING" or cinema.on)
 	RenderingServer.global_shader_parameter_set("w_car", at); RenderingServer.global_shader_parameter_set("w_car_way", Vector3(sin(heading), 0, cos(heading)))
 	Lap.mark("kamera ve araç"); fx.town(cam.position, day.state.night, dt, day.low); Lap.mark("kasaba ışıkları")

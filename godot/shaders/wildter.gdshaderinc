@@ -7,6 +7,8 @@ uniform vec4 hubs[4]; // middle of each wheel, how far its tyre is pressed
 uniform vec3 feet[4]; // the ground under it
 uniform vec3 tyre = vec3(0.24, 0.16, 0.43); // where its wall begins, how high the wall is, the wheel's radius
 uniform float twist = 0.0; // of the frame
+uniform vec4 torn = vec4(0.0); // tyres with a cut side: the carcass hangs on its rim like a wet sack
+uniform vec3 axles = vec3(-0.43, 1.2, -1.2); // the wheels at rest: height, front, rear
 uniform float thin = 0.0; // the caster of the shadow stands a little inside the skin it falls on
 uniform float dirt = 0.36;
 uniform vec3 dirt_color = vec3(0.1441, 0.0976, 0.0513);
@@ -29,6 +31,12 @@ void vertex() {
 		int t = b == LINK ? AXLE : b == LINK + 1 ? AXLE + 1 : b == LINK + 2 ? 5 : b == LINK + 3 ? 3 : b; p = mix(p, go(t, p, 1.0), UV.x); n = mix(n, go(t, n, 0.0), UV.x);
 	} else if (b > 0) { p = go(b, p, 1.0); n = go(b, n, 0.0); }
 	if (b >= HUB && b < HUB + 4) {
+		if (torn[b - HUB] > 0.0) { // no air: the tread sags off the rim, the sides fold, the lips of the cut stand out
+			int i = b - HUB; vec3 at = vec3(hubs[i].xyz), a = vec3(part[b * 3].x, part[b * 3 + 1].x, part[b * 3 + 2].x), r = p - at; float s = dot(r, a); vec3 out_ = r - a * s; float far = length(out_), wall = clamp((far - tyre.x) / tyre.y, 0.0, 1.0);
+			vec2 q = vSpot.yz - vec2(axles.x, i < 2 ? axles.y : axles.z); float turn = atan(q.y, q.x), k = torn[i] * wall, lip = (abs(turn) - 0.62) * 7.0;
+			p -= out_ / max(far, 0.01) * k * tyre.y * (0.17 + 0.10 * sin(turn * 5.0 + 1.0)) + feet[i] * k * tyre.y * 0.30;
+			p += a * sign(s) * torn[i] * (0.045 * sin(turn * 9.0) * wall * (1.0 - wall) * 4.0 + 0.030 * exp(-lip * lip) * wall);
+		}
 		// The tyre is soft: what would reach below the ground lies flat on it, and the wall above swells sideways, ahead and behind.
 		int i = b - HUB; vec3 g = feet[i], a = vec3(part[b * 3].x, part[b * 3 + 1].x, part[b * 3 + 2].x), f = cross(a, g), r = p - hubs[i].xyz;
 		float sq = hubs[i].w, s = dot(r, a), h = -dot(r, g), wall = clamp((length(r - a * s) - tyre.x) / tyre.y, 0.0, 1.0), lower = smoothstep(0.05, tyre.z - sq, h);

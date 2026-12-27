@@ -4,6 +4,10 @@ class_name TruckView extends Node3D
 var data: Dictionary; var mats := {}; var near := true; var fine := {}; var far: Array[MeshInstance3D] = []; var rows := PackedVector4Array(); var bone := {}
 var lamps: Array[SpotLight3D] = []; var shade: MeshInstance3D
 var low := PackedFloat64Array([0, 0, 0, 0]); var ground := [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]; var twist := 0.0; var spare := Transform3D(); var loose := false ## the fifth wheel, where it is while off the tailgate; tyre squash, the ground under each, frame twist
+var cut := Vector4.ZERO: ## which tyres are torn, and how far they have come off
+	set(v):
+		if v == cut: return
+		cut = v; for k in mats: mats[k].set_shader_parameter("torn", v)
 var rim := MeshInstance3D.new(); var hinge := Node3D.new() ## the lit edge of the driver's door while it can be opened
 var hood := 0.0; var cargo := true; var uncapped := false ## how far the bonnet is up; the load on the rack; the filler's cap off
 var now := {speed = 0.0, rpm = 0.0, fuel = 0.0, heat = 0.0, gear = 0.0, range = 0.0, gas = 0.0, brake = 0.0, clutch = 0.0, wipe = 0.0, head = 0.0, spin = 0.0} ## what the needles, levers and pedals show, a little behind the truth
@@ -31,7 +35,7 @@ func wear(id: String, pack: Resource = null) -> void:
 	for i in data.bones.size(): bone[data.bones[i]] = i
 	var v := func(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 	var lit := PackedVector4Array(); for i in 6: var q: Array = tale.lamps[mini(i, tale.lamps.size() - 1)] if tale.lamps else [9, 9, .1, .1]; lit.append(Vector4(q[0], q[1], q[2], q[3]))
-	for k in mats: mats[k].set_shader_parameter("tyre", v.call(tale.tyre))
+	for k in mats: mats[k].set_shader_parameter("tyre", v.call(tale.tyre)); mats[k].set_shader_parameter("axles", Vector3(data.rig.hub0.at.y, data.rig.hub0.at.z, data.rig.hub2.at.z))
 	mats.paint.set_shader_parameter("lamp", lit); mats.paint.set_shader_parameter("tail", tale.tail); mats.paint.set_shader_parameter("dome", v.call(tale.dome))
 	var lo: Vector3 = v.call(tale.box[0]); var box := AABB(lo, v.call(tale.box[1]) - lo); var beam: Vector3 = v.call(Cars.of(id).spots.beam if Cars.of(id) else tale.beam)
 	lamps[0].transform = Transform3D(Basis.looking_at(Vector3(0, -.77, 12.08)), beam)

@@ -131,6 +131,10 @@ w_yards={
 "type": "vec4",
 "value": Vector4(1000000, 0, 1000000, 0)
 }
+w_lens={
+"type": "vec4",
+"value": Vector4(1000000, 0, 1000000, 0)
+}
 w_car_way={
 "type": "vec3",
 "value": Vector3(0, 0, 1)

@@ -24,7 +24,7 @@ static func bay(g: Game) -> void:
 	if on_foot: g.stand(p, y); g.pitch = look
 static func step(g: Game) -> void:
 	if g.cinema.on or not on(g): return
-	var p := g.place(); var h := g.camp.hangar; if h.near(p.x, p.z, 15): g.story.tell("hangar")
+	var p := g.place(); var h := g.camp.hangar; var desk := h.at(Hangar.DESK.x, 0, Hangar.DESK.z); if Vector2(p.x - desk.x, p.z - desk.z).length() < 5.0: g.story.tell("catalogue")
 	if g.story.step().get("on", "") == "camphome" and not g.walker and g.story.turn() == 3 and Vector2(p.x - Game.HOME.truck[0], p.z - Game.HOME.truck[1]).length() < NEAR: arrive(g)
 
 ## Ordered from the book: it is theirs, and it is waiting behind the doors.
@@ -52,18 +52,27 @@ static func reveal(g: Game) -> void:
 		func() -> void: # the player stands before the open doors
 			h.put(1); v.burn = 1; v.spot = Vector3(0, 3.4, 1.2); g.lamps = was; var p := h.at(1.7, 0, o + 2.4); p.y = World.height(p.x, p.z) + .05; g.leave_walk(); var d := g.truck.global_position - p; g.stand(p, atan2(d.x, d.z)), lit)
 
-## Almost home. The tyre goes, and the film goes on when the jack is already under the bumper.
+## Almost home. A sound wheel rolls beside the eye, bursts before it and folds up on its rim; the truck goes down on that
+## corner, and the film goes on when the jack is already under the bumper.
 static func arrive(g: Game) -> void:
-	var c := g.cinema; var kit := g.truck.kit; var hub := Vector3(.86, -.42, 1.25); var home := {}
-	var tear := func() -> void: kit.spare.reset(); kit.spare.torn[WHEEL] = true; kit.hole[WHEEL] = true; kit.cold[WHEEL] = minf(kit.cold[WHEEL], 1.5)
+	var c := g.cinema; var kit := g.truck.kit; var home := {}; var done := [false]
+	var tear := func() -> void: kit.spare.reset(); kit.spare.torn[WHEEL] = true; kit.hole[WHEEL] = true; kit.cold[WHEEL] = 0.0
 	var set_ := func() -> void:
-		g.reset(Vector3(NAN, 0, 0)); g.phase = "OFF"; g.truck.running = false; g.truck.handbrake = true; tear.call(); var t := g.truck.global_transform; home.t = t; var p := t * Vector3(2.5, 0, 2.05); p.y = World.height(p.x, p.z) + .05; var d := t * hub - p; g.stand(p, atan2(d.x, d.z)); g.pitch = -.42
-	var local := func(v: Vector3) -> Vector3: return (home.get("t", g.truck.global_transform) as Transform3D) * v
-	tear.call(); g.story.tell("camphome"); c.play([
-		{s = 3.1, at = func(k: float, _t: float) -> Array: var t := g.drawn[0]; return [t * Vector3(lerpf(3.4, 2.75, k), lerpf(.05, -.2, k), lerpf(3.1, 2.4, k)), t * Vector3(.75, -.36, 1.2), lerpf(46, 40, k)]},
-		{s = 4.3, dip = true, hold = .35, at = func(k: float, _t: float) -> Array: return [local.call(Vector3(lerpf(2.35, 1.95, k), -.66, lerpf(3.55, 3.25, k))), local.call(Vector3(.70, lerpf(-.42, -.18, k), 1.75)), lerpf(44, 40, k)]},
-		{s = 3.6, at = func(k: float, _t: float) -> Array: var q := ease_(k); return [local.call(Vector3(lerpf(4.0, 4.6, q), lerpf(-.35, .12, q), lerpf(3.2, 3.7, q))), local.call(Vector3(0, .25, .5)), 46.0]}],
-		[[0.0, func() -> void: g.sound.ui("tyre_burst", 1.0); kit.pops.append(WHEEL); c.shake = 1.0; c.brake = .12; if g.kick.amount > 0: Input.vibrate_handheld(160, .8)], [.7, func() -> void: c.brake = .5], [3.1, set_], [3.45, func() -> void: c.music("score_jack", .7)], [4.0, func() -> void: kit.spare.job = {wheel = WHEEL, stage = 1, t = 0.0, wait = false}]],
+		done[0] = true; g.reset(Vector3(NAN, 0, 0)); g.phase = "OFF"; g.truck.running = false; g.truck.handbrake = true; tear.call(); g.story.tell("camphome"); var t := g.truck.global_transform; home.t = t; var h := hub(g); var p := t * Vector3(h.x + 1.64, 0, h.z + .8); p.y = World.height(p.x, p.z) + .05; var d := t * h - p; g.stand(p, atan2(d.x, d.z)); g.pitch = -.42
+	var local := func(v: Vector3) -> Vector3: # as it stands, until the jack takes it
+		if kit.spare.job.is_empty(): home.t = g.drawn[0]
+		return (home.t as Transform3D) * v
+	var by := hub(g); var near := by + Vector3(1.0, 0, .55) # always the same look at the wheel, whatever stands on it
+	c.play([
+		{s = 2.7, clear = true, at = func(k: float, _t: float) -> Array: var t := g.drawn[0]; var q := ease_(k); return [t * (by + Vector3(lerpf(2.5, 1.55, q), lerpf(.12, -.10, q), lerpf(1.7, .95, q))), t * (by + Vector3(0, -.04, 0)), lerpf(38, 34, q)]},
+		{s = 2.3, clear = true, at = func(k: float, _t: float) -> Array: var t := g.drawn[0]; return [t * Vector3(lerpf(1.35, 1.10, k), by.y + .14, by.z + lerpf(3.9, 3.5, k)), t * Vector3(.18, by.y + .10, by.z), 40.0]},
+		{s = 2.6, dip = true, hold = .3, clear = true, at = func(k: float, _t: float) -> Array: return [local.call(by + (near - by) * lerpf(1.55, 1.25, k) + Vector3(0, lerpf(.20, .02, k), 0)), local.call(by + Vector3(-.05, -.08, 0)), lerpf(46, 42, k)]},
+		{s = 3.6, clear = true, at = func(k: float, _t: float) -> Array: return [local.call(Vector3(lerpf(2.35, 2.0, k), by.y - .20, by.z + lerpf(2.3, 2.0, k))), local.call(Vector3(by.x - .16, lerpf(-.42, -.16, k), by.z + .35)), lerpf(46, 42, k)]},
+		{s = 2.6, clear = true, at = func(k: float, _t: float) -> Array: var q := ease_(k); return [local.call(Vector3(lerpf(3.7, 4.2, q), lerpf(-.35, .10, q), by.z + lerpf(1.9, 2.4, q))), local.call(Vector3(.1, .2, .5)), 46.0]}],
+		[[0.0, func() -> void: c.brake = .10], [.85, func() -> void: tear.call(); g.sound.ui("tyre_burst", 1.0); kit.pops.append(WHEEL); g.fx.rip(g, WHEEL); c.shake = 1.0; if g.kick.amount > 0: Input.vibrate_handheld(160, .8)], [1.5, func() -> void: c.brake = .42; c.say("LASTİK PATLADI", "Sol ön lastik", 3.4)], [2.7, func() -> void: c.brake = .8],
+			[5.0, set_], [5.35, func() -> void: c.music("score_jack", .7)], [7.7, func() -> void: kit.spare.job = {wheel = WHEEL, stage = 1, t = 0.0, wait = false}]],
 		func() -> void:
-			if home.is_empty(): set_.call()
+			if not done[0]: set_.call()
 			kit.spare.job = {wheel = WHEEL, stage = 1, t = Spare.CHANGE[1].s, wait = true}, Callable(), false)
+## The middle of the wheel that goes, in the truck's frame.
+static func hub(g: Game) -> Vector3: var h := Gear.HUBS[WHEEL]; return Vector3(h.x, g.view.data.rig["hub%d" % WHEEL].at.y, h.y)

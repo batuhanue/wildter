@@ -193,6 +193,17 @@ func _wheels(game: Game, t: Truck, body: Transform3D, v: Vector3, light: float, 
 	if up.y < 0: up = -up
 	shade.mm.set_instance_transform(4, Transform3D(lay(up, fw) * Basis.from_scale(Vector3(Cars.at.under.x, 1, Cars.at.under.y)), (foot[0] + foot[1] + foot[2] + foot[3]) * .25 + up * .085)); shade.mm.set_instance_custom_data(4, Color(under * dim, 1, 0, 0))
 
+## A tyre lets go: air and dust out of its side, and shreds of the tread over the ground.
+func rip(game: Game, i: int) -> void:
+	var t := game.drawn[0]; var h := Gear.HUBS[i]; var side := t.basis.x * signf(h.x); var p: Vector3 = t * Vector3(h.x, game.view.data.rig["hub%d" % i].at.y - .22, h.y) + side * .16; var v := game.truck.linear_velocity; var light: float = game.day.state.daylight
+	for n in 26:
+		var w := side * randf_range(1.2, 4.2) + Vector3(randf() - .5, randf_range(-.1, .9), randf() - .5) * 2.2 + v * .55; var life := randf_range(.6, 1.5)
+		smoke.add(Transform3D(Basis(w, Vector3(clock, life, randf_range(.55, 1.25)), Vector3.ZERO), p + side * randf() * .1), lin(0xb7a88e) * (.42 + .62 * light), Color(randf(), 1, 0, 0)); smoke.last = maxf(smoke.last, clock + life)
+	for n in 34:
+		var w := side * randf_range(.8, 4.5) + Vector3(randf() - .5, randf_range(.5, 1.5), randf() - .5) * 3.0 + v * .7; var land := (w.y + sqrt(w.y * w.y + 5.0)) / 9.81
+		bits.add(Transform3D(Basis(w, Vector3(clock, land + randf_range(1.4, 2.6), land), Vector3(-randf_range(.02, .05) if n % 3 else randf_range(.02, .035), randf() * 6.3, randf() * 6.3)), p), lin([0x17181a, 0x222326, 0x2c2d2f].pick_random()), Color((randf() - .5) * 22, 0, 0, 0))
+	bits.last = maxf(bits.last, clock + 4)
+
 ## Leaves and petals off a bush the truck runs through; `dust` for what a saw throws: many small crumbs.
 func leaves(p: Vector3, tint: Array, v: Vector3, h: float, dust := false) -> void:
 	for i in int((6 if dust else 3) + h * 14 * minf(1, v.length() / 6)):

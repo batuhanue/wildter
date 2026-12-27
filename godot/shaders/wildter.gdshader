@@ -13,6 +13,11 @@ void fragment() {
 	if (kind == 2) { float g = grain(UV * 420.0) * 0.6 + grain(UV * 910.0) * 0.4, w = grain(UV * 9.0); bump = g * 0.00022 * fine; base *= 0.86 + 0.24 * w + 0.12 * (g - 0.5) * fine; rough = clamp(rough + 0.14 * (g - 0.5) * fine + 0.10 * (w - 0.5), 0.2, 1.0); }
 	else if (kind == 9) { vec2 q = UV * 1500.0; float g = 0.5 + 0.25 * (sin(q.x) + sin(q.y)); bump = g * 0.00018 * fine; base *= 0.90 + 0.12 * g * fine + 0.14 * (grain(UV * 14.0) - 0.4); }
 	else if (kind == 10) { float s = hash(floor(vPaint.rg * 900.0)); vec2 q = UV * vec2(16.0, 16.0); float a = abs(NORMAL.y) > 0.0 ? 1.0 : 1.0, r = grain(q * vec2(3.0, 34.0) + s * 40.0) * 0.6 + grain(q * vec2(9.0, 90.0) + s * 11.0) * 0.4; base *= 0.74 + 0.46 * r * a; bump = r * 0.0003 * fine; rough = clamp(rough + 0.15 * (r - 0.5), 0.1, 1.0); }
+	else if (kind == 3 && torn != vec4(0.0) && torn[(vSpot.z > 0.0 ? 0 : 2) + (vSpot.x > 0.0 ? 1 : 0)] > 0.0 && vStuff.x > 0.87) { // a cut through the side, its cords and its lining bare
+		vec2 q = vSpot.yz - vec2(axles.x, vSpot.z > 0.0 ? axles.y : axles.z); float turn = atan(q.y, q.x), wall = (length(q) - tyre.x) / tyre.y, rag = grain(vec2(turn * 26.0, wall * 9.0)), along = turn / 0.62;
+		float gap = (abs(wall - 0.58 - 0.10 * sin(turn * 4.0)) - 0.27 * (1.0 - along * along) + 0.10 * (rag - 0.5)) * step(abs(along), 1.0) + step(1.0, abs(along));
+		float cords = 0.5 + 0.5 * sin(turn * 210.0); base = gap < -0.05 ? vec3(0.003) : gap < 0.03 ? mix(vec3(0.30, 0.23, 0.13), vec3(0.05), cords) : base * (0.92 + 0.16 * rag); open *= gap < -0.05 ? 0.25 : 1.0;
+	}
 	else if (kind == 3) base *= 0.92 + 0.16 * grain(vSpot.yz * 60.0 + vSpot.x * 40.0);
 	else if (kind == 1) rough += 0.05 * (grain(vSpot.xz * 7.0 + vSpot.y * 5.0) - 0.5);
 	// Mud climbs from the sills; the cabin stays clean.

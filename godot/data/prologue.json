@@ -1,6 +1,6 @@
 [
  {"id":"prolog","name":"Prolog","missions":[
-  {"id":"ilk_arac","name":"İlk araç","xp":60,"steps":[{"on":"hangar","text":"Köydeki araç hangarına yürü","at":"hangar"},{"has":"own","text":"Katalogdan aracını seç","at":"catalogue"},{"on":"start","text":"Aracına bin","at":"truck"},{"on":"camphome","text":"Aracı kampa götür","at":"home"}]},
-  {"id":"patlak","name":"Patlak lastik","xp":80,"needs":["ilk_arac"],"steps":[{"has":"tyres","text":"Patlak lastiği stepneyle değiştir","at":"wheel"},{"has":"jackdown","text":"Aracı krikodan indir","at":"wheel"}]}
+  {"id":"ilk_arac","name":"İlk araç","xp":60,"steps":[{"on":"catalogue","text":"Köydeki araç kataloğuna git","at":"catalogue"},{"has":"own","text":"Katalogdan aracını seç","at":"catalogue"},{"on":"start","text":"Aracına bin","at":"truck"},{"on":"camphome","text":"Aracı kampa götür","at":"home"}]},
+  {"id":"patlak","name":"Patlak lastik","xp":80,"needs":["ilk_arac"],"steps":[{"has":"tyres","text":"Patlayan sol ön lastiği stepneyle değiştir","at":"wheel"},{"has":"jackdown","text":"Aracı krikodan indir","at":"wheel"}]}
  ]}
 ]

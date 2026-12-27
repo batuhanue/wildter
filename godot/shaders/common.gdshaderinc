@@ -15,6 +15,7 @@ global uniform vec4 w_sunny; // to the light, how dark the clouds' shade is
 global uniform vec3 w_glow; // what the haze gains towards the sun
 
 const float W_PI = 3.14159265;
+float segment(vec2 p, vec4 s) { vec2 a = p - s.xy, b = s.zw - s.xy; return length(a - b * clamp(dot(a, b) / max(dot(b, b), 1e-4), 0.0, 1.0)); } // how far p is from the line between two points
 #include "air.gdshaderinc"
 varying float w_shade;
 vec4 w_haze(float depth, vec3 ray) {

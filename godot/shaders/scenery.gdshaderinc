@@ -23,6 +23,7 @@ uniform int life = 0;
 global uniform vec2 w_homes;
 global uniform vec3 w_car;
 global uniform vec3 w_car_way;
+global uniform vec4 w_lens; // see grass.gdshader
 varying flat vec4 vFade; // z: a pane, w: whose
 varying vec3 vTint;
 // Plaster, wood or stone (tools/godot/art/skins.mjs): a relief laid along the grain of every facet near the eye.
@@ -58,6 +59,7 @@ void vertex() {
 		vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		if (sway > 0.03) {
 			if (VERTEX.y != 0.0) at += windLean(VERTEX, origin, tall, w_time, sway);
+			if (w_lens.x < 1e5) at = mix(origin - vec3(0.0, 0.2, 0.0), at, smoothstep(0.55, 1.35, segment(origin.xz, w_lens)));
 			// undergrowth gives way to the truck: it lies down under it and leans off its sides
 			vec2 off = origin.xz - w_car.xz;
 			if (dot(off, off) < 9.2 && at.y > origin.y) {
