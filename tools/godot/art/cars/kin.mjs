@@ -1,9 +1,9 @@
 // What many cars share: whole sets of small parts by one call each.
-import {rect,round,bend,lerp,add,spline} from '../wildter/kit.mjs'
+import {rect,round,bend,lerp,add,spline,clamp} from '../wildter/kit.mjs'
 import {front,grille,lamp,cover,lens,sweep,plate,sheets,raised} from './face.mjs'
-import {lid,panes,wipers,mirror,handles,strip,flares,steps,flaps,snorkel,ladder} from './tail.mjs'
+import {gape as gapeAt,lid,panes,wipers,mirror,handles,strip,flares,steps,flaps,snorkel,ladder} from './tail.mjs'
 import {badge,word} from './marks.mjs'
-const Q=Math.PI/2,{PI,abs,min,max}=Math
+const Q=Math.PI/2,{PI,abs,min,max,sin,cos}=Math
 import * as G from './gear.mjs'
 /** What lies on the roof or in the bed is its load: it makes room when the game puts something else there. */
 export const laid=f=>(k,p,...r)=>k.deck?.(p[0],p[2])<p[1]?k.bone('cargo',()=>f(k,p,...r)):f(k,p,...r)
@@ -51,9 +51,31 @@ const clampz=(s,z)=>max(s.RR,min(s.RF,z))
 export function curtain(k,p,y1,{hex=0xb59c74,w=.16,ax=[0,0,1],tie=.55}={}){if(k.far)return;const n=11;k.on('canvas',hex);const f=(t,i)=>{const s=abs(t-tie)<.2?lerp(.45,1,abs(t-tie)/.2):1,q=(i/(n-1)-.5)*w*s,o=(i%2?.013:-.013);return [p[0]+ax[0]*q+(ax[2]?o:0),lerp(p[1],y1,t),p[2]+ax[2]*q+(ax[2]?0:o)]};for(const fl of [false,true])k.loft([0,.2,.4,tie,.7,.85,1].map(t=>Array.from({length:n},(_,i)=>f(t,i))),{closed:false,flip:fl})}
 /** A short-wave set with its curled lead. */
 export function radio(k,p,yaw=0){if(k.far)return;k.at(p,[0,yaw,0],()=>{k.on('inblack').box(.30,.11,.24,[0,.055,0],.006);k.on('screenlit',0xd8892c).box(.10,.045,.004,[-.03,.070,-.121],.001);k.on('hard2');for(let i=0;i<10;i++)k.box(.012,.010,.006,[.06+(i%5)*.018,.082-Math.floor(i/5)*.02,-.122],.002);for(const x of [-.12,-.09,-.03,.0,.03,.10])k.at([x,.022,-.12],[-Q,0,0],()=>k.lathe([[.011,0],[.010,.014],[0,.016]],10));k.on('black').tube(Array.from({length:60},(_,i)=>[-.13+.006*Math.cos(i*.9),.03-Math.sin(i/59*PI)*.13,-.13-.006*Math.sin(i*.9)+i*.0002]),.0025,4)})}
-/** The lid over a boot, from the back glass to the edge of the tail. */
-export function boot(k,s,{m=.09,bone='gate'}={}){s.boot=true;const z0=s.C[0][0]-.10,z1=s.TAIL0-s.tr+.012,f=k.far,X=z=>s.flank(max(z,s.TAIL0),s.KR)[0]-m;k.bone(bone,()=>{k.on(s.stuff??'paint').panel(round([[X(z1)-.02,z1,.03],[X(z0),z0,.04],[-X(z0),z0,.04],[-X(z1)+.02,z1,.03]],0,f?1:4),[],(x,z)=>[x,s.edge(z)+(s.crown??.03)*.7*(1-(x/s.hw)**2)-.010*max(0,(z0-.02-z)/(z0-z1))**8,z],{flip:true,du:f?[0]:[-.5,-.25,0,.25,.5],dv:f?[]:range(z1,z0,.12),r:.004,deep:.02})});(s.hinge??={})[bone]={at:[0,s.edge(z0),z0],axis:[1,0,0],open:1.05}
- k.on(s.stuff??'paint');k.both(()=>{const n=f?2:14,turn=z=>z<s.TAIL0?s.tr*(1-Math.sqrt(max(0,1-((s.TAIL0-z)/s.tr)**2))):0;k.grid(n,1,(a,b)=>{const z=lerp(z0+.10,z1,a**.7),o=s.flank(max(z,s.TAIL0),s.KR);return [lerp(max(X(z)+.004,o[0]-.002-turn(z)),X(z)+.003,b),lerp(o[1],s.edge(z)+(s.crown??.03)*.7*(1-(X(z)/s.hw)**2),b),z]},{flip:false})});if(!f){k.on('inblack');const n=9,Y=(x,z)=>s.edge(z)+(s.crown??.03)*.7*(1-(x/s.hw)**2)-.030;k.both(()=>k.grid(n,1,(a,b)=>{const z=lerp(z0+.10,z1-.004,a),x=X(z)+lerp(.022,-.034,b);return [x,Y(x,z),z]},{flip:false}));k.on(s.stuff??'paint')}const zc=s.C[0][0];k.panel([[X(z0)+m,z0+.003],[X(z0)+m,zc+.02],[-X(z0)-m,zc+.02],[-X(z0)-m,z0+.003]],[],(x,z)=>[x,s.edge(z)+(s.crown??.03)*.7*(1-(x/s.hw)**2)-.004,z],{du:[-.5,0,.5],r:0,deep:0,flip:true})}
+/** The deck behind the back glass: one swept sheet from the edge of one wing to that of the other. In it the lid, its rear edge rolled down to meet the tail's
+ *  own lid (call that one first); the strips beside it and the piece before the glass stay with the body. `m` strip, `rho` radius of the rolled edge. */
+export function boot(k,s,{m=.045,bone='gate',rho=.016,rc=.045,g=.0025}={}){
+ s.boot=true;const f=k.far,zc=s.C[0][0],z0=zc-.10,st=s.stuff??'paint',end=s.RU-(s.post??.05),y1=s.lids?.at(-1)?.[1]??s.edge(s.TAIL0)-.03,cr=(s.crown??.03)*.7,T=[]
+ // The edge of the wing, seen from above: out along the side, round the corner, a hand's breadth along the tail.
+ for(let i=0,n=f?16:90;i<=n;i++)T.push(s.flank(lerp(zc+.03,end,i/n),s.KR));const e=T.at(-1),ei=T.findIndex(p=>p[2]<=T.at(-1)[2]+.004),on=(z,j)=>{for(let i=1;i<=ei;i++)if(z>=T[i][2])return lerp(T[i][j],T[i-1][j],clamp((z-T[i][2])/(T[i-1][2]-T[i][2]||1),0,1));return T[ei][j]}
+ const X=z=>on(z,0),Y=(x,z)=>on(z,1)+cr*(1-min(1,abs(x)/X(z))**2),tail=x=>s.dish(x,s.edge(s.TAIL0)-rho),zE=tail(0)
+ // Half the width of the lid: a strip beside it that draws in towards the tail; its front corners are round.
+ const Xa=X(z0)-m,Xb=e[0]-.010,Xl=z=>{const t=clamp((z0-z)/(z0-zE),0,1),d=z0-z,q=!f&&d<rc?rc-Math.sqrt(max(0,rc*rc-(rc-d)**2)):0;return min(lerp(Xa,Xb,t**1.4),X(z)-.012)-q}
+ const flat=f?[0,.5,1]:[0,.012,.03,.06,.10,.18,.28,.38,.48,.58,.68,.78,.86,.92,.965,1],L=f?1:5,rows=[...flat.map(t=>[t,0]),...Array.from({length:L},(_,i)=>[1,(i+1)/L*Q]),[1,Q,1]]
+ // One place of the lid's sheet: the row (how far back, how far round the edge, then straight down), and x.
+ const at=(r,x)=>{const zt=tail(x)+rho,z=lerp(z0,zt,r[0]),y=Y(x,z);return r[2]?[x,y1+.004,zt-rho]:[x,y-rho*(1-cos(r[1])),z-rho*sin(r[1])]},side=(r,o=0)=>{const z=lerp(z0,tail(Xb)+rho,r[0]);return at(r,Xl(z)+o)}
+ const N=f?2:16;k.bone(bone,()=>{k.on(st).grid(rows.length-1,N,(a,b)=>{const r=rows[Math.round(a*(rows.length-1))],w=side(r)[0];return at(r,lerp(w,-w,b))})
+  if(!f){k.g++;for(const q of [1,-1])k.grid(rows.length-1,1,(a,b)=>{const p=side(rows[Math.round(a*(rows.length-1))]);return [q*(p[0]-.001*b),p[1]-.016*b,p[2]+(p[1]<y1+.03?.012*b:0)]},{flip:q>0});k.grid(N,1,(a,b)=>{const x=lerp(Xl(z0),-Xl(z0),a),p=at([0,0],x);return [x,p[1]-.016*b,z0]},{flip:true})
+   k.on('inpaint').grid(6,6,(a,b)=>{const r=[lerp(.03,.97,a),0],w=side(r)[0]-.02,p=at(r,lerp(w,-w,b));return [p[0],p[1]-.020,p[2]]},{flip:true})}})
+ ;(s.hinge??={})[bone]={at:[0,s.edge(z0),z0],axis:[1,0,0],open:1.05}
+ // The strips: from the wing's edge in to the lid, round the corner and down to the tail's lid.
+ const U=(()=>{const o=[];for(const r of rows){if(r[1]||r[2]){const y=r[2]?y1-.012:lerp(e[1],e[1]-rho,r[1]/Q);o.push([gapeAt(s,y)+.003,y,s.dish(gapeAt(s,y),y)]);continue}const z=lerp(z0,T[ei][2],r[0]);if(r[0]<.86||f&&r[0]<1)o.push([X(z),on(z,1),z]);else o.push(null)}
+  // Round the corner the rows are shared out along the edge itself.
+  const c=o.map((p,i)=>p?null:i).filter(i=>i!==null);if(c.length){const za=o[c[0]-1][2];let i0=T.findIndex(p=>p[2]<=za);if(i0<1)i0=1;const n=c.length;c.forEach((i,j)=>{const q=lerp(i0,T.length-1,(j+1)/n),a=Math.floor(q),b=min(T.length-1,a+1);o[i]=T[a].map((v,h)=>lerp(v,T[b][h],q-a))})}return o})()
+ k.on(st);k.both(()=>{k.grid(rows.length-1,f?1:3,(a,b)=>{const i=Math.round(a*(rows.length-1)),r=rows[i],o=U[i],q=side(r,g);if(r[2])q[1]=y1-.012;if(b===0){const d=[o[0]-q[0],o[2]-q[2]],l=Math.hypot(...d)||1;return r[1]||r[2]?o:[o[0]+d[0]/l*.005,o[1]-.0014,o[2]+d[1]/l*.005]}if(b===1)return q;const p=o.map((v,h)=>lerp(v,q[h],b));if(!r[1]&&!r[2]&&p[2]>s.TAIL0)p[1]=Y(p[0],p[2]);return p})
+  if(!f){k.g++;k.on('inblack').grid(rows.length-1,1,(a,b)=>{const p=side(rows[Math.round(a*(rows.length-1))],lerp(.022,-.026,b));return [p[0],p[1]-.018,p[2]+(p[1]<y1+.03?.016:0)]})}})
+ // Before the lid, up to the foot of the glass.
+ k.on(st).grid(f?1:4,f?2:16,(a,b)=>{const z=lerp(zc+.022,z0+g,a),w=X(z);return [lerp(w,-w,b),Y(lerp(w,-w,b),z),z]});if(!f){k.g++;k.on('inblack').grid(8,1,(a,b)=>{const x=lerp(Xa,-Xa,a);return [x,Y(x,z0)-.020,z0+lerp(.02,-.03,b)]},{flip:true})}
+}
 import {range} from './shape.mjs'
 /** The skirt under a bumper behind (or before): painted sheet that closes the body from side to side. */
 export const skirt=(k,s,map,reach,y1,y0,{stuff='paint',out=.004,y}={})=>sweep(k,map,reach,[[-.03,y1],[out,y1],[out+.004,lerp(y1,y0,.5)],[out-.006,y0+.02],[out-.02,y0],[-.05,y0+.004]],stuff,{y:y??lerp(y1,y0,.4)})

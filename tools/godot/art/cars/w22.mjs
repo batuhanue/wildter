@@ -5,7 +5,7 @@ const {rect,round,lerp}=K,Q=Math.PI/2
 export function railed(k,s,{a=.10,b=-1.80,h:H0=.088,stuff='clad',bright,slot=[-.42,-1.42]}={}){
  const f=k.far;k.both(()=>{const X=z=>s.roofX(z)-.030,H=z=>s.roof(X(z),z)[1]-.004,n=f?6:20,hh=t=>H0*Math.min(1,Math.sin(Math.PI*Math.min(1,Math.max(.0,t)))*2.6+.10),R=Array.from({length:n+1},(_,i)=>{const t=i/n;return [lerp(a,b,t),hh(t)]})
   k.on(stuff).loft(R.map(([z,h])=>[[X(z)-.026,H(z)],[X(z)-.024,H(z)+h*.8],[X(z)-.014,H(z)+h],[X(z)+.012,H(z)+h],[X(z)+.024,H(z)+h*.75],[X(z)+.030,H(z)]].map(([x,y])=>[x,y,z])),{caps:true});if(f)return
-  if(slot)k.on('black').loft(Array.from({length:9},(_,i)=>{const z=lerp(...slot,i/8),e=i===0||i===8?.008:.018;return [[X(z)+.0285,H(z)+.046-e,z],[X(z)+.0270,H(z)+.046+e,z]]}),{closed:false,flip:true})
+  for(const q of slot?Array.isArray(slot[0])?slot:[slot]:[])k.on('black').loft(Array.from({length:9},(_,i)=>{const z=lerp(...q,i/8),e=i===0||i===8?.008:.018;return [[X(z)+.0285,H(z)+.046-e,z],[X(z)+.0270,H(z)+.046+e,z]]}),{closed:false,flip:true})
   if(bright)k.on('silver').loft(Array.from({length:15},(_,i)=>{const t=i/14,z=lerp(...bright,t),h=hh((z-a)/(b-a)),e=i===0||i===14?.2:1;return [[-.019,h*.93],[-.013,h+.005*e],[.011,h+.005*e],[.021,h*.86],[.0265,h*.70]].map(([x,y])=>[X(z)+x,H(z)+y,z])}),{closed:false,flip:true})})
  return {X:z=>s.roofX(z)-.030,Y:z=>s.roof(s.roofX(z)-.030,z)[1]-.004+H0}
 }

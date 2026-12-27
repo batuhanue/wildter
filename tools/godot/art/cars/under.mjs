@@ -93,7 +93,7 @@ function pan(k,s,g,U){
  k.quad([-X(z1),y0,z1],[X(z1),y0,z1],[X(z1),s.edge(z1)-.03,z1-.0],[-X(z1),s.edge(z1)-.03,z1]);if(f)return
  k.both(()=>{ // ribs pressed in, sill and long members
   const a=z1-.12,b=te+.12,xw=min(X(0),X(b)),n=max(1,Math.round((xw-t[0]-.10)/.15));for(let i=0;i<n;i++){const x=t[0]+.10+(xw-t[0]-.16)*(i+.5)/n;for(const [p,q] of [[a,(a+b)/2+.05],[(a+b)/2-.05,b]])k.panel(round([[x-.026,p,.024],[x+.026,p,.024],[x+.026,q,.024],[x-.026,q,.024]],0,4),[],(u,v)=>[u,y0-.009,v],{flip:false,deep:.010,r:.007})}
-  if(U.kind!=='ladder'){k.box(.075,.055,(a-b)*1.10,[t[0]+.05,y0-.026,(a+b)/2],.010);k.box(.05,.075,(a-b)*1.08,[X((a+b)/2)-.03,y0-.030,(a+b)/2],.010);k.on('rubber');for(const z of [a-.02,b+.02])k.box(.045,.016,.09,[X(z)-.03,y0-.075,z],.004)}
+  if(U.kind!=='ladder'){k.box(.075,.055,(a-b)*1.10,[t[0]+.05,y0-.026,(a+b)/2],.010);k.box(.05,.075,(a-b)*1.08,[min(X((a+b)/2)-.03,s.flank((a+b)/2,s.sill+.004)[0]-.055),y0-.030,(a+b)/2],.010);k.on('rubber');for(const z of [a-.02,b+.02])k.box(.045,.016,.09,[min(X(z)-.03,s.flank(z,s.sill+.004)[0]-.055),y0-.075,z],.004)}
   if(!bed||U.bedpan!==0)for(const z of range(ze+.08,zd-.05,.22))if(!(U.well&&abs(z-U.well[1])<U.well[2]+.04))k.on(st,hex).box(tub*2-.10,.016,.03,[0,yd-.008,z],.006)
  })
  if(U.well){const [x,z,q,dp=.16]=U.well;k.on(st,hex).lathe([[q,0],[q*.96,-dp*.8],[q*.88,-dp],[q*.36,-dp],[q*.30,-dp+.02],[0,-dp+.02]].reverse(),30,[x,yd,z]);for(let i=0;i<10;i++){const a=i/10*2*PI;k.box(.022,.010,q*.40,[x+sin(a)*q*.62,yd-dp-.002,z+cos(a)*q*.62],.004,[0,a,0])}}

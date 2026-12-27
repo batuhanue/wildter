@@ -49,7 +49,7 @@ export function shell(k,s){
  const bed=s.deck==='bed',cab=s.cab??[-99,0]// a pickup: the cabin ends at cab[0], the bed runs on behind it
  k.both(()=>{
   // Front wing: from the door round the corner to the face.
-  if(D0.a<NOSE-.02){paint();const y0=s.lowF??s.sill,wl=[...s.foot(NOSE,D0.a+.0025,seg).reverse().map(p=>p),[FU+(s.faceIn??0),y0],[FU+(s.faceIn??0),s.hoodless?T0:KR-.003],...(s.hoodless?[[A[0][0]+.0,T0]]:[]),[D0.a1??D0.a,s.hoodless?T0:KR]]
+  if(D0.a<NOSE-.02){paint();const y0=s.lowF??s.sill,wl=[...s.foot(NOSE,D0.a+.0025,seg).reverse().map(p=>p),[FU+(s.faceIn??0),y0],[FU+(s.faceIn??0),s.hoodless?T0:KR-(s.shut?.0002:.003)],...(s.hoodless?[[A[0][0]+.0,T0]]:[]),[D0.a1??D0.a,s.hoodless?T0:KR]]
    wl[wl.length-1][0]+=.0025;cut(wl,[],flank,{raw:p=>p[0]>FU-(p[1]>s.yt?.022:.002)})}
   // Rear quarter below the belt.
   if(!s.noquarter){paint();const zr=(bed?cab[0]-.012:Dn.b1??Dn.b)-.0025,vt=s.deck?(s.deck==='boot'?KR:KR-.001):T0,p=s.foot(bed?cab[0]-.012:Dn.b-.0025,TAIL0+.0,seg);cut([...p,[RU-(s.leafX?s.postAt(s.lowB??s.sill):s.post??.05),s.lowB??s.sill],...(s.deck?[[RU-(s.post??.05),vt]]:s.leafX?[...range(max(s.lowB??s.sill,.3)+.06,KR-.04,.08).map(v=>[RU-s.postAt(v),v]),[RU-s.postAt(KR-.001),KR-.001],[RU,KR-.001],[TAIL0,T0]]:[[RU-(s.post??.05),KR-.001],[RU,KR-.001],[TAIL0,T0]]),...(s.deck==='boot'?[[C[0][0]-.12,KR],[C[0][0]-.02,T0]]:[]),[zr,s.deck==='bed'?vt:T0]],s.holes?.flank?.map(h=>round(h.map(q=>at(...q)),0,f?1:4))??[],flank)}

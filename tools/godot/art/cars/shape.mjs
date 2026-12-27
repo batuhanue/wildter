@@ -7,11 +7,12 @@ const line=p=>p.length>2?curve(p):p.length===1?()=>p[0][1]:x=>lerp(p[0][1],p[1][
 const up=p=>line([...p].sort((a,b)=>a[0]-b[0]))
 export const RL=.06,LG=.02
 export const range=(a,b,s)=>{const o=[];for(let v=ceil(a/s+1e-6)*s;v<b-1e-6;v+=s)o.push(v);return o}
+/** `shut(z)`: half the width of the bonnet where its shut line runs slantwise over the wings (never less than the straight part of the face, so mind `cr`); `peak(z)`: how high the wing stands over that line in its middle. */
 export function shape(c){
  const s={...c},F=c.wb/2,edge=up(c.edge),rail=up(c.rail),rz=up(c.rear),rake=up(c.rake??[[0,0]]),inset0=up(c.sec),yT=Math.max(...c.sec.map(p=>p[0])),lines=c.lines??[],ridge=y=>{let o=0;for(const [a,h,w,step] of lines){const t=(y-a)/w;o+=step?h*smooth(-1,1,t):h*max(0,1-(sqrt(t*t+.012)-.1095)/.8965)**1.4}return o},inset=y=>inset0(min(y,yT))-ridge(y),cr=c.cr??.10,tr=c.tr??.05,bow=c.bow??.02,bowT=c.bowT??0,A=[c.A[0],[c.A[1][0],rail(c.A[1][0])-.002]],C=c.C&&[c.C[0],[c.C[1][0],rail(c.C[1][0])-.002]]
  const [rwH,rhH,rwB,rhB]=c.roll??[.05,.05,.015,.02],zc=A[0][0],mix=z=>smooth(zc-.02,zc+.18,z)*(C&&c.deck==='boot'?1:1)
  const back=z=>C&&c.deck==='boot'?1-smooth(C[0][0]-.10,C[0][0]+.02,z):0,q=z=>max(mix(z),back(z))
- const rw=z=>lerp(rwB,rwH,q(z)),rh=z=>lerp(rhB,rhH,q(z))
+ const rw=z=>lerp(rwB,c.shut&&z>zc-.02?W(z)-inset(edge(z)-rh(z))-c.shut(z):rwH,q(z)),rh=z=>lerp(rhB,rhH,q(z))
  const NOSE=c.nose-bow-cr,N=c.N??c.nose-bow-(c.lip??.08),yt=c.yt??edge(NOSE)-(c.lipY??.10)
  const zf=c.zf??F-.35,zb=c.zb??-F+.15,TAIL0=rz(.6)+tr
  const W0=z=>c.hw-(c.tf??.02)*clamp((z-zf)/(NOSE-zf),0,1)**2-(c.tb??.015)*clamp((zb-z)/(zb-TAIL0),0,1)**2
@@ -46,7 +47,7 @@ export function shape(c){
   const z0=min(u,NOSE),z=max(z0,TAIL0);let x,y,shelf=0
   if(v<=ys){y=v;x=W(z)-inset(y)}
   else if(v<=K){y=lerp(ys,edge(z)-rh(z),(v-ys)/(K-ys));x=W(z)-inset(y)}
-  else{const a=min(1,(v-K)/RL)*Q,sw=edge(z)-rh(z);x=W(z)-inset(sw)-rw(z)*(1-cos(a));y=sw+rh(z)*sin(a);if(v>KR){shelf=min(1,(v-KR)/LG)*(c.ledge??.012);x-=shelf}}
+  else{const a=min(1,(v-K)/RL)*Q,sw=edge(z)-rh(z);x=W(z)-inset(sw)-rw(z)*(1-cos(a));y=sw+rh(z)*sin(a)+(c.peak&&v<KR?c.peak(z)*(a/Q*(1-a/Q)*4)**1.5:0);if(v>KR){shelf=min(1,(v-KR)/LG)*(c.ledge??.012);x-=shelf}}
   if(bulge&&v<KR)x+=swelled(toZ(z0,y),y);if(c.blister&&v<KR)x+=pressed(toZ(z0,y),y)
   if(u>NOSE){const over=u-NOSE-cr*Q;if(over>0){x=max(0,FX-over);y=squash(x,y,face(x,min(y,yt)));return [x,y,face(x,y)]}const p=noseTurn(max(x,FX+.0005),min(y,yt),max(0,over/(cr*Q)+1));x=min(x,p[0]);if(y<=yt)return [x,y,p[1]]
    // Over the lip the pressing-down is the one of the seam above, reached little by little: the wing rolls over in one sweep, without a dent.
@@ -69,7 +70,7 @@ export function shape(c){
  // The two big panes stand between their foot and their head.
  const pane=(L,bw,way)=>{const hx=t=>{const z=lerp(L[0][0],L[1][0],t),y=lerp(L[0][1],L[1][1],t);return cabX(z,clamp((y-edge(z))/(rail(z)-edge(z)),0,1))},len=hypot(L[1][0]-L[0][0],L[1][1]-L[0][1]);const m=(u,v)=>{const t=v/len,h=hx(clamp(t,0,1));return [u,lerp(L[0][1],L[1][1],t),lerp(L[0][0],L[1][0],t)+way*bw*(1-min(1.2,abs(u)/h)**2.4)]};m.half=v=>hx(clamp(v/len,0,1));m.len=len;m.tilt=Math.atan2(L[0][0]-L[1][0],L[1][1]-L[0][1]);return m}
  const screen=pane(A,c.sb??.05,1),rearpane=C?pane(C,c.cb??.03,-1):null
- const hoodX=z=>X0(min(z,NOSE))-rw(min(z,NOSE)),hl=(c.hl??[]).map(([t,h,w,o={}])=>[t,h,w,o])
+ const hoodX=c.shut?z=>c.shut(min(z,NOSE)):z=>X0(min(z,NOSE))-rw(min(z,NOSE)),hl=(c.hl??[]).map(([t,h,w,o={}])=>[t,h,w,o])
  /** Creases of the bonnet run at one share t of its half width, so they close in as it narrows: [t, height, width, {ridge, z0, z1}]. */
  const creased=(t,z)=>{let y=0;for(const [a,h,w,o] of hl){const q=(abs(t)-(o.t1!==undefined?lerp(a,o.t1,clamp((z-A0)/(N-A0),0,1)):a))/w,k=(o.z0===undefined?1:smooth(o.z0-(o.s??.12),o.z0,z))*(o.z1===undefined?1:1-smooth(o.z1,o.z1+(o.s??.12),z));y+=h*k*(o.ridge?max(0,1-abs(q))**1.3:1-smooth(-1,1,q))}return y}
  const A0=A[0][0],hoodY=(x,z)=>{const h=hoodX(z),t=x/h;return edge(z)+(c.crown??.03)*(1-min(1,abs(t))**2)+(hl.length?creased(t,z):0)+(c.swell?c.swell(x,z,h):0)}

@@ -44,8 +44,8 @@ function lining(k,s,r){
  // Head of the screen, foot-well, firewall, floor with its tunnel.
  const S=s.screen,xu=f?[0]:[-.45,-.2,0,.2,.45];k.on(up).panel(grow(s.glassF,.026),[grow(s.glassF,.004)],(u,v)=>add(S(u,v),[0,-.010,-.028]),{du:xu,deep:.015,r:.003,flip:true})
  if(C&&s.glassB){const P=s.rearpane;k.on(up).panel(grow(s.glassB,s.deck==='bed'?.045:.028),s.noback?[]:s.backs?s.backs.map(b=>grow(round(b,0,f?1:3),.004)):[grow(s.glassB,.004)],(u,v)=>add(P(u,v),[0,-.006,.030]),{du:xu,deep:.015,r:.003})}
- const X=s.X0(0)-.055,t=r.tunnel??[.14,.12],b=r.back,F=r.fw,y=r.fl,fs=r.floor??'carpet';k.on(fs,r.carpetHex);const zk=F-.18
- k.both(()=>{const bd=s.deck==='bed'||s.deck==='boot'&&r.boot!==1||r.deckZ<b+.02,b0=bd?b:r.deckZ,Xb=(s.tub??max(.42,s.hw-s.tw-.16))-.02;k.quad([t[0]+.03,y,b0],[t[0]+.03,y,zk],[X,y,zk],[X,y,b0]);if(!bd){k.quad([0,r.deckY,b],[0,r.deckY,b0],[X,r.deckY,b0],[X,r.deckY,b]);k.quad([0,r.deckY,b0],[0,y,b0],[X,y,b0],[X,r.deckY,b0])};k.quad([t[0]+.03,y,zk],[t[0]+.03,y+.22,F],[X,y+.22,F],[X,y,zk]);if(!f&&r.mats!==0)for(const sg of [1])k.on('mat').at([r.dx,y+.006,r.dz-.23],[0,0,0],()=>{k.box(.42,.010,.44,[0,0,0],.004);for(let i=0;i<9;i++)k.box(.35,.005,.012,[0,.006,-.17+i*.042],.0015)})})
+ const X=min(s.X0(0)-.055,s.flank(...s.at(0,max(r.fl,s.sill+.01)))[0]-.012),t=r.tunnel??[.14,.12],b=r.back,F=r.fw,y=r.fl,fs=r.floor??'carpet';k.on(fs,r.carpetHex);const zk=F-.18
+ k.both(()=>{const bd=s.deck==='bed'||s.deck==='boot'&&r.boot!==1||r.deckZ<b+.02,b0=bd?max(b,-s.F+r.hb+.03):r.deckZ,Xb=(s.tub??max(.42,s.hw-s.tw-.16))-.02;k.quad([t[0]+.03,y,b0],[t[0]+.03,y,zk],[X,y,zk],[X,y,b0]);if(b<b0-.01&&bd)k.quad([t[0]+.03,y,b],[t[0]+.03,y,b0],[Xb,y,b0],[Xb,y,b]);if(!bd){k.quad([0,r.deckY,b],[0,r.deckY,b0],[X,r.deckY,b0],[X,r.deckY,b]);k.quad([0,r.deckY,b0],[0,y,b0],[X,y,b0],[X,r.deckY,b0])};k.quad([t[0]+.03,y,zk],[t[0]+.03,y+.22,F],[X,y+.22,F],[X,y,zk]);if(!f&&r.mats!==0)for(const sg of [1])k.on('mat').at([r.dx,y+.006,r.dz-.23],[0,0,0],()=>{k.box(.42,.010,.44,[0,0,0],.004);for(let i=0;i<9;i++)k.box(.35,.005,.012,[0,.006,-.17+i*.042],.0015)})})
  // Behind the wheel houses the floor of the boot reaches the lining on both sides, and the sill of the gate.
  if(!C&&s.deck!=='bed'&&!f&&r.deckZ>=b+.02)k.both(()=>{const Y=r.deckY,ze=s.TAIL0+.02,za=max(ze+.02,-s.F-r.hb-.03),x=z=>s.flank(max(z,s.TAIL0),s.V(max(z,s.TAIL0),min(Y+.01,edge(z)-.01)))[0]-.055,N=5;for(let i=0;i<N;i++){const p=lerp(ze,za,i/N),q=lerp(ze,za,(i+1)/N);if(x(p)>X||x(q)>X)k.quad([min(X,x(p))-.02,Y,p],[min(X,x(q))-.02,Y,q],[x(q),Y,q],[x(p),Y,p])}
   // Where the flank ends higher than the floor, the lining goes on down to it.
@@ -57,7 +57,7 @@ function lining(k,s,r){
  k.on('inblack').quad([-X,y+.12,F],[-X,edge(F)-.02,F],[X,edge(F)-.02,F],[X,y+.12,F]);
  // From there up to the foot of the glass, so that no outer metal shows over the dash.
  if(!f){const us=Array.from({length:9},(_,i)=>lerp(-X,X,i/8)),lo=u=>[u,edge(F)-.05,F-.003],hi=u=>add(S(u,-.006),[0,-.008,-.042]);for(let i=0;i<8;i++){const a=us[i],b=us[i+1];k.quad(lo(a),hi(a),hi(b),lo(b))}}
- if(s.C&&s.deck){const z=b-.0,yy=edge(z),low=s.deck==='boot'&&!f?r.deckY+s.tw+.05:y;k.on(r.backwall??fs,r.carpetHex).quad([-X,low,z],[-X,yy+.02,z],[X,yy+.02,z],[X,low,z].map(v=>v));if(s.deck==='boot'&&!f)trunk(k,s,r)}
+ if(s.C&&s.deck){const z=b-.0,yy=edge(z),low=s.deck==='boot'&&!f?r.deckY+s.tw+.05:y;k.on(r.backwall??fs,r.carpetHex);{const H=f?[low,yy+.02]:[low,lerp(low,yy,.4),yy-.10,yy-.05,yy-.015,yy+.02],w=y=>min(X,s.flank(z,min(s.V(z,min(y,yy-.001)),s.KR))[0]-.028);for(let i=0;i+1<H.length;i++)k.quad([-w(H[i]),H[i],z],[-w(H[i+1]),H[i+1],z],[w(H[i+1]),H[i+1],z],[w(H[i]),H[i],z])};if(s.deck==='boot'&&!f)trunk(k,s,r)}
 }
 /** The boot of a saloon, lined with felt: its floor, the sides over the wheel houses, the tail behind the lamps, and the recess under the seat into which the fifth wheel reaches. */
 function trunk(k,s,r){

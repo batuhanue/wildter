@@ -45,8 +45,8 @@ export function wipers(k,s,{x=[.52,-.08],len=.50,lay=-1,stuff='black',y=.012}={}
  ;['wiperL','wiperR'].forEach((b,i)=>{const X=x[i],p=P(X,y);s.wiper[b]=add(p,n,.004);k.bone(b,()=>{k.on('iron').at(add(p,n,.004),[Q-P.tilt,0,0],()=>k.lathe([[.014,-.012],[.013,.008],[.007,.015],[0,.016]],10));k.on(stuff).tube([at(X,y,.018),at(X+lay*len*.28,y+.022,.024),at(X+lay*len*.55,y+.05,.014)],.0045,6);k.tube([at(X+lay*len*.12,y+.038,.010),at(X+lay*len*.55,y+.052,.012),at(X+lay*len,y+.060,.010)],.005,6);k.tube([at(X+lay*len*.12,y+.031,.005),at(X+lay*len,y+.053,.005)],.0032,5)})})
 }
 /** A mirror on the door. kind: arm (chromed tubes), square (black shell), mod (painted shell on a foot), west (tall, on two arms). */
-export function mirror(k,s,{z,y,kind='square',stuff='trim',w=.17,h=.115,out=.13,arm}={}){
- const f=k.far;z??=s.lineA(s.edge(s.A[0][0])+.08)-.10;y??=s.edge(z)+.085;const X=s.skin(...s.at(z,y))[0]
+export function mirror(k,s,{z,y,kind='square',stuff='trim',hex,w=.17,h=.115,out=.13,arm}={}){
+ const f=k.far;if(kind==='wing')return wing(k,s,{z,y,stuff,hex,w,h,out});z??=s.lineA(s.edge(s.A[0][0])+.08)-.10;y??=s.edge(z)+.085;const X=s.skin(...s.at(z,y))[0]
  k.both(()=>k.bone('doorL',()=>{const c=[X+out,y+(kind==='west'?.02:0),z+.015]
   if(kind==='west'){k.on(arm??'chrome');k.tube(bend([[X-.01,y+.12,z-.02],[X+out*.9,y+.12,z+.005],[X+out,y+.10,z+.01]],.02),.007,7);k.tube(bend([[X-.01,y-.10,z-.02],[X+out*.9,y-.10,z+.005],[X+out,y-.08,z+.01]],.02),.007,7);k.tube([[X-.01,y-.04,z+.10],[X+out,y,z+.02]],.005,6)}
   else if(kind==='arm'){k.on(arm??'chrome').tube(bend([[X-.004,y-.09,z],[X+out*.6,y-.06,z+.01],[X+out,y,z+.01]],.03),.0075,8);k.box(.02,.012,.06,[X,y-.09,z],.004)}
@@ -54,6 +54,11 @@ export function mirror(k,s,{z,y,kind='square',stuff='trim',w=.17,h=.115,out=.13,
   k.at(c,[0,-.14,0],()=>{const W=w/2,H=h/2;k.on(stuff).panel(rect(-W,-H,W,H,min(W,H)*(kind==='mod'?.62:.35),f?1:5),[],(u,v)=>[u,v,(kind==='mod'?.055:.032)-.030*((u/W)**2*.6+(v/H)**2*.5)],{du:f?[]:[-W*.6,-W*.25,W*.25,W*.6],dv:f?[]:[-H*.5,0,H*.5],deep:kind==='mod'?.065:.040,r:.008});k.on('mirror').plate(rect(-W+.010,-H+.010,W-.010,H-.010,min(W,H)*.45,3),[],{deep:.002,r:.001,at:[0,0,-.012],rot:[0,PI,0]});k.on('black').plate(rect(-W+.002,-H+.002,W-.002,H-.002,min(W,H)*.45,3),[],{deep:.002,r:.001,at:[0,0,-.0095],rot:[0,PI,0]})})
  }))
 }
+/** The mirror of a newer car: a drop-shaped shell, dark below its waist, a thread of light round the tip, on a rubber foot. */
+function wing(k,s,{z,y,stuff,hex,w,h,out}){const f=k.far;z??=s.lineA(s.edge(s.A[0][0])+.08)-.10;y??=s.edge(z)+.085;const X=s.skin(...s.at(z,y))[0],H=h/2,D=.105,T=[[0,.16,-.30,.42],[.05,.50,-.62,.66],[.14,.80,-.84,.84],[.28,.97,-.95,.96],[.46,1,-1,1],[.64,.93,-1,.97],[.80,.77,-.93,.86],[.92,.50,-.76,.66],[.98,.24,-.50,.40],[1,.02,-.24,.20]],waist=-.12
+ const P=(t,a,g=0)=>{const x=lerp(-w/2,w/2,t[0]),mid=waist*H,q=Math.sin(a),e=q>0?mid+(t[1]*H-mid)*q**.9:mid+(mid-t[2]*H)*-((-q)**.8);return [x,e,(D*t[3]+g)*Math.max(0,Math.cos(a))**.75-.012-.030*(t[0]-.3)**2]},A=(a,b,n)=>Array.from({length:n+1},(_,i)=>lerp(a,b,i/n))
+ k.both(()=>k.bone('doorL',()=>{k.on('trim').loft([[X-.012,-.104,.070,.018],[X+.012,-.092,.066,.020],[X+out*.42,-.066,.050,.018],[X+out*.66,-H*.80,.052,.014]].map(([x,o,a,b])=>round([[-a,-b],[a,-b],[a,b],[-a,b]],Math.min(a,b)*.9,f?1:3).map(([p,q])=>[x,y+o+q,z+.010+p])),{closed:true,caps:true,flip:true})
+  k.at([X+out,y,z+.012],[0,-.12,0],()=>{k.on(stuff,hex).loft(T.map(t=>A(Q,0,f?3:8).map(a=>P(t,a))),{closed:false,flip:false});k.on('trim').loft(T.map(t=>A(0,-Q,f?2:6).map(a=>P(t,a,-.0015))),{closed:false,flip:false});if(!f){k.on('silver').tube(T.slice(3,-1).map(t=>P(t,-.20,.0005)),.0030,6);const E=[...T.slice(1,-1).map(t=>[lerp(-w/2,w/2,t[0]),t[1]*H*.96]),...T.slice(1,-1).reverse().map(t=>[lerp(-w/2,w/2,t[0]),t[2]*H*.96])];k.on('black').plate(E.map(([a,b])=>[-a,b]).reverse(),[],{deep:.006,r:.002,at:[0,0,-.013],rot:[0,PI,0]});k.on('mirror').plate(E.map(([a,b])=>[-a*.93,b*.90]).reverse(),[],{deep:.002,r:.001,at:[0,0,-.0145],rot:[0,PI,0]})}else k.on('black').plate(T.slice(1,-1).map(t=>[-lerp(-w/2,w/2,t[0]),t[1]*H]).reverse().concat(T.slice(1,-1).map(t=>[-lerp(-w/2,w/2,t[0]),t[2]*H])),[],{deep:.004,r:0,at:[0,0,-.013],rot:[0,PI,0]})})}))}
 /** Door handles. kind: flap (sunk plate), bar (chromed pull), mod (painted grip), tall (upright, sunk into the edge of the door). */
 export function handles(k,s,{kind='flap',stuff='black',list}={}){
  if(k.far)return;k.both(()=>s.doors.forEach((d,i)=>{const z=(d.b1??d.b)+(d.hz??.115),y=d.hy??s.edge(z)-.085,p=s.skin(...s.at(z,y)),go=()=>k.at(p,[0,Q,0],()=>{
@@ -67,7 +72,7 @@ export function handles(k,s,{kind='flap',stuff='black',list}={}){
 }
 /** A strip laid along the flank from z0 to z1 at height y: [out of the skin, height] each. */
 export function strip(k,s,z0,z1,prof,stuff,hex){const f=k.far,n=f?2:Math.max(2,Math.ceil(abs(z1-z0)/.09));if(!f&&prof.every(p=>typeof p[1]!=='function')){const q=[];prof.forEach((p,i)=>{q.push([p[0]>0?p[0]+.003:p[0],p[1]]);const b=prof[i+1];if(b){const m=Math.floor(abs(b[1]-p[1])/.022);for(let j=1;j<=m;j++){const t=j/(m+1);q.push([lerp(p[0]>0?p[0]+.003:p[0],b[0]>0?b[0]+.003:b[0],t),lerp(p[1],b[1],t)])}}});prof=q}const cut=[...s.doors.flatMap((d,i)=>[d.a,d.b])].filter(z=>z<max(z0,z1)-.01&&z>min(z0,z1)+.01).sort((a,b)=>b-a),pts=[max(z0,z1),...cut,min(z0,z1)]
- k.both(()=>k.faint(()=>{for(let i=0;i+1<pts.length;i++){const a=pts[i]-(i?.003:0),b=pts[i+1]+(i+2<pts.length?.003:0),mid=(a+b)/2,D=s.doors[0],go=()=>{k.on(stuff,hex).loft(Array.from({length:n+1},(_,j)=>{const z=lerp(a,b,j/n);return prof.map(([o,y])=>{const Y=typeof y==='function'?y(z):y;return add(s.skin(...s.at(z,Y)),[o,0,0])})}),{caps:true})};mid<D.a&&mid>D.b?k.bone('doorL',go):go()}}))}
+ k.both(()=>k.faint(()=>{for(let i=0;i+1<pts.length;i++){const a=pts[i]-(i?.003:0),b=pts[i+1]+(i+2<pts.length?.003:0),mid=(a+b)/2,D=s.doors[0],go=()=>{k.on(stuff,hex).loft(Array.from({length:n+1},(_,j)=>{const z=lerp(a,b,j/n);return prof.map(([o,y])=>{const Y=typeof y==='function'?y(z):y;return add(s.skin(...s.at(z,Y)),[typeof o==='function'?o(z):o,0,0])})}),{caps:true})};mid<D.a&&mid>D.b?k.bone('doorL',go):go()}}))}
 /** Flares round the wheel openings. prof: [away from the opening, out of the skin]. */
 export function flares(k,s,{stuff='trim',hex,prof=[[0,-.03],[-.002,.030],[.006,.038],[.030,.036],[.052,.020],[.058,-.004]],bolts=0,grow:o=0,ends=[0,0],only}={}){
  const f=k.far;k.both(()=>{for(const i of only===undefined?[0,1]:[only]){const e=s.arch(i,f?2:7).map(p=>p),X=(p,q)=>s.flank(...s.at(p[0],min(p[1],s.ys)))[0]+q,P=f?[prof[0],prof[2]??prof[1],prof.at(-2),prof.at(-1)]:prof
@@ -120,7 +125,7 @@ export function paneline(k,s,path,{stuff='chrome',w=.0055,o=.003,closed=false}={
 }
 /** One long band of glass, as later cars have it: what stands between the panes is black, a bright line runs round the whole. Call it after fit(). */
 export function dlo(k,s,{stuff='black',chrome,line=.013,w=.005,low=true}={}){
- const f=k.far,{du,dv}=cuts(s,f),M=o=>(u,v)=>{const p=s.skin(u,v);return [p[0]+o,p[1],p[2]]},ord=p=>{const v=[...p].sort((a,b)=>a[1]-b[1]),lo=v.slice(0,2).sort((a,b)=>b[0]-a[0]),hi=v.slice(-2).sort((a,b)=>b[0]-a[0]);return {fb:lo[0],rb:lo[1],ft:hi[0],rt:hi[1]}}
+ const f=k.far,{du,dv}=cuts(s,f),M=o=>(u,v)=>{const p=s.skin(u,v);return [p[0]+o,p[1],p[2]]},ord=p=>{const v=p.map(q=>q[1]),m=(Math.min(...v)+max(...v))/2,z=(a,b)=>b[0]-a[0],lo=p.filter(q=>q[1]<m).sort(z),hi=p.filter(q=>q[1]>=m).sort(z);return {fb:lo[0],rb:lo.at(-1),ft:hi[0],rt:hi.at(-1)}}
  const W=[...s.doors.map((d,i)=>({...ord(doorLine(s,i).win[0]),d,i})),...(s.side??[]).map(w=>ord(w.map(([z,y])=>s.at(z,y))))];if(f&&!chrome)return
  k.both(()=>{for(let i=0;i+1<W.length;i++){const a=W[i],b=W[i+1],d=a.d,g=.004,sb=d?d.b1??d.b:(a.rb[0]+b.fb[0])/2,st=d?d.b2??sb:(a.rt[0]+b.ft[0])/2,A=[[a.rb[0]+.012,a.rb[1]-.004],[sb+g,a.rb[1]-.004],[st+g,a.rt[1]+.004],[a.rt[0]+.012,a.rt[1]+.004]],B=[[sb-(d?g:-g),b.fb[1]-.004],[b.fb[0]-.012,b.fb[1]-.004],[b.ft[0]-.012,b.ft[1]+.004],[st-(d?g:-g),b.ft[1]+.004]]
    const put=L=>k.on(stuff).panel(L,[],M(.0022),{flip:true,du,dv,r:.001,deep:.003});i===0?k.bone('doorL',()=>put(A)):put(A);put(B)}

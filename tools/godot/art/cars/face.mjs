@@ -21,7 +21,7 @@ export function front(k,s,holes=s.mouth??[]){
  k.on(s.stuff??'paint');const foot=z<s.NOSE?s.foot(s.NOSE,z,f?2:6).map(([u,v])=>[s.FU+s.FX-u,v]):[[S,y0]]
  // An opening that reaches round the corner of the nose is cut in the face too.
  if(z<s.NOSE&&foot[0][1]>y0+.005){const q=s.FU+s.FX;foot.unshift([q-s.legZ(0,0,y0),y0],...s.arch(0,f?2:6).filter(p=>p[0]>s.NOSE+.003&&p[1]>y0+.003).map(([a,b])=>[q-a,s.V(s.NOSE,b)]))}
- const g=.002,R=[...foot.slice(0,-1),[foot.at(-1)[0]-g,foot.at(-1)[1]]],top=s.hoodless?s.T0:s.KR-.003
+ const g=.002,R=[...foot.slice(0,-1),[foot.at(-1)[0]-g,foot.at(-1)[1]]],top=s.hoodless?s.T0:s.KR-(s.shut?.0002:.003)
  const lip=x=>s.hoodless?top:min(top,s.V(min(s.NOSE,s.FU+s.FX-abs(x)),s.yt+.003)),FX=s.FX-.004,T=s.hoodless?[[S-g,top]]:S>s.FX+.02?[[S-g,top],[s.FX+.004,top],[FX,lip(FX)]]:[[S-g,lip(S-g)]]
  const L=[...R,...T,...[...T].reverse().map(([a,b])=>[-a,b]),...[...R].reverse().map(([a,b])=>[-a,b])];M.S=S
  toned(k,s,()=>k.panel(L,holes.map(h=>round(h.map(([a,b,r])=>[a,s.V(min(s.NOSE,s.FU+s.FX-abs(a)),b),r??.01]),0,f?1:4)),M.noseV,{...o,r:.004,deep:s.faceDeep??.03}));return M
@@ -73,6 +73,9 @@ export function led(k,s,M,L,{band=[],eyes=[],amber,o=.007,bowl='lampbowl',nx=10,
  if(!f)for(const sg of [1,-1])for(const [x,y,r] of eyes){const p=raised(m,o)(x*sg,y),e=.01,a=m(x*sg+e,y),b=m(x*sg-e,y);k.at(p,[0,Math.atan2(-(a[2]-b[2])*(a[0]>b[0]?1:-1),abs(a[0]-b[0])),0],()=>k.at([0,0,0],[Q,0,0],()=>{k.on('chrome').lathe([[r*1.22,-.004],[r*1.20,.004],[r*1.04,.006],[r,.002]],24);k.on('lamp').lathe([[r,.001],[r*.8,.007],[r*.45,.010],[0,.011]],24)}))}
  return m
 }
+/** A fold pressed into a painted skin: it swells from the line `F` to the sharp line `C` (as many places in each) and drops back beyond it; both ends run out into the skin. */
+export function fold(k,map,C,F,{h=.010,stuff='paint',hex,lip=.014,both=true,n=16,ends=[.14,.14]}={}){if(k.far)return;const R=raised(map,0),at=(L,t)=>{const d=[0];for(let i=1;i<L.length;i++)d.push(d[i-1]+hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1]));const g=t*d.at(-1);let i=1;while(i<L.length-1&&d[i]<g)i++;const q=(g-d[i-1])/(d[i]-d[i-1]);return [lerp(L[i-1][0],L[i][0],q),lerp(L[i-1][1],L[i][1],q)]}
+ for(const sg of both?[1,-1]:[1])k.on(stuff,hex).loft([[0,.0007],[.3,.16],[.55,.38],[.78,.66],[.94,.92],[1,1],[1.0001,.62],[1.0002,-.12]].map(([r,o],i)=>Array.from({length:n+1},(_,j)=>{const t=j/n,c=at(C,t),f=at(F,t),e=smooth(0,ends[0],t)*smooth(1,1-ends[1],t),l=hypot(c[0]-f[0],c[1]-f[1])||1,x=i<6?0:i===6?lip*.35:lip,p=i<6?[lerp(f[0],c[0],r),lerp(f[1],c[1],r)]:[c[0]+(c[0]-f[0])/l*x,c[1]+(c[1]-f[1])/l*x];return R(p[0]*sg,p[1],i===0?.0007:i===7?-.0012:h*o*e-.0015*(1-e)**3)})),{closed:false,flip:(sg>0)===(C[0][1]<F[0][1])})}
 /** Lens straight on the skin: turn lamps, side lights, tail lamps. */
 export function lens(k,map,L,stuff,{r=.008,o=.004,rib=0,frame,both=true,deep=.012,du}={}){
  const f=k.far;for(const sg of both?[1,-1]:[1]){const l=round(L.map(([a,b,q])=>[a*sg,b,q??r]),0,f?1:3),d=f?[]:du??range(-1.9,1.9,.03);if(frame&&!f)k.on(frame).bead(l,raised(map,0),[[-.001,-.006],[0,o+.003],[.005,o+.002],[.008,-.006]],{du:d});k.on(stuff).panel(l,[],raised(map,o),{du:d,r:.0025,deep})
