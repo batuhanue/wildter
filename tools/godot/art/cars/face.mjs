@@ -79,11 +79,11 @@ export function lens(k,map,L,stuff,{r=.008,o=.004,rib=0,frame,both=true,deep=.01
   if(rib&&!f){const xs=l.map(p=>p[0]),ys=l.map(p=>p[1]),a=min(...xs),b=max(...xs),c=min(...ys),e=max(...ys),n=Math.round((e-c)/rib);k.faint(()=>{for(let i=1;i<n;i++){const y=lerp(c,e,i/n),q=raised(map,o+.001);let a1=1e9,b1=-1e9;l.forEach((p,j)=>{const t=l[(j+1)%l.length];if((p[1]-y)*(t[1]-y)<=0&&p[1]!==t[1]){const x=lerp(p[0],t[0],(y-p[1])/(t[1]-p[1]));a1=min(a1,x);b1=max(b1,x)}});if(b1-a1<.03)continue;const N=max(1,Math.ceil((b1-a1)/.05)),X=Array.from({length:N+1},(_,j)=>lerp(a1+.008,b1-.008,j/N));k.loft([[.0015,-.0002],[0,.0028],[-.0015,-.0002]].map(([h,w])=>X.map(x=>q(x,y+h,w))),{closed:false,flip:true})}})}}
 }
 /** A bumper swept round an end. prof: [out of the skin, height] from the top round to the bottom. */
-export function sweep(k,map,s1,prof,stuff,{y,cuts=[],caps=true,off=0,s0,slim=1}={}){
+export function sweep(k,map,s1,prof,stuff,{y,cuts=[],caps=true,off=0,s0,slim=1,hex}={}){
  const f=k.far,pts=[];const base=[...(f?[-1,-.8,-.4,0,.4,.8,1]:[-1,-.96,-.9,-.84,-.78,-.7,-.6,-.45,-.3,-.15,0,.15,.3,.45,.6,.7,.78,.84,.9,.96,1])].map(t=>t*s1);for(const q of s0!==undefined?base.map(t=>lerp(s0,s1,(t/s1+1)/2)):base)pts.push(q)
  const nrm=q=>{const a=map(q+.004,y),b=map(q-.004,y),t=unit([a[0]-b[0],0,a[2]-b[2]]);return [t[2]*-1,0,t[0]*1]},sg=map(.01,y)[0]>map(-.01,y)[0]?1:-1
  const rings=pts.map(q=>{const p=map(q,y);let n=nrm(q);n=unit(n.map(v=>v*1));const c=map(0,y),flip=(n[2]*(c[2]>0?1:-1)<0&&abs(n[2])>.2)||(abs(n[2])<=.2&&n[0]*p[0]<0)?-1:1;const t=slim===1?1:lerp(1,slim,smooth(.62,.90,abs(q)/1.0));return prof.map(([o,h])=>{const O=(o>0?o*t:o)+off;return [p[0]+n[0]*flip*O,h,p[2]+n[2]*flip*O]})})
- k.on(stuff).loft(rings,{closed:true,caps,flip:map(0,y)[2]>0?sg<0:sg>0?false:false});return rings
+ k.on(stuff,hex).loft(rings,{closed:true,caps,flip:(map(0,y)[2]>0&&sg<0)!==pts.at(-1)<pts[0]});return rings
 }
 /** A plate with the maker's letters: small, off-white, with the years on it. */
 export function plate(k,s,p,yaw=0,tilt=0,w=.40,h=.088){k.at(p,[tilt,yaw,0],()=>{k.on('plate',0xc9c5b6).box(w,h,.006,[0,0,0],.003);if(k.far)return;k.on('ink',0x5a5c5a).panel(rect(-w/2+.005,-h/2+.004,w/2-.005,h/2-.004,.006,2),[rect(-w/2+.0075,-h/2+.0065,w/2-.0075,h/2-.0065,.005,2)],(u,v)=>[u,v,.0036],{deep:.0005,r:0});const two=w<h*2.6;for(const [t,y,q] of two?[['WLD',h*.21,h*.33],[s.id,-h*.21,h*.33]]:[['WLD '+s.id,0,Math.min(h*.60,(w-.05)/5.3)]])word(k,t,[0,y,.0028],q,'ink',{deep:.0010,t:.105,gap:.34});k.on('steel');for(const x of [-1,1])k.at([x*w*.44,h*.30,.003],[Q,0,0],()=>k.lathe([[.005,0],[.004,.002],[0,.0025]],6))})}

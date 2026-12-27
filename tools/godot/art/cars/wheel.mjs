@@ -52,7 +52,8 @@ function rim(k,w,bare){
  if(kind==='cap')return
  // Hub.
  const y=h*(D-.06);lugs(k,lug,c,y+.004,w.nut);if(bare){k.on('black').lathe([[r*.16,y],[0,y+.001]],16);return}
- const hb=w.hub??'cap';if(hb==='cap'){k.on(w.hubStuff??'black').lathe([[c*.62,y],[c*.62,y+.018],[c*.50,y+.026],[0,y+.028]],24)}else if(hb==='lock'){k.on('steel').lathe([[c*.70,y],[c*.70,y+.030],[c*.55,y+.036],[c*.55,y+.066],[c*.48,y+.072]],22);k.on('iron').lathe([[c*.50,y+.070],[c*.45,y+.077],[0,y+.075]],18);k.on('orange').box(.006,.005,.028,[0,y+.0775,0],.001)}else if(hb==='chrome')k.on('chrome').lathe([[c*1.45,y],[c*1.45,y+.010],[c*1.25,y+.028],[c*.7,y+.042],[0,y+.046]],32);else if(hb==='grease')k.on('iron').lathe([[c*.55,y],[c*.52,y+.045],[c*.40,y+.052],[0,y+.053]],18)
+ const hb=w.hub??'cap';if(hb==='cap'){k.on(w.hubStuff??'black').lathe([[c*.62,y],[c*.62,y+.018],[c*.50,y+.026],[0,y+.028]],24)}else if(hb==='lock'){k.on('steel').lathe([[c*.70,y],[c*.70,y+.030],[c*.55,y+.036],[c*.55,y+.066],[c*.48,y+.072]],22);k.on('iron').lathe([[c*.50,y+.070],[c*.45,y+.077],[0,y+.075]],18);k.on('orange').box(.006,.005,.028,[0,y+.0775,0],.001)}else if(hb==='chrome')k.on(w.hubStuff??'chrome',w.hubHex).lathe([[c*1.45,y],[c*1.45,y+.010],[c*1.25,y+.028],[c*.7,y+.042],[0,y+.046]],32);else if(hb==='truck'){const o=w.hubStuff??'iron';k.on(o,w.hubHex).lathe([[c*1.62,y-.004],[c*1.60,y+.012],[c*1.36,y+.022],[c*1.30,y+.030],[c*.74,y+.052],[c*.70,y+.105],[c*.62,y+.122],[c*.46,y+.130],[0,y+.132]],30);lugs(k,lug,c*1.02,y+.034,w.nut);for(let i=0;i<8;i++){const a=(i+.5)/8*2*PI;k.on('steel').lathe([[.007,0],[.006,.006],[0,.007]],6,[sin(a)*c*.56,y+.124,cos(a)*c*.56])}}
+ else if(hb==='grease')k.on('iron').lathe([[c*.55,y],[c*.52,y+.045],[c*.40,y+.052],[0,y+.053]],18)
 }
 export function wheel(k,w,o={}){
  tyre(k,w);rim(k,w,o.bare);if(o.bare||k.far)return
