@@ -45,13 +45,13 @@ export function wipers(k,s,{x=[.52,-.08],len=.50,lay=-1,stuff='black',y=.012}={}
  ;['wiperL','wiperR'].forEach((b,i)=>{const X=x[i],p=P(X,y);s.wiper[b]=add(p,n,.004);k.bone(b,()=>{k.on('iron').at(add(p,n,.004),[Q-P.tilt,0,0],()=>k.lathe([[.014,-.012],[.013,.008],[.007,.015],[0,.016]],10));k.on(stuff).tube([at(X,y,.018),at(X+lay*len*.28,y+.022,.024),at(X+lay*len*.55,y+.05,.014)],.0045,6);k.tube([at(X+lay*len*.12,y+.038,.010),at(X+lay*len*.55,y+.052,.012),at(X+lay*len,y+.060,.010)],.005,6);k.tube([at(X+lay*len*.12,y+.031,.005),at(X+lay*len,y+.053,.005)],.0032,5)})})
 }
 /** A mirror on the door. kind: arm (chromed tubes), square (black shell), mod (painted shell on a foot), west (tall, on two arms). */
-export function mirror(k,s,{z,y,kind='square',stuff='trim',hex,w=.17,h=.115,out=.13,arm}={}){
+export function mirror(k,s,{z,y,kind='square',stuff='trim',hex,w=.17,h=.115,out=.13,arm,yaw=.14}={}){
  const f=k.far;if(kind==='wing')return wing(k,s,{z,y,stuff,hex,w,h,out});z??=s.lineA(s.edge(s.A[0][0])+.08)-.10;y??=s.edge(z)+.085;const X=s.skin(...s.at(z,y))[0]
  k.both(()=>k.bone('doorL',()=>{const c=[X+out,y+(kind==='west'?.02:0),z+.015]
   if(kind==='west'){k.on(arm??'chrome');k.tube(bend([[X-.01,y+.12,z-.02],[X+out*.9,y+.12,z+.005],[X+out,y+.10,z+.01]],.02),.007,7);k.tube(bend([[X-.01,y-.10,z-.02],[X+out*.9,y-.10,z+.005],[X+out,y-.08,z+.01]],.02),.007,7);k.tube([[X-.01,y-.04,z+.10],[X+out,y,z+.02]],.005,6)}
   else if(kind==='arm'){k.on(arm??'chrome').tube(bend([[X-.004,y-.09,z],[X+out*.6,y-.06,z+.01],[X+out,y,z+.01]],.03),.0075,8);k.box(.02,.012,.06,[X,y-.09,z],.004)}
   else {k.on(arm??'trim');k.box(.030,h*.62,.085,[X+.008,y-.012,z+.005],.012);k.box(out*.8,h*.30,.05,[X+out*.36,y-.030,z+.008],.012)}
-  k.at(c,[0,-.14,0],()=>{const W=w/2,H=h/2;k.on(stuff).panel(rect(-W,-H,W,H,min(W,H)*(kind==='mod'?.62:.35),f?1:5),[],(u,v)=>[u,v,(kind==='mod'?.055:.032)-.030*((u/W)**2*.6+(v/H)**2*.5)],{du:f?[]:[-W*.6,-W*.25,W*.25,W*.6],dv:f?[]:[-H*.5,0,H*.5],deep:kind==='mod'?.065:.040,r:.008});k.on('mirror').plate(rect(-W+.010,-H+.010,W-.010,H-.010,min(W,H)*.45,3),[],{deep:.002,r:.001,at:[0,0,-.012],rot:[0,PI,0]});k.on('black').plate(rect(-W+.002,-H+.002,W-.002,H-.002,min(W,H)*.45,3),[],{deep:.002,r:.001,at:[0,0,-.0095],rot:[0,PI,0]})})
+  k.at(c,[0,-yaw,0],()=>{const W=w/2,H=h/2;k.on(stuff).panel(rect(-W,-H,W,H,min(W,H)*(kind==='mod'?.62:.35),f?1:5),[],(u,v)=>[u,v,(kind==='mod'?.055:.032)-.030*((u/W)**2*.6+(v/H)**2*.5)],{du:f?[]:[-W*.6,-W*.25,W*.25,W*.6],dv:f?[]:[-H*.5,0,H*.5],deep:kind==='mod'?.065:.040,r:.008});k.on('mirror').plate(rect(-W+.010,-H+.010,W-.010,H-.010,min(W,H)*.45,3),[],{deep:.002,r:.001,at:[0,0,-.012],rot:[0,PI,0]});k.on('black').plate(rect(-W+.002,-H+.002,W-.002,H-.002,min(W,H)*.45,3),[],{deep:.002,r:.001,at:[0,0,-.0095],rot:[0,PI,0]})})
  }))
 }
 /** The mirror of a newer car: a drop-shaped shell, dark below its waist, a thread of light round the tip, on a rubber foot. */
