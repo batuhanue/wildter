@@ -46,7 +46,14 @@ function lining(k,s,r){
  if(C&&s.glassB){const P=s.rearpane;k.on(up).panel(grow(s.glassB,s.deck==='bed'?.045:.028),s.noback?[]:s.backs?s.backs.map(b=>grow(round(b,0,f?1:3),.004)):[grow(s.glassB,.004)],(u,v)=>add(P(u,v),[0,-.006,.030]),{du:xu,deep:.015,r:.003})}
  const X=s.X0(0)-.055,t=r.tunnel??[.14,.12],b=r.back,F=r.fw,y=r.fl,fs=r.floor??'carpet';k.on(fs,r.carpetHex);const zk=F-.18
  k.both(()=>{const bd=s.deck==='bed'||s.deck==='boot'&&r.boot!==1||r.deckZ<b+.02,b0=bd?b:r.deckZ,Xb=(s.tub??max(.42,s.hw-s.tw-.16))-.02;k.quad([t[0]+.03,y,b0],[t[0]+.03,y,zk],[X,y,zk],[X,y,b0]);if(!bd){k.quad([0,r.deckY,b],[0,r.deckY,b0],[X,r.deckY,b0],[X,r.deckY,b]);k.quad([0,r.deckY,b0],[0,y,b0],[X,y,b0],[X,r.deckY,b0])};k.quad([t[0]+.03,y,zk],[t[0]+.03,y+.22,F],[X,y+.22,F],[X,y,zk]);if(!f&&r.mats!==0)for(const sg of [1])k.on('mat').at([r.dx,y+.006,r.dz-.23],[0,0,0],()=>{k.box(.42,.010,.44,[0,0,0],.004);for(let i=0;i<9;i++)k.box(.35,.005,.012,[0,.006,-.17+i*.042],.0015)})})
- const bt=s.deck==='bed'||r.deckZ<b+.02?b:max(b,r.deckZ);k.on(fs,r.carpetHex).loft((f?[bt,F]:[bt,lerp(b,F,.4),lerp(b,F,.75),F]).map((z,i,l)=>{const h=t[1]+(i===l.length-1?r.hump??.09:i===l.length-2&&r.hump?r.hump*.8:0);return [[t[0]+.03,y],[t[0]+.005,y+h*.7],[t[0]-.03,y+h],[-t[0]+.03,y+h],[-t[0]-.005,y+h*.7],[-t[0]-.03,y]].map(([a,q])=>[a,q,z])}),{closed:false})
+ // Behind the wheel houses the floor of the boot reaches the lining on both sides, and the sill of the gate.
+ if(!C&&s.deck!=='bed'&&!f&&r.deckZ>=b+.02)k.both(()=>{const Y=r.deckY,ze=s.TAIL0+.02,za=max(ze+.02,-s.F-r.hb-.03),x=z=>s.flank(max(z,s.TAIL0),s.V(max(z,s.TAIL0),min(Y+.01,edge(z)-.01)))[0]-.055,N=5;for(let i=0;i<N;i++){const p=lerp(ze,za,i/N),q=lerp(ze,za,(i+1)/N);if(x(p)>X||x(q)>X)k.quad([min(X,x(p))-.02,Y,p],[min(X,x(q))-.02,Y,q],[x(q),Y,q],[x(p),Y,p])}
+  // Where the flank ends higher than the floor, the lining goes on down to it.
+  const low=z=>s.foot(z+.001,z-.001)[0][1]+.03,M=12,zf=-s.F-r.hb*.55;for(let i=0;i<M;i++){const p=lerp(ze,zf,i/M),q=lerp(ze,zf,(i+1)/M),a=max(low(p),Y),c=max(low(q),Y);if(a>Y+.031||c>Y+.031){const l=[[x(p)-.004,Y-.016,p],[x(p)-.004,a,p],[x(q)-.004,c,q],[x(q)-.004,Y-.016,q]];k.quad(...l);k.quad(...l.reverse())}}
+  const half=s.tailHalf(Y),B=4;for(let i=0;i<B;i++){const u=half*i/B,v=half*(i+1)/B,d=w=>s.dish(w,Y)+.034;if(d(u)<b-.002)k.quad([u,Y,d(u)],[u,Y,b],[v,Y,b],[v,Y,d(v)])}
+  if(x(ze)>half&&ze<b)k.quad([half,Y,s.dish(half,Y)+.034],[half,Y,b],[x(ze),Y,max(ze,min(b,ze+.03))],[x(ze)-.01,Y,ze]);
+ });
+ const bt=s.deck==='bed'||r.deckZ<b+.02?b:max(b,r.deckZ);k.on(fs,r.carpetHex).loft((f?[bt,F]:[bt,bt+.09,lerp(bt,F,.4),lerp(bt,F,.75),F]).map((z,i,l)=>{const h=!i&&!f&&r.deckY-y<t[1]?.004:t[1]+(i===l.length-1?r.hump??.09:i===l.length-2&&r.hump?r.hump*.8:0);return [[t[0]+.03,y],[t[0]+.005,y+h*.7],[t[0]-.03,y+h],[-t[0]+.03,y+h],[-t[0]-.005,y+h*.7],[-t[0]-.03,y]].map(([a,q])=>[a,q,z])}),{closed:false})
  k.on('inblack').quad([-X,y+.12,F],[-X,edge(F)-.02,F],[X,edge(F)-.02,F],[X,y+.12,F]);
  // From there up to the foot of the glass, so that no outer metal shows over the dash.
  if(!f){const us=Array.from({length:9},(_,i)=>lerp(-X,X,i/8)),lo=u=>[u,edge(F)-.05,F-.003],hi=u=>add(S(u,-.006),[0,-.008,-.042]);for(let i=0;i<8;i++){const a=us[i],b=us[i+1];k.quad(lo(a),hi(a),hi(b),lo(b))}}
@@ -89,7 +96,7 @@ function posts(k,s,r){
    sheet([-.034,.034].map(o=>Y.map(y=>{const z=y<T0?lerp(d.b,b1,clamp((y-low)/(T0-low),0,1)):lerp(b1,b2,clamp((y-T0)/(top-T0),0,1)),p=side(z+o,y,.028);return p})))
   })
   // Over the doors and the side windows, up to the roof lining.
-  if(!s.noroof){k.on(up);const n=16,za=s.A[1][0]-.02;sheet(Array.from({length:n+1},(_,i)=>{const z=lerp(za,zb,i/n),y=rail(z),h=s.roofX(clamp(z,s.RR,s.RF)),q=clamp(z,s.RR+.03,s.RF-.03),c=s.roof(h-.03,q),e=s.roof(h-.075,q);return [side(z,y-.022,.031),side(z,y-.012,.031),side(z,T1,.034),[c[0],c[1]-.030,z],[e[0],e[1]-.030,z]]}))}
+  if(!s.noroof){k.on(up);const n=16,za=s.A[1][0]-.02;sheet(Array.from({length:n+1},(_,i)=>{const z=lerp(za,zb,i/n),y=rail(z),h=s.roofX(clamp(z,s.RR,s.RF)),q=clamp(z,s.RR+.03,s.RF-.03),zi=C?z:max(z,s.RR+.03),c=s.roof(h-.03,q),e=s.roof(h-.075,q);return [side(z,y-.022,.031),side(z,y-.012,.031),side(z,T1,.034),[c[0],c[1]-.030,zi],[e[0],e[1]-.030,zi]]}))}
   // The front pillar behind the door's own front edge.
   if(s.doors[0].top!=='none'){k.on(up);sheet([-.030,.004,.5,1].map((o,i)=>[0,.25,.5,.75,1].map(t=>{const [z,y]=doorFront(s,t),e=s.lineA(y)-.003,p=skin(...at(i<2?min(e,z+o):lerp(min(e,z+.004),e,o),t?y:y+.002));return [p[0]-[.030,.032,.034,.012][i],p[1],p[2]-(i===3?.020:0)]})));const [z0,y0]=doorFront(s,0);sheet([[z0-.03,.030],[z0+.03,.040],[max(z0+.05,s.A[0][0]+.01),.055]].map(([z,d],i)=>[r.fl,lerp(r.fl,y0,.5),s.K-.02,s.K,T0+.006].map(y=>{const p=y<=s.K?s.flank(z,y):s.flank(z,s.K),e=s.edge(z)-(i===2?.055:0);return [p[0]-d,y>s.K?e+(y-s.K)*.8:min(p[1],e),z]})))}
  })

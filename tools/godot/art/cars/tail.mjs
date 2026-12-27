@@ -4,6 +4,7 @@ import {range,RL} from './shape.mjs'
 import {toned,RUB,TRIM,doorLine,cuts} from './shell.mjs'
 import {raised,sheets,plate,bar} from './face.mjs'
 import {badge,word} from './marks.mjs'
+import {room} from './inside.mjs'
 const {sin,cos,PI,abs,min,max,hypot,sign}=Math,Q=PI/2
 /** Half the width of the opening behind, at height y. */
 export function gape(s,y){const e=s.edge(s.TAIL0),u=s.RU-(y>e?(s.postU??s.post??.05):(s.post??.05));return s.skin(u,s.V(s.TAIL0,y))[0]-.003}
@@ -73,7 +74,7 @@ export function flares(k,s,{stuff='trim',hex,prof=[[0,-.03],[-.002,.030],[.006,.
 export function steps(k,s,{kind='bar',y=.33,out=.05,a,b,stuff='trim',r=.026}={}){a??=s.doors[0].a-.05;b??=s.doors.at(-1).b+.1;const f=k.far,X=s.flank((a+b)/2,s.sill+.02)[0]+out
  k.both(()=>{k.on(stuff);if(kind==='bar')k.tube(bend([[X-.12,y+.01,a+.06],[X,y,a],[X,y,b],[X-.12,y+.01,b-.06]],.05),r,f?5:9);else{k.box(.15,.030,a-b,[X,y,(a+b)/2],.010);if(!f)for(let i=0;i<4;i++)k.on('black').box(.016,.005,a-b-.08,[X-.045+i*.03,y+.017,(a+b)/2],.0015)}if(!f)for(const z of [lerp(a,b,.12),(a+b)/2,lerp(a,b,.88)])k.on('frame').rod([X-.01,y-.006,z],[X-.24,y+.02,z],.014,6)})}
 /** Flat flaps behind the wheels. */
-export function flaps(k,s,list=[1],{y0=.22,y1=.46,w=.24,stuff='rubber'}={}){k.both(()=>{for(const i of list){const e=s.arch(i,2).at(-1),z=e[0]-.012;k.on(stuff).box(w,y1-y0,.007,[s.track+.02,(y0+y1)/2,z],.002);if(!k.far)k.on('steel').box(w,.016,.010,[s.track+.02,y1-.01,z],.002)}})}
+export function flaps(k,s,list=[1],{y0=.22,y1:top=.46,w=.24,stuff='rubber'}={}){k.both(()=>{for(const i of list){const y1=i&&s.deck!=='bed'?min(top,(s.r??room(s)).deckY-.030):top,e=s.arch(i,2).at(-1),z=e[0]-.012;k.on(stuff).box(w,y1-y0,.007,[s.track+.02,(y0+y1)/2,z],.002);if(!k.far)k.on('steel').box(w,.016,.010,[s.track+.02,y1-.01,z],.002)}})}
 /** A snorkel up the pillar; side 1 is the driver's. */
 export function snorkel(k,s,{side=-1,z,y,stuff='trim',head=1}={}){const f=k.far,z0=z??s.A[0][0]+.30,y0=y??s.edge(z0)-.12,X=s.flank(...s.at(z0,y0))[0],a=s.A[0],b=s.A[1],P=t=>{const yy=lerp(a[1]+.02,b[1]+.06,t),zz=s.lineA(min(yy,b[1]))-.0-(yy>b[1]?(yy-b[1])*.3:0),x=s.skin(...s.at(zz-.02,min(yy,b[1]-.01)))[0];return [x+.030,yy,zz+.012]}
  const pts=[[X+.005,y0,z0+.03],[X+.035,y0+.01,z0-.03],[X+.040,y0+.10,z0-.12],P(.02),P(.35),P(.7),P(1)],w=side
@@ -87,9 +88,12 @@ export function ladder(k,p,w,ax,{r=.013,rung=.23,stuff='trim',bone}={}){const f=
 export function header(k,s){
  if(s.C||s.noroof||!s.lids?.length)return
  const y1=s.backTop??max(...s.lids.map(l=>l[1])),v=s.RR,f=k.far,G=min(gape(s,y1),s.roofX(v+.01)-.004),e=s.roof(0,v);const X0=f?[-1,-.6,0,.6,1]:[-1,-.8,-.5,-.25,0,.25,.5,.8,1]
- if(e[2]-s.dish(0,y1)<.006||e[1]-y1<.0065){k.on(s.headerStuff??s.upper??s.stuff??'paint',s.roofHex);k.loft(X0.map(q=>{const x=q*G,r=s.roof(x*min(1,s.roofX(v+.01)/G),v+.03),d=s.dish(x,y1);return [[x,y1-.035,d+.036],[x,r[1]-.002,d+.036]]}),{closed:false});return}
+ if(e[2]-s.dish(0,y1)<.006||e[1]-y1<.0065){k.on(s.headerStuff??s.upper??s.stuff??'paint',s.roofHex);k.loft(X0.map(q=>{const x=q*G,r=s.roof(x*min(1,s.roofX(v+.01)/G),v+.03),d=s.dish(x,y1);return [[x,y1-.035,d+.036],[x,r[1]-.002,d+.036]]}),{closed:false});corners(k,s);return}
  const X=f?[-1,-.6,0,.6,1]:[-1,-.97,-.85,-.65,-.4,-.15,0,.15,.4,.65,.85,.97,1],y0=y1+.006
  k.on(s.headerStuff??s.upper??s.stuff??'paint',s.roofHex);toned(k,s,()=>k.loft(X.map(q=>{const x=q*G,r=s.roof(x*min(1,s.roofX(v+.01)/G),v),d=s.dish(x,y0),h=r[1]-y0,g=min(.014,h*.45);return [[x,y1-.03,d+.034],[x,y0,d+.034],[x,y0,d+.003],[x,y0+.003,d],[x,r[1]-g,d+.001],[x,r[1]-g*.3,d+g*.35],[x,r[1]+.001,min(d+g+.004,r[2]+.004)],[x,r[1]+.001,r[2]+.006]]}),{closed:false}))
- // The rounded corners: the posts are closed up to the roof.
- const p0=s.postU??s.post??.05,N=f?2:7;k.both(()=>toned(k,s,()=>k.loft(Array.from({length:N+1},(_,i)=>{const u=lerp(s.TAIL0+.05,s.RU-p0,i/N),p=s.skin(u,s.T1),x=min(p[0],s.roofX(v+.02))-.03,z=max(p[2],v)+.03,r=s.roof(max(0,x),min(z,s.RF));return [p,[lerp(p[0],x,.4),max(p[1],r[1]-.004),lerp(p[2],z,.4)],[x,r[1]-.003,z]]}),{closed:false})))
+ corners(k,s)
+}
+/** The rounded corners: the posts are closed up to the roof. */
+function corners(k,s){
+ const f=k.far,v=s.RR,p0=s.postU??s.post??.05,N=f?2:7;k.both(()=>toned(k,s,()=>k.loft(Array.from({length:N+1},(_,i)=>{const u=lerp(s.TAIL0+.05,s.RU-p0,i/N),p=s.skin(u,s.T1),x=min(p[0],s.roofX(v+.02))-.03,z=max(p[2],v)+.03,r=s.roof(max(0,x),min(z,s.RF));return [p,[lerp(p[0],x,.4),max(p[1],r[1]-.004),lerp(p[2],z,.4)],[x,r[1]-.003,z]]}),{closed:false})))
 }

@@ -55,8 +55,10 @@ export function shape(c){
  const hoodEnd=x=>N+(face(x,yt)-N)*Q
  const RF=A[1][0],RR=C?C[1][0]:rz(rail(TAIL0))+.02
  const roofX=z=>cabX(max(z,TAIL0),1)
+ // Over a tail without a rear screen the roof turns the corner with the posts under it, so that its edge lies on them.
+ const RZ=C?0:rz(yTop),roofH=z=>{const d=z-RZ;return C||d>=tr?roofX(z):cabX(TAIL0,1)-tr*(1-sqrt(max(0,1-(1-max(0,d)/tr)**2)))}
  function roof(x,v){
-  const zz=clamp(v,RR,RF),h=roofX(zz),n_=min(1,abs(x)/h),m=clamp((v-(RF+RR)/2)/((RF-RR)/2),-1,1),a=(1-n_**8)**.45,b=(1-abs(m)**(c.rp??30))**.45,dz=(m>.5?(c.sb??.05)*smooth(.5,1,m)*(1-n_**2.4):0)-(m<-.5?(C?(c.cb??.03):bowT)*smooth(.5,1,-m)*(1-n_**2.4):0)
+  const zz=clamp(v,RR,RF),h=roofH(zz),n_=min(1,abs(x)/h),m=clamp((v-(RF+RR)/2)/((RF-RR)/2),-1,1),a=(1-n_**8)**.45,b=(1-abs(m)**(c.rp??30))**.45,dz=(m>.5?(c.sb??.05)*smooth(.5,1,m)*(1-n_**2.4):0)-(m<-.5?(C?(c.cb??.03):bowT)*smooth(.5,1,-m)*(1-n_**2.4):0)
   return [x,rail(zz)+(c.edgeH??.03)*a*b+(c.dome??.03)*(1-n_*n_)*(.12+.88*b)+(c.rib?c.rib(x,v)*a*b:0),v+dz]
  }
  const arch=(i,seg=6,o=0)=>{const a=(i?c.archB:c.archF)??c.archF,z=i?-F:F,[hb,ht,y,r]=a,sill=c.sill??.25,yb=[a[4]??(i?sill:c.lowF??sill),a[5]??(i?c.lowB??sill:sill)];return grow(round([[z+hb,yb[0]],[z+ht,y,r],[z-ht,y,r],[z-hb,yb[1]]],0,seg),o,true)}
@@ -69,5 +71,5 @@ export function shape(c){
   const out=[[...at(z0,h(z0)),z0,h(z0)]];for(const p of L)if(p.z<z0-.004&&p.z>z1+.004&&p.y>=lo(p.z)-.001&&hypot(p.z-out.at(-1)[2],p.y-out.at(-1)[3])>.0015)out.push([...at(p.z,p.y),p.z,p.y]);out.push([...at(z1,h(z1)),z1,h(z1)]);return out.map(p=>[p[0],p[1]])
  }
  if(c.mouth){const x=max(...c.mouth.flatMap(h=>h.map(p=>abs(p[0]))));if(x+.012>FX-(c.faceIn??0))s.faceIn=FX-x-.012}
- return Object.assign(s,{A,C,railU,yTop,F,edge,rail,rz,rake,W,NOSE,N,yt,FX,ys,K,KR,T0,T1,TAIL0,tr,cr,bowT,face,tailHalf,dish,RU:TAIL0-tr*Q,FU:NOSE+cr*Q,flank,cabin,skin,V,at,cabX,screen,rearpane,hood,hoodY,hoodEnd,roof,roofX,RF,RR,arch,foot,low,toU,toZ,X0,rw,rh,inset,lineA:y=>lerp(A[0][0],A[1][0],(y-A[0][1])/(A[1][1]-A[0][1])),lineC:y=>C?lerp(C[0][0],C[1][0],(y-C[0][1])/(C[1][1]-C[0][1])):0})
+ return Object.assign(s,{A,C,railU,yTop,F,edge,rail,rz,rake,W,NOSE,N,yt,FX,ys,K,KR,T0,T1,TAIL0,tr,cr,bowT,face,tailHalf,dish,RU:TAIL0-tr*Q,FU:NOSE+cr*Q,flank,cabin,skin,V,at,cabX,screen,rearpane,hood,hoodY,hoodEnd,roof,roofX,roofH,RF,RR,arch,foot,low,toU,toZ,X0,rw,rh,inset,lineA:y=>lerp(A[0][0],A[1][0],(y-A[0][1])/(A[1][1]-A[0][1])),lineC:y=>C?lerp(C[0][0],C[1][0],(y-C[0][1])/(C[1][1]-C[0][1])):0})
 }

@@ -88,9 +88,9 @@ export function shell(k,s){
  toned(k,s,()=>k.panel(sh,[s.glassF],S,{du:xu,deep:.03,r:.004}))
  if(C){const P=s.rearpane,m=s.cm??.05;s.glassB=ring(P,m,s.cmb??.04,s.cmt??.04,s.cr2??.05);toned(k,s,()=>k.panel(ring(P,-.001,-.006,-.002,0),s.noback?[]:s.backs?s.backs.map(b=>round(b,0,f?1:4)):[s.glassB],P,{du:xu,deep:.03,r:.004,flip:true}))}
  // Roof.
- if(!s.noroof){k.on(s.roofStuff??s.upper??s.stuff??'paint',s.roofHex);const R=[],n=f?3:12,{RF,RR}=s;for(let i=0;i<=n;i++){const v=lerp(RF,RR,i/n);R.push([s.roofX(v)+.0005,v,i===0?(s.rc??.04):i===n?(s.rcb??(C?.04:s.tr*.8)):0])}
+ if(!s.noroof){k.on(s.roofStuff??s.upper??s.stuff??'paint',s.roofHex);const R=[],n=f?3:12,{RF,RR}=s;for(let i=0;i<=n;i++){const v=lerp(RF,RR,i/n);R.push([s.roofX(v)+.0005,v,i===0?(s.rc??.04):i===n?(C?s.rcb??.04:0):0])}
   const L=round([...R,...R.map(([x,v,r])=>[-x,v,r]).reverse()],0,f?1:4),w=s.roofX((RF+RR)/2),e=f?[-.9,-.6,0,.6,.9]:[-.985,-.95,-.89,-.8,-.65,-.45,-.22,0,.22,.45,.65,.8,.89,.95,.985],lz=(RF-RR)
-  toned(k,s,()=>k.panel(L,(f?[]:s.holes?.roof??[]),s.roof,{du:[...e.map(q=>q*w),...(f?[]:s.ribs??[])],dv:f?[RR+.03,RF-.03,...range(RR,RF,.6)]:[RR+.006,RR+.02,RR+.05,RR+.1,...range(RR+.12,RF-.12,.16),RF-.1,RF-.05,RF-.02,RF-.006],flip:true,deep:0,r:0}))
+  toned(k,s,()=>k.panel(L,(f?[]:s.holes?.roof??[]),C?s.roof:(x,v)=>s.roof(x*s.roofH(clamp(v,RR,RF))/s.roofX(clamp(v,RR,RF)),v),{du:[...e.map(q=>q*w),...(f?[]:s.ribs??[])],dv:f?[RR+.03,RF-.03,...range(RR,RF,.6)]:[RR+.003,RR+.008,RR+.02,RR+.034,RR+.05,RR+.072,RR+.1,...range(RR+.12,RF-.12,.16),RF-.1,RF-.05,RF-.02,RF-.006],flip:true,deep:0,r:0}))
   if(s.drip)k.both(()=>k.on(s.drip).tube(Array.from({length:n+1},(_,i)=>{const z=lerp(A[1][0],C?C[1][0]:RR+.02,i/n),p=cabin(z,T1);return [p[0]+.004,p[1]-.004,p[2]]}),.007,f?4:6))
  }
 }
