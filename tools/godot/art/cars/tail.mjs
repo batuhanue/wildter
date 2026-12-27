@@ -1,5 +1,5 @@
 // The back of a car, its doors behind, the bed of a pickup, and what is fixed all round: rubbers, mirrors, handles, wipers, steps, racks.
-import {round,rect,disc,grow,bend,spline,lerp,clamp,smooth,add,sub,unit} from '../wildter/kit.mjs'
+import {round,rect,disc,grow,bend,spline,lerp,clamp,smooth,add,sub,unit,faint} from '../wildter/kit.mjs'
 import {range,RL} from './shape.mjs'
 import {toned,RUB,TRIM,doorLine,cuts} from './shell.mjs'
 import {raised,sheets,plate,bar} from './face.mjs'
@@ -20,13 +20,14 @@ export function lid(k,s,{y0,y1,x0,x1,bone='hatch',win,holes=[],stuff,mould,sag=0
  // A lid narrower than the opening in the skin: the sheet between it and the corner stays with the body.
  if(fill)for(const [x,sg] of [[x1,1],[x0,-1]])if(x!==undefined&&x*sg>.3&&gape(s,(y0+y1)/2)-x*sg>.02){const yt=y1+.018,Y=Array.from({length:n+1},(_,i)=>lerp(y0-.02,yt,i/n)),P=[...Y.map(y=>[max(gape(s,min(y,y1))+.004,x*sg+.005)*sg,y]),[x+.004*sg,yt],[x+.004*sg,y0-.02]];k.on(stuff??s.gateStuff??s.stuff??'paint');toned(k,s,()=>k.panel(P,[],m,{du:f?[]:range(-.9,.9,.12),dv:f?[]:range(y0,yt,.1),flip:true,deep:.03,r:0}))}
  ;(s.lids??=[]).push([y0,y1]);k.bone(bone,()=>{const go=(a,b,st)=>{k.on(st)};k.on(stuff??s.gateStuff??s.stuff??'paint');toned(k,s,()=>k.panel(round(L,0,f?1:3),[...(W?[W]:[]),...holes.map(h=>round(h,0,f?1:3))],m,{du:f?[0]:range(-.9,.9,.12),dv:f?[]:[...range(y0,y1,.1),...(s.tone??[]).flatMap(t=>[t[0],t[1]]).filter(y=>y>y0&&y<y1)],flip:true,deep:.035,r:.004}))
-  if(W){if(!f){k.on('seal').bead(W,m,RUB,{flip:true,du:range(-.9,.9,.12)});if(frame)k.on(frame).bead(grow(W,.012),m,[[-.002,.001],[0,.008],[.006,.008],[.008,.001]],{flip:true,du:range(-.9,.9,.12)})}k.on('glass').panel(W,[],(x,y)=>{const p=m(x,y);return [p[0],p[1],p[2]+.008]},{du:f?[]:range(-.9,.9,.2),dv:f?[]:[(y0+y1)/2],r:0,deep:0,flip:true})}
+  if(W){if(!f){k.faint(()=>k.on('seal').bead(W,m,RUB,{flip:true,du:range(-.9,.9,.12)}));if(frame)k.on(frame).bead(grow(W,.012),m,[[-.002,.001],[0,.008],[.006,.008],[.008,.001]],{flip:true,du:range(-.9,.9,.12)})}k.on('glass').panel(W,[],(x,y)=>{const p=m(x,y);return [p[0],p[1],p[2]+.008]},{du:f?[]:range(-.9,.9,.2),dv:f?[]:[(y0+y1)/2],r:0,deep:0,flip:true})}
   // Its inside.
   k.on(inner??s.gateInner??'incream',innerHex).panel(round(L.map(([x,y,q])=>[x*.985,y]),0,1),W?[grow(W,.004)]:[],(x,y)=>{const p=m(x,y);return [p[0],p[1],p[2]+.040]},{du:f?[]:range(-.9,.9,.25),r:0,deep:0})})
  return {L,m}
 }
 /** The panes of the sides and the doors with their rubbers; the screen before and behind. */
-export function panes(k,s,{trim='seal',chrome,fat=1,split=[],divide=[]}={}){
+export function panes(k,...a){return faint(k,()=>panes_(k,...a))}
+function panes_(k,s,{trim='seal',chrome,fat=1,split=[],divide=[]}={}){
  const CP=[[-.002,.0005],[0,.007],[.007*fat,.006],[.002+.007*fat,.0005]]
  const f=k.far,{skin,at,V}=s,{du,dv}=cuts(s,f),B=(l,map,p=RUB,st=trim,o)=>{if(!f)k.on(st).bead(l,map,p,{flip:true,du,dv,...o})},G=(l,map,o)=>k.on('glass').panel(l,[],map,{r:0,deep:0,du:f?[]:du,dv:f?[]:dv,flip:true,...o}),inn=(m,d=.012)=>raised(m,-d),
   // Within, the rubber goes on from the pane to the lining: no strip of daylight between them.
@@ -41,12 +42,14 @@ export function panes(k,s,{trim='seal',chrome,fat=1,split=[],divide=[]}={}){
  k.on('glass').panel(s.glassF,[],(u,v)=>add(s.screen(u,v),[0,0,-.008]),{du:xs,r:0,deep:0})
  if(s.C&&s.glassB&&!s.noback)for(const l of s.backs?s.backs.map(b=>round(b,0,f?1:4)):[s.glassB]){if(!f){k.on(trim).bead(l,s.rearpane,RUB,{du:xs,flip:true});k.faint(()=>k.on('seal').bead(l,s.rearpane,RI,{du:xs,flip:true}))}k.on('glass').panel(l,[],(u,v)=>add(s.rearpane(u,v),[0,0,.008]),{du:xs,r:0,deep:0,flip:true})}
 }
-export function wipers(k,s,{x=[.52,-.08],len=.50,lay=-1,stuff='black',y=.012}={}){
+export function wipers(k,...a){return faint(k,()=>wipers_(k,...a))}
+function wipers_(k,s,{x=[.52,-.08],len=.50,lay=-1,stuff='black',y=.012}={}){
  if(k.far)return;const P=s.screen,n=[0,sin(P.tilt),cos(P.tilt)],at=(u,v,h)=>add(P(u,v),n,h);s.wiper={}
  ;['wiperL','wiperR'].forEach((b,i)=>{const X=x[i],p=P(X,y);s.wiper[b]=add(p,n,.004);k.bone(b,()=>{k.on('iron').at(add(p,n,.004),[Q-P.tilt,0,0],()=>k.lathe([[.014,-.012],[.013,.008],[.007,.015],[0,.016]],10));k.on(stuff).tube([at(X,y,.018),at(X+lay*len*.28,y+.022,.024),at(X+lay*len*.55,y+.05,.014)],.0045,6);k.tube([at(X+lay*len*.12,y+.038,.010),at(X+lay*len*.55,y+.052,.012),at(X+lay*len,y+.060,.010)],.005,6);k.tube([at(X+lay*len*.12,y+.031,.005),at(X+lay*len,y+.053,.005)],.0032,5)})})
 }
 /** A mirror on the door. kind: arm (chromed tubes), square (black shell), mod (painted shell on a foot), west (tall, on two arms). */
-export function mirror(k,s,{z,y,kind='square',stuff='trim',hex,w=.17,h=.115,out=.13,arm,yaw=.14,foot,turn,low}={}){
+export function mirror(k,...a){return faint(k,()=>mirror_(k,...a))}
+function mirror_(k,s,{z,y,kind='square',stuff='trim',hex,w=.17,h=.115,out=.13,arm,yaw=.14,foot,turn,low}={}){
  const f=k.far;if(kind==='wing')return wing(k,s,{z,y,stuff,hex,w,h,out});z??=s.lineA(s.edge(s.A[0][0])+.08)-.10;y??=s.edge(z)+.085;const X=s.skin(...s.at(z,y))[0]
  k.both(()=>k.bone('doorL',()=>{const c=[X+out,y+(kind==='west'?.02:0),z+.015]
   if(kind==='west'){k.on(arm??'chrome');k.tube(bend([[X-.01,y+.12,z-.02],[X+out*.9,y+.12,z+.005],[X+out,y+.10,z+.01]],.02),.007,7);k.tube(bend([[X-.01,y-.10,z-.02],[X+out*.9,y-.10,z+.005],[X+out,y-.08,z+.01]],.02),.007,7);k.tube([[X-.01,y-.04,z+.10],[X+out,y,z+.02]],.005,6)}
@@ -63,13 +66,17 @@ function wing(k,s,{z,y,stuff,hex,w,h,out}){const f=k.far;z??=s.lineA(s.edge(s.A[
  const P=(t,a,g=0)=>{const x=lerp(-w/2,w/2,t[0]),mid=waist*H,q=Math.sin(a),e=q>0?mid+(t[1]*H-mid)*q**.9:mid+(mid-t[2]*H)*-((-q)**.8);return [x,e,(D*t[3]+g)*Math.max(0,Math.cos(a))**.75-.012-.030*(t[0]-.3)**2]},A=(a,b,n)=>Array.from({length:n+1},(_,i)=>lerp(a,b,i/n))
  k.both(()=>k.bone('doorL',()=>{k.on('trim').loft([[X-.012,-.104,.070,.018],[X+.012,-.092,.066,.020],[X+out*.42,-.066,.050,.018],[X+out*.66,-H*.80,.052,.014]].map(([x,o,a,b])=>round([[-a,-b],[a,-b],[a,b],[-a,b]],Math.min(a,b)*.9,f?1:3).map(([p,q])=>[x,y+o+q,z+.010+p])),{closed:true,caps:true,flip:true})
   k.at([X+out,y,z+.012],[0,-.12,0],()=>{k.on(stuff,hex).loft(T.map(t=>A(Q,0,f?3:8).map(a=>P(t,a))),{closed:false,flip:false});k.on('trim').loft(T.map(t=>A(0,-Q,f?2:6).map(a=>P(t,a,-.0015))),{closed:false,flip:false});if(!f){k.on('silver').tube(T.slice(3,-1).map(t=>P(t,-.20,.0005)),.0030,6);const E=[...T.slice(1,-1).map(t=>[lerp(-w/2,w/2,t[0]),t[1]*H*.96]),...T.slice(1,-1).reverse().map(t=>[lerp(-w/2,w/2,t[0]),t[2]*H*.96])];k.on('black').plate(E.map(([a,b])=>[-a,b]).reverse(),[],{deep:.006,r:.002,at:[0,0,-.013],rot:[0,PI,0]});k.on('mirror').plate(E.map(([a,b])=>[-a*.93,b*.90]).reverse(),[],{deep:.002,r:.001,at:[0,0,-.0145],rot:[0,PI,0]})}else k.on('black').plate(T.slice(1,-1).map(t=>[-lerp(-w/2,w/2,t[0]),t[1]*H]).reverse().concat(T.slice(1,-1).map(t=>[-lerp(-w/2,w/2,t[0]),t[2]*H])),[],{deep:.004,r:0,at:[0,0,-.013],rot:[0,PI,0]})})}))}
-/** Door handles. kind: flap (sunk plate), bar (chromed pull), mod (painted grip), cup (a hollow over a bright lever), tall (upright, sunk into the edge of the door). */
-export function handles(k,s,{kind='flap',stuff='black',more}={}){
+/** Door handles. kind: flap (sunk plate), bar (chromed pull), mod (painted grip), cup (a hollow over a bright lever), scoop (a flap across a squarish hollow), tall (upright, sunk into the edge of the door). */
+export function handles(k,...a){return faint(k,()=>handles_(k,...a))}
+function handles_(k,s,{kind='flap',stuff='black',more}={}){
  if(k.far)return;const one=(d,i)=>{const z=(d.b1??d.b)+(d.hz??.115),y=d.hy??s.edge(z)-.085,p=s.skin(...s.at(z,y)),go=()=>k.at(p,[0,Q,0],()=>{
   if(kind==='flap'){k.on('black').box(.150,.044,.006,[0,0,.000],.002);k.on(stuff).box(.105,.034,.012,[-.018,.002,.005],.004);k.on('steel').at([.055,0,.004],[Q,0,0],()=>k.lathe([[.010,0],[.009,.003],[0,.003]],12))}
   else if(kind==='bar'){k.on('chrome');k.box(.040,.024,.010,[.060,0,.003],.004);k.box(.030,.022,.010,[-.062,0,.003],.004);k.tube(bend([[-.062,0,.004],[-.052,0,.028],[.040,0,.032],[.058,0,.012]],.014),.0072,8);k.at([.066,0,.008],[Q,0,0],()=>k.lathe([[.010,0],[.009,.008],[0,.010]],12))}
   else if(kind==='tall'){k.on('black').box(.058,.25,.006,[0,0,0],.003);k.on(stuff).box(.030,.215,.014,[.006,0,.005],.006);k.on('steel').at([-.014,-.095,.004],[Q,0,0],()=>k.lathe([[.009,0],[.008,.003],[0,.003]],10))}
   else if(kind==='lever'){k.on('black').at([.040,.004,.001],[Q,0,0],()=>k.lathe([[.036,-.002],[.034,.001],[.030,.0],[0,-.001]],20));k.on(stuff);k.at([.048,0,.004],[Q,0,0],()=>k.lathe([[.019,0],[.018,.016],[.013,.021],[0,.022]],14));k.loft([[.050,.013,.013],[0,.011,.011],[-.070,.010,.010],[-.108,.008,.008]].map(([x,a,b])=>[[x,-a,.016-b*.4],[x,a,.016-b*.4],[x,a*.7,.016+b],[x,-a*.7,.016+b]]),{caps:true})}
+  // A squarish hollow in the skin with its flap across the upper half; the paint shows in the hollow under it.
+  else if(kind==='scoop'){const P=s.skin(...s.at(z,y+.03)),R=round([[-.058,-.046,.016],[.050,-.046,.016],[.062,.046,.012],[-.062,.046,.012]],0,4);k.at([0,0,0],[-Math.atan2(p[0]-P[0],.03),0,0],()=>{k.faint(()=>{k.on('black').panel(R,[],(u,v)=>[u,v,.0014],{r:0,deep:0});k.on('paint').bead(R,(u,v)=>[u,v,0],[[-.004,.001],[-.002,.0030],[.002,.0032],[.006,.0004]],{});k.on('paint').loft([[-.050,.0018],[-.026,.0060],[.026,.0060],[.046,.0018]].map(([x,o])=>[[x*.86,-.041,.0024],[x,-.032,.0022+o*.3],[x,-.017,.0020+o]]),{closed:false,flip:true})})
+   k.on(stuff).loft([[-.060,.010,.004],[-.056,.017,.010],[-.030,.019,.013],[.030,.019,.013],[.056,.017,.010],[.060,.010,.004]].map(([x,b,o])=>[[x,.010-b*.55,.002],[x,.006-b*.35,o],[x,.012+b*.60,o+.004],[x,.026+b*.5,o*.7],[x,.026+b*.62,.002]]),{closed:true,caps:true,flip:true})})}
   // A thumb's hollow pressed in the panel, and a bright lever hung under it that grows wider to its pull.
   else if(kind==='cup'){const P=s.skin(...s.at(z,y+.03)),t=[0,0,0],G=1.22,R=[...Array.from({length:15},(_,j)=>{const a=j/14*Math.PI;return [.050*G*Math.cos(a),-.004+.046*G*Math.sin(a)**.8]})];k.at(t,[-Math.atan2(p[0]-P[0],.03),0,0],()=>{k.faint(()=>{k.on('hard2',0x8d8577).panel(R,[],(u,v)=>[u,v,.0016],{r:0,deep:0});k.on('black').panel(R.map(([u,v])=>[u*.86,(v+.004)*.55-.004]),[],(u,v)=>[u,v,.0022],{r:0,deep:0});k.on('paint').bead(R,(u,v)=>[u,v,0],[[-.005,.001],[-.002,.0036],[.002,.0040],[.007,.0004]],{})})
    k.on(stuff).loft([[-.086,.004,.004,.007],[-.080,.0095,.008,.012],[-.052,.0125,.010,.018],[-.034,.0105,.0075,.024],[.030,.0105,.0075,.025],[.048,.0130,.010,.020],[.078,.0125,.009,.013],[.086,.005,.004,.007]].map(([x,a,b,o])=>Array.from({length:12},(_,j)=>{const q=j/12*2*Math.PI,c=Math.cos(q),e=Math.sin(q);return [x*G,-.012+a*G*Math.sign(c)*Math.abs(c)**.75,o+b*Math.sign(e)*Math.abs(e)**.75]})),{caps:true,flip:true})})}
@@ -83,7 +90,8 @@ export function handles(k,s,{kind='flap',stuff='black',more}={}){
 export function strip(k,s,z0,z1,prof,stuff,hex,seams=[]){const f=k.far,n=f?2:Math.max(2,Math.ceil(abs(z1-z0)/.09));if(!f&&prof.every(p=>typeof p[1]!=='function')){const q=[];prof.forEach((p,i)=>{q.push([p[0]>0?p[0]+.003:p[0],p[1]]);const b=prof[i+1];if(b){const m=Math.floor(abs(b[1]-p[1])/.022);for(let j=1;j<=m;j++){const t=j/(m+1);q.push([lerp(p[0]>0?p[0]+.003:p[0],b[0]>0?b[0]+.003:b[0],t),lerp(p[1],b[1],t)])}}});prof=q}const cut=[...s.doors.flatMap((d,i)=>[d.a,d.b]),...seams].filter(z=>z<max(z0,z1)-.01&&z>min(z0,z1)+.01).sort((a,b)=>b-a),pts=[max(z0,z1),...cut,min(z0,z1)]
  k.both(()=>k.faint(()=>{for(let i=0;i+1<pts.length;i++){const a=pts[i]-(i?.003:0),b=pts[i+1]+(i+2<pts.length?.003:0),mid=(a+b)/2,D=s.doors[0],go=()=>{k.on(stuff,hex).loft(Array.from({length:n+1},(_,j)=>{const z=lerp(a,b,j/n);return prof.map(([o,y])=>{const Y=typeof y==='function'?y(z):y;return add(s.skin(...s.at(z,Y)),[typeof o==='function'?o(z):o,0,0])})}),{caps:true})};mid<D.a&&mid>D.b?k.bone('doorL',go):go()}}))}
 /** Flares round the wheel openings. prof: [away from the opening, out of the skin]. */
-export function flares(k,s,{stuff='trim',hex,prof=[[0,-.03],[-.002,.030],[.006,.038],[.030,.036],[.052,.020],[.058,-.004]],bolts=0,grow:o=0,ends=[0,0],only,cuts=[],tone}={}){
+export function flares(k,...a){return faint(k,()=>flares_(k,...a))}
+function flares_(k,s,{stuff='trim',hex,prof=[[0,-.03],[-.002,.030],[.006,.038],[.030,.036],[.052,.020],[.058,-.004]],bolts=0,grow:o=0,ends=[0,0],only,cuts=[],tone}={}){
  const f=k.far;k.both(()=>{for(const i of only===undefined?[0,1]:[only]){const e=s.arch(i,f?2:7).map(p=>p),X=(p,q)=>s.flank(...s.at(p[0],min(p[1],s.ys)))[0]+q,P=f?[prof[0],prof[2]??prof[1],prof.at(-2),prof.at(-1)]:prof
   {const go=()=>k.on(stuff,hex).loft(P.map(([d,q])=>grow(e,-d,true).map((p,n)=>[X(p,q),p[1],p[0]])),{closed:false,flip:true});tone?toned(k,s,go,tone===1?[]:tone):go()}
   // The ends of the band.
@@ -94,18 +102,22 @@ export function flares(k,s,{stuff='trim',hex,prof=[[0,-.03],[-.002,.030],[.006,.
  }})
 }
 /** Steps along the sills: bars or boards. */
-export function steps(k,s,{kind='bar',y=.33,out=.05,a,b,stuff='trim',r=.026}={}){a??=s.doors[0].a-.05;b??=s.doors.at(-1).b+.1;const f=k.far,X=s.flank((a+b)/2,s.sill+.02)[0]+out
+export function steps(k,...a){return faint(k,()=>steps_(k,...a))}
+function steps_(k,s,{kind='bar',y=.33,out=.05,a,b,stuff='trim',r=.026}={}){a??=s.doors[0].a-.05;b??=s.doors.at(-1).b+.1;const f=k.far,X=s.flank((a+b)/2,s.sill+.02)[0]+out
  k.both(()=>{k.on(stuff);if(kind==='bar')k.tube(bend([[X-.12,y+.01,a+.06],[X,y,a],[X,y,b],[X-.12,y+.01,b-.06]],.05),r,f?5:9);else{k.box(.15,.030,a-b,[X,y,(a+b)/2],.010);if(!f)for(let i=0;i<4;i++)k.on('black').box(.016,.005,a-b-.08,[X-.045+i*.03,y+.017,(a+b)/2],.0015)}if(!f)for(const z of [lerp(a,b,.12),(a+b)/2,lerp(a,b,.88)])k.on('frame').rod([X-.01,y-.006,z],[X-.24,y+.02,z],.014,6)})}
 /** Flat flaps behind the wheels. */
-export function flaps(k,s,list=[1],{y0=.22,y1:top=.46,w=.24,stuff='rubber'}={}){k.both(()=>{for(const i of list){const y1=i&&s.deck!=='bed'?min(top,(s.r??room(s)).deckY-.030):top,e=s.arch(i,2).at(-1),z=e[0]-.012;k.on(stuff).box(w,y1-y0,.007,[s.track+.02,(y0+y1)/2,z],.002);if(!k.far)k.on('steel').box(w,.016,.010,[s.track+.02,y1-.01,z],.002)}})}
+export function flaps(k,...a){return faint(k,()=>flaps_(k,...a))}
+function flaps_(k,s,list=[1],{y0=.22,y1:top=.46,w=.24,stuff='rubber'}={}){k.both(()=>{for(const i of list){const y1=i&&s.deck!=='bed'?min(top,(s.r??room(s)).deckY-.030):top,e=s.arch(i,2).at(-1),z=e[0]-.012;k.on(stuff).box(w,y1-y0,.007,[s.track+.02,(y0+y1)/2,z],.002);if(!k.far)k.on('steel').box(w,.016,.010,[s.track+.02,y1-.01,z],.002)}})}
 /** A snorkel up the pillar; side 1 is the driver's. */
-export function snorkel(k,s,{side=-1,z,y,stuff='trim',head=1}={}){const f=k.far,z0=z??s.A[0][0]+.30,y0=y??s.edge(z0)-.12,X=s.flank(...s.at(z0,y0))[0],a=s.A[0],b=s.A[1],P=t=>{const yy=lerp(a[1]+.02,b[1]+.06,t),zz=s.lineA(min(yy,b[1]))-.0-(yy>b[1]?(yy-b[1])*.3:0),x=s.skin(...s.at(zz-.02,min(yy,b[1]-.01)))[0];return [x+.030,yy,zz+.012]}
+export function snorkel(k,...a){return faint(k,()=>snorkel_(k,...a))}
+function snorkel_(k,s,{side=-1,z,y,stuff='trim',head=1}={}){const f=k.far,z0=z??s.A[0][0]+.30,y0=y??s.edge(z0)-.12,X=s.flank(...s.at(z0,y0))[0],a=s.A[0],b=s.A[1],P=t=>{const yy=lerp(a[1]+.02,b[1]+.06,t),zz=s.lineA(min(yy,b[1]))-.0-(yy>b[1]?(yy-b[1])*.3:0),x=s.skin(...s.at(zz-.02,min(yy,b[1]-.01)))[0];return [x+.030,yy,zz+.012]}
  const pts=[[X+.005,y0,z0+.03],[X+.035,y0+.01,z0-.03],[X+.040,y0+.10,z0-.12],P(.02),P(.35),P(.7),P(1)],w=side
  const go=()=>{k.on(stuff);const L=spline(pts,f?2:5);k.loft(L.map((p,i)=>{const q=L[min(L.length-1,i+1)],o=L[max(0,i-1)],d=unit(sub(q,o)),t=i/(L.length-1),hw=lerp(.060,.036,smooth(0,.35,t)),hd=.026,n=unit([0,d[2],-d[1]]);return Array.from({length:f?6:12},(_,j)=>{const A=j/(f?6:12)*2*PI,c=cos(A),e=sin(A),u=abs(c)**.7*sign(c)*hd,v=abs(e)**.7*sign(e)*hw;return [p[0]+u,p[1]+n[1]*v,p[2]+n[2]*v]})}),{caps:true,flip:true})
   const e=pts.at(-1);k.box(.075,.13,.10,[e[0]+.004,e[1]+.055,e[2]+.012],.018);if(!f){k.on('black').box(.055,.095,.006,[e[0]+.004,e[1]+.060,e[2]+.062],.002);k.on(stuff);for(let i=0;i<5;i++)k.box(.055,.006,.010,[e[0]+.004,e[1]+.025+i*.018,e[2]+.064],.001);k.on('iron');for(const t of [.3,.75]){const p=P(t);k.box(.02,.014,.05,[p[0]-.022,p[1],p[2]-.004],.003)}}}
  side>0?go():k.other(go)}
 /** A ladder on the tail or a side: two rails through the points, rungs between. */
-export function ladder(k,p,w,ax,{r=.013,rung=.23,stuff='trim',bone}={}){const f=k.far,go=()=>{k.on(stuff);const L=bend(p,.05);for(const q of [0,w])k.tube(L.map(v=>add(v,ax,q)),r,f?5:8);let acc=rung*.6;for(let i=0;i+1<L.length;i++){const a=L[i],b=L[i+1],l=hypot(...sub(b,a));let t=acc;while(t<l){const c=[0,1,2].map(j=>lerp(a[j],b[j],t/l));k.rod(c,add(c,ax,w),r*.8,f?4:7);t+=rung}acc=t-l}};bone?k.bone(bone,go):go()}
+export function ladder(k,...a){return faint(k,()=>ladder_(k,...a))}
+function ladder_(k,p,w,ax,{r=.013,rung=.23,stuff='trim',bone}={}){const f=k.far,go=()=>{k.on(stuff);const L=bend(p,.05);for(const q of [0,w])k.tube(L.map(v=>add(v,ax,q)),r,f?5:8);let acc=rung*.6;for(let i=0;i+1<L.length;i++){const a=L[i],b=L[i+1],l=hypot(...sub(b,a));let t=acc;while(t<l){const c=[0,1,2].map(j=>lerp(a[j],b[j],t/l));k.rod(c,add(c,ax,w),r*.8,f?4:7);t+=rung}acc=t-l}};bone?k.bone(bone,go):go()}
 
 /** The frame over the doors behind: from their upper edge round to the edge of the roof. */
 export function header(k,s){

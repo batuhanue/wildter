@@ -65,6 +65,8 @@ export function spline(p,seg=6){const o=[];for(let i=0;i<p.length-1;i++){const a
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],unit=a=>{const l=Math.hypot(...a)||1;return [a[0]/l,a[1]/l,a[2]/l]},add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k]
 export {sub,cross,dot,unit,add}
 
+/** Draws f into the kit as things too fine to darken what stands behind them, and hands back what f gives. */
+export const faint=(k,f)=>{let r;k.faint(()=>{r=f()});return r}
 export class Kit{
  constructor(far=false){this.far=far;this.t=[];this.X=new Matrix4();this.N=new Matrix4();this.b=0;this.g=0;this.on('paint');this.seed=7;this.fit=0}
  rnd(){this.seed=(this.seed*16807)%2147483647;return this.seed/2147483647}

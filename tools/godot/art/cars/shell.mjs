@@ -67,16 +67,19 @@ export function shell(k,s){
    wl[wl.length-1][0]+=.0025;cut(wl,[],flank,{raw:p=>p[0]>FU-(p[1]>s.yt?.022:.002)})}
   if(Dn.heel){paint();const [y,z]=Dn.heel;cut([...s.foot(z,Dn.b-.0025,seg),at(Dn.b-.0025,y-.005),at(z,y-.005)],[],flank)}
   // Rear quarter below the belt.
-  if(!s.noquarter){paint();const zr=(bed?cab[0]-.012:Dn.b1??Dn.b)-.0025,vt=s.deck?(s.deck==='boot'?KR:KR-.001):T0,g=bed&&s.gap?s.gap:()=>0,ye=edge(cab[0]),GY=bed&&s.gap?range((s.lowB??s.sill)+.02,ye-.03,.055):[],p=s.foot(bed?cab[0]-.012+g(s.lowB??s.sill):Dn.b-.0025,TAIL0+.0,seg);cut([...p,[RU-(s.leafX?s.postAt(s.lowB??s.sill):s.post??.05),s.lowB??s.sill],...(s.deck?[[RU-(s.post??.05),vt]]:s.leafX?[...range(max(s.lowB??s.sill,.3)+.06,KR-.04,.08).map(v=>[RU-s.postAt(v),v]),[RU-s.postAt(KR-.001),KR-.001],[RU,KR-.001],[TAIL0,T0]]:[[RU-(s.post??.05),KR-.001],[RU,KR-.001],[TAIL0,T0]]),...(s.deck==='boot'?[[C[0][0]-.12,KR],[C[0][0]-.02,T0]]:[]),[zr+g(ye),s.deck==='bed'?vt:T0],...GY.slice().reverse().map(y=>at(zr+g(y),y))],s.holes?.flank?.map(h=>round(h.map(q=>at(...q)),0,f?1:4))??[],flank)}
+  // Without a deck behind, the quarter runs from the sill to the roof in one sheet, the windows cut in it.
+  const whole=!s.deck&&!C&&!s.leafX&&!s.noquarter&&!s.noupper&&!s.split&&(s.upper??s.stuff??'paint')===(s.stuff??'paint'),wins=()=>(s.side??[]).map(w=>round(w.map(([z,y,r])=>at(z,y,r??.04)),0,f?1:5))
+  if(whole){paint();const zr=(Dn.b1??Dn.b)-.0025,zt=(Dn.b2??Dn.b1??Dn.b)-.0025,pl=RU-(s.post??.05),pu=RU-(s.postU??s.post??.05);cut([...s.foot(Dn.b-.0025,TAIL0+.0,seg),[pl,s.lowB??s.sill],[pl,KR-.001],[pu,T0],[pu,T1],[zt,T1],[zr,T0]],[...(s.holes?.flank?.map(h=>round(h.map(q=>at(...q)),0,f?1:4))??[]),...wins()],skin,{deep:.03})}
+  else if(!s.noquarter){paint();const zr=(bed?cab[0]-.012:Dn.b1??Dn.b)-.0025,vt=s.deck?(s.deck==='boot'?KR:KR-.001):T0,g=bed&&s.gap?s.gap:()=>0,ye=edge(cab[0]),GY=bed&&s.gap?range((s.lowB??s.sill)+.02,ye-.03,.055):[],p=s.foot(bed?cab[0]-.012+g(s.lowB??s.sill):Dn.b-.0025,TAIL0+.0,seg);cut([...p,[RU-(s.leafX?s.postAt(s.lowB??s.sill):s.post??.05),s.lowB??s.sill],...(s.deck?[[RU-(s.post??.05),vt]]:s.leafX?[...range(max(s.lowB??s.sill,.3)+.06,KR-.04,.08).map(v=>[RU-s.postAt(v),v]),[RU-s.postAt(KR-.001),KR-.001],[RU,KR-.001],[TAIL0,T0]]:[[RU-(s.post??.05),KR-.001],[RU,KR-.001],[TAIL0,T0]]),...(s.deck==='boot'?[[C[0][0]-.12,KR],[C[0][0]-.02,T0]]:[]),[zr+g(ye),s.deck==='bed'?vt:T0],...GY.slice().reverse().map(y=>at(zr+g(y),y))],s.holes?.flank?.map(h=>round(h.map(q=>at(...q)),0,f?1:4))??[],flank)}
   if(bed){const zr=(Dn.b1??Dn.b)-.0025;const g=s.gap??(()=>0),ye=edge(cab[0]);if(zr-cab[0]>.02)cut([at(Dn.b-.0025,s.sill),at(cab[0]+g(s.sill),s.sill),...(s.gap?range(s.sill+.03,ye-.03,.055).map(y=>at(cab[0]+g(y),y)):[]),[cab[0]+g(ye),T0],[zr,T0]],[],flank)
    // Behind the joint it is dark, not open to the other side.
    if(!f)k.both(()=>{k.on('black');const Y=range(s.sill+.004,ye-.02,.12),q=(y,z)=>{const p=flank(...at(z,y));return [p[0]-.040,p[1],z]};k.loft(Y.map(y=>[q(y,cab[0]+.085),q(y,cab[0]-.075)]),{closed:false,flip:false})})}
   // Sill between the arches where the doors stop short of it.
   if(D0.sill){const a=D0.a,b=Dn.b;paint();const zs=y=>s.legZ(1,0,y),fs=y=>min(a,s.legZ(0,1,y));cut([[fs(s.sill),s.sill],[max(b,zs(s.sill)),s.sill],[max(b,zs(D0.sill-.004)),D0.sill-.004],[fs(D0.sill-.004),D0.sill-.004]],[],flank)}
   // Upper quarter: pillars and the windows behind the last door.
-  if(!s.noupper){upper();const zr=(Dn.b1??Dn.b)-.0025,zt=(Dn.b2??Dn.b1??Dn.b)-.0025,wins=(s.side??[]).map(w=>round(w.map(([z,y,r])=>at(z,y,r??.04)),0,f?1:5))
+  if(!s.noupper){upper();const zr=(Dn.b1??Dn.b)-.0025,zt=(Dn.b2??Dn.b1??Dn.b)-.0025
    const ln=C?[[zr,T0],[zt,T1],[C[1][0]+.0,T1],...[.75,.5,.25].map(t=>{const y=lerp(C[0][1],C[1][1],t);return at(s.lineC(y),y)}),[C[0][0],T0]]:s.leafX?[[zr,T0],[zt,T1],...[1,.8,.6,.4,.2,0].map(t=>[RU-s.postAt(lerp(T0,T1,t)),lerp(T0,T1,t)])]:[[zr,T0],[zt,T1],[RU-(s.postU??s.post??.05),T1],[RU-(s.postU??s.post??.05),T0]]
-   cut(ln,wins,cabin,{deep:.03})
+   if(!whole)cut(ln,wins(),cabin,{deep:.03})
    // Rail over the doors.
    cut([at(zt,rail(zt)-(s.top??.022)+.004),[zt,T1],[A[1][0]-.0,T1],at(A[1][0]-.012,rail(A[1][0])-(s.top??.022)+.004)],[],cabin,{r:.002,deep:.02})
   }
@@ -115,13 +118,13 @@ export function shell(k,s){
  toned(k,s,()=>k.panel(sh,[s.glassF],S,{du:xu,deep:.03,r:.004}))
  if(C){const P=s.rearpane,m=s.cm??.05;s.glassB=ring(P,m,s.cmb??.04,s.cmt??.04,s.cr2??.05);toned(k,s,()=>k.panel(ring(P,-.001,-.006,-.002,0),s.noback?[]:s.backs?s.backs.map(b=>round(b,0,f?1:4)):[s.glassB],P,{du:xu,deep:.03,r:.004,flip:true}))}
  // Roof.
- if(!s.noroof){k.on(s.roofStuff??s.upper??s.stuff??'paint',s.roofHex);const {RF,RR}=s,n=f?3:12,turn=C||f?[]:[.55,.45,.35,.25,.15,.07,.02].map(q=>s.toZ(TAIL0+q,s.yTop)).filter(v=>v>RR+.03&&v<RF-.2&&v>TAIL0+.1),rows=f?[RR+.03,RF-.03,...range(RR,RF,.6)]:[RR+.003,RR+.008,RR+.02,RR+.034,RR+.05,RR+.072,RR+.1,...turn,...range(RR+.12,RF-.12,.16),RF-.1,RF-.05,RF-.02,RF-.006]
+ if(!s.noroof){k.on(s.roofStuff??s.upper??s.stuff??'paint',s.roofHex);const {RF,RR}=s,n=f?3:12,turn=C||f?[]:[.55,.45,.35,.25,.2,.15,.12,.09,.06,.035,.015].map(q=>s.toZ(TAIL0+q,s.yTop)).filter(v=>v>RR+.03&&v<RF-.2&&v>TAIL0+.1),rows=f?[RR+.03,RF-.03,...range(RR,RF,.6)]:[RR+.003,RR+.008,RR+.02,RR+.034,RR+.05,RR+.072,RR+.1,...turn,...range(RR+.12,RF-.12,.16),RF-.1,RF-.05,RF-.02,RF-.006]
   // The edge has a point on every row of the sheet: a straight run between two of them would lift it off the rail where the car draws in.
-  const R=[RF,...(f?[1,2].map(i=>lerp(RF,RR,i/3)):[...new Set(rows.map(v=>+v.toFixed(5)))].filter(v=>v<RF-.045&&v>RR+(C?.045:.002)).sort((p,q)=>q-p)),RR].map((v,i,l)=>[s.roofX(v)+.0005,v,i===0?(s.rc??.04):i===l.length-1?(C?s.rcb??.04:0):0])
+  const R=[RF,...(f?[1,2].map(i=>lerp(RF,RR,i/3)):[...new Set(rows.map(v=>+v.toFixed(5)))].filter(v=>v<RF-.045&&v>RR+(C?.045:.002)).sort((p,q)=>q-p)),RR].map((v,i,l)=>[s.roofX(v)+1e-7,v,i===0?(s.rc??.04):i===l.length-1?(C?s.rcb??.04:0):0])
   const L=round([...R,...R.map(([x,v,r])=>[-x,v,r]).reverse()],0,f?1:4),w=s.roofX((RF+RR)/2),e=f?[-.9,-.6,0,.6,.9]:[-.985,-.95,-.89,-.8,-.65,-.45,-.22,0,.22,.45,.65,.8,.89,.95,.985],lz=(RF-RR)
   toned(k,s,()=>k.panel(L,(f?[]:s.holes?.roof??[]),C?s.roof:(x,v)=>s.roof(x*s.roofH(clamp(v,RR,RF))/s.roofX(clamp(v,RR,RF)),v),{du:[...e.map(q=>q*w),...(f?[]:s.ribs??[])],dv:rows,flip:true,deep:0,r:0}))
   // The head of each big pane is closed up to the edge of the roof, so that nothing of the lining shows between them.
   if(!f)toned(k,s,()=>{for(const [P,v,w] of C?[[S,RF-.004,1],[s.rearpane,RR+.004,-1]]:[[S,RF-.004,1]]){const h=P.half(P.len),X=Array.from({length:19},(_,i)=>i/9-1),lo=X.map(a=>{const p=P(a*(h-.001),P.len-.006);return [p[0],p[1],p[2]-w*.001]}),hi=X.map(a=>{const r=s.roof(a*(s.roofX(v)-.001),v);return [r[0],r[1]-.0015,r[2]-w*.001]});for(let i=0;i<18;i++){const q=[lo[i],lo[i+1],hi[i+1],hi[i]];k.quad(...(w>0?q:q.reverse()))}}})
-  if(s.drip)k.both(()=>k.on(s.drip).tube(Array.from({length:(f?3:44)+1},(_,i)=>{const z=lerp(A[1][0],C?C[1][0]:RR+.02,i/(f?3:44)),p=cabin(z,T1);return [p[0]+(s.dripO??.004),p[1]-.004,p[2]]}),s.dripR??.007,f?4:6))
+  if(s.drip)k.both(()=>k.faint(()=>k.on(s.drip).tube(Array.from({length:(f?3:44)+1},(_,i)=>{const z=lerp(A[1][0],C?C[1][0]:TAIL0-s.tr*Math.PI/2*.92,i/(f?3:44)),p=cabin(z,T1);return [p[0]+(s.dripO??.004),p[1]-.004,p[2]]}),s.dripR??.007,f?4:6)))
  }
 }

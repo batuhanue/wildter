@@ -1,5 +1,5 @@
 // Front and back of a car: grilles, lamps, bumpers, plates. s runs round the nose from its middle; past the corner it goes on along the flank.
-import {round,rect,disc,grow,bend,spline,lerp,clamp,smooth,add,sub,cross,unit} from '../wildter/kit.mjs'
+import {round,rect,disc,grow,bend,spline,lerp,clamp,smooth,add,sub,cross,unit,faint} from '../wildter/kit.mjs'
 import {range,RL} from './shape.mjs'
 import {toned,RUB} from './shell.mjs'
 import {badge,word} from './marks.mjs'
@@ -77,7 +77,8 @@ export function led(k,s,M,L,{band=[],eyes=[],amber,o=.007,bowl='lampbowl',nx=10,
 export function fold(k,map,C,F,{h=.010,stuff='paint',hex,lip=.014,both=true,n=16,ends=[.14,.14]}={}){if(k.far)return;const R=raised(map,0),at=(L,t)=>{const d=[0];for(let i=1;i<L.length;i++)d.push(d[i-1]+hypot(L[i][0]-L[i-1][0],L[i][1]-L[i-1][1]));const g=t*d.at(-1);let i=1;while(i<L.length-1&&d[i]<g)i++;const q=(g-d[i-1])/(d[i]-d[i-1]);return [lerp(L[i-1][0],L[i][0],q),lerp(L[i-1][1],L[i][1],q)]}
  for(const sg of both?[1,-1]:[1])k.on(stuff,hex).loft([[0,.0007],[.3,.16],[.55,.38],[.78,.66],[.94,.92],[1,1],[1.0001,.62],[1.0002,-.12]].map(([r,o],i)=>Array.from({length:n+1},(_,j)=>{const t=j/n,c=at(C,t),f=at(F,t),e=smooth(0,ends[0],t)*smooth(1,1-ends[1],t),l=hypot(c[0]-f[0],c[1]-f[1])||1,x=i<6?0:i===6?lip*.35:lip,p=i<6?[lerp(f[0],c[0],r),lerp(f[1],c[1],r)]:[c[0]+(c[0]-f[0])/l*x,c[1]+(c[1]-f[1])/l*x];return R(p[0]*sg,p[1],i===0?.0007:i===7?-.0012:h*o*e-.0015*(1-e)**3)})),{closed:false,flip:(sg>0)===(C[0][1]<F[0][1])})}
 /** Lens straight on the skin: turn lamps, side lights, tail lamps. */
-export function lens(k,map,L,stuff,{r=.008,o=.004,rib=0,frame,both=true,deep=.012,du}={}){
+export function lens(k,...a){return faint(k,()=>lens_(k,...a))}
+function lens_(k,map,L,stuff,{r=.008,o=.004,rib=0,frame,both=true,deep=.012,du}={}){
  const f=k.far;for(const sg of both?[1,-1]:[1]){const l=round(L.map(([a,b,q])=>[a*sg,b,q??r]),0,f?1:3),d=f?[]:du??range(-1.9,1.9,.03);if(frame&&!f)k.on(frame).bead(l,raised(map,0),[[-.001,-.006],[0,o+.003],[.005,o+.002],[.008,-.006]],{du:d});k.on(stuff).panel(l,[],raised(map,o),{du:d,r:.0025,deep})
   if(rib&&!f){const xs=l.map(p=>p[0]),ys=l.map(p=>p[1]),a=min(...xs),b=max(...xs),c=min(...ys),e=max(...ys),n=Math.round((e-c)/rib);k.faint(()=>{for(let i=1;i<n;i++){const y=lerp(c,e,i/n),q=raised(map,o+.001);let a1=1e9,b1=-1e9;l.forEach((p,j)=>{const t=l[(j+1)%l.length];if((p[1]-y)*(t[1]-y)<=0&&p[1]!==t[1]){const x=lerp(p[0],t[0],(y-p[1])/(t[1]-p[1]));a1=min(a1,x);b1=max(b1,x)}});if(b1-a1<.03)continue;const N=max(1,Math.ceil((b1-a1)/.05)),X=Array.from({length:N+1},(_,j)=>lerp(a1+.008,b1-.008,j/N));k.loft([[.0015,-.0002],[0,.0028],[-.0015,-.0002]].map(([h,w])=>X.map(x=>q(x,y+h,w))),{closed:false,flip:true})}})}}
 }
@@ -94,17 +95,21 @@ export function wrap(k,plan,prof,stuff,{hex,caps=true}={}){
  k.on(stuff,hex).loft(all.map(([x,z],i)=>(typeof prof==='function'?prof(abs(x),z):prof).map(([o,y])=>[x+n[i][0]*o,y,z+n[i][1]*o])),{closed:true,caps,flip:g<0})
 }
 /** A plate with the maker's letters: small, off-white, with the years on it. */
-export function plate(k,s,p,yaw=0,tilt=0,w=.40,h=.088){k.at(p,[tilt,yaw,0],()=>{k.on('plate',0xc9c5b6).box(w,h,.006,[0,0,0],.003);if(k.far)return;k.on('ink',0x5a5c5a).panel(rect(-w/2+.005,-h/2+.004,w/2-.005,h/2-.004,.006,2),[rect(-w/2+.0075,-h/2+.0065,w/2-.0075,h/2-.0065,.005,2)],(u,v)=>[u,v,.0036],{deep:.0005,r:0});const two=w<h*2.6;for(const [t,y,q] of two?[['WLD',h*.21,h*.33],[s.id,-h*.21,h*.33]]:[['WLD '+s.id,0,Math.min(h*.60,(w-.05)/5.3)]])word(k,t,[0,y,.0028],q,'ink',{deep:.0010,t:.105,gap:.34});k.on('steel');for(const x of [-1,1])k.at([x*w*.44,h*.30,.003],[Q,0,0],()=>k.lathe([[.005,0],[.004,.002],[0,.0025]],6))})}
+export function plate(k,...a){return faint(k,()=>plate_(k,...a))}
+function plate_(k,s,p,yaw=0,tilt=0,w=.40,h=.088){k.at(p,[tilt,yaw,0],()=>{k.on('plate',0xc9c5b6).box(w,h,.006,[0,0,0],.003);if(k.far)return;k.on('ink',0x5a5c5a).panel(rect(-w/2+.005,-h/2+.004,w/2-.005,h/2-.004,.006,2),[rect(-w/2+.0075,-h/2+.0065,w/2-.0075,h/2-.0065,.005,2)],(u,v)=>[u,v,.0036],{deep:.0005,r:0});const two=w<h*2.6;for(const [t,y,q] of two?[['WLD',h*.21,h*.33],[s.id,-h*.21,h*.33]]:[['WLD '+s.id,0,Math.min(h*.60,(w-.05)/5.3)]])word(k,t,[0,y,.0028],q,'ink',{deep:.0010,t:.105,gap:.34});k.on('steel');for(const x of [-1,1])k.at([x*w*.44,h*.30,.003],[Q,0,0],()=>k.lathe([[.005,0],[.004,.002],[0,.0025]],6))})}
 /** A moulding laid on the nose along any closed line: w half its breadth, h how proud it stands. */
-export function bezel(k,map,L,stuff,{w=.010,h=.010,deep=.02,closed=true,r}={}){const f=k.far,l=r===null?L:round(L.map(([a,b,q])=>[a,b,q??r??.01]),0,f?1:4);k.on(stuff).bead(l,raised(map,0),[[-w,-deep],[-w,h*.55],[-w*.45,h],[w*.45,h],[w,h*.55],[w,-deep*.3]],{du:f?[]:range(-1.6,1.6,.10)})}
+export function bezel(k,...a){return faint(k,()=>bezel_(k,...a))}
+function bezel_(k,map,L,stuff,{w=.010,h=.010,deep=.02,closed=true,r}={}){const f=k.far,l=r===null?L:round(L.map(([a,b,q])=>[a,b,q??r??.01]),0,f?1:4);k.on(stuff).bead(l,raised(map,0),[[-w,-deep],[-w,h*.55],[-w*.45,h],[w*.45,h],[w,h*.55],[w,-deep*.3]],{du:f?[]:range(-1.6,1.6,.10)})}
 /** The end as it stands at one height, upright: what sits on a bumper lies on this, not on the leaning skin behind it. */
 export const wall=(map,y0,o=0)=>raised((q,y)=>{const p=map(q,y0);return [p[0],y,p[2]]},o)
 /** The bright guard under a bumper: a sheet that tapers to its ends, slots pressed in it. y: the height it is hung at; half widths a below, b above. */
-export function guard(k,map,y,a,b,y0,y1,{o=.034,n=4,w=.070,stuff='silver'}={}){const p=wall(map,y),h=y1-y0;sheet(k,p,[[-a,y0,.012],[a,y0,.012],[b,y1,.03],[-b,y1,.03]],stuff,{o,deep:.05,edge:.010});if(!k.far)for(let i=0;i<n;i++){const x=n>1?lerp(-b*.75,b*.75,i/(n-1)):0;sheet(k,p,[[x-w,y0+h*.10,.006],[x+w,y0+h*.10,.006],[x+w*.74,y0+h*.44,.006],[x-w*.74,y0+h*.44,.006]],'black',{o:o+.001,deep:.001,r:.004})}}
+export function guard(k,...a){return faint(k,()=>guard_(k,...a))}
+function guard_(k,map,y,a,b,y0,y1,{o=.034,n=4,w=.070,stuff='silver'}={}){const p=wall(map,y),h=y1-y0;sheet(k,p,[[-a,y0,.012],[a,y0,.012],[b,y1,.03],[-b,y1,.03]],stuff,{o,deep:.05,edge:.010});if(!k.far)for(let i=0;i<n;i++){const x=n>1?lerp(-b*.75,b*.75,i/(n-1)):0;sheet(k,p,[[x-w,y0+h*.10,.006],[x+w,y0+h*.10,.006],[x+w*.74,y0+h*.44,.006],[x-w*.74,y0+h*.44,.006]],'black',{o:o+.001,deep:.001,r:.004})}}
 /** A sheet of anything cut to a line on the nose or tail, o out of it; `edge`: how round its rim is. */
 /** The same on both sides: the line given for the car's left. */
 export const twin=(k,map,L,stuff,o)=>{for(const q of [1,-1])sheet(k,map,L.map(([a,b,r])=>[a*q,b,r]),stuff,o)}
-export function sheet(k,map,L,stuff,{o=.003,r,hex,deep=.01,holes=[],edge=.003,step=.08}={}){const f=k.far;k.on(stuff,hex).panel(round(L.map(([a,b,q])=>[a,b,q??r??.01]),0,f?1:4),f?[]:holes.map(h=>round(h.map(([a,b,q])=>[a,b,q??.006]),0,3)),raised(map,o),{du:f?[]:range(-1.6,1.6,step),r:edge,deep})}
+export function sheet(k,...a){return faint(k,()=>sheet_(k,...a))}
+function sheet_(k,map,L,stuff,{o=.003,r,hex,deep=.01,holes=[],edge=.003,step=.08}={}){const f=k.far;k.on(stuff,hex).panel(round(L.map(([a,b,q])=>[a,b,q??r??.01]),0,f?1:4),f?[]:holes.map(h=>round(h.map(([a,b,q])=>[a,b,q??.006]),0,3)),raised(map,o),{du:f?[]:range(-1.6,1.6,step),r:edge,deep})}
 
 /** Rows of slots cut in the bonnet before the screen: on both sides, from x0 out to x1. */
 export function hoodslots(k,s,z,x0,x1,n=9,{len=.05,w=.008,one}={}){if(k.far)return;k.bone('hood',()=>{for(const q of one?[one]:[1,-1])for(let i=0;i<n;i++){const x=q*lerp(x0,x1,i/(n-1)),p=s.hood(x,z),r=s.hood(x,z+len);k.on('ink',0x100e0c).panel(rect(-w/2,0,w/2,1,w*.3,2),[],(a,b)=>[lerp(p[0],r[0],b)+a,lerp(p[1],r[1],b)+.0014,lerp(p[2],r[2],b)],{flip:true,r:0,deep:0})}})}
