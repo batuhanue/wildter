@@ -26,15 +26,19 @@ export function cuts(s,far){
 }
 /** Along one v from u0 to u1. */
 const run=(u0,u1,v,n=1)=>Array.from({length:n+1},(_,i)=>[lerp(u0,u1,i/n),v])
+const swung=(s,d,a,b,e)=>d.turn===undefined||a===b?[]:[0,.35,.65,.85].map(t=>{const y=lerp(d.turn,s.edge(b)-.012,t);return s.at(lerp(a,b,smooth(0,1,t)**1.3)+e,y)})
 /** The outline of door i, its hole for the glass, and where it is hung. */
 export function doorLine(s,i,gap=.0025){
  const d=s.doors[i],{T0,T1,at,edge,rail}=s,g=gap,zA=y=>s.lineA(y)-(s.apil??.05),o=[]
  const b1=d.b1??d.b,b2=d.b2??b1,a1=d.a1??d.a,top=z=>rail(z)-(s.top??.022),sill=d.sill
  const ft=s.foot(d.a-g,d.b+g,s.far?2:6,-.004-(d.arch??0),sill??0);o.push([...ft[0],.02],...ft.slice(1,-1),[...ft.at(-1),.02])
  if(d.top==='none'){o.push([...at(b1+g,edge(b1)-.004)],at(a1-g,edge(a1)-.004));return {line:o,win:[]}}
- o.push([b1+g,T0],at(b2+g,top(b2),d.rt??.02))
+ // `turn`: up to this height the seams stand as at the sill, only then do they swing over to where they meet the belt.
+ const swing=(a,b,e)=>swung(s,d,a,b,e)
+ o.push(...swing(d.b,b1,g),[b1+g,T0],at(b2+g,top(b2),d.rt??.02))
  if(i===0||d.lead){const zt=zA(top(s.A[1][0])),z0=Math.min(zt,s.A[1][0]-.01);o.push(at(z0,top(z0),.03));for(const t of [.75,.5,.25,.08]){const y=lerp(edge(a1),top(z0),t),z=lerp(min(a1-g,zA(edge(a1))),z0,t);o.push(at(z,y))}o.push([a1-g,T0])}
  else o.push(at(d.a2??a1-g,top(d.a2??a1),.02),[a1-g,T0])
+ o.push(...swing(d.a,a1,-g).reverse())
  const m=d.m??.045,mb=d.mb??.018,mt=d.mt??.045,r=d.r??.03;let win=[]
  if(d.win)win=d.win.map(w=>w.map(([z,y,q])=>at(z,y,q??r)))
  else if(d.win!==null){const yt=z=>rail(z)-mt-(s.top??.022),yb=z=>edge(z)+mb,L=y=>i===0||d.lead?zA(y)-m*1.05:lerp(a1,d.a2??a1,(y-edge(a1))/(rail(a1)-edge(a1)))-m,R=y=>lerp(b1,b2,(y-edge(b1))/(rail(b1)-edge(b1)))+m
@@ -49,7 +53,7 @@ export function shell(k,s){
  const bed=s.deck==='bed',cab=s.cab??[-99,0]// a pickup: the cabin ends at cab[0], the bed runs on behind it
  k.both(()=>{
   // Front wing: from the door round the corner to the face.
-  if(D0.a<NOSE-.02){paint();const y0=s.lowF??s.sill,wl=[...s.foot(NOSE,D0.a+.0025,seg).reverse().map(p=>p),[FU+(s.faceIn??0),y0],[FU+(s.faceIn??0),s.hoodless?T0:KR-(s.shut?.0002:.003)],...(s.hoodless?[[A[0][0]+.0,T0]]:[]),[D0.a1??D0.a,s.hoodless?T0:KR]]
+  if(D0.a<NOSE-.02){paint();const y0=s.lowF??s.sill,wl=[...s.foot(NOSE,D0.a+.0025,seg).reverse().map(p=>p),[FU+(s.faceIn??0),y0],[FU+(s.faceIn??0),s.hoodless?T0:KR-(s.shut?.0002:.003)],...(s.hoodless?[[A[0][0]+.0,T0]]:[]),[D0.a1??D0.a,s.hoodless?T0:KR],...swung(s,D0,D0.a,D0.a1??D0.a,.0025).reverse()]
    wl[wl.length-1][0]+=.0025;cut(wl,[],flank,{raw:p=>p[0]>FU-(p[1]>s.yt?.022:.002)})}
   // Rear quarter below the belt.
   if(!s.noquarter){paint();const zr=(bed?cab[0]-.012:Dn.b1??Dn.b)-.0025,vt=s.deck?(s.deck==='boot'?KR:KR-.001):T0,p=s.foot(bed?cab[0]-.012:Dn.b-.0025,TAIL0+.0,seg);cut([...p,[RU-(s.leafX?s.postAt(s.lowB??s.sill):s.post??.05),s.lowB??s.sill],...(s.deck?[[RU-(s.post??.05),vt]]:s.leafX?[...range(max(s.lowB??s.sill,.3)+.06,KR-.04,.08).map(v=>[RU-s.postAt(v),v]),[RU-s.postAt(KR-.001),KR-.001],[RU,KR-.001],[TAIL0,T0]]:[[RU-(s.post??.05),KR-.001],[RU,KR-.001],[TAIL0,T0]]),...(s.deck==='boot'?[[C[0][0]-.12,KR],[C[0][0]-.02,T0]]:[]),[zr,s.deck==='bed'?vt:T0]],s.holes?.flank?.map(h=>round(h.map(q=>at(...q)),0,f?1:4))??[],flank)}
