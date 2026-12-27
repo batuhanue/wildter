@@ -220,9 +220,11 @@ function dash(k,s,r){
 /** Between the seats: the tunnel's cover, levers, brake. */
 function middle(k,s,r){
  const f=k.far,M=r.mid??{},w=M.w??.11,top=r.fl+(M.h??.20),z0=r.dz-.01,z1=M.end??r.sz-.30,st=M.stuff??'hard'
+ // How high the box stands at z: it falls a little from the dash to its middle.
+ const H=z=>z>z0-.17?top+.015:z>z1+.16?lerp(top,top+.015,(z-z1-.16)/Math.max(.01,z0-.17-z1-.16)):top
  if(M.box!==0){k.on(st,M.hex);const P=[[z0,r.dy-(r.dash?.h??.30)+.0],[z0-.08,lerp(top,r.dy-(r.dash?.h??.30),.35)],[z0-.17,top+.015],[z1+.16,top],[z1,top]],y0=r.fl;k.loft(P.map(([z,y])=>[[w,y0],[w,y-.018],[w-.018,y],[-w+.018,y],[-w,y-.018],[-w,y0]].map(([x,q])=>[x,q,z])),{closed:false,flip:true});k.quad([-w,y0,z1],[-w,top-.01,z1],[w,top-.01,z1],[w,y0,z1])
-  if(!f&&M.cups!==0)for(const q of [0,1]){const z=(M.cz??r.sz+.09)-q*.095;k.on('black').lathe([[.036,.001],[0,.0012]],20,[M.cx??-.035,top,z]);k.on('hard2').lathe([[.036,0],[.037,.005],[.041,.004],[.042,0]],20,[M.cx??-.035,top,z])}}
- const T=M.box===0?(z=>r.fl+(r.tunnel??[0,.12])[1]+.002):()=>top+.001
+  if(!f&&M.cups!==0)for(const q of [0,1]){const z=(M.cz??r.sz+.09)-q*.095;k.on('black').lathe([[.036,.0015],[0,.0017]],20,[M.cx??-.035,H(z),z]);k.on(M.cupStuff??'hard2').lathe([[.036,0],[.037,.005],[.041,.004],[.042,-.002]],20,[M.cx??-.035,H(z),z])}}
+ const T=M.box===0?(z=>r.fl+(r.tunnel??[0,.12])[1]+.002):z=>H(z)+.001
  if(M.arm)k.on(M.arm,M.armHex).at([0,top+.0,z1+.12],[0,0,0],()=>pillow(k,w*2-.01,M.armH??.10,.32,1,{r:.03}))
  r.sticks={}
  const G=M.gear??{},gx=G.x??.0,gz=G.z??r.dz-.21,gy=G.y??T(gz),gh=G.h??.26,lean=G.lean??-.03

@@ -101,6 +101,17 @@ function flares_(k,s,{stuff='trim',hex,prof=[[0,-.03],[-.002,.030],[.006,.038],[
   if(bolts&&!f)for(let n=2;n<e.length-2;n+=bolts){const p=grow(e,-.030,true)[n];k.on('black').at([X(p,(prof.find(q=>q[0]>.02)??[0,.03])[1]-.002),p[1],p[0]],[0,0,-Q],()=>k.lathe([[.0065,0],[.006,.003],[0,.004]],6))}
  }})
 }
+/** An arch whose breadth changes: a ribbon on the flank between two lines of as many points each, [z, y] from ahead to behind. prof is [share of the way from the inner line to the outer, out of the skin]. */
+export function brow(k,...a){return faint(k,()=>brow_(k,...a))}
+function brow_(k,s,inner,outer,prof,{stuff='trim',hex,seg=5,cuts=[]}={}){
+ const f=k.far,I=spline(inner,f?1:seg),O=spline(outer,f?1:seg),h=1e-3
+ // Ahead of the corner a place is found by its true z.
+ const put=(z,y,q)=>{const Y=min(y,s.ys+.12);let [u,v]=s.at(min(z,s.NOSE),Y);if(z>s.NOSE){let a=s.NOSE,b=s.NOSE+s.cr*1.35;for(let i=0;i<24;i++){const m=(a+b)/2;s.flank(m,v)[2]<z?a=m:b=m}u=(a+b)/2}const p=s.skin(u,v),d=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],A=d(s.skin(u+h,v),s.skin(u-h,v)),B=d(s.skin(u,v+h),s.skin(u,v-h)),n=[-(A[1]*B[2]-A[2]*B[1]),-(A[2]*B[0]-A[0]*B[2]),-(A[0]*B[1]-A[1]*B[0])],l=hypot(...n)||1;return [p[0]+n[0]/l*q,y+n[1]/l*q,p[2]+n[2]/l*q]}
+ const rows=prof.map(([t,q])=>I.map((p,i)=>put(lerp(p[0],O[i][0],t),lerp(p[1],O[i][1],t),q)))
+ k.both(()=>{k.on(stuff,hex).loft(rows,{closed:false});if(f)return
+  for(const e of [0,I.length-1]){const l=rows.map(r=>r[e]),c=rows[0][e],w=rows[2].at(e?-2:1);for(let j=1;j+1<l.length;j++){const a=c,b=l[j],g=l[j+1],m=[(b[1]-a[1])*(g[2]-a[2])-(b[2]-a[2])*(g[1]-a[1]),(b[2]-a[2])*(g[0]-a[0])-(b[0]-a[0])*(g[2]-a[2]),(b[0]-a[0])*(g[1]-a[1])-(b[1]-a[1])*(g[0]-a[0])],o=m[0]*(a[0]-w[0])+m[1]*(a[1]-w[1])+m[2]*(a[2]-w[2]);o>0?k.tri(a,b,g):k.tri(a,g,b)}}
+  for(const t of cuts){const i=Math.round(t*(I.length-1)),a=rows.map(r=>r[i]).slice(1,-1);k.on('ink').tube(a,.0022,4);k.on(stuff,hex)}})
+}
 /** Steps along the sills: bars or boards. */
 export function steps(k,...a){return faint(k,()=>steps_(k,...a))}
 function steps_(k,s,{kind='bar',y=.33,out=.05,a,b,stuff='trim',r=.026}={}){a??=s.doors[0].a-.05;b??=s.doors.at(-1).b+.1;const f=k.far,X=s.flank((a+b)/2,s.sill+.02)[0]+out

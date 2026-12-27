@@ -109,7 +109,7 @@ function guard_(k,map,y,a,b,y0,y1,{o=.034,n=4,w=.070,stuff='silver'}={}){const p
 /** The same on both sides: the line given for the car's left. */
 export const twin=(k,map,L,stuff,o)=>{for(const q of [1,-1])sheet(k,map,L.map(([a,b,r])=>[a*q,b,r]),stuff,o)}
 export function sheet(k,...a){return faint(k,()=>sheet_(k,...a))}
-function sheet_(k,map,L,stuff,{o=.003,r,hex,deep=.01,holes=[],edge=.003,step=.08}={}){const f=k.far;k.on(stuff,hex).panel(round(L.map(([a,b,q])=>[a,b,q??r??.01]),0,f?1:4),f?[]:holes.map(h=>round(h.map(([a,b,q])=>[a,b,q??.006]),0,3)),raised(map,o),{du:f?[]:range(-1.6,1.6,step),r:edge,deep})}
+function sheet_(k,map,L,stuff,{o=.003,r,hex,deep=.01,holes=[],edge=.003,step=.08,dv=[]}={}){const f=k.far;k.on(stuff,hex).panel(round(L.map(([a,b,q])=>[a,b,holes.length?Math.max(q??r??.01,edge+.002):q??r??.01]),0,f?1:4),f?[]:holes.map(h=>round(h.map(([a,b,q])=>[a,b,q??.006]),0,3)),raised(map,o),{du:f?[]:range(-1.6,1.6,step),dv:f?[]:dv,r:edge,deep})}
 
 /** Rows of slots cut in the bonnet before the screen: on both sides, from x0 out to x1. */
 export function hoodslots(k,s,z,x0,x1,n=9,{len=.05,w=.008,one}={}){if(k.far)return;k.bone('hood',()=>{for(const q of one?[one]:[1,-1])for(let i=0;i<n;i++){const x=q*lerp(x0,x1,i/(n-1)),p=s.hood(x,z),r=s.hood(x,z+len);k.on('ink',0x100e0c).panel(rect(-w/2,0,w/2,1,w*.3,2),[],(a,b)=>[lerp(p[0],r[0],b)+a,lerp(p[1],r[1],b)+.0014,lerp(p[2],r[2],b)],{flip:true,r:0,deep:0})}})}

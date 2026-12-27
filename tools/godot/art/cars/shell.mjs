@@ -26,7 +26,8 @@ export function cuts(s,far){
 }
 /** Along one v from u0 to u1. */
 const run=(u0,u1,v,n=1)=>Array.from({length:n+1},(_,i)=>[lerp(u0,u1,i/n),v])
-const swung=(s,d,a,b,e)=>d.turn===undefined||a===b?[]:[0,.35,.65,.85].map(t=>{const y=lerp(d.turn,s.edge(b)-.012,t);return s.at(lerp(a,b,smooth(0,1,t)**1.3)+e,y)})
+/** `way`: the rear seam of a door point by point, [y, z] from above its foot up to the belt. */
+const swung=(s,d,a,b,e)=>d.way&&a===d.b?d.way.map(([y,z])=>s.at(z+e,y)):d.turn===undefined||a===b?[]:[0,.35,.65,.85].map(t=>{const y=lerp(d.turn,s.edge(b)-.012,t);return s.at(lerp(a,b,smooth(0,1,t)**1.3)+e,y)})
 /** The outline of door i, its hole for the glass, and where it is hung. */
 /** Where the front pillar gives way to the door's frame at the height y: `apil` behind the screen's edge, but never through the first door's own window. */
 function need(s,y){
@@ -71,7 +72,7 @@ export function shell(k,s){
   const whole=!s.deck&&!C&&!s.leafX&&!s.noquarter&&!s.noupper&&!s.split&&(s.upper??s.stuff??'paint')===(s.stuff??'paint'),wins=()=>(s.side??[]).map(w=>round(w.map(([z,y,r])=>at(z,y,r??.04)),0,f?1:5))
   if(whole){paint();const zr=(Dn.b1??Dn.b)-.0025,zt=(Dn.b2??Dn.b1??Dn.b)-.0025,pl=RU-(s.post??.05),pu=RU-(s.postU??s.post??.05);cut([...s.foot(Dn.b-.0025,TAIL0+.0,seg),[pl,s.lowB??s.sill],[pl,KR-.001],[pu,T0],[pu,T1],[zt,T1],[zr,T0],...swung(s,Dn,Dn.b,Dn.b1??Dn.b,-.0025).reverse()],[...(s.holes?.flank?.map(h=>round(h.map(q=>at(...q)),0,f?1:4))??[]),...wins()],skin,{deep:.03})}
   else if(!s.noquarter){paint();const zr=(bed?cab[0]-.012:Dn.b1??Dn.b)-.0025,vt=s.deck?(s.deck==='boot'?KR:KR-.001):T0,g=bed&&s.gap?s.gap:()=>0,ye=edge(cab[0]),GY=bed&&s.gap?range((s.lowB??s.sill)+.02,ye-.03,.055):[],p=s.foot(bed?cab[0]-.012+g(s.lowB??s.sill):Dn.b-.0025,TAIL0+.0,seg);cut([...p,[RU-(s.leafX?s.postAt(s.lowB??s.sill):s.post??.05),s.lowB??s.sill],...(s.deck?[[RU-(s.post??.05),vt]]:s.leafX?[...range(max(s.lowB??s.sill,.3)+.06,KR-.04,.08).map(v=>[RU-s.postAt(v),v]),[RU-s.postAt(KR-.001),KR-.001],[RU,KR-.001],[TAIL0,T0]]:[[RU-(s.post??.05),KR-.001],[RU,KR-.001],[TAIL0,T0]]),...(s.deck==='boot'?[[C[0][0]-.12,KR],[C[0][0]-.02,T0]]:[]),[zr+g(ye),s.deck==='bed'?vt:T0],...GY.slice().reverse().map(y=>at(zr+g(y),y)),...(bed?[]:swung(s,Dn,Dn.b,Dn.b1??Dn.b,-.0025).reverse())],s.holes?.flank?.map(h=>round(h.map(q=>at(...q)),0,f?1:4))??[],flank)}
-  if(bed){const zr=(Dn.b1??Dn.b)-.0025;const g=s.gap??(()=>0),ye=edge(cab[0]);if(zr-cab[0]>.02)cut([at(Dn.b-.0025,s.sill),at(cab[0]+g(s.sill),s.sill),...(s.gap?range(s.sill+.03,ye-.03,.055).map(y=>at(cab[0]+g(y),y)):[]),[cab[0]+g(ye),T0],[zr,T0]],[],flank)
+  if(bed){const zr=(Dn.b1??Dn.b)-.0025;const g=s.gap??(()=>0),ye=edge(cab[0]);if(zr-cab[0]>.02)cut([at(Dn.b-.0025,s.sill),at(cab[0]+g(s.sill),s.sill),...(s.gap?range(s.sill+.03,ye-.03,.055).map(y=>at(cab[0]+g(y),y)):[]),[cab[0]+g(ye),T0],[zr,T0],...(Dn.way?swung(s,Dn,Dn.b,Dn.b1??Dn.b,-.0025).reverse():[])],[],flank)
    // Behind the joint it is dark, not open to the other side.
    if(!f)k.both(()=>{k.on('black');const Y=range(s.sill+.004,ye-.02,.12),q=(y,z)=>{const p=flank(...at(z,y));return [p[0]-.040,p[1],z]};k.loft(Y.map(y=>[q(y,cab[0]+.085),q(y,cab[0]-.075)]),{closed:false,flip:false})})}
   // Sill between the arches where the doors stop short of it.
@@ -116,8 +117,8 @@ export function shell(k,s){
   if(!f){k.on('black');const n=s.cowl??8;for(let i=-n;i<=n;i++)if(abs(i)>1)k.box(.024,.004,.012,[i*cx*.82/n,s.hoodY(i*cx*.82/n,z0)-.010,z0-.018],.001)}
  }
  // Screen frame, and the one behind.
- upper();const S=s.screen,sm=s.sm??.035,half=(P,m)=>v=>P.half(v)-m
- const ring=(P,m,mb,mt,r)=>{const n=f?1:4,l=[];for(let i=0;i<=n;i++){const v=lerp(mb,P.len-mt,i/n);l.push([P.half(v)-m,v])}return round([[l[0][0],l[0][1],r],...l.slice(1,-1),[l.at(-1)[0],l.at(-1)[1],r],[-l.at(-1)[0],l.at(-1)[1],r],...l.slice(1,-1).reverse().map(([x,v])=>[-x,v]),[-l[0][0],l[0][1],r]],0,f?1:5)}
+ upper();const S=s.screen,sm=s.sm??.035/* or [at the foot, at the head] */,half=(P,m)=>v=>P.half(v)-m
+ const ring=(P,m,mb,mt,r)=>{const n=f?1:4,l=[];for(let i=0;i<=n;i++){const v=lerp(mb,P.len-mt,i/n);l.push([P.half(v)-(Array.isArray(m)?lerp(m[0],m[1],v/P.len):m),v])}return round([[l[0][0],l[0][1],r],...l.slice(1,-1),[l.at(-1)[0],l.at(-1)[1],r],[-l.at(-1)[0],l.at(-1)[1],r],...l.slice(1,-1).reverse().map(([x,v])=>[-x,v]),[-l[0][0],l[0][1],r]],0,f?1:5)}
  s.glassF=ring(S,sm,s.smb??.03,s.smt??.035,s.sr??.045);/* The frame's foot reaches below the scuttle wherever that falls away to the sides. */const low=s.hoodless?.012:.012+Math.max(0,...[0,.25,.5,.75,.9,.98].map(t=>{const p=S(t*S.half(0),-.012);return p[1]-(s.hoodY(p[0],s.hz??A[0][0]+.03)-.014)}))*1.25,sh=ring(S,-.001,-min(low,.09),-.002,0),xu=f?[0]:[-.6,-.45,-.3,-.15,0,.15,.3,.45,.6]
  toned(k,s,()=>k.panel(sh,[s.glassF],S,{du:xu,deep:.03,r:.004}))
  if(C){const P=s.rearpane,m=s.cm??.05;s.glassB=ring(P,m,s.cmb??.04,s.cmt??.04,s.cr2??.05);toned(k,s,()=>k.panel(ring(P,-.001,-.006,-.002,0),s.noback?[]:s.backs?s.backs.map(b=>round(b,0,f?1:4)):[s.glassB],P,{du:xu,deep:.03,r:.004,flip:true}))}
