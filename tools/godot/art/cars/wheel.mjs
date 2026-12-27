@@ -51,7 +51,7 @@ function rim(k,w,bare){
   // Blades: dark wedges that widen to the lip, their faces cut bright.
   if(kind==='blade')for(let i=0;i<N;i++){const a=(i+.5)*base,row=(q,b,o)=>[-1,0,1].map(t=>{const X=t*b*r,Z=q*r;return [sin(a)*Z+cos(a)*X,top(q)+o+(t?0:.0012),cos(a)*Z-sin(a)*X]}),B=q=>lerp(.100,.285,smooth(.22,.95,q)),F=q=>lerp(.010,.225,smooth(.28,.93,q)**1.2)
    k.on(w.face??'black',w.faceHex).loft([.20,.34,.48,.62,.76,.875].map(q=>[row(q,B(q),-T)[0],row(q,B(q),-.012)[0],...row(q,F(q)+.012,-.0004),row(q,B(q),-.012)[2],row(q,B(q),-T)[2]]),{closed:false,flip:true});k.on(st,hex).loft([.27,.38,.50,.62,.74,.835,.875].map(q=>row(q,F(q),.0011)),{closed:false,flip:true})}
-  else if(kind!=='notch')for(let i=0;i<N;i++)for(const t of two){const a=(i+.5)*base,A=q=>a+t*base*lerp(split?.085:0,split?.155:0,smooth(.3,.9,q)),W=q=>split?ww*lerp(.27,.22,smooth(.25,.6,q)):ww*(lerp(.46,.38,smooth(.24,.55,q))+.14*smooth(.62,.88,q));bar(A,W);if(w.face)bar(A,W,1)}
+  else if(kind!=='notch')for(let i=0;i<N;i++)for(const t of two){const a=(i+.5)*base,A=q=>a+t*base*lerp(split?.085:0,split?.155:0,smooth(.3,.9,q)),W=q=>w.even?ww*lerp(.42,.49,q):split?ww*lerp(.27,.22,smooth(.25,.6,q)):ww*(lerp(.46,.38,smooth(.24,.55,q))+.14*smooth(.62,.88,q));bar(A,W);if(w.face)bar(A,W,1)}
   k.on('black').lathe([[r*.13,h*(D-.42)],[r*.34,h*(D-.42)],[r*.835,h*(D-.62)],[r*.84,h*(D-.2)]],26)
  }else if(kind==='cap'||kind==='wire'){
   on();k.lathe([P(.90,.38),P(.82,.36),P(.70,.50),P(.60,.50)],36);k.on(w.capStuff??'chrome',w.capHex);const n=w.capN??0;k.lathe([P(.80,.42),P(.80,.50),P(.76,.56),P(.62,.60),P(.44,.62),P(.40,.70),P(.26,.76),[0,h*.78]],40)
