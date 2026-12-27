@@ -19,7 +19,7 @@ export function fit(k,s,o={}){panes(k,s,o.panes??{});if(o.wipers!==null)wipers(k
 /** A bumper of the given depth, its corners rounded: y0..y1, o out of the skin. */
 export const lip=(y0,y1,o,r=.02)=>[[-.02,y1],[o-r,y1],[o,y1-r],[o,y0+r],[o-r,y0],[-.02,y0]]
 /** Letters on the tail, from the left of who reads them. */
-export function script(k,s,str,x,y,h=.028,st='chrome',o={}){word(k,str,[x,y,s.dish(x,y)-.003],h,st,{rot:[0,PI,0],...o})}
+export function script(k,s,str,x,y,h=.028,st='chrome',o={}){const a=Math.atan2(s.dish(x,y+h*.6)-s.dish(x,y-h*.6),h*1.2);word(k,str,[x,y,s.dish(x,y)-.0035],h,st,{rot:[-a,PI,0],...o})}
 export function emblem(k,s,x,y,r=.04,o={}){badge(k,s.brand,[x,y,s.dish(x,y)-.004],r,{rot:[0,PI,0],...o})}
 /** Tail lamp of coloured fields: [[y0, y1, stuff], …] over x0..x1 on the tail sheet. */
 export function rearlamp(k,M,x0,x1,list,{o=.012,rib=0,frame,r=.008}={}){list.forEach(([a,b,st])=>lens(k,M.tail,[[x0,a],[x1,a],[x1,b],[x0,b]],st,{o,rib,r,frame}))}
@@ -62,7 +62,7 @@ export function boot(k,s,{m=.045,bone='gate',rho=.016,rc=.045,g=.0025}={}){
  const Xa=X(z0)-m,Xb=e[0]-.010,Xl=z=>{const t=clamp((z0-z)/(z0-zE),0,1),d=z0-z,q=!f&&d<rc?rc-Math.sqrt(max(0,rc*rc-(rc-d)**2)):0;return min(lerp(Xa,Xb,t**1.4),X(z)-.012)-q}
  const flat=f?[0,.5,1]:[0,.012,.03,.06,.10,.18,.28,.38,.48,.58,.68,.78,.86,.92,.965,1],L=f?1:5,rows=[...flat.map(t=>[t,0]),...Array.from({length:L},(_,i)=>[1,(i+1)/L*Q]),[1,Q,1]]
  // One place of the lid's sheet: the row (how far back, how far round the edge, then straight down), and x.
- const at=(r,x)=>{const zt=tail(x)+rho,z=lerp(z0,zt,r[0]),y=Y(x,z);return r[2]?[x,y1+.004,zt-rho]:[x,y-rho*(1-cos(r[1])),z-rho*sin(r[1])]},side=(r,o=0)=>{const z=lerp(z0,tail(Xb)+rho,r[0]);return at(r,Xl(z)+o)}
+ const at=(r,x)=>{const zt=tail(x)+rho,z=lerp(z0,zt,r[0]),y=Y(x,z);return r[2]?[x,y1+.0015,s.dish(x,y1)]:[x,y-rho*(1-cos(r[1])),z-rho*sin(r[1])]},side=(r,o=0)=>{const z=lerp(z0,tail(Xb)+rho,r[0]);return at(r,Xl(z)+o)}
  const N=f?2:16;k.bone(bone,()=>{k.on(st).grid(rows.length-1,N,(a,b)=>{const r=rows[Math.round(a*(rows.length-1))],w=side(r)[0];return at(r,lerp(w,-w,b))})
   if(!f){k.g++;for(const q of [1,-1])k.grid(rows.length-1,1,(a,b)=>{const p=side(rows[Math.round(a*(rows.length-1))]);return [q*(p[0]-.001*b),p[1]-.016*b,p[2]+(p[1]<y1+.03?.012*b:0)]},{flip:q>0});k.grid(N,1,(a,b)=>{const x=lerp(Xl(z0),-Xl(z0),a),p=at([0,0],x);return [x,p[1]-.016*b,z0]},{flip:true})
    k.on('inpaint').grid(6,6,(a,b)=>{const r=[lerp(.03,.97,a),0],w=side(r)[0]-.02,p=at(r,lerp(w,-w,b));return [p[0],p[1]-.020,p[2]]},{flip:true})}})
@@ -73,6 +73,8 @@ export function boot(k,s,{m=.045,bone='gate',rho=.016,rc=.045,g=.0025}={}){
   const c=o.map((p,i)=>p?null:i).filter(i=>i!==null);if(c.length){const za=o[c[0]-1][2];let i0=T.findIndex(p=>p[2]<=za);if(i0<1)i0=1;const n=c.length;c.forEach((i,j)=>{const q=lerp(i0,T.length-1,(j+1)/n),a=Math.floor(q),b=min(T.length-1,a+1);o[i]=T[a].map((v,h)=>lerp(v,T[b][h],q-a))})}return o})()
  k.on(st);k.both(()=>{k.grid(rows.length-1,f?1:3,(a,b)=>{const i=Math.round(a*(rows.length-1)),r=rows[i],o=U[i],q=side(r,g);if(r[2])q[1]=y1-.012;if(b===0){const d=[o[0]-q[0],o[2]-q[2]],l=Math.hypot(...d)||1;return r[1]||r[2]?o:[o[0]+d[0]/l*.005,o[1]-.0014,o[2]+d[1]/l*.005]}if(b===1)return q;const p=o.map((v,h)=>lerp(v,q[h],b));if(!r[1]&&!r[2]&&p[2]>s.TAIL0)p[1]=Y(p[0],p[2]);return p})
   if(!f){k.g++;k.on('inblack').grid(rows.length-1,1,(a,b)=>{const p=side(rows[Math.round(a*(rows.length-1))],lerp(.022,-.026,b));return [p[0],p[1]-.018,p[2]+(p[1]<y1+.03?.016:0)]})}})
+ // Behind the joint between this lid and the tail: no daylight there.
+ if(!f){const w=Xb+.03;k.on('black');k.grid(8,1,(a,b)=>{const x=lerp(w,-w,a),y=lerp(y1+.022,y1-.030,b);return [x,y,s.dish(x,y)+.020]},{flip:true})}
  // Before the lid, up to the foot of the glass.
  k.on(st).grid(f?1:4,f?2:16,(a,b)=>{const z=lerp(zc+.022,z0+g,a),w=X(z);return [lerp(w,-w,b),Y(lerp(w,-w,b),z),z]});if(!f){k.g++;k.on('inblack').grid(8,1,(a,b)=>{const x=lerp(Xa,-Xa,a);return [x,Y(x,z0)-.020,z0+lerp(.02,-.03,b)]},{flip:true})}
 }

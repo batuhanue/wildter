@@ -7,14 +7,15 @@ const line=p=>p.length>2?curve(p):p.length===1?()=>p[0][1]:x=>lerp(p[0][1],p[1][
 const up=p=>line([...p].sort((a,b)=>a[0]-b[0]))
 export const RL=.06,LG=.02
 export const range=(a,b,s)=>{const o=[];for(let v=ceil(a/s+1e-6)*s;v<b-1e-6;v+=s)o.push(v);return o}
-/** `shut(z)`: half the width of the bonnet where its shut line runs slantwise over the wings (never less than the straight part of the face, so mind `cr`); `peak(z)`: how high the wing stands over that line in its middle. */
+/** `lipX(x)`: how far the bonnet's front edge is rolled down there (0: it runs straight on, behind a radiator shell). `roll[1]` may be a function of z (negative where the wing falls inwards).
+ *  `shut(z)`: half the width of the bonnet where its shut line runs slantwise over the wings (never less than the straight part of the face, so mind `cr`); `peak(z)`: how high the wing stands over that line in its middle. */
 export function shape(c){
  const s={...c},F=c.wb/2,edge=up(c.edge),rail=up(c.rail),rz=up(c.rear),rake=up(c.rake??[[0,0]]),inset0=up(c.sec),yT=Math.max(...c.sec.map(p=>p[0])),lines=c.lines??[],ridge=y=>{let o=0;for(const [a,h,w,step] of lines){const t=(y-a)/w;o+=step?h*smooth(-1,1,t):h*max(0,1-(sqrt(t*t+.012)-.1095)/.8965)**1.4}return o},inset1=y=>inset0(min(y,yT))-ridge(y),
   // `fold`: a crease along the flank that need not run level: {y: [[z, height]…], step: how far the sheet over it stands back, w: over what height, top: [[z, inset at the belt]…]}.
   fy=c.fold&&up(c.fold.y),fi=c.fold&&up(c.fold.top),fw=c.fold?.w??.016,fs=c.fold?.step??.012,inset=c.fold?(y,z)=>{const a=fy(z);if(y<=a)return inset1(y);const t=edge(z)-rh(z),b=inset1(a);return y<a+fw?b+fs*(y-a)/fw:lerp(b+fs,fi(z),clamp((y-a-fw)/(t-a-fw),0,1)**(c.fold.p??1))}:inset1,cr=c.cr??.10,tr=c.tr??.05,bow=c.bow??.02,bowT=c.bowT??0,A=[c.A[0],[c.A[1][0],rail(c.A[1][0])-.002]],C=c.C&&[c.C[0],[c.C[1][0],rail(c.C[1][0])-.002]]
- const [rwH,rhH,rwB,rhB]=c.roll??[.05,.05,.015,.02],zc=A[0][0],mix=z=>smooth(zc-.02,zc+.18,z)*(C&&c.deck==='boot'?1:1)
+ const [rwH,rhH,rwB,rhB]=c.roll??[.05,.05,.015,.02],zc=A[0][0],mix=z=>smooth(zc-.02,zc+(c.mix??.18),z)
  const back=z=>C&&c.deck==='boot'?1-smooth(C[0][0]-.10,C[0][0]+.02,z):0,q=z=>max(mix(z),back(z))
- const rw=z=>lerp(rwB,c.shut&&z>zc-.02?W(z)-inset(edge(z)-rh(z),z)-c.shut(z):rwH,q(z)),rh=z=>lerp(rhB,rhH,q(z))
+ const rw=z=>lerp(rwB,c.shut&&z>zc-.02?W(z)-inset(edge(z)-rh(z),z)-c.shut(z):rwH,q(z)),rh=z=>lerp(rhB,typeof rhH==='function'?rhH(z):rhH,q(z))
  const NOSE=c.nose-bow-cr,N=c.N??c.nose-bow-(c.lip??.08),yt=c.yt??edge(NOSE)-(c.lipY??.10)
  const zf=c.zf??F-.35,zb=c.zb??-F+.15,TAIL0=rz(.6)+tr
  const W0=z=>c.hw-(c.tf??.02)*clamp((z-zf)/(NOSE-zf),0,1)**2-(c.tb??.015)*clamp((zb-z)/(zb-TAIL0),0,1)**2
@@ -34,7 +35,7 @@ export function shape(c){
  const X0=z=>W(z)-inset(min(ys,edge(z)-rh(z)),z)
  const face=(x,y)=>{x=abs(x);if(x<=FX)return c.nose-bow*(x/FX)**2.2+rake(y);for(let i=1;i<25;i++)if(x>=rim[i][0])return NOSE+lerp(rim[i][1],rim[i-1][1],(x-rim[i][0])/(rim[i-1][0]-rim[i][0]||1))+rake(y);return NOSE+rake(y)}
  // How far the lip is rolled down at that x: wholly across the nose, less and less round the corner, until it is the top of the wing.
- const lipped=x=>x<=FX?1:smooth(0,1,(face(x,yt)-N)/max(1e-6,face(FX,yt)-N))
+ const lipped=x=>x<=FX?(c.lipX?.(x)??1):smooth(0,1,(face(x,yt)-N)/max(1e-6,face(FX,yt)-N))
  const squash=(x,y,z)=>{if(z<=N||y<=yt)return y;const f=face(x,yt),g=clamp((z-N)/(f-N),0,1);return yt+(y-yt)*(1-(1-sqrt(max(0,1-g*g)))*lipped(abs(x)))}
  // Near the tail u is laid out anew, so that one u is one place on the corner whatever the slope of the tail.
  const yT0=(()=>{let y=rail(TAIL0);for(let i=0;i<4;i++)y=rail(rz(y)+tr*.5);return y})(),RM=c.rm??(C?TAIL0+.45:max(TAIL0+.45,rz(yT0)+tr+.10)),toZ=(u,y)=>u>=RM?u:RM-(RM-u)/(RM-TAIL0)*(RM-rz(y)-tr),toU=(z,y)=>z>=RM?z:RM-(RM-z)/(RM-rz(y)-tr)*(RM-TAIL0)
@@ -51,7 +52,7 @@ export function shape(c){
   const z0=min(u,NOSE),z=max(z0,TAIL0);let x,y,shelf=0
   if(v<=ys){y=v;x=W(z)-inset(y,z)}
   else if(v<=K){y=yOf(v,z);x=W(z)-inset(y,z)}
-  else{const a=min(1,(v-K)/RL)*Q,sw=edge(z)-rh(z);x=W(z)-inset(sw,z)-rw(z)*(1-cos(a));if(c.fold){const q=sin(a),m=(fi(z)-inset(fy(z)+fw,z))/max(.02,sw-fy(z)-fw);x-=m*rh(z)*q*(1-q)**2}y=sw+rh(z)*sin(a)+(c.peak&&v<KR?c.peak(z)*(a/Q*(1-a/Q)*4)**1.5:0);if(v>KR){shelf=min(1,(v-KR)/LG)*(c.ledge??.012);x-=shelf}}
+  else{const a=min(1,(v-K)/RL)*Q,sw=edge(z)-rh(z);x=W(z)-inset(sw,z)-rw(z)*(1-cos(a));if(c.fold){const q=sin(a),m=(fi(z)-inset(fy(z)+fw,z))/max(.02,sw-fy(z)-fw);x-=m*rh(z)*q*(1-q)**2}y=sw+rh(z)*sin(a)+(c.peak&&v<KR?c.peak(z)*(a/Q*(1-a/Q)*4)**(c.peakP??1.5):0);if(v>KR){shelf=min(1,(v-KR)/LG)*(c.ledge??.012);x-=shelf}}
   if(bulge&&v<KR)x+=swelled(toZ(z0,y),y);if(c.blister&&v<KR)x+=pressed(toZ(z0,y),y)
   if(u>NOSE){const over=u-NOSE-cr*Q;if(over>0){x=max(0,FX-over);y=squash(x,y,face(x,min(y,yt)));return [x,y,face(x,y)]}const p=noseTurn(max(x,FX+.0005),min(y,yt),max(0,over/(cr*Q)+1));x=min(x,p[0]);if(y<=yt)return [x,y,p[1]]
    // Over the lip the pressing-down is the one of the seam above, reached little by little: the wing rolls over in one sweep, without a dent.
@@ -115,5 +116,5 @@ export function shape(c){
   s.side=c.side.map((w,n)=>w.map(([z,y,...r])=>{const Y=clamp(y,edge(z)+.012,rail(max(z,C?z:rz(yTop)))-.028);return [max(n?z:min(z,seam(Y)-.022),back(Y)),Y,...r]}))}
  // `leafX`: how far from the middle the doors behind hang; the corner of the body runs up to them at every height.
  const postAt=v=>{let a=0,b=1.2;for(let i=0;i<30;i++){const m=(a+b)/2;skin(TAIL0-tr*Q-m,v)[0]>c.leafX+.003?a=m:b=m}return max(.012,a)}
- return Object.assign(s,{foldV:c.fold&&[vc-.004,vc,vd,vd+.006],postAt,A,C,RM,railU,yTop,F,edge,rail,rz,rake,W,NOSE,N,yt,FX,ys,K,KR,T0,T1,TAIL0,tr,cr,bowT,face,tailHalf,dish,RU:TAIL0-tr*Q,FU:NOSE+cr*Q,flank,cabin,skin,V,at,cabX,screen,rearpane,hood,hoodX,hl,lines,bulge,legZ,hoodY,hoodEnd,roof,roofX,roofH,RF,RR,arch,foot,low,toU,toZ,X0,rw,rh,inset,lineA:y=>lerp(A[0][0],A[1][0],(y-A[0][1])/(A[1][1]-A[0][1])),lineC:y=>C?lerp(C[0][0],C[1][0],(y-C[0][1])/(C[1][1]-C[0][1])):0})
+ return Object.assign(s,{creaseAt:([a,,,o],z)=>o.t1!==undefined?lerp(a,o.t1,clamp((z-A[0][0])/(N-A[0][0]),0,1)):a,foldV:c.fold&&[vc-.004,vc,vd,vd+.006],postAt,A,C,RM,railU,yTop,F,edge,rail,rz,rake,W,NOSE,N,yt,FX,ys,K,KR,T0,T1,TAIL0,tr,cr,bowT,face,tailHalf,dish,RU:TAIL0-tr*Q,FU:NOSE+cr*Q,flank,cabin,skin,V,at,cabX,screen,rearpane,hood,hoodX,hl,lines,bulge,legZ,hoodY,hoodEnd,roof,roofX,roofH,RF,RR,arch,foot,low,toU,toZ,X0,rw,rh,inset,lineA:y=>lerp(A[0][0],A[1][0],(y-A[0][1])/(A[1][1]-A[0][1])),lineC:y=>C?lerp(C[0][0],C[1][0],(y-C[0][1])/(C[1][1]-C[0][1])):0})
 }
