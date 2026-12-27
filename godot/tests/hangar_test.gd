@@ -58,6 +58,6 @@ func _ready() -> void:
 	await enter(); b.open(); await wait(60); check("ilk araç geri istenir", b.buys[0].visible and b.buys[0].text == "Hangara getir"); b.take(0); await wait(60); g.cinema.skip(); g.cinema.clock = 1; g.cinema.skip(); await wait(60); check("Wildter geldi %s" % g.truck.id, g.truck.id == "wildter" and g.sound.family == "" and h.has(id))
 	# The tunes.
 	var heard := {}; var was := -1; var twice := false
-	for k in 40: g.sound.cheer(); twice = twice or g.sound.cheered == was; was = g.sound.cheered; heard[was] = true
-	check("ezgiler %d" % heard.size(), heard.size() >= 4 and not twice)
+	for k in 120: g.sound.cheer(); twice = twice or g.sound.cheered == was; was = g.sound.cheered; heard[was] = true
+	check("ezgiler %d" % heard.size(), heard.size() == 6 and g.sound.clips.cheer0 is AudioStreamOggVorbis and not twice)
 	print("hangar: %d kontrol, %d hata" % [n, bad]); get_tree().quit(1 if bad else 0)

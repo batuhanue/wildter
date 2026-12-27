@@ -265,7 +265,7 @@ Aynalanmış parçalar (sağ kapı) pişirilirken üçgen yönü ters çevrilmez
   Bellekte yalnız açık sayfa ve iki yanı durur. Katalog açıkken vadi çizilmez.
 - **Sinematik** (`cinema.gd`): çekim listesi (süre, göz, hedef, görüş açısı) ve saatli olaylar. Biten ya da geçilen film aynı `then` işlevini
   çağırır; oyunun durumu yalnız orada kesinleşir, bu yüzden film geçilince hiçbir şey eksik kalmaz.
-- **Alım ezgileri**: `tools/godot/cheers/` içine konan mp3, ogg ya da wav dosyaları yerleşik beş ezginin yerini alır
+- **Alım ezgileri**: `tools/godot/cheers/` içine konan mp3, ogg ya da wav dosyaları yerleşik beş ezginin yerini alır; şu an oyuncunun kendi altı ezgisi var
   (`node tools/godot/stage.mjs`, sonra `godot --headless --path godot --script res://tools/sound.gd`). Aynı ezgi art arda çalmaz.
 - Testler: `godot/tests/prologue_test.gd`, `anew_test.gd`, `hangar_test.gd`.
 
