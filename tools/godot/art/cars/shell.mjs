@@ -18,7 +18,7 @@ export function toned(k,s,f,extra){
 /** Where the sheets are cut: `lines`. What bends in between, `panel` cuts finer by itself. */
 export function cuts(s,far){
  const {ys,K,T0,T1,TAIL0,NOSE,tr,cr}=s
- const dv=far?[lerp(s.sill,ys,.5),K,K+RL*.6,K+RL,T0,lerp(T0,T1,.5)]:[...range(s.sill,ys,s.bulge?.045:.06),...s.lines.flatMap(([y,,w])=>[y-w,y-w*.5,y,y+w*.5,y+w]).filter(y=>y>s.sill+.01&&y<ys-.004),...(s.sec.length>2?s.sec.slice(1,-1).map(p=>p[0]):[]),...(s.tone??[]).flatMap(t=>[t[0],t[1]]).filter(y=>y>.1&&y<ys),...(s.dv??[]),...(s.blister??[]).flatMap(b=>range(min(b.a[1],b.b[1])-(b.up??.035)*.2,max(b.a[1],b.b[1])+(b.up??.035)*1.05,.017)).filter(y=>y<ys-.004),lerp(ys,K,.5),K,K+RL*.2,K+RL*.4,K+RL*.6,K+RL*.8,K+RL,T0-.003,T0+.003,lerp(T0,T1,.33),lerp(T0,T1,.66),T1-.02]
+ const dv=far?[lerp(s.sill,ys,.5),K,K+RL*.6,K+RL,T0,lerp(T0,T1,.5)]:[...range(s.sill,ys,s.bulge?.045:.06),...s.lines.flatMap(([y,,w])=>[y-w,y-w*.5,y,y+w*.5,y+w]).filter(y=>y>s.sill+.01&&y<ys-.004),...(s.sec.length>2?s.sec.slice(1,-1).map(p=>p[0]):[]),...(s.tone??[]).flatMap(t=>[t[0],t[1]]).filter(y=>y>.1&&y<ys),...(s.dv??[]),...(s.foldV??[]),...(s.blister??[]).flatMap(b=>range(min(b.a[1],b.b[1])-(b.up??.035)*.2,max(b.a[1],b.b[1])+(b.up??.035)*1.05,.017)).filter(y=>y<ys-.004),lerp(ys,K,.5),K,K+RL*.2,K+RL*.4,K+RL*.6,K+RL*.8,K+RL,T0-.003,T0+.003,lerp(T0,T1,.33),lerp(T0,T1,.66),T1-.02]
  const du=far?[NOSE,NOSE+cr*.8,TAIL0,TAIL0-tr*.8,...range(TAIL0,NOSE,.5)]:[...range(TAIL0+.02,NOSE-.02,.09),...(s.bulge?[0,1].flatMap(i=>{const L=s.arch(i,2),w=s.bulge[i]?.w??0,z=i?-s.F:s.F,a=Math.max(...L.map(p=>Math.abs(p[0]-z)))+w;return w?range(z-a,z+a,.045):[]}).filter(z=>z>TAIL0+.02&&z<NOSE-.02):[]),...[0,.2,.4,.6,.8,1,1.2,1.4,Q].map(a=>NOSE+cr*a),...[0,.3,.6,.9,1.2,Q].map(a=>TAIL0-tr*a),...(s.slim?s.slim[3]?range(s.slim[0],s.slim[0]+s.slim[3],.024):[s.slim[0],s.slim[0]+.012]:[])]
  // A window that floats in a tall side: lines close round it, or the shade of its rubber runs far over the sheet.
  if(!far)for(const w of s.side??[]){const Y=w.map(p=>p[1]),Z=w.map(p=>p[0]),a=Math.min(...Y)-.03,b=Math.max(...Y)+.03,near=(L,v)=>L.some(q=>Math.abs(q-v)<.035);if(b-a>.66*(T1-T0))continue;for(const y of [a,b])if(y>T0+.02&&y<T1-.03&&!near(dv,y))dv.push(y);for(const z of [Math.min(...Z)-.03,Math.max(...Z)+.03])if(!near(du,z))du.push(z)}
@@ -64,7 +64,7 @@ export function shell(k,s){
  k.both(()=>{
   // Front wing: from the door round the corner to the face.
   if(D0.a<NOSE-.02){paint();const y0=s.lowF??s.sill,wl=[...s.foot(NOSE,D0.a+.0025,seg).reverse().map(p=>p),[FU+(s.faceIn??0),y0],[FU+(s.faceIn??0),s.hoodless?T0:KR-(s.shut?.0002:.003)],...(s.hoodless?[[A[0][0]+.0,T0]]:[]),[D0.a1??D0.a,s.hoodless?T0:KR],...swung(s,D0,D0.a,D0.a1??D0.a,.0025).reverse()]
-   wl[wl.length-1][0]+=.0025;cut(wl,[],flank,{raw:p=>p[0]>FU-(p[1]>s.yt?.022:.002)})}
+   wl[wl.length-1][0]+=.0025;cut(wl,[],flank,{raw:p=>p[0]>FU-(p[1]>s.yt?.022:.002)||s.joined&&p[0]>FU+s.faceIn-.0005})}
   if(Dn.heel){paint();const [y,z]=Dn.heel;cut([...s.foot(z,Dn.b-.0025,seg),at(Dn.b-.0025,y-.005),at(z,y-.005)],[],flank)}
   // Rear quarter below the belt.
   // Without a deck behind, the quarter runs from the sill to the roof in one sheet, the windows cut in it.

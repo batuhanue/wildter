@@ -21,10 +21,10 @@ export function front(k,s,holes=s.mouth??[]){
  k.on(s.stuff??'paint');const foot=z<s.NOSE?s.foot(s.NOSE,z,f?2:6).map(([u,v])=>[s.FU+s.FX-u,v]):[[S,y0]]
  // An opening that reaches round the corner of the nose is cut in the face too.
  if(z<s.NOSE&&foot[0][1]>y0+.005){const q=s.FU+s.FX;foot.unshift([q-s.legZ(0,0,y0),y0],...s.arch(0,f?2:6).filter(p=>p[0]>s.NOSE+.003&&p[1]>y0+.003).map(([a,b])=>[q-a,s.V(s.NOSE,b)]))}
- const g=.002,R=[...foot.slice(0,-1),[foot.at(-1)[0]-g,foot.at(-1)[1]]],top=s.hoodless?s.T0:s.KR-(s.shut?.0002:.003)
+ const g=s.joined?-.001:.002,R=[...foot.slice(0,-1),[foot.at(-1)[0]-g,foot.at(-1)[1]]],top=s.hoodless?s.T0:s.KR-(s.shut?.0002:.003)
  const lip=x=>s.hoodless?top:min(top,s.V(min(s.NOSE,s.FU+s.FX-abs(x)),s.yt+.003)),FX=s.FX-.004,T=s.hoodless?[[S-g,top]]:S>s.FX+.02?[[S-g,top],[s.FX+.004,top],[FX,lip(FX)]]:[[S-g,lip(S-g)]]
  const L=[...R,...T,...[...T].reverse().map(([a,b])=>[-a,b]),...[...R].reverse().map(([a,b])=>[-a,b])];M.S=S
- toned(k,s,()=>k.panel(L,holes.map(h=>round(h.map(([a,b,r])=>[a,s.V(min(s.NOSE,s.FU+s.FX-abs(a)),b),r??.01]),0,f?1:4)),M.noseV,{...o,r:.004,deep:s.faceDeep??.03}));return M
+ toned(k,s,()=>k.panel(L,holes.map(h=>round(h.map(([a,b,r])=>[a,s.V(min(s.NOSE,s.FU+s.FX-abs(a)),b),r??.01]),0,f?1:4)),M.noseV,{...o,r:.004,deep:s.faceDeep??.03,raw:s.joined?p=>abs(p[0])>S:null}));return M
 }
 export function grille(k,s,M,g){
  const f=k.far,{x0,x1,y0,y1}=g,dz=g.d??.035,m=raised((a,b)=>M.nose(a,b),-dz),w=x1-x0,h=y1-y0,st=g.stuff??'grille',line=g.line??rect(x0,y0,x1,y1,g.r??.01,3)

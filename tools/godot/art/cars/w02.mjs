@@ -13,11 +13,12 @@ export default {filler:{p:[.95,.74,-.92]},
  wheel:{tread:'mud',rim:'steel',stuff:'rim',hub:'lock',dish:.34,pcd:.062},
  under:{kind:'ladder',transfer:1,rail:.40,bedpan:0,engine:{type:'V',n:6,cover:'black',air:'round',airR:.135},front:{kind:'ttb',drive:'4',ix:.24,big:.10,off:-.14,sub:0},rear:{kind:'solid',spring:'leaf',leaf:.62},pipe:{x:-.24,cat:.30,muffler:-.55,tail:[-.55,.50,-2.18]},tank:{at:[.20,.42,-.35],size:[.26,.22,.70]},
   more(k,s,g){k.on('frame').box(.10,.09,1.0,[0,.02+g.over(0)-.14,1.45],.01)}},
- in:{sz:-0.042,back:-.64,card:'vinyl',cardHex:0xa8602a,tunnel:[.17,.17],floor:'carpet',carpetHex:0x4a3526,pillar:'inpaint',liner:'liner',mats:1,door:{stuff:'vinyl',hex:0x9a5424},
-  seat:{stuff:'leather',hex:0x8a5630,side:'leather',sideHex:0x74452a,pipes:5,seam:0xc08a56,w:.56,head:0,back:.66},
+ in:{sz:.085,back:-.285,card:'vinyl',cardHex:0xa8602a,tunnel:[.17,.17],floor:'carpet',carpetHex:0x4a3526,pillar:'inpaint',liner:'liner',mats:1,door:{stuff:'vinyl',hex:0x9a5424},
+  seat:{tilt:.10,head:0,d:.47,stuff:'leather',hex:0x8a5630,side:'leather',sideHex:0x74452a,pipes:5,seam:0xc08a56,w:.56,back:.66},
   dash:{h:.33,topHex:0x5a3b28,stuff:'inpaint',hex:0xa35c1e,under:'inblack',cluster:{w:.44,h:.16,hood:.02,kind:'twin',out:.02,stuff:'inwood',hex:0x3a2a20,rimHex:0x2f231b,max:160},vents:[[-.62,.06,.075,.05],[-.06,.075,.09,.055],[.62,.06,.10,.05]],
    list:[{t:'plate',x:.06,y:-.0,w:.34,h:.27,stuff:'hard',hex:0x4a3324},{t:'vents',x:-.055,y:.085,w:.10,h:.06,z:.008},{t:'radio',x:.06,y:-.075,w:.20,h:.055,z:.008},{t:'knobs',x:-.055,y:-.005,w:.08,h:.03,n:2,z:.008}]},
   wheel:{kind:'two',hub:'pad',r:.200,t:.013,stuff:'soft',rim:'soft'},mid:{box:0,gear:{x:.02,s:1.5,h:.36,lean:.03,z:.10,bootStuff:'inblack',knob:'inblack'},transfer:{x:-.12,h:.24,z:.08},brake:{kind:'dash'}}},
+ within(k,s,r){K.console(k,{x:0,z0:-.235,z1:.030,w:.166,y0:r.fl,y:r.st+.085,stuff:'inpaint',hex:0xb46a22,rim:'hard',rimHex:0x4a3d30,cups:1,lid:'vinyl',lidHex:0xb8702a})},
  body(k,s){
   const M=K.front(k,s)
   // One chromed frame holds the grille and both lamps, amber under them.
