@@ -19,7 +19,8 @@ const fine=(a,b,S)=>[...range(a,b,.12),...[S,S+.03,S+.06,S+.09,S+.13,S+.18].flat
 export function front(k,s,holes=s.mouth??[]){
  const f=k.far,M=sheets(s),S=s.FX-(s.faceIn??0),z=s.FU+s.FX-S,y0=s.lowF??s.sill,o={du:f?[0]:fine(-S,S,s.FX),dv:f?[]:[...range(y0,s.ys,.1),...(s.tone??[]).flatMap(t=>[t[0],t[1]]).filter(y=>y>y0&&y<s.ys),lerp(s.ys,s.K,.5),s.K,s.K+RL*.5]}
  k.on(s.stuff??'paint');const foot=z<s.NOSE?s.foot(s.NOSE,z,f?2:6).map(([u,v])=>[s.FU+s.FX-u,v]):[[S,y0]];const g=.002,R=[...foot.slice(0,-1),[foot.at(-1)[0]-g,foot.at(-1)[1]]],top=s.hoodless?s.T0:s.KR-.003
- const L=[...R,[S-g,top],[-S+g,top],...[...R].reverse().map(([a,b])=>[-a,b])];M.S=S
+ const lip=x=>s.hoodless?top:min(top,s.V(min(s.NOSE,s.FU+s.FX-abs(x)),s.yt+.003)),FX=s.FX-.004,T=s.hoodless?[[S-g,top]]:S>s.FX+.02?[[S-g,top],[s.FX+.004,top],[FX,lip(FX)]]:[[S-g,lip(S-g)]]
+ const L=[...R,...T,...[...T].reverse().map(([a,b])=>[-a,b]),...[...R].reverse().map(([a,b])=>[-a,b])];M.S=S
  toned(k,s,()=>k.panel(L,holes.map(h=>round(h.map(([a,b,r])=>[a,s.V(min(s.NOSE,s.FU+s.FX-abs(a)),b),r??.01]),0,f?1:4)),M.noseV,{...o,r:.004,deep:s.faceDeep??.03}));return M
 }
 export function grille(k,s,M,g){
@@ -54,16 +55,31 @@ export function cover(k,s,M,L,{ring='black',back='iron',things=[],bulge=.015,dee
    if(t.strip){k.on(t.lens??'lamp').tube(spline(t.strip.map(([a,b])=>raised(M.nose,.008)(a*sg,b)),4),t.sr??.006,6)}}
   k.on('glass').panel(l,[],raised(M.nose,max(bulge,.0165)),{du,dv:f?[]:range(0,2,.06),r:0,deep:0})}
 }
+/** The same skin by its true height: above y0 the lip of the bonnet presses the measure together, and whatever is drawn there would fold. */
+export const level=(map,y0,h=.25,w=.012)=>{const up=(x,y,...r)=>{let a=y0,b=y0+h;for(let i=0;i<22;i++){const m=(a+b)/2;map(x,m)[1]<y?a=m:b=m}return map(x,(a+b)/2,...r)};return (x,y,...r)=>{if(y<=y0)return map(x,y,...r);if(y>=y0+w)return up(x,y,...r);const p=map(x,y0,...r),q=up(x,y0+w,...r),t=(y-y0)/w;return [lerp(p[0],q[0],t),y,lerp(p[2],q[2],t)]}}
+/** A pane laid over the skin: a smooth sheet through a few of its points in the box x0…x1, y0…y1, so the small creases beneath do not show in the glass. */
+export function glass(map,x0,x1,y0,y1,nx=6,ny=4){
+ const P=Array.from({length:nx+1},(_,i)=>Array.from({length:ny+1},(_,j)=>map(lerp(x0,x1,i/nx),lerp(y0,y1,j/ny)))),at=(i,j)=>{const a=min(nx,max(0,i)),b=min(ny,max(0,j)),p=P[a][b];if(a===i&&b===j)return p;const q=P[min(nx,max(0,2*a-i))][min(ny,max(0,2*b-j))];return p.map((v,n)=>2*v-q[n])}
+ const cr=(a,b,c,d,t)=>b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)))
+ return (x,y,...r)=>{if(x<0){const p=glassy(-x,y);return [-p[0],p[1],p[2]]}return glassy(x,y)};function glassy(x,y){const u=(x-x0)/(x1-x0)*nx,v=(y-y0)/(y1-y0)*ny,i=min(nx-1,max(0,Math.floor(u))),j=min(ny-1,max(0,Math.floor(v))),R=[-1,0,1,2].map(a=>{const c=[-1,0,1,2].map(b=>at(i+a,j+b));return [0,1,2].map(n=>cr(c[0][n],c[1][n],c[2][n],c[3][n],v-j))});return [0,1,2].map(n=>cr(R[0][n],R[1][n],R[2][n],R[3][n],u-i))}
+}
+/** A modern lamp: a dark bowl along the smooth pane, in it bands of light, round eyes, an amber end. Heights are true ones. */
+export function led(k,s,M,L,{band=[],eyes=[],amber,o=.007,bowl='lampbowl',nx=10,ny=5,frame='black'}={}){
+ const f=k.far,xs=L.map(p=>p[0]),ys=L.map(p=>p[1]),m=glass(level(M.nose,s.yt),min(...xs)-.02,max(...xs)+.02,min(...ys)-.02,max(...ys)+.02,nx,ny)
+ lens(k,m,L,bowl,{o,frame,deep:.024});for(const b of band)lens(k,m,b,'lamp',{o:o+.003,deep:.006,r:.004});if(amber)lens(k,m,amber,'amber',{o:o+.003,deep:.006,r:.006})
+ if(!f)for(const sg of [1,-1])for(const [x,y,r] of eyes){const p=raised(m,o)(x*sg,y),e=.01,a=m(x*sg+e,y),b=m(x*sg-e,y);k.at(p,[0,Math.atan2(-(a[2]-b[2])*(a[0]>b[0]?1:-1),abs(a[0]-b[0])),0],()=>k.at([0,0,0],[Q,0,0],()=>{k.on('chrome').lathe([[r*1.22,-.004],[r*1.20,.004],[r*1.04,.006],[r,.002]],24);k.on('lamp').lathe([[r,.001],[r*.8,.007],[r*.45,.010],[0,.011]],24)}))}
+ return m
+}
 /** Lens straight on the skin: turn lamps, side lights, tail lamps. */
 export function lens(k,map,L,stuff,{r=.008,o=.004,rib=0,frame,both=true,deep=.012,du}={}){
- const f=k.far;for(const sg of both?[1,-1]:[1]){const l=round(L.map(([a,b,q])=>[a*sg,b,q??r]),0,f?1:3),d=f?[]:du??range(-1.9,1.9,.06);if(frame&&!f)k.on(frame).bead(l,raised(map,0),[[-.001,-.006],[0,o+.003],[.005,o+.002],[.008,-.006]],{du:d});k.on(stuff).panel(l,[],raised(map,o),{du:d,r:.0025,deep})
-  if(rib&&!f){const xs=l.map(p=>p[0]),ys=l.map(p=>p[1]),a=min(...xs),b=max(...xs),c=min(...ys),e=max(...ys),n=Math.round((e-c)/rib);k.faint(()=>{for(let i=1;i<n;i++){const y=lerp(c,e,i/n),q=raised(map,o+.001);bar(k,q(a+.008,y),q(b-.008,y),.003,.003)}})}}
+ const f=k.far;for(const sg of both?[1,-1]:[1]){const l=round(L.map(([a,b,q])=>[a*sg,b,q??r]),0,f?1:3),d=f?[]:du??range(-1.9,1.9,.03);if(frame&&!f)k.on(frame).bead(l,raised(map,0),[[-.001,-.006],[0,o+.003],[.005,o+.002],[.008,-.006]],{du:d});k.on(stuff).panel(l,[],raised(map,o),{du:d,r:.0025,deep})
+  if(rib&&!f){const xs=l.map(p=>p[0]),ys=l.map(p=>p[1]),a=min(...xs),b=max(...xs),c=min(...ys),e=max(...ys),n=Math.round((e-c)/rib);k.faint(()=>{for(let i=1;i<n;i++){const y=lerp(c,e,i/n),q=raised(map,o+.001);let a1=1e9,b1=-1e9;l.forEach((p,j)=>{const t=l[(j+1)%l.length];if((p[1]-y)*(t[1]-y)<=0&&p[1]!==t[1]){const x=lerp(p[0],t[0],(y-p[1])/(t[1]-p[1]));a1=min(a1,x);b1=max(b1,x)}});if(b1-a1<.03)continue;const N=max(1,Math.ceil((b1-a1)/.05)),X=Array.from({length:N+1},(_,j)=>lerp(a1+.008,b1-.008,j/N));k.loft([[.0015,-.0002],[0,.0028],[-.0015,-.0002]].map(([h,w])=>X.map(x=>q(x,y+h,w))),{closed:false,flip:true})}})}}
 }
 /** A bumper swept round an end. prof: [out of the skin, height] from the top round to the bottom. */
-export function sweep(k,map,s1,prof,stuff,{y,cuts=[],caps=true,off=0,s0}={}){
+export function sweep(k,map,s1,prof,stuff,{y,cuts=[],caps=true,off=0,s0,slim=1}={}){
  const f=k.far,pts=[];const base=[...(f?[-1,-.8,-.4,0,.4,.8,1]:[-1,-.96,-.9,-.84,-.78,-.7,-.6,-.45,-.3,-.15,0,.15,.3,.45,.6,.7,.78,.84,.9,.96,1])].map(t=>t*s1);for(const q of s0!==undefined?base.map(t=>lerp(s0,s1,(t/s1+1)/2)):base)pts.push(q)
  const nrm=q=>{const a=map(q+.004,y),b=map(q-.004,y),t=unit([a[0]-b[0],0,a[2]-b[2]]);return [t[2]*-1,0,t[0]*1]},sg=map(.01,y)[0]>map(-.01,y)[0]?1:-1
- const rings=pts.map(q=>{const p=map(q,y);let n=nrm(q);n=unit(n.map(v=>v*1));const c=map(0,y),flip=(n[2]*(c[2]>0?1:-1)<0&&abs(n[2])>.2)||(abs(n[2])<=.2&&n[0]*p[0]<0)?-1:1;return prof.map(([o,h])=>[p[0]+n[0]*flip*(o+off),h,p[2]+n[2]*flip*(o+off)])})
+ const rings=pts.map(q=>{const p=map(q,y);let n=nrm(q);n=unit(n.map(v=>v*1));const c=map(0,y),flip=(n[2]*(c[2]>0?1:-1)<0&&abs(n[2])>.2)||(abs(n[2])<=.2&&n[0]*p[0]<0)?-1:1;const t=slim===1?1:lerp(1,slim,smooth(.62,.90,abs(q)/1.0));return prof.map(([o,h])=>{const O=(o>0?o*t:o)+off;return [p[0]+n[0]*flip*O,h,p[2]+n[2]*flip*O]})})
  k.on(stuff).loft(rings,{closed:true,caps,flip:map(0,y)[2]>0?sg<0:sg>0?false:false});return rings
 }
 /** A plate with the maker's letters: small, off-white, with the years on it. */

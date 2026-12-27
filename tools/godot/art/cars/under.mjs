@@ -135,7 +135,9 @@ function transaxle(k,s,g,E,U){ // engine across the nose, box beside it
 // ---- the bay ---------------------------------------------------------------------------------------------------------
 function bay(k,s,g,E,U){const f=k.far;if(f)return;const r=g.r,z0=r.fw,z1=s.NOSE-(U.rad??.10),top=(x,z)=>s.hoodY(x,min(z,s.N))-.045,W=min(s.FX,s.X0(s.F))-.05,xi=(s.tub??max(.42,s.hw-s.tw-.16)),rt=min(top(0,z1-.02),(s.yt??9)-.0),rb=U.radY??g.mid-.02,cx=0,y=(rt+rb)/2-.02,h=max(.16,rt-rb-.06)
  // Inner wings from the frame up to the bonnet's edge; the wall behind.
- k.both(()=>k.on('inpaint').grid(5,3,(a,b)=>{const z=lerp(z0+.01,z1+.02,a),t=b;return [lerp(xi-.03,(z<s.NOSE?s.flank(z,s.KR)[0]-.012:min(s.flank(z,s.KR)[0]-.012,s.FX+.02)),smooth(.35,.97,t)),lerp(g.mid-.02,s.flank(z,s.KR)[1]-.014,t),z]},{flip:false}))
+ // How high the bonnet stands there, its lip included.
+ const lid=(x,z)=>{const f=s.face(x,s.yt),g=clamp((z-s.N)/(f-s.N),0,1),h=s.hoodY(x,z);return z<=s.N?h:s.yt+max(0,h-s.yt)*Math.sqrt(1-g*g)}
+ k.both(()=>k.on('inpaint').grid(5,3,(a,b)=>{const z=lerp(z0+.01,z1+.02,a),t=b;return [lerp(xi-.03,(z<s.NOSE?s.flank(z,s.KR)[0]-.012:min(s.flank(z,s.KR)[0]-.012,s.FX+.02)),smooth(.35,.97,t)),lerp(g.mid-.02,min(s.flank(z,s.KR)[1]-.014,lid(lerp(xi-.03,min(s.flank(z,s.KR)[0]-.012,s.FX+.02),smooth(.35,.97,t)),z)-.018),t),z]},{flip:false}))
  // Radiator, hoses.
  const w=min(.30,xi-.06);k.on('inblack').box(w*2,h,.042,[cx,y,z1],.006);k.on('alloy');for(let i=0;i<12;i++)k.box(.006,h-.04,.004,[cx-w+.03+i*(w*2-.06)/11,y,z1-.0225],.001);k.on('block').box(w*2+.02,.048,.058,[cx,y+h/2-.01,z1],.012);k.on('inchrome').lathe([[.024,0],[.026,.006],[.026,.014],[.014,.02],[0,.021]],16,[cx-.10,y+h/2+.012,z1])
  const zz=U.way==='trans'?g.eng[2]:g.eng[2]+(g.m?.end??.4),yt=g.eng[1]+.12;if(U.way!=='rear'){k.on('rubber').tube(bend([[cx+w*.6,y+h/2-.02,z1-.02],[cx+w*.6,y+h/2-.02,z1-.10],[.05,yt+.10,lerp(z1,zz,.8)]],.06),.020,10);k.tube(bend([[cx-w*.6,y-h/2+.04,z1-.02],[cx-w*.6,y-h/2+.04,z1-.09],[-.08,yt-.08,lerp(z1,zz,.8)]],.05),.020,10)}

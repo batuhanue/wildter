@@ -11,7 +11,7 @@ export const KIND={plain:0,paint:1,leather:2,rubber:3,red:4,amber:5,head:6,dial:
 // name: colour, rough, metal, kind, clean (inside: no mud reaches it)
 export const MATS={
  paint:[0x6f8a78,.2,0,'paint'],cream:[0xe9dfc6,.24,0,'paint'],inpaint:[0x5f7867,.34,0,'paint',1],incream:[0xd9cdb2,.5,0,'plain',1],liner:[0xcabda2,.9,0,'canvas',1],
- trim:[0x36383a,.62,0],grille:[0x26282a,.5,0],seal:[0x17181a,.7,0],rubber:[0x1e1f21,.85,0,'rubber'],tyre:[0x26272a,.9,0,'rubber'],mat:[0x1f2022,.82,0,'plain',1],
+ smoke:[0x4e5358,.12,.1],lampbowl:[0x1b1e22,.22,.1],trim:[0x36383a,.62,0],grille:[0x26282a,.5,0],seal:[0x17181a,.7,0],rubber:[0x1e1f21,.85,0,'rubber'],tyre:[0x26272a,.9,0,'rubber'],mat:[0x1f2022,.82,0,'plain',1],
  steel:[0x8c8f90,.42,.75],bumper:[0x7f8486,.45,.6],chrome:[0xd4d7d8,.1,1],inchrome:[0xd4d7d8,.14,1,'plain',1],iron:[0x35383a,.55,.45],frame:[0x2e3133,.6,.25],cast:[0x6f7372,.55,.55],alloy:[0xa9adac,.36,.85],block:[0x54585a,.55,.5],rust:[0x8d6a50,.6,.6],copper:[0xb08048,.4,.8],
  rim:[0xe6dbbf,.3,0,'paint'],black:[0x141517,.45,0],inblack:[0x1c1d1f,.6,0,'plain',1],pad:[0x232426,.7,0,'leather',1],leather:[0x8c5230,.42,0,'leather',1],leather2:[0x744223,.46,0,'leather',1],seam:[0xc08a56,.7,0,'plain',1],strap:[0x7d3f22,.5,0,'leather'],
  red:[0xb3120e,.14,0,'red'],amber:[0xe07a12,.16,0,'amber'],clear:[0xe4e6e2,.12,0,'clear'],lamp:[0xe9ece8,.08,.0,'head'],dial:[0x15171a,.5,0,'dial',1],mark:[0xf1ead2,.6,0,'dial',1],needle:[0xf0642a,.5,0,'needle',1],dome:[0xfff0cf,.4,0,'dome',1],
@@ -129,7 +129,8 @@ export class Kit{
   * and stand `deep` thick. du, dv: where it is cut so that it can follow the curve. `raw(p)`: an edge that just ends there. */
  panel(line,holes,map,{du=[],dv=[],r=.004,deep=.02,flip=false,back=false,raw=null,seg=2,fit=this.far?0:this.fit,least=.012}={}){
   this.g++;const h=1e-4,S=flip?-1:1
-  const nor=(u,v)=>{const a=sub(map(u+h,v),map(u-h,v)),b=sub(map(u,v+h),map(u,v-h));return unit(cross(a,b)).map(q=>q*S)}
+  // Where the map stands still (past the end of a rolled lip) the next place that moves tells the way.
+  const nor=(u,v)=>{for(const e of [h,.004,.015]){const c=cross(sub(map(u+e,v),map(u-e,v)),sub(map(u,v+e),map(u,v-e))),l=Math.hypot(...c);if(l>e*e*1e-3)return c.map(q=>q*S/l)}return [0,S,0]}
   const cutLoop=l=>{const o=[];l.forEach((a,i)=>{const b=l[(i+1)%l.length],t=[];for(const [k,c] of [...du.map(c=>[0,c]),...dv.map(c=>[1,c])])if((a[k]-c)*(b[k]-c)<-1e-12)t.push((c-a[k])/(b[k]-a[k]));o.push(a);for(const s of t.sort((x,y)=>x-y))if(s>1e-4&&s<1-1e-4)o.push([lerp(a[0],b[0],s),lerp(a[1],b[1],s)])});return o}
   const memo=new Map(),P=(u,v)=>{const k=Math.round(u*1e6)+','+Math.round(v*1e6);let q=memo.get(k);if(!q)memo.set(k,q=[map(u,v),nor(u,v)]);return q}
   // Between two points light is drawn as a straight run. Where the surface does otherwise by more than `fit`, the edge is cut in two;
@@ -154,7 +155,7 @@ export class Kit{
   const steps=this.far?1:seg
   loops.forEach(([,s],q)=>{
    const l=inner[q],n=l.length,out=grow(l,s*1),rings=[]
-   const dir=l.map((c,i)=>{const [p,m]=P(c[0],c[1]),o=[c[0]+(out[i][0]-c[0])*1e-3,c[1]+(out[i][1]-c[1])*1e-3],w=sub(map(...o),p);let e=add(w,m,-dot(w,m));const len=Math.hypot(...e)*1e3||1;return [p,m,unit(e),Math.min(1.6,len)]})
+   const dir=l.map((c,i)=>{const [p,m]=P(c[0],c[1]),o=[c[0]+(out[i][0]-c[0])*1e-3,c[1]+(out[i][1]-c[1])*1e-3],d=[o[0]-c[0],o[1]-c[1]];let w=sub(map(...o),p);for(const t of [1,8,24])if(Math.hypot(...w)<2e-4*Math.hypot(...d)*1e0+1e-7)w=sub(p,map(c[0]-d[0]*t,c[1]-d[1]*t)).map(v=>v/t);let e=add(w,m,-dot(w,m));const len=Math.hypot(...e)*1e3||1;return [p,m,unit(e),Math.min(1.6,len)]})
    if(R)for(let k=0;k<=steps;k++){const a=k/steps*Math.PI/2;rings.push(dir.map(([p,m,e,z])=>[add(add(p,e,Math.sin(a)*R*z),m,(Math.cos(a)-1)*R),unit(add(m.map(v=>v*Math.cos(a)),e,Math.sin(a)))]))}
    else rings.push(dir.map(([p,,e])=>[p,e]));if(deep>R)rings.push(dir.map(([p,m,e,z])=>[add(add(p,e,R*z),m,-deep),e]))
    for(let k=0;k+1<rings.length;k++)for(let i=0;i<n;i++){const j=(i+1)%n;if(raw&&raw(l[i])&&raw(l[j]))continue;let w=[rings[k][i],rings[k+1][i],rings[k+1][j],rings[k][j]];if(s*S<0)w.reverse();this.quad(...w.map(c=>c[0]),w.map(c=>c[1]))}

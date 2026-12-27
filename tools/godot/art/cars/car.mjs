@@ -41,7 +41,7 @@ const dim=(h,t)=>[16,8,0].reduce((o,s)=>o|Math.round((h>>s&255)*t)<<s,0)
 export function build(k,c,parts=['body','inside','under','wheels']){
  colours(c);const s=shape(c);s.far=k.far;const info={s}
  if(c.spare)k.spare=c.spare;const cab=s.C?.[0]?.[0]??-.9;k.deck=(x,z)=>s.bedY||c.tray?z<cab?(c.tray??s.bedY)-.03:9:!s.noroof&&z<s.A[1][0]&&z>s.TAIL0?s.roof(0,z)[1]-.03:9 // over this lies what is carried
- if(parts.includes('body')){k.fit=k.far?0:.06;shell(k,s);c.body?.(k,s,info);header(k,s);filler(k,s,c.filler);settle(k);k.fit=0}
+ if(parts.includes('body')){k.fit=k.far?0:c.fit??.06;shell(k,s);c.body?.(k,s,info);header(k,s);filler(k,s,c.filler);settle(k);k.fit=0}
  if(parts.includes('inside')){if(!s.glassF)shell(new Kit(k.far),s);const r=inside(k,s);info.r=r;info.eye=r.eye;info.look=[r.eye[0]*.62,r.eye[1]-.32,r.eye[2]+1];c.within?.(k,s,r)}
  // Every car carries a fifth wheel: where none is to be seen it lies on the floor of the boot.
  if(info.r&&!k.far){let has=k.spare;if(!has){const t=new Kit(true);under(t,s,c);has=t.spare}if(!has)loose(k,{R:s.R*.97,tw:s.tw*.86,rr:s.rr,...s.wheel},c.fifth??[0,info.r.deckY+s.tw*.45,s.TAIL0+s.R+.10],[0,c.fifth?-1:1,0])}

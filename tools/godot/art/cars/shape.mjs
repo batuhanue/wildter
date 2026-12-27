@@ -24,29 +24,39 @@ export function shape(c){
  /** The wings swell round the wheels: h out at the lip, falling away over w; flat for the first `f` of it. */
  const swelled=(z,y)=>{const i=z>0?0:1,b=bulge[i];if(!b||!b.h)return 0;const L=outline[i]??=arch(i,8),r=b.w;let d=1e9;for(let n=0;n+1<L.length;n++){const p=L[n],q=L[n+1],ex=q[0]-p[0],ey=q[1]-p[1],t=clamp(((z-p[0])*ex+(y-p[1])*ey)/(ex*ex+ey*ey||1e-9),0,1);d=min(d,hypot(z-p[0]-ex*t,y-p[1]-ey*t))}
   if(d>=r)return 0;const t=d/r,e=b.flat??.25,k=t<e?1:1-(t-e)/(1-e);return b.h*(b.hard?k**.8:k*k*(3-2*k))*(1-smooth(edge(z)-.10,edge(z)-.01,y)*(b.top??1))}
+ /** A box pressed out over a wheel, its upper edge a sharp line from `a` (where it grows out of the side) to `b`, both [z, y]. */
+ const pressed=(z,y)=>{let m=0;for(const b of c.blister){const t=(z-b.a[0])/(b.b[0]-b.a[0]);if(t<=0)continue;const r=lerp(b.a[1],b.b[1],min(1.2,t)),k=smooth(0,b.run??.35,t)*(b.end?1-smooth(b.end,1,t):1),d=r-y;m=max(m,b.h*k*(d<0?smooth(0,1,1+d/(b.up??.035)):1-(b.fall??.25)*smooth(0,.35,d)))}return m}
  const X0=z=>W(z)-inset(min(ys,edge(z)-rh(z)))
- const face=(x,y)=>{const b=min(1,abs(x)/FX);return c.nose-bow*b**2.2+rake(y)}
- const squash=(x,y,z)=>{if(z<=N||y<=yt)return y;const f=face(x,yt),g=clamp((z-N)/(f-N),0,1);return yt+(y-yt)*sqrt(max(0,1-g*g))}
+ const face=(x,y)=>{x=abs(x);if(x<=FX)return c.nose-bow*(x/FX)**2.2+rake(y);for(let i=1;i<25;i++)if(x>=rim[i][0])return NOSE+lerp(rim[i][1],rim[i-1][1],(x-rim[i][0])/(rim[i-1][0]-rim[i][0]||1))+rake(y);return NOSE+rake(y)}
+ // How far the lip is rolled down at that x: wholly across the nose, less and less round the corner, until it is the top of the wing.
+ const lipped=x=>x<=FX?1:smooth(0,1,(face(x,yt)-N)/max(1e-6,face(FX,yt)-N))
+ const squash=(x,y,z)=>{if(z<=N||y<=yt)return y;const f=face(x,yt),g=clamp((z-N)/(f-N),0,1);return yt+(y-yt)*(1-(1-sqrt(max(0,1-g*g)))*lipped(abs(x)))}
  // Near the tail u is laid out anew, so that one u is one place on the corner whatever the slope of the tail.
  const yT0=(()=>{let y=rail(TAIL0);for(let i=0;i<4;i++)y=rail(rz(y)+tr*.5);return y})(),RM=c.rm??(C?TAIL0+.45:max(TAIL0+.45,rz(yT0)+tr+.10)),toZ=(u,y)=>u>=RM?u:RM-(RM-u)/(RM-TAIL0)*(RM-rz(y)-tr),toU=(z,y)=>z>=RM?z:RM-(RM-z)/(RM-rz(y)-tr)*(RM-TAIL0)
  // How high the rail stands over that u: the rail is known by its true place, and the tail leans.
  const yTop=yT0,railU=u=>C||u>=RM?rail(u):rail(toZ(max(u,TAIL0),yTop))
  const tailHalf=y=>{const e=edge(TAIL0);return y<=e||C?W(TAIL0)-inset(min(y,e-rh(TAIL0)))-tr:cabX(TAIL0,(y-e)/(yTop-e))-tr},dish=(x,y)=>rz(y)-bowT*(1-min(1,abs(x)/tailHalf(y))**2)
+ // A corner is one curve that leaves the side in the side's own direction (`p`: how far that has turned in already) and meets the
+ // end in the end's (`f`), from (x0, 0) to (x1, d) with d counted along the car.
+ const corner=(x0,x1,d,p,f,t)=>{const w=x0-x1,l=hypot(w,d),P=min(p,.8*Math.atan2(max(0,w),abs(d))),F=min(f,.85*Math.atan2(abs(d),max(1e-6,w))),k=max(.2,Q-P-F),L=l*(2/3)*Math.tan(k/4)/sin(k/2),q=1-t,a=3*q*q*t,b=3*q*t*t,c=t*t*t,D=sign(d)||1;return [x0*(q*q*q+a)+x1*(b+c)-a*L*sin(P)+b*L*cos(F),D*(a*L*cos(P)+b*(abs(d)-L*sin(F))+c*abs(d))]}
+ const lean=clamp(Math.atan((W(TAIL0+.01)-W(TAIL0))/.01*(RM-TAIL0)/((RM-rz(yT0)-tr)||1)),0,.6),pN=clamp(Math.atan((W(NOSE-.01)-W(NOSE))/.01),0,.6),fN=Math.atan(bow*2.2/FX)
+ const tailTurn=(x,y,w)=>{const e=rz(y),h=x-tr,t=w/(tr*Q);if(t<1){const p=corner(x,h,-tr,lean,Math.atan(2*bowT/h),t);return [p[0],y,e+tr+p[1]]}const q=h-(w-tr*Q);return [q,y,dish(q,y)]}
+ const noseTurn=(x,y,t)=>{const p=corner(x,FX,cr+rake(y),pN,fN,t);return [p[0],NOSE+p[1]]},rim=Array.from({length:25},(_,i)=>corner(FX+cr,FX,cr,pN,fN,i/24))
  function flank(u,v){
   const z0=min(u,NOSE),z=max(z0,TAIL0);let x,y,shelf=0
   if(v<=ys){y=v;x=W(z)-inset(y)}
   else if(v<=K){y=lerp(ys,edge(z)-rh(z),(v-ys)/(K-ys));x=W(z)-inset(y)}
   else{const a=min(1,(v-K)/RL)*Q,sw=edge(z)-rh(z);x=W(z)-inset(sw)-rw(z)*(1-cos(a));y=sw+rh(z)*sin(a);if(v>KR){shelf=min(1,(v-KR)/LG)*(c.ledge??.012);x-=shelf}}
-  if(bulge&&v<KR)x+=swelled(toZ(z0,y),y)
-  if(u>NOSE){const a=min(Q,(u-NOSE)/cr);if(x>FX)x=FX+(x-FX)*cos(a);const zz=NOSE+(cr+rake(min(y,yt)))*sin(a);y=squash(x,y,zz);const over=u-NOSE-cr*Q;if(over>0){x=max(0,FX-over);return [x,y,face(x,y)]}return [x,y,zz]}
-  if(z0<TAIL0){const a=(TAIL0-z0)/tr,e=rz(y);if(a<Q)return [x-tr*(1-cos(a)),y,e+tr-tr*sin(a)];x=x-tr-(TAIL0-z0-tr*Q);return [x,y,dish(x,y)]}
+  if(bulge&&v<KR)x+=swelled(toZ(z0,y),y);if(c.blister&&v<KR)x+=pressed(toZ(z0,y),y)
+  if(u>NOSE){const over=u-NOSE-cr*Q;if(over>0){x=max(0,FX-over);y=squash(x,y,face(x,min(y,yt)));return [x,y,face(x,y)]}const p=noseTurn(max(x,FX+.0005),min(y,yt),max(0,over/(cr*Q)+1));x=min(x,p[0]);return [x,squash(x,y,p[1]),p[1]]}
+  if(z0<TAIL0)return tailTurn(x,y,TAIL0-z0)
   return [x,y,toZ(z0,y)]
  }
  const cabX=(z,t)=>W(z)-inset(edge(z)-rh(z))-rw(z)-(c.ledge??.012)-(c.tum??.12)*(.72*t+.28*t*t)
  function cabin(u,v){
   const t=(v-T0)/(T1-T0),z=C?u:max(u,TAIL0),y=lerp(edge(z),railU(z),t);let x=cabX(max(z,TAIL0),t)
   if(C)return [x,y,u];if(u>=TAIL0)return [x,y,toZ(u,y)]
-  const a=(TAIL0-u)/tr,e=rz(y);if(a<Q)return [x-tr*(1-cos(a)),y,e+tr-tr*sin(a)];x=x-tr-(TAIL0-u-tr*Q);return [x,y,dish(x,y)]
+  return tailTurn(x,y,TAIL0-u)
  }
  const skin=(u,v)=>v<=T0?flank(u,v):cabin(u,v)
  /** The second measure of a height y at z. */
@@ -58,13 +68,13 @@ export function shape(c){
  const hoodX=z=>X0(min(z,NOSE))-rw(min(z,NOSE)),hl=(c.hl??[]).map(([t,h,w,o={}])=>[t,h,w,o])
  /** Creases of the bonnet run at one share t of its half width, so they close in as it narrows: [t, height, width, {ridge, z0, z1}]. */
  const creased=(t,z)=>{let y=0;for(const [a,h,w,o] of hl){const q=(abs(t)-(o.t1!==undefined?lerp(a,o.t1,clamp((z-A0)/(N-A0),0,1)):a))/w,k=(o.z0===undefined?1:smooth(o.z0-(o.s??.12),o.z0,z))*(o.z1===undefined?1:1-smooth(o.z1,o.z1+(o.s??.12),z));y+=h*k*(o.ridge?max(0,1-abs(q))**1.3:1-smooth(-1,1,q))}return y}
- const A0=A[0][0],hoodY=(x,z)=>{const h=hoodX(z),t=x/h;return edge(z)+(c.crown??.03)*(1-min(1,abs(t))**2)+(hl.length?creased(t,z):0)+(c.swell?c.swell(x,z):0)}
- function hood(x,v){if(v<=N)return [x,hoodY(x,v),v];const f=face(x,yt),a=min(Q,(v-N)/(f-N)),z=N+(f-N)*sin(a);return [x,yt+(hoodY(x,N)-yt)*cos(a),z]}
+ const A0=A[0][0],hoodY=(x,z)=>{const h=hoodX(z),t=x/h;return edge(z)+(c.crown??.03)*(1-min(1,abs(t))**2)+(hl.length?creased(t,z):0)+(c.swell?c.swell(x,z,h):0)}
+ function hood(x,v){if(v<=N)return [x,hoodY(x,v),v];const f=face(x,yt),a=min(Q,(v-N)/(f-N)),z=N+(f-N)*sin(a);return [x,yt+max(0,hoodY(x,z)-yt)*(1-(1-cos(a))*lipped(abs(x))),z]}
  const hoodEnd=x=>N+(face(x,yt)-N)*Q
  const RF=A[1][0],RR=C?C[1][0]:rz(rail(TAIL0))+.02
- const roofX=z=>cabX(max(z,TAIL0),1)
+ const roofX=z=>cabX(max(C?z:toU(z,yTop),TAIL0),1)
  // Over a tail without a rear screen the roof turns the corner with the posts under it, so that its edge lies on them.
- const RZ=C?0:rz(yTop),roofH=z=>{const d=z-RZ;return C||d>=tr?roofX(z):cabX(TAIL0,1)-tr*(1-sqrt(max(0,1-(1-max(0,d)/tr)**2)))}
+ const turned=C?null:Array.from({length:33},(_,i)=>{const p=cabin(TAIL0-tr*Q*i/32-1e-7,T1);return [p[2],p[0]]}),roofH=z=>{if(C||z>=turned[0][0])return roofX(z);for(let i=1;i<33;i++)if(z>=turned[i][0])return lerp(turned[i][1],turned[i-1][1],(z-turned[i][0])/(turned[i-1][0]-turned[i][0]||1));return turned[32][1]}
  function roof(x,v){
   const zz=clamp(v,RR,RF),h=roofH(zz),n_=min(1,abs(x)/h),m=clamp((v-(RF+RR)/2)/((RF-RR)/2),-1,1),a=(1-n_**8)**.45,b=(1-abs(m)**(c.rp??30))**.45,dz=(m>.5?(c.sb??.05)*smooth(.5,1,m)*(1-n_**2.4):0)-(m<-.5?(C?(c.cb??.03):bowT)*smooth(.5,1,-m)*(1-n_**2.4):0)
   return [x,rail(zz)+(c.edgeH??.03)*a*b+(c.dome??.03)*(1-n_*n_)*(.12+.88*b)+(c.rib?c.rib(x,v)*a*b:0),v+dz]

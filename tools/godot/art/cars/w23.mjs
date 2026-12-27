@@ -2,13 +2,13 @@ import * as K from './kin.mjs'
 const {rect,round,lerp,bend}=K,Q=Math.PI/2
 /** The rally coupe with the blistered wings. */
 export default {
- id:'23',brand:'Alpenkraft',name:'Coupe GT',wb:2.524,hw:.808,R:.315,tw:.215,rr:.195,track:.735,colours:{paint:0x426b90,cloth:0x4d7ba6,soft:0x27282b,hard:0x2f3135,liner:0x3a3c40,clad:0x2b2d30,pan:0x3a3c3f,carpet:0x26282c},
- nose:2.032,rear:[[.35,-2.16],[.8,-2.17],[.95,-2.14]],sill:.27,lowF:.28,lowB:.30,deck:'boot',
- edge:[[2.014,.687],[1.578,.781],[.613,.909],[-.139,.929],[-1.426,.95],[-2.15,.94]],rail:[[.15,1.355],[-.336,1.402],[-.995,1.385]],
- sec:[[.27,.04],[.40,.012],[.58,0],[.74,.002],[.92,.020]],roll:[.035,.035,.012,.020],
+ id:'23',brand:'Alpenkraft',name:'Coupe GT',wb:2.524,hw:.808,R:.315,tw:.215,rr:.195,track:.735,colours:{paint:0x47698a,cloth:0x4d7ba6,soft:0x27282b,hard:0x2f3135,liner:0x3a3c40,clad:0x2b2d30,pan:0x3a3c3f,carpet:0x26282c},
+ nose:2.032,rear:[[.35,-2.16],[.8,-2.17],[.95,-2.14]],sill:.25,lowF:.24,lowB:.30,deck:'boot',yt:.694,blister:[{a:[.70,.712],b:[1.90,.655],h:.046,run:.42,up:.038,fall:.15},{a:[-.60,.742],b:[-2.10,.760],h:.046,run:.40,up:.038,fall:.15}],fit:.035,
+ edge:[[2.014,.746],[1.578,.803],[.613,.909],[-.139,.929],[-1.426,.95],[-2.15,.94]],rail:[[.15,1.355],[-.336,1.402],[-.995,1.385]],
+ sec:[[.25,.034],[.40,.010],[.535,0],[.74,.004],[.92,.026]],roll:[.035,.035,.012,.020],
  A:[[.61,.901],[.09,1.354]],C:[[-1.735,.958],[-.975,1.374]],cr:.075,tr:.07,bow:.03,sb:.07,cb:.05,lip:.045,lipY:.035,tf:.05,tb:.04,tum:.145,post:.06,postU:.05,
- archF:[.375,.21,.655,.18],archB:[.375,.21,.655,.18],doors:[{a:.62,b:-.48,b2:-.42,sill:.33,hy:.804}],side:[[[-.545,1.002,.03],[-.482,1.309,.035],[-.944,1.304,.06],[-1.293,1.003,.03]]],
- dome:.028,edgeH:.032,crown:.020,cm:.07,swell:(x,z)=>.007*K.smooth(.34,.31,Math.abs(x)),mouth:[rect(-.72,.615,.72,.735,.012,1)],
+ archF:[.362,.20,.628,.21],archB:[.362,.20,.628,.21],doors:[{a:.62,b:-.48,b2:-.42,sill:.33,hy:.804}],side:[[[-.545,1.002,.03],[-.482,1.309,.035],[-.944,1.304,.06],[-1.293,1.003,.03]]],
+ dome:.028,edgeH:.032,crown:.020,cm:.07,swell:(x,z)=>.007*K.smooth(.34,.31,Math.abs(x)),mouth:[rect(-.728,.558,.728,.690,.010,1)],
  wheel:{tread:'road',rim:'holes',holes:12,hr:.040,hc:.72,stuff:'alloy',hex:0xb3b7b9,hub:'cap',capStuff:'alloy',dish:.34},
  under:{kind:'uni',awd:1,pan:'pan',engine:{n:5,cover:'alloy',air:'box'},box:{auto:0,L:.56},front:{kind:'strut',drive:1,ix:.27,sub:1},rear:{kind:'strut',drive:1,ix:.26},pipe:null,tank:[{at:[.24,.32,-.92],size:[.28,.15,.26]},{at:[-.24,.32,-.92],size:[.28,.15,.26]},{at:[0,.36,-1.86],size:[.56,.18,.30]}],
   // Two pipes from the turbo to one box, two again over the shafts, a silencer on either side.
@@ -18,19 +18,26 @@ export default {
   dash:{h:.28,topHex:0x2e3033,stuff:'hard',hex:0x303236,cluster:{w:.44,h:.150,hood:.055,out:.07,kind:'wide',max:260,rev:8,r:.050},vents:[[-.62,.0,.10,.055],[.64,.02,.10,.055]],stack:{w:.23,x:.01,y:.085,panel:'hard',hex:0x292b2e,list:[{t:'vents',h:.050},{t:'radio',h:.048},{t:'heater',h:.046},{t:'deck',h:.046}]}},
   wheel:{kind:'drill',hub:'round',hubStuff:'inblack',hr:.044,r:.186,t:.0155,badge:.020},mid:{w:.125,h:.24,gear:{boot:'leather',h:.17,x:.02},transfer:null,arm:0,brake:{x:.05}}},
  body(k,s){
-  const f=k.far,M=K.front(k,s),T=M.tail,F=s.nose
-  K.grille(k,s,M,{x0:-.275,x1:.275,y0:.625,y1:.725,n:8,t:.0055,d:.018,stuff:'grille',badge:.028,bo:.018});k.on('black').panel(rect(-.715,.620,.715,.730,.01,2),[],K.raised(M.nose,-.052),{r:0,deep:0,du:K.range(-.7,.7,.1)});for(const x of [.392,.590])K.lamp(k,M,{kind:'box',x,y:.675,w:.178,h:.092,o:-.012,ribs:7,ring:'black',yaw:x>.5?.07:.03})
-  // Bumper and dam in the colour of the car.
-  const P=[[-.02,.600],[.050,.597],[.072,.582],[.078,.52],[.072,.455],[.055,.445],[-.02,.445]];K.sweep(k,M.nose,1.085,P,'paint',{y:.50});K.sweep(k,M.nose,1.085,[[-.02,.450],[.055,.446],[.064,.36],[.078,.245],[.064,.215],[-.03,.215]],'paint',{y:.50});K.sweep(k,M.nose,1.0,[[.062,.455],[.073,.452],[.073,.444],[.05,.440]],'black',{y:.50})
-  const at=(x,y,o)=>K.raised(M.nose,o)(x,y);for(const q of [1,-1]){k.on('amber').box(.135,.058,.014,at(.655*q,.530,.075),.005,[0,q*.16,0]);k.on('clear').box(.120,.058,.014,at(.515*q,.530,.077),.005,[0,q*.09,0]);k.on('black').box(.165,.082,.02,at(.50*q,.350,.056),.006,[0,q*.09,0]);k.on('lamp').box(.140,.062,.012,at(.50*q,.350,.070),.005,[0,q*.09,0]);k.on('black').box(.20,.050,.012,at(.275*q,.530,.076),.005,[0,q*.04,0])}
-  k.on('black').box(.62,.070,.03,[0,.350,F+.058],.008);if(!f){k.on('grille');for(const y of [.332,.350,.368])k.box(.60,.006,.012,[0,y,F+.074],.002)}K.plate(k,s,[0,.530,F+.088],0,0,.38,.085)
-  // Bonnet slats, badge on its lip.
-  if(!f)k.bone('hood',()=>{for(const [x0,n] of [[-.62,8],[-.17,9],[.30,8]])for(let i=0;i<n;i++){const x=x0+i*.040,z=1.06;k.on('black').box(.022,.005,.100,[x,s.hood(x,z)[1]+.0015,z],.0015,[.02,0,0])}});k.bone('hood',()=>K.badge(k,s.brand,K.add(s.hood(0,1.98),[0,.004,0]),.022,{rot:[-Q+.08,0,0]}))
-  // Tail: a black field with the lamps, the lid, the wing.
-  K.lid(k,s,{y0:.545,y1:s.edge(-2.1)-.022,bone:'gate',hinge:'top',swing:-1.1,x0:-.60,x1:.60});K.boot(k,s);K.lens(k,T,[[.0,.66],[.80,.66],[.80,.82],[.0,.82]],'black',{o:.006,both:true});K.rearlamp(k,M,.40,.79,[[.745,.812,'red'],[.668,.738,'red']],{rib:.018,o:.014});K.rearlamp(k,M,.66,.79,[[.668,.738,'amber']],{o:.017,rib:.018});K.rearlamp(k,M,.28,.39,[[.668,.738,'clear']],{o:.014})
-  K.sweep(k,T,1.02,P.map(([o,y])=>[o*.95,y-.01]),'paint',{y:.50});K.skirt(k,s,T,.90,.45,.25);k.bone('gate',()=>{K.plate(k,s,[0,.74,s.dish(0,.74)-.018],Math.PI,0,.42,.10);K.script(k,s,'COUPE GT',.44,.865,.026,'silver');K.emblem(k,s,0,.865,.024);const y=s.edge(-2.1);k.on('paint').loft([-.70,-.66,-.4,0,.4,.66,.70].map(x=>{const b=.02*(1-(x/.7)**2);return [[x,y+.055,-1.93-b],[x,y+.095,-2.10-b],[x,y+.100,-2.21-b],[x,y+.080,-2.215-b],[x,y+.040,-1.95-b]]}),{caps:true,flip:false});k.both(()=>k.box(.035,.07,.16,[.60,y+.035,-2.04],.01))})
-  // Boxed wings with a hard crease, side slats behind the window, deep sills.
-  K.flares(k,s,{stuff:'paint',prof:[[0,-.03],[-.003,.078],[.004,.084],[.030,.079],[.068,.062],[.110,.037],[.150,.013],[.168,-.004]]});K.strip(k,s,s.F-.52,-s.F+.52,[[0,.375],[.030,.365],[.040,.31],[.034,.235],[-.02,.225]],'paint');K.strip(k,s,1.98,-2.08,[[0,.640],[.006,.637],[.006,.628],[0,.624]],'black')
-  if(!f)k.both(()=>{k.on('black');for(let i=0;i<6;i++){const z=-1.40-i*.045,p=s.skin(...s.at(z,.955));k.at([p[0]-.004,.985-i*.006,z],[0,0,-.4],()=>k.box(.012,.06,.028,[0,0,0],.003,[.5,0,0]))}});K.sideword(k,s,'TURBO',.72,.44,.030,'silver');K.side(k,s,1.76,.56,()=>k.on('amber').box(.07,.035,.012,[0,0,.002],.004))
-  K.fit(k,s,{mirror:{kind:'square',w:.185,h:.115,out:.13},handles:{kind:'flap'}})
+  const f=k.far,M=K.front(k,s),T=M.tail,N=M.nose,sg=[1,-1]
+  // A dark letter-box across the face: slats in the middle, two oblong lamps on either side, a smoked glass round each corner.
+  k.on('black').panel(rect(-.725,.560,.725,.688,.008,2),[],K.raised(N,-.050),{r:0,deep:0,du:K.range(-.7,.7,.1)});K.grille(k,s,M,{x0:-.372,x1:.372,y0:.566,y1:.682,n:9,t:.0065,d:.020,stuff:'grille'});K.bezel(k,N,[[-.380,.563],[.380,.563],[.380,.685],[-.380,.685]],'black',{w:.005,h:.004,deep:.03,r:.006})
+  for(const x of [.462,.640])K.lamp(k,M,{kind:'box',x,y:.624,w:.158,h:.104,o:-.014,ribs:8,ring:'black',yaw:x>.5?.06:.03,cr:.010});K.lens(k,N,[[.742,.566,.006],[.842,.572,.006],[.812,.676,.006],[.742,.682,.006]],'smoke',{o:.004,frame:'black',rib:.022})
+  // Bumper in the colour of the car: a crease along its top, lights let into it, the dam below with slots and a lip.
+  K.sweep(k,N,1.10,[[-.02,.562],[.052,.558],[.074,.546],[.080,.520],[.078,.412],[.062,.396],[-.02,.396]],'paint',{y:.50});K.sweep(k,N,1.10,[[-.02,.402],[.052,.398],[.056,.345],[.062,.270],[.090,.228],[.086,.206],[-.03,.200]],'paint',{y:.50});K.sweep(k,N,1.06,[[.055,.404],[.073,.402],[.070,.392],[.05,.390]],'black',{y:.50})
+  const W=K.wall(N,.50),D=K.wall(N,.50),b=.0795;K.lens(k,W,[[.600,.424],[.772,.424],[.772,.486],[.600,.486]],'amber',{o:b,frame:'black',rib:.018});K.lens(k,W,[[.415,.424],[.588,.424],[.588,.486],[.415,.486]],'lamp',{o:b,frame:'black',rib:.018});for(const q of sg)K.sheet(k,W,[[.185*q,.424],[.405*q,.424],[.405*q,.486],[.185*q,.486]],'black',{o:b,deep:.004})
+  K.sheet(k,D,[[-.365,.296],[.365,.296],[.395,.366],[-.395,.366]],'black',{o:.0595,deep:.004});k.on('paint');K.sheet(k,D,[[-.375,.326,.003],[.375,.326,.003],[.377,.336,.003],[-.377,.336,.003]],'paint',{o:.066,deep:.010});if(!f)for(const x of [-.19,0,.19])K.sheet(k,D,[[x-.006,.300,.002],[x+.006,.300,.002],[x+.006,.362,.002],[x-.006,.362,.002]],'black',{o:.063,deep:.004})
+  for(const q of sg){K.sheet(k,D,[[.440*q,.292],[.625*q,.292],[.650*q,.368],[.462*q,.368]],'black',{o:.0595,deep:.004});K.lens(k,D,[[.462*q,.304],[.604*q,.304],[.624*q,.356],[.478*q,.356]],'lamp',{o:.066,both:false,rib:.017})}
+  // Two grilles before the screen, the maker's ring on the lip of the bonnet.
+  if(!f)for(const [a,b2] of [[-.50,-.15],[.15,.50]])K.hoodslots(k,s,.80,a,b2,15,{len:.090,w:.010,one:1});k.bone('hood',()=>{const p=s.hood(0,1.93);k.at([p[0],p[1]+.002,p[2]],[.10,0,0],()=>k.on('chrome').lathe([[.030,-.004],[.030,.003],[.026,.006],[0,.006]],f?8:22));K.badge(k,s.brand,K.add(p,[0,.009,0]),.021,{rot:[-Q+.10,0,0]})})
+  // Behind: a black field with ribbed lamps, plate between, bumper and skirt as before.
+  K.lid(k,s,{y0:.545,y1:s.edge(-2.1)-.022,bone:'gate',hinge:'top',swing:-1.1,x0:-.60,x1:.60});K.boot(k,s);K.lens(k,T,[[.0,.655],[.815,.655],[.815,.825],[.0,.825]],'black',{o:.006,both:true});K.rearlamp(k,M,.40,.80,[[.748,.815,'red'],[.665,.740,'red']],{rib:.018,o:.014});K.rearlamp(k,M,.665,.80,[[.665,.740,'amber']],{o:.017,rib:.018});K.rearlamp(k,M,.285,.39,[[.665,.740,'clear'],[.748,.815,'red']],{o:.014,rib:.018})
+  K.sweep(k,T,1.06,[[-.02,.562],[.050,.558],[.070,.546],[.076,.520],[.074,.412],[.060,.396],[-.02,.396]],'paint',{y:.50});K.sweep(k,T,1.02,[[.055,.404],[.069,.402],[.066,.392],[.05,.390]],'black',{y:.50});K.skirt(k,s,T,.92,.41,.25);if(!f){const B=K.wall(T,.50);K.sheet(k,B,[[-.30,.262],[.30,.262],[.32,.345],[-.32,.345]],'black',{o:.004,deep:.004});for(let i=0;i<6;i++)K.sheet(k,B,[[-.25+i*.10-.004,.264,.001],[-.25+i*.10+.004,.264,.001],[-.25+i*.10+.004,.343,.001],[-.25+i*.10-.004,.343,.001]],'trim',{o:.010,deep:.006})}
+  k.bone('gate',()=>{K.plate(k,s,[0,.738,s.dish(0,.738)-.018],Math.PI,0,.42,.10);K.script(k,s,'COUPE GT',.44,.872,.026,'silver');K.emblem(k,s,0,.872,.024)
+   // The wing: a slim plank over the whole width, its ends turned down to the lid.
+   const y=1.052,X=[-.712,-.700,-.640,-.35,0,.35,.640,.700,.712],P=x=>{const a=Math.abs(x)>.69?1:0,b=.022*(1-(x/.7)**2);return [[x,y-.030-a*.012,-1.905-b],[x,y+.004,-1.880-b],[x,y+.016,-1.96-b],[x,y+.026,-2.14-b],[x,y+.030,-2.205-b],[x,y+.010,-2.212-b],[x,y-.014,-2.05-b]]};k.on('paint').loft(X.map(P),{caps:true,flip:false});k.both(()=>k.loft([[.92,-1.94,-2.12],[.98,-1.925,-2.14],[1.045,-1.91,-2.17]].map(([yy,a,c])=>[[.640,yy,a],[.705,yy,a-.01],[.705,yy,c],[.640,yy,c]]),{caps:true,flip:true}))})
+  // Lips of the wheel arches, one fine crease round the car, deep sills, louvres in the rear pillar.
+  K.flares(k,s,{stuff:'paint',prof:[[0,-.03],[-.002,.003],[.004,.006],[.012,.004],[.018,-.003]]});for(const [a,b] of [[1.96,s.F+.345],[s.F-.345,-s.F+.345],[-s.F-.345,-2.06]])K.strip(k,s,a,b,[[0,.546],[.007,.541],[.007,.533],[0,.529]],'paint');K.strip(k,s,.86,-.88,[[0,.318],[.022,.308],[.050,.288],[.056,.250],[.040,.205],[-.02,.196]],'paint')
+  if(!f)k.both(()=>{for(let i=0;i<4;i++){const L=Array.from({length:8},(_,j)=>{const z=lerp(-1.50,-2.03,j/7),y=.984-i*.017-j*.004;return [z,y]});k.on('black').loft([[.0,.006],[.007,.002],[.007,-.003],[0,-.006]].map(([o,h])=>L.map(([z,y])=>{const p=s.skin(...s.at(z,y+h));return [p[0]+o,p[1],p[2]]})),{closed:false,flip:true})}})
+  K.sideword(k,s,'TURBO',.40,.425,.026,'silver');k.both(()=>{const p=s.skin(...s.at(1.70,.500));k.on('black').box(.012,.044,.098,[p[0]+.001,.500,1.70],.005);k.on('amber').box(.014,.034,.086,[p[0]+.004,.500,1.70],.004)})
+  K.fuel(k,s,-1.50,-1.65,.775,.905,{side:-1,r:.02});K.fit(k,s,{wipers:{x:[.44,-.14],len:.52},mirror:{kind:'square',w:.20,h:.125,out:.13},handles:{kind:'flap'}})
  }}

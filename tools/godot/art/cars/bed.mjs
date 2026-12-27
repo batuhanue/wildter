@@ -18,13 +18,13 @@ export function tub(k,s,{y=s.R+.30,lining,cap='trim',gate={},ridges=11,word:W}={
  const G=lid(k,s,{inner:st,y0:gate.y0??y-.05,y1:(gate.y1??top(s.TAIL0)-.004),bone:'hatch',hinge:'bottom',swing:1.45,...gate});return {xi,y,zf,zb,G}
 }
 /** The open platform. zf, zb its ends; w half its width; y its floor; h the height of its sides. */
-export function tray(k,s,{zf,zb,w=.86,y=.78,h=.36,style='steel',stuff='iron',hex,floor,floorHex,ribs=3,posts=3,rack=.0,rackBars=4,rackHex,rackStuff,under='frame',wood=0,hooks=1,guards=1}={}){
+export function tray(k,s,{zf,zb,w=.86,y=.78,h=.36,style='steel',stuff='iron',hex,floor,floorHex,ribs=3,posts=3,rack=.0,rackBars=4,rackHex,rackStuff,under='frame',wood=0,hooks=1,guards=1,boards=3,rim=0,stakes}={}){
  const f=k.far,L=zf-zb,W=wood||style==='wood';s.bedY=y+.02;k.on(under,hex&&!W?hex:undefined);k.both(()=>k.box(.06,.09,L-.04,[s.g?.rail??.42,y-.09,(zf+zb)/2],.008));for(const z of f?[zf-.2,zb+.2]:range(zb+.05,zf-.02,.42))k.box(w*2-.04,.05,.05,[0,y-.030,z],.006)
  // Floor.
  if(W){const n=f?1:Math.round(w*2/.14);for(let i=0;i<n;i++)k.on(i%3===1?'wood2':'wood',floorHex).box(w*2/n-.005,.026,L,[lerp(-w,w,(i+.5)/n),y+.007,(zf+zb)/2],.004)}else{k.on(floor??stuff,floorHex??hex).box(w*2,.022,L,[0,y+.009,(zf+zb)/2],.004);if(!f)for(let i=0;i<13;i++)k.box(.05,.010,L-.06,[lerp(-w+.09,w-.09,i/12),y+.022,(zf+zb)/2],.004)}
  k.on(under,hex&&!W?hex:undefined).box(w*2+.03,.07,.03,[0,y,zb],.006);k.both(()=>k.box(.03,.07,L,[w+.0,y,(zf+zb)/2],.006))
  const side=(len,o={})=>{ // stands in X-Y, faces +Z, its foot at 0
-  if(W){const n=o.n??3,b=h/n;for(let i=0;i<n;i++)k.on(i%2?'wood2':'wood',o.hex).box(len,b-.010,.024,[0,b*(i+.5)+.004,0],.004);for(const q of f?[]:len>1.2?[-.46,-.16,.16,.46]:[-.42,.42]){k.on('iron').box(.045,h+.01,.010,[q*len,h/2,.017],.002);for(let i=0;i<n;i++)k.on('steel').at([q*len,b*(i+.5),.022],[Q,0,0],()=>k.lathe([[.009,0],[.008,.004],[0,.005]],8))}return}
+  if(W){const n=o.n??boards,b=h/n;for(let i=0;i<n;i++)k.on(i%2?'wood2':'wood',o.hex).box(len,b-.010,.024,[0,b*(i+.5)+.004,0],.004);for(const q of f?[]:len>1.2&&!o.end?stakes??[-.46,-.16,.16,.46]:[-.42,.42]){k.on('iron').box(.045,h+.01,.010,[q*len,h/2,.017],.002);for(let i=0;i<n;i++)k.on('steel').at([q*len,b*(i+.5),.022],[Q,0,0],()=>k.lathe([[.009,0],[.008,.004],[0,.005]],8))}if(rim){k.on('iron').box(len+.02,.030,.040,[0,h+.010,.002],.004);k.box(len+.02,.065,.036,[0,-.006,.006],.005)}return}
   const P=[[0,.0],[.012,.004]];for(let i=0;i<ribs;i++){const a=lerp(.03,h-.03,i/ribs),b=lerp(.03,h-.03,(i+1)/ribs);P.push([a+.008,.004],[a+.022,.020],[b-.022,.020],[b-.008,.004])}P.push([h-.018,.004],[h-.014,.022],[h,.022],[h,-.014],[0,-.014]);k.on(stuff,hex).loft([-len/2,len/2].map(x=>P.map(([y,z])=>[x,y,z])),{caps:true,flip:true})
   if(!f)for(let i=0;i<posts;i++){const x=lerp(-len/2+.03,len/2-.03,i/(posts-1));k.box(.05,h+.006,.030,[x,h/2,.006],.004)}}
  k.both(()=>k.at([w,y+.02,(zf+zb)/2],[0,Q,0],()=>side(L)));k.at([0,y+.02,zf],[0,0,0],()=>side(w*2));k.bone('hatch',()=>k.at([0,y+.02,zb],[0,PI,0],()=>side(w*2,{})));(s.hinge??={}).hatch={at:[0,y+.02,zb],axis:[-1,0,0],open:1.55}
