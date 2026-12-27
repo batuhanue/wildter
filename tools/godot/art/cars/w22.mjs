@@ -8,7 +8,7 @@ export default {...wagon,id:'22',name:'Wilderness',hw:.925,R:.365,track:.800,tw:
  sec:[[.39,.045],[.52,.012],[.70,0],[.88,.004],[1.02,.028],[1.12,.05]],A:[[1.14,1.045],[.20,1.575]],
  archF:[.425,.22,.775,.34],archB:[.425,.22,.775,.34],doors:[{a:.88,a1:.92,b:-.22,b2:-.18,sill:.47},{a:-.22,a2:-.18,b:-1.08,b1:-1.12,b2:-1.0,sill:.47}],side:[[[-1.19,1.165,.02],[-1.09,1.54,.05],[-1.54,1.52,.10],[-1.84,1.195,.03]]],
  mouth:[round([[-.33,.62,.04],[.33,.62,.04],[.43,.745,.04],[.35,.845,.04],[-.35,.845,.04],[-.43,.745,.04]],0,3),round([[-.42,.43,.03],[.42,.43,.03],[.37,.52,.03],[-.37,.52,.03]],0,2)],
- wheel:{tread:'road',rim:'split',stuff:'alloy',hex:0xa9acad,face:'black',N:5,n:5,dish:.50,hub:'cap',sw:.34},
+ wheel:{tread:'road',rim:'split',stuff:'alloy',hex:0xa9acad,face:'black',N:5,n:5,dish:.74,hub:'cap',sw:.34},
  under:{...boxer,pan:'pan',sub:1,pipe:{...boxer.pipe,two:1,rear:-1.98,tail:[.56,.32,-2.42]},tank:[{at:[.24,.39,-.90],size:[.38,.16,.34]},{at:[-.24,.39,-.90],size:[.38,.16,.34]}],well:[0,-2.02,.26]},
  in:{sz:-.10,rear:[{z:-.94,heads:[-.42,.42]}],auto:1,card:'soft',cardHex:0x303235,pod:1,door:{mod:1,trim:'insilver',stuff:'leather',hex:0xa55a45,arm:'leather',armHex:0xa55a45},tunnel:[.13,.16],
   seat:{stuff:'leather',hex:0xb06248,side:'leather',sideHex:0x35363a,seam:0xe0b9a4,fold:0x7c4032,pipes:1,w:.53,back:.65,bolster:.10},

@@ -30,6 +30,6 @@ export const cabin=(leather,side,o={})=>({sz:-.13,rear:[{z:-.95,heads:[-.42,.42]
   stack:{w:.25,x:.03,y:.125,panel:'hard',hex:0x28292b,gap:.006,list:[{t:'vents',h:.055,hazard:1},{t:'heater',h:.050,dials:1},{t:'radio',h:.055},{t:'cubby',h:.05}]},...o.dash},
  wheel:{kind:'t4',spokes:4,hub:'pad',r:.19,stuff:'soft',...o.wheel},mid:{w:.125,h:.23,hex:0x2f3032,gear:{boot:'soft',h:.19,x:.03,...o.gear},transfer:null,arm:'leather',armHex:side,brake:{x:.055},...o.mid},...o.in})
 export default {...estate,id:'07',name:'Crestline',colours:{paint:0x9c2f2f,cloth:0x8c3a34,soft:0x2c2c2e,hard:0x323335,liner:0x9b9a96,clad:0x55585a},
- wheel:{tread:'road',rim:'spoke',stuff:'alloy',hex:0xc2c5c6,n:7,hub:'cap',dish:.35,sw:.24},under:{...boxer,box:{auto:0,L:.55},pan:'pan',pipe:{...boxer.pipe},tank:{at:[0,.35,-.90],size:[.78,.16,.38]},well:[0,-1.92,.25],out:undefined},
+ wheel:{tread:'road',rim:'spoke',stuff:'alloy',hex:0xc2c5c6,n:7,hub:'cap',dish:.72,sw:.24},under:{...boxer,box:{auto:0,L:.55},pan:'pan',pipe:{...boxer.pipe},tank:{at:[0,.35,-.90],size:[.78,.16,.38]},well:[0,-1.92,.25],out:undefined},
  in:cabin(0x8e3630,0x7a2c28,{seam:0xc08078,fold:0x5e201c}),
  body(k,s){estateBody(k,s);const Y=K.bars(k,s,[-.15,-1.15],{});K.skis(k,s,Y,{x:-.42,z:-.55,hex:[0xb8342a,0xb8342a]});K.box(k,[.22,Y+.015,-.42],[.62,.24,.42],{hex:0x7a5c3c,stuff:'leather',kind:'suit'});K.box(k,[.22,Y+.015,-.90],[.62,.24,.42],{hex:0x866642,stuff:'leather',kind:'suit'})}}

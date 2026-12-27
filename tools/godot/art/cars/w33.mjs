@@ -2,7 +2,7 @@ import * as K from './kin.mjs'
 const {rect,round,lerp,bend}=K,Q=Math.PI/2
 /** The family's saloon of the seventies, orange inside and out, driven from behind. */
 export default {
- id:'33',brand:'Solis',name:'Berline 79',wb:2.518,hw:.835,R:.302,tw:.180,rr:.170,track:.690,colours:{paint:0xb9692a,cloth:0xb07434,soft:0x2a2928,hard:0x333130,liner:0x8a4a24,carpet:0x5a2f1a,rim:0x45474a,inpaint:0xa65c26,clad:0x3b3c3e},
+ id:'33',brand:'Solis',name:'Berline 79',wb:2.518,hw:.835,R:.302,tw:.180,rr:.170,track:.690,colours:{paint:0xb06a34,cloth:0xb07434,soft:0x2a2928,hard:0x333130,liner:0x8a4a24,carpet:0x5a2f1a,rim:0x45474a,inpaint:0xa65c26,clad:0x3b3c3e},
  nose:2.045,rear:[[.33,-2.23],[.80,-2.245],[.95,-2.215]],sill:.31,lowF:.33,lowB:.34,deck:'boot',
  edge:[[2.02,.790],[1.4,.860],[.78,.915],[0,.935],[-1.3,.945],[-2.2,.930]],rail:[[.18,1.345],[-.3,1.370],[-.95,1.340]],
  sec:[[.31,.050],[.44,.016],[.60,0],[.76,.003],[.93,.026]],roll:[.045,.045,.014,.020],

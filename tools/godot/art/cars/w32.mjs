@@ -3,8 +3,8 @@ import w22 from './w22.mjs'
 const {rect,round,lerp}=K
 const hexa=(w0,w1,w2,y0,y1,y2,r)=>[[-w0,y0,r],[w0,y0,r],[w1,y1,r],[w2,y2,r],[-w2,y2,r],[-w1,y1,r]]
 /** The generation before it: a chromed grille, long eyes, a town coat. */
-export default {...w22,id:'32',name:'Touring AWD',colours:{paint:0x3b5688,cloth:0x4a5f86,soft:0x2b2c2f,hard:0x34363a,liner:0x6b6560,clad:0x34373b,carpet:0x26282b,inpaint:0x2f3136},
- R:.350,tw:.225,hw:.918,wheel:{tread:'road',rim:'multi',stuff:'alloy',hex:0xa7a9ac,N:10,n:5,dish:.42,hub:'cap',sw:.26},
+export default {...w22,id:'32',name:'Touring AWD',colours:{paint:0x3c5480,cloth:0x4a5f86,soft:0x2b2c2f,hard:0x34363a,liner:0x6b6560,clad:0x34373b,carpet:0x26282b,inpaint:0x2f3136},
+ R:.350,tw:.225,hw:.918,wheel:{tread:'road',rim:'multi',stuff:'alloy',hex:0xa7a9ac,n:10,dish:.76,hub:'cap',sw:.19},
  mouth:[round(hexa(.37,.46,.40,.640,.760,.835,.04),0,3),round([[-.44,.415,.03],[.44,.415,.03],[.40,.500,.03],[-.40,.500,.03]],0,2)],
  under:{...w22.under,pan:'pan',tank:[{at:[.27,.36,-.92],size:[.40,.17,.38]},{at:[-.27,.36,-.92],size:[.40,.17,.38]}],pipe:{x:-.12,cat:.42,muffler:-.28,rear:-2.02,tail:[.56,.30,-2.33],two:1,stuff:'steel'},more(k,s,g){K.loose(k,{R:.29,tw:.17,rr:.20,tread:'road',rim:'steel',stuff:'iron',n:8},[0,.52,-2.04],[0,-1,0])}},
  in:{...w22.in,cardHex:0x33353a,door:{mod:1,trim:'insilver',stuff:'leather',hex:0x3d4c69,arm:'leather',armHex:0x31343a},visorHex:0x6b6560,

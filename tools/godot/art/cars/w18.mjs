@@ -8,7 +8,7 @@ export default {
  A:[[1.12,.965],[.14,1.46]],C:null,cr:.27,tr:.15,bow:.15,sb:.12,bowT:.06,lip:.18,lipY:.09,tf:.07,tb:.07,tum:.155,post:.08,postU:.07,rake:[[.26,-.05],[.48,0],[.62,-.005],[.76,-.035]],
  archF:[.36,.20,.635,.38],archB:[.36,.20,.64,.38],doors:[{a:.84,a1:.90,b:-.22,b2:-.17,sill:.36},{a:-.22,a2:-.17,b:-.92,b1:-1.0,b2:-.98,sill:.36}],side:[[[-1.085,1.12,.02],[-1.05,1.36,.05],[-1.19,1.35,.05],[-1.36,1.13,.03]]],
  dome:.045,edgeH:.03,crown:.04,swell:(x,z)=>.006*(1-K.smooth(.02,.16,Math.abs(Math.abs(x)-.36)))*K.smooth(1.60,1.2,z),apil:.045,m:.03,mouth:[round([[-.30,.655,.02],[.30,.655,.02],[.36,.715,.02],[-.36,.715,.02]],0,3),round([[-.40,.355,.03],[.40,.355,.03],[.36,.455,.03],[-.36,.455,.03]],0,3)],
- wheel:{tread:'road',rim:'spoke',stuff:'alloy',hex:0xa3a6a7,N:7,n:4,dish:.42,hub:'cap',capStuff:'alloy',sw:.26},
+ wheel:{tread:'road',rim:'spoke',stuff:'alloy',hex:0xa3a6a7,N:7,n:4,dish:.58,hub:'cap',capStuff:'alloy',sw:.26},
  under:{kind:'uni',way:'trans',rad:-.22,awd:0,pan:'pan',engine:{n:4,cover:'cover',air:'cover'},front:{kind:'strut',drive:1,ix:.27},rear:{kind:'twist'},pipe:{x:.08,muffler:-.30,tail:[-.44,.27,-1.82]},tank:{at:[0,.31,-.80],size:[.72,.16,.34]},well:[0,-1.52,.24]},
  in:{sz:.06,rear:-.70,card:'hard',cardHex:0x3e3f41,cloth:'cloth',door:{mod:1,stuff:'cloth',hex:0x8d2f2c,trim:'hard2'},seat:{stuff:'cloth',hex:0x63605e,side:'cloth',sideHex:0x4c4a49,fold:0x3f3d3c,pipes:1,back:.62},
   dash:{h:.32,bow:.07,topHex:0x4a4b4d,stuff:'hard',hex:0x3c3d3f,cluster:{w:.40,h:.145,hood:.05,out:.05,kind:'wide',max:220},vents:[[-.64,.035,.07,.05],[.64,.05,.08,.05]],stack:{w:.24,x:.02,panel:'hard',hex:0x37383a,list:[{t:'vents',h:.052},{t:'heater',h:.048,dials:1},{t:'radio',h:.052},{t:'cubby',h:.048}]}},

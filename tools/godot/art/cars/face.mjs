@@ -50,7 +50,7 @@ export function cover(k,s,M,L,{ring='black',back='iron',things=[],bulge=.015,dee
   for(const t of things){const p=M.nose(t.x*sg,t.y),yaw=Math.atan2(M.nose(t.x*sg+.01,t.y)[2]-M.nose(t.x*sg-.01,t.y)[2],-.02*1)+0,a=-(M.nose(t.x*sg+.01,t.y)[2]-M.nose(t.x*sg-.01,t.y)[2])/.02
    k.at([p[0],p[1],p[2]+(t.d??.004)],[0,Math.atan(a)*(t.follow??.35),0],()=>{if(t.r){k.at([0,0,0],[Q,0,0],()=>{k.on('chrome').lathe([[t.r*.9,-.002],[t.r*1.0,.004],[t.r*1.14,.008],[t.r*1.22,.0]],f?10:26);k.on(t.lens??'lamp').lathe([[t.r*1.0,.002],[t.r*.8,.007],[t.r*.45,.010],[0,.011]],f?10:26)})}else k.on(t.lens??'amber').box(t.w,t.h,.012,[0,0,0],.004)})
    if(t.strip){k.on(t.lens??'lamp').tube(spline(t.strip.map(([a,b])=>raised(M.nose,.008)(a*sg,b)),4),t.sr??.006,6)}}
-  k.on('glass').panel(l,[],raised(M.nose,bulge),{du,dv:f?[]:range(0,2,.06),r:0,deep:0})}
+  k.on('glass').panel(l,[],raised(M.nose,max(bulge,.0165)),{du,dv:f?[]:range(0,2,.06),r:0,deep:0})}
 }
 /** Lens straight on the skin: turn lamps, side lights, tail lamps. */
 export function lens(k,map,L,stuff,{r=.008,o=.004,rib=0,frame,both=true,deep=.012,du}={}){

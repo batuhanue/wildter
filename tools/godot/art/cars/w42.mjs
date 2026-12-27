@@ -10,7 +10,7 @@ export default {...w22,id:'42',gateInner:'liner',name:'Cross-Trekker',wb:2.67,hw
  archF:[.420,.215,.765,.34],archB:[.420,.215,.765,.34],doors:[{a:.86,a1:.90,b:-.22,b2:-.18,sill:.48},{a:-.22,a2:-.18,b:-1.02,b1:-1.06,b2:-.92,sill:.48}],side:[[[-1.13,1.195,.02],[-1.01,1.520,.05],[-1.30,1.500,.10],[-1.60,1.225,.03]]],
  swell:(x,z)=>.014*K.smooth(.62,.42,Math.abs(x))*K.smooth(2.1,1.6,z)-.010*K.smooth(.30,.18,Math.abs(x))*K.smooth(2.1,1.6,z),
  mouth:[round(hexa(.33,.445,.37,.665,.785,.895,.03),0,3),round([[-.46,.440,.03],[.46,.440,.03],[.40,.540,.03],[-.40,.540,.03]],0,2)],
- wheel:{tread:'road',rim:'split',stuff:'alloy',hex:0xb1b4b4,face:'black',N:5,n:5,dish:.48,hub:'cap',sw:.30},
+ wheel:{tread:'road',rim:'split',stuff:'alloy',hex:0xb1b4b4,face:'black',N:5,n:5,dish:.74,hub:'cap',sw:.30},
  under:{...w22.under,pan:'pan',pipe:{x:-.12,cat:.62,muffler:-.35,rear:-1.78,tail:[.54,.32,-2.14],two:1,stuff:'steel'},tank:[{at:[.24,.39,-.88],size:[.38,.16,.32]},{at:[-.24,.39,-.88],size:[.38,.16,.32]}],well:[0,-1.78,.25],more(k,s,g){K.shield(k,[-.36,1.96,.36,1.30],.33,{stuff:'cover',holes:2})}},
  in:{...w22.in,sz:-.09,rear:[{z:-.90,heads:[-.42,.42]}],door:{mod:1,trim:'hard2',stuff:'leather',hex:0x4f7468,arm:'leather',armHex:0x4f7468},
   seat:{stuff:'leather',hex:0x5f8578,side:'leather',sideHex:0x2f3235,seam:0xa9c4ba,fold:0x3f5d53,pipes:1,w:.53,back:.65,bolster:.10},

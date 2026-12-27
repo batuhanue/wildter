@@ -36,13 +36,15 @@ function rim(k,w,bare){
   k.panel([[0,.16],[2*PI,.16],[2*PI,.90],[0,.90]],hs,(a,q)=>[sin(a)*r*q,H(q),cos(a)*r*q],{du:Array.from({length:35},(_,i)=>(i+1)/36*2*PI),dv:[.34,.40,.48,.55,.70,.78,.84],r:.0022,deep:.009,seg:1,flip:true})
   back()
  }else if(/spoke|multi|split/.test(kind)){
-  // Spokes: each a loft from the hub to the lip.
-  const split=kind==='split',two=split?[-.16,.16]:[0],base=2*PI/N,ww=w.sw??(kind==='multi'?.16:.30)
-  on();k.lathe([P(.90,.36),P(.86,.44),P(.80,.40)],40);k.lathe([[r*.34,h*(D-.1)],[r*.33,h*(D+.02)],[r*.30,h*(D+.05)],[r*.14,h*(D+.05)],[r*.13,h*(D-.02)],[0,h*(D-.02)]],30)
-  for(let i=0;i<N;i++)for(const t of two){const a=i*base+t*base*1.0;const sec=(q,b,hh,th,tw_=0)=>{const A=a+tw_;const l=[[-b,-th],[-b*.72,0],[b*.72,0],[b,-th],[b*.8,-th-.014],[-b*.8,-th-.014]];return l.map(([x,y])=>{const X=x*r,Z=q*r;return [sin(A)*Z+cos(A)*X,hh+y,cos(A)*Z-sin(A)*X]})}
-   const A0=split?t*base*-.55:0;k.on(st,hex).loft([sec(.26,ww*.42,h*(D+.05),.012,A0),sec(.45,ww*.40,h*(D+.10),.012,A0*.6),sec(.68,ww*.42,h*(D+.08),.012,A0*.2),sec(.87,ww*(split?.40:.58),h*(D+.02),.014)],{caps:false})
-   if(w.face){k.on(w.face,w.faceHex);const e=sec(.30,ww*.30,h*(D+.05)+.0012,.0,A0),g=sec(.45,ww*.27,h*(D+.10)+.0012,0,A0*.6),m=sec(.68,ww*.29,h*(D+.08)+.0012,0,A0*.2),o=sec(.86,ww*(split?.26:.42),h*(D+.02)+.0012,0);for(const [p,q] of [[e,g],[g,m],[m,o]])k.quad(p[1],p[2],q[2],q[1])}}
-  back()
+  // Spokes: each a crowned bar from the hub to the lip, dished a little; behind them the dark barrel and the brake.
+  const split=kind==='split',two=split?[-1,1]:[0],base=2*PI/N,ww=w.sw??(kind==='multi'?.16:.30),fh=h*(D+.06),T=.030
+  const top=q=>fh+h*.10*Math.sin(PI*smooth(.2,1.1,q))-h*.10*smooth(.72,.92,q) // the face over the radius
+  on();k.lathe([P(.915,.50),[r*.90,top(.9)+.001],[r*.865,top(.87)+.003],[r*.835,top(.84)-.004],[r*.835,top(.84)-.026]],44);k.lathe([[r*.335,fh-T],[r*.33,fh-.004],[r*.315,fh+.002],[r*.15,fh+.002],[r*.14,h*(D-.06)],[0,h*(D-.06)]],36)
+  const bar=(A,W,face)=>{const Q=face?[.36,.46,.58,.70,.78]:[.24,.36,.50,.64,.76,.875]
+   const row=q=>{const [ang,b]=[A(q),W(q)*(face?.60:1)],y=top(q)+(face?.0009:0);return (face?[[-b,0],[0,.0022],[b,0]]:[[-b*.92,-T],[-b,-.007],[-b*.80,-.0006],[0,.0016],[b*.80,-.0006],[b,-.007],[b*.92,-T]]).map(([x,dy])=>{const X=x*r,Z=q*r;return [sin(ang)*Z+cos(ang)*X,y+dy,cos(ang)*Z-sin(ang)*X]})}
+   k.on(face?w.face:st,face?w.faceHex:hex).loft(Q.map(row),{closed:false,flip:true})}
+  for(let i=0;i<N;i++)for(const t of two){const a=(i+.5)*base,A=q=>a+t*base*lerp(split?.085:0,split?.155:0,smooth(.3,.9,q)),W=q=>split?ww*lerp(.27,.22,smooth(.25,.6,q)):ww*(lerp(.46,.38,smooth(.24,.55,q))+.14*smooth(.62,.88,q));bar(A,W);if(w.face)bar(A,W,1)}
+  k.on('black').lathe([[r*.13,h*(D-.42)],[r*.34,h*(D-.42)],[r*.835,h*(D-.62)],[r*.84,h*(D-.2)]],26)
  }else if(kind==='cap'||kind==='wire'){
   on();k.lathe([P(.90,.38),P(.82,.36),P(.70,.50),P(.60,.50)],36);k.on(w.capStuff??'chrome',w.capHex);const n=w.capN??0;k.lathe([P(.80,.42),P(.80,.50),P(.76,.56),P(.62,.60),P(.44,.62),P(.40,.70),P(.26,.76),[0,h*.78]],40)
   if(n){k.on('black');for(let i=0;i<n;i++){const a=i/n*2*PI;k.box(r*.05,.003,r*.20,[sin(a)*r*.60,h*.605,cos(a)*r*.60],.001,[0,a,0])}}

@@ -112,3 +112,15 @@ export function rooftent(k,s,{y,z=-.9,w=.66,l=.68,h=1.0,cloth=0xb09a74,fly=0xa79
   k.on('canvas',dim(fly,.80));for(const e of [0,1])k.grid(16,1,(u,v)=>{const p=F(u,1);return [p[0]+(e?-.002:.002),p[1]-v*.045,p[2]]},{flip:!e});for(const u of [0,1]){const p=F(u,1),c=u?l:-l;k.on('steel').rod([w*wk+.01,yk*h*.9,c],p,.004,5);k.on('rope').tube([p,[w+.12,.16*h,c*1.06],[w+.02,-.05,c*.98]],.0025,4)}}
  k.bone('tent',()=>{for(const a of [Q,-Q])k.at([0,Y,z],[0,a,0],half)})
 }
+
+/** A walker's map lying half unfolded: paper in n leaves, woods, a lake, contour lines and two roads. In the frame of the caller; w across the leaves, d along them. */
+export function chart(k,w,d,n=4,h=.016){
+ const saw=u=>{const q=u*n,i=Math.floor(q),f=q-i;return (i%2?1-f:f)*h},P=(u,v,o=0)=>[(u-.5)*w,saw(Math.min(u,.99999))+.002+o,(v-.5)*d],us=[...Array(n+1).keys()].map(i=>i/n)
+ k.on('plate',0xe3dcc3);k.grid(n,1,(u,v)=>P(u,1-v));k.grid(n,1,(u,v)=>P(u,v,-.0015));if(k.far)return
+ // Everything printed on it stays inside its leaf, or is cut where the paper is folded.
+ const blob=(hex,i,u,v,a,b,s)=>{k.on('plate',hex);const m=14,c=[(i+u)/n,v],q=j=>{const t=j/m*2*PI,r=1+.22*sin(3*t+s)+.13*sin(5*t+s*2.3);return [clamp(c[0]+a/n*r*Math.cos(t),(i+.02)/n,(i+.98)/n),clamp(c[1]+b*r*sin(t),.02,.98)]};for(let j=0;j<m;j++)k.tri(P(...c,.0004),P(...q(j+1),.0004),P(...q(j),.0004))}
+ const line=(hex,f,t,a=.02,b=.98,o=.0009)=>{k.on('plate',hex);const z=[...Array(25).keys()].map(j=>lerp(a,b,j/24)).concat(us.filter(u=>u>a&&u<b)).sort((x,y)=>x-y);for(let j=1;j<z.length;j++){const g=t/d,A=P(z[j-1],f(z[j-1])-g,o),B=P(z[j-1],f(z[j-1])+g,o),C=P(z[j],f(z[j])+g,o),D=P(z[j],f(z[j])-g,o);k.tri(A,B,C);k.tri(A,C,D)}}
+ for(const [i,u,v,a,b,s] of [[0,.40,.24,.32,.15,1],[0,.55,.78,.36,.13,4],[1,.58,.18,.34,.11,2],[2,.42,.80,.38,.13,5],[3,.5,.30,.36,.17,3]])blob(0xafc08d,i%n,u,v,a,b,s)
+ blob(0x8db7c2,1%n,.50,.62,.40,.15,2.2);for(const c of [.10,.16,.22])line(0xcdb594,u=>.42+c+.09*sin(u*5+c*9)+.05*sin(u*13),.0007,.30,.97,.0006)
+ line(0xb4553d,u=>.44+.10*sin(u*4.2+.6)+.025*sin(u*17),.0016);line(0xcf9a45,u=>.90-.55*u+.05*sin(u*9),.0011,.05,.95)
+}
