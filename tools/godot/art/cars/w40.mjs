@@ -8,7 +8,7 @@ export default {...van,id:'40',name:'Panel 200',R:.383,wb:3.19,hw:.905,tw:.245,t
  doors:[{a:1.585,a1:1.655,b:.495,b1:.500,b2:.455,sill:.515,hy:1.292,hz:.215,win:[[[1.245,1.462,.03],[.590,1.462,.05],[.560,1.922,.06],[1.052,1.908,.05]]],bars:[[1.035,.985]]}],
  archF:[.50,.30,.90,.30],archB:[.52,.30,.905,.30],lines:[[.685,.007,.04]],dv:[1.20,1.02,.90,.80],
  colours:{paint:0xd3d0c6,cloth:0x6d6e70,soft:0x343536,hard:0x4a4c4d,liner:0x8f8d86,carpet:0x2c2b2a,rim:0x6d564a,inpaint:0xb9b7af,pan:0x6b4a3a,trim:0x35373a},
- age:[.50,.6,.10],crust:[0x7a4632,.78],filler:{side:1,z:-2.018,y:1.124,w:.188,h:.143,r:.028},side:[],mouth:[rect(-.755,.775,.755,1.075,.03,3)],wheel:{tread:'at',rim:'steel',stuff:'rim',hub:'cap',capStuff:'rim',dish:.30,hr:.02},
+ age:[.50,.6,.10],crust:[0x7a4632,.78],filler:{side:1,z:-2.018,y:1.124,w:.188,h:.143,r:.028},side:[],mouth:[rect(-.755,.775,.755,1.075,.03,3)],wheel:{tread:'at',rim:'holes',holes:8,hr:.074,hc:.752,stuff:'rim',hub:'cap',capStuff:'rim',dish:.30},
  under:{...vanunder,pan:'pan',pipe:{...vanunder.pipe,muffler:-.75,tail:[.62,.42,-2.36]},tank:[{at:[-.20,.44,-.55],size:[.28,.20,.90]}],more(k,s,g){K.loose(k,{R:s.R,tw:s.tw,rr:s.rr,...s.wheel},[0,.46,-2.18],[0,-1,0])}},
  in:{...vanin,dog:[.22,.465,.67,1.54],sz:0.463,back:-2.45,fl:.52,hump:.14,deckZ:.13,deckY:.69,tunnel:[.19,.10],card:'vinyl',cardHex:0x6a6b6c,liner:'liner',pillar:'inpaint',floor:'hard',door:{stuff:'vinyl',hex:0x5d5e60},
   seat:{stuff:'leather',hex:0x77787a,side:'leather',sideHex:0x606163,pipes:5,seam:0x9a9b9c,fold:0x4a4b4d,w:.56,back:.68},

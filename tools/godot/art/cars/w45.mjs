@@ -12,7 +12,7 @@ export default {...van,id:'45',name:'Lakeside Camper',R:.376,wb:2.84,hw:.905,tw:
  colours:{paint:CREAM,paint2:TEAL,cloth:0xb8a684,soft:0x3a3836,hard:0x4a4640,liner:0xc9bfa8,carpet:0x5a4030,rim:0x7a766c,inpaint:CREAM,trim:0x34363a,inwood:0x64421f,pan:0x4c5a58},
  age:[.28,.5,.15],crust:[0x9c8d69,.70],filler:{side:-1,z:-2.06,y:1.355,w:.15,h:.13,r:.03},tone:[[0,.736,'paint',0xb5a883,-9,-1.80],[0,1.242,'paint2',undefined,-9,1.875]],drip:'trim',
  side:[[[.255,1.548,.05],[.255,1.952,.06],[-.755,1.952,.06],[-.775,1.548,.05]]],mouth:[rect(-.785,.775,.785,1.055,.05,4)],
- wheel:{tread:'at',rim:'holes',holes:12,hr:.036,hc:.735,stuff:'rim',hub:'cap',capStuff:'rim',dish:.30},spare:{at:[.365,1.085,-2.540],out:[0,0,-1]},
+ wheel:{tread:'at',rim:'holes',holes:10,hr:.062,hc:.755,stuff:'rim',hub:'cap',capStuff:'rim',dish:.30},spare:{at:[.365,1.085,-2.540],out:[0,0,-1]},
  under:{...vanunder,pipe:{...vanunder.pipe,cat:.58,muffler:-2.02,L:.01,tail:[.62,.42,-2.34],two:0},tank:[{at:[-.20,.44,-.40],size:[.28,.20,.86],stuff:'steel',hex:0x9aa4a8},{at:[.24,.44,-.52],size:[.27,.19,.74],stuff:'steel',hex:0xa3a9aa}],more(k,s,g){K.loose(k,{R:s.R,tw:s.tw,rr:s.rr,...s.wheel},[0,.46,-1.98],[0,-1,0])}},
  in:{...vanin,dog:[.22,.465,.60,1.47],sz:.40,back:-2.30,fl:.52,hump:.14,deckZ:-.02,deckY:.69,tunnel:[.19,.10],card:'vinyl',cardHex:0xa8946c,liner:'liner',pillar:'liner',floor:'carpet',carpetHex:0x5a4030,door:{stuff:'cloth',hex:0x9f8658},curtain:1,
   seat:{stuff:'cloth',hex:0xc0ad88,side:'leather',sideHex:0xb39d74,pipes:6,seam:0xe0d2b0,fold:0x8a7752,w:.56,back:.68},

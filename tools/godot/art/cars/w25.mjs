@@ -47,7 +47,7 @@ export const t3windows=[[[.69,1.295,.05],[.68,1.745,.05],[-.28,1.745,.05],[-.29,
 const CREAM=0xdccb9a,ORANGE=0xb8742a,STEPS=[[1.235,0xd9c488],[.870,0xd8b465],[.705,0xc98a36],[.560,0xb8742a]],shade=y=>STEPS.reduce((c,[e,h])=>mix(c,h,K.smooth(e+.030,e-.030,y)),CREAM),fade=Array.from({length:42},(_,i)=>[.42+i*.02,.42+(i+1)*.02])
 export default {fifth:[0,.36,1.62],...t3,filler:{y:.93,hex:0xe0a860},id:'25',name:'Camp-T3',R:.345,colours:{paint:CREAM,cloth:0xb79a6a,soft:0x2f2d2b,hard:0x353331,liner:0xb59c70,clad:0x3a3b3c,carpet:0x5a3a24,rim:0x7d8081,inpaint:0xc4ac74,pan:0x7a6844},
  tone:fade.map(([a,b])=>[a,b,'paint',shade((a+b)/2)]),lines:[[1.235,.006,.03],[.700,.008,.03]],side:t3windows,
- wheel:{tread:'at',rim:'steel',stuff:'alloy',hex:0x6f7273,hub:'cap',capStuff:'black',dish:.30},under:t3under,
+ wheel:{tread:'at',rim:'holes',holes:10,hr:.070,hc:.752,stuff:'alloy',hex:0x6f7273,hub:'cap',capStuff:'black',dish:.30},under:t3under,
  in:t3in(),within(k,s,r){berth(k,s,r)},
  body(k,s){
   const f=k.far,M=t3face(k,s);t3back(k,s,M,'CAMP-T3');t3side(k,s,{rail:1.235,rz:[-.40,-1.44],slat:[-1.90,-1.60],hy:1.115});s.sideBars=[[.20,1.295,1.745]]

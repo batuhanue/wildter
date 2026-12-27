@@ -17,7 +17,7 @@ function lid(k,s,{zf,zb,hex,band}){
 export default {fifth:[0,.36,1.62],...t3,id:'30',name:'T3 High-Top',R:.325,colours:{paint:0xd9cfae,cloth:0xa8906a,soft:0x34322f,hard:0x3b3937,liner:0xc4b48c,clad:0x44464a,carpet:0x46301f,rim:0x8d8a80,inpaint:0xcbbd92,pan:0x7c6f50},
  fit:.05,lines:[[1.118,.008,.03],[.662,.008,.03],[1.352,.004,.03]],tone:[[0,.662,'paint',0x9c8262,-9,1.712],[.662,1.118,'paint',0xc3ab7c,-9,1.712]],side:[[[.690,1.365,.065],[.690,1.762,.065],[-.262,1.762,.065],[-.262,1.365,.065]]],
  doors:[{a:1.720,a1:1.712,b:.845,b1:.845,b2:.845,sill:.45,hy:1.198,r:.05,win:[[[1.620,1.345,.03],[.930,1.345,.05],[.925,1.752,.06],[1.432,1.752,.05]]],bars:[[1.425,1.405]]}],filler:{z:.56,y:.93,w:.13,h:.13,r:.02},
- wheel:{tread:'road',rim:'steel',stuff:'rim',hub:'cap',capStuff:'alloy',dish:.30},
+ wheel:{tread:'road',rim:'holes',holes:10,hr:.076,hc:.752,stuff:'rim',hub:'cap',capStuff:'alloy',dish:.30},
  under:{...t3under,awd:0,front:{kind:'sla',ix:.30,sub:1,drive:0},engine:{...t3under.engine,type:'I',n:4,diesel:1,cover:'black',air:'box',at:[0,.47,-1.52]}},
  in:t3in({cardHex:0x7e6340,door:{stuff:'vinyl',hex:0x8a6c44},floor:'carpet',seat:{stuff:'cloth',hex:0xa98f68,side:'vinyl',sideHex:0x93794f,seam:0xcbb58c,fold:0x7a6240,pipes:1,w:.54,back:.68},
   dash:{h:.28,topHex:0x3a3836,stuff:'hard',hex:0x3d3b38,cluster:{w:.44,h:.150,hood:.03,out:.04,kind:'mod',max:160,rev:6,r:.054},vents:[[-.72,.02,.06,.05],[.64,.045,.10,.036]],list:[{t:'radio',x:.0,y:-.040,w:.19,h:.050},{t:'switches',x:.18,y:-.040,w:.12,h:.030,n:3},{t:'heater',x:.0,y:-.105,w:.20,h:.045}],shelf:1}}),

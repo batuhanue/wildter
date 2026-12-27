@@ -25,7 +25,7 @@ const lugs=(k,n,r,y,cap)=>{for(let i=0;i<n;i++){const a=i/n*2*PI;k.on(cap??'stee
 function rim(k,w,bare){
  const f=k.far,{rr:r,tw}=w,h=tw/2,st=w.stuff??'rim',P=(a,b)=>[r*a,h*b],kind=w.rim??'steel',hex=w.hex,on=()=>k.on(st,hex),D=w.dish??.42 // how far out the centre stands
  if(w.lip)k.on(w.lip);else on();const lip=[P(.93,.62),P(.985,.70),P(1.02,.76),P(1.03,.80),P(1.0,.825),P(.965,.80),P(.94,.72),P(.905,.52),P(.875,.40)]
- k.lathe(f?[P(1.0,.6),P(1.02,.80),P(.95,.78),P(.88,.40)]:lip,f?20:40);k.lathe([P(.86,-.78),P(.99,-.82),P(1.02,-.76),P(1.0,-.70)],f?16:30);k.lathe([P(.87,-.78),P(.84,-.4),P(.84,.40)].reverse(),f?16:30)
+ k.lathe(f?[P(1.0,.6),P(1.02,.80),P(.95,.78),P(.88,.40)]:lip,f?20:40);k.lathe([P(.86,-.78),P(.99,-.82),P(1.02,-.76),P(1.0,-.70)],f?16:30);k.lathe([P(.87,-.78),P(.84,-.4),P(.84,.33),P(.8752,.402)].reverse(),f?16:40)
  const N=w.n??5,lug=w.lugN??5,c=w.pcd??.062
  if(f){k.lathe([P(.88,.40),P(.7,D-.1),P(.45,D+.12),P(.2,D),[0,h*D]],18);if(kind!=='cap'&&/spoke|multi|split|blade|notch/.test(kind)){k.on('black');for(let i=0;i<N;i++){const a=(i+.5)/N*2*PI;k.lathe([[r*.18,0],[0,.001]],5,[sin(a)*r*.58,h*(D+.10),cos(a)*r*.58])}}k.on('iron').lathe([[r*.2,h*D],[r*.17,h*D+.02],[0,h*D+.024]],10);return}
  const back=()=>{on();k.lathe([[r*.2,h*(D-.22)],[r*.5,h*(D-.16)],[r*.80,h*(D-.35)],[r*.88,h*.1]],24)}

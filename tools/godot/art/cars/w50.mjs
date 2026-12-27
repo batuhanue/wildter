@@ -12,7 +12,7 @@ export default {fifth:[0,.44,1.55],...t3,id:'50',name:'Syncro-T3',wb:2.474,hw:.9
  side:[[[.642,1.452,.055],[.662,1.843,.055],[-.312,1.846,.055],[-.352,1.466,.055]]],mouth:[PANEL,LOW],drip:'paint',dripO:.008,dripR:.010,
  colours:{paint:CREAM,cloth:0xa8916a,soft:0x2e2c2a,hard:0x35332f,liner:0xb7a98a,clad:0x3a3a39,carpet:0x3b332a,rim:0x6b5b48,inpaint:0xc2b392,pan:0x8a7a58,trim:0x3d3f43},
  age:[.42,.55,.20],crust:[0x7d5638,.60],tone:[[0,.752,'paint',FOOT]],filler:{side:-1,z:.882,y:.854,w:.100,h:.118,round:1,stuff:'black'},
- wheel:{tread:'at',rim:'holes',holes:10,hr:.034,hc:.70,stuff:'rim',hub:'cap',capStuff:'black',dish:.30},
+ wheel:{tread:'at',rim:'holes',holes:10,hr:.062,hc:.755,stuff:'rim',hub:'cap',capStuff:'black',dish:.30},
  under:{...t3under,kind:'ladder',rail:.435,rh:.10,mid:.470,over:[.530,.535],cross:[2.03,.47,0,-.82,-1.86],engine:{...t3under.engine,at:[0,.585,-1.50]},out:[[0,.405,.900],[0,.430,.440]],front:{kind:'sla',drive:'4',ix:.30,sub:1},rear:{kind:'solid',spring:'leaf',leaf:.60,big:.125},
   pipe:{path:[[.20,.46,1.02],[.24,.420,.80],[.255,.415,.42],[.155,.410,.02],[.265,.410,-.34],[.270,.410,-.62],[.300,.530,-1.06],[.340,.535,-1.46],[.420,.430,-1.86],[.430,.385,-2.05]]},tank:[.02,-.255,-.53].map((z,i)=>({at:[-.255,.440-i*.004,z-.24],size:[.275,.185,.262],stuff:'steel',hex:[0xb3bcc0,0xa9b3b8,0xb0b8bb][i],ribs:0})),more:belly},
  in:t3in({sz:.960,back:-1.88,fl:.610,deckZ:-1.02,deckY:.945,card:'vinyl',cardHex:0x9c7a50,floor:'mat',door:{stuff:'cloth',hex:0xa8916a},seat:{stuff:'cloth',hex:0xb19a72,side:'cloth',sideHex:0x9b855f,seam:0xd3c29d,fold:0x7a684a,pipes:1,w:.54,back:.68},

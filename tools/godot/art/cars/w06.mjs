@@ -9,7 +9,7 @@ export default {
  archF:[.50,.28,1.00,.30],archB:[.50,.28,.98,.28],
  doors:[{a:.52,b:-.66,b2:-.65,sill:.57,hy:1.0,hz:.052,bars:[[.075,.0]]}],side:[[[-.72,1.385,.02],[-.735,1.905,.03],[-1.775,1.92,.04],[-1.895,1.415,.03]]],
  dome:.025,edgeH:.03,crown:.012,swell:(x,z)=>.016*K.smooth(.52,.56,Math.abs(x)),cowl:8,drip:'paint',mouth:[rect(-.74,.86,.74,1.075,.012,1)],
- wheel:{tread:'at',rim:'holes',holes:8,hr:.018,stuff:'rim',hub:'grease',dish:.34},spare:{at:[-.27,1.21,-2.375]},
+ wheel:{tread:'at',rim:'holes',holes:8,hr:.052,hc:.755,stuff:'rim',hub:'grease',dish:.34},spare:{at:[-.27,1.21,-2.375]},
  under:{kind:'ladder',transfer:1,rail:.42,engine:{type:'V',n:8,cover:'alloy',air:'box'},front:{kind:'solid',spring:'coil',off:-.20,drive:1},rear:{kind:'solid',spring:'coil'},pipe:{x:.25,cat:.30,muffler:-.55,tail:[.52,.50,-2.22],two:1},tank:{at:[0,.44,-1.78],size:[.60,.20,.36]}},
  in:{sz:-0.225,rear:[{z:-1.05,heads:0}],card:'vinyl',cardHex:0x9a8c66,floor:'carpet',carpetHex:0x4c5a40,tunnel:[.16,.17],pillar:'inpaint',
   seat:{stuff:'cloth',hex:0x9a8f6e,side:'leather',sideHex:0x748063,pipes:5,fold:0x7a7054,w:.56,head:0},
