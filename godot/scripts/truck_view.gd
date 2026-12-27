@@ -26,7 +26,7 @@ func _ready() -> void:
 func wear(id: String, pack: Resource = null) -> void:
 	if car == id: return
 	if pack == null: pack = load(file(id))
-	car = id; data = (pack as Pack).data; tale = OWN.duplicate(); tale.merge(data, true); for o in parts: remove_child(o); o.queue_free()
+	car = id; _camp = -1; camp = 0; data = (pack as Pack).data; tale = OWN.duplicate(); tale.merge(data, true); for o in parts: remove_child(o); o.queue_free()
 	parts.clear(); fine.clear(); far.clear(); bone.clear(); for i in 47: move_row(i, Transform3D())
 	for i in data.bones.size(): bone[data.bones[i]] = i
 	var v := func(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
@@ -76,6 +76,20 @@ func move_row(n: int, t: Transform3D) -> void:
 ## About its own hinge.
 func swing(id: String, angle: float) -> Transform3D:
 	var r: Dictionary = data.rig[id]; var b := Basis(r.axis, angle); var t := Transform3D(b, r.at - b * r.at); move(id, t); return t
+## The roof of a camper: 0 folded for the road, 1 up. Its model is drawn with everything open.
+var camp := 0.0; var _camp := -1.0
+func _pitch() -> void:
+	_camp = camp; var r: Dictionary = data.rig
+	if "tent" in r:
+		var up := smoothstep(.15 if "awning" in r else 0.0, 1, camp); var t: Dictionary = r.tent; var tall := up
+		if "poptop" in r: var a: float = r.poptop.open; swing("poptop", a * (1 - up)); tall = tan(a * up) / tan(a)
+		# Cloth falls in on itself as the lid comes down; the tent on a rack is laid flat upon its floor and tucked in.
+		var tuck := Vector3(1, tall, 1) if "poptop" in r else Vector3(lerpf(.66, 1, smoothstep(0, .55, up)), lerpf(.10, 1, up), lerpf(.70, 1, smoothstep(0, .55, up)))
+		var b := Basis.from_scale(tuck); var at := Vector3(t.at.x, t.base, t.at.z); move("tent", GONE if tall < .02 else Transform3D(b, at - b * at))
+	if "awning" in r:
+		var q: Dictionary = r.awning; var out := smoothstep(0, .6, camp); var legs := smoothstep(.45, .8, camp); var b := Basis.from_scale(Vector3(maxf(out, .01), maxf(out, .01), 1)); move("awning", GONE if out <= 0 else Transform3D(b, q.at - b * q.at))
+		# The poles go out with the edge of the sail, then slide down to the ground.
+		var end: Vector3 = q.at + Vector3(q.side * q.reach, -q.drop, 0); var l := Basis.from_scale(Vector3(1, maxf(legs, .02), 1)); move("poles", GONE if out <= 0 else Transform3D(l, end - l * end + Vector3(-q.side * q.reach, q.drop, 0) * (1 - out)))
 const GONE := Transform3D(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO)
 
 ## What the driver's dials and levers show. `d`: {speed, rpm, fuel, gear, low, gas, brake, clutch, head, wet, running, night, inside, open}.
@@ -101,6 +115,7 @@ func pose(eye: Vector3, hubs: Array, inside := false, door := 0.0, trunk := 0.0,
 		var both: bool = data.rig.gate.open != 0 and data.rig.hatch.open != 0; var k := trunk / 1.75; swing("hatch", smoothstep(0, .62 if both else 1.0, k) * data.rig.hatch.open); gate = swing("gate", smoothstep(.38 if both else 0.0, 1, k) * data.rig.gate.open)
 		if not data.carried or data.rig.gate.open == 0 or data.rig.spare.at.z > data.rig.gate.at.z + .25: gate = Transform3D()
 	move("spare", spare * Transform3D(Spare.rest().inverse(), Vector3.ZERO) * Transform3D(Basis(), -data.spare) if loose else gate); move("cargo", Transform3D() if cargo else GONE); move("cap", GONE if uncapped else Transform3D())
+	if camp != _camp: _pitch()
 	var steer := 0.0
 	for i in hubs.size():
 		var h: Transform3D = hubs[i]; var rest: Vector3 = data.rig["hub%d" % i].at; move("hub%d" % i, h * Transform3D(Basis(), -rest))

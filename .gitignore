@@ -8,3 +8,4 @@ test-results/
 /public/vehicle/offroad.glb
 .cache/
 tools/scratch/
+__pycache__/

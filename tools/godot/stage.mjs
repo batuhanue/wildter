@@ -76,3 +76,14 @@ save('cheer1', 3.8, (l, r) => { [[0, 55, .22], [.24, 60, .2], [.46, 64, .2], [.6
 save('cheer2', 3.2, (l, r) => { [[0, 67], [.11, 71], [.22, 74], [.33, 79], [.55, 78], [.66, 79], [.88, 83]].forEach(([t, m], i) => bar(l, r, t, m, .5, { long: 1.5, side: Math.sin(i * 2) * .5 })); [[0, 43], [.44, 50], [.88, 55]].forEach(([t, m]) => pluck(l, r, t, m, .6, { long: 2.4 })); for (let i = 0; i < 9; i++) bar(l, r, 1.0 + i * .05, 86 + [0, 2, 5, 7, 9, 12, 14, 17, 19][i], .07, { hard: 1, long: .8, side: i / 5 - .8 }) }, { room: .34, tail: .76, peak: .76 });
 save('cheer3', 3.7, (l, r) => { [[0, [45, 57, 61, 64]], [.3, [45, 57, 61, 64]], [.45, [47, 59, 62, 66]], [.75, [50, 57, 62, 66, 69]], [1.2, [52, 59, 64, 68, 71]], [1.5, [45, 57, 61, 64, 69, 73]]].forEach(([t, ms], k) => ms.forEach((m, i) => pluck(l, r, t + i * (k === 5 ? .028 : .012), m, .36, { long: k === 5 ? 3 : .8, soft: .3, side: i * .12 - .3 }))); for (const t of [0, .45, .75, 1.2, 1.5]) drum(l, r, t, .55, 62, .18) }, { room: .28, tail: .72, peak: .78 });
 save('cheer4', 4.0, (l, r) => { [53, 60, 65, 69].forEach(m => choir(l, r, 0, m, .4, { long: 1.1, rise: .3, fall: .6, bright: 1500 })); [55, 62, 67, 71].forEach(m => choir(l, r, 1.0, m, .35, { long: .55, rise: .12, fall: .5, bright: 1800 })); [48, 55, 60, 64, 72].forEach(m => choir(l, r, 1.55, m, .42, { long: 1.3, rise: .1, fall: 1, bright: 2200 })); [[.1, 77], [.4, 81], [.7, 84], [1.0, 83], [1.27, 79], [1.55, 88]].forEach(([t, m]) => bar(l, r, t, m, .3, { hard: .5, long: 1.8, side: .15 })); drum(l, r, 1.55, .9, 48, .5) }, { room: .45, tail: .82, peak: .76 });
+// ---- the roof of a camper: catches, gas struts, canvas filling out and pulled taut; and all of it back again
+for (const up of [1, 0]) save(up ? 'camper_up' : 'camper_down', up ? 2.1 : 2.0, (l, r, n) => {
+  const a = band(), b = band(), c = low(), s = band(), end = up ? 1.62 : 1.66; let f = 0, fp = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE, x = rnd(), go = ease((t - .12) / .25) * ease((end - t) / .3), k = clamp((t - .1) / (end - .1), 0, 1), flap = up ? bell(k, .35, .16) + .8 * bell(k, .72, .12) : bell(k, .3, .2) + .7 * bell(k, .8, .1);
+    if (pos() > .9996 - .0012 * flap) { f = .4 + pos(); fp = pos() * 700 } f *= .9968;
+    let v = s(x, 1500 + 900 * (up ? k : 1 - k), 1.2) * go * .10 + c(x, 420) * flap * 1.5 + a(x, 900 + 500 * Math.sin(t * 9), .9) * flap * .5 + b(x, 1500 + fp, 1.6) * f * flap * .9;
+    for (const [at, g, h] of up ? [[0, .5, 1900], [.07, .4, 2300], [end, .8, 1500]] : [[.02, .35, 1700], [end, 1, 1300], [end + .1, .5, 2100]]) if (t > at) { const u = t - at; v += g * (Math.sin(6.283 * h * u) * Math.exp(-u * 120) * .5 + Math.sin(6.283 * 150 * u) * Math.exp(-u * 42) * (at >= end ? 1 : .25) + x * Math.exp(-u * 160) * .4) }
+    pan(l, r, i, v, .3 * Math.sin(t * 2.2));
+  }
+}, { peak: .55, room: .05 });

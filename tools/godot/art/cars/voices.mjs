@@ -84,7 +84,7 @@ set_transmission(t_())
  h4:{n:4,from:680,to:6500,mr:stock('engines/atg-video-2/02_subaru_ej25_uh.mr')},
  h4e:{n:4,from:820,to:5600,dull:3800,mr:stock('engines/atg-video-2/01_subaru_ej25_eh.mr')},
  h6:{n:6,from:690,to:7000,mr:inline({name:'flat six',n:6,bore:89,stroke:80,red:7000,duration:220,lift:10.4,tube:16,pipes:2,ir:'mild_exhaust_0_reverb',flywheel:6})},
- v6:{n:6,from:690,to:5900,mr:stock('engines/atg-video-2/04_60_degree_v6.mr')},
+ v6:{n:6,from:690,to:6500,mr:()=>fs.readFileSync(join(SRC,'assets/engines/atg-video-2/04_60_degree_v6.mr'),'utf8').replace(/rev_limit: \d+/,'rev_limit: 7400').replace(/redline: \d+/,'redline: 6600')+'\nmain()\n'},
  d4:{n:4,from:720,to:5000,knock:1,dull:3600,mr:inline({name:'diesel four',n:4,bore:91,stroke:95,red:4700,duration:196,tube:9,muffle:90,flywheel:14})},
  d5:{n:5,from:730,to:4600,knock:.8,dull:3600,mr:inline({name:'diesel five',n:5,bore:89,stroke:97,red:4500,duration:196,tube:9,muffle:90,flywheel:14})},
  d6:{n:6,from:640,to:4900,knock:.75,dull:3400,mr:inline({name:'diesel six',n:6,bore:94,stroke:96,red:4800,duration:196,tube:9,muffle:90,flywheel:16})},
@@ -112,7 +112,7 @@ function temper(x,F,cycles,on,k,ring=true){
  const level=rms(y,0,n)*F.knock*(on?.62:.95)*(1-.45*k)/rms(t,0,n);return y.map((v,i)=>v+t[i]*level)}
 
 async function family(id,jobs){
- const F=FAMILY[id],work=fs.mkdtempSync(join(os.tmpdir(),'voice-')),script='assets/fifty_'+id+'.mr',dir=join(OUT,id);fs.writeFileSync(join(SRC,script),F.mr)
+ const F=FAMILY[id],work=fs.mkdtempSync(join(os.tmpdir(),'voice-')),script='assets/fifty_'+id+'.mr',dir=join(OUT,id);fs.writeFileSync(join(SRC,script),typeof F.mr==='function'?F.mr():F.mr)
  const speeds=Array.from({length:N},(_,k)=>Math.round(F.from*(F.to/F.from)**(k/(N-1))/10)*10)
  const take=async(name,args)=>{let g=.004;for(;;){const f=join(work,name+'.wav'),r=await run(script,[...args,'--gain',String(g),'--out',f]);if(!r.clipped){if(r.peak<2500&&g<4){g*=Math.min(40,16000/Math.max(r.peak,1));continue}return {...r,x:read(f)}}g/=2.6}}
  const loops=await pool(speeds.flatMap((rpm,k)=>[['off',0],['on',1]].map(([l,t])=>({l,t,rpm,k:k/(N-1)}))),jobs,async j=>{

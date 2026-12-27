@@ -10,7 +10,7 @@ const WATER := {can = 5.0, sip = .5, pot = 3.0, boil = 24.0, start = 1.0} ## lit
 const TORCH_MINUTES := 240.0
 var plots: Plots; var shops := []; var boards := []
 var fuel := Fuel.new(); var barns: Barns; var hangar: Hangar; var things: Things; var needs: Needs; var truck: Truck
-var bag := Bag.new(8); var trunk := Bag.new(12); var trunk_open := false; var hood_open := false
+var bag := Bag.new(8); var trunk := Bag.new(12); var trunk_open := false; var hood_open := false; var pitched := false ## the roof of a camper is up (Cars.at.roost)
 var fires: Array[Dictionary] = []; var tents: Array[Dictionary] = []; var racks: Array[Dictionary] = []; var finds: Array[Dictionary] = []; var taps := []; var fruit: Array[Dictionary] = []
 var hand := {}; var roof := 0; var work: Chop; var struck := []; var falls := []; var rounds := {}; var landed := []; var chips := [] ## what the view still has to show
 var clock := 0.0; var line: Angling; var record := []; var _reel := 0.0; var sounds: Array[String] = []; var messages: Array[String] = []
@@ -190,6 +190,8 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 		if _see(tp, REACH.trunk + .3, .2): _take("stow", tp, "Bagaj", "bag", "Bagaja koy")
 	elif _see(tp, REACH.trunk, .28): _take("trunk", tp, "Bagaj", "bag", "Bagaja bak")
 	if not held and truck.linear_velocity.length() < .3: var hp := spot(Cars.at.hood); if _see(hp, 1.9, .55): _take("hood", hp, "Kaput", "truck", "Kapat" if hood_open else "Aç")
+	if Cars.at.roost != Vector3.ZERO and truck.linear_velocity.length() < .3 and not full: for s in [-1, 1]:
+		var q := spot(Cars.at.roost * Vector3(s, 1, 1)); if _see(q, 2.7, .5): _take("roost", q, Cars.at.bed, "tent", "Uyu" if pitched else "Aç", "Topla" if pitched else "", "tent")
 	_gear(eye, held); _fuel(eye, held); shelter.ghost = {}
 	if held.is_empty() or armful("metal"): if shelter.work: var w := shelter.work; _take("shelter", Vector3.INF, "Direk dikiliyor" if w.what == "plant" else "Köşe bağlanıyor", "metal" if w.what == "plant" else "tarp", "Dik" if w.what == "plant" else "Bağla", "", "", {what = "work", i = w.i}); return _best
 	campsite.ghost = {}
@@ -479,6 +481,11 @@ func _fuel(eye: Vector3, held: String) -> void:
 func use(t: Dictionary) -> String:
 	match t.get("kind", ""):
 		"hood": hood_open = not hood_open; return ""
+		"roost":
+			var at := truck.global_position
+			if roofed(at.x, at.z): return "Burada yer yok · açık havada açılır"
+			if truck.global_basis.y.y < .96: return "Araç çok eğik · düz bir yer bul"
+			pitched = true; return ""
 		"fuel":
 			var was: String = hand.get("id", ""); var got := fuel.use(t.what, t.pump, was)
 			if got[0] != was: hand = {id = got[0], w = 1.0, h = 1.0, d = 1.0, yaw = 0.0, tint = [1.0, 1.0, 1.0], lit = false} if got[0] else {}
@@ -587,6 +594,7 @@ func alt(t: Dictionary) -> String:
 		"wheel": if hand.is_empty() and truck.kit.mending.is_empty() and truck.kit.spare.job.is_empty() and not truck.kit.hole[t.wheel]: return truck.kit.turn(t.wheel, true)
 		"lantern": t.site.lit = not t.site.lit; changed += 1
 		"hand": hand.lit = not hand.lit
+		"roost": pitched = false
 		"roof": var got := bag.add("wood", mini(6, roof)); roof -= got; return "%d odun indirildi" % got if got else "Çanta dolu"
 		"find": return hug(t.find) if not t.arms else use(t.merged({arms = false}, true))
 		"fire":

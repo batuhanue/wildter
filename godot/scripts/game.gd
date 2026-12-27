@@ -35,7 +35,7 @@ var day: Day
 var phase := "RUNNING"; var clock := 0.0; var radio := -1e9 ## ignition; when the radio last spoke
 var mode := 0 ## camera: 0 chase, 1 cabin, 2 far, 3 close
 var yaw := 0.0; var pitch := 0.0; var idle := 0.0
-var settle := Vector3.ZERO; var tail := 0.0; var hood := 0.0; var door := 0.0
+var settle := Vector3.ZERO; var tail := 0.0; var hood := 0.0; var tent := 0.0; var door := 0.0
 var last: Array[Transform3D] = []; var next: Array[Transform3D] = []; var eye_last := Vector3.ZERO; var eye_next := Vector3.ZERO
 var snap := true
 ## Menus and the map hold the whole world still; the truck keeps its place on its springs.
@@ -65,7 +65,7 @@ func near_truck() -> bool:
 ## Another vehicle from now on, where this one stands; `pack` when its model has been read already.
 var garage := {} ## the player's other vehicles as they were left
 func drive(id: String, pack: Resource = null) -> void:
-	truck.fit(id); Cars.use(truck.id); view.wear(truck.id, pack); sound.wear(truck.id); var t := truck.global_transform; var foot := walker.global_position if walker else Vector3.INF; var way := yaw; reset(t.origin, t.basis.get_euler().y)
+	camp.pitched = false; tent = 0; truck.fit(id); Cars.use(truck.id); view.wear(truck.id, pack); sound.wear(truck.id); var t := truck.global_transform; var foot := walker.global_position if walker else Vector3.INF; var way := yaw; reset(t.origin, t.basis.get_euler().y)
 	if foot != Vector3.INF: stand(foot, way)
 	if hud: hud.refit()
 ## How the levers and the settings were left, from a save.
@@ -224,6 +224,7 @@ func act() -> void:
 			if t.plot.stage >= Plots.DONE: asked.emit("sleep", {tent = t.plot})
 			else: _told(camp.at_plot(t.plot))
 		"catalogue": browse.emit()
+		"roost" when camp.pitched: var c := truck.global_position; asked.emit("sleep", {tent = {id = "camper", x = c.x, y = c.y, z = c.z, yaw = truck.global_rotation.y}})
 		"trunk": camp.trunk_open = true; asked.emit("bag", t)
 		_: _told(camp.use(t))
 	_aim()
@@ -258,7 +259,7 @@ func stand(p: Vector3, h: float) -> void:
 
 func leave_walk() -> void:
 	if not walker: return
-	boat.moor(); walker.queue_free(); walker = null; aim = {}; camp.den = {}; camp.work = null; camp.line = null; camp.trunk_open = false; camp.hood_open = false; camp.torch_on = false; yaw = 0; pitch = 0; door = .65; snap = true; held.clear(); stick = Vector2.ZERO
+	boat.moor(); walker.queue_free(); walker = null; aim = {}; camp.den = {}; camp.work = null; camp.line = null; camp.trunk_open = false; camp.hood_open = false; camp.pitched = false; camp.torch_on = false; yaw = 0; pitch = 0; door = .65; snap = true; held.clear(); stick = Vector2.ZERO
 
 func look(d: Vector2, k: float) -> void:
 	if not walker and mode != 1: return
@@ -435,6 +436,10 @@ func pose(dt: float) -> void:
 		if absf(dp) > .005: cam.basis = cam.basis * Basis(Vector3.BACK, -dp * clear * deg_to_rad(4.2))
 		focus = at
 	tail = move_toward(tail, 1.0 if camp.trunk_open else 0.0, dt * 1.6)
+	if Cars.at.roost != Vector3.ZERO:
+		var to := 1.0 if camp.pitched else 0.0
+		if tent == 1 - to: sound.ui("camper_up" if to else "camper_down", .8)
+		tent = move_toward(tent, to, dt / 1.7); view.camp = tent
 	hood = move_toward(hood, 1.0 if camp.hood_open else 0.0, dt * 1.3); view.hood = smoothstep(0, 1, hood) * .92; view.cargo = not trade.rack.visible and not works.stack.visible; view.uncapped = camp.fuel.pouring or camp.fuel.nozzle.get("to", "") == "tank"
 	view.tell({speed = truck.speed, rpm = truck.rpm, fuel = camp.fuel.tank / Fuel.size, warm = fx.warmth, gear = truck.box.gear, low = 1.0 if truck.box.mode == "4L" else 0.0 if truck.box.mode == "4H" else -1.0, gas = absf(truck.throttle), brake = truck.brake_in, clutch = 1.0 if truck.box.shift_clock > 0 else 0.0,
 		head = heading, wet = day.weather.y, running = phase == "RUNNING", key = phase != "OFF", night = day.state.night, open = door > 0 or camp.trunk_open}, 0.0 if frozen else dt)
