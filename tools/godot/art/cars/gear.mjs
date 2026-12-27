@@ -20,7 +20,7 @@ export function rack(k,s,{a,b,w,y,h=.12,stuff='trim',bars:n=6,feet=3,taper=0,r=.
  ring(Y,0,r);if(h)ring(Y+h,taper,r);if(h>.13&&!f)ring(Y+h*.5,taper*.5,r*.7)
  for(let i=1;i<(f?3:n);i++){const z=lerp(a,b,i/(f?3:n));k.rod([-x,Y,z],[x,Y,z],r*.75,f?4:6)}if(!f)for(const q of [-.5,0,.5])k.rod([q*x,Y-.012,a],[q*x,Y-.012,b],r*.7,6)
  if(mesh&&!f){for(let i=1;i<mesh;i++){const q=lerp(-x,x,i/mesh);k.rod([q,Y+.004,a],[q,Y+.004,b],.0025,4)}}
- if(h)for(const s_ of [-1,1]){for(const z of f?[lerp(a,b,.1),lerp(a,b,.9)]:Array.from({length:n},(_,i)=>lerp(a,b,(i+.5)/n)))k.rod([s_*x,Y,z],[s_*(x+taper),Y+h,z],r*.7,f?4:6);for(const z of [a,b])for(const q of f?[0]:[-.6,-.2,.2,.6])k.rod([q*x,Y,z],[q*x,Y+h,z+(z===a?taper:-taper)],r*.7,f?4:6)}
+ if(h)for(const s_ of [-1,1]){for(const z of f?[lerp(a,b,.1),lerp(a,b,.9)]:Array.from({length:n},(_,i)=>lerp(a,b,(i+.5)/n)))k.rod([s_*x,Y,z],[s_*(x+taper),Y+h,z],r*.7,f?4:6);if(s_>0)for(const z of [a,b])for(const q of f?[0]:[-.6,-.2,.2,.6])k.rod([q*x,Y,z],[q*x,Y+h,z+(z===a?taper:-taper)],r*.7,f?4:6)}
  k.both(()=>{for(let i=0;i<feet;i++){const z=lerp(a-.08,b+.08,feet===1?.5:i/(feet-1)),p=s.cabin(clamp(z,-9,s.A[1][0]-.01),s.T1);if(low){const q=[x-.03,top(s,x-.03,z),z];k.rod([x-.03,Y,z],q,.010,6);continue}k.tube(bend([[x-.01,Y,z],[p[0]-.01,Y-.02,z],[p[0]+.006,p[1]+.012,z],[p[0]+.004,p[1]-.022,z]],.03),.011,f?4:7);if(!f)k.box(.014,.06,.05,[p[0]+.006,p[1]+.004,z],.004)}});return Y+r
 }
 /** Suitcase, ammunition box, plastic case: by its looks. */

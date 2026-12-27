@@ -13,6 +13,7 @@ uniform float thin = 0.0; // the caster of the shadow stands a little inside the
 uniform float dirt = 0.36;
 uniform vec3 dirt_color = vec3(0.1441, 0.0976, 0.0513);
 uniform vec3 age = vec3(0.15, 0.35, 0.0); // rust, wear of the paint, how much it has faded
+uniform vec4 crust = vec4(0.0, 0.0, 0.0, -9.0); // rust and old mud eaten into the lower sheets: its colour, how high it stands
 uniform vec2 lit = vec2(0.0); // tail lights, brakes
 uniform vec4 glow = vec4(0.0); // head lights, dials, dome lamp, warmth of the cabin's own light
 global uniform float w_night;

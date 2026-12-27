@@ -106,5 +106,7 @@ export function shape(c){
  // A side window keeps clear of the last door's seam, the belt, the gutter and the post behind it.
  if(c.side&&c.doors?.length){const d=c.doors.at(-1),b1=d.b1??d.b,b2=d.b2??b1,seam=y=>lerp(b1,b2,clamp((y-edge(b1))/(rail(b2)-edge(b1)),0,1)),back=y=>C?lerp(C[0][0],C[1][0],(y-C[0][1])/(C[1][1]-C[0][1]))+.030:toZ(TAIL0+.012,y)
   s.side=c.side.map((w,n)=>w.map(([z,y,...r])=>{const Y=clamp(y,edge(z)+.012,rail(max(z,C?z:rz(yTop)))-.028);return [max(n?z:min(z,seam(Y)-.022),back(Y)),Y,...r]}))}
- return Object.assign(s,{A,C,RM,railU,yTop,F,edge,rail,rz,rake,W,NOSE,N,yt,FX,ys,K,KR,T0,T1,TAIL0,tr,cr,bowT,face,tailHalf,dish,RU:TAIL0-tr*Q,FU:NOSE+cr*Q,flank,cabin,skin,V,at,cabX,screen,rearpane,hood,hoodX,hl,lines,bulge,legZ,hoodY,hoodEnd,roof,roofX,roofH,RF,RR,arch,foot,low,toU,toZ,X0,rw,rh,inset,lineA:y=>lerp(A[0][0],A[1][0],(y-A[0][1])/(A[1][1]-A[0][1])),lineC:y=>C?lerp(C[0][0],C[1][0],(y-C[0][1])/(C[1][1]-C[0][1])):0})
+ // `leafX`: how far from the middle the doors behind hang; the corner of the body runs up to them at every height.
+ const postAt=v=>{let a=0,b=1.2;for(let i=0;i<30;i++){const m=(a+b)/2;skin(TAIL0-tr*Q-m,v)[0]>c.leafX+.003?a=m:b=m}return max(.012,a)}
+ return Object.assign(s,{postAt,A,C,RM,railU,yTop,F,edge,rail,rz,rake,W,NOSE,N,yt,FX,ys,K,KR,T0,T1,TAIL0,tr,cr,bowT,face,tailHalf,dish,RU:TAIL0-tr*Q,FU:NOSE+cr*Q,flank,cabin,skin,V,at,cabX,screen,rearpane,hood,hoodX,hl,lines,bulge,legZ,hoodY,hoodEnd,roof,roofX,roofH,RF,RR,arch,foot,low,toU,toZ,X0,rw,rh,inset,lineA:y=>lerp(A[0][0],A[1][0],(y-A[0][1])/(A[1][1]-A[0][1])),lineC:y=>C?lerp(C[0][0],C[1][0],(y-C[0][1])/(C[1][1]-C[0][1])):0})
 }

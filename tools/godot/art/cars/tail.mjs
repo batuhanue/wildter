@@ -7,7 +7,7 @@ import {badge,word} from './marks.mjs'
 import {room} from './inside.mjs'
 const {sin,cos,PI,abs,min,max,hypot,sign}=Math,Q=PI/2
 /** Half the width of the opening behind, at height y. */
-export function gape(s,y){const e=s.edge(s.TAIL0),u=s.RU-(y>e?(s.postU??s.post??.05):(s.post??.05));return s.skin(u,s.V(s.TAIL0,y))[0]-.003}
+export function gape(s,y){const e=s.edge(s.TAIL0),v=s.V(s.TAIL0,y),u=s.RU-(s.leafX?s.postAt(v):y>e?(s.postU??s.post??.05):(s.post??.05));return s.skin(u,v)[0]-.003}
 /** One piece of the tail between y0 and y1, x0 and x1 (none: from post to post), with its pane. bone: what it swings with. */
 export function lid(k,s,{y0,y1,x0,x1,bone='hatch',win,holes=[],stuff,mould,sag=0,r=.02,frame,open=[],inner,innerHex,hinge,swing=1.2,fill=true}){
  const f=k.far,m=(x,y)=>[x,y,s.dish(x,y)],n=f?2:8,R=[],Lf=[];const lim=(y,e)=>e===undefined?gape(s,y):e
@@ -18,7 +18,7 @@ export function lid(k,s,{y0,y1,x0,x1,bone='hatch',win,holes=[],stuff,mould,sag=0
  hinge??=bone==='hatch'?'top':'left';{const xm=hinge==='left'?R[n>>1][0]:hinge==='right'?Lf[n>>1][0]:0,y=hinge==='top'?y1:hinge==='bottom'?y0:(y0+y1)/2;(s.hinge??={})[bone]={at:[xm,y,s.dish(xm,y)+.02],axis:hinge==='top'?[1,0,0]:hinge==='bottom'?[-1,0,0]:hinge==='left'?[0,-1,0]:[0,1,0],open:swing}}
  const L=[[R[0][0],R[0][1],r],...R.slice(1,-1),[R.at(-1)[0],R.at(-1)[1],r],[Lf.at(-1)[0],Lf.at(-1)[1],r],...Lf.slice(1,-1).reverse(),[Lf[0][0],Lf[0][1],r]],W=win&&round(win,0,f?1:5)
  // A lid narrower than the opening in the skin: the sheet between it and the corner stays with the body.
- if(fill)for(const [x,sg] of [[x1,1],[x0,-1]])if(x!==undefined&&x*sg>.3&&gape(s,(y0+y1)/2)-x*sg>.02){const yt=y1+.018,Y=Array.from({length:n+1},(_,i)=>lerp(y0-.02,yt,i/n)),P=[...Y.map(y=>[(gape(s,min(y,y1))+.004)*sg,y]),[x+.004*sg,yt],[x+.004*sg,y0-.02]];k.on(stuff??s.gateStuff??s.stuff??'paint');toned(k,s,()=>k.panel(P,[],m,{du:f?[]:range(-.9,.9,.12),dv:f?[]:range(y0,yt,.1),flip:true,deep:.03,r:0}))}
+ if(fill)for(const [x,sg] of [[x1,1],[x0,-1]])if(x!==undefined&&x*sg>.3&&gape(s,(y0+y1)/2)-x*sg>.02){const yt=y1+.018,Y=Array.from({length:n+1},(_,i)=>lerp(y0-.02,yt,i/n)),P=[...Y.map(y=>[max(gape(s,min(y,y1))+.004,x*sg+.005)*sg,y]),[x+.004*sg,yt],[x+.004*sg,y0-.02]];k.on(stuff??s.gateStuff??s.stuff??'paint');toned(k,s,()=>k.panel(P,[],m,{du:f?[]:range(-.9,.9,.12),dv:f?[]:range(y0,yt,.1),flip:true,deep:.03,r:0}))}
  ;(s.lids??=[]).push([y0,y1]);k.bone(bone,()=>{const go=(a,b,st)=>{k.on(st)};k.on(stuff??s.gateStuff??s.stuff??'paint');toned(k,s,()=>k.panel(round(L,0,f?1:3),[...(W?[W]:[]),...holes.map(h=>round(h,0,f?1:3))],m,{du:f?[0]:range(-.9,.9,.12),dv:f?[]:[...range(y0,y1,.1),...(s.tone??[]).flatMap(t=>[t[0],t[1]]).filter(y=>y>y0&&y<y1)],flip:true,deep:.035,r:.004}))
   if(W){if(!f){k.on('seal').bead(W,m,RUB,{flip:true,du:range(-.9,.9,.12)});if(frame)k.on(frame).bead(grow(W,.012),m,[[-.002,.001],[0,.008],[.006,.008],[.008,.001]],{flip:true,du:range(-.9,.9,.12)})}k.on('glass').panel(W,[],(x,y)=>{const p=m(x,y);return [p[0],p[1],p[2]+.008]},{du:f?[]:range(-.9,.9,.2),dv:f?[]:[(y0+y1)/2],r:0,deep:0,flip:true})}
   // Its inside.
@@ -102,7 +102,7 @@ export function header(k,s){
 }
 /** The rounded corners: where the rail of the tail runs on behind the roof's last row, the sliver between them is closed. */
 function corners(k,s){
- const f=k.far,R=s.RR,p0=s.postU??s.post??.05,N=f?2:7,h=s.roofH(R+1e-4),end=s.RU-p0;let a=end,b=s.TAIL0+.05;if(s.skin(b,s.T1)[2]>R)for(let i=0;i<20;i++){const m=(a+b)/2;s.skin(m,s.T1)[2]>R?b=m:a=m}
+ const f=k.far,R=s.RR,p0=s.leafX?s.postAt(s.T1):s.postU??s.post??.05,N=f?2:7,h=s.roofH(R+1e-4),end=s.RU-p0;let a=end,b=s.TAIL0+.05;if(s.skin(b,s.T1)[2]>R)for(let i=0;i<20;i++){const m=(a+b)/2;s.skin(m,s.T1)[2]>R?b=m:a=m}
  if(b-end<.004)return;k.both(()=>toned(k,s,()=>(k.on(s.headerStuff??s.upper??s.stuff??'paint',s.roofHex),k.loft(Array.from({length:N+1},(_,i)=>{const p=s.skin(lerp(b,end,i/N),s.T1),r=s.roof(min(p[0],h),R);return [p,[lerp(p[0],r[0],.5),max(lerp(p[1],r[1],.5),r[1]-.002),lerp(p[2],r[2],.55)],r]}),{closed:false}))))
 }
 

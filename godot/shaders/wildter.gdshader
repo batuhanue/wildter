@@ -28,6 +28,11 @@ void fragment() {
 		float low = smoothstep(0.30, -0.45, h), eaten = broad * 0.52 + spots * 0.44 + 0.30 * crack + 0.17 * low, r = smoothstep(1.10 - 0.52 * age.x, 1.19 - 0.52 * age.x, eaten) * step(0.01, age.x);
 		float bubble = smoothstep(1.02 - 0.52 * age.x, 1.12 - 0.52 * age.x, eaten) * step(0.01, age.x);
 		base = mix(base, base * vec3(0.72, 0.60, 0.50), bubble * 0.7); base = mix(base, mix(vec3(0.115, 0.040, 0.014), vec3(0.24, 0.095, 0.034), spots), r); rough = mix(rough + 0.10 * (spots - 0.4) * age.y + 0.12 * age.y * broad, 0.9, max(r, 0.5 * bubble));
+		if (crust.w > -5.0) { // it climbs in ragged tongues, thins to stains and runs
+			float along = vSpot.z + vSpot.x * 1.3, tall = grain(vec2(along * 4.3, vSpot.y * 2.4)) * 0.34 + grain(vec2(along * 17.0, vSpot.y * 9.0)) * 0.26 + grain(vec2(along * 61.0, vSpot.y * 26.0)) * 0.24 + grain(vec2(along * 170.0, vSpot.y * 90.0)) * 0.16, up = crust.w + (tall - 0.45) * 0.66 - vSpot.y;
+			float eat = smoothstep(-0.02, 0.07, up) * (0.86 + 0.14 * spots), stain = smoothstep(-0.34, 0.06, up) * 0.42 * (0.35 + 0.65 * grain(vec2(along * 46.0, vSpot.y * 3.0)));
+			base = mix(base, base * vec3(0.78, 0.63, 0.49), stain); base = mix(base, crust.rgb * (0.70 + 0.36 * broad + 0.26 * spots), eat); rough = mix(rough, 0.93, max(eat, stain));
+		}
 	} else if (kind == 0 && metal > 0.3 && inside < 0.5) { float r = smoothstep(0.95 - 0.40 * age.x, 1.20 - 0.40 * age.x, broad * 0.6 + spots * 0.45 + 0.35 * crack) * step(0.05, age.x); base = mix(base * (0.86 + 0.22 * broad), vec3(0.150, 0.066, 0.030), r); metal *= 1.0 - 0.8 * r; rough = mix(rough + 0.16 * spots * age.y, 0.85, r); }
 	// Dust lies on what looks up, gathers in the gaps and dries on the lower half; mud climbs from the sills; the cabin stays clean.
 	bool lens = kind >= 4 && kind <= 8 || kind == 11; vec3 dry = mix(dirt_color * 1.9, vec3(0.330, 0.268, 0.190), 0.55);

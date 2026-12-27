@@ -35,7 +35,7 @@ func wear(id: String, pack: Resource = null) -> void:
 	for i in data.bones.size(): bone[data.bones[i]] = i
 	var v := func(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 	var lit := PackedVector4Array(); for i in 6: var q: Array = tale.lamps[mini(i, tale.lamps.size() - 1)] if tale.lamps else [9, 9, .1, .1]; lit.append(Vector4(q[0], q[1], q[2], q[3]))
-	for k in mats: mats[k].set_shader_parameter("tyre", v.call(tale.tyre)); mats[k].set_shader_parameter("axles", Vector3(data.rig.hub0.at.y, data.rig.hub0.at.z, data.rig.hub2.at.z))
+	for k in mats: mats[k].set_shader_parameter("tyre", v.call(tale.tyre)); mats[k].set_shader_parameter("age", v.call(tale.get("age", [.15, .35, 0]))); var c: Array = tale.get("crust", [0, 0, 0, -9]); mats[k].set_shader_parameter("crust", Vector4(c[0], c[1], c[2], c[3])); mats[k].set_shader_parameter("axles", Vector3(data.rig.hub0.at.y, data.rig.hub0.at.z, data.rig.hub2.at.z))
 	mats.paint.set_shader_parameter("lamp", lit); mats.paint.set_shader_parameter("tail", tale.tail); mats.paint.set_shader_parameter("dome", v.call(tale.dome))
 	var lo: Vector3 = v.call(tale.box[0]); var box := AABB(lo, v.call(tale.box[1]) - lo); var beam: Vector3 = v.call(Cars.of(id).spots.beam if Cars.of(id) else tale.beam)
 	lamps[0].transform = Transform3D(Basis.looking_at(Vector3(0, -.77, 12.08)), beam)

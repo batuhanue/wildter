@@ -52,13 +52,13 @@ export function shell(k,s){
   if(D0.a<NOSE-.02){paint();const y0=s.lowF??s.sill,wl=[...s.foot(NOSE,D0.a+.0025,seg).reverse().map(p=>p),[FU+(s.faceIn??0),y0],[FU+(s.faceIn??0),s.hoodless?T0:KR-.003],...(s.hoodless?[[A[0][0]+.0,T0]]:[]),[D0.a1??D0.a,s.hoodless?T0:KR]]
    wl[wl.length-1][0]+=.0025;cut(wl,[],flank,{raw:p=>p[0]>FU-(p[1]>s.yt?.022:.002)})}
   // Rear quarter below the belt.
-  if(!s.noquarter){paint();const zr=(bed?cab[0]-.012:Dn.b1??Dn.b)-.0025,vt=s.deck?(s.deck==='boot'?KR:KR-.001):T0,p=s.foot(bed?cab[0]-.012:Dn.b-.0025,TAIL0+.0,seg);cut([...p,[RU-(s.post??.05),s.lowB??s.sill],...(s.deck?[[RU-(s.post??.05),vt]]:[[RU-(s.post??.05),KR-.001],[RU,KR-.001],[TAIL0,T0]]),...(s.deck==='boot'?[[C[0][0]-.12,KR],[C[0][0]-.02,T0]]:[]),[zr,s.deck==='bed'?vt:T0]],s.holes?.flank?.map(h=>round(h.map(q=>at(...q)),0,f?1:4))??[],flank)}
+  if(!s.noquarter){paint();const zr=(bed?cab[0]-.012:Dn.b1??Dn.b)-.0025,vt=s.deck?(s.deck==='boot'?KR:KR-.001):T0,p=s.foot(bed?cab[0]-.012:Dn.b-.0025,TAIL0+.0,seg);cut([...p,[RU-(s.leafX?s.postAt(s.lowB??s.sill):s.post??.05),s.lowB??s.sill],...(s.deck?[[RU-(s.post??.05),vt]]:s.leafX?[...range(max(s.lowB??s.sill,.3)+.06,KR-.04,.08).map(v=>[RU-s.postAt(v),v]),[RU-s.postAt(KR-.001),KR-.001],[RU,KR-.001],[TAIL0,T0]]:[[RU-(s.post??.05),KR-.001],[RU,KR-.001],[TAIL0,T0]]),...(s.deck==='boot'?[[C[0][0]-.12,KR],[C[0][0]-.02,T0]]:[]),[zr,s.deck==='bed'?vt:T0]],s.holes?.flank?.map(h=>round(h.map(q=>at(...q)),0,f?1:4))??[],flank)}
   if(bed){const zr=(Dn.b1??Dn.b)-.0025;if(zr-cab[0]>.02)cut([at(Dn.b-.0025,s.sill),at(cab[0],s.sill),[cab[0],T0],[zr,T0]],[],flank)}
   // Sill between the arches where the doors stop short of it.
   if(D0.sill){const a=D0.a,b=Dn.b;paint();const zs=y=>s.legZ(1,0,y),fs=y=>min(a,s.legZ(0,1,y));cut([[fs(s.sill),s.sill],[max(b,zs(s.sill)),s.sill],[max(b,zs(D0.sill-.004)),D0.sill-.004],[fs(D0.sill-.004),D0.sill-.004]],[],flank)}
   // Upper quarter: pillars and the windows behind the last door.
   if(!s.noupper){upper();const zr=(Dn.b1??Dn.b)-.0025,zt=(Dn.b2??Dn.b1??Dn.b)-.0025,wins=(s.side??[]).map(w=>round(w.map(([z,y,r])=>at(z,y,r??.04)),0,f?1:5))
-   const ln=C?[[zr,T0],[zt,T1],[C[1][0]+.0,T1],...[.75,.5,.25].map(t=>{const y=lerp(C[0][1],C[1][1],t);return at(s.lineC(y),y)}),[C[0][0],T0]]:[[zr,T0],[zt,T1],[RU-(s.postU??s.post??.05),T1],[RU-(s.postU??s.post??.05),T0]]
+   const ln=C?[[zr,T0],[zt,T1],[C[1][0]+.0,T1],...[.75,.5,.25].map(t=>{const y=lerp(C[0][1],C[1][1],t);return at(s.lineC(y),y)}),[C[0][0],T0]]:s.leafX?[[zr,T0],[zt,T1],...[1,.8,.6,.4,.2,0].map(t=>[RU-s.postAt(lerp(T0,T1,t)),lerp(T0,T1,t)])]:[[zr,T0],[zt,T1],[RU-(s.postU??s.post??.05),T1],[RU-(s.postU??s.post??.05),T0]]
    cut(ln,wins,cabin,{deep:.03})
    // Rail over the doors.
    cut([at(zt,rail(zt)-(s.top??.022)+.004),[zt,T1],[A[1][0]-.0,T1],at(A[1][0]-.012,rail(A[1][0])-(s.top??.022)+.004)],[],cabin,{r:.002,deep:.02})

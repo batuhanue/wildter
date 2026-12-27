@@ -15,7 +15,7 @@ static func cook(dir: String, name := "truck") -> Dictionary:
 		o.rig[b] = {at = v.call(meta.rig[b].at), axis = v.call(meta.rig[b].axis).normalized()}; for k in meta.rig[b]: if k not in ["at", "axis"]: o.rig[b][k] = meta.rig[b][k]
 	for l in meta.edge: o.edge.append(PackedVector3Array(l.map(v)))
 	for k in ["spare", "filler", "can"]: o[k] = v.call(meta[k])
-	for k in ["tyre", "tail", "lamps", "dome", "dials", "box", "out", "carried"]: if k in meta: o[k] = meta[k]
+	for k in ["tyre", "tail", "lamps", "dome", "dials", "box", "out", "carried", "age", "crust"]: if k in meta: o[k] = meta[k]
 	return o
 
 ## The fifty, one file each, so that only the car in use is in memory.
