@@ -2,7 +2,7 @@ import * as K from './kin.mjs'
 const {rect,round,lerp,bend}=K,Q=Math.PI/2
 /** The rally coupe with the blistered wings. */
 export default {
- id:'23',brand:'Alpenkraft',name:'Coupe GT',wb:2.524,hw:.808,R:.315,tw:.215,rr:.195,track:.735,colours:{paint:0x47698a,cloth:0x4d7ba6,soft:0x27282b,hard:0x2f3135,liner:0x3a3c40,clad:0x2b2d30,pan:0x3a3c3f,carpet:0x26282c},
+ id:'23',filler:{side:-1,z:-1.575,y:0.84,w:0.15,h:0.13,r:.02},brand:'Alpenkraft',name:'Coupe GT',wb:2.524,hw:.808,R:.315,tw:.215,rr:.195,track:.735,colours:{paint:0x47698a,cloth:0x4d7ba6,soft:0x27282b,hard:0x2f3135,liner:0x3a3c40,clad:0x2b2d30,pan:0x3a3c3f,carpet:0x26282c},
  nose:2.032,rear:[[.35,-2.16],[.8,-2.17],[.95,-2.14]],sill:.25,lowF:.24,lowB:.30,deck:'boot',yt:.694,blister:[{a:[.70,.712],b:[1.90,.655],h:.046,run:.42,up:.038,fall:.15},{a:[-.60,.742],b:[-2.10,.760],h:.046,run:.40,up:.038,fall:.15}],fit:.035,
  edge:[[2.014,.746],[1.578,.803],[.613,.909],[-.139,.929],[-1.426,.95],[-2.15,.94]],rail:[[.15,1.355],[-.336,1.402],[-.995,1.385]],
  sec:[[.25,.034],[.40,.010],[.535,0],[.74,.004],[.92,.026]],roll:[.035,.035,.012,.020],
@@ -39,5 +39,5 @@ export default {
   K.flares(k,s,{stuff:'paint',prof:[[0,-.03],[-.002,.003],[.004,.006],[.012,.004],[.018,-.003]]});for(const [a,b] of [[1.96,s.F+.345],[s.F-.345,-s.F+.345],[-s.F-.345,-2.06]])K.strip(k,s,a,b,[[0,.546],[.007,.541],[.007,.533],[0,.529]],'paint');K.strip(k,s,.86,-.88,[[0,.318],[.022,.308],[.050,.288],[.056,.250],[.040,.205],[-.02,.196]],'paint')
   if(!f)k.both(()=>{for(let i=0;i<4;i++){const L=Array.from({length:8},(_,j)=>{const z=lerp(-1.50,-2.03,j/7),y=.984-i*.017-j*.004;return [z,y]});k.on('black').loft([[.0,.006],[.007,.002],[.007,-.003],[0,-.006]].map(([o,h])=>L.map(([z,y])=>{const p=s.skin(...s.at(z,y+h));return [p[0]+o,p[1],p[2]]})),{closed:false,flip:true})}})
   K.sideword(k,s,'TURBO',.40,.425,.026,'silver');k.both(()=>{const p=s.skin(...s.at(1.70,.500));k.on('black').box(.012,.044,.098,[p[0]+.001,.500,1.70],.005);k.on('amber').box(.014,.034,.086,[p[0]+.004,.500,1.70],.004)})
-  K.fuel(k,s,-1.50,-1.65,.775,.905,{side:-1,r:.02});K.fit(k,s,{wipers:{x:[.44,-.14],len:.52},mirror:{kind:'square',w:.20,h:.125,out:.13},handles:{kind:'flap'}})
+  K.fit(k,s,{wipers:{x:[.44,-.14],len:.52},mirror:{kind:'square',w:.20,h:.125,out:.13},handles:{kind:'flap'}})
  }}

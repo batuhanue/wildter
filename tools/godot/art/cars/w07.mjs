@@ -22,14 +22,14 @@ export function estateBody(k,s,o={}){
  K.strip(k,s,.82,-1.02,[[0,.52],[.014,.515],[.018,.46],[.012,.37],[-.02,.345]],'clad');K.flares(k,s,{stuff:'clad',prof:[[0,-.03],[-.002,.010],[.006,.018],[.030,.021],[.080,.018],[.104,.010],[.110,-.004]]})
  K.fit(k,s,{mirror:{kind:'mod',stuff:'paint',w:.21,h:.125,out:.145},handles:{kind:'mod',stuff:'paint'},...o.fit});K.rails(k,s,.10,-1.70,{solid:1,stuff:o.rail??'trim'});return M}
 /** Its tail: glass from corner to corner, lamps that run on over the edge of the gate, the plate in a hollow, a clad bumper with a bright lip and two pipes. */
-export function estateTail(k,s,M,{hitch=1,low='clad',words=[],wiper=1}={}){
+export function estateTail(k,s,M,{hitch=1,low='clad',words=[],wiper=1,wing=['amber','red']}={}){
  const T=M.tail,f=k.far,W=[[-.300,.748,.03],[.300,.748,.03],[.385,.956,.02],[-.385,.956,.02]],z=(x,y)=>s.dish(x,y)
  K.lid(k,s,{y0:.648,y1:s.yTop-.006,win:[[-.630,1.128,.04],[.630,1.128,.04],[.530,1.466,.06],[-.530,1.466,.06]],holes:[W]})
  k.bone('hatch',()=>{const L=.655;K.sheet(k,T,W,'paint',{o:-.030});K.lens(k,T,[[.352,.896],[L,.896],[L,.966],[.400,.966]],'clear',{o:.010,rib:.018,frame:'black'});K.lens(k,T,[[.405,.973],[L,.973],[L,1.054],[.505,1.054,.04]],'red',{o:.011,rib:.020,frame:'black'})
   k.on('black').box(.30,.018,.022,[0,.948,z(0,.948)+.006],.005);K.emblem(k,s,0,1.022,.036);for(const [t,x,y,h] of words)K.script(k,s,t,x,y,h??.026)
   if(wiper&&!f){const P=(x,y,o)=>[x,y,z(x,y)-o];k.on('black').at(P(-.02,1.142,.004),[Math.PI/2,0,0],()=>k.lathe([[0,-.030],[.012,-.028],[.017,-.016],[.018,.006]].reverse(),12));k.tube([P(-.02,1.142,.024),P(.10,1.150,.026),P(.20,1.158,.020)],.0058,6);k.tube([P(-.05,1.152,.010),P(.17,1.163,.013),P(.40,1.166,.010)],.0055,6)}})
  K.plate(k,s,[0,.862,z(0,.862)+.016],Math.PI,0,.50,.112)
- K.lens(k,T,[[.685,.896],[.97,.900,.02],[1.05,.974,.02],[.685,.974]],'amber',{o:.010,rib:.020,frame:'black'});K.lens(k,T,[[.685,.981],[1.055,.981,.02],[.99,1.046,.03],[.88,1.082,.02],[.685,1.060]],'red',{o:.011,rib:.022,frame:'black'})
+ K.lens(k,T,[[.685,.896],[.97,.900,.02],[1.05,.974,.02],[.685,.974]],wing[0],{o:.010,rib:.020,frame:'black'});K.lens(k,T,[[.685,.981],[1.055,.981,.02],[.99,1.046,.03],[.88,1.082,.02],[.685,1.060]],wing[1],{o:.011,rib:.022,frame:'black'})
  K.sweep(k,T,1.30,[[-.02,.660],[.034,.656],[.050,.640],[.056,.60],[.056,.50],[.044,.45],[.02,.40],[-.03,.38]],low,{y:.58});for(const q of [1,-1])K.sheet(k,T,[[.575*q,.648],[1.30*q,.648],[1.30*q,.712],[.80*q,.745,.03],[.67*q,.740,.03]].sort((a,b)=>0),low,{o:.012})
  K.sweep(k,T,.70,[[0,.476],[.060,.470],[.068,.448],[.050,.408],[0,.402]],'alloy',{y:.55});k.on('black').box(1.10,.10,.10,[0,.365,-2.28],.02)
  if(hitch){k.on('iron',0x8a7d66).box(.13,.085,.05,[0,.405,-2.445],.012);if(!f){k.box(.05,.10,.06,[0,.375,-2.475],.010);k.on('steel').at([0,.430,-2.495],null,()=>k.lathe([[.014,-.03],[.012,.0],[.022,.012],[.025,.028],[.017,.044],[0,.050]],14))}}

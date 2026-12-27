@@ -1,7 +1,7 @@
 import * as K from './kin.mjs'
 const {rect,round,lerp}=K
 export default {
- id:'01',brand:'Kuroda',name:'Atlas 80',wb:2.85,hw:.90,R:.405,tw:.265,rr:.212,track:.80,colours:{paint:0xa59a7c,cloth:0x8d8672,soft:0x5b584f,hard:0x6f6a5c,liner:0xb3a992},
+ id:'01',filler:{side:-1,z:-1.9,y:1.09,w:0.2,h:0.18,r:.02},brand:'Kuroda',name:'Atlas 80',wb:2.85,hw:.90,R:.405,tw:.265,rr:.212,track:.80,colours:{paint:0xa59a7c,cloth:0x8d8672,soft:0x5b584f,hard:0x6f6a5c,liner:0xb3a992},
  nose:2.047,rear:[[.5,-2.5],[1.229,-2.49],[1.436,-2.397],[1.884,-2.07]],sill:.56,lowF:.66,lowB:.66,
  edge:[[2.032,1.272],[1.5,1.314],[.658,1.344],[.038,1.335],[-1.19,1.323],[-2.45,1.311]],rail:[[.33,1.89],[-.513,1.906],[-1.44,1.888],[-2.09,1.85]],
  sec:[[.56,.03],[.72,.008],[.95,0],[1.10,.006],[1.25,.03]],roll:[.05,.045,.012,.022],
@@ -30,7 +30,7 @@ export default {
   K.lid(k,s,{y0:1.225,y1:1.865,win:{y0:1.31,y1:1.79}});K.lid(k,s,{y0:.70,y1:1.218,bone:'gate',hinge:'bottom',swing:1.5})
   const T=M.tail;K.rearlamp(k,M,.735,.885,[[1.00,1.19,'red'],[.93,.995,'amber'],[.87,.925,'clear']],{rib:.03});K.sweep(k,T,1.12,K.lip(.56,.71,.13,.02),'trim',{y:.80});K.flood(k,[[-.70,.64,-2.665],[.70,.64,-2.665]],{w:.10,h:.05,lens:'red',dir:-1})
   K.plate(k,s,[0,.93,s.dish(0,.93)-.008],Math.PI);k.bone('gate',()=>{K.emblem(k,s,0,1.13,.045);K.script(k,s,'ATLAS 80',.60,1.12,.032);k.on('black').box(.16,.035,.02,[0,1.045,s.dish(0,1.045)-.008],.006)});K.hitch(k,-2.68,.56)
-  K.strip(k,s,.86,-.90,[[0,.952],[.014,.948],[.020,.936],[.020,.884],[.014,.872],[0,.868]],'clad',0x4c4a44);K.flares(k,s,{prof:[[0,-.03],[-.004,.045],[.004,.062],[.050,.066],[.098,.052],[.120,.026],[.126,-.004]],bolts:3,stuff:'clad',hex:0x47474a});K.fuel(k,s,-1.80,-2.0,1.00,1.18);K.steps(k,s,{y:.50,out:.07,r:.030});K.flaps(k,s,[0,1],{y0:.40,y1:.68})
+  K.strip(k,s,.86,-.90,[[0,.952],[.014,.948],[.020,.936],[.020,.884],[.014,.872],[0,.868]],'clad',0x4c4a44);K.flares(k,s,{prof:[[0,-.03],[-.004,.045],[.004,.062],[.050,.066],[.098,.052],[.120,.026],[.126,-.004]],bolts:3,stuff:'clad',hex:0x47474a});K.steps(k,s,{y:.50,out:.07,r:.030});K.flaps(k,s,[0,1],{y0:.40,y1:.68})
   K.fit(k,s,{mirror:{kind:'square',w:.21,h:.15,out:.15},handles:{kind:'flap'}})
   // On the roof: platform, the closed tent in its shell, the awning along the driver's side.
   const Y=K.rack(k,s,{a:.02,b:-2.05,w:.66,h:0,n:8,feet:3});k.on('trim');k.both(()=>k.box(.045,.05,2.10,[.66,Y+.008,-1.02],.008))

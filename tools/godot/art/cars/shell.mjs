@@ -3,16 +3,23 @@ import {round,rect,disc,grow,bend,spline,lerp,clamp,smooth,add} from '../wildter
 import {range,RL,LG} from './shape.mjs'
 const {sin,cos,PI,abs,min,max,hypot}=Math,Q=PI/2
 export const RUB=[[-.010,-.004],[-.010,.004],[-.003,.007],[.006,.006],[.010,.002],[.010,-.004]],TRIM=[[-.014,-.004],[-.014,.005],[-.006,.009],[.005,.008],[.010,.003],[.010,-.004]]
+/** The triangles l cut along the plane where axis c stands at h, so that two paints meet in a clean line. */
+const slit=(l,c,h,e=.0012)=>l.flatMap(q=>{
+ const d=q.p.map(p=>{const v=p[c]-h;return abs(v)<e?0:v});if(!d.some(v=>v>0)||!d.some(v=>v<0))return [q]
+ const A=[],B=[];for(let i=0;i<3;i++){const j=(i+1)%3,P=[q.p[i],q.n?.[i]];if(d[i]>=0)A.push(P);if(d[i]<=0)B.push(P);if(d[i]*d[j]<0){const t=d[i]/(d[i]-d[j]),m=(a,b)=>a.map((v,n)=>lerp(v,b[n],t)),X=[m(q.p[i],q.p[j]),q.n&&m(q.n[i],q.n[j])];A.push(X);B.push(X)}}
+ return [A,B].flatMap(F=>F.slice(2).map((_,i)=>({...q,p:[F[0][0],F[i+1][0],F[i+2][0]],n:q.n&&[F[0][1],F[i+1][1],F[i+2][1]]})))
+})
 /** Paint what was just made by height: [from, to, stuff, colour?] each, the ground at nought. */
 export function toned(k,s,f,extra){
  const n=k.t.length;f();const T=[...(extra??[]),...(s.tone??[])];if(!T.length)return
- const was=k.m;for(const q of k.t.slice(n)){const y=(q.p[0][1]+q.p[1][1]+q.p[2][1])/3,z=(q.p[0][2]+q.p[1][2]+q.p[2][2])/3;if(q.m!==was)continue;for(const [a,b,m,hex,z0=-9,z1=9] of T)if(y>=a&&y<b&&z>z0&&z<z1){k.on(m,hex);q.m=k.m;break}}k.m=was
+ const was=k.m;if(!k.far&&T.length<12){const cut=(c,v)=>[...new Set(v)].filter(h=>h>.05&&h<4||c===2&&abs(h)<5).reduce((l,h)=>slit(l,c,h),k.t.splice(n));for(const [c,v] of [[1,T.flatMap(t=>[t[0],t[1]])],[2,T.flatMap(t=>t.slice(4))]])k.t.push(...cut(c,v))}
+ for(const q of k.t.slice(n)){const y=(q.p[0][1]+q.p[1][1]+q.p[2][1])/3,z=(q.p[0][2]+q.p[1][2]+q.p[2][2])/3;if(q.m!==was)continue;for(const [a,b,m,hex,z0=-9,z1=9] of T)if(y>=a&&y<b&&z>z0&&z<z1){k.on(m,hex);q.m=k.m;break}}k.m=was
 }
 /** Where the sheets are cut: `lines`. What bends in between, `panel` cuts finer by itself. */
 export function cuts(s,far){
  const {ys,K,T0,T1,TAIL0,NOSE,tr,cr}=s
  const dv=far?[lerp(s.sill,ys,.5),K,K+RL*.6,K+RL,T0,lerp(T0,T1,.5)]:[...range(s.sill,ys,s.bulge?.045:.06),...s.lines.flatMap(([y,,w])=>[y-w,y-w*.5,y,y+w*.5,y+w]).filter(y=>y>s.sill+.01&&y<ys-.004),...(s.sec.length>2?s.sec.slice(1,-1).map(p=>p[0]):[]),...(s.tone??[]).flatMap(t=>[t[0],t[1]]).filter(y=>y>.1&&y<ys),...(s.dv??[]),...(s.blister??[]).flatMap(b=>range(min(b.a[1],b.b[1])-(b.up??.035)*.2,max(b.a[1],b.b[1])+(b.up??.035)*1.05,.017)).filter(y=>y<ys-.004),lerp(ys,K,.5),K,K+RL*.2,K+RL*.4,K+RL*.6,K+RL*.8,K+RL,T0-.003,T0+.003,lerp(T0,T1,.33),lerp(T0,T1,.66),T1-.02]
- const du=far?[NOSE,NOSE+cr*.8,TAIL0,TAIL0-tr*.8,...range(TAIL0,NOSE,.5)]:[...range(TAIL0+.02,NOSE-.02,.09),...(s.bulge?[0,1].flatMap(i=>{const L=s.arch(i,2),w=s.bulge[i]?.w??0,z=i?-s.F:s.F,a=Math.max(...L.map(p=>Math.abs(p[0]-z)))+w;return w?range(z-a,z+a,.045):[]}).filter(z=>z>TAIL0+.02&&z<NOSE-.02):[]),...[0,.2,.4,.6,.8,1,1.2,1.4,Q].map(a=>NOSE+cr*a),...[0,.3,.6,.9,1.2,Q].map(a=>TAIL0-tr*a),...(s.slim?[s.slim[0],s.slim[0]+.012]:[])]
+ const du=far?[NOSE,NOSE+cr*.8,TAIL0,TAIL0-tr*.8,...range(TAIL0,NOSE,.5)]:[...range(TAIL0+.02,NOSE-.02,.09),...(s.bulge?[0,1].flatMap(i=>{const L=s.arch(i,2),w=s.bulge[i]?.w??0,z=i?-s.F:s.F,a=Math.max(...L.map(p=>Math.abs(p[0]-z)))+w;return w?range(z-a,z+a,.045):[]}).filter(z=>z>TAIL0+.02&&z<NOSE-.02):[]),...[0,.2,.4,.6,.8,1,1.2,1.4,Q].map(a=>NOSE+cr*a),...[0,.3,.6,.9,1.2,Q].map(a=>TAIL0-tr*a),...(s.slim?s.slim[3]?range(s.slim[0],s.slim[0]+s.slim[3],.024):[s.slim[0],s.slim[0]+.012]:[])]
  // A window that floats in a tall side: lines close round it, or the shade of its rubber runs far over the sheet.
  if(!far)for(const w of s.side??[]){const Y=w.map(p=>p[1]),Z=w.map(p=>p[0]),a=Math.min(...Y)-.03,b=Math.max(...Y)+.03,near=(L,v)=>L.some(q=>Math.abs(q-v)<.035);if(b-a>.66*(T1-T0))continue;for(const y of [a,b])if(y>T0+.02&&y<T1-.03&&!near(dv,y))dv.push(y);for(const z of [Math.min(...Z)-.03,Math.max(...Z)+.03])if(!near(du,z))du.push(z)}
  return {du:[...new Set(du.map(v=>+v.toFixed(4)))],dv:[...new Set(dv.map(v=>+v.toFixed(4)))].filter(v=>v<ys||v>=ys)}

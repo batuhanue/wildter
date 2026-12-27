@@ -96,7 +96,7 @@ function posts(k,s,r){
    sheet([-.034,.034].map(o=>Y.map(y=>{const z=y<T0?lerp(d.b,b1,clamp((y-low)/(T0-low),0,1)):lerp(b1,b2,clamp((y-T0)/(top-T0),0,1)),p=side(z+o,y,.028);return p})))
   })
   // Over the doors and the side windows, up to the roof lining.
-  if(!s.noroof){k.on(up);const n=16,za=s.A[1][0]-.02,zE=C?zb:Math.max(zb,s.RR+.012);sheet(Array.from({length:n+1},(_,i)=>{const z=lerp(za,zE,i/n),y=rail(z),h=s.roofH(clamp(z,s.RR,s.RF)),q=clamp(z,s.RR+.03,s.RF-.03),zi=C?z:max(z,s.RR+.03),c=s.roof(h-.03,q),e=s.roof(h-.075,q);return [side(z,y-.022,.031),side(z,y-.012,.031),side(z,y-.002,.034),[c[0],c[1]-.030,zi],[e[0],e[1]-.030,zi]]}))}
+  if(!s.noroof){k.on(up);const n=16,za=s.A[1][0]-.02,zE=C?Math.max(zb,C[1][0]+.02):Math.max(zb,s.RR+.012);sheet(Array.from({length:n+1},(_,i)=>{const z=lerp(za,zE,i/n),y=rail(z),h=s.roofH(clamp(z,s.RR,s.RF)),q=clamp(z,s.RR+.03,s.RF-.03),zi=C?z:max(z,s.RR+.03),c=s.roof(h-.03,q),e=s.roof(h-.075,q);return [side(z,y-.022,.031),side(z,y-.012,.031),side(z,y-.002,.034),[c[0],c[1]-.030,zi],[e[0],e[1]-.030,zi]]}))}
   // The front pillar behind the door's own front edge.
   if(s.doors[0].top!=='none'){k.on(up);sheet([-.030,.004,.5,1].map((o,i)=>[0,.25,.5,.75,1].map(t=>{const [z,y]=doorFront(s,t),e=s.lineA(y)-.003,p=skin(...at(i<2?min(e,z+o):lerp(min(e,z+.004),e,o),t?y:y+.002));return [p[0]-[.030,.032,.034,.012][i],p[1],p[2]-(i===3?.020:0)]})));const [z0,y0]=doorFront(s,0);sheet([[z0-.03,.030],[z0+.03,.040],[max(z0+.05,s.A[0][0]+.01),.055]].map(([z,d],i)=>[r.fl,lerp(r.fl,y0,.5),s.K-.02,s.K,T0+.006].map(y=>{const p=y<=s.K?s.flank(z,y):s.flank(z,s.K),e=s.edge(z)-(i===2?.055:0);return [p[0]-d,y>s.K?e+(y-s.K)*.8:min(p[1],e),z]})))}
  })

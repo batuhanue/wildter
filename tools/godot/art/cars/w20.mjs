@@ -3,7 +3,7 @@ import {goods} from './w10.mjs'
 const {rect,round,lerp,bend}=K
 /** The cab-over lorry van with the short nose. */
 export default {
- id:'20',brand:'Volkner',name:'Kraft LT',wb:2.95,hw:1.005,R:.352,tw:.215,rr:.200,track:.845,colours:{paint:0xd3d1c8,paint2:0x7d7f80,cloth:0x56585e,soft:0x3a3b3f,hard:0x3c3d41,liner:0x8f8c85,rim:0x7d6a52,clad:0x4b4d4f,inpaint:0xbab8b0},
+ id:'20',filler:{side:1,z:-1.11,y:1.0,w:0.18,h:0.16,r:.02},brand:'Volkner',name:'Kraft LT',wb:2.95,hw:1.005,R:.352,tw:.215,rr:.200,track:.845,colours:{paint:0xd3d1c8,paint2:0x7d7f80,cloth:0x56585e,soft:0x3a3b3f,hard:0x3c3d41,liner:0x8f8c85,rim:0x7d6a52,clad:0x4b4d4f,inpaint:0xbab8b0},
  nose:2.3,rear:[[.4,-2.62],[1.536,-2.62],[2.1,-2.58]],sill:.46,lowF:.46,lowB:.50,tone:[[0,.815,'paint2']],
  edge:[[2.26,1.13],[2.057,1.487],[1.346,1.511],[-2.55,1.503]],rail:[[1.699,2.12],[.842,2.15],[-1,2.15],[-2.52,2.13]],
  sec:[[.46,.05],[.64,.014],[.86,0],[1.10,.006],[1.26,.022]],roll:[.07,.06,.010,.014],
@@ -36,7 +36,7 @@ export default {
   k.both(()=>{for(const [a,b] of [[.810,-.250],[-.400,-1.390],[-1.500,-2.400]]){const R=rect(b,1.600,a,2.055,.07,f?1:5);k.faint(()=>k.on('paint').bead(R,(z,y)=>s.skin(...s.at(z,y)),[[-.018,.0],[-.009,.008],[.005,.009],[.016,.0]],{flip:true,du:K.range(b,a,.3)}))}})
   // A ladder up the side to the roof.
   k.other(()=>{const X=y=>s.skin(...s.at(-1.28,Math.min(y,2.10)))[0],P=[[X(.90)+.060,.90,-1.46],[X(1.3)+.055,1.30,-1.46],[X(1.95)+.055,1.95,-1.46],[X(2.05)+.045,2.22,-1.46],[X(2.05)-.10,2.56,-1.46],[X(2.05)-.34,2.60,-1.46]];K.ladder(k,P,.34,[0,0,1],{r:.0135,rung:.27});k.on('trim');for(const y of [.98,1.50,2.02])for(const z of [-1.46,-1.12])k.rod([X(y)-.004,y,z],[X(y)+.056,y,z],.009,f?4:7)})
-  K.fuel(k,s,-1.02,-1.20,.92,1.08,{side:1});K.side(k,s,1.44,1.075,()=>{k.on('black').box(.125,.044,.008,[0,0,0],.004);k.on('amber').box(.110,.032,.014,[0,0,.004],.006)})
+  K.side(k,s,1.44,1.075,()=>{k.on('black').box(.125,.044,.008,[0,0,0],.004);k.on('amber').box(.110,.032,.014,[0,0,.004],.006)})
   K.fit(k,s,{wipers:{x:[.62,-.10],len:.56},mirror:{kind:'west',w:.17,h:.25,out:.18,stuff:'trim',arm:'trim'},handles:{kind:'flap'}});K.flares(k,s,{stuff:'clad',prof:[[0,-.03],[-.002,.018],[.006,.024],[.040,.022],[.056,.008],[.062,-.004]]});K.flaps(k,s,[0,1],{y0:.24,y1:.56})
   const H=K.hightop(k,s,{zf:1.66,zb:-2.52,h:.40,front:.24,back:.14,tum:.10,stuff:'plate',hex:0xe4e2da});if(!f){k.on('plate',0xe4e2da);for(let i=-3;i<=3;i++)k.tube([.55,-.6,-1.6,-2.2].map(z=>[i*.18,H.top(z)-.03*(i*.18/.8)**2+.001,z]),.010,5)}
  }}
