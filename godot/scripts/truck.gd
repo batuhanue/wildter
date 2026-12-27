@@ -58,6 +58,8 @@ func fit(id_: String) -> void:
 		lab.fit(c); box.fit(c); impact.stock = c.kg; tyre.size = c.R / .43; tyre.per = 14.0 / c.psi; tyre.bends = .5 if c.solid[0] == false else 1.0; tyre.share = PackedFloat64Array([bears[0], bears[0], bears[1], bears[1]]); tyre.reset()
 	linear_damp = .04 if stock else .002; kit.fit(car); on = [0, 0, 1, 1] if solid[0] and solid[1] else [0, 1, 2, 2] if solid[1] else [0, 0, 1, 2] if solid[0] else [0, 1, 2, 3]
 	if is_inside_tree(): var at := global_transform; _strip(); _build(); place(at)
+## Whether the engine turns this axle as the lever stands now.
+func driven(e: int) -> bool: return setup.drive != "fwd" or box.mode == "2H" if e else box.mode != "2H"
 ## How this vehicle comes from its works.
 func own() -> Dictionary:
 	var s := STOCK.duplicate()
@@ -248,7 +250,7 @@ func _press(k: int, j: int, both: Array, up: Vector3, s: float, hub: Vector3, an
 ## Parked with its engine off the truck comes to rest, as in the web game (drive.ts): held by its brakes on four wheels, on
 ## something that does not move, Jolt lets it sleep and nothing is worked out until something touches it or is changed.
 var still := 0; var asleep := false; var slept := 0; var lain := []; var firm: Array[bool] = [false, false, false, false]
-func _ask() -> Array: return [throttle, steer_in, brake_in, handbrake, ebrake, running, tethered, wetness, mass, setup.hash(), box.mode, box.lock_front, box.lock_rear, box.target, kit.cold.duplicate(), kit.boards.size(), kit.spare.job.is_empty()]
+func _ask() -> Array: return [throttle, steer_in, brake_in, handbrake, ebrake, running, tethered, wetness, mass, setup.hash(), box.mode, box.lock_front, box.lock_rear, box.lock_centre, box.target, kit.cold.duplicate(), kit.boards.size(), kit.spare.job.is_empty()]
 func _rest() -> bool:
 	if not asleep:
 		if still < 120: return false
@@ -336,7 +338,7 @@ func drive() -> void:
 			lab.scale[k] *= 1 - minf(.28, minf(.08, sunk * .65) * wet * 3.5)
 			if fast > .65 or absf(gas) > .05 and (fast > .2 or spin > .06): ruts.stamp(point[i].x, point[i].z, f.x, f.z, tyre.press[i], spin, fast, wet, under[i])
 	lab.simcade = planted; lab.ebrake = ebrake and planted; lab.trail_brake = trail if planted else 0.0; lab.drift_assist = drift if planted else 0.0
-	lab.rear_only = box.mode == "2H"; lab.low = box.mode == "4L"; lab.front_only = setup.drive == "fwd" and not lab.rear_only; lab.centre = 0 if lab.rear_only else 2 if setup.drive == "4lock" else 1 if setup.drive == "4lsd" else 0
+	lab.rear_only = box.mode == "2H"; lab.low = box.mode == "4L"; lab.front_only = setup.drive == "fwd" and not lab.rear_only; lab.centre = 0 if lab.rear_only else 2 if setup.drive == "4lock" or box.lock_centre else 1 if setup.drive == "4lsd" else 0
 	lab.front = 2 if box.lock_front else 1 if setup.lsd_front else 0; lab.rear = 2 if box.lock_rear else 1 if (setup.lsd_rear or drift > .18) else 0; lab.psi = setup.psi; lab.bias = setup.bias; lab.abs_ = setup.abs; lab.tcs = setup.tcs; lab.own_clutch = setup.clutch == "auto"; lab.engage = setup.engage
 	lab.ratio = box.lab() if running and box.shift_clock <= 0 else 0.0; lab.auto_box = box.auto and lab.converter; lab.off = not running
 	lab.gas = 100 * maxf(0, -gas if box.auto and box.target < 0 else gas) if running and not inter else 0.0; lab.brake = 100 * maxf(brake, assist); lab.park = handbrake

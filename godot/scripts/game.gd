@@ -6,7 +6,6 @@ const DOORS := [[1.55, .05], [-1.55, .05], [1.6, -1.2], [-1.6, -1.2], [0.0, -3.1
 ## A new game starts on foot by the camp's fire with the truck parked beside (src/home.ts).
 static var EYE := Vector3(.355, .79, -.30) ## the driver's, in the vehicle in use (Cars.use)
 const HOME := {x = 104.4, z = 43.3, yaw = -1.72, truck = [103.8, 40.4, -1.571]}
-const RANGES := ["2H", "4H", "4L"]
 var ground := Ground.new()
 var truck := Truck.new()
 var view := TruckView.new()
@@ -64,9 +63,26 @@ func near_truck() -> bool:
 	var d := walker.global_position - truck.global_position; return Vector2(d.x, d.z).length() < Cars.at.reach and absf(d.y) < 2.5
 
 ## Another vehicle from now on, where this one stands; `pack` when its model has been read already.
+var garage := {} ## the player's other vehicles as they were left
 func drive(id: String, pack: Resource = null) -> void:
 	truck.fit(id); Cars.use(truck.id); view.wear(truck.id, pack); var t := truck.global_transform; var foot := walker.global_position if walker else Vector3.INF; var way := yaw; reset(t.origin, t.basis.get_euler().y)
 	if foot != Vector3.INF: stand(foot, way)
+	if hud: hud.refit()
+## How the levers and the settings were left, from a save.
+func refit(b: Variant, s: Variant) -> void:
+	var x := truck.box
+	if b is Array and b.size() > 2: x.auto = b[0] != false; x.lock_front = b[1] == true and "f" in x.locks; x.lock_rear = b[2] == true and "r" in x.locks; x.lock_centre = b.size() > 3 and b[3] == true and "c" in x.locks
+	if s is Dictionary: for k in Truck.STOCK: if typeof(s.get(k)) == typeof(Truck.STOCK[k]): truck.setup[k] = s[k]
+## Out of one of the player's vehicles into another. Each keeps its own tyres, tank and settings while it waits; what
+## lies in the back and on the roof comes along.
+func change(id: String) -> void:
+	if id == truck.id or not Cars.has(id): return
+	var x := truck.box; garage[truck.id] = {gear = truck.kit.snapshot(), tank = camp.fuel.tank, setup = truck.setup.duplicate(), box = [x.auto, x.lock_front, x.lock_rear, x.lock_centre], mode = x.mode}
+	var w: Variant = garage.get(id); garage.erase(id); drive(id); camp.fuel.tank = Fuel.size
+	if not w is Dictionary: return
+	refit(w.get("box"), w.get("setup")); truck.kit.restore(w.get("gear"), truck.setup)
+	if w.get("mode") in truck.box.modes: truck.box.mode = w.mode
+	if Things.number(w.get("tank")): camp.fuel.tank = clampf(w.tank, 0, Fuel.size)
 
 ## Puts the truck on its wheels at a place, or at the camp.
 func reset(at: Vector3, heading := 0.0) -> void:
@@ -125,11 +141,11 @@ func press(what: String) -> void:
 			if not walker: mode = 1 if mode == 3 else (mode + 1) % 3; yaw = 0; pitch = 0; snap = true
 		"close": mode = 0 if mode == 3 else 3; snap = true
 		"range":
-			truck.box.mode = RANGES[(RANGES.find(truck.box.mode) + 1) % 3]
+			var m := truck.box.modes; truck.box.mode = m[(m.find(truck.box.mode) + 1) % m.size()]
 		"ignition":
 			if phase == "RUNNING": phase = "STOPPING"; clock = 0
 			elif phase == "OFF": phase = "CRANKING"; clock = 0
-		"2H", "4H", "4L": # out of reverse as well: the lever stands in one place only
+		"2H", "4H", "4L" when truck.box.modes.has(what): # out of reverse as well: the lever stands in one place only
 			truck.box.mode = what; reverse = false; if not truck.box.auto and truck.box.target < 0: truck.box.shift(1)
 		"reverse":
 			if truck.box.auto: reverse = true
@@ -143,7 +159,7 @@ func press(what: String) -> void:
 		"torch": _told(camp.toggle_torch())
 		"lights": lamps = 0 if lamps_on() else 1
 		"park": truck.handbrake = not truck.handbrake
-		"lock": var n := (int(truck.box.lock_rear) + int(truck.box.lock_front) + 1) % 3; truck.box.lock_rear = n > 0; truck.box.lock_front = n > 1; say(["Diferansiyeller açık", "Arka kilitli", "Ön ve arka kilitli"][n], 1.6)
+		"lock" when truck.box.locks: say(truck.box.next_lock(), 1.6)
 		"gears": truck.box.auto = not truck.box.auto; reverse = false; if truck.box.auto and truck.box.gear > 0: truck.box.shift(maxi(1, truck.box.gear))
 		"up": if not truck.box.auto: truck.box.up()
 		"down": if not truck.box.auto: truck.box.down()

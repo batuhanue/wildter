@@ -188,7 +188,7 @@ func arrange() -> void:
 	var x := right - 64
 	for n in ["pause", "cam", "lights", "seat", "ignition"]: pads[n].position = Vector2(x, t); x -= 74
 	pads.torch.position = pads.cam.position; pads.bag.position = pads.lights.position; pads.quests.position = pads.seat.position if walking else Vector2(x, t)
-	gate.position = Vector2(right - gate.size.x + 4, t + 72); for n in Gate.AT: pads[n].position = gate.position + Gate.AT[n] - pads[n].size * .5
+	gate.position = Vector2(right - gate.size.x + 4, t + 72); for n: String in Gate.AT: pads[n].position = gate.position + Gate.AT[n] - pads[n].size * .5
 	pads.park.position = Vector2(right - 72, t + 258); pads.lock.position = Vector2(right - 158, t + 258)
 	dot.position = s * .5
 	var edge := right - 24 - 300 * grow # left of the pedals, and above the brake
@@ -206,6 +206,9 @@ func arrange() -> void:
 func _shift(g: String, s: Vector2) -> Vector2: return (spots.get(g, Vector2.ZERO) as Vector2) * s
 func _put(g: String, at: Vector2, s: Vector2) -> void: pads[g].position = (at + _shift(g, s)).clamp(Vector2(4, 4), s - pads[g].size - Vector2(4, 4)); pads[g].queue_redraw()
 
+## Another vehicle, another lever.
+func refit() -> void: Gate.fit(game.truck.box.modes); gate.again(); arrange(); show_set()
+
 ## Shows what belongs to driving, walking or the control page.
 func show_set() -> void:
 	var drive := not walking or edit
@@ -221,6 +224,8 @@ func show_set() -> void:
 	pads.hook.visible = drive and not edit and (game.hook or hauling); for n in ["reel", "pay"]: pads[n].visible = drive and not edit and hauling
 	task.visible = busy and not edit
 	for n in ["left", "right"]: pads[n].visible = drive and steer == "arrows"
+	for n: String in Gate.NAMES: if not Gate.AT.has(n): pads[n].visible = false
+	if not game.truck.box.locks: pads.lock.visible = false
 	pads.rescue.visible = not edit and down != ""; if down and pads.rescue.text != down: pads.rescue.text = down; pads.rescue.queue_redraw()
 	wheel.visible = drive and steer == "wheel"; knob.visible = walking and not edit; bars.visible = knob.visible; map.visible = not edit; clock.visible = not edit and story.told.is_empty()
 	for c in [strip, gauge, gate]: c.visible = drive and not edit
@@ -344,7 +349,7 @@ func _frame(dt: float) -> void:
 func _on(n: String) -> bool:
 	match n:
 		"park": return game.truck.handbrake or game.truck.ebrake
-		"lock": return game.truck.box.lock_rear
+		"lock": return game.truck.box.locked()
 		"hook": return game.winch.attached()
 		"ignition": return game.phase != "OFF" and game.phase != "STOPPING"
 		"lights": return game.lamps_on()

@@ -139,14 +139,15 @@ func _drive(b: int, yes: bool) -> void:
 		JOY_BUTTON_Y: if yes: game.press("seat")
 		JOY_BUTTON_LEFT_STICK: if yes: game.press("lights")
 		JOY_BUTTON_RIGHT_STICK: if yes: game.press("close")
-		JOY_BUTTON_LEFT_SHOULDER: if yes: game.press("lock" if game.truck.box.auto else "down")
+		JOY_BUTTON_LEFT_SHOULDER: if yes: game.press("lock" if game.truck.box.auto and game.truck.box.locks else "" if game.truck.box.auto else "down")
 		JOY_BUTTON_RIGHT_SHOULDER: if yes: game.press("cam" if game.truck.box.auto else "up")
 		_: if yes and STEP.has(b): var to := next(game.lever(), STEP[b]); if to: game.press(to)
 
 const STEP := {JOY_BUTTON_DPAD_UP: "up", JOY_BUTTON_DPAD_DOWN: "down", JOY_BUTTON_DPAD_LEFT: "left", JOY_BUTTON_DPAD_RIGHT: "right"}
 ## The cross moves the lever as the gate is drawn: R lies to the right of 4H and below the bend.
 static func next(at: String, way: String) -> String:
-	return {"2H": {down = "4H"}, "4H": {up = "2H", down = "4L", right = "reverse"}, "4L": {up = "4H", right = "reverse"}, "reverse": {up = "4H", left = "4H"}}[at].get(way, "")
+	var to: String = ({up = "2H", down = "4L", right = "reverse"} if at == Gate.MID else {down = Gate.MID} if at == "2H" else {up = Gate.MID, right = "reverse"} if at == "4L" else {up = Gate.MID, left = Gate.MID}).get(way, "")
+	return to if Gate.AT.has(to) and to != at else ""
 
 func _process(dt: float) -> void:
 	if not on: return

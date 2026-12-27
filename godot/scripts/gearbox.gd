@@ -5,7 +5,7 @@ const LAB := [3.8, 2.25, 1.45, 1.0, .79]
 const RPM := 30.0 / PI
 var auto := true; var mode := "4H" ## 2H, 4H, 4L
 var gear := 0; var target := 0; var shift_clock := 0.0; var hold_clock := 0.0
-var lock_front := false; var lock_rear := false
+var lock_front := false; var lock_rear := false; var lock_centre := false
 # Another vehicle's box (cars.gd): its ratios, what this one's shift points are to the Wildter's, and how quickly it changes.
 var ratios: Array = RATIOS; var lab_: Array = LAB; var back_ := -3.65; var back_lab := -3.6; var final := 4.1; var low := 2.35; var red := 1.0; var pause := .32; var hold := .9
 var modes: Array = ["2H", "4H", "4L"]; var locks := "rf" ## the ranges its lever has; what its driver can lock: c centre, r rear, f front
@@ -16,7 +16,16 @@ func fit(c: Dictionary) -> void:
 	own = true; belt = []; ratios = c.box; lab_ = c.box; back_ = c.reverse; back_lab = c.reverse; final = c.final; low = c.low; red = c.red / 5700.0; modes = c.modes; locks = c.locks; mode = modes[0] if modes.size() < 3 else "4H"
 	if c.shift == "CVT": # without the driver's say it has no steps; with it, eight marked ones
 		belt = c.box; ratios = range(8).map(func(i: int) -> float: return c.box[0] * pow(c.box[1] / c.box[0], i / 7.0)); lab_ = ratios; at = belt[0]
-	pause = .34 if c.shift == "MT" else .16 if ratios.size() > 5 else .36; hold = .9 if ratios.size() < 6 else .35; gear = 0; target = 0; shift_clock = 0; hold_clock = 0; lock_front = false; lock_rear = false
+	pause = .34 if c.shift == "MT" else .16 if ratios.size() > 5 else .36; hold = .9 if ratios.size() < 6 else .35; gear = 0; target = 0; shift_clock = 0; hold_clock = 0; lock_front = false; lock_rear = false; lock_centre = false
+## One more differential locked with every press, and then all open again. Says how they stand.
+func next_lock() -> String:
+	var on := {c = lock_centre, r = lock_rear, f = lock_front}; var n := (on.values().count(true) + 1) % (locks.length() + 1); var names: Array[String] = []
+	for i in locks.length(): on[locks[i]] = i < n; if i < n: names.append({c = "orta", r = "arka", f = "ön"}[locks[i]])
+	lock_centre = on.c; lock_rear = on.r; lock_front = on.f
+	if not n: return "Diferansiyel açık" if locks.length() == 1 else "Diferansiyeller açık"
+	if names[-1] == "ön" and n == 2: names.reverse()
+	var s := " ve ".join([", ".join(names.slice(0, -1)), names[-1]]) if n > 1 else names[0]; return ("Ö" + s.substr(1) if s[0] == "ö" else s[0].to_upper() + s.substr(1)) + " kilitli"
+func locked() -> bool: return lock_centre or lock_rear or lock_front
 func stepless() -> bool: return auto and not belt.is_empty()
 func ratio(g: int) -> float: return (back_ if g < 0 else 0.0 if g == 0 else ratios[g - 1]) * final * (low if mode == "4L" else 1.0)
 func lab() -> float: return back_lab if gear < 0 else 0.0 if gear == 0 else at if stepless() else lab_[gear - 1]

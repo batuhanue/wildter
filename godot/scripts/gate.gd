@@ -3,7 +3,8 @@ class_name Gate extends Control
 ## going back is one move of the same lever. The knob runs along the gate on a spring and is drawn out by its own speed;
 ## the way it came glows and dies, a ring opens where it lands. Nothing but lines and letters. Drawn anew only while something moves.
 const LEFT := 40.0; const RIGHT := 126.0; const TOP := 36.0; const ROW := 56.0; const WIDE := 31.0
-const AT := {"2H": Vector2(LEFT, TOP), "4H": Vector2(LEFT, TOP + ROW), "4L": Vector2(LEFT, TOP + 2 * ROW), "reverse": Vector2(RIGHT, TOP + 2 * ROW)}
+const STOPS := {"2H": Vector2(LEFT, TOP), "4H": Vector2(LEFT, TOP + ROW), "4L": Vector2(LEFT, TOP + 2 * ROW), "reverse": Vector2(RIGHT, TOP + 2 * ROW)}
+static var AT: Dictionary = STOPS; static var MID := "4H" ## the stops this vehicle's lever has, and the one from which the way to R leaves
 const NAMES := {"2H": "2H", "4H": "4H", "4L": "4L", "reverse": "R"}
 var goal := ""; var way := PackedVector2Array(); var run := 0.0; var long := 0.0; var speed := 0.0; var knob := Vector2.ZERO; var tail := PackedVector2Array(); var pulse := 1.0; var warm := {}; var home := false
 var shape := PackedVector2Array(); var rim := PackedVector2Array(); var game: Game
@@ -15,15 +16,21 @@ func _init() -> void:
 	shape = Geometry2D.merge_polygons(Geometry2D.offset_polyline([AT["2H"], AT["4L"]], WIDE, Geometry2D.JOIN_ROUND, Geometry2D.END_ROUND)[0], Geometry2D.offset_polyline(bend, WIDE, Geometry2D.JOIN_ROUND, Geometry2D.END_ROUND)[0])[0]
 	rim = shape.duplicate(); rim.append(shape[0]); for n in AT: warm[n] = 0.0
 
+## A vehicle without a transfer box has one stop for driving on, and R.
+static func fit(modes: Array) -> void:
+	MID = "4H" if modes.has("4H") else modes[0]; AT = {}
+	for n in STOPS: if n == "reverse" or modes.has(n): AT[n] = STOPS["4H"] if n == MID else STOPS[n]
+func again() -> void: goal = ""; tail.clear(); pulse = 1; for n in NAMES: warm[n] = 0.0
+
 ## The way from a point in the gate to one of its ends.
 static func path(from: Vector2, to: String) -> PackedVector2Array:
-	var mid: Vector2 = AT["4H"]; var bend := Vector2(RIGHT, mid.y); var end: Vector2 = AT[to]; var l: PackedVector2Array = [from]; var side := from.x > LEFT + .5; var low := side and from.y > mid.y + .5
+	var mid: Vector2 = AT[MID]; var bend := Vector2(RIGHT, mid.y); var end: Vector2 = AT[to]; var l: PackedVector2Array = [from]; var side := from.x > LEFT + .5; var low := side and from.y > mid.y + .5
 	if to == "reverse":
 		if not side and absf(from.y - mid.y) > .5: l.append(mid)
 		if not low: l.append(bend)
 	elif side:
 		if low: l.append(bend)
-		if to != "4H": l.append(mid)
+		if to != MID: l.append(mid)
 	l.append(end); return l
 
 func show_at(n: String, now := false) -> void:
@@ -67,10 +74,13 @@ func _click() -> void:
 
 func _draw() -> void:
 	# The way itself, with room left for the letters.
-	var a: Vector2 = AT["2H"]; var b: Vector2 = AT["4H"]; var c: Vector2 = AT["4L"]; var e: Vector2 = AT.reverse; var g := 19.0; var line := Color(Ui.INK, .8)
+	var a: Vector2 = STOPS["2H"]; var b: Vector2 = STOPS["4H"]; var c: Vector2 = STOPS["4L"]; var e: Vector2 = STOPS.reverse; var up := AT.has("2H") and MID != "2H"; var down := AT.has("4L"); var g := 19.0; var line := Color(Ui.INK, .8)
 	var bend: PackedVector2Array = [b + Vector2(g + 4, 0)]; for i in 9: bend.append(Vector2(RIGHT - 16, b.y + 16) + Vector2.from_angle(-PI / 2 + i * PI / 16) * 16)
 	bend.append(e - Vector2(0, g + 2))
-	for q: Array in [[Lines.RIM, 6.5], [line, 2.6]]: draw_line(a + Vector2(0, g), b - Vector2(0, g), q[0], q[1], true); draw_line(b + Vector2(0, g), c - Vector2(0, g), q[0], q[1], true); draw_polyline(bend, q[0], q[1], true)
+	for q: Array in [[Lines.RIM, 6.5], [line, 2.6]]:
+		if up: draw_line(a + Vector2(0, g), b - Vector2(0, g), q[0], q[1], true)
+		if down: draw_line(b + Vector2(0, g), c - Vector2(0, g), q[0], q[1], true)
+		draw_polyline(bend, q[0], q[1], true)
 	if tail.size() > 1: # dies away towards where it came from
 		var fade := PackedColorArray(); for i in tail.size(): fade.append(Color(Ui.AMBER, .95 * i / (tail.size() - 1)))
 		draw_polyline_colors(tail, fade, 5, true)
@@ -78,4 +88,4 @@ func _draw() -> void:
 	# The knob: a ring, longer the way it runs.
 	var ahead := _along(run + 1) - _along(run - 1) if not home and long > 0 else Vector2.RIGHT; var pull := clampf(absf(speed) / 1500, 0, .4) if not home else 0.0; var pop := 1 + .22 * sin(PI * minf(1, pulse * 1.6)) if pulse < 1 else 1.0
 	draw_set_transform(knob, ahead.angle(), Vector2(1 + pull, 1 - pull * .7) * pop); draw_arc(Vector2.ZERO, 20, 0, TAU, 48, Lines.RIM, 7, true); draw_arc(Vector2.ZERO, 20, 0, TAU, 48, Ui.AMBER, 3.4, true); draw_set_transform(Vector2.ZERO)
-	for n in AT: var w: float = warm[n]; Ui.write(self, AT[n], NAMES[n], 21 + roundi(2 * w), Ui.INK.lerp(Ui.AMBER, w), 6)
+	for n in AT: var w: float = warm[n]; Ui.write(self, AT[n], "D" if AT.size() == 2 and n == MID else NAMES[n], 21 + roundi(2 * w), Ui.INK.lerp(Ui.AMBER, w), 6)

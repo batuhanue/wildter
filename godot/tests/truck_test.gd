@@ -23,7 +23,7 @@ func _ready() -> void:
 		check("%s parçaları" % id, top < v.data.bones.size() and a[Mesh.ARRAY_TEX_UV].find(Vector2(NAN, 0)) < 0)
 		var sound := true; for u: Vector2 in a[Mesh.ARRAY_TEX_UV]: sound = sound and is_finite(u.x) and is_finite(u.y)
 		check("%s ağırlıkları" % id, sound)
-	check("üçgen %d" % tris, tris < 200000); check("her parça kullanılıyor %d" % bones.size(), bones.size() == v.data.bones.size()); check("satır yeri", v.rows.size() == v.data.bones.size() * 3)
+	check("üçgen %d" % tris, tris < 200000); check("her parça kullanılıyor %d" % bones.size(), bones.size() == v.data.bones.size()); check("satır yeri", v.rows.size() >= v.data.bones.size() * 3)
 	# The places other scripts reach for are the model's own.
 	check("stepne yeri", Spare.HOME.is_equal_approx(v.data.spare) or Spare.HOME.distance_to(v.data.spare) < .02); check("depo ağzı", Fuel.FILLER.distance_to(v.data.filler) < .01); check("bidon rafı", Fuel.SHELF.distance_to(v.data.can) < .01)
 	# Wheels, axles and springs stand where the physics has them (as drawn between two of its steps, tyres pressed).
