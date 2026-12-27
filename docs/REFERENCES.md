@@ -404,3 +404,20 @@ düşürmez. Hedef, `Engine.max_fps` ile verilir ve ekran tazelemesinden hızlı
   hepsi tek çizimdir, dönüş köşe gölgelendiricisindedir. Hız rüzgârı birkaç saniye geriden izler.
 - Çamlıgöl'ün batı deresi dünya kurulduktan sonra eklenir (`late`): ormanın rastgele dizisi bozulmasın diye. Yalnız dere yatağında kalan 19
   nesne kalktı, 139 dere taşı geldi.
+
+## Elli araç (yalnız Android; `cars.gd`, `truck_view.gd`; üretici `tools/godot/art/cars/`)
+- **Kaynak**: kullanıcının verdiği katalog, marka rehberi ve teknik rapor. Rapor gerçek araçların ölçülerini verir; markalar, adlar, amblemler
+  oyunundur. Görsellerdeki gerçek logoların yerine 12 yeni amblem çizildi (`marks.mjs`).
+- **Model**: `wNN.mjs` bir aracın ölçülerini ve kendine özgü parçalarını yazar. `shape.mjs` bunlardan yüzeyi kurar; `shell` gövde, `inside` iç,
+  `under` şasi ve aktarma, `wheel` tekerlek üretir. Wildter ile aynı 47 hareketli parça ve aynı iki malzeme kullanılır: araç değişince yeni
+  gölgelendirici derlenmez. `lint.mjs` iç içe geçen parçayı, `leak.mjs` gövdeden sızan gün ışığını arar.
+- **Sıra**: `make.mjs` → `godot/tools/truck.gd` → `godot/world/cars/NN.res`. `truck.gd` araç listesi olmadan çalışırsa Wildter'ın kendi dosyasını yazar.
+- **Boya**: soğuk renklerin doygunluğu %32, sıcakların %13 kısılır (`calm`). Oyunun akşam ışığında ölçülüp verilen görsellerle karşılaştırıldı.
+- **Fizik**: tek kaynak yine `dynamics.mjs`. `drive.mjs` rapordaki güç, tork, devir, ağırlık, dişli, dönüş çapı ve kilitleri; modelden ölçülen iz,
+  dingil ve yüksekliği aynı denklemin sayılarına çevirir (`godot/data/cars.json`). Wildter listede yoktur; son basamağına kadar eskisi gibi sürülür.
+  Bağımsız süspansiyonda tekerlekler ayrı, rijit aksta birlikte yürür. ABS, çekiş denetimi ve sınırlı kaymalı diferansiyel yalnız raporda varsa çalışır.
+- **Ses**: engine-sim (MIT, `docs/SOURCES.md`) ile 16 motor düzeni: üç silindirliden V8'e, dizelden boxer'a (`voices.mjs`). Aynı düzeni paylaşan
+  araçların perdesi küçük bir oranla ayrılır. Kayıtlar bu makinede dinlenemedi; dalga biçimi, devir ve tayfla denetlendi.
+- **Eller**: göz, depo kapağı, kaput, bagaj, çekme noktası, kriko yeri ve stepne modelden okunur (`spots.mjs`), elle yazılmaz.
+- **Karavanlar** (25, 41, 50): açılır tavan ya da tavan çadırı kurulunca içinde uyunur, sürülünce kapanır.
+- **Sınama**: `godot/tests/fleet_test.gd` (sürüş), `car_test.gd` (her araç oyunun içinde).

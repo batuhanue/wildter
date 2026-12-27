@@ -205,7 +205,7 @@ function middle(k,s,r){
 }
 const lerp3=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t))
 function above(k,s,r){
- if(k.far)return;const z=s.A[1][0]-.05,V=r.visor??'cloth',hw=s.screen.half(s.screen.len)-.05,y=s.noroof?s.rail(z)-.045:max(s.rail(z)-.045,s.roof(hw*.95,z+.095)[1]-.048)
+ if(k.far)return;const z=s.A[1][0]-.05,V=r.visor??'liner',hw=s.screen.half(s.screen.len)-.05,y=s.noroof?s.rail(z)-.045:max(s.rail(z)-.045,s.roof(hw*.95,z+.095)[1]-.048)
  k.both(()=>{k.on(V,r.visorHex).at([hw*.55,y+.005,z+.015],[-.30,0,0],()=>pillow(k,hw*.78,.020,.145,1,{r:.009}));k.on('inchrome').rod([hw*.10,y+.024,z+.085],[hw*.94,y+.020,z+.08],.004,6)
   if(s.doors[0].b1===undefined||1){const zz=lerp(s.doors[0].a,s.doors[0].b,.62),p=s.cabin(...s.at(zz,s.rail(zz)-.03));k.on(r.grab??'hard').tube(bend([[p[0]-.050,p[1]+.005,zz+.11],[p[0]-.085,p[1]-.022,zz+.10],[p[0]-.085,p[1]-.022,zz-.10],[p[0]-.050,p[1]+.005,zz-.11]],.025),.009,8)}
   // Belts on the pillar.

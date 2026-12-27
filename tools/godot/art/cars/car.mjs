@@ -13,9 +13,9 @@ function colours(c){for(const n in OWN)MATS[n]=[...OWN[n]];const P=c.colours??{}
 function filler(k,s,o={}){
  if(o.p){s.fill=o.p;return}
  const z=o.z??-s.F-Math.min(.30,(-s.F-s.TAIL0)*.42),e=s.edge(z),w=o.w??.115,y=o.y??e-(s.deck?.17:.135),r=o.r??.018,p=s.skin(...s.at(z,y)),q=s.skin(...s.at(z,y+.04)),lean=Math.atan2(p[0]-q[0],.04);s.fill=[p[0]+.004,y,z]
- k.at(p,[0,Math.PI/2,0],()=>k.at([0,0,0],[-lean,0,0],()=>{const L=[[-w/2,-w/2,r],[w/2,-w/2,r],[w/2,w/2,r],[-w/2,w/2,r]],P=(o.round?Array.from({length:k.far?8:24},(_,i)=>{const a=i/(k.far?8:24)*2*Math.PI;return [Math.cos(a)*w/2,Math.sin(a)*w/2]}):round(L,0,k.far?1:5))
+ k.faint(()=>k.at(p,[0,Math.PI/2,0],()=>k.at([0,0,0],[-lean,0,0],()=>{const L=[[-w/2,-w/2,r],[w/2,-w/2,r],[w/2,w/2,r],[-w/2,w/2,r]],P=(o.round?Array.from({length:k.far?8:24},(_,i)=>{const a=i/(k.far?8:24)*2*Math.PI;return [Math.cos(a)*w/2,Math.sin(a)*w/2]}):round(L,0,k.far?1:5))
   if(!k.far){k.on('black').plate(P,[],{at:[0,0,.0012],deep:.001,r:0});k.on('silver').at([0,0,.001],[Math.PI/2,0,0],()=>k.lathe([[.036,0],[.036,.004],[.030,.0052],[0,.0055]],20))}
-  if(!k.far)k.bone('cap',()=>k.on(o.stuff??s.stuff??'paint',o.hex).plate(grow(P,-.0035),[],{at:[0,0,.0075],deep:.006,r:.0022}))}))
+  if(!k.far)k.bone('cap',()=>k.on(o.stuff??s.stuff??'paint',o.hex).plate(grow(P,-.0035),[],{at:[0,0,.0075],deep:.006,r:.0022}))})))
 }
 /** What sits on a door of the tail (its lamps, the plate, a badge) belongs to that door, and opens with it. */
 function settle(k){
@@ -31,6 +31,12 @@ function settle(k){
   }
  }
 }
+/** The paint as the pictures have it: weathered, the cool colours more than the warm ones (measured against them in the light of the game). */
+const calmed=new WeakSet()
+function calm(k,by){
+ const L=new Map(),of=h=>{if(L.has(h))return L.get(h);const c=[h>>16&255,h>>8&255,h&255],hi=Math.max(...c),lo=Math.min(...c),d=hi-lo;let o=h;if(d>3){const [r,g,b]=c,H=60*(hi===r?((g-b)/d+6)%6:hi===g?(b-r)/d+2:(r-g)/d+4),q=by??(H>75&&H<265?.68:.87),l=.30*r+.59*g+.11*b;o=c.reduce((a,v,i)=>a|Math.max(0,Math.min(255,Math.round(l+(v-l)*q)))<<16-i*8,0)}L.set(h,o);return o}
+ for(const q of k.t)if(/^(in)?paint2?$/.test(q.m.name)&&!calmed.has(q.m)){calmed.add(q.m);q.m.hex=of(q.m.hex)}
+}
 const dim=(h,t)=>[16,8,0].reduce((o,s)=>o|Math.round((h>>s&255)*t)<<s,0)
 export function build(k,c,parts=['body','inside','under','wheels']){
  colours(c);const s=shape(c);s.far=k.far;const info={s}
@@ -41,5 +47,6 @@ export function build(k,c,parts=['body','inside','under','wheels']){
  if(info.r&&!k.far){let has=k.spare;if(!has){const t=new Kit(true);under(t,s,c);has=t.spare}if(!has)loose(k,{R:s.R*.97,tw:s.tw*.86,rr:s.rr,...s.wheel},c.fifth??[0,info.r.deckY+s.tw*.45,s.TAIL0+s.R+.10],[0,c.fifth?-1:1,0])}
  if(parts.includes('under'))under(k,s,c)
  if(parts.includes('wheels'))wheels(k,s,c)
+ calm(k,c.calm)
  return info
 }

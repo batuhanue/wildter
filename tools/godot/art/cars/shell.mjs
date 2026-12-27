@@ -12,6 +12,8 @@ export function cuts(s,far){
  const {ys,K,T0,T1,TAIL0,NOSE,tr,cr}=s
  const dv=far?[lerp(s.sill,ys,.5),K,K+RL*.6,K+RL,T0,lerp(T0,T1,.5)]:[...range(s.sill,ys,.09),...(s.sec.length>2?s.sec.slice(1,-1).map(p=>p[0]):[]),...(s.tone??[]).flatMap(t=>[t[0],t[1]]).filter(y=>y>.1&&y<ys),...(s.dv??[]),lerp(ys,K,.5),K,K+RL*.2,K+RL*.4,K+RL*.6,K+RL*.8,K+RL,T0-.003,T0+.003,lerp(T0,T1,.33),lerp(T0,T1,.66),T1-.02]
  const du=far?[NOSE,NOSE+cr*.8,TAIL0,TAIL0-tr*.8,...range(TAIL0,NOSE,.5)]:[...range(TAIL0+.02,NOSE-.02,.13),...[0,.2,.4,.6,.8,1,1.2,1.4,Q].map(a=>NOSE+cr*a),...[0,.3,.6,.9,1.2,Q].map(a=>TAIL0-tr*a),...(s.slim?[s.slim[0],s.slim[0]+.012]:[])]
+ // A window that floats in a tall side: lines close round it, or the shade of its rubber runs far over the sheet.
+ if(!far)for(const w of s.side??[]){const Y=w.map(p=>p[1]),Z=w.map(p=>p[0]),a=Math.min(...Y)-.03,b=Math.max(...Y)+.03,near=(L,v)=>L.some(q=>Math.abs(q-v)<.035);if(b-a>.66*(T1-T0))continue;for(const y of [a,b])if(y>T0+.02&&y<T1-.03&&!near(dv,y))dv.push(y);for(const z of [Math.min(...Z)-.03,Math.max(...Z)+.03])if(!near(du,z))du.push(z)}
  return {du:[...new Set(du.map(v=>+v.toFixed(4)))],dv:[...new Set(dv.map(v=>+v.toFixed(4)))].filter(v=>v<ys||v>=ys)}
 }
 /** Along one v from u0 to u1. */

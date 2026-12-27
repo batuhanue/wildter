@@ -7,7 +7,7 @@ export function wings(k,s,L,{x0=.50,x1=.83,stuff='paint',lip=.050}={}){
   const R=P.map((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)],t=unit(sub(b,a)),N=[0,t[2],-t[1]];return [[x0,0],[lerp(x0,x1,.5),.004],[x1-.030,0],[x1-.010,-.006],[x1,-.020],[x1,-lip],[x1-.006,-lip],[x1-.008,-.022],[x1-.030,-.010],[x0,-.010]].map(([x,h])=>[x,p[1]+N[1]*h,p[2]+N[2]*h])});k.on(stuff).loft(R,{closed:true,caps:true,flip:true})})
 }
 export default {
- id:'27',brand:'Kuroda',name:'FJ-Classic',wb:2.285,hw:.832,R:.385,tw:.235,rr:.195,track:.720,colours:{paint:0x747457,paint2:0xe4dfd0,cloth:0x6d6d4c,soft:0x2f302c,hard:0x5f6047,liner:0x8a8a70,carpet:0x3a392d,rim:0xb3a37e,inpaint:0x6b6c50,clad:0x3a3c37},
+ id:'27',calm:1,brand:'Kuroda',name:'FJ-Classic',wb:2.285,hw:.832,R:.385,tw:.235,rr:.195,track:.720,colours:{paint:0x747457,paint2:0xe4dfd0,cloth:0x6d6d4c,soft:0x2f302c,hard:0x5f6047,liner:0x8a8a70,carpet:0x3a392d,rim:0xb3a37e,inpaint:0x6b6c50,clad:0x3a3c37},
  nose:1.70,rear:[[.5,-1.80],[1.1,-1.80],[1.95,-1.775]],sill:.60,lowF:.70,lowB:.62,slim:[.665,.560,.545],
  edge:[[1.68,1.105],[1.2,1.145],[.62,1.185],[0,1.190],[-1.78,1.190]],rail:[[.42,1.840],[0,1.855],[-1.75,1.845]],
  sec:[[.60,.018],[.74,.004],[.95,0],[1.10,.003],[1.19,.012]],roll:[.055,.045,.012,.016],
