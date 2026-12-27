@@ -85,7 +85,7 @@ export function shape(c){
   return [x,rail(zz)+(c.edgeH??.03)*a*b+(c.dome??.03)*(1-n_*n_)*(.12+.88*b)+(c.rib?c.rib(x,v)*a*b:0),v+dz]
  }
  const arch=(i,seg=6,o=0)=>{
-  const a=(i?c.archB:c.archF)??c.archF,z=i?-F:F,[hb,ht,y,r]=a,sill=c.sill??.25,yb=[a[4]??(i?sill:c.lowF??sill),a[5]??(i?c.lowB??sill:sill)]
+  const a=(i?c.archB:c.archF)??c.archF,z=(i?-F:F)+(a[6]??0),[hb,ht,y,r]=a,sill=c.sill??.25,yb=[a[4]??(i?sill:c.lowF??sill),a[5]??(i?c.lowB??sill:sill)]
   if(c.trap===1||c.trap?.[i])return grow(round([[z+hb,yb[0]],[z+ht,y,r],[z-ht,y,r],[z-hb,yb[1]]],0,seg),o,true)
   // Round the wheel: half a (squared) ellipse over the hub, straight legs under it.
   const n=c.archN??2.2,foot=max(...yb);let w=hb,yc=0;for(let k=0;k<12;k++){yc=max((c.R??.35)*.85,y-w);w=foot>yc?hb/max(.6,(1-((foot-yc)/(y-yc))**n)**(1/n)):hb}

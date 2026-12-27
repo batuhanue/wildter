@@ -109,6 +109,6 @@ export function shell(k,s){
   toned(k,s,()=>k.panel(L,(f?[]:s.holes?.roof??[]),C?s.roof:(x,v)=>s.roof(x*s.roofH(clamp(v,RR,RF))/s.roofX(clamp(v,RR,RF)),v),{du:[...e.map(q=>q*w),...(f?[]:s.ribs??[])],dv:rows,flip:true,deep:0,r:0}))
   // The head of each big pane is closed up to the edge of the roof, so that nothing of the lining shows between them.
   if(!f)toned(k,s,()=>{for(const [P,v,w] of C?[[S,RF-.004,1],[s.rearpane,RR+.004,-1]]:[[S,RF-.004,1]]){const h=P.half(P.len),X=Array.from({length:19},(_,i)=>i/9-1),lo=X.map(a=>{const p=P(a*(h-.001),P.len-.006);return [p[0],p[1],p[2]-w*.001]}),hi=X.map(a=>{const r=s.roof(a*(s.roofX(v)-.001),v);return [r[0],r[1]-.0015,r[2]-w*.001]});for(let i=0;i<18;i++){const q=[lo[i],lo[i+1],hi[i+1],hi[i]];k.quad(...(w>0?q:q.reverse()))}}})
-  if(s.drip)k.both(()=>k.on(s.drip).tube(Array.from({length:(f?3:44)+1},(_,i)=>{const z=lerp(A[1][0],C?C[1][0]:RR+.02,i/(f?3:44)),p=cabin(z,T1);return [p[0]+.004,p[1]-.004,p[2]]}),.007,f?4:6))
+  if(s.drip)k.both(()=>k.on(s.drip).tube(Array.from({length:(f?3:44)+1},(_,i)=>{const z=lerp(A[1][0],C?C[1][0]:RR+.02,i/(f?3:44)),p=cabin(z,T1);return [p[0]+(s.dripO??.004),p[1]-.004,p[2]]}),s.dripR??.007,f?4:6))
  }
 }

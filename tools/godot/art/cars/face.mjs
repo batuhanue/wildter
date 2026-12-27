@@ -91,7 +91,7 @@ export function sweep(k,map,s1,prof,stuff,{y,cuts=[],caps=true,off=0,s0,slim=1,h
 /** A beam drawn along its own line on the ground, half of it given from the middle outward: corners stay where they are drawn. prof is [out of that line, height]. */
 export function wrap(k,plan,prof,stuff,{hex,caps=true}={}){
  const L=k.far?plan.filter((_,i)=>!i||i===plan.length-1||i%2):plan,g=plan[0][1]>0?1:-1,all=[...L.slice(1).reverse().map(([x,z])=>[-x,z]),...L],n=all.map((p,i)=>{const e=(a,b)=>{const l=hypot(b[0]-a[0],b[1]-a[1])||1;return [-(b[1]-a[1])/l*g,(b[0]-a[0])/l*g]},a=i?e(all[i-1],p):null,b=i<all.length-1?e(p,all[i+1]):null,u=a??b,v=b??a,m=[u[0]+v[0],u[1]+v[1]],l=hypot(...m)||1,c=Math.max(.6,(u[0]*m[0]+u[1]*m[1])/l);return [m[0]/l/c,m[1]/l/c]})
- k.on(stuff,hex).loft(all.map(([x,z],i)=>prof.map(([o,y])=>[x+n[i][0]*o,y,z+n[i][1]*o])),{closed:true,caps,flip:g<0})
+ k.on(stuff,hex).loft(all.map(([x,z],i)=>(typeof prof==='function'?prof(abs(x),z):prof).map(([o,y])=>[x+n[i][0]*o,y,z+n[i][1]*o])),{closed:true,caps,flip:g<0})
 }
 /** A plate with the maker's letters: small, off-white, with the years on it. */
 export function plate(k,s,p,yaw=0,tilt=0,w=.40,h=.088){k.at(p,[tilt,yaw,0],()=>{k.on('plate',0xc9c5b6).box(w,h,.006,[0,0,0],.003);if(k.far)return;k.on('ink',0x5a5c5a).panel(rect(-w/2+.005,-h/2+.004,w/2-.005,h/2-.004,.006,2),[rect(-w/2+.0075,-h/2+.0065,w/2-.0075,h/2-.0065,.005,2)],(u,v)=>[u,v,.0036],{deep:.0005,r:0});const two=w<h*2.6;for(const [t,y,q] of two?[['WLD',h*.21,h*.33],[s.id,-h*.21,h*.33]]:[['WLD '+s.id,0,Math.min(h*.60,(w-.05)/5.3)]])word(k,t,[0,y,.0028],q,'ink',{deep:.0010,t:.105,gap:.34});k.on('steel');for(const x of [-1,1])k.at([x*w*.44,h*.30,.003],[Q,0,0],()=>k.lathe([[.005,0],[.004,.002],[0,.0025]],6))})}
