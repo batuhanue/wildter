@@ -30,7 +30,7 @@ export function sideword(k,s,str,z,y,h=.03,st='chrome',o={}){const p=s.skin(...s
 /** A towing ball. */
 export function hitch(k,z,y=.42){if(k.far)return;k.on('frame').box(.06,.06,.16,[0,y-.03,z+.06],.008);k.on('steel').lathe([[.014,0],[.012,.03],[.025,.045],[.027,.062],[.018,.08],[0,.086]],16,[0,y,z-.03])}
 /** Glass in the roof. */
-export function sunroof(k,s,z0,z1,w=.36){k.on('black').panel(rect(-w,z0,w,z1,.05,k.far?1:4),[],(x,z)=>add(s.roof(x,z),[0,.004,0]),{flip:true,du:[-w*.5,0,w*.5],r:.003,deep:.008});k.on('dial',0x1a2226).panel(rect(-w+.02,z0+.02,w-.02,z1-.02,.04,k.far?1:4),[],(x,z)=>add(s.roof(x,z),[0,.0055,0]),{flip:true,du:[-w*.5,0,w*.5],r:0,deep:0})}
+export function sunroof(k,s,z0,z1,w=.36){k.on('black').panel(rect(-w,z0,w,z1,.05,k.far?1:4),[],(x,z)=>add(s.roof(x,z),[0,.004,0]),{flip:true,du:k.far?[0]:range(-w,w,.08),dv:k.far?[]:range(min(z0,z1),max(z0,z1),.08),r:.003,deep:.008});k.on('dial',0x1a2226).panel(rect(-w+.02,z0+.02,w-.02,z1-.02,.04,k.far?1:4),[],(x,z)=>add(s.roof(x,z),[0,.0055,0]),{flip:true,du:k.far?[0]:range(-w,w,.08),dv:k.far?[]:range(min(z0,z1),max(z0,z1),.08),r:0,deep:0})}
 /** Rear doors that open to both sides: seam in the middle. */
 export function barn(k,s,{y0,y1,win,x=.0,trim,hw,hinges,knob=1}={}){for(const [b,a,c,h] of [['hatch',.0025,hw,'left'],['gate',hw&&-hw,-.0025,'right']]){lid(k,s,{y0,y1,x0:a,x1:c,bone:b,hinge:h,win:typeof win==='function'?win(b==='hatch'?1:-1):win&&{in:.09,...win},swing:1.6})}
  if(!k.far)for(const [b,q] of [['hatch',1],['gate',-1]])k.bone(b,()=>{for(const t of hinges?[]:[.12,.5,.88]){const y=lerp(y0,y1,t),X=s.tailHalf(min(y,s.edge(s.TAIL0)-.05))*q;k.on('black').box(.05,.05,.022,[X-.02*q,y,s.dish(X,y)-.004],.005)}})

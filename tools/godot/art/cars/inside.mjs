@@ -23,7 +23,7 @@ function lining(k,s,r){
   s.doors.forEach((d,i)=>{const {line,win}=doorLine(s,i,.012),go=()=>{const has=win.length;k.on(card,r.cardHex);
     // The card up to the belt, the frame above it.
     const lo=line.filter(p=>p[1]<=T0+1e-6),L=[...lo];if(L.length>3)k.panel(L,[],(u,v)=>{const p=skin(u,min(v,s.K));return [min(p[0]-.055,s.X0(u)-.055),p[1],p[2]]},{du:A.du,dv:A.dv,r:.004,deep:.04});
-    if(has)k.on(r.frameIn??up).panel(line.filter(p=>p[1]>=T0-1e-6),win.map(w=>round(w,0,f?1:3)).filter(w=>w.every(p=>p[1]>T0)),(u,v)=>{const p=skin(u,v);return [p[0]-.036,p[1],p[2]]},{du:A.du,dv:A.dv,r:.003,deep:.02});
+    if(has)k.on(r.frameIn??up).panel(line.filter(p=>p[1]>=T0-1e-6),win.map(w=>round(w,0,f?1:3)).filter(w=>w.every(p=>p[1]>T0)),(u,v)=>{let p=skin(u,v);const zm=s.lineA(min(p[1],s.A[1][1]))-(s.apil??.05);if(i===0&&p[2]>zm)p=skin(...at(zm,p[1]));return [p[0]-.036,p[1],p[2]]},{du:A.du,dv:A.dv,r:.003,deep:.02});
     if(!f)doorcard(k,s,r,d,i)};i===0?k.bone('doorL',go):go()})
   // Quarter: trim below, pillars above, round the windows there.
   const Dn=s.doors.at(-1),zr=(Dn.b1??Dn.b)-.004,zt=(Dn.b2??Dn.b1??Dn.b)-.004,zb=C?null:s.TAIL0+(s.rz(s.T1)-s.TAIL0>.3?.10:.02)
