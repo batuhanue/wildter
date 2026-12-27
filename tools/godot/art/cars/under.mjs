@@ -149,7 +149,7 @@ function bay(k,s,g,E,U){const f=k.far;if(f)return;const r=g.r,z0=r.fw,z1=s.NOSE-
 }
 // ---- exhaust, tank ---------------------------------------------------------------------------------------------------
 function exhaust(k,s,g,U){const f=k.far,X=U.pipe??{},x=X.x??.24,y=min(g.mid,g.r.fl-.02)-(U.kind==='ladder'?.03:.055)+(X.dy??0),z0=X.z0??(U.way==='trans'?g.eng[2]-.22:g.eng[2]-.02),F=s.F,ya=g.over(1)-.035,tail=X.tail??[x+.10,y-.02,s.rz(.4)-.04],zc=X.cat??z0-.42,zm=X.muffler??-F+.62,zr=X.rear===undefined?null:X.rear,st=X.stuff??'rust',r=X.r??.024
- const go=(x,tail)=>{if(U.way==='rear'){k.on(st).tube(bend(X.path,.08),r,f?5:9);k.on('steel').at(X.can,[0,0,Q],()=>k.lathe([[0,-.24],[.06,-.24],[.085,-.215],[.085,.215],[.06,.24],[0,.24]],f?8:20))}
+ const go=(x,tail)=>{if(U.way==='rear'){k.on(st).tube(bend(X.path,.08),r,f?5:9);if(X.can)k.on('steel').at(X.can,[0,0,Q],()=>k.lathe([[0,-.24],[.06,-.24],[.085,-.215],[.085,.215],[.06,.24],[0,.24]],f?8:20))}
   else k.on(st).tube(bend([[x*.6,g.eng[1]-.10,z0+.08],[x*.8,y+.02,z0-.12],[x,y,z0-.28],[x,y,-F+.52],[x,ya,-F+.20],[x,ya,-F-.16],[x+(tail[0]-x)*.4,lerp(ya,tail[1],.5),-F-.36],[tail[0],tail[1],min(-F-.46,tail[2]+.24)],tail].filter((p,i,l)=>!i||hypot(...sub(p,l[i-1]))>.03),.10),r,f?5:9)
   const pot=(zz,L,a,b,m)=>{k.on(m).at([x,y,zz],[Q,0,0],()=>{const n=f?8:20;k.loft([[-L/2-.05,.4],[-L/2,.92],[-L/2+.02,1],[L/2-.02,1],[L/2,.92],[L/2+.05,.4]].map(([h,q])=>Array.from({length:n},(_,i)=>{const t=i/n*2*PI;return [cos(t)*a*q,h,sin(t)*b*q]})),{caps:true,flip:true})})};if(U.way!=='rear'){if(X.cat!==0)pot(zc,.24,.060,.045,'steel');pot(zm,X.L??.42,X.w??.095,X.h??.060,X.potStuff??'steel')}
   if(zr!==null)k.on('steel').at([tail[0],s.deck==='bed'?ya-.02:min(ya-.02,g.r.deckY-.125),zr],[Q,0,0],()=>k.lathe([[0,-.17],[.05,-.17],[.075,-.15],[.075,.15],[.05,.17],[0,.17]],f?8:18));k.on(X.tip??'steel').tube([add(tail,[0,0,.14]),add(tail,[0,0,-.02])],r*1.18,f?6:14,{cap:false});if(!f)k.on('black').lathe([[r*1.1,0],[0,.0005]],12,add(tail,[0,0,-.012]),[-Q,0,0])}
@@ -162,11 +162,11 @@ export function shield(k,[x0,z0,x1,z1],y,o={}){const n=o.holes??3,h=[];const L=a
 export function under(k,s,c){
  const U=c.under??{},r=s.r??room(s),F=s.F,E=U.engine??{},lad=U.kind==='ladder',mid=U.mid??(lad?r.fl-.10:r.fl-.045),g={r,rail:U.rail??(lad?.42:.40),mid,over:j=>U.over?.[j]??(lad?max(mid,s.R+.20):max(mid,s.R+.13)),out:[null,null]};s.g=g
  if(lad)ladder(k,s,g,U);if(U.floor!==0)pan(k,s,g,U)
- if(!lad&&!k.far)k.both(()=>{k.on('inpaint');beam(k,g.rail,[[r.fw+.02,g.mid-.0],[F-.05,g.over(0)-.0],[s.NOSE-.06,g.over(0)-.02]].sort((a,b)=>b[0]-a[0]),.07,.09);beam(k,g.rail,[[r.deckZ+.04,mid],[-F+.1,r.deckY-.06],[s.TAIL0+.05,r.deckY-.06]],.06,.07)})
+ if(!lad&&!k.far)k.both(()=>{k.on('inpaint');beam(k,g.rail,(r.fw>F+.1?[[F-.52,g.mid],[F-.34,g.over(0)],[s.NOSE-.06,g.over(0)-.02]]:[[r.fw+.02,g.mid-.0],[F-.05,g.over(0)-.0],[s.NOSE-.06,g.over(0)-.02]]).sort((a,b)=>b[0]-a[0]),.07,.09);beam(k,g.rail,[[r.deckZ+.04,mid],[-F+.1,r.deckY-.06],[s.TAIL0+.05,r.deckY-.06]],.06,.07)})
  // Where the engine sits: its flywheel.
  const way=U.way??'long',ey=E.y??mid+.09;g.eng=E.at??(way==='trans'?[-.06,ey,F+.06]:[0,ey,r.fw-.06]);const p=g.eng
  k.at(p,way==='trans'?[0,Q,0]:way==='rear'?[0,PI,0]:[0,0,0],()=>{g.m=motor(k,way==='long'||U.way===undefined?E:{fan:0,still:1,...E})})
- if(way==='trans')transaxle(k,s,g,E,U);else if(way==='long')gearbox(k,s,g,E,U);else{const f=k.far;k.on('cast').at(p,[Q,0,0],()=>k.lathe([[.150,0],[.150,.014],[.142,.018],[.112,.12],[.088,.14]],f?8:20));k.box(.20,.19,.46,[0,p[1]-.0,p[2]+.34],.03);diffcase(k,[0,s.R+.02,-F],1,.13);g.out=[U.awd?[0,p[1]-.04,p[2]+.58]:null,null]}
+ if(way==='trans')transaxle(k,s,g,E,U);else if(way==='long')gearbox(k,s,g,E,U);else{const f=k.far;k.on('cast').at(p,[Q,0,0],()=>k.lathe([[.150,0],[.150,.014],[.142,.018],[.112,.12],[.088,.14]],f?8:20));k.box(.20,.19,.46,[0,p[1]-.0,p[2]+.34],.03);if(U.rear?.kind!=='solid')diffcase(k,[0,s.R+.02,-F],1,.13);g.out=[U.awd?[0,p[1]-.04,p[2]+.58]:null,null]}
  if(U.out)g.out=U.out
  for(const j of [0,1]){const A=(j?U.rear:U.front)??{kind:'solid'};if(way==='trans'&&!j&&A.drive&&A.kind!=='solid'){const d=g.dif;A.off??=d[0];A.dy??=d[1]-s.R;A.nodiff=1}if(A.kind==='solid')solid(k,s,j,A,g);else if(A.kind==='twist')twist(k,s,A,g);else free(k,s,j,A,g)}
  if(way!=='rear'&&U.bay!==0&&!s.hoodless)bay(k,s,g,E,U)
