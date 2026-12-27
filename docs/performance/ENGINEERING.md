@@ -554,6 +554,32 @@ Kıyı bitkileri tablodan sonra eklendi; hedef görselin açısında öncesi 734
 - **Sınama**: `godot/tests/hangar_test.gd`, `prologue_test.gd`, `anew_test.gd`. **Geri alma**: `hangar*.gd`, `catalogue.gd`, `cinema.gd`, `prologue.gd` ve
   `main.gd` içindeki bağlantıları.
 
+### 3.0.6 Elli araç (Android; görüntü bilerek değişti)
+- **Ne eklendi**: elli aracın dışı, içi, şasisi, sesi ve fiziği. Çözünürlük, gölge, görüş mesafesi, bitki yoğunluğu aynı; ışık sayısı aynı.
+- **Aynı çizim düzeni**: her araç Wildter gibi dört parçadır (gövde, cam, alt düzen, tekerlek) ve onun malzemelerini kullanır; yeni gölgelendirici yok,
+  doku belleği değişmez. Uzaktan görünen araç için sade bir eş vardır.
+- **Bellekte tek araç durur.** Yalnız sürülen aracın modeli ve motor sesi yüklenir; değiştirilince eskisi bırakılır. Katalogda yine açık sayfa ve iki yanı durur.
+- **Ölçü** (Ultra, 1400×640, 16:45, Çamlıgöl, aynı yer ve aynı makine; en ağır ve en hafif araçlar):
+
+| Araç | Sürüş: çizim | Sürüş: üçgen | Kokpit: çizim | Kokpit: üçgen | Köşe belleği |
+|---|---|---|---|---|---|
+| Wildter, 3.0.5 | 698 | 2 274 850 | 768 | 2 329 747 | |
+| Wildter, 3.0.6 | 698 | 2 274 850 | 769 | 2 330 506 | 137 MB |
+| 36 Forst-LKW | 700 | 2 297 420 | 763 | 2 297 466 | 137 MB |
+| 11 Wanderer 4x4 | 696 | 2 302 713 | 756 | 2 320 248 | 137 MB |
+| 45 Lakeside Camper | 696 | 2 295 751 | 761 | 2 315 208 | 137 MB |
+| 37 Trail-XJ | 694 | 2 285 022 | 765 | 2 315 372 | 136 MB |
+| 01 Atlas 80 | 695 | 2 284 459 | 765 | 2 334 838 | 137 MB |
+| 21 Ibex 4x4 | 694 | 2 259 382 | 762 | 2 294 404 | 135 MB |
+| 18 Metro | 694 | 2 219 418 | 761 | 2 306 122 | 135 MB |
+| 13 Compact 88 | 694 | 2 222 041 | 763 | 2 313 999 | 135 MB |
+| 08 Piko | 694 | 2 223 448 | 764 | 2 293 220 | 134 MB |
+
+- **Sonuç**: en ağır araç sahneye Wildter'a göre en çok %1,2 üçgen ekler (kokpitte %0,2); çizim çağrısı en çok 2 artar. Doku belleği hepsinde 373 MB.
+- **Pahalanan**: paket büyür. Araç modelleri 136 MB, motor sesleri 7 MB, katalog sayfaları 47 MB (içe aktarılmış hâliyle). Açılışta yüklenmezler.
+- **Sınır**: telefonda **henüz ölçülmedi**. Sayılar yazılım ekran kartındandır; kare süresi için sonuç çıkmaz.
+- **Sınama**: `godot/tests/fleet_test.gd`, `car_test.gd`, `hangar_test.gd`. Wildter'ın sürüşü 3.0.5 ile bit bit aynı çıkar. **Geri alma**: `cars.gd` ve `data/cars.json`.
+
 ### Denendi, alınmadı (2.6)
 - **Yakındaki nesneleri önce çizmek**: yazılım ekran kartında 2340×1080'de en iyi kare 13,6 → 12,6 sn, ortanca aynı (24,95 / 24,81); bir piksel değişti.
   Kazanç kanıtlanmadı, fark sıfır değil.
