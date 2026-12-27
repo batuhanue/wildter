@@ -40,7 +40,8 @@ const FT=[.125,.25,.375,.5,.625,.75,.875]
 export function doorLine(s,i,gap=.0025){
  const d=s.doors[i],{T0,T1,at,edge,rail}=s,g=gap,zA=y=>postF(s,y),o=[]
  const b1=d.b1??d.b,b2=d.b2??b1,a1=d.a1??d.a,top=z=>rail(z)-(s.top??.022),sill=d.sill
- const ft=s.foot(d.a-g,d.b+g,s.far?2:6,-.004-(d.arch??0),sill??0);o.push([...ft[0],.02],...ft.slice(1,-1),[...ft.at(-1),.02])
+ // `heel` [y,z]: behind the wheel the door ends at that height, from its rear seam forward to z.
+ const ft=s.foot(d.a-g,d.heel?d.heel[1]:d.b+g,s.far?2:6,-.004-(d.arch??0),sill??0);if(d.heel)ft.push(at(d.heel[1],d.heel[0]),at(d.b+g,d.heel[0]));o.push([...ft[0],.02],...ft.slice(1,-1),[...ft.at(-1),.02])
  if(d.top==='none'){o.push([...at(b1+g,edge(b1)-.004)],at(a1-g,edge(a1)-.004));return {line:o,win:[]}}
  // `turn`: up to this height the seams stand as at the sill, only then do they swing over to where they meet the belt.
  const swing=(a,b,e)=>swung(s,d,a,b,e)
@@ -64,6 +65,7 @@ export function shell(k,s){
   // Front wing: from the door round the corner to the face.
   if(D0.a<NOSE-.02){paint();const y0=s.lowF??s.sill,wl=[...s.foot(NOSE,D0.a+.0025,seg).reverse().map(p=>p),[FU+(s.faceIn??0),y0],[FU+(s.faceIn??0),s.hoodless?T0:KR-(s.shut?.0002:.003)],...(s.hoodless?[[A[0][0]+.0,T0]]:[]),[D0.a1??D0.a,s.hoodless?T0:KR],...swung(s,D0,D0.a,D0.a1??D0.a,.0025).reverse()]
    wl[wl.length-1][0]+=.0025;cut(wl,[],flank,{raw:p=>p[0]>FU-(p[1]>s.yt?.022:.002)})}
+  if(Dn.heel){paint();const [y,z]=Dn.heel;cut([...s.foot(z,Dn.b-.0025,seg),at(Dn.b-.0025,y-.005),at(z,y-.005)],[],flank)}
   // Rear quarter below the belt.
   if(!s.noquarter){paint();const zr=(bed?cab[0]-.012:Dn.b1??Dn.b)-.0025,vt=s.deck?(s.deck==='boot'?KR:KR-.001):T0,g=bed&&s.gap?s.gap:()=>0,ye=edge(cab[0]),GY=bed&&s.gap?range((s.lowB??s.sill)+.02,ye-.03,.055):[],p=s.foot(bed?cab[0]-.012+g(s.lowB??s.sill):Dn.b-.0025,TAIL0+.0,seg);cut([...p,[RU-(s.leafX?s.postAt(s.lowB??s.sill):s.post??.05),s.lowB??s.sill],...(s.deck?[[RU-(s.post??.05),vt]]:s.leafX?[...range(max(s.lowB??s.sill,.3)+.06,KR-.04,.08).map(v=>[RU-s.postAt(v),v]),[RU-s.postAt(KR-.001),KR-.001],[RU,KR-.001],[TAIL0,T0]]:[[RU-(s.post??.05),KR-.001],[RU,KR-.001],[TAIL0,T0]]),...(s.deck==='boot'?[[C[0][0]-.12,KR],[C[0][0]-.02,T0]]:[]),[zr+g(ye),s.deck==='bed'?vt:T0],...GY.slice().reverse().map(y=>at(zr+g(y),y))],s.holes?.flank?.map(h=>round(h.map(q=>at(...q)),0,f?1:4))??[],flank)}
   if(bed){const zr=(Dn.b1??Dn.b)-.0025;const g=s.gap??(()=>0),ye=edge(cab[0]);if(zr-cab[0]>.02)cut([at(Dn.b-.0025,s.sill),at(cab[0]+g(s.sill),s.sill),...(s.gap?range(s.sill+.03,ye-.03,.055).map(y=>at(cab[0]+g(y),y)):[]),[cab[0]+g(ye),T0],[zr,T0]],[],flank)

@@ -92,7 +92,7 @@ function posts(k,s,r){
     k.on(r.frameIn??up);const R=Array.from({length:9},(_,j)=>{const [z1,v]=F(j/8),z=min(z1,postF(s,max(v,T0))),e=at_(clamp(v,low+.002,top-.002));return e===null?null:[[z+.004,.020],[min(e,z)-.003,.020],[min(e,z)-.003,.004]].map(([q,d])=>{const p=skin(q,max(v,T0));return [p[0]-d,p[1],p[2]]})}).filter(Boolean);if(R.length>1)sheet(R[0].map((_,c)=>R.map(l=>l[c])))}
    if(!open)i===0?k.bone('doorL',()=>{go();leg()}):go()
    // The post behind this door, sill to rail.
-   if(open)return;k.on(up);const b1=d.b1??d.b,b2=d.b2??b1,top=rail(b2)-.01,low=max(d.sill??s.sill,r.fl-.02,s.foot(b1+.03,b1-.03).reduce((m,p)=>max(m,p[1]),0)+.012),Y=[low,lerp(low,s.K,.5),s.K-.002,T0+.002,lerp(T0,top,.33),lerp(T0,top,.66),top]
+   if(open)return;k.on(up);const b1=d.b1??d.b,b2=d.b2??b1,top=rail(b2)-.01,low=max(d.heel?.[0]??0,d.sill??s.sill,r.fl-.02,s.foot(b1+.03,b1-.03).reduce((m,p)=>max(m,p[1]),0)+.012),Y=[low,lerp(low,s.K,.5),s.K-.002,T0+.002,lerp(T0,top,.33),lerp(T0,top,.66),top]
    sheet([-.034,.034].map(o=>Y.map(y=>{const z=y<T0?lerp(d.b,b1,clamp((y-low)/(T0-low),0,1)):lerp(b1,b2,clamp((y-T0)/(top-T0),0,1)),p=side(z+o,y,.028);return p})))
   })
   // Over the doors and the side windows, up to the roof lining.
