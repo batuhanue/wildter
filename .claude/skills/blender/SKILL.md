@@ -68,6 +68,21 @@ dump and 10 s for a 900x520 picture on four cores.
 - **Modifiers missing in the file** → `export_scene.gltf(..., export_apply=True)`.
 - EEVEE needs a graphics device; it was not tried here. Cycles on the CPU is enough for stills.
 
+## The blender-skills pack
+
+Ninety-five art guides sit beside this one (`vehicle-artist`, `hard-surface`, `materials`, `lookdev`,
+`qa-review`, `blender-director` and others; shared notes in `../references/`). They come from
+[arjun988/blender-skills](https://github.com/arjun988/blender-skills) 2.1.0 at `357fc8f`, MIT, licence in
+`../LICENSE-blender-skills`. Its `godot-export` is here as `blender-godot-export`, because that name was taken.
+
+- They speak of a **Blender MCP** (`execute_blender_code`, `get_viewport_screenshot`). There is none here:
+  run the same Python with `bpy` as above and render a still where they ask for a screenshot.
+- For vehicles: `vehicle-artist`, then `hard-surface`, then `../references/reference-image-match.md` and
+  `../references/visual-match-checklist.md` with the picture beside the render from the same camera.
+- Their triangle budgets, LOD drops and baked panel lines are general advice. This project's own rules in
+  `CLAUDE.md` win: no loss of quality or resolution.
+- `meshy-3d` sends pictures to a paid service. Do not use it unless the user asks for it.
+
 ## Related skills
 
 `create-game-assets` for planning assets, `game-visuals` for the look in play,
