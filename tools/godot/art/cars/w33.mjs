@@ -11,7 +11,7 @@ export default {
  dome:.034,edgeH:.032,crown:.026,cm:.06,swell:(x,z)=>.014*K.smooth(.36,.30,Math.abs(x))*K.smooth(1.95,1.6,z)-.006*K.smooth(.03,.0,Math.abs(x))*K.smooth(1.9,1.6,z),drip:'chrome',mouth:[rect(-.72,.590,.72,.745,.014,1)],
  wheel:{tread:'road',rim:'cap',stuff:'rim',hub:'cap',capStuff:'iron',dish:.18,n:12},
  under:{kind:'uni',awd:0,engine:{n:4,cover:'cover',coverHex:0x8a2c22,air:'round',airR:.13},box:{auto:0,L:.50},front:{kind:'sla',drive:0,ix:.28,sub:1},rear:{kind:'solid',spring:'coil',drive:1},pipe:{x:-.20,cat:.62,muffler:-.22,L:.34,rear:-1.86,tail:[-.52,.27,-2.24],stuff:'steel'},tank:[{at:[.24,.34,-.86],size:[.36,.16,.34]},{at:[-.24,.34,-.86],size:[.36,.16,.34]}],well:[.06,-1.86,.27]},
- in:{sz:-.14,rear:[{z:-.92,heads:0}],card:'vinyl',cardHex:0x9c5c2c,tunnel:[.13,.15],pillar:'inpaint',liner:'liner',visorHex:0x74492c,door:{stuff:'leather',hex:0xa9682f,arm:'vinyl',armHex:0x2f2d2c},mats:1,
+ in:{lip:0.585,sz:-.14,rear:[{z:-.92,heads:0}],card:'vinyl',cardHex:0x9c5c2c,tunnel:[.13,.15],pillar:'inpaint',liner:'liner',visorHex:0x74492c,door:{stuff:'leather',hex:0xa9682f,arm:'vinyl',armHex:0x2f2d2c},mats:1,
   seat:{stuff:'leather',hex:0xb8753a,side:'leather',sideHex:0xa5662f,pipes:3,seam:0xd8a468,fold:0x7d4a20,w:.53,back:.62,bolster:.08},
   dash:{h:.30,topHex:0x2d2c2b,stuff:'hard',hex:0x363433,cluster:{w:.44,h:.150,hood:.040,out:.050,kind:'twin',max:200,r:.056},vents:[[-.68,-.02,.09,.065]],glove:[.26,-.115,.70,.010],
    list:[{t:'deck',x:.055,y:.090,w:.20,h:.050},{t:'deck',x:.055,y:.036,w:.20,h:.046},{t:'vents',x:.055,y:-.022,w:.22,h:.052},{t:'cubby',x:.50,y:.085,w:.44,h:.042},{t:'plate',x:.50,y:.045,w:.46,h:.012,stuff:'insilver'}]},

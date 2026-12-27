@@ -37,7 +37,7 @@ export default {...guard,id:'14',name:'Guard 110',wb:2.794,colours:{paint:0x2f5a
  within(k,s,r){if(!k.far){k.on('inblack').lathe([[.045,0],[.045,.012],[.036,.02]],18,[-.02,r.dy+.02,r.dz+.06]);k.on('glass').lathe([[.036,.02],[.030,.045],[.015,.058],[0,.06]],16,[-.02,r.dy+.02,r.dz+.06])}},
  body(k,s){
   const M=guardBody(k,s,{rivets:[[-1.12,-2.36,1.34],[1.32,.66,1.20]]});guardBack(k,s,{x0:-.46,x1:.46});K.sideword(k,s,'GUARD 110',.97,1.13,.035,'silver')
-  K.bull(k,s,{y0:.62,y1:.80,out:.17,w:.82,reach:.94,hoop:1.17,hw:.40,tubes:2,back:.20});K.winch(k,[0,.81,s.nose+.06]);K.lamps(k,[[-.27,.985,s.nose+.155],[.27,.985,s.nose+.155]],{r:.078,ring:'chrome',cage:0});K.plate(k,s,[0,.655,s.nose+.176],0,0,.36,.09)
+  K.bull(k,s,{y0:.62,y1:.80,out:.17,w:.82,reach:.94,hoop:1.17,hw:.40,tubes:2,back:.20});K.winch(k,[0,.81,s.nose+.06]);K.lamps(k,[[-.27,.985,s.nose+.155],[.27,.985,s.nose+.155]],{r:.078,ring:'chrome',cage:0});K.plate(k,s,[0,.620,s.nose+.176],0,0,.36,.09)
   K.flares(k,s,{prof:[[0,-.03],[-.004,.045],[.006,.060],[.045,.058],[.080,.028],[.088,-.004]],bolts:2,stuff:'clad'});K.steps(k,s,{y:.53,out:.07,r:.030});K.flaps(k,s,[0,1],{y0:.36,y1:.68})
   k.on('frame').box(1.60,.10,.07,[0,.60,-2.44],.01);K.plate(k,s,[-.30,.80,s.dish(-.3,.8)-.010],Math.PI,0,.34,.09);K.hitch(k,-2.48,.58)
   // Lights let into the edge of the roof, the ladder and the loaded basket.

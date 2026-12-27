@@ -50,7 +50,25 @@ function lining(k,s,r){
  k.on('inblack').quad([-X,y+.12,F],[-X,edge(F)-.02,F],[X,edge(F)-.02,F],[X,y+.12,F]);
  // From there up to the foot of the glass, so that no outer metal shows over the dash.
  if(!f){const us=Array.from({length:9},(_,i)=>lerp(-X,X,i/8)),lo=u=>[u,edge(F)-.05,F-.003],hi=u=>add(S(u,-.006),[0,-.008,-.042]);for(let i=0;i<8;i++){const a=us[i],b=us[i+1];k.quad(lo(a),hi(a),hi(b),lo(b))}}
- if(s.C&&s.deck){const z=b-.0,yy=edge(z);k.on(r.backwall??fs,r.carpetHex).quad([-X,y,z],[-X,yy+.02,z],[X,yy+.02,z],[X,y,z].map(v=>v))}
+ if(s.C&&s.deck){const z=b-.0,yy=edge(z),low=s.deck==='boot'&&!f?r.deckY+s.tw+.05:y;k.on(r.backwall??fs,r.carpetHex).quad([-X,low,z],[-X,yy+.02,z],[X,yy+.02,z],[X,low,z].map(v=>v));if(s.deck==='boot'&&!f)trunk(k,s,r)}
+}
+/** The boot of a saloon, lined with felt: its floor, the sides over the wheel houses, the tail behind the lamps, and the recess under the seat into which the fifth wheel reaches. */
+function trunk(k,s,r){
+ const y=r.deckY,b=r.back,z0=s.TAIL0+.045,front=max(b,s.TAIL0+s.R*2+.09),top=y+s.tw+.05,h=(s.archB??s.archF),Xw=(s.tub??max(.42,s.hw-s.tw-.16))-.02,za=-s.F-h[0]-.015,Yw=h[2]+.05,turn=z=>{const e=(s.tr??.08)+.02-max(0,z-s.TAIL0);return e>0?((s.tr??.08)+.02)-Math.sqrt(max(0,((s.tr??.08)+.02)**2-e*e)):0},out=(z,q)=>s.flank(...s.at(max(z,s.TAIL0+(s.tr??.08)),min(q,s.edge(z)-.004)))[0]-.032-turn(z),up=z=>s.edge(z)-.034,Z=[z0,lerp(z0,b,.33),lerp(z0,b,.66),b-.004]
+ k.on('carpet',r.bootHex??0x37342f)
+ const zl=s.dish(0,y)+.035;k.quad([-Xw,y+.002,front],[Xw,y+.002,front],[Xw,y+.002,zl],[-Xw,y+.002,zl]);k.quad([-Xw,y,front],[-Xw,top,front],[Xw,top,front],[Xw,y,front])
+ k.both(()=>{
+  if(za>z0){const a=za+.135;k.quad([Xw,y+.002,a],[out(a,y+.05),y+.002,a],[out(za,y+.05),y+.002,za],[Xw,y+.002,za]);k.quad([Xw,y+.002,za],[out(za,y+.05),y+.002,za],[out(z0,y+.05),y+.002,z0],[Xw,y+.002,z0]);k.quad([Xw,y+.002,z0],[out(z0,y+.05),y+.002,z0],[out(z0,y+.05)-.04,y+.002,zl+.02],[Xw,y+.002,zl])}
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++){const p=(z,q)=>{const v=lerp(y,up(z),q/3);return [out(z,v),v,z]};k.quad(p(Z[i],j),p(Z[i+1],j),p(Z[i+1],j+1),p(Z[i],j+1))}
+  // The house of the wheel, round towards the tail.
+  const n=5,W=Array.from({length:n+1},(_,i)=>{const a=Q*i/n;return [za+.13*(1-sin(a)),0,lerp(out(za,y+.1),Xw,smooth(0,1,i/n))]});for(let i=0;i<n;i++){const [a,,xa]=W[i],[c,,xc]=W[i+1];k.quad([xa,y,a],[xc,y,c],[xc,Yw,c],[xa,Yw,a]);k.quad([xa,Yw,a],[xc,Yw,c],[out(c,Yw),Yw,c],[out(a,Yw),Yw,a])}
+  const zc=W[n][0];k.quad([Xw,y,zc],[Xw,y,front],[Xw,Yw,front],[Xw,Yw,zc]);k.quad([Xw,Yw,zc],[Xw,Yw,b],[out(b,Yw),Yw,b],[out(zc,Yw),Yw,zc])
+  // Behind the lamps, and the lip the seal sits on.
+  const T=(x,q)=>[x,q,s.dish(x,q)+.050],e=up(z0),x0=.56,x1=out(z0,.7)-.045,lip=(r.lip??.585)-.004,E=(x,q)=>[x,q,s.dish(x,q)+.018],two=(a,c,l,u)=>{k.quad(T(a,l),T(c,l),T(c,u),T(a,u));k.quad(E(a,l),E(a,u),E(c,u),E(c,l));k.quad(E(a,u),T(a,u),T(c,u),E(c,u))};for(let i=0;i<3;i++){const a=lerp(x0,x1,i/3),c=lerp(x0,x1,(i+1)/3);two(a,c,y-.10,e)}for(let i=0;i<4;i++){const a=x0*i/4,c=x0*(i+1)/4;two(a,c,y-.10,lip)}
+ })
+ // The bolt that holds the wheel down, and the tools in their roll.
+ const w=[0,y+s.tw*.45,s.TAIL0+s.R+.10];if(!s.fifth){k.on('steel').lathe([[.007,-.05],[.007,.040],[.030,.040],[.030,.046],[.010,.052],[.010,.066],[0,.068]],14,w);k.box(.085,.014,.010,[w[0],w[1]+.060,w[2]],.004)}
+ const x=min(out(z0+.2,y+.06)-.07,Xw+.13),l=min(.34,(za>z0+.3?za:b)-z0-.06);if(l>.16)k.at([x,y+.050,z0+.03],[0,0,0],()=>{k.on('cloth',0x7a6a48).at([0,0,0],[Q,0,0],()=>k.lathe([[0,0],[.030,.003],[.043,.014],[.045,.05],[.045,l-.05],[.043,l-.014],[.030,l-.003],[0,l]],16));k.on('leather',0x4a2f1e);for(const q of [.25,.75])k.at([0,0,l*q],[Q,0,0],()=>k.lathe([[.0465,-.010],[.0485,-.008],[.0485,.008],[.0465,.010]],16))})
 }
 /** The inner metal behind every shut line: posts between the doors, the rail over them, the belt, the front pillar. No daylight comes in but through glass. */
 function posts(k,s,r){

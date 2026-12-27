@@ -18,7 +18,7 @@ export default {...xj,id:'46',gateInner:'inpaint',name:'Ranger XJ',R:.392,tw:.25
   const M=xjface(k,s,{frame:'grille',bumper:'bumper',horns:0,ring:'black',plate:0});xjback(k,s,M,{word:'RANGER XJ',bumper:'bumper'})
   // The bar: plate steel over the bumper, uprights each side of the grille, two square lamps, the winch.
   const S=s.nose+.17;K.bull(k,s,{y0:.50,y1:.70,out:.17,w:.82,reach:.98,back:.34,hoop:1.02,hw:.42,tubes:2,stuff:'trim',r:.024});k.on('trim');k.both(()=>{k.panel(round([[.0,.68,.02],[.055,.68,.02],[.055,1.00,.02],[.0,1.00,.02]],0,3),f?[]:[K.disc(.028,.76,.013,10),K.disc(.028,.92,.013,10)],(u,v)=>[.40+u*.0,v,S-.10+u*1.3],{deep:.010,r:.002,back:true})});k.rod([-.42,.80,S-.068],[.42,.80,S-.068],.014,f?5:9)
-  K.winch(k,[0,.725,s.nose+.075]);K.flood(k,[[-.20,.880,S-.030],[.20,.880,S-.030]],{w:.17,h:.095});K.plate(k,s,[0,.585,S+.010],0,0,.36,.085)
+  K.winch(k,[0,.725,s.nose+.075]);K.flood(k,[[-.20,.880,S-.030],[.20,.880,S-.030]],{w:.17,h:.095});K.plate(k,s,[0,.512,S+.010],0,0,.36,.085)
   K.flares(k,s,{stuff:'clad',bolts:2,prof:[[0,-.03],[-.003,.055],[.006,.076],[.050,.072],[.090,.036],[.100,-.004]]});K.strip(k,s,.66,-.98,[[0,.565],[.024,.555],[.030,.52],[.022,.475],[-.012,.462]],'clad');K.steps(k,s,{y:.45,out:.06,r:.028});K.flaps(k,s,[0,1],{y0:.30,y1:.58});K.sideword(k,s,'RANGER',.92,.94,.028,'silver')
   K.fit(k,s,{mirror:{kind:'square',w:.19,h:.125,out:.14},handles:{kind:'flap'}})
   // Basket with two rails: wheel in front, cans to the left behind it, the brown case to the right.

@@ -113,7 +113,7 @@ func pose(eye: Vector3, hubs: Array, inside := false, door := 0.0, trunk := 0.0,
 	if not other: gate = swing("gate", smoothstep(0, .62, trunk / 1.75) * 1.82); swing("hatch", smoothstep(.38, 1, trunk / 1.75) * 1.22)
 	else: # a window or a lid lifts first, the flap below it falls after
 		var both: bool = data.rig.gate.open != 0 and data.rig.hatch.open != 0; var k := trunk / 1.75; swing("hatch", smoothstep(0, .62 if both else 1.0, k) * data.rig.hatch.open); gate = swing("gate", smoothstep(.38 if both else 0.0, 1, k) * data.rig.gate.open)
-		if not data.carried or data.rig.gate.open == 0 or data.rig.spare.at.z > data.rig.gate.at.z + .25: gate = Transform3D()
+		if Cars.at.lidded or not data.carried or data.rig.gate.open == 0 or data.rig.spare.at.z > data.rig.gate.at.z + .25: gate = Transform3D()
 	move("spare", spare * Transform3D(Spare.rest().inverse(), Vector3.ZERO) * Transform3D(Basis(), -data.spare) if loose else gate); move("cargo", Transform3D() if cargo else GONE); move("cap", GONE if uncapped else Transform3D())
 	if camp != _camp: _pitch()
 	var steer := 0.0

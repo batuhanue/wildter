@@ -26,7 +26,7 @@ export default {
   k.on('red').box(.018,.045,.006,[r.wc[0]-.155,r.wc[1]-.12,r.wc[2]+.085],.002,[0,0,.08])},
  body(k,s){const f=k.far
   const M=K.front(k,s),T=M.tail;K.grille(k,s,M,{x0:-.44,x1:.44,y0:.912,y1:1.098,n:4,t:.016,badge:.055,by:1.005,d:.026,stuff:'grille',frame:'black',bo:.020});K.lamp(k,M,{kind:'box',x:.590,y:1.006,w:.25,h:.165,o:-.014,ribs:7,ring:'black',yaw:.10});K.lens(k,M.nose,[[.725,.918],[.835,.918],[.835,1.092],[.725,1.092]],'amber',{o:.004,rib:.03})
-  K.bull(k,s,{y0:.64,y1:.90,out:.17,w:.86,reach:1.0,hoop:1.20,hw:.38,tubes:2,back:.36,wing:1});K.winch(k,[0,.905,s.nose+.055]);K.lamps(k,[[-.23,1.055,s.nose+.150],[.23,1.055,s.nose+.150]],{r:.098,ring:'chrome'});K.plate(k,s,[0,.70,s.nose+.176]);k.both(()=>{const p=[.66,.80,s.nose+.10];k.on('black').box(.12,.07,.03,p,.008);k.on('lamp').box(.095,.045,.010,[p[0],p[1],p[2]+.018],.005)})
+  K.bull(k,s,{y0:.64,y1:.90,out:.17,w:.86,reach:1.0,hoop:1.20,hw:.38,tubes:2,back:.36,wing:1});K.winch(k,[0,.905,s.nose+.055]);K.lamps(k,[[-.23,1.055,s.nose+.150],[.23,1.055,s.nose+.150]],{r:.098,ring:'chrome'});K.plate(k,s,[0,.674,s.nose+.176]);k.both(()=>{const p=[.66,.80,s.nose+.10];k.on('black').box(.12,.07,.03,p,.008);k.on('lamp').box(.095,.045,.010,[p[0],p[1],p[2]+.018],.005)})
   k.bone('hood',()=>{const z=1.36;k.on('paint').loft([[.16,0],[.14,.034],[.05,.050],[-.12,.042],[-.24,0]].map(([dz,h])=>[-.32,-.28,0,.28,.32].map((x,i)=>[x*(h?1:1.02),s.hoodY(x,z+dz)+(i===0||i===4?-.004:h),z+dz])),{closed:false,flip:false});k.on('black').box(.50,.028,.02,[0,s.hoodY(0,z)+.028,z+.150],.004)})
   K.snorkel(k,s,{side:-1});K.side(k,s,1.10,1.02,()=>k.on('amber').box(.075,.035,.012,[0,0,.002],.004))
   // Two doors behind, the wheel on the wider one.

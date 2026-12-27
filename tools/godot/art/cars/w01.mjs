@@ -22,7 +22,7 @@ export default {
   const M=K.front(k,s);s.M=M
   K.grille(k,s,M,{x0:-.42,x1:.42,y0:.885,y1:1.07,n:5,t:.012,badge:.05,by:.98,d:.025,stuff:'grille'})
   K.lamp(k,M,{kind:'box',x:.575,y:.978,w:.25,h:.165,o:-.016,ribs:7,ring:'black',yaw:.10});K.lens(k,M.nose,[[.71,.895],[.815,.895],[.815,1.062],[.71,1.062]],'amber',{o:.002,rib:.03})
-  K.bull(k,s,{y0:.62,y1:.86,out:.16,w:.84,reach:.99,hoop:1.20,hw:.36,tubes:2,back:.34});K.winch(k,[0,.87,s.nose+.055]);K.lamps(k,[[-.24,1.02,s.nose+.145],[.24,1.02,s.nose+.145]],{r:.098,ring:'chrome'});K.plate(k,s,[0,.68,s.nose+.166])
+  K.bull(k,s,{y0:.62,y1:.86,out:.16,w:.84,reach:.99,hoop:1.20,hw:.36,tubes:2,back:.34});K.winch(k,[0,.87,s.nose+.055]);K.lamps(k,[[-.24,1.02,s.nose+.145],[.24,1.02,s.nose+.145]],{r:.098,ring:'chrome'});K.plate(k,s,[0,.643,s.nose+.166])
   // Scoop on the bonnet, snorkel, wing lamps.
   k.bone('hood',()=>{const z=1.32,y=s.hoodY(0,z);k.on('paint').loft([[.15,.0],[.13,.030],[.05,.046],[-.10,.040],[-.22,.0]].map(([dz,h])=>[-.30,-.27,0,.27,.30].map((x,i)=>[x*(h?1:1.02),s.hoodY(x,z+dz)+(i===0||i===4?-.004:h),z+dz])),{closed:false,flip:false});k.on('black').box(.46,.026,.02,[0,y+.026,z+.142],.004)})
   K.snorkel(k,s,{side:-1});K.side(k,s,1.02,.98,()=>k.on('amber').box(.075,.035,.012,[0,0,.002],.004))
