@@ -35,3 +35,7 @@ export function tray(k,s,{zf,zb,w=.86,y=.78,h=.36,style='steel',stuff='iron',hex
 }
 /** A hoop behind the cab, with legs that run back. */
 export function hoop(k,s,{z,x,y0,y1,back=.55,r=.030,stuff='black',bars=0,lean=.10}={}){const f=k.far;k.on(stuff);k.tube(bend([[-x,y0,z],[-x*.93,y1,z-lean],[x*.93,y1,z-lean],[x,y0,z]],.12),r,f?5:11);if(back)k.both(()=>k.tube(bend([[x*.95,lerp(y0,y1,.86),z-lean*.85],[x*.98,y0+.03,z-back],[x*.98,y0,z-back-.02]],.05),r*.85,f?5:9));for(let i=0;i<bars;i++)k.rod([-x*.95,lerp(y0,y1,.35+i*.25),z-lean*(.35+i*.25)],[x*.95,lerp(y0,y1,.35+i*.25),z-lean*(.35+i*.25)],r*.6,f?4:7)}
+
+/** The guard behind a cab: a frame of flat section, narrower at its head, with bars across. */
+export function headboard(k,s,{z,y0,y1,w=.82,top=.70,lean=.0,stuff='iron',hex,bars=3,t=.030,b=.055,mesh}={}){const f=k.far,X=y=>lerp(w,top,smooth(.25,1,(y-y0)/(y1-y0))),Z=y=>z+lean*(y-y0)/(y1-y0),sec=(p,ax)=>[[-t/2,-b/2],[t/2,-b/2],[t/2,b/2],[-t/2,b/2]].map(([a,c])=>[p[0]+a*ax[0],p[1]+a*ax[1],p[2]+c]);k.on(stuff,hex)
+ k.both(()=>k.loft([0,.3,.6,.85,1].map(q=>{const y=lerp(y0,y1-.02,q);return sec([X(y),y,Z(y)],[1,0])}),{caps:true}));k.box(X(y1)*2+t,t,b,[0,y1-.005,Z(y1)],.006);for(let i=0;i<(f?1:bars);i++){const y=lerp(y0+(y1-y0)*.42,y1-.10,i/(bars-1||1));k.box(X(y)*2-t,.020,.030,[0,y,Z(y)],.004)}if(!f)for(const x of [-.36,.36])k.box(.020,(y1-y0)*.58,.026,[x*top,lerp(y0,y1,.70),Z(y1)-.002],.004)}

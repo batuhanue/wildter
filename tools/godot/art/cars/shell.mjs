@@ -8,10 +8,11 @@ export function toned(k,s,f,extra){
  const n=k.t.length;f();const T=[...(extra??[]),...(s.tone??[])];if(!T.length)return
  const was=k.m;for(const q of k.t.slice(n)){const y=(q.p[0][1]+q.p[1][1]+q.p[2][1])/3,z=(q.p[0][2]+q.p[1][2]+q.p[2][2])/3;if(q.m!==was)continue;for(const [a,b,m,hex,z0=-9,z1=9] of T)if(y>=a&&y<b&&z>z0&&z<z1){k.on(m,hex);q.m=k.m;break}}k.m=was
 }
+/** Where the sheets are cut: `lines`. What bends in between, `panel` cuts finer by itself. */
 export function cuts(s,far){
  const {ys,K,T0,T1,TAIL0,NOSE,tr,cr}=s
- const dv=far?[lerp(s.sill,ys,.5),K,K+RL*.6,K+RL,T0,lerp(T0,T1,.5)]:[...range(s.sill,ys,.09),...(s.sec.length>2?s.sec.slice(1,-1).map(p=>p[0]):[]),...(s.tone??[]).flatMap(t=>[t[0],t[1]]).filter(y=>y>.1&&y<ys),...(s.dv??[]),lerp(ys,K,.5),K,K+RL*.2,K+RL*.4,K+RL*.6,K+RL*.8,K+RL,T0-.003,T0+.003,lerp(T0,T1,.33),lerp(T0,T1,.66),T1-.02]
- const du=far?[NOSE,NOSE+cr*.8,TAIL0,TAIL0-tr*.8,...range(TAIL0,NOSE,.5)]:[...range(TAIL0+.02,NOSE-.02,.13),...[0,.2,.4,.6,.8,1,1.2,1.4,Q].map(a=>NOSE+cr*a),...[0,.3,.6,.9,1.2,Q].map(a=>TAIL0-tr*a),...(s.slim?[s.slim[0],s.slim[0]+.012]:[])]
+ const dv=far?[lerp(s.sill,ys,.5),K,K+RL*.6,K+RL,T0,lerp(T0,T1,.5)]:[...range(s.sill,ys,s.bulge?.045:.06),...s.lines.flatMap(([y,,w])=>[y-w,y-w*.5,y,y+w*.5,y+w]).filter(y=>y>s.sill+.01&&y<ys-.004),...(s.sec.length>2?s.sec.slice(1,-1).map(p=>p[0]):[]),...(s.tone??[]).flatMap(t=>[t[0],t[1]]).filter(y=>y>.1&&y<ys),...(s.dv??[]),lerp(ys,K,.5),K,K+RL*.2,K+RL*.4,K+RL*.6,K+RL*.8,K+RL,T0-.003,T0+.003,lerp(T0,T1,.33),lerp(T0,T1,.66),T1-.02]
+ const du=far?[NOSE,NOSE+cr*.8,TAIL0,TAIL0-tr*.8,...range(TAIL0,NOSE,.5)]:[...range(TAIL0+.02,NOSE-.02,.09),...(s.bulge?[0,1].flatMap(i=>{const L=s.arch(i,2),w=s.bulge[i]?.w??0,z=i?-s.F:s.F,a=Math.max(...L.map(p=>Math.abs(p[0]-z)))+w;return w?range(z-a,z+a,.045):[]}).filter(z=>z>TAIL0+.02&&z<NOSE-.02):[]),...[0,.2,.4,.6,.8,1,1.2,1.4,Q].map(a=>NOSE+cr*a),...[0,.3,.6,.9,1.2,Q].map(a=>TAIL0-tr*a),...(s.slim?[s.slim[0],s.slim[0]+.012]:[])]
  // A window that floats in a tall side: lines close round it, or the shade of its rubber runs far over the sheet.
  if(!far)for(const w of s.side??[]){const Y=w.map(p=>p[1]),Z=w.map(p=>p[0]),a=Math.min(...Y)-.03,b=Math.max(...Y)+.03,near=(L,v)=>L.some(q=>Math.abs(q-v)<.035);if(b-a>.66*(T1-T0))continue;for(const y of [a,b])if(y>T0+.02&&y<T1-.03&&!near(dv,y))dv.push(y);for(const z of [Math.min(...Z)-.03,Math.max(...Z)+.03])if(!near(du,z))du.push(z)}
  return {du:[...new Set(du.map(v=>+v.toFixed(4)))],dv:[...new Set(dv.map(v=>+v.toFixed(4)))].filter(v=>v<ys||v>=ys)}
@@ -47,7 +48,7 @@ export function shell(k,s){
   if(!s.noquarter){paint();const zr=(bed?cab[0]-.012:Dn.b1??Dn.b)-.0025,vt=s.deck?(s.deck==='boot'?KR:KR-.001):T0,p=s.foot(bed?cab[0]-.012:Dn.b-.0025,TAIL0+.0,seg);cut([...p,[RU-(s.post??.05),s.lowB??s.sill],[RU-(s.post??.05),vt],...(s.deck==='boot'?[[C[0][0]-.12,KR],[C[0][0]-.02,T0]]:[]),[zr,s.deck==='bed'?vt:T0]],s.holes?.flank?.map(h=>round(h.map(q=>at(...q)),0,f?1:4))??[],flank)}
   if(bed){const zr=(Dn.b1??Dn.b)-.0025;if(zr-cab[0]>.02)cut([at(Dn.b-.0025,s.sill),at(cab[0],s.sill),[cab[0],T0],[zr,T0]],[],flank)}
   // Sill between the arches where the doors stop short of it.
-  if(D0.sill){const a=D0.a,b=Dn.b;paint();const E=s.arch(1,2)[0],G=s.arch(1,2)[1],zs=y=>E[1]>=y?E[0]:lerp(E[0],G[0],clamp((y-E[1])/(G[1]-E[1]),0,1));const P=s.arch(0,2),I=P.at(-1),J=P.at(-2),fs=y=>min(a,I[1]>=y?I[0]:lerp(I[0],J[0],clamp((y-I[1])/(J[1]-I[1]),0,1)));cut([[fs(s.sill),s.sill],[max(b,zs(s.sill)),s.sill],[max(b,zs(D0.sill-.004)),D0.sill-.004],[fs(D0.sill-.004),D0.sill-.004]],[],flank)}
+  if(D0.sill){const a=D0.a,b=Dn.b;paint();const zs=y=>s.legZ(1,0,y),fs=y=>min(a,s.legZ(0,1,y));cut([[fs(s.sill),s.sill],[max(b,zs(s.sill)),s.sill],[max(b,zs(D0.sill-.004)),D0.sill-.004],[fs(D0.sill-.004),D0.sill-.004]],[],flank)}
   // Upper quarter: pillars and the windows behind the last door.
   if(!s.noupper){upper();const zr=(Dn.b1??Dn.b)-.0025,zt=(Dn.b2??Dn.b1??Dn.b)-.0025,wins=(s.side??[]).map(w=>round(w.map(([z,y,r])=>at(z,y,r??.04)),0,f?1:5))
    const ln=C?[[zr,T0],[zt,T1],[C[1][0]+.0,T1],...[.75,.5,.25].map(t=>{const y=lerp(C[0][1],C[1][1],t);return at(s.lineC(y),y)}),[C[0][0],T0]]:[[zr,T0],[zt,T1],[RU-(s.postU??s.post??.05),T1],[RU-(s.postU??s.post??.05),T0]]
@@ -58,6 +59,8 @@ export function shell(k,s){
   // Front pillar.
   upper();{const ya=edge(A[0][0]),yb=rail(A[1][0]),ap=(s.apil??.05)-.003,l=[],m=[];for(const t of [0,.2,.4,.6,.8,1]){const y=lerp(ya,yb,t),z=s.lineA(y);l.push(at(z,y));m.push(at(z-ap,min(y,rail(z-ap)-(t===1?0:0))))}
    const d=(D0.a1??D0.a)+.0025;if(D0.top!=='none'){m.length=0;for(const t of [0,.25,.5,.75,1]){const [z,y]=doorFront(s,t);m.push(t?at(z+.005,y):[z+.005,T0])}}else if(d<A[0][0]-ap){m[0]=[d,T0]}cut([...l,...m.reverse()],[],cabin,{r:.003,deep:.03})}
+  // The lip rolled round each wheel opening.
+  if(!f&&s.archLip!==0)for(const i of [0,1]){const e=s.arch(i,8),q=s.archLip??.006;paint();toned(k,s,()=>k.loft([[-.001,-.016],[-.001,q*.5],[.004,q],[.011,q],[.017,q*.35],[.019,-.002]].map(([d,o])=>grow(e,-d,true).map(([z,y])=>{const p=flank(...at(z,min(y,s.ys+.1)));return [p[0]+o,p[1],p[2]]})),{closed:false,flip:true}))}
   // The black of the wheel wells.
   for(const i of [0,1]){if(s.nowell?.[i])continue;const e=s.arch(i,f?2:5).map(([z,y])=>[z,y]),o=grow(e,.02,true),z=i?-F:F,xi=s.tub??max(.42,s.hw-s.tw-.16);k.on('black');k.loft([1,.5,0].map(t=>o.map(([zz,y])=>{const x=flank(...at(zz,clamp(y,.2,s.ys+.1)))[0]-.012;return [lerp(xi,x,t),y+.006,zz]})),{closed:false,flip:true});if(!f)k.panel([...o,[o.at(-1)[0],s.sill-.02],[o[0][0],s.sill-.02]].filter((p,n,l)=>!n||hypot(p[0]-l[n-1][0],p[1]-l[n-1][1])>.004),[],(u,v)=>[xi,v,u],{flip:true,r:0,deep:0})}
   // A cab over its wheels: the well seen from the seats.
@@ -70,10 +73,10 @@ export function shell(k,s){
  if(!s.hoodless){const z0=s.hz??A[0][0]+.03,g=.003,pts=[];const N=f?4:10;for(let i=0;i<=N;i++){const u=lerp(z0,NOSE,i/N),p=flank(u,KR);pts.push([p[0]-g,p[2]])}
   const side=[...pts];if(!f)for(const a of [.2,.4,.6,.8,.95,1.1,1.25,1.38,1.48,1.54]){const p=flank(NOSE+s.cr*a,KR);const v=p[2]<=s.N?p[2]:s.N+(s.face(p[0],s.yt)-s.N)*Math.asin(clamp((p[2]-s.N)/(s.face(p[0],s.yt)-s.N),0,1));side.push([p[0]-g,v])}
   if(!f)k.on('inblack').panel(rect(-s.FX,s.N-.05,s.FX,s.N+.2),[],(x,v)=>[x,s.yt-.006-.0*v,min(v,s.face(x,s.yt)-.004)],{du:range(-s.FX,s.FX,.1),r:0,deep:0,flip:true})
-  const xs=f?[]:[.995,.96,.85,.6,.4,.2,0,-.2,-.4,-.6,-.85,-.96,-.995].map(x=>x*s.FX),front=xs.map(x=>[x,s.hoodEnd(x)-g]),hu=f?[-.4,0,.4]:[...range(-.9,.9,.07)],hv=f?[1]:[...range(z0,s.N,.1),...[0,.2,.4,.6,.8].map(a=>s.N+(s.face(0,s.yt)-s.N)*Q*a)]
+  const xs=f?[]:[.995,.96,.85,.6,.4,.2,0,-.2,-.4,-.6,-.85,-.96,-.995].map(x=>x*s.FX),front=xs.map(x=>[x,s.hoodEnd(x)-g]),hu=f?[-.6,0,.6]:[...range(-1,1,.08),...s.hl.flatMap(([t,,w,o])=>[t-w,t-w*.5,t,t+w*.5,t+w].concat(o.t1!==undefined?range(Math.min(t,o.t1)-w,Math.max(t,o.t1)+w,.03):[])).filter(t=>t<.985&&t>.004).flatMap(t=>[t,-t])],hT=l=>l.map(([x,v,...r])=>[x/s.hoodX(v),v,...r]),hM=(t,v)=>s.hood(t*s.hoodX(v),v),hv=f?[1]:[...range(z0,s.N,.1),...[0,.2,.4,.6,.8].map(a=>s.N+(s.face(0,s.yt)-s.N)*Q*a)]
   const L=[...side,...front,...side.map(([x,z])=>[-x,z]).reverse()].filter((p,i,l)=>!i||hypot(p[0]-l[i-1][0],p[1]-l[i-1][1])>.003)
-  const hb=s.bonnetFixed?'body':'hood';k.bone(hb,()=>{paint();toned(k,s,()=>k.panel(L,f?[]:s.holes?.hood??[],(x,v)=>s.hood(x,v),{du:hu,dv:hv,flip:true,deep:.014,r:.004}),s.toneHood??[])
-   k.on('inpaint').panel(grow(L,-.004),[],(x,v)=>{const p=s.hood(x,v);return [p[0],p[1]-.008,p[2]-.006]},{du:f?[0]:hu,dv:f?[]:[...range(z0,s.N,.2),s.N,s.N+.04,s.N+.08],r:0,deep:0})
+  const hb=s.bonnetFixed?'body':'hood';k.bone(hb,()=>{paint();toned(k,s,()=>k.panel(hT(L),f?[]:(s.holes?.hood??[]).map(hT),hM,{du:hu,dv:hv,flip:true,deep:.014,r:.004}),s.toneHood??[])
+   k.on('inpaint').panel(grow(hT(L),-.006),[],(x,v)=>{const p=hM(x,v);return [p[0],p[1]-.008,p[2]-.006]},{du:f?[0]:hu,dv:f?[]:[...range(z0,s.N,.1),s.N,s.N+.04,s.N+.08],r:0,deep:0})
    if(!f&&!s.bonnetFixed){const low=d=>(u,v)=>{const p=s.hood(u,v);return [p[0],p[1]-d,p[2]]},w=s.FX-.03,a=z0+.05,b=s.N-.03,c=(a+b)/2;k.panel(rect(-w,a,w,b,.03,3),[[-w+.07,a+.07,-.05,c-.04],[.05,a+.07,w-.07,c-.04],[-w+.07,c+.04,-.05,b-.07],[.05,c+.04,w-.07,b-.07]].map(q=>rect(...q,.05,4)),low(.032),{du:[-.5,-.25,0,.25,.5],dv:range(a,b,.2),r:.006,deep:.017});k.on('steel').box(.06,.03,.03,[0,s.hood(0,b)[1]-.045,b],.005)}})
   // Cowl.
   const c0=z0-.004,cx=flank(s.slim?s.slim[0]:z0,KR)[0]-.002,ch=[];paint();toned(k,s,()=>k.panel([[cx,c0],[cx,A[0][0]-.02],...(f?[]:[.5,0,-.5].map(x=>[x*cx*1.4,A[0][0]-.02+(s.sb??.05)*(1-abs(x*1.4)**2.4)])),[-cx,A[0][0]-.02],[-cx,c0]].reverse(),[],(x,z)=>{const h=s.hoodY(x,z0);return [x,h-.012,z]},{du:f?[0]:[-.5,-.25,0,.25,.5],r:0,deep:.02,flip:true}))
@@ -91,6 +94,8 @@ export function shell(k,s){
  if(!s.noroof){k.on(s.roofStuff??s.upper??s.stuff??'paint',s.roofHex);const R=[],n=f?3:12,{RF,RR}=s;for(let i=0;i<=n;i++){const v=lerp(RF,RR,i/n);R.push([s.roofX(v)+.0005,v,i===0?(s.rc??.04):i===n?(C?s.rcb??.04:0):0])}
   const L=round([...R,...R.map(([x,v,r])=>[-x,v,r]).reverse()],0,f?1:4),w=s.roofX((RF+RR)/2),e=f?[-.9,-.6,0,.6,.9]:[-.985,-.95,-.89,-.8,-.65,-.45,-.22,0,.22,.45,.65,.8,.89,.95,.985],lz=(RF-RR)
   toned(k,s,()=>k.panel(L,(f?[]:s.holes?.roof??[]),C?s.roof:(x,v)=>s.roof(x*s.roofH(clamp(v,RR,RF))/s.roofX(clamp(v,RR,RF)),v),{du:[...e.map(q=>q*w),...(f?[]:s.ribs??[])],dv:f?[RR+.03,RF-.03,...range(RR,RF,.6)]:[RR+.003,RR+.008,RR+.02,RR+.034,RR+.05,RR+.072,RR+.1,...range(RR+.12,RF-.12,.16),RF-.1,RF-.05,RF-.02,RF-.006],flip:true,deep:0,r:0}))
+  // The head of each big pane is closed up to the edge of the roof, so that nothing of the lining shows between them.
+  if(!f)toned(k,s,()=>{for(const [P,v,w] of C?[[S,RF-.004,1],[s.rearpane,RR+.004,-1]]:[[S,RF-.004,1]]){const h=P.half(P.len),X=Array.from({length:19},(_,i)=>i/9-1),lo=X.map(a=>{const p=P(a*(h-.001),P.len-.006);return [p[0],p[1],p[2]-w*.001]}),hi=X.map(a=>{const r=s.roof(a*(s.roofX(v)-.001),v);return [r[0],r[1]-.0015,r[2]-w*.001]});for(let i=0;i<18;i++){const q=[lo[i],lo[i+1],hi[i+1],hi[i]];k.quad(...(w>0?q:q.reverse()))}}})
   if(s.drip)k.both(()=>k.on(s.drip).tube(Array.from({length:n+1},(_,i)=>{const z=lerp(A[1][0],C?C[1][0]:RR+.02,i/n),p=cabin(z,T1);return [p[0]+.004,p[1]-.004,p[2]]}),.007,f?4:6))
  }
 }

@@ -3,17 +3,17 @@ const {rect,round,lerp,bend}=K
 /** The red coupe of seventy-two: a long bonnet, four round lamps, chrome wherever it fits. */
 export default {
  id:'43',brand:'Solis',name:'GT-72',wb:2.305,hw:.815,R:.312,tw:.190,rr:.180,track:.690,colours:{paint:0xa83a2c,cloth:0x9c3428,soft:0x2a2422,hard:0x2b2928,liner:0x8a6a5e,carpet:0x54281f,rim:0x9b9d9c,inpaint:0x9a3528,clad:0x36373a,inwood:0x5a341e,pan:0x5a4438},
- nose:2.02,rear:[[.33,-1.93],[.70,-1.965],[.86,-1.94]],sill:.29,lowF:.31,lowB:.33,deck:'boot',
- edge:[[1.98,.765],[1.4,.850],[.62,.895],[-.2,.895],[-.95,.935],[-1.9,.880]],rail:[[.00,1.225],[-.35,1.255],[-.80,1.210]],
+ nose:1.833,rear:[[.33,-1.93],[.7,-1.965],[.86,-1.94]],sill:.29,lowF:.31,lowB:.33,deck:'boot',
+ edge:[[1.803,.638],[1.364,.745],[.396,.822],[-.265,.818],[-.951,.853],[-1.9,.792]],rail:[[-.01,1.185],[-.355,1.22],[-.8,1.18]],
  sec:[[.29,.060],[.42,.020],[.58,0],[.74,.004],[.89,.034]],roll:[.085,.055,.016,.026],
- A:[[.60,.890],[-.02,1.225]],C:[[-1.52,.935],[-.78,1.200]],cr:.13,tr:.11,bow:.06,sb:.08,cb:.06,lip:.07,lipY:.055,tf:.06,tb:.07,tum:.160,post:.045,postU:.040,rake:[[.30,-.09],[.50,-.02],[.64,0],[.78,-.02]],
- archF:[.375,.21,.650,.28],archB:[.375,.21,.640,.26],doors:[{a:.50,b:-.56,b2:-.50,sill:.36,hy:.755}],side:[[[-.63,.965,.03],[-.58,1.170,.035],[-.84,1.150,.06],[-1.22,.985,.02]]],
+ A:[[.37,.814],[-.03,1.18]],C:[[-1.538,.827],[-.78,1.17]],cr:.13,tr:.11,bow:.06,sb:.08,cb:.06,lip:.07,lipY:.055,tf:.06,tb:.07,tum:.160,post:.045,postU:.040,rake:[[.30,-.09],[.50,-.02],[.64,0],[.78,-.02]],
+ archF:[.375,.21,.650,.28],archB:[.375,.21,.640,.26],doors:[{a:.425,b:-.55,b2:-.49,sill:.36,hy:.676}],side:[[[-.623,.892,.03],[-.58,1.128,.035],[-.84,1.11,.06],[-1.227,.914,.02]]],
  dome:.036,edgeH:.030,crown:.022,cm:.05,drip:'chrome',swell:(x,z)=>.016*K.smooth(.22,.15,Math.abs(x))*K.smooth(1.95,1.6,z)+.016*Math.exp(-(((Math.abs(x)-.60)/.13)**2))*Math.exp(-(((z-1.20)/.55)**2)),
  mouth:[rect(-.72,.555,.72,.710,.03,2)],wheel:{tread:'road',rim:'slots',stuff:'alloy',hex:0xa9abaa,N:8,n:8,dish:.26,hub:'chrome'},
  under:{kind:'uni',awd:0,rail:.36,engine:{n:6,cover:'alloy',air:'box'},box:{auto:0,L:.54},front:{kind:'strut',drive:0,ix:.27,sub:1},rear:{kind:'strut',drive:1,ix:.26},pipe:null,tank:[{at:[.24,.34,-.62],size:[.32,.15,.32]},{at:[-.24,.34,-.62],size:[.32,.15,.32]},{at:[0,.36,-1.62],size:[.60,.18,.34]}],
   // Both halves of the six keep their own pipe from manifold to tail.
   more(k,s,g){const f=k.far,F=s.F,y=g.mid-.05,Q=Math.PI/2,pot=(x,q,z,L,r,m='steel')=>k.on(m).at([x,q,z],[Q,0,0],()=>k.lathe([[0,-L/2-.03],[.026,-L/2-.03],[r,-L/2],[r,L/2],[.026,L/2+.03],[0,L/2+.03]],f?8:18));k.both(()=>{k.on('rust').tube(bend([[.13,y+.15,.98],[.19,y,.80],[.20,y,.52],[.19,y,.34],[.055,y,.10],[.055,y,-.42],[.16,y,-.62],[.17,y,-.78],[.30,g.over(1)-.03,-F-.02],[.42,y+.05,-F-.32]],.07),.020,f?5:9);pot(.20,y,.56,.20,.045);pot(.17,y,-.72,.24,.056);pot(.43,y+.045,-F-.42,.24,.060);k.on('chrome').tube([[.43,y+.035,-F-.56],[.43,.285,-2.02]],.022,f?5:12)});k.on('iron').box(.20,.03,.07,[0,y,-.16],.008)}},
- gateInner:'liner',in:{lip:0.55,sz:-.36,st:.47,rear:[{z:-.86,heads:0,w:.92,tilt:.36,back:.38}],card:'vinyl',cardHex:0x8a2f25,tunnel:[.16,.20],pillar:'inpaint',liner:'liner',visorHex:0x8d6f62,floor:'carpet',carpetHex:0x5a2a20,door:{stuff:'leather',hex:0x95332a,arm:'leather',armHex:0x7e2a22},
+ gateInner:'liner',in:{lip:0.55,sz:-0.532,st:.47,rear:[{z:-.86,heads:0,w:.92,tilt:.36,back:.38}],card:'vinyl',cardHex:0x8a2f25,tunnel:[.16,.20],pillar:'inpaint',liner:'liner',visorHex:0x8d6f62,floor:'carpet',carpetHex:0x5a2a20,door:{stuff:'leather',hex:0x95332a,arm:'leather',armHex:0x7e2a22},
   seat:{stuff:'leather',hex:0xa03a2e,side:'leather',sideHex:0x8f3227,seam:0xd08a72,pipes:0,fold:0x6a241c,w:.52,back:.52,head:0,bolster:.11},
   dash:{h:.28,topHex:0x2a2827,stuff:'hard',hex:0x2d2b2a,cluster:{w:.46,h:.150,hood:.045,out:.045,kind:'twin',max:240,rev:8,stuff:'inwood',hex:0x4a2b1a,r:.060,ring:'inchrome'},
    list:[{t:'plate',x:.115,y:.055,w:.31,h:.095,stuff:'inwood',hex:0x4a2b1a,z:-.002},{t:'clock',x:.018,y:.055,w:.085,h:.085},{t:'clock',x:.115,y:.055,w:.085,h:.085},{t:'clock',x:.212,y:.055,w:.085,h:.085},{t:'knobs',x:.115,y:-.005,w:.28,h:.030,n:4},{t:'plate',x:.50,y:.035,w:.44,h:.130,stuff:'inwood',hex:0x4a2b1a}],glove:0},

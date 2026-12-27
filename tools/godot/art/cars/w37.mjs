@@ -3,7 +3,7 @@ import {xj,xjunder,xjin,xjface,xjback} from './w17.mjs'
 const {lerp,bend}=K
 /** The square one made for the trail: raised, breathing above the roof, its spare wheel behind. */
 export default {...xj,id:'37',name:'Trail-XJ',R:.385,tw:.25,track:.765,colours:{paint:0x7d5428,cloth:0x9a6432,soft:0x3a2c20,hard:0x3b3a38,hard2:0x9a6a36,liner:0x7a5838,carpet:0x3a2b1e,clad:0x474a4c,inpaint:0x8a5f32,bumper:0x55534f},
- archF:[.51,.31,.985,.13],archB:[.50,.30,.965,.13],wheel:{tread:'mud',rim:'steel',stuff:'alloy',hex:0x85837c,hub:'cap',capStuff:'black',dish:.34,n:5},spare:{at:[-.12,1.10,-2.33],out:[0,0,-1]},
+ trap:1,archF:[.51,.31,.985,.13],archB:[.50,.30,.965,.13],wheel:{tread:'mud',rim:'steel',stuff:'alloy',hex:0x85837c,hub:'cap',capStuff:'black',dish:.34,n:5},spare:{at:[-.12,1.10,-2.33],out:[0,0,-1]},
  under:{...xjunder,box:{auto:0,L:.50},pipe:{...xjunder.pipe,two:0},more(k,s,g){const f=k.far;K.loose(k,{R:s.R*.93,tw:s.tw*.92,rr:s.rr,...s.wheel},[0,.53,-1.74],[0,-1,0])
    // The skid plate under the transfer case.
    k.on('steel',0x8a7c6b).at([0,g.mid-.075,-.02],[Math.PI/2,0,0],()=>k.panel(K.round([[-.40,-.24,.03],[-.10,-.24,.03],[-.04,-.17,.03],[.40,-.17,.03],[.40,.20,.03],[-.40,.20,.03]],0,3),f?[]:[-.16,.0,.12].flatMap(x=>[K.rect(x-.02,-.10,x+.02,.0,.018,3),K.rect(x-.02,.05,x+.02,.12,.018,3)]),(u,v)=>[u,v,0],{deep:.014,r:.004,back:1}))}},

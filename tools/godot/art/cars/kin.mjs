@@ -26,17 +26,18 @@ export function rearlamp(k,M,x0,x1,list,{o=.012,rib=0,frame,r=.008}={}){list.for
 /** The outline a flank side badge stands at. */
 export function side(k,s,z,y,f){k.both(()=>{const p=s.skin(...s.at(z,y));k.at(p,[0,Q,0],f)})}
 /** Letters on both flanks, each to be read. */
-export function sideword(k,s,str,z,y,h=.03,st='chrome',o={}){const p=s.skin(...s.at(z,y));word(k,str,[p[0]+.001,y,z],h,st,{rot:[0,Q,0],...o});word(k,str,[-p[0]-.001,y,z],h,st,{rot:[0,-Q,0],...o})}
+export function sideword(k,s,str,z,y,h=.03,st='chrome',o={}){const p=s.skin(...s.at(z,y));word(k,str,[p[0]+(o.lift??.001),y,z],h,st,{rot:[0,Q,0],...o});word(k,str,[-p[0]-(o.lift??.001),y,z],h,st,{rot:[0,-Q,0],...o})}
 /** A towing ball. */
 export function hitch(k,z,y=.42){if(k.far)return;k.on('frame').box(.06,.06,.16,[0,y-.03,z+.06],.008);k.on('steel').lathe([[.014,0],[.012,.03],[.025,.045],[.027,.062],[.018,.08],[0,.086]],16,[0,y,z-.03])}
 /** Glass in the roof. */
 export function sunroof(k,s,z0,z1,w=.36){k.on('black').panel(rect(-w,z0,w,z1,.05,k.far?1:4),[],(x,z)=>add(s.roof(x,z),[0,.004,0]),{flip:true,du:[-w*.5,0,w*.5],r:.003,deep:.008});k.on('dial',0x1a2226).panel(rect(-w+.02,z0+.02,w-.02,z1-.02,.04,k.far?1:4),[],(x,z)=>add(s.roof(x,z),[0,.0055,0]),{flip:true,du:[-w*.5,0,w*.5],r:0,deep:0})}
 /** Rear doors that open to both sides: seam in the middle. */
-export function barn(k,s,{y0,y1,win,x=.0,trim}={}){for(const [b,a,c,h] of [['hatch',.0025,undefined,'left'],['gate',undefined,-.0025,'right']]){lid(k,s,{y0,y1,x0:a,x1:c,bone:b,hinge:h,win:win&&{in:.09,...win},swing:1.6})}
- if(!k.far)for(const [b,q] of [['hatch',1],['gate',-1]])k.bone(b,()=>{for(const t of [.12,.5,.88]){const y=lerp(y0,y1,t),X=s.tailHalf(min(y,s.edge(s.TAIL0)-.05))*q;k.on('black').box(.05,.05,.022,[X-.02*q,y,s.dish(X,y)-.004],.005)}})
- if(!k.far)k.bone('hatch',()=>{const y=lerp(y0,y1,.42);k.on('black').box(.05,.14,.02,[.05,y,s.dish(.05,y)-.008],.006)})}
+export function barn(k,s,{y0,y1,win,x=.0,trim,hw,hinges,knob=1}={}){for(const [b,a,c,h] of [['hatch',.0025,hw,'left'],['gate',hw&&-hw,-.0025,'right']]){lid(k,s,{y0,y1,x0:a,x1:c,bone:b,hinge:h,win:typeof win==='function'?win(b==='hatch'?1:-1):win&&{in:.09,...win},swing:1.6})}
+ if(!k.far)for(const [b,q] of [['hatch',1],['gate',-1]])k.bone(b,()=>{for(const t of hinges?[]:[.12,.5,.88]){const y=lerp(y0,y1,t),X=s.tailHalf(min(y,s.edge(s.TAIL0)-.05))*q;k.on('black').box(.05,.05,.022,[X-.02*q,y,s.dish(X,y)-.004],.005)}})
+ if(hinges&&!k.far)for(const q of [1,-1])for(const y of hinges){const z=s.dish(hw*q,y);k.on('paint').box(.052,.062,.016,[(hw-.034)*q,y,z-.007],.005);k.box(.044,.062,.016,[(hw+.030)*q,y,z-.007],.005);k.on('steel').rod([hw*q,y-.036,z-.015],[hw*q,y+.036,z-.015],.0085,9)}
+ if(!k.far&&knob)k.bone('hatch',()=>{const y=lerp(y0,y1,.42);k.on('black').box(.05,.14,.02,[.05,y,s.dish(.05,y)-.008],.006)})}
 /** The rail of a sliding door on the passenger's side: from z0 back to z1. */
-export function slide(k,s,z0,z1,y){k.other(()=>{k.on('black').loft([[0,.006],[.004,.008],[.006,0],[.004,-.008],[0,-.010]].map(([o,h])=>Array.from({length:8},(_,i)=>{const z=lerp(z0,z1,i/7),p=s.skin(...s.at(z,y));return [p[0]+o,y+h,z]})),{closed:false})})}
+export function slide(k,s,z0,z1,y,{side=-1,h:H=.010,groove}={}){const go=()=>{k.on('black').loft([[0,H],[.005,H*.9],[.005,H*.45],[.005,0],[.005,-H*.45],[.005,-H*.9],[0,-H]].map(([o,h])=>Array.from({length:12},(_,i)=>{const z=lerp(z0,z1,i/11),p=s.skin(...s.at(z,y+h));return [p[0]+o,y+h,z]})),{closed:false,flip:z0>z1});if(groove&&!k.far)k.on('trim').loft([[.006,.010],[.013,.006],[.013,-.006],[.006,-.010]].map(([o,h])=>Array.from({length:12},(_,i)=>{const z=lerp(z0-.01,z1+.01,i/11),Y=y+h-H*.25,p=s.skin(...s.at(z,Y));return [p[0]+o,Y,z]})),{closed:false,flip:z0>z1})};side>0?go():k.other(go)}
 /** A roof set on a van: rises h over the rail between zf and zb; `rake` its slope ahead, crisp sides that lean in by tum. */
 export function hightop(k,s,{zf,zb,h=.42,stuff,hex,front=.5,back=.16,tum=.10,band,bandHex,round:q=.10,crown=.03,over=.012,step=.045}={}){
  const f=k.far,n=f?8:22,soft=(t)=>{t=clamp01(t);return 1-(1-t)**1.9},top=z=>max(.012,h*min(soft((zf-z)/front),soft((z-zb)/back))),Y=z=>s.rail(clampz(s,z))-.012

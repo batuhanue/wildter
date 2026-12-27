@@ -3,14 +3,14 @@ const {rect,round,lerp,bend}=K,Q=Math.PI/2
 const mix=(a,b,t)=>[16,8,0].reduce((o,q)=>o|Math.round(lerp(a>>q&255,b>>q&255,t))<<q,0)
 /** The box with its engine behind; 30 and 50 are its brothers. */
 export const t3={brand:'Volkner',wb:2.46,hw:.915,R:.332,tw:.215,rr:.185,track:.785,
- nose:2.31,rear:[[.4,-2.10],[1.1,-2.11],[1.86,-2.03]],sill:.43,lowF:.42,lowB:.46,
- edge:[[2.27,1.045],[1.98,1.150],[1.2,1.175],[-2.05,1.175]],rail:[[1.50,1.835],[.8,1.865],[-1,1.865],[-1.96,1.84]],
+ nose:2.31,rear:[[.4,-2.1],[1.26,-2.11],[1.827,-2.03]],sill:.43,lowF:.42,lowB:.46,
+ edge:[[2.27,1.045],[1.812,1.291],[1.14,1.32],[-2.05,1.336]],rail:[[1.454,1.802],[.788,1.832],[-1,1.832],[-1.96,1.807]],
  sec:[[.43,.05],[.58,.014],[.78,0],[1.02,.004],[1.175,.020]],roll:[.055,.05,.010,.016],
- A:[[2.04,1.135],[1.55,1.825]],C:null,cr:.13,tr:.10,bow:.06,sb:.11,lip:.07,lipY:.08,tf:.05,tb:.03,tum:.115,post:.06,postU:.06,ledge:.005,rake:[[.42,-.03],[.70,0],[1.0,-.03]],
- archF:[.40,.235,.735,.24],archB:[.40,.235,.735,.24],doors:[{a:1.90,a1:1.92,b:.86,sill:.50,hy:1.06}],cowl:7,drip:'paint',mouth:[rect(-.76,.800,.76,.955,.012,1),rect(-.50,.625,.50,.735,.012,1)]}
+ A:[[1.863,1.256],[1.5,1.795]],C:null,cr:.13,tr:.10,bow:.06,sb:.11,lip:.07,lipY:.08,tf:.05,tb:.03,tum:.115,post:.06,postU:.06,ledge:.005,rake:[[.42,-.03],[.70,0],[1.0,-.03]],
+ archF:[.40,.235,.735,.24],archB:[.40,.235,.735,.24],doors:[{a:1.79,a1:1.81,b:.86,sill:.5,hy:1.206}],cowl:7,drip:'paint',mouth:[rect(-.76,.800,.76,.955,.012,1),rect(-.50,.625,.50,.735,.012,1)]}
 export const t3under={kind:'uni',way:'rear',awd:1,rail:.40,mid:.40,over:[.56,.60],pan:'pan',engine:{type:'H',n:4,cover:'black',air:'round',airR:.11,at:[0,.47,-1.52],pitch:.10},front:{kind:'sla',drive:'4',ix:.30,sub:1},rear:{kind:'semi',drive:1},pipe:{path:[[.30,.40,-1.62],[.34,.36,-1.80],[.30,.34,-1.98],[.0,.35,-2.02]],can:[0,.36,-1.98],stuff:'rust'},
  tank:[{at:[.27,.40,.30],size:[.30,.16,.62],stuff:'steel',hex:0x9aa2a6},{at:[-.27,.40,.30],size:[.30,.16,.62]}]}
-export const t3in=(o={})=>({sz:1.02,back:-2.0,fl:.53,deckZ:-1.02,deckY:.86,tunnel:[.10,.05],hump:0,card:'vinyl',cardHex:0xb8965c,liner:'liner',pillar:'liner',floor:'carpet',door:{stuff:'cloth',hex:0xb99a66},
+export const t3in=(o={})=>({sz:0.887,back:-2.0,fl:.53,deckZ:-1.02,deckY:.86,tunnel:[.10,.05],hump:0,card:'vinyl',cardHex:0xb8965c,liner:'liner',pillar:'liner',floor:'carpet',door:{stuff:'cloth',hex:0xb99a66},
  seat:{stuff:'cloth',hex:0xb79a6a,side:'vinyl',sideHex:0xa6864f,seam:0xd8c194,fold:0x86683c,pipes:1,w:.54,back:.68},
  dash:{h:.27,topHex:0x33312f,stuff:'hard',hex:0x353331,cluster:{w:.46,h:.150,hood:.03,out:.04,kind:'wide',max:160,rev:6,r:.052},vents:[[-.72,.02,.06,.05],[.14,.050,.10,.036],[.14,.005,.10,.036]],list:[{t:'radio',x:.03,y:-.075,w:.20,h:.050},{t:'switches',x:.03,y:-.125,w:.18,h:.028,n:4}],shelf:1,grab:1},
  wheel:{kind:'two',hub:'bar',r:.222,t:.0135,badge:.022},mid:{box:0,gear:{ribs:4,h:.30,x:.0,z:.34},transfer:null,brake:{x:.02,z:.98,kind:'dash'}},...o})

@@ -5,7 +5,7 @@ const {rect,round,lerp,bend}=K,Q=Math.PI/2
 export default {...hauler,noquarter:0,nowell:null,id:'34',name:'Work-Cab 82',colours:{paint:0x5c543c,cloth:0x6d6249,soft:0x3a342a,hard:0x4a4336,liner:0x5a5140,carpet:0x443a2a,rim:0x6a5238,inpaint:0x524a35,clad:0x3d3c38},
  mouth:[rect(-.705,.755,.705,.965,.012,1)],wheel:{tread:'mud',rim:'steel',stuff:'rim',hub:'lock',dish:.32,n:6,lugN:6},
  under:{...haulunder,front:{kind:'solid',spring:'leaf',off:-.20,drive:1},pipe:{x:-.22,cat:.42,muffler:-.52,L:.46,tail:[-.40,.50,-2.05],stuff:'rust'},tank:{at:[.24,.42,-.72],size:[.28,.20,.46]},more(k,s,g){K.loose(k,{R:s.R-.02,tw:s.tw,rr:s.rr,...s.wheel,stuff:'rust'},[0,.60,-1.98],[0,-1,0]);k.on('frame').box(.80,.08,.10,[0,g.mid-.06,-.14],.012)}},
- in:{sz:-.14,back:-.56,card:'vinyl',cardHex:0x5f563f,tunnel:[.18,.16],floor:'carpet',carpetHex:0x443a2a,mats:1,pillar:'inpaint',visorHex:0x5e553f,door:{stuff:'vinyl',hex:0x534b38},
+ in:{sz:-0.163,back:-.56,card:'vinyl',cardHex:0x5f563f,tunnel:[.18,.16],floor:'carpet',carpetHex:0x443a2a,mats:1,pillar:'inpaint',visorHex:0x5e553f,door:{stuff:'vinyl',hex:0x534b38},
   seat:{stuff:'leather',hex:0x726749,side:'leather',sideHex:0x625840,pipes:4,seam:0x978a68,fold:0x4c442f,w:.52,back:.60},
   dash:{h:.31,topHex:0x50483a,stuff:'hard',hex:0x4b4437,cluster:{w:.42,h:.150,hood:.030,out:.045,kind:'twin',max:160,r:.054},vents:[[-.66,-.02,.085,.075],[.70,.055,.075,.060]],glove:[.30,-.130,.70,-.020],
    list:[{t:'vents',x:.03,y:.075,w:.17,h:.060},{t:'heater',x:.03,y:.018,w:.19,h:.045},{t:'radio',x:.03,y:-.040,w:.19,h:.050},{t:'cubby',x:.45,y:.055,w:.38,h:.075}]},

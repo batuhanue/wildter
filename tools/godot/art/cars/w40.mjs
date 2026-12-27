@@ -8,7 +8,7 @@ const WHITE=0xd9d7cf,RUST=0x7e4a2e,fade=Array.from({length:12},(_,i)=>{const t=i
 export default {...van,id:'40',name:'Panel 200',colours:{paint:WHITE,cloth:0x6d6e70,soft:0x343536,hard:0x4a4c4d,liner:0x8f8d86,carpet:0x2c2b2a,rim:0x8a5038,inpaint:0xb9b7af,pan:0x6b5b4d},
  tone:fade.map(([a,b,t])=>[b,a,'paint',mix(WHITE,RUST,.85*K.smooth(.10,1,t))]),side:[],mouth:[rect(-.76,.80,.76,1.00,.012,1)],wheel:{tread:'at',rim:'steel',stuff:'rim',hub:'cap',capStuff:'rim',dish:.30,hr:.02},
  under:{...vanunder,pan:'pan',pipe:{...vanunder.pipe,muffler:-.75},tank:[{at:[-.20,.44,-.55],size:[.28,.20,.90]}],more(k,s,g){K.loose(k,{R:s.R,tw:s.tw,rr:s.rr,...s.wheel},[0,.46,-2.18],[0,-1,0])}},
- in:{...vanin,dog:[.22,.465,.67,1.54],sz:.62,back:-2.45,fl:.52,hump:.14,deckZ:.13,deckY:.69,tunnel:[.19,.10],card:'vinyl',cardHex:0x6a6b6c,liner:'liner',pillar:'inpaint',floor:'hard',door:{stuff:'vinyl',hex:0x5d5e60},
+ in:{...vanin,dog:[.22,.465,.67,1.54],sz:0.463,back:-2.45,fl:.52,hump:.14,deckZ:.13,deckY:.69,tunnel:[.19,.10],card:'vinyl',cardHex:0x6a6b6c,liner:'liner',pillar:'inpaint',floor:'hard',door:{stuff:'vinyl',hex:0x5d5e60},
   seat:{stuff:'leather',hex:0x77787a,side:'leather',sideHex:0x606163,pipes:5,seam:0x9a9b9c,fold:0x4a4b4d,w:.56,back:.68},
   dash:{h:.36,topHex:0x444648,stuff:'hard',hex:0x4c4e50,cluster:{w:.48,h:.17,hood:.014,out:.0,kind:'twin',max:160,r:.062},vents:[[-.70,.05,.06,.12],[.74,.05,.12,.055]],list:[{t:'plate',x:.02,y:.0,w:.24,h:.30,stuff:'hard2',hex:0x55575a},{t:'switches',x:-.14,y:.02,w:.10,h:.04,n:2},{t:'knobs',x:-.14,y:-.055,w:.10,h:.035,n:2}],glove:[.22,-.14,.80,.0]},
   wheel:{kind:'two',hub:'pad',r:.208,t:.0135},mid:{box:0,gear:{kind:'column'},transfer:null,brake:{x:.13,z:.40}}},

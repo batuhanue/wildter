@@ -3,12 +3,12 @@ import {guard,guardunder,guardin,guardBody,guardBack} from './w14.mjs'
 const {rect,round,lerp,bend}=K,Q=Math.PI/2
 /** The short one, green under a cream roof with its little lights in the edge. */
 export default {...guard,id:'31',name:'Guard 90',wb:2.360,colours:{paint:0x6d8f76,paint2:0xe5dfcc,cloth:0x6a8a5c,soft:0x352a22,hard:0x353936,liner:0x3c5a42,carpet:0x33402f,inpaint:0x53745a,rim:0xcfc4a4,clad:0x33373a},
- nose:1.723,rear:[[.6,-2.03],[1.3,-2.03],[1.95,-1.99]],edge:[[1.68,1.225],[.78,1.265],[.44,1.33],[0,1.335],[-2.01,1.335]],rail:[[.22,1.90],[-.2,1.915],[-1.96,1.915]],A:[[.443,1.325],[.243,1.895]],C:null,yt:1.17,roofStuff:'paint2',headerStuff:'paint2',
- archF:[.49,.30,1.045,.10],archB:[.49,.30,1.02,.10],doors:[{a:.383,b:-.52,sill:.68}],side:[[[-.66,1.40,.03],[-.66,1.83,.03],[-1.80,1.83,.03],[-1.80,1.40,.03]]],sideBars:[[-1.23,1.40,1.83]],dv:[.74,1.12],
+ nose:1.723,rear:[[.6,-2.03],[1.37,-2.03],[2.02,-1.88]],edge:[[1.68,1.176],[.78,1.277],[.43,1.367],[.018,1.378],[-2.01,1.405]],rail:[[.251,1.94],[-.154,1.961],[-1.851,1.985]],A:[[.433,1.358],[.273,1.933]],C:null,yt:1.17,roofStuff:'paint2',headerStuff:'paint2',
+ trap:1,archF:[.49,.30,1.045,.10],archB:[.49,.30,1.02,.10],doors:[{a:.425,b:-.47,sill:.68}],side:[[[-.613,1.452,.03],[-.6,1.882,.03],[-1.711,1.897,.03],[-1.782,1.467,.03]]],sideBars:[[-1.23,1.40,1.83]],dv:[.74,1.12],
  swell:(x,z)=>.030*K.smooth(.44,.36,Math.abs(x))*K.smooth(1.70,1.58,z)+.022*Math.exp(-((x/.19)**6))*K.smooth(1.53,.98,z),mouth:[rect(-.43,.835,.43,1.135,.015,2)],
  wheel:{tread:'mud',rim:'steel',stuff:'rim',hub:'grease',dish:.36,n:8,lugN:5},spare:{at:[-.12,1.14,-2.22]},
  under:{...guardunder,pipe:{x:.24,cat:.30,muffler:-.52,L:.40,rear:-1.55,tail:[-.46,.50,-1.92],stuff:'rust'},tank:{at:[0,.50,-1.66],size:[.58,.20,.32]}},
- in:guardin({sz:-.37,rear:[{z:-1.10,heads:0,w:.98}],card:'inpaint',cardHex:0x5c7c60,pillar:'inpaint',liner:'liner',visorHex:0xa79c86,door:{stuff:'inpaint',hex:0x55755a,arm:'inblack'},belt:0x3a3c3a,seat:{stuff:'leather',hex:0x6d8c5e,side:'leather',sideHex:0x5f7d52,pipes:4,seam:0x9db58a,fold:0x476040,w:.52,bolster:.05},
+ in:guardin({sz:-0.378,rear:[{z:-1.10,heads:0,w:.98}],card:'inpaint',cardHex:0x5c7c60,pillar:'inpaint',liner:'liner',visorHex:0xa79c86,door:{stuff:'inpaint',hex:0x55755a,arm:'inblack'},belt:0x3a3c3a,seat:{stuff:'leather',hex:0x6d8c5e,side:'leather',sideHex:0x5f7d52,pipes:4,seam:0x9db58a,fold:0x476040,w:.52,bolster:.05},
   dash:{h:.28,stuff:'inpaint',hex:0x55755a,topHex:0x55755a,top:'inpaint',cluster:{w:.40,h:.145,hood:.006,out:.055,kind:'twin',stuff:'inpaint',hex:0x64856a,rimHex:0x45604a,max:160,r:.050},vents:[],glove:0,shelf:1,
    list:[{t:'plate',x:.02,y:-.035,w:.27,h:.15,stuff:'inpaint',hex:0x64856a,z:.012},{t:'knobs',x:.02,y:-.080,w:.18,h:.03,n:4,z:.020},{t:'cubby',x:.42,y:.040,w:.42,h:.075}]},
   wheel:{kind:'drill',hub:'round',hr:.046,r:.215,t:.0115,stuff:'soft',metal:'steel',badge:.022,at:[.10,Math.PI-.10,-Q]},mid:{w:.17,h:.27,stuff:'inpaint',hex:0x5c7d60,cups:1,gear:{ribs:3,x:.05,h:.27,z:.22,bootStuff:'inblack'},transfer:{x:-.07,h:.17,z:.20},arm:'leather',armHex:0x5f7d52,brake:{x:.17,z:.14}}}),

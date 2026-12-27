@@ -3,16 +3,16 @@ import {cab,cabunder,cabin} from './w12.mjs'
 const {rect,round,lerp,bend}=K
 /** The mid-size double cab with the big open mouth. */
 export default {...cab,id:'24',brand:'Kuroda',name:'Canyon Crew',wb:3.236,hw:.925,R:.395,tw:.265,rr:.210,track:.795,colours:{paint:0x6d7276,cloth:0x4a4d51,soft:0x2d2f32,hard:0x34373a,liner:0x4a4c4f,clad:0x2f3134},
- nose:2.44,rear:[[.5,-2.74],[1.27,-2.74]],sill:.50,lowF:.48,lowB:.60,cab:[-1.12],
- edge:[[2.38,1.055],[1.9,1.130],[1.0,1.185],[0,1.20],[-1.16,1.225],[-2.7,1.235]],rail:[[.28,1.695],[-.35,1.735],[-1.04,1.71]],
+ nose:2.372,rear:[[.5,-2.74],[1.27,-2.74]],sill:.50,lowF:.48,lowB:.60,cab:[-1.12],
+ edge:[[2.318,1.058],[1.883,1.156],[.829,1.252],[.088,1.272],[-1.179,1.303],[-2.7,1.321]],rail:[[.435,1.73],[-.275,1.793],[-1.04,1.79]],
  sec:[[.50,.045],[.68,.012],[.88,0],[1.04,.004],[1.23,.028]],roll:[.10,.075,.014,.018],
- A:[[1.12,1.175],[.24,1.695]],C:[[-1.12,1.235],[-.93,1.685]],cr:.24,tr:.12,bow:.13,lip:.12,lipY:.09,rake:[[.48,-.10],[.68,-.02],[.84,0],[1.0,-.03],[1.06,-.06]],
- archF:[.52,.30,.965,.34],archB:[.52,.30,.955,.34],doors:[{a:.92,a1:.96,b:-.16,b2:-.13,sill:.56,hy:1.05},{a:-.16,a2:-.13,b:-1.02,b1:-1.04,b2:-.96,sill:.56,hy:1.07}],
+ A:[[.92,1.236],[.395,1.727]],C:[[-1.14,1.314],[-.93,1.778]],cr:.24,tr:.12,bow:.13,lip:.12,lipY:.09,rake:[[.48,-.10],[.68,-.02],[.84,0],[1.0,-.03],[1.06,-.06]],
+ archF:[.52,.30,.965,.34],archB:[.52,.30,.955,.34],doors:[{a:.88,a1:.92,b:.11,b2:.14,sill:.56,hy:1.122},{a:.11,a2:.14,b:-.88,b1:-.9,b2:-.82,sill:.56,hy:1.147}],
  swell:(x,z)=>.020*K.smooth(.62,.36,Math.abs(x))*K.smooth(2.35,1.8,z),mouth:[round([[-.37,.735,.03],[.37,.735,.03],[.46,.835,.04],[.38,.985,.04],[-.38,.985,.04],[-.46,.835,.04]],0,3),rect(-.44,.565,.44,.655,.02,2)],
  wheel:{tread:'at',rim:'split',stuff:'black',hex:0x26282a,N:6,n:6,dish:.44,hub:'cap',capStuff:'black',sw:.32},
  under:{...cabunder,rail:.42,engine:{type:'V',n:6,cover:'cover',air:'cover'},box:{auto:0,L:.56},pipe:{x:-.27,cat:.55,muffler:-.70,tail:[-.80,.52,-2.42]},tank:{at:[.26,.42,-.62],size:[.28,.20,.80]},
   more(k,s,g){K.loose(k,{R:s.R-.02,tw:s.tw,rr:s.rr,tread:'at',rim:'steel',stuff:'steel'},[0,.62,-2.24],[0,-1,0]);K.shield(k,[-.36,2.14,.36,1.62],.53,{stuff:'frame',holes:2})}},
- in:cabin({auto:0,sz:.0,back:-1.04,rear:[{z:-.72,heads:[-.42,.42],w:1.38,tilt:.14}],card:'soft',cardHex:0x303235,door:{mod:1,trim:'hard2',stuff:'leather',hex:0x43464a},seat:{stuff:'leather',hex:0x595c60,side:'leather',sideHex:0x44474b,seam:0x86898d,fold:0x393b3e,pipes:1,w:.54,back:.65,bolster:.09},
+ in:cabin({auto:0,sz:-0.15,back:-1.04,rear:[{z:-.72,heads:[-.42,.42],w:1.38,tilt:.14}],card:'soft',cardHex:0x303235,door:{mod:1,trim:'hard2',stuff:'leather',hex:0x43464a},seat:{stuff:'leather',hex:0x595c60,side:'leather',sideHex:0x44474b,seam:0x86898d,fold:0x393b3e,pipes:1,w:.54,back:.65,bolster:.09},
   dash:{h:.34,bow:.05,topHex:0x35383b,stuff:'hard',hex:0x2f3235,cluster:{w:.38,h:.150,hood:.045,out:.045,kind:'mod',max:220,rev:7,ring:'inchrome',r:.052},vents:[[-.70,.03,.065,.065],[-.09,.055,.062,.062],[.76,.03,.065,.065]],trim:'insilver',trimHex:0x7d8184,trimY:-.03,trimH:.014,stack:{w:.29,x:.05,y:.150,panel:'hard',hex:0x26282a,list:[{t:'screen',h:.130,sw:.84},{t:'radio',h:.034},{t:'heater',h:.055,dials:1},{t:'switches',h:.032,n:6,lit:[2]}]}},
   wheel:{kind:'x4',hub:'pad',r:.195,trim:'insilver',grips:1,badge:.024},mid:{w:.145,h:.26,gear:{boot:'soft',h:.19,x:.03},transfer:null,cups:1,arm:'leather',armHex:0x44474b,brake:{x:.05}}}),
  body(k,s){

@@ -3,17 +3,17 @@ const {rect,round,lerp,bend}=K,Q=Math.PI/2
 /** The rally coupe with the blistered wings. */
 export default {
  id:'23',brand:'Alpenkraft',name:'Coupe GT',wb:2.524,hw:.808,R:.315,tw:.215,rr:.195,track:.735,colours:{paint:0x426b90,cloth:0x4d7ba6,soft:0x27282b,hard:0x2f3135,liner:0x3a3c40,clad:0x2b2d30,pan:0x3a3c3f,carpet:0x26282c},
- nose:2.10,rear:[[.35,-2.16],[.80,-2.17],[.95,-2.14]],sill:.27,lowF:.28,lowB:.30,deck:'boot',
- edge:[[2.08,.775],[1.6,.835],[.92,.905],[0,.925],[-1.4,.945],[-2.15,.935]],rail:[[.18,1.285],[-.3,1.315],[-.95,1.275]],
+ nose:2.032,rear:[[.35,-2.16],[.8,-2.17],[.95,-2.14]],sill:.27,lowF:.28,lowB:.30,deck:'boot',
+ edge:[[2.014,.687],[1.578,.781],[.613,.909],[-.139,.929],[-1.426,.95],[-2.15,.94]],rail:[[.15,1.355],[-.336,1.402],[-.995,1.385]],
  sec:[[.27,.04],[.40,.012],[.58,0],[.74,.002],[.92,.020]],roll:[.035,.035,.012,.020],
- A:[[.92,.905],[.12,1.275]],C:[[-1.72,.955],[-.93,1.265]],cr:.075,tr:.07,bow:.03,sb:.07,cb:.05,lip:.045,lipY:.035,tf:.05,tb:.04,tum:.145,post:.06,postU:.05,
- archF:[.375,.21,.655,.18],archB:[.375,.21,.655,.18],doors:[{a:.84,b:-.42,b2:-.36,sill:.33,hy:.80}],side:[[[-.49,.985,.03],[-.44,1.235,.035],[-.90,1.215,.06],[-1.26,.985,.03]]],
+ A:[[.61,.901],[.09,1.354]],C:[[-1.735,.958],[-.975,1.374]],cr:.075,tr:.07,bow:.03,sb:.07,cb:.05,lip:.045,lipY:.035,tf:.05,tb:.04,tum:.145,post:.06,postU:.05,
+ archF:[.375,.21,.655,.18],archB:[.375,.21,.655,.18],doors:[{a:.62,b:-.48,b2:-.42,sill:.33,hy:.804}],side:[[[-.545,1.002,.03],[-.482,1.309,.035],[-.944,1.304,.06],[-1.293,1.003,.03]]],
  dome:.028,edgeH:.032,crown:.020,cm:.07,swell:(x,z)=>.007*K.smooth(.34,.31,Math.abs(x)),mouth:[rect(-.72,.615,.72,.735,.012,1)],
  wheel:{tread:'road',rim:'holes',holes:12,hr:.040,hc:.72,stuff:'alloy',hex:0xb3b7b9,hub:'cap',capStuff:'alloy',dish:.34},
  under:{kind:'uni',awd:1,pan:'pan',engine:{n:5,cover:'alloy',air:'box'},box:{auto:0,L:.56},front:{kind:'strut',drive:1,ix:.27,sub:1},rear:{kind:'strut',drive:1,ix:.26},pipe:null,tank:[{at:[.24,.32,-.92],size:[.28,.15,.26]},{at:[-.24,.32,-.92],size:[.28,.15,.26]},{at:[0,.36,-1.86],size:[.56,.18,.30]}],
   // Two pipes from the turbo to one box, two again over the shafts, a silencer on either side.
   more(k,s,g){const f=k.far,F=s.F,y=g.mid-.05,pot=(x,z,L,a,b,m)=>k.on(m).at([x,y,z],[Q,0,0],()=>{const n=f?8:20;k.loft([[-L/2-.05,.4],[-L/2,.92],[-L/2+.02,1],[L/2-.02,1],[L/2,.92],[L/2+.05,.4]].map(([h,q])=>Array.from({length:n},(_,i)=>{const t=i/n*2*Math.PI;return [Math.cos(t)*a*q,h,Math.sin(t)*b*q]})),{caps:true,flip:true})}),ya=g.over(1)-.035;k.both(()=>{pot(.22,.62,.22,.055,.042,'steel');k.on('rust').tube(bend([[.15,y+.14,1.08],[.21,y,.90],[.22,y,.62],[.21,y,.38],[.05,y,.10],[.05,y,-.02]],.08),.022,f?5:9);k.tube(bend([[.05,y,-.22],[.05,y,-.42],[.06,y,-.72],[.24,ya,-F],[.42,ya,-F-.24],[.44,y+.03,-F-.42]],.09),.022,f?5:9);k.on('steel').at([.45,y+.04,-F-.60],[Q,0,0],()=>k.lathe([[0,-.17],[.05,-.17],[.072,-.15],[.072,.15],[.05,.17],[0,.17]],f?8:18));k.on('rust').tube(bend([[.45,y+.04,-F-.76],[.45,.30,-F-.86],[.45,.29,-2.22]],.04),.021,f?5:9);k.on('chrome').tube([[.45,.29,-2.14],[.45,.29,-2.23]],.024,f?5:12)});pot(0,-.12,.24,.105,.052,'steel')}},
- in:{lip:0.545,sz:-.20,rear:[{z:-.90,heads:0,w:.98,tilt:.36,back:.46}],card:'soft',cardHex:0x35383c,tunnel:[.15,.18],pillar:'liner',door:{stuff:'leather',hex:0x456f96,arm:'leather',armHex:0x3d6388},
+ in:{lip:0.545,sz:-0.433,rear:[{z:-.90,heads:0,w:.98,tilt:.36,back:.46}],card:'soft',cardHex:0x35383c,tunnel:[.15,.18],pillar:'liner',door:{stuff:'leather',hex:0x456f96,arm:'leather',armHex:0x3d6388},
   seat:{stuff:'leather',hex:0x4f7dA8,side:'leather',sideHex:0x436c93,seam:0x9dbbd6,fold:0x2e4c68,pipes:3,w:.53,back:.64,bolster:.13},
   dash:{h:.28,topHex:0x2e3033,stuff:'hard',hex:0x303236,cluster:{w:.44,h:.150,hood:.055,out:.07,kind:'wide',max:260,rev:8,r:.050},vents:[[-.62,.0,.10,.055],[.64,.02,.10,.055]],stack:{w:.23,x:.01,y:.085,panel:'hard',hex:0x292b2e,list:[{t:'vents',h:.050},{t:'radio',h:.048},{t:'heater',h:.046},{t:'deck',h:.046}]}},
   wheel:{kind:'drill',hub:'round',hubStuff:'inblack',hr:.044,r:.186,t:.0155,badge:.020},mid:{w:.125,h:.24,gear:{boot:'leather',h:.17,x:.02},transfer:null,arm:0,brake:{x:.05}}},

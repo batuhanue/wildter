@@ -5,7 +5,7 @@ export const guard={brand:'Highlander',hw:.885,R:.405,tw:.250,rr:.205,track:.765
  sill:.60,lowF:.62,lowB:.62,sec:[[.60,.012],[.90,.004],[1.10,0],[1.20,.002],[1.33,.012]],roll:[.035,.035,.030,.028],
  cr:.055,tr:.05,bow:.0,sb:.012,lip:.045,lipY:.035,tf:.0,tb:.0,tum:.070,post:.05,postU:.05,ledge:.006,dome:.045,edgeH:.05,crown:.004,cowl:0,drip:'paint',sm:.045}
 export const guardunder={kind:'ladder',transfer:1,rail:.40,mid:.60,engine:{n:4,diesel:1,cover:'cover',air:'round'},box:{auto:0,L:.46},front:{kind:'solid',spring:'coil',off:-.20,drive:1},rear:{kind:'solid',spring:'coil'}}
-export const guardin=(o={})=>({sz:-.16,card:'hard',floor:'rubber',pillar:'inpaint',tunnel:[.20,.20],mats:1,
+export const guardin=(o={})=>({sz:-0.123,card:'hard',floor:'rubber',pillar:'inpaint',tunnel:[.20,.20],mats:1,
  dash:{h:.27,stuff:'hard',hex:0x3a3c3c,topHex:0x373938,cluster:{w:.42,h:.155,hood:.03,out:.09,kind:'wide',max:160},vents:[[.62,.04,.12,.05]],shelf:1,stack:{w:.28,x:.02,panel:'hard',hex:0x333535,list:[{t:'vents',h:.052,clock:1},{t:'radio',h:.055},{t:'heater',h:.050,dials:1},{t:'switches',h:.03,n:5}]}},
  wheel:{kind:'t4',spokes:4,hub:'pad',r:.205,t:.0145},mid:{w:.17,h:.26,stuff:'inpaint',cups:1,gear:{ribs:5,x:.03,h:.27,z:.22},transfer:{x:-.06,h:.19,z:.20},arm:'leather',brake:{x:.14,z:.10}},...o})
 /** Face and hung parts of it. */
@@ -28,8 +28,8 @@ export function guardBack(k,s,{y0=.66,y1=1.86,x0=-.50,x1=.42,win=[1.36,1.76]}={}
  K.lid(k,s,{y0,y1,x0,x1,bone:'hatch',hinge:'left',swing:1.7,win:{y0:win[0],y1:win[1],m:.06,in:.06,r:.035},r:.03});if(!f)k.bone('hatch',()=>{k.on('black');for(const y of [.86,1.25,1.62])k.box(.13,.045,.020,[x1-.04,y,s.dish(x1,y)-.008],.005);k.box(.05,.12,.03,[x0+.07,1.18,s.dish(0,1.18)-.012],.006)})
  k.on('inpaint').panel(R.map(([x,y])=>[x*.97,y]),[rect(x0,y0,x1,y1,.03,3),...[1,-1].map(q=>{const a=q>0?x1+.055:-h(1.45)+.06,b=q>0?h(1.45)-.06:x0-.055;return b-a>.09?rect(a,win[0],b,win[1],.03,3):null}).filter(Boolean)],(x,y)=>[x,y,s.dish(x,y)+.035],{r:0,deep:0})}
 export default {...guard,id:'14',name:'Guard 110',wb:2.794,colours:{paint:0x2f5a3a,cloth:0x3d5c3f,soft:0x2c2e2d,hard:0x353837,liner:0x33533a,carpet:0x2d4a33},
- nose:1.94,rear:[[.6,-2.42],[1.3,-2.42],[1.95,-2.38]],edge:[[1.9,1.225],[1.0,1.265],[.66,1.33],[.2,1.335],[-2.4,1.335]],rail:[[.42,1.90],[0,1.915],[-2.35,1.915]],A:[[.66,1.325],[.46,1.895]],C:null,yt:1.17,
- archF:[.49,.30,1.045,.10],archB:[.49,.30,1.02,.10],doors:[{a:.60,b:-.26,sill:.68,top:0},{a:-.26,b:-1.00,b1:-1.04,sill:.68}],side:[[[-1.14,1.40,.03],[-1.14,1.83,.03],[-2.24,1.83,.03],[-2.24,1.40,.03]]],dv:[.74,1.12],
+ nose:1.94,rear:[[.6,-2.42],[1.374,-2.42],[2.017,-2.3]],edge:[[1.9,1.176],[1,1.281],[.71,1.372],[.354,1.382],[-2.4,1.414]],rail:[[.529,1.882],[.105,1.911],[-2.27,1.994]],A:[[.71,1.364],[.57,1.875]],C:null,yt:1.17,
+ trap:1,archF:[.49,.30,1.045,.10],archB:[.49,.30,1.02,.10],doors:[{a:.77,b:0,sill:.68,top:0},{a:0,b:-.73,b1:-.77,sill:.68}],side:[[[-.907,1.46,.03],[-1.024,1.87,.03],[-2.165,1.905,.03],[-2.2,1.476,.03]]],dv:[.74,1.12],
  swell:(x,z)=>.030*K.smooth(.44,.36,Math.abs(x))*K.smooth(1.92,1.80,z)+.022*Math.exp(-((x/.19)**6))*K.smooth(1.75,1.2,z),mouth:[rect(-.43,.835,.43,1.135,.015,2)],
  wheel:{tread:'mud',rim:'steel',stuff:'black',hub:'grease',dish:.34,n:8,lugN:5},
  under:{...guardunder,pipe:{x:.25,cat:.30,muffler:-.80,tail:[.52,.52,-2.36]},tank:{at:[0,.50,-1.98],size:[.66,.20,.36]},more(k,s,g){K.shield(k,[-.36,-.15,-.10,-.85],g.mid-.10,{holes:4});K.shield(k,[-.34,1.86,.34,1.55],.58,{stuff:'steel',holes:5})}},

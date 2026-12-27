@@ -8,8 +8,10 @@ export const raised=(map,o)=>{const h=1e-3;return (u,v,w=0)=>{const a=sub(map(u+
 /** The nose as one sheet: (s, y), looking ahead it faces the viewer. `back`: the tail, its s runs to the car's right as seen from behind. */
 export function sheets(s){
  const HX=s.tailHalf(.7),V=(z,y)=>s.V(z,y)
- const nose=(q,v)=>{const p=s.flank(s.FU+s.FX-abs(q),v);return [q<0?-p[0]:p[0],p[1],p[2]]}
- const tail=(q,v)=>{const p=s.flank(s.RU-(HX-abs(q)),v);return [q<0?p[0]:-p[0],p[1],p[2]]}
+ // What the arc misses the middle by at this height is spread over the half, so that both halves meet there.
+ const mid=(p,u0,v,q,H)=>p[0]-s.flank(u0,v)[0]*max(0,1-abs(q)/H)
+ const nose=(q,v)=>{const p=s.flank(s.FU+s.FX-abs(q),v),x=mid(p,s.FU+s.FX,v,q,.5);return [q<0?-x:x,p[1],p[2]]}
+ const tail=(q,v)=>{const p=s.flank(s.RU-(HX-abs(q)),v),x=mid(p,s.RU-HX,v,q,.5);return [q<0?x:-x,p[1],p[2]]}
  return {nose:(q,y)=>nose(q,V(min(s.NOSE,s.FU+s.FX-abs(q)),y)),noseV:nose,tail:(q,y)=>tail(q,V(max(s.TAIL0,s.RU-HX+abs(q)),y)),HX,sOf:z=>s.FU+s.FX-z,sOfB:z=>z-s.RU+HX}
 }
 const fine=(a,b,S)=>[...range(a,b,.12),...[S,S+.03,S+.06,S+.09,S+.13,S+.18].flatMap(v=>[v,-v])]
@@ -39,8 +41,8 @@ export function bar(k,p,q,w,t){const L=hypot(...sub(q,p));if(L<1e-6)return;const
 export function lamp(k,M,l){
  const f=k.far,z=l.o??0;for(const sg of l.one?[l.one]:[1,-1]){const x=l.x*sg,p=M.nose(x,l.y),yaw=l.yaw??0;k.at([p[0],p[1],p[2]+z],[0,yaw*sg,0],()=>{
   if(l.kind==='round'){const r=l.r;k.at([0,0,0],[Q,0,0],()=>{if(!f)k.on('black').lathe([[r*.2,-.03],[r*1.0,-.012],[r*1.06,.004]],24);if(l.ring!==null)k.on(l.ring??'chrome').lathe([[r*1.10,-.012],[r*1.13,.004],[r*1.07,.014],[r*.99,.016],[r*.95,.006]],f?14:34);k.on(l.lens??'lamp').lathe([[r*.96,.004],[r*.86,.014],[r*.68,.023],[r*.45,.029],[r*.2,.032],[0,.033]],f?14:36)});if(!f&&l.flute!==0){const PF=[[0,.033],[.2,.032],[.45,.029],[.68,.023],[.86,.014],[.96,.004]],Y=q=>{const t=q/r;for(let i=0;i<5;i++)if(t<=PF[i+1][0])return lerp(PF[i][1],PF[i+1][1],(t-PF[i][0])/(PF[i+1][0]-PF[i][0]))+.0006;return .004};for(let i=-4;i<=4;i++){const x=i*r*.2,h=Math.sqrt(Math.max(0,(r*.84)**2-x*x));if(h<r*.2)continue;k.tube([-1,-.75,-.5,-.25,0,.25,.5,.75,1].map(t=>[x,t*h,Y(hypot(x,t*h))+.0]),.0013,3)}}if(l.cage&&!f){k.on('black');for(const a of [0,1,2,3])k.at([0,0,.036],[0,0,a*PI/4],()=>k.rod([-r*1.05,0,-.01],[r*1.05,0,-.01],.0032,5))}}
-  else{const w=l.w/2,h=l.h/2,r=l.cr??.012,R=rect(-w,-h,w,h,r,f?1:4);if(!f&&l.ring!==null)k.on(l.ring??'chrome').bead(R,(u,v)=>[u,v,0],[[-.002,-.012],[0,.010],[.005,.012],[.010,.002],[.010,-.012]]);k.on(l.lens??'lamp').panel(R,[],(u,v)=>[u,v,.006+.010*(1-(u/w)**2)*(1-(v/h)**2)],{du:f?[]:[-w*.6,-w*.25,w*.25,w*.6],dv:f?[]:[-h*.5,0,h*.5],r:.003,deep:.02})
-   if(!f)for(let i=1;i<(l.ribs??0);i++)k.box(.0025,l.h*.9,.003,[-w+l.w*i/l.ribs,0,.0055+.010*(1-(2*i/l.ribs-1)**2)],.001)
+  else{const w=l.w/2,h=l.h/2,r=l.cr??.012,R=rect(-w,-h,w,h,r,f?1:4);if(l.bez&&!f)k.on(l.bezStuff??'black').panel(grow(R,l.bez),[R],(u,v)=>[u,v,-.002],{r:.004,deep:.03});if(!f&&l.ring!==null)k.on(l.ring??'chrome').bead(R,(u,v)=>[u,v,0],[[-.002,-.012],[0,.010],[.005,.012],[.010,.002],[.010,-.012]]);k.on(l.lens??'lamp').panel(R,[],(u,v)=>[u,v,.006+.010*(1-(u/w)**2)*(1-(v/h)**2)],{du:f?[]:[-w*.6,-w*.25,w*.25,w*.6],dv:f?[]:[-h*.5,0,h*.5],r:.003,deep:.02})
+   if(!f)k.faint(()=>{for(let i=1;i<(l.ribs??0);i++)k.box(.0025,l.h*.9,.003,[-w+l.w*i/l.ribs,0,.0055+.010*(1-(2*i/l.ribs-1)**2)],.001)})
   }})}
 }
 /** A lamp under a clear cover that follows the skin: outline in (s, y), what is in it by name. */
@@ -55,7 +57,7 @@ export function cover(k,s,M,L,{ring='black',back='iron',things=[],bulge=.015,dee
 /** Lens straight on the skin: turn lamps, side lights, tail lamps. */
 export function lens(k,map,L,stuff,{r=.008,o=.004,rib=0,frame,both=true,deep=.012,du}={}){
  const f=k.far;for(const sg of both?[1,-1]:[1]){const l=round(L.map(([a,b,q])=>[a*sg,b,q??r]),0,f?1:3),d=f?[]:du??range(-1.9,1.9,.06);if(frame&&!f)k.on(frame).bead(l,raised(map,0),[[-.001,-.006],[0,o+.003],[.005,o+.002],[.008,-.006]],{du:d});k.on(stuff).panel(l,[],raised(map,o),{du:d,r:.0025,deep})
-  if(rib&&!f){const xs=l.map(p=>p[0]),ys=l.map(p=>p[1]),a=min(...xs),b=max(...xs),c=min(...ys),e=max(...ys),n=Math.round((e-c)/rib);for(let i=1;i<n;i++){const y=lerp(c,e,i/n),q=raised(map,o+.001);bar(k,q(a+.008,y),q(b-.008,y),.003,.003)}}}
+  if(rib&&!f){const xs=l.map(p=>p[0]),ys=l.map(p=>p[1]),a=min(...xs),b=max(...xs),c=min(...ys),e=max(...ys),n=Math.round((e-c)/rib);k.faint(()=>{for(let i=1;i<n;i++){const y=lerp(c,e,i/n),q=raised(map,o+.001);bar(k,q(a+.008,y),q(b-.008,y),.003,.003)}})}}
 }
 /** A bumper swept round an end. prof: [out of the skin, height] from the top round to the bottom. */
 export function sweep(k,map,s1,prof,stuff,{y,cuts=[],caps=true,off=0,s0}={}){
@@ -64,5 +66,16 @@ export function sweep(k,map,s1,prof,stuff,{y,cuts=[],caps=true,off=0,s0}={}){
  const rings=pts.map(q=>{const p=map(q,y);let n=nrm(q);n=unit(n.map(v=>v*1));const c=map(0,y),flip=(n[2]*(c[2]>0?1:-1)<0&&abs(n[2])>.2)||(abs(n[2])<=.2&&n[0]*p[0]<0)?-1:1;return prof.map(([o,h])=>[p[0]+n[0]*flip*(o+off),h,p[2]+n[2]*flip*(o+off)])})
  k.on(stuff).loft(rings,{closed:true,caps,flip:map(0,y)[2]>0?sg<0:sg>0?false:false});return rings
 }
-/** A plate with the maker's letters. */
-export function plate(k,s,p,yaw=0,tilt=0,w=.44,h=.105){k.at(p,[tilt,yaw,0],()=>{k.on('plate').box(w,h,.006,[0,0,0],.003);if(k.far)return;k.on('ink').panel(rect(-w/2+.006,-h/2+.005,w/2-.006,h/2-.005,.006,2),[rect(-w/2+.010,-h/2+.009,w/2-.010,h/2-.009,.004,2)],(u,v)=>[u,v,.0042],{deep:.001,r:0});const two=w<h*2.6;for(const [t,y,q] of two?[['WLD',h*.21,h*.33],[s.id,-h*.21,h*.33]]:[['WLD-'+s.id,0,Math.min(h*.62,(w-.066)/5.3)]])word(k,t,[.016,y,.003],q,'ink',{deep:.0012,t:.13,gap:.30});k.on('red').box(.026,h-.016,.001,[-w/2+.022,0,.0033],.0004)})}
+/** A plate with the maker's letters: small, off-white, with the years on it. */
+export function plate(k,s,p,yaw=0,tilt=0,w=.40,h=.088){k.at(p,[tilt,yaw,0],()=>{k.on('plate',0xc9c5b6).box(w,h,.006,[0,0,0],.003);if(k.far)return;k.on('ink',0x5a5c5a).panel(rect(-w/2+.005,-h/2+.004,w/2-.005,h/2-.004,.006,2),[rect(-w/2+.0075,-h/2+.0065,w/2-.0075,h/2-.0065,.005,2)],(u,v)=>[u,v,.0036],{deep:.0005,r:0});const two=w<h*2.6;for(const [t,y,q] of two?[['WLD',h*.21,h*.33],[s.id,-h*.21,h*.33]]:[['WLD '+s.id,0,Math.min(h*.60,(w-.05)/5.3)]])word(k,t,[0,y,.0028],q,'ink',{deep:.0010,t:.105,gap:.34});k.on('steel');for(const x of [-1,1])k.at([x*w*.44,h*.30,.003],[Q,0,0],()=>k.lathe([[.005,0],[.004,.002],[0,.0025]],6))})}
+/** A moulding laid on the nose along any closed line: w half its breadth, h how proud it stands. */
+export function bezel(k,map,L,stuff,{w=.010,h=.010,deep=.02,closed=true,r}={}){const f=k.far,l=r===null?L:round(L.map(([a,b,q])=>[a,b,q??r??.01]),0,f?1:4);k.on(stuff).bead(l,raised(map,0),[[-w,-deep],[-w,h*.55],[-w*.45,h],[w*.45,h],[w,h*.55],[w,-deep*.3]],{du:f?[]:range(-1.6,1.6,.10)})}
+/** The end as it stands at one height, upright: what sits on a bumper lies on this, not on the leaning skin behind it. */
+export const wall=(map,y0,o=0)=>raised((q,y)=>{const p=map(q,y0);return [p[0],y,p[2]]},o)
+/** A sheet of anything cut to a line on the nose or tail, o out of it; `edge`: how round its rim is. */
+/** The same on both sides: the line given for the car's left. */
+export const twin=(k,map,L,stuff,o)=>{for(const q of [1,-1])sheet(k,map,L.map(([a,b,r])=>[a*q,b,r]),stuff,o)}
+export function sheet(k,map,L,stuff,{o=.003,r,hex,deep=.01,holes=[],edge=.003}={}){const f=k.far;k.on(stuff,hex).panel(round(L.map(([a,b,q])=>[a,b,q??r??.01]),0,f?1:4),f?[]:holes.map(h=>round(h.map(([a,b,q])=>[a,b,q??.006]),0,3)),raised(map,o),{du:f?[]:range(-1.6,1.6,.08),r:edge,deep})}
+
+/** Rows of slots cut in the bonnet before the screen: on both sides, from x0 out to x1. */
+export function hoodslots(k,s,z,x0,x1,n=9,{len=.05,w=.008,one}={}){if(k.far)return;k.bone('hood',()=>{for(const q of one?[one]:[1,-1])for(let i=0;i<n;i++){const x=q*lerp(x0,x1,i/(n-1)),p=s.hood(x,z),r=s.hood(x,z+len);k.on('ink',0x100e0c).panel(rect(-w/2,0,w/2,1,w*.3,2),[],(a,b)=>[lerp(p[0],r[0],b)+a,lerp(p[1],r[1],b)+.0014,lerp(p[2],r[2],b)],{flip:true,r:0,deep:0})}})}

@@ -8,19 +8,19 @@ export function wings(k,s,L,{x0=.50,x1=.83,stuff='paint',lip=.050}={}){
 }
 export default {
  id:'27',calm:1,brand:'Kuroda',name:'FJ-Classic',wb:2.285,hw:.832,R:.385,tw:.235,rr:.195,track:.720,colours:{paint:0x747457,paint2:0xe4dfd0,cloth:0x6d6d4c,soft:0x2f302c,hard:0x5f6047,liner:0x8a8a70,carpet:0x3a392d,rim:0xb3a37e,inpaint:0x6b6c50,clad:0x3a3c37},
- nose:1.70,rear:[[.5,-1.80],[1.1,-1.80],[1.95,-1.775]],sill:.60,lowF:.70,lowB:.62,slim:[.665,.560,.545],
- edge:[[1.68,1.105],[1.2,1.145],[.62,1.185],[0,1.190],[-1.78,1.190]],rail:[[.42,1.840],[0,1.855],[-1.75,1.845]],
+ nose:1.53,rear:[[.5,-1.8],[1.113,-1.8],[2,-1.825]],sill:.60,lowF:.70,lowB:.62,slim:[.665,.560,.545],
+ edge:[[1.517,1.105],[1.2,1.194],[.268,1.305],[-.251,1.285],[-1.78,1.204]],rail:[[.133,1.851],[-.242,1.873],[-1.803,1.894]],
  sec:[[.60,.018],[.74,.004],[.95,0],[1.10,.003],[1.19,.012]],roll:[.055,.045,.012,.016],
- A:[[.60,1.185],[.44,1.835]],C:null,cr:.045,tr:.050,bow:.012,sb:.02,lip:.05,lipY:.035,tf:0,tb:.0,tum:.045,post:.06,postU:.06,ledge:.006,dome:.030,edgeH:.045,crown:.034,roofStuff:'paint2',headerStuff:'paint',drip:'paint2',cowl:0,hz:.690,
+ A:[[.24,1.296],[.15,1.844]],C:null,cr:.045,tr:.050,bow:.012,sb:.02,lip:.05,lipY:.035,tf:0,tb:.0,tum:0.057,post:.06,postU:.06,ledge:.006,dome:.030,edgeH:.045,crown:.034,roofStuff:'paint2',headerStuff:'paint',drip:'paint2',cowl:0,hz:.690,
  swell:(x,z)=>.030*K.smooth(.30,.18,Math.abs(x))*K.smooth(.8,1.55,z),
- archF:[.52,.30,.695,.10],archB:[.46,.29,.985,.20],nowell:[1,0],doors:[{a:.555,b:-.34,b2:-.33,sill:.64,hy:1.06,m:.05}],
- side:[[[-.44,1.265,.05],[-.44,1.765,.05],[-1.62,1.765,.05],[-1.62,1.265,.05]]],sideBars:[[-1.03,1.265,1.765]],
+ trap:[1,0],archF:[.52,.30,.695,.10],archB:[.46,.29,.985,.20],nowell:[1,0],doors:[{a:.195,b:-.53,b2:-.52,sill:.64,hy:1.131,m:.05}],
+ side:[[[-.621,1.334,.05],[-.632,1.798,.05],[-1.685,1.809,.05],[-1.672,1.289,.05]]],sideBars:[[-1.03,1.265,1.765]],
  mouth:[rect(-.455,.790,.455,1.045,.03,3)],wheel:{tread:'mud',rim:'steel',stuff:'rim',hub:'lock',dish:.30},spare:{at:[-.40,1.10,-1.985]},
  under:{kind:'ladder',transfer:1,rail:.36,engine:{type:'I',n:6,cover:'black',air:'round',airR:.13},box:{auto:0,L:.45},front:{kind:'solid',spring:'leaf',off:-.17,drive:1},rear:{kind:'solid',spring:'leaf',leaf:.56},pipe:{x:-.22,cat:.42,muffler:-.42,L:.36,rear:-1.58,tail:[-.46,.50,-1.72]},tank:[{at:[.22,.52,-.52],size:[.22,.20,.38]},{at:[0,.55,-1.50],size:[.56,.20,.34]}],
   more(k,s,g){k.on('frame').box(.66,.07,.10,[0,g.mid-.08,-.12],.012);if(!k.far){k.on('black');for(const x of [-.18,-.06,.06,.18])k.at([x,g.mid-.118,-.12],[Q*2,0,0],()=>k.lathe([[.022,0],[0,.001]],12))}
    // The bare frame ahead of the grille, with its horns and tow hooks.
    k.on('frame');k.both(()=>{k.box(.06,.11,.34,[.33,.62,1.78],.008)});k.box(.72,.08,.06,[0,.62,1.66],.008);k.both(()=>K.shackle(k,[.33,.555,1.88]))}},
- gateInner:'inpaint',in:{sz:-.24,st:.90,wc:[.366,1.115,.035],eye:[.366,1.52,-.27],back:-1.70,rear:[{z:-.96,heads:0,w:1.02}],card:'inpaint',cardHex:0x6d6e52,pillar:'inpaint',liner:'liner',visorHex:0x9a9a80,tunnel:[.17,.17],floor:'mat',carpetHex:0x34342c,mats:1,door:{stuff:'inpaint',hex:0x66674c,plain:0,arm:'inblack'},grab:'inblack',
+ gateInner:'inpaint',in:{sz:-0.51,st:.90,wc:[.366,1.115,.035],eye:[.366,1.52,-.27],back:-1.70,rear:[{z:-.96,heads:0,w:1.02}],card:'inpaint',cardHex:0x6d6e52,pillar:'inpaint',liner:'liner',visorHex:0x9a9a80,tunnel:[.17,.17],floor:'mat',carpetHex:0x34342c,mats:1,door:{stuff:'inpaint',hex:0x66674c,plain:0,arm:'inblack'},grab:'inblack',
   seat:{stuff:'leather',hex:0x6f7050,side:'leather',sideHex:0x62634a,pipes:5,seam:0x989a74,fold:0x4e4f3a,w:.50,back:.56},
   dash:{h:.30,topHex:0x2f312c,stuff:'inpaint',hex:0x66674c,under:'inblack',cluster:{w:.34,h:.135,hood:.012,out:.020,kind:'one',stuff:'hard',hex:0x8a8a74,rimHex:0x54553f,max:160,r:.058},vents:[],glove:[.34,-.120,.70,.035],gloveHex:0x6d6e52,
    list:[{t:'plate',x:.06,y:-.055,w:.22,h:.10,stuff:'inblack'},{t:'radio',x:.06,y:-.030,w:.19,h:.050,z:.008},{t:'cubby',x:.06,y:-.082,w:.17,h:.032,z:.008},{t:'knobs',x:.10,y:.060,w:.30,h:.028,n:6},{t:'knobs',x:-.62,y:.045,w:.08,h:.030,n:2}]},

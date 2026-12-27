@@ -5,7 +5,7 @@ const {round,lerp}=K
 /** The raised estate in bronze, with the flat six. */
 export default {...estate,id:'29',name:'Timber-Wagon',colours:{paint:0x6f5524,cloth:0x86673c,soft:0x2d2d2e,hard:0x39393a,liner:0x8c7658,clad:0x4a4d50,carpet:0x2f2a24,inpaint:0x614a20},
  tone:[[0,.56,'clad']],wheel:{tread:'at',rim:'spoke',stuff:'alloy',hex:0x9a9c9b,n:5,hub:'cap',dish:.68,sw:.34},
- under:{...boxer,engine:{type:'H',n:6,air:'cover',cover:'alloy',y:.40},box:{auto:1,L:.62},pan:'pan',pipe:{...boxer.pipe},tank:[{at:[.24,.36,-.92],size:[.34,.17,.38]},{at:[-.24,.36,-.92],size:[.34,.17,.38]}],well:[0,-1.92,.25],out:undefined},
+ under:{...boxer,engine:{type:'H',n:6,air:'cover',cover:'alloy',y:.40},box:{auto:1,L:.62},pan:'pan',pipe:{...boxer.pipe,tail:[.575,.402,-2.43]},tank:[{at:[.24,.36,-.92],size:[.34,.17,.38]},{at:[-.24,.36,-.92],size:[.34,.17,.38]}],well:[0,-1.92,.25],out:undefined},
  in:cabin(0x8a6a3c,0x74582f,{seam:0xc0a070,fold:0x5a4424,wheel:{r:.193},gear:{kind:'auto',x:.0,h:.17},in:{auto:1,pillar:'liner',cardHex:0x6e5534,visorHex:0x86704f},dash:{topHex:0x38383a,stack:{w:.25,x:.03,y:.125,panel:'hard',hex:0x2f3032,gap:.006,list:[{t:'vents',h:.055,hazard:1},{t:'heater',h:.055,dials:1},{t:'radio',h:.050},{t:'cubby',h:.040},{t:'radio',h:.045}]}},mid:{w:.125,h:.23,hex:0x38383a}}),
  body(k,s){
   const M=estateBody(k,s,{grille:{kind:'egg',nv:7,n:3,stuff:'chrome',t:.009,badge:.040},lamp:[[.40,.615,.03],[.72,.625,.05],[.97,.685,.03],[1.04,.775,.02],[.75,.755,.05],[.42,.735,.02]],things:[{x:.55,y:.680,r:.050},{x:.73,y:.700,r:.042},{x:.90,y:.735,w:.10,h:.04,lens:'amber'}],lampO:{back:'silver'},rail:'trim'})

@@ -2,16 +2,16 @@ import * as K from './kin.mjs'
 const {rect,round,lerp}=K
 /** The brick; 47 grew out of it. */
 export const brick={brand:'Haldor',wb:2.65,hw:.855,R:.322,tw:.195,rr:.190,track:.715,
- nose:2.16,rear:[[.35,-2.46],[.72,-2.48],[.92,-2.45],[1.38,-2.20]],sill:.32,lowF:.30,lowB:.34,
- edge:[[2.14,.80],[1.5,.865],[.80,.915],[0,.93],[-1.2,.94],[-2.4,.94]],rail:[[.14,1.405],[-.4,1.43],[-1.4,1.42],[-2.22,1.375]],
+ nose:1.99,rear:[[.35,-2.46],[.72,-2.48],[.901,-2.45],[1.407,-2.2]],sill:.32,lowF:.30,lowB:.34,
+ edge:[[1.975,.839],[1.483,.895],[.532,.933],[-.085,.938],[-1.191,.932],[-2.4,.916]],rail:[[.19,1.395],[-.361,1.429],[-1.383,1.436],[-2.22,1.405]],
  sec:[[.32,.045],[.46,.012],[.62,0],[.78,.004],[.93,.028]],roll:[.035,.035,.012,.018],
- A:[[.82,.915],[.08,1.40]],C:null,cr:.09,tr:.07,bow:.05,sb:.07,lip:.05,lipY:.04,tf:.05,tb:.04,tum:.135,post:.06,postU:.045,
- archF:[.39,.22,.675,.30],archB:[.39,.22,.655,.30],doors:[{a:.76,b:-.24,b2:-.21,sill:.38},{a:-.24,a2:-.21,b:-1.08,b1:-1.11,b2:-1.0,sill:.38}],side:[[[-1.16,.975,.02],[-1.075,1.36,.03],[-2.03,1.345,.05],[-2.27,.98,.03]]],
+ A:[[.55,.924],[.13,1.392]],C:null,cr:.09,tr:.07,bow:.05,sb:.07,lip:.05,lipY:.04,tf:.05,tb:.04,tum:.135,post:.06,postU:.045,
+ archF:[.39,.22,.675,.30],archB:[.39,.22,.655,.30],doors:[{a:.57,b:-.27,b2:-.24,sill:.38},{a:-.27,a2:-.24,b:-1.07,b1:-1.1,b2:-.99,sill:.38}],side:[[[-1.15,.969,.02],[-1.053,1.368,.03],[-2.027,1.368,.05],[-2.273,.962,.03]]],
  dome:.028,edgeH:.032,crown:.022,cm:.06,cowl:7,swell:(x,z)=>.022*K.smooth(.27,.21,Math.abs(x))*K.smooth(2.10,1.3,z)}
 export const brickunder={kind:'uni',awd:0,engine:{n:4,cover:'red',air:'box'},box:{auto:0,L:.52},front:{kind:'strut',drive:0,ix:.29},rear:{kind:'solid',spring:'coil',arms:1},pipe:{x:.10,cat:.60,muffler:-.30,rear:-1.95,tail:[.50,.28,-2.42],two:1},tank:{at:[-.24,.285,-.92],size:[.34,.12,.36]},well:[0,-1.98,.26]}
 export default {...brick,id:'19',name:'240 Estate',colours:{paint:0xc4a95a,cloth:0xbfa45c,vinyl:0xb0944e,soft:0x2e2d2b,hard:0x333230,liner:0xb09a5e,carpet:0x4a3222,rim:0x6e5a42,inpaint:0xb0984f},
  mouth:[rect(-.775,.585,.775,.770,.012,1)],wheel:{tread:'road',rim:'steel',stuff:'rim',hub:'cap',capStuff:'rim',dish:.24},under:brickunder,
- in:{sz:-.16,rear:[{z:-.98,heads:0}],card:'vinyl',cardHex:0xb4994f,tunnel:[.15,.19],door:{stuff:'vinyl',hex:0xa88c46,arm:'hard'},seat:{stuff:'leather',hex:0xc2a75e,side:'leather',sideHex:0xb29750,pipes:5,seam:0x8f7638,fold:0x7a6330,w:.54,back:.62},
+ in:{sz:-0.363,rear:[{z:-.98,heads:0}],card:'vinyl',cardHex:0xb4994f,tunnel:[.15,.19],door:{stuff:'vinyl',hex:0xa88c46,arm:'hard'},seat:{stuff:'leather',hex:0xc2a75e,side:'leather',sideHex:0xb29750,pipes:5,seam:0x8f7638,fold:0x7a6330,w:.54,back:.62},
   dash:{h:.30,stuff:'hard',topHex:0x32312f,hex:0x302f2d,cluster:{w:.40,h:.150,hood:.03,out:.04,kind:'wide',max:200},vents:[[-.66,.02,.06,.09],[.66,.04,.06,.08]],list:[{t:'clock',x:.075,y:.105,w:.055,h:.055},{t:'clock',x:.015,y:.105,w:.055,h:.055},{t:'clock',x:-.045,y:.105,w:.055,h:.055},{t:'clock',x:-.105,y:.105,w:.055,h:.055}],stack:{w:.26,x:.02,y:.045,panel:'hard',hex:0x2b2a28,list:[{t:'vents',h:.052},{t:'switches',h:.044,n:6,lit:[5]},{t:'radio',h:.052},{t:'cubby',h:.048}]}},
   wheel:{kind:'t4',spokes:4,hub:'pad',r:.200},mid:{w:.10,h:.14,stuff:'carpet',gear:{ribs:5,x:.02,h:.21},transfer:null,brake:{x:.02,z:-.18}}},
  body(k,s){

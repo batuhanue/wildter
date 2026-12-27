@@ -2,14 +2,14 @@ import * as K from './kin.mjs'
 const {rect,round,lerp}=K,Q=Math.PI/2
 /** The square one with the upright bars; 37 and 46 are its brothers. */
 export const xj={brand:'Timberline',wb:2.576,hw:.865,R:.370,tw:.235,rr:.205,track:.755,
- nose:2.06,rear:[[.45,-2.08],[.98,-2.10],[1.18,-2.06],[1.60,-1.88]],sill:.46,lowF:.50,lowB:.52,
- edge:[[2.04,1.005],[1.4,1.045],[.78,1.085],[0,1.10],[-1,1.115],[-2.05,1.12]],rail:[[.26,1.60],[-.5,1.625],[-1.3,1.615],[-1.9,1.585]],
+ nose:1.996,rear:[[.45,-2.08],[.98,-2.1],[1.244,-2.06],[1.715,-1.88]],sill:.46,lowF:.50,lowB:.52,
+ edge:[[1.978,1.127],[1.399,1.174],[.738,1.222],[.005,1.216],[-.98,1.201],[-2.05,1.175]],rail:[[.32,1.725],[-.46,1.747],[-1.283,1.733],[-1.9,1.7]],
  sec:[[.46,.03],[.60,.008],[.80,0],[.94,.004],[1.10,.026]],roll:[.035,.03,.010,.018],
- A:[[.72,1.08],[.18,1.59]],C:null,cr:.075,tr:.06,bow:.03,sb:.06,lip:.05,lipY:.04,tf:.03,tb:.03,tum:.115,post:.055,postU:.045,rake:[[.46,-.02],[.75,0],[1.02,-.015]],
- archF:[.50,.30,.965,.13],archB:[.49,.29,.945,.13],doors:[{a:.68,b:-.22,b2:-.19,sill:.52},{a:-.22,a2:-.19,b:-.98,b1:-1.0,b2:-.90,sill:.52,bars:[[-.78]]}],side:[[[-1.06,1.145,.02],[-.98,1.545,.03],[-1.74,1.535,.04],[-1.93,1.15,.03]]],
+ A:[[.675,1.213],[.24,1.72]],C:null,cr:.075,tr:.06,bow:.03,sb:.06,lip:.05,lipY:.04,tf:.03,tb:.03,tum:.115,post:.055,postU:.045,rake:[[.46,-.02],[.75,0],[1.02,-.015]],
+ trap:1,archF:[.50,.30,.965,.13],archB:[.49,.29,.945,.13],doors:[{a:.695,b:-.21,b2:-.18,sill:.52},{a:-.21,a2:-.18,b:-.98,b1:-1,b2:-.9,sill:.52,bars:[[-.78]]}],side:[[[-1.042,1.231,.02],[-.955,1.659,.03],[-1.737,1.644,.04],[-1.945,1.212,.03]]],
  dome:.022,edgeH:.03,crown:.018,cm:.07,cowl:8,swell:(x,z)=>.020*K.smooth(.36,.31,Math.abs(x))*K.smooth(1.98,1.85,z),mouth:[rect(-.742,.755,.742,.952,.012,1)]}
 export const xjunder={kind:'uni',transfer:1,rail:.40,engine:{n:6,cover:'black',air:'box'},box:{auto:1,L:.50},front:{kind:'solid',spring:'coil',off:-.19,drive:1},rear:{kind:'solid',spring:'coil'},pipe:{x:.24,cat:.40,muffler:-.60,tail:[.46,.46,-2.0],two:1},tank:[{at:[-.24,.405,-.40],size:[.24,.15,.66],stuff:'frame'},{at:[0,.52,-1.72],size:[.66,.18,.34]}]}
-export const xjin=(o={})=>({sz:-.14,rear:[{z:-.90,heads:0}],auto:1,tunnel:[.17,.19],pillar:'hard2',
+export const xjin=(o={})=>({sz:-0.174,rear:[{z:-.90,heads:0}],auto:1,tunnel:[.17,.19],pillar:'hard2',
  dash:{h:.31,stuff:'hard',cluster:{w:.42,h:.15,hood:.02,out:.03,kind:'wide',max:200},vents:[[-.66,.02,.05,.11],[.66,.04,.05,.10]],stack:{w:.30,x:.02,y:.10,panel:'hard',list:[{t:'radio',h:.058},{t:'deck',h:.045},{t:'heater',h:.055,dials:1}]}},
  wheel:{kind:'pad',hub:'pad',r:.195,t:.014},mid:{w:.165,h:.30,gear:{kind:'auto',x:.04,h:.17},transfer:{x:-.06,h:.14},arm:'leather',armHex:0x3b6050,cups:1,brake:{x:.03,z:-.20}},...o})
 /** Bars, lamps over amber, bumper with its two horns. grille: the bars' own stuff. */

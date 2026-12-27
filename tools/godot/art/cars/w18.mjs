@@ -2,15 +2,15 @@ import * as K from './kin.mjs'
 const {rect,round,lerp}=K
 export default {
  id:'18',brand:'Solis',name:'Metro',wb:2.455,hw:.833,R:.298,tw:.185,rr:.190,track:.715,colours:{paint:0xb03a36,cloth:0x5a5654,soft:0x3a3a3c,hard:0x404143,liner:0x8a8580,clad:0x36383a,inpaint:0x9c332f},
- nose:1.95,rear:[[.35,-1.86],[.72,-1.90],[.95,-1.86],[1.40,-1.60]],sill:.30,lowF:.24,lowB:.30,
- edge:[[1.9,.815],[1.5,.90],[1.05,.98],[.3,1.02],[-.8,1.06],[-1.8,1.09]],rail:[[.18,1.465],[-.4,1.50],[-1.0,1.485],[-1.55,1.42]],
+ nose:1.976,rear:[[.35,-1.86],[.72,-1.9],[.95,-1.86],[1.46,-1.51]],sill:.30,lowF:.24,lowB:.30,
+ edge:[[1.923,.728],[1.507,.857],[.955,.983],[.273,1.006],[-.884,1.023],[-1.8,1.031]],rail:[[.33,1.505],[-.27,1.547],[-.89,1.538],[-1.459,1.48]],
  sec:[[.30,.05],[.44,.014],[.62,0],[.80,.006],[.96,.036]],roll:[.09,.075,.012,.018],
- A:[[1.12,.965],[.14,1.46]],C:null,cr:.27,tr:.15,bow:.15,sb:.12,bowT:.06,lip:.18,lipY:.09,tf:.07,tb:.07,tum:.155,post:.08,postU:.07,rake:[[.26,-.05],[.48,0],[.62,-.005],[.76,-.035]],
- archF:[.36,.20,.635,.38],archB:[.36,.20,.64,.38],doors:[{a:.84,a1:.90,b:-.22,b2:-.17,sill:.36},{a:-.22,a2:-.17,b:-.92,b1:-1.0,b2:-.98,sill:.36}],side:[[[-1.085,1.12,.02],[-1.05,1.36,.05],[-1.19,1.35,.05],[-1.36,1.13,.03]]],
+ A:[[1.02,.96],[.29,1.501]],C:null,cr:.27,tr:.15,bow:.15,sb:.12,bowT:.06,lip:.18,lipY:.09,tf:.07,tb:.07,tum:.155,post:.08,postU:.07,rake:[[.26,-.05],[.48,0],[.62,-.005],[.76,-.035]],
+ archF:[.36,.20,.635,.38],archB:[.36,.20,.64,.38],doors:[{a:.81,a1:.87,b:-.2,b2:-.15,sill:.36},{a:-.2,a2:-.15,b:-1.04,b1:-1.12,b2:-1.1,sill:.36}],side:[[[-1.167,1.089,.02],[-1.007,1.385,.05],[-1.146,1.375,.05],[-1.408,1.096,.03]]],
  dome:.045,edgeH:.03,crown:.04,swell:(x,z)=>.006*(1-K.smooth(.02,.16,Math.abs(Math.abs(x)-.36)))*K.smooth(1.60,1.2,z),apil:.045,m:.03,mouth:[round([[-.30,.655,.02],[.30,.655,.02],[.36,.715,.02],[-.36,.715,.02]],0,3),round([[-.40,.355,.03],[.40,.355,.03],[.36,.455,.03],[-.36,.455,.03]],0,3)],
  wheel:{tread:'road',rim:'spoke',stuff:'alloy',hex:0xa3a6a7,N:7,n:4,dish:.58,hub:'cap',capStuff:'alloy',sw:.26},
  under:{kind:'uni',way:'trans',rad:-.22,awd:0,pan:'pan',engine:{n:4,cover:'cover',air:'cover'},front:{kind:'strut',drive:1,ix:.27},rear:{kind:'twist'},pipe:{x:.08,muffler:-.30,tail:[-.44,.27,-1.82]},tank:{at:[0,.31,-.80],size:[.72,.16,.34]},well:[0,-1.52,.24]},
- in:{sz:.06,rear:-.70,card:'hard',cardHex:0x3e3f41,cloth:'cloth',door:{mod:1,stuff:'cloth',hex:0x8d2f2c,trim:'hard2'},seat:{stuff:'cloth',hex:0x63605e,side:'cloth',sideHex:0x4c4a49,fold:0x3f3d3c,pipes:1,back:.62},
+ in:{sz:-0.015,rear:-.70,card:'hard',cardHex:0x3e3f41,cloth:'cloth',door:{mod:1,stuff:'cloth',hex:0x8d2f2c,trim:'hard2'},seat:{stuff:'cloth',hex:0x63605e,side:'cloth',sideHex:0x4c4a49,fold:0x3f3d3c,pipes:1,back:.62},
   dash:{h:.32,bow:.07,topHex:0x4a4b4d,stuff:'hard',hex:0x3c3d3f,cluster:{w:.40,h:.145,hood:.05,out:.05,kind:'wide',max:220},vents:[[-.64,.035,.07,.05],[.64,.05,.08,.05]],stack:{w:.24,x:.02,panel:'hard',hex:0x37383a,list:[{t:'vents',h:.052},{t:'heater',h:.048,dials:1},{t:'radio',h:.052},{t:'cubby',h:.048}]}},
   wheel:{kind:'air',hub:'round',hr:.066,r:.186,t:.014,badge:.026},mid:{w:.11,h:.17,cups:1,gear:{boot:'soft',ribs:4,h:.20},transfer:null,brake:{x:.02}}},
  body(k,s){

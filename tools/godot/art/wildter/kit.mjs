@@ -66,7 +66,7 @@ const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cross=(a,b)=>[a[1]*b[2]-a[2]*b[
 export {sub,cross,dot,unit,add}
 
 export class Kit{
- constructor(far=false){this.far=far;this.t=[];this.X=new Matrix4();this.N=new Matrix4();this.b=0;this.g=0;this.on('paint');this.seed=7}
+ constructor(far=false){this.far=far;this.t=[];this.X=new Matrix4();this.N=new Matrix4();this.b=0;this.g=0;this.on('paint');this.seed=7;this.fit=0}
  rnd(){this.seed=(this.seed*16807)%2147483647;return this.seed/2147483647}
  on(name,hex){const m=MATS[name];if(!m)throw Error('no stuff called '+name);this.m={hex:hex??m[0],rough:m[1],metal:m[2],kind:KIND[m[3]??'plain']+(m[4]?16:0),name};return this}
  bone(name,f){const was=this.b;this.b=BONES.indexOf(name);if(this.b<0)throw Error(name);f();this.b=was;return this}
@@ -127,18 +127,28 @@ export class Kit{
  }
  /** A panel cut out of a surface: outline and holes in its own two measures, laid on it by `map`. Its edges roll in by r
   * and stand `deep` thick. du, dv: where it is cut so that it can follow the curve. `raw(p)`: an edge that just ends there. */
- panel(line,holes,map,{du=[],dv=[],r=.004,deep=.02,flip=false,back=false,raw=null,seg=2}={}){
+ panel(line,holes,map,{du=[],dv=[],r=.004,deep=.02,flip=false,back=false,raw=null,seg=2,fit=this.far?0:this.fit,least=.012}={}){
   this.g++;const h=1e-4,S=flip?-1:1
   const nor=(u,v)=>{const a=sub(map(u+h,v),map(u-h,v)),b=sub(map(u,v+h),map(u,v-h));return unit(cross(a,b)).map(q=>q*S)}
   const cutLoop=l=>{const o=[];l.forEach((a,i)=>{const b=l[(i+1)%l.length],t=[];for(const [k,c] of [...du.map(c=>[0,c]),...dv.map(c=>[1,c])])if((a[k]-c)*(b[k]-c)<-1e-12)t.push((c-a[k])/(b[k]-a[k]));o.push(a);for(const s of t.sort((x,y)=>x-y))if(s>1e-4&&s<1-1e-4)o.push([lerp(a[0],b[0],s),lerp(a[1],b[1],s)])});return o}
-  const O=ccw(line),H=holes.map(ccw),loops=[[O,1],...H.map(q=>[q,-1])],R=r>0?r:0
-  const kept=(l,q)=>l.map((c,i)=>raw&&raw(c)?c:q[i]),inner=loops.map(([l,s])=>cutLoop(R?kept(l,grow(l,-R*s)):l))
-  const V=inner.map(l=>l.map(q=>new Vector2(...q))),flat=V.flat(),tris=ShapeUtils.triangulateShape(V[0],V.slice(1))
   const memo=new Map(),P=(u,v)=>{const k=Math.round(u*1e6)+','+Math.round(v*1e6);let q=memo.get(k);if(!q)memo.set(k,q=[map(u,v),nor(u,v)]);return q}
+  // Between two points light is drawn as a straight run. Where the surface does otherwise by more than `fit`, the edge is cut in two;
+  // both triangles beside it ask the same question, so no gap opens.
+  const asked=new Map(),mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],bent=(a,b)=>{
+   const A=P(...a),B=P(...b);if(Math.hypot(...sub(A[0],B[0]))<least*2)return false;const i=a.map(v=>Math.round(v*1e6)).join(),j=b.map(v=>Math.round(v*1e6)).join(),k=i<j?i+'|'+j:j+'|'+i;let y=asked.get(k)
+   if(y===undefined){y=false;for(const t of [.5,.25,.75]){const n=nor(lerp(a[0],b[0],t),lerp(a[1],b[1],t)),m=unit([0,1,2].map(q=>lerp(A[1][q],B[1][q],t)));if(dot(n,m)<Math.cos(fit)){y=true;break}}asked.set(k,y)}return y}
+  const finer=l=>!fit?l:l.flatMap((a,i)=>{const go=(p,q,d)=>{if(d>5||!bent(p,q))return [];const m=mid(p,q);return [...go(p,m,d+1),m,...go(m,q,d+1)]};return [a,...go(a,l[(i+1)%l.length],0)]})
+  const split=(q,d,out)=>{const e=fit&&d<6?[0,1,2].map(i=>bent(q[i],q[(i+1)%3])):[],n=e.filter(Boolean).length;if(!n){out.push(q);return}
+   if(n===3){const [a,b,c]=[0,1,2].map(i=>mid(q[i],q[(i+1)%3]));for(const t of [[q[0],a,c],[a,q[1],b],[c,b,q[2]],[a,b,c]])split(t,d+1,out)}
+   else if(n===1){const i=e.indexOf(true),a=q[i],b=q[(i+1)%3],c=q[(i+2)%3],m=mid(a,b);split([a,m,c],d+1,out);split([m,b,c],d+1,out)}
+   else{const i=e.indexOf(false),a=q[i],b=q[(i+1)%3],c=q[(i+2)%3],m=mid(b,c),w=mid(c,a);split([w,m,c],d+1,out);const D=(x,y)=>Math.hypot(...sub(P(...x)[0],P(...y)[0]));if(D(a,m)<D(b,w)){split([a,b,m],d+1,out);split([a,m,w],d+1,out)}else{split([a,b,w],d+1,out);split([b,m,w],d+1,out)}}}
+  const O=ccw(line),H=holes.map(ccw),loops=[[O,1],...H.map(q=>[q,-1])],R=r>0?r:0
+  const kept=(l,q)=>l.map((c,i)=>raw&&raw(c)?c:q[i]),inner=loops.map(([l,s])=>finer(cutLoop(R?kept(l,grow(l,-R*s)):l)))
+  const V=inner.map(l=>l.map(q=>new Vector2(...q))),flat=V.flat(),tris=ShapeUtils.triangulateShape(V[0],V.slice(1))
   for(const t of tris){
    let polys=[t.map(i=>[flat[i].x,flat[i].y])]
    for(const [k,list] of [[0,du],[1,dv]])for(const c of list){const next=[];for(const p of polys){const A=[],B=[];p.forEach((a,i)=>{const b=p[(i+1)%p.length],x=a[k]-c,y=b[k]-c;if(x<=1e-9)A.push(a);if(x>=-1e-9)B.push(a);if(x*y<0&&Math.abs(x)>1e-9&&Math.abs(y)>1e-9){const s=x/(x-y),q=[lerp(a[0],b[0],s),lerp(a[1],b[1],s)];A.push(q);B.push(q)}});if(A.length>2)next.push(A);if(B.length>2)next.push(B)}polys=next.filter(p=>Math.abs(area(p))>1e-10)}
-   for(const p of polys)for(let i=1;i<p.length-1;i++){const q=[p[0],p[i],p[i+1]];if(area(q)*S<0)q.reverse();const w=q.map(c=>P(c[0],c[1]));this.tri(...w.map(c=>c[0]),w.map(c=>c[1]));if(back)this.tri(...[w[0],w[2],w[1]].map(c=>add(c[0],c[1],-deep)),[w[0],w[2],w[1]].map(c=>c[1].map(z=>-z)))}
+   for(const p of polys)for(let i=1;i<p.length-1;i++){const L=[];split([p[0],p[i],p[i+1]],0,L);for(const q of L){if(area(q)*S<0)q.reverse();const w=q.map(c=>P(c[0],c[1]));this.tri(...w.map(c=>c[0]),w.map(c=>c[1]));if(back)this.tri(...[w[0],w[2],w[1]].map(c=>add(c[0],c[1],-deep)),[w[0],w[2],w[1]].map(c=>c[1].map(z=>-z)))}}
   }
   // The rolled edge: from the face over a quarter turn to the wall behind it.
   const steps=this.far?1:seg

@@ -5,12 +5,12 @@ const {rect,round,lerp,bend}=K
 const hexa=(w0,w1,w2,y0,y1,y2,r)=>[[-w0,y0,r],[w0,y0,r],[w1,y1,r],[w2,y2,r],[-w2,y2,r],[-w1,y1,r]]
 /** The grey double cab for weekends: a cage over the bed with a case on it. */
 export default {...w24,id:'44',name:'Peak 4x4',hw:.935,R:.405,colours:{paint:0x5e6166,cloth:0x45484c,soft:0x26282b,hard:0x2c2f32,liner:0x34363a,clad:0x2b2d30,inpaint:0x3c3f43,carpet:0x1f2124},
- archF:[.53,.31,.985,.34],archB:[.53,.31,.975,.34],doors:[{a:.92,a1:.96,b:-.16,b2:-.13,sill:.57,hy:1.05},{a:-.16,a2:-.13,b:-1.02,b1:-1.04,b2:-.96,sill:.57,hy:1.07}],
+ archF:[.53,.31,.985,.34],archB:[.53,.31,.975,.34],doors:[{a:.71,a1:.75,b:-.17,b2:-.14,sill:.57,hy:1.099},{a:-.17,a2:-.14,b:-1.15,b1:-1.17,b2:-1.09,sill:.57,hy:1.132}],
  mouth:[round(hexa(.40,.50,.43,.745,.850,.990,.04),0,3),rect(-.44,.565,.44,.655,.02,2)],
  swell:(x,z)=>.026*K.smooth(.56,.46,Math.abs(x))*K.smooth(2.32,1.9,z)-.012*K.smooth(.30,.22,Math.abs(x))*K.smooth(2.3,1.9,z),
  wheel:{tread:'at',rim:'split',stuff:'alloy',hex:0xb4b6b7,face:'black',N:6,n:6,dish:.62,hub:'cap',capStuff:'black',sw:.34},
  under:{...cabunder,rail:.42,engine:{type:'V',n:6,cover:'cover',air:'cover'},box:{auto:1,L:.60},pipe:{x:-.27,cat:.55,muffler:-.70,tail:[-.62,.50,-2.50],two:1},tank:{at:[.26,.44,-.62],size:[.28,.20,.86]},more(k,s,g){K.loose(k,{R:s.R-.02,tw:s.tw,rr:s.rr,tread:'at',rim:'steel',stuff:'black'},[0,.62,-2.24],[0,-1,0]);K.shield(k,[-.38,2.14,.38,1.58],.53,{stuff:'steel',holes:2});K.shield(k,[.10,-.18,.42,-1.06],.45,{stuff:'frame',holes:4})}},
- in:cabin({auto:1,sz:.0,back:-1.04,rear:[{z:-.72,heads:[-.42,.42],w:1.38,tilt:.14}],card:'soft',cardHex:0x2a2c2f,door:{mod:1,trim:'hard2',stuff:'leather',hex:0x3a3d41},seat:{stuff:'leather',hex:0x4c4f54,side:'leather',sideHex:0x383b3f,seam:0x8a8d92,fold:0x2f3235,pipes:2,w:.54,back:.65,bolster:.10},
+ in:cabin({auto:1,sz:-0.278,back:-1.04,rear:[{z:-.72,heads:[-.42,.42],w:1.38,tilt:.14}],card:'soft',cardHex:0x2a2c2f,door:{mod:1,trim:'hard2',stuff:'leather',hex:0x3a3d41},seat:{stuff:'leather',hex:0x4c4f54,side:'leather',sideHex:0x383b3f,seam:0x8a8d92,fold:0x2f3235,pipes:2,w:.54,back:.65,bolster:.10},
   dash:{h:.34,bow:.05,topHex:0x303337,stuff:'hard',hex:0x2a2d30,cluster:{w:.38,h:.150,hood:.045,out:.045,kind:'mod',max:220,rev:7,ring:'inchrome',r:.054},vents:[[-.70,.03,.070,.070],[-.09,.055,.066,.066],[.76,.03,.070,.070]],trim:'insilver',trimHex:0x5b5f63,trimY:-.03,trimH:.014,stack:{w:.30,x:.05,y:.155,panel:'hard',hex:0x212326,list:[{t:'screen',h:.135,sw:.88},{t:'cubby',h:.028},{t:'heater',h:.050,dials:1},{t:'switches',h:.030,n:7,lit:[1,4]}]}},
   wheel:{kind:'x4',hub:'pad',r:.195,trim:'insilver',grips:1,badge:.026,t:.0155},mid:{w:.150,h:.27,hex:0x2c2f32,gear:{kind:'auto',h:.19,x:.03},transfer:null,cups:1,arm:'leather',armHex:0x3a3d41,brake:{x:.055}}}),
  body(k,s){const f=k.far,M=K.front(k,s),T=M.tail,L=round(hexa(.385,.482,.415,.755,.850,.975,.04),0,5)

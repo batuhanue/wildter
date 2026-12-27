@@ -12,6 +12,7 @@ uniform vec3 axles = vec3(-0.43, 1.2, -1.2); // the wheels at rest: height, fron
 uniform float thin = 0.0; // the caster of the shadow stands a little inside the skin it falls on
 uniform float dirt = 0.36;
 uniform vec3 dirt_color = vec3(0.1441, 0.0976, 0.0513);
+uniform vec3 age = vec3(0.15, 0.35, 0.0); // rust, wear of the paint, how much it has faded
 uniform vec2 lit = vec2(0.0); // tail lights, brakes
 uniform vec4 glow = vec4(0.0); // head lights, dials, dome lamp, warmth of the cabin's own light
 global uniform float w_night;
@@ -47,10 +48,11 @@ void vertex() {
 vec3 sky_at(float y) {
 	// What stands round the truck colours it: the haze of the hour at the horizon, the sky of the hour above.
 	vec3 top = w_sky.rgb / max(dot(w_sky.rgb, vec3(0.333)), 1e-4) * 0.533, horizon = w_fog / max(dot(w_fog, vec3(0.333)), 1e-4) * 0.70, ground = vec3(0.0782, 0.0685, 0.0369);
-	return y > 0.0 ? mix(horizon, top, pow(y, 0.55)) : mix(horizon * 0.8, ground, pow(-y, 0.35));
+	vec3 woods = horizon * vec3(0.24, 0.27, 0.20); // hills and trees stand round it: the dark band that draws a car's shape in its paint
+	return y > 0.0 ? mix(woods, mix(horizon * 1.12, top, pow(y, 0.55)), smoothstep(0.05, 0.17, y)) : mix(woods, ground, pow(-y, 0.35));
 }
 vec3 env(vec3 d, float rough, float sun) {
-	float w = rough * 0.8; // wider lobe: average over a band of heights
+	float w = 0.02 + rough * 0.8; // wider lobe: average over a band of heights
 	vec3 c = (sky_at(clamp(d.y - w, -1.0, 1.0)) + 2.0 * sky_at(d.y) + sky_at(clamp(d.y + w, -1.0, 1.0))) * 0.25;
 	float s = mix(48.0, 2.0, sqrt(rough));
 	return c + sun * vec3(1.0, 0.93, 0.78) * pow(max(0.0, dot(d, normalize(w_sunny.xyz))), s) * 3.0 * (s + 1.0) / 49.0;

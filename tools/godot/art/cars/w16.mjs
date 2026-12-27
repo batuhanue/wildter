@@ -2,17 +2,17 @@ import * as K from './kin.mjs'
 const {rect,round,lerp}=K
 /** The old single cab of this maker; 34 is its younger face. */
 export const hauler={brand:'Kuroda',wb:2.845,hw:.845,R:.375,tw:.225,rr:.205,track:.735,
- nose:2.16,rear:[[.5,-2.35],[1.2,-2.35]],sill:.50,lowF:.62,lowB:.58,cab:[-.62],deck:'bed',noquarter:1,
- edge:[[2.14,1.02],[1.5,1.075],[.8,1.125],[0,1.14],[-.62,1.15],[-2.35,1.15]],rail:[[.34,1.655],[-.1,1.675],[-.62,1.66]],
+ nose:2.092,rear:[[.5,-2.35],[1.2,-2.35]],sill:.50,lowF:.62,lowB:.58,cab:[-.62],deck:'bed',noquarter:1,
+ edge:[[2.074,1.069],[1.5,1.13],[.819,1.188],[.145,1.208],[-.45,1.221],[-2.35,1.231]],rail:[[.505,1.73],[.086,1.764],[-.41,1.765]],
  sec:[[.50,.035],[.64,.010],[.84,0],[.96,.002],[1.14,.024]],roll:[.045,.04,.012,.018],
- A:[[.74,1.12],[.24,1.645]],C:[[-.62,1.155],[-.52,1.64]],cr:.10,tr:.05,bow:.04,sb:.06,cb:.02,lip:.05,lipY:.04,tf:.035,tb:0,tum:.105,
- archF:[.49,.29,.945,.32],archB:[.50,.30,.95,.30],nowell:[0,1],doors:[{a:.70,b:-.50,b2:-.47,sill:.55}],side:[],
+ A:[[.76,1.182],[.405,1.731]],C:[[-.45,1.233],[-.31,1.753]],cr:.10,tr:.05,bow:.04,sb:.06,cb:.02,lip:.05,lipY:.04,tf:.035,tb:0,tum:.105,
+ archF:[.49,.29,.945,.32],archB:[.50,.30,.95,.30],nowell:[0,1],doors:[{a:.8,b:-.13,b2:-.1,sill:.55}],side:[],
  dome:.025,edgeH:.03,crown:.022,cm:.08,swell:(x,z)=>.016*K.smooth(.50,.44,Math.abs(x))*K.smooth(2.08,1.9,z)}
 export const haulunder={kind:'ladder',transfer:1,rail:.40,bedpan:0,engine:{n:4,cover:'alloy',air:'round',airR:.13},front:{kind:'solid',spring:'leaf',off:-.20,drive:1},rear:{kind:'solid',spring:'leaf',leaf:.64},pipe:{x:-.24,cat:.35,muffler:-.55,tail:[-.52,.50,-2.05]},tank:{at:[.22,.41,-.45],size:[.26,.20,.62]}}
 export default {...hauler,id:'16',name:'Farmhand',colours:{paint:0x6b5f48,cloth:0x6f6248,soft:0x3c352a,hard:0x4b4336,liner:0x5f5644,carpet:0x4a3d2b,rim:0x8a7a5c,wood:0x7d6244,wood2:0x6b5138},
  mouth:[rect(-.705,.755,.705,.965,.012,1)],wheel:{tread:'mud',rim:'steel',stuff:'rim',hub:'lock',dish:.32,n:6,lugN:6},
  under:{...haulunder,front:{kind:'sla',drive:1,ix:.28,spring:'coil'},more(k,s,g){K.loose(k,{R:s.R,tw:s.tw,rr:s.rr,...s.wheel},[0,.60,-2.0],[0,-1,0])}},
- in:{sz:-.14,back:-.56,card:'vinyl',cardHex:0x6a5d44,tunnel:[.18,.16],floor:'carpet',carpetHex:0x4a3d2b,mats:1,door:{stuff:'vinyl',hex:0x5e523c},
+ in:{sz:-0.125,back:-.56,card:'vinyl',cardHex:0x6a5d44,tunnel:[.18,.16],floor:'carpet',carpetHex:0x4a3d2b,mats:1,door:{stuff:'vinyl',hex:0x5e523c},
   seat:{stuff:'leather',hex:0x776a50,side:'leather',sideHex:0x665a43,pipes:5,seam:0x9b8d6e,w:.54,back:.60},
   dash:{h:.30,topHex:0x5a503f,stuff:'hard',hex:0x51483a,cluster:{w:.42,h:.145,hood:.035,out:.05,kind:'twin',max:160},vents:[[-.66,.03,.06,.06],[.64,.04,.09,.05]],stack:{w:.27,x:.02,panel:'hard',hex:0x463e32,list:[{t:'radio',h:.055},{t:'heater',h:.050},{t:'ash',h:.045}]}},
   wheel:{kind:'pad',hub:'pad',r:.203,t:.0135},mid:{box:0,gear:{ribs:6,x:.02,h:.26,z:.14},transfer:{x:-.12,h:.18,z:.10},brake:{x:.14,z:-.18}}},

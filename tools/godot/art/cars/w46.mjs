@@ -3,7 +3,7 @@ import {xj,xjunder,xjin,xjface,xjback} from './w17.mjs'
 const {rect,round,lerp,bend}=K
 /** The ranger's own: lifted on long springs, a steel bar before it, the whole yard on its roof. */
 export default {...xj,id:'46',gateInner:'inpaint',name:'Ranger XJ',R:.392,tw:.255,track:.775,colours:{paint:0x35573f,cloth:0x3f5f48,soft:0x222a25,hard:0x2a332d,hard2:0x36503f,liner:0x54624f,carpet:0x20291f,clad:0x303336,inpaint:0x33543d,bumper:0x4a4540},
- archF:[.52,.315,.990,.13],archB:[.51,.305,.970,.13],wheel:{tread:'mud',rim:'slots',stuff:'alloy',hex:0x5b5c5a,N:8,n:5,dish:.34,hub:'cap',capStuff:'black'},
+ trap:1,archF:[.52,.315,.990,.13],archB:[.51,.305,.970,.13],wheel:{tread:'mud',rim:'slots',stuff:'alloy',hex:0x5b5c5a,N:8,n:5,dish:.34,hub:'cap',capStuff:'black'},
  under:{...xjunder,box:{auto:0,L:.50},pipe:{x:.20,cat:.45,muffler:-.52,tail:[.44,.46,-2.0],two:1},tank:[{at:[-.24,.425,-.46],size:[.23,.16,.56]},{at:[0,.55,-1.72],size:[.66,.19,.34],stuff:'rust'}],
   more(k,s,g){const f=k.far;k.on('frame').at([0,g.mid-.085,-.02],[Math.PI/2,0,0],()=>k.panel(round([[-.40,-.24,.03],[.02,-.24,.03],[.08,-.17,.03],[.40,-.17,.03],[.40,.20,.03],[-.40,.20,.03]],0,3),f?[]:[-.24,-.08,.10,.26].map(x=>rect(x-.02,-.09,x+.02,.08,.018,3)),(u,v)=>[u,v,0],{deep:.014,r:.004,back:1}));K.shield(k,[-.30,1.90,.30,1.62],.52,{stuff:'frame',holes:2})}},
  in:xjin({auto:0,card:'hard',cardHex:0x2f4a39,pillar:'hard2',visorHex:0x4c5a47,door:{stuff:'leather',hex:0x36523f,arm:'leather',armHex:0x2c4434},pod:1,
