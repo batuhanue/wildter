@@ -2,7 +2,7 @@ import * as K from './kin.mjs'
 const {rect,round,lerp}=K
 /** A plain small saloon of its years: three boxes, plastic and chrome. */
 export default {
- id:'28',filler:{side:-1,z:-1.495,y:0.8225,w:0.14,h:0.115,r:.016},fit:.04,brand:'Solis',name:'Corso 84',wb:2.40,hw:.812,R:.288,tw:.170,rr:.170,track:.700,colours:{paint:0x57838a,cloth:0x4f7a92,soft:0x37424a,hard:0x43606f,liner:0x7e99a3,carpet:0x26333c,rim:0x9da3a3,inpaint:0x4f7d8c,clad:0x34383a},
+ id:'28',filler:{side:-1,z:-1.495,y:0.8225,w:0.14,h:0.115,r:.016},fit:.04,brand:'Solis',name:'Corso 84',wb:2.40,hw:.812,R:.288,tw:.170,rr:.170,track:.700,colours:{paint:0x597782,cloth:0x4f7a92,soft:0x37424a,hard:0x43606f,liner:0x7e99a3,carpet:0x26333c,rim:0x9da3a3,inpaint:0x527181,clad:0x34383a},
  nose:1.875,rear:[[.33,-2.06],[.8,-2.075],[.93,-2.05]],sill:.225,lowF:.240,lowB:.26,yt:.702,deck:'boot',
  edge:[[1.770,.752],[1.384,.822],[.701,.902],[.015,.930],[-1.205,.968],[-2.05,.962]],rail:[[.23,1.352],[-.274,1.396],[-.97,1.390]],
  sec:[[.225,.050],[.35,.016],[.55,0],[.72,.001],[.84,.008],[.93,.026]],lines:[[.835,.004,.030]],roll:[.030,.030,.012,.018],

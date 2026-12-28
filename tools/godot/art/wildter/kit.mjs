@@ -195,18 +195,26 @@ function shade(t,all,rays=40,reach=.9){
   return best
  }
  const dirs=Array.from({length:rays},(_,i)=>{const u=(i+.5)/rays,a=i*2.399963,r=Math.sqrt(u);return [Math.cos(a)*r,Math.sin(a)*r,Math.sqrt(1-u)]}),memo=new Map()
- for(const q of t)q.a=q.p.map((p,i)=>{
-  const n=q.n[i],k=p.map(v=>Math.round(v*3e3)).join()+n.map(v=>Math.round(v*5)).join();let s=memo.get(k);if(s!==undefined)return s
-  const a=unit(Math.abs(n[1])>.9?cross([1,0,0],n):cross([0,1,0],n)),b=cross(n,a),o=add(p,n,.002);s=0
+ const name=(p,n)=>p.map(v=>Math.round(v*3e3)).join()+n.map(v=>Math.round(v*5)).join()
+ const look=(p,n)=>{
+  const a=unit(Math.abs(n[1])>.9?cross([1,0,0],n):cross([0,1,0],n)),b=cross(n,a),o=add(p,n,.002);let s=0
   if(root)for(const d of dirs){const x=a[0]*d[0]+b[0]*d[1]+n[0]*d[2],y=a[1]*d[0]+b[1]*d[1]+n[1]*d[2],z=a[2]*d[0]+b[2]*d[1]+n[2]*d[2],w=cast(o[0],o[1],o[2],x||1e-9,y||1e-9,z||1e-9)/reach;s+=Math.min(1,w**.6)}else s=rays
-  s=clamp(s/rays,0,1);memo.set(k,s);return s
- })
+  return clamp(s/rays,0,1)
+ }
+ for(const q of t)q.a=q.p.map((p,i)=>{const k=name(p,q.n[i]);let s=memo.get(k);if(s===undefined)memo.set(k,s=look(p,q.n[i]));return s})
+ // A point beside some small part must not smear its shade over the whole of a big triangle: there it takes what the triangles round it see nearly half way in, each as much as it is big.
+ const sum=new Map()
+ for(const q of t){
+  const c=[0,1,2].map(i=>(q.p[0][i]+q.p[1][i]+q.p[2][i])/3),z=Math.hypot(...cross(sub(q.p[1],q.p[0]),sub(q.p[2],q.p[0])))
+  q.p.forEach((p,i)=>{if(q.a[i]>.86)return;const r=sub(c,p),l=Math.hypot(...r);let s=q.a[i];if(l>.016){const m=unit([0,1,2].map(a=>q.n[i][a]*.667+(q.n[0][a]+q.n[1][a]+q.n[2][a])*.111));s=look(add(p,r,.45),m)}const k=name(p,q.n[i]),o=sum.get(k);if(o){o[0]+=s*z;o[1]+=z}else sum.set(k,[s*z,z])})
+ }
+ for(const q of t)q.a=q.p.map((p,i)=>{const o=sum.get(name(p,q.n[i]));return o&&o[1]>0?Math.max(q.a[i],o[0]/o[1]):q.a[i]})
 }
 /** Everything as one mesh: points shared where all they carry is the same. */
-export function finish(kit,{solid,rays=40}={}){
- normals(kit.t);const own=q=>/^hub|^spare|^steering|^fan|^link|^axle|^knuckle/.test(BONES[q.b]),open=q=>q.m.name!=='glass'&&!q.fine
+export function finish(kit,{solid,rays=40,kept}={}){
+ normals(kit.t);if(kept)kit.t.forEach((q,i)=>{q.a=[0,1,2].map(j=>kept[i*3+j]/255)});else{const own=q=>/^hub|^spare|^steering|^fan|^link|^axle|^knuckle/.test(BONES[q.b]),open=q=>q.m.name!=='glass'&&!q.fine
  for(const part of new Set(kit.t.filter(own).map(q=>q.b))){const l=kit.t.filter(q=>q.b===part);shade(l,l,rays,.35)}
- const rest=kit.t.filter(q=>!own(q));shade(rest,(solid??kit.t).filter(q=>open(q)&&!/^hub|^link|^axle|^knuckle|^cargo/.test(BONES[q.b])),rays)
+ const rest=kit.t.filter(q=>!own(q));shade(rest,(solid??kit.t).filter(q=>open(q)&&!/^hub|^link|^axle|^knuckle|^cargo/.test(BONES[q.b])),rays)}
  const pos=[],nor=[],uv=[],col=[],dat=[],idx=[],seen=new Map()
  for(const q of kit.t){
   const f=cross(sub(q.p[1],q.p[0]),sub(q.p[2],q.p[0])).map(Math.abs),ax=f[0]>f[1]&&f[0]>f[2]?0:f[1]>f[2]?1:2,c=[q.m.hex>>16&255,q.m.hex>>8&255,q.m.hex&255].map(v=>Math.round(clamp(srgb(lin(v/255)*q.s),0,1)*255))

@@ -1,7 +1,7 @@
 import * as K from './kin.mjs'
 const {rect,round,lerp}=K
 export default {
- id:'08',brand:'Taro',name:'Piko',wb:2.175,hw:.70,R:.265,tw:.150,rr:.160,track:.605,colours:{paint:0x5f9c90,clad:0x4d4d4b,cloth:0x69b8ae,soft:0x3a3b3d,hard:0x55575a,liner:0xb3b1a8},
+ id:'08',brand:'Taro',name:'Piko',wb:2.175,hw:.70,R:.265,tw:.150,rr:.160,track:.605,colours:{paint:0x6b9395,clad:0x4d4d4b,cloth:0x69b8ae,soft:0x3a3b3d,hard:0x55575a,liner:0xb3b1a8},
  nose:1.549,rear:[[.3,-1.545],[.80,-1.53],[.955,-1.47],[1.47,-.95]],sill:.25,lowF:.27,lowB:.29,
  edge:[[1.534,.800],[1.197,.866],[1.018,.912],[.228,.926],[-1.5,.964]],rail:[[.69,1.405],[.377,1.434],[-.353,1.451],[-.979,1.444]],
  sec:[[.25,.035],[.38,.008],[.54,0],[.70,.004],[.88,.024]],roll:[.04,.04,.010,.016],

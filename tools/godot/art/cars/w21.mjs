@@ -2,7 +2,7 @@ import * as K from './kin.mjs'
 const {rect,round,lerp,bend}=K,Q=Math.PI/2
 /** The small square one on a ladder frame. */
 export default {
- id:'21',brand:'Taro',name:'Ibex 4x4',wb:2.25,hw:.755,R:.352,tw:.225,rr:.195,track:.690,colours:{paint:0x44694c,cloth:0x3c3e40,soft:0x2b2d2e,hard:0x34373a,liner:0x6b7466,carpet:0x26282a,clad:0x2f3234,inpaint:0x36593f},
+ id:'21',brand:'Taro',name:'Ibex 4x4',wb:2.25,hw:.755,R:.352,tw:.225,rr:.195,track:.690,colours:{paint:0x4d6856,cloth:0x3c3e40,soft:0x2b2d2e,hard:0x34373a,liner:0x6b7466,carpet:0x26282a,clad:0x2f3234,inpaint:0x3e5847},
  nose:1.660,rear:[[.55,-1.66],[1.182,-1.662],[1.60,-1.585]],sill:.47,lowF:.54,lowB:.54,yt:1.030,mouth:[[[-.692,.835,.05],[-.655,.800,.04],[-.36,.752,.06],[.36,.752,.06],[.655,.800,.04],[.692,.835,.05],[.692,.988,.028],[-.692,.988,.028]]],
  edge:[[1.64,1.078],[1.1,1.128],[.72,1.166],[.52,1.168],[-.037,1.163],[-1.66,1.162]],rail:[[.41,1.652],[-.30,1.660],[-1.50,1.628]],
  sec:[[.47,.022],[.60,.006],[.715,.004],[.735,0],[.90,0],[1.03,.006],[1.115,.018]],roll:[.030,.030,.018,.020],

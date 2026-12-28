@@ -19,7 +19,7 @@ export default {id:'16',name:'Farmhand',brand:'Kuroda',wb:2.916,hw:.825,R:.384,t
  archP:[[[1.905,.585],...K.spline([[1.878,.625],[1.822,.725],[1.735,.822],[1.620,.888],[1.470,.912],[1.310,.911],[1.185,.884],[1.092,.812],[1.045,.705],[1.030,.600]],5).map(p=>[p[0],p[1],.004]),[1.028,.565]],null],archLip:0,archF:[.43,.30,.905,.28],archB:[.50,.30,.95,.30],nowell:[0,1],
  doors:[{a:.850,a1:.852,b:-.120,b1:-.095,b2:.060,sill:.590,hy:1.150,hz:.150,win:[[[.735,1.262,.025],[.010,1.262,.030],[.130,1.690,.035],[.575,1.668,.075]]],bars:[[.580,.553]]}],side:[],
  lines:[],hl:[[.67,.018,.030,{s:.10}],[.03,.0022,.010,{ridge:1}]],bulge:null,dv:[.60,.655,.72,.90],age:[.34,.60,.42],crust:[0x6a573f,.74],
- colours:{paint:0x6f644e,cloth:0x6f6248,soft:0x3c352a,hard:0x4b4336,liner:0x5f5644,carpet:0x4a3d2b,rim:0x6e6048,wood:0x927554,wood2:0x82674a},
+ colours:{paint:0x6e6957,cloth:0x6f6248,soft:0x3c352a,hard:0x4b4336,liner:0x5f5644,carpet:0x4a3d2b,rim:0x6e6048,wood:0x927554,wood2:0x82674a},
  rc:.006,rcb:.006,mouth:[rect(-.728,.838,.728,1.032,.02,2)],wheel:{tread:'mud',rim:'steel',stuff:'rim',hub:'lock',dish:.30,n:6,lugN:6},
  under:{...haulunder,front:{kind:'sla',drive:1,ix:.28,spring:'coil'},more(k,s,g){K.loose(k,{R:s.R,tw:s.tw,rr:s.rr,...s.wheel},[0,.60,-2.12],[0,-1,0])}},
  in:{sz:.165,back:-.202,card:'vinyl',cardHex:0x6a5d44,tunnel:[.18,.16],floor:'carpet',carpetHex:0x4a3d2b,mats:1,door:{stuff:'vinyl',hex:0x5e523c},

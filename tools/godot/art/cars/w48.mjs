@@ -4,7 +4,7 @@ import {golfunder,golfin} from './w13.mjs'
 const {rect,round,lerp}=K,Q=Math.PI/2
 const HALF=[[.655,.764],[.655,.626],[.642,.604],[.612,.586],[.568,.579],[.522,.586],[.478,.606],[.452,.615]],MOUTH=[...HALF,...HALF.map(([x,y])=>[-x,y]).reverse()].reverse()
 /** The first of the line: flat planes, round eyes, black arches. */
-export default {...golf,id:'48',gateInner:'liner',name:'Scout 82',wb:2.38,hw:.806,R:.302,tw:.180,rr:.199,track:.700,colours:{paint:0xc18f35,cloth:0x625c50,soft:0x2a2a2b,hard:0x333436,liner:0x857965,carpet:0x232425,rim:0x7f8283,inpaint:0xb0852a,clad:0x3d3b3a,trim:0x3f3c3a,pan:0x8a7448},
+export default {...golf,id:'48',gateInner:'liner',name:'Scout 82',wb:2.38,hw:.806,R:.302,tw:.180,rr:.199,track:.700,colours:{paint:0xae9247,cloth:0x625c50,soft:0x2a2a2b,hard:0x333436,liner:0x857965,carpet:0x232425,rim:0x7f8283,inpaint:0x9f863c,clad:0x3d3b3a,trim:0x3f3c3a,pan:0x8a7448},
  nose:1.830,rear:[[.33,-1.655],[.78,-1.672],[.900,-1.650],[1.405,-1.175]],sill:.315,lowF:.345,lowB:.345,fit:.045,age:[.22,.5,.2],
  edge:[[1.78,.803],[1.68,.838],[1.5,.880],[1.2,.920],[.84,.954],[.02,.962],[-.94,.960],[-1.7,.950]],rail:[[.30,1.390],[-.1,1.432],[-.6,1.442],[-1.14,1.408]],
  sec:[[.315,.036],[.46,.010],[.60,0],[.78,.003],[.88,.012],[.94,.026],[.965,.038]],roll:[.026,.026,.010,.016],A:[[.745,.965],[.285,1.380]],apil:.045,cr:.100,tr:.07,bow:.030,sb:.05,lip:.055,lipY:.030,yt:.770,tf:.05,tb:.035,tum:.195,crown:.014,shut:z=>lerp(.612,.648,(1.77-z)/.95),
@@ -33,8 +33,7 @@ export default {...golf,id:'48',gateInner:'liner',name:'Scout 82',wb:2.38,hw:.80
   for(const B of [FB,RB]){K.wrap(k,B,P,'trim',{hex:0x45403d});if(!f)K.wrap(k,B,[[-.078,.588],[-.011,.5635],[.0015,.5485],[.0018,.5400],[-.004,.5400],[-.078,.578]],'trim',{hex:0x645c55})}
   for(const q of sg){k.at([.574*q,.482,1.8625],[0,q*.055,0],()=>{k.on('black').box(.166,.050,.010,[0,0,.001],.004);if(!f)k.on('trim',0x7d756c).box(.160,.0025,.004,[0,-.0235,.005],.001);k.on('amber',0xc05a1c).box(.146,.036,.012,[0,0,.004],.004);if(!f)for(const x of [-.045,0,.045])k.on('amber',0x9a4212).box(.002,.034,.003,[x,0,.0098],.0005)})}
   K.plate(k,s,[0,.470,1.8835],0,-.05,.44,.102)
-  // Three cuts for air at each end of the apron; the black lip hangs from it.
-  if(!f)for(const q of sg)for(const [a,b] of [[.655,.395],[.545,.402],[.430,.402]])K.sheet(k,N,[[(a+.004)*q,b-.022],[(a+.013)*q,b-.022],[(a-.014)*q,b+.022],[(a-.023)*q,b+.022]],'ink',{o:.0035,deep:.001,r:null})
+  // The black lip hangs from the apron.
   K.wrap(k,[[0,1.824],[.42,1.820],[.592,1.796],[.660,1.735],[.722,1.655]],x=>{const d=Math.max(0,(x-.592)/.13)*.062;return [[-.05,.372],[.012,.366],[.020,.352],[.002,.276+d],[-.010,.268+d],[-.05,.276+d]]},'trim',{hex:0x4a4542})
   // Air for the cabin, the two sharp pleats.
   K.hoodslots(k,s,.985,.040,.335,16,{len:.092,w:.0125})

@@ -1,7 +1,7 @@
 import * as K from './kin.mjs'
 const {rect,round,lerp,bend}=K
 export default {
- id:'09',brand:'Kuroda',name:'Summit Dual',wb:2.85,hw:.845,R:.385,tw:.250,rr:.195,track:.735,colours:{paint:0x474c55,cloth:0x6d6f74,soft:0x3e4044,hard:0x3a3c40,liner:0x9c9b97,rim:0x5c4c3c,paint2:0x3b3e43,hard2:0x4b4e50},
+ id:'09',brand:'Kuroda',name:'Summit Dual',wb:2.85,hw:.845,R:.385,tw:.250,rr:.195,track:.735,colours:{paint:0x484a4e,cloth:0x6d6f74,soft:0x3e4044,hard:0x3a3c40,liner:0x9c9b97,rim:0x5c4c3c,paint2:0x3c3e41,hard2:0x4b4e50},
  nose:2.14,rear:[[.5,-2.5],[1.2,-2.5]],sill:.50,lowF:.62,lowB:.62,cab:[-.98],deck:'bed',
  edge:[[2.12,1.05],[1.5,1.139],[.684,1.228],[-.005,1.244],[-.921,1.257],[-2.45,1.269]],rail:[[.28,1.775],[-.241,1.796],[-.955,1.765]],
  sec:[[.50,.035],[.66,.008],[.88,0],[1.0,.004],[1.15,.022]],roll:[.05,.045,.010,.014],lines:[[1.175,.010,.07],[.815,-.007,.045]],bulge:[{w:.13,h:.034,flat:.30},{w:.13,h:.034,flat:.30}],hl:[[.52,.014,.10,{ridge:1}]],

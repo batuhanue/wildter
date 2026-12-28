@@ -2,11 +2,11 @@ import * as K from './kin.mjs'
 import {xj,xjunder,xjin} from './w17.mjs'
 const {lerp,bend,rect,round}=K,Q=Math.PI/2
 /** The square one made for the trail: raised, breathing above the roof, its spare wheel behind. */
-export default {...xj,id:'37',name:'Trail-XJ',R:.385,tw:.25,track:.765,hw:.875,age:[.30,.55,.30],fit:.05,colours:{paint:0x7d5428,cloth:0x9a6432,soft:0x3a2c20,hard:0x3b3a38,hard2:0x9a6a36,liner:0x7a5838,carpet:0x3a2b1e,clad:0x5a5b59,inpaint:0x8a5f32,bumper:0x55534f},
+export default {...xj,id:'37',name:'Trail-XJ',R:.385,tw:.25,track:.765,hw:.875,age:[.30,.55,.30],fit:.05,colours:{paint:0x7c5428,cloth:0x9a6432,soft:0x3a2c20,hard:0x3b3a38,hard2:0x9a6a36,liner:0x7a5838,carpet:0x3a2b1e,clad:0x5a5b59,inpaint:0x895f31,bumper:0x55534f},
  nose:1.790,rear:[[.5,-2.02],[1.10,-2.03],[1.25,-1.985],[1.78,-1.832]],sill:.52,lowF:.52,lowB:.60,filler:{side:1,z:-1.62,y:1.065,w:.16,h:.13,r:.02},
  edge:[[1.80,1.142],[1.45,1.162],[1.0,1.190],[.5,1.222],[-.4,1.237],[-2.05,1.240]],rail:[[.09,1.745],[-.5,1.770],[-1.2,1.773],[-1.86,1.762]],
  sec:[[.50,.062],[.575,.030],[.70,.014],[.735,0],[1.10,0],[1.14,.012],[1.23,.026]],lines:[[1.112,.007,.030],[.737,.008,.024]],
- A:[[.500,1.222],[.090,1.745]],yt:1.092,mouth:[rect(-.735,.795,.735,1.084,.012,1)],tum:.125,trap:1,archF:[.47,.240,1.000,.14],archB:[.47,.240,1.000,.14],tone:[[.575,.728,'paint',0x6c573c,.86,-.90],[.40,.572,'paint',0x57462f,.86,-.90]],
+ A:[[.500,1.222],[.090,1.745]],yt:1.092,mouth:[rect(-.735,.795,.735,1.084,.012,1)],tum:.125,trap:1,archF:[.47,.240,1.000,.14],archB:[.47,.240,1.000,.14],tone:[[.575,.728,'paint',0x6d5637,.86,-.90],[.40,.572,'paint',0x58452b,.86,-.90]],
  doors:[{a:.550,a1:.540,b:-.390,b1:-.385,b2:-.390,sill:.572,hy:1.168,hz:.098,mt:.040,mb:.040,rt:.03,r:.018,bars:[[.085,.035]]},{a:-.390,a1:-.385,a2:-.390,b:-1.150,b1:-1.145,b2:-1.060,sill:.572,hy:1.180,hz:.115,mt:.040,mb:.040,rt:.03,r:.018,bars:[[-.930,-.910]]}],side:[[[-1.255,1.280,.02],[-1.165,1.716,.03],[-1.710,1.712,.04],[-1.865,1.280,.03]]],
  wheel:{tread:'mud',rim:'holes',stuff:'alloy',hex:0x867e6e,hub:'cap',hubStuff:'black',dish:.10,holes:6,hr:.125,hc:.58,n:6},spare:{at:[-.150,1.125,-2.150],out:[0,0,-1]},
  under:{...xjunder,box:{auto:0,L:.50},pipe:{...xjunder.pipe,two:0},more(k,s,g){const f=k.far;K.loose(k,{R:s.R*.86,tw:s.tw*.80,rr:s.rr,...s.wheel},[0,.55,-1.675],[0,-1,0])

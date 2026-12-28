@@ -29,7 +29,7 @@ function tent(k,s,at,{l=.615,w=.765,h=.80,e=[.525,.610],cloth=0x9b815c,fly=0x7c8
  }))}
 /** The long-legged expedition wagon with five doors: tent open on the roof, winch before the bar. */
 export default {
- id:'41',brand:'Kuroda',name:'Troopy 70',wb:2.744,hw:.884,R:.405,tw:.285,rr:.212,track:.830,fit:.05,colours:{paint:0xa89a7b,cloth:0x9c8f76,soft:0x4a4640,hard:0x57524a,hard2:0x6a6358,liner:0x9a917e,carpet:0x3e3a34,inpaint:0x9a8c70,clad:0x2c2e31,rust:0x6d4a34},
+ id:'41',brand:'Kuroda',name:'Troopy 70',wb:2.744,hw:.884,R:.405,tw:.285,rr:.212,track:.830,fit:.05,colours:{paint:0x938c74,cloth:0x9c8f76,soft:0x4a4640,hard:0x57524a,hard2:0x6a6358,liner:0x9a917e,carpet:0x3e3a34,inpaint:0x867f6a,clad:0x2c2e31,rust:0x6d4a34},
  age:[.24,.5,.20],crust:[0x65543c,.60],leafX:.66,filler:{side:-1,z:-1.98,y:1.045,w:.17,h:.17,r:.02},
  nose:1.962,rear:[[.5,-2.300],[1.36,-2.300],[1.93,-2.150]],sill:.575,lowF:.745,lowB:.66,
  edge:[[1.962,1.262],[1.6,1.304],[1.0,1.343],[.55,1.362],[-.4,1.352],[-2.3,1.338]],rail:[[.27,1.892],[-.4,1.904],[-1.3,1.900],[-2.10,1.886]],

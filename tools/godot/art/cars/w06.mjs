@@ -1,7 +1,7 @@
 import * as K from './kin.mjs'
 const {rect,round,lerp,bend}=K
 export default {
- id:'06',brand:'Highlander',name:'Sovereign',wb:2.54,hw:.89,R:.385,tw:.235,rr:.205,track:.755,colours:{paint:0x8fae8a,cloth:0x9a8f6e,soft:0x6f7a5c,hard:0x3b3d3c,liner:0xa9a78f,carpet:0x4c5a40,rim:0xb9ab8d},
+ id:'06',brand:'Highlander',name:'Sovereign',wb:2.54,hw:.89,R:.385,tw:.235,rr:.205,track:.755,colours:{paint:0x89987d,cloth:0x9a8f6e,soft:0x6f7a5c,hard:0x3b3d3c,liner:0xa9a78f,carpet:0x4c5a40,rim:0xb9ab8d},
  nose:2.02,rear:[[.5,-2.2],[1.326,-2.19],[1.997,-2.03]],sill:.52,lowF:.60,lowB:.64,
  edge:[[2,1.164],[1.5,1.219],[.57,1.3],[-.13,1.324],[-2.15,1.38]],rail:[[.21,1.91],[-.569,1.954],[-1.981,1.973]],
  sec:[[.52,.030],[.70,.006],[.90,0],[1.06,.004],[1.19,.024]],roll:[.045,.045,.014,.016],

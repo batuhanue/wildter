@@ -101,7 +101,7 @@ func drive(game: Game, dt: float) -> void:
 ## Tail lights burn with the engine and flare up with the brakes; head lights by night.
 var lit := Vector2(-1, -1)
 func _shine(game: Game, body: Transform3D, t: Truck) -> void:
-	var night: float = game.day.state.night; var now := Vector2(1.0 if t.running else 0.0, 1.0 if t.running and (t.pedal > .06 or t.handbrake) else 0.0)
+	var night: float = game.day.state.night; var now := Vector2(1.0 if t.running else 0.0, 1.0 if t.running and (t.pedal > .06) else 0.0)
 	if now != lit: lit = now; for m: ShaderMaterial in game.view.mats.values(): m.set_shader_parameter("lit", lit)
 	var eye := (game.cam.global_position - body.origin).normalized().dot(body.basis.z)
 	var head: float = (2.0 if game.cinema.on else maxf(night, .72)) if game.lamps == 1 else 0.0 if game.lamps == 0 else night # as the lamps themselves
@@ -147,15 +147,15 @@ static func lay(n: Vector3, f: Vector3) -> Basis:
 	f = f.slide(n); f = f.normalized() if f.length_squared() > 1e-5 else n.cross(Vector3.RIGHT).normalized(); return Basis(n.cross(f), n, f)
 
 func _wheels(game: Game, t: Truck, body: Transform3D, v: Vector3, light: float, dt: float) -> void:
-	var fast := absf(t.speed); var fw := body.basis.z; var settle := 1 - exp(-dt * 9); var foot := []; var wide: float = Cars.of(t.id).get("width", .26); var dim := .32 + .68 * light; var down := 0; var rate := 0.0; var seen := 0; var goal := dirt_color; var hubs := t.hubs(body, game.drawn.slice(1))
+	var fast := absf(t.speed); var fw := body.basis.z; var settle := 1 - exp(-dt * 9); var foot := []; var wide: float = Cars.of(t.id).get("width", .26); var dim := .32 + .68 * light; var down := 0; var rate := 0.0; var seen := 0; var goal := dirt_color; var hubs := t.hubs(body, game.drawn.slice(1)); var low_ := 0.0
 	shade.node.visible = true
 	for i in 4:
 		var on := t.touch[i]; var kind := t.under[i]; var n: Vector3 = t.normal[i]
 		if on: normal[i] = normal[i].lerp(n, settle).normalized()
-		var up: Vector3 = normal[i]; foot.append(body * hubs[i].origin - up * (game.truck.radius - game.low[i]))
+		var up: Vector3 = normal[i]; var lift := lerpf(.085, .028, smoothstep(.62, .94, World.road(t.point[i].x, t.point[i].z))); low_ += lift / 4; foot.append(body * hubs[i].origin - up * (game.truck.radius - game.low[i]))
 		var head := (body.basis * Vector3(sin(t.angle[i]), 0, cos(t.angle[i])))
 		dark[i] += ((minf(.78, (.36 + .34 * clampf(t.load_[i] / 4200, .25, 1.25)) * dim) if on else 0.0) - dark[i]) * settle
-		shade.mm.set_instance_transform(i, Transform3D(lay(up, head) * Basis.from_scale(Vector3(wide * 1.8, 1, game.truck.radius * 1.9)), foot[i] + up * .085)); shade.mm.set_instance_custom_data(i, Color(dark[i], 0, 0, 0))
+		shade.mm.set_instance_transform(i, Transform3D(lay(up, head) * Basis.from_scale(Vector3(wide * 1.8, 1, game.truck.radius * 1.9)), foot[i] + up * lift)); shade.mm.set_instance_custom_data(i, Color(dark[i], 0, 0, 0))
 		if not on: stamp[i] = Vector3.INF; carry[i] = 0.0; continue
 		down += 1; var p: Vector3 = t.point[i]; var k := i ^ 1; var slip := absf(t.lab.slip[k]); var side := rad_to_deg(atan2(absf(t.lab.dv[k]), maxf(1, absf(t.lab.du[k])))); var hard := kind == 0 or kind == 4
 		if DIRT.has(kind):
@@ -167,7 +167,7 @@ func _wheels(game: Game, t: Truck, body: Transform3D, v: Vector3, light: float, 
 		else:
 			var gap: Vector3 = p - stamp[i]
 			if gap.length_squared() > .18:
-				if gap.length_squared() < 16: skids.add(Transform3D(lay(n, gap) * Basis.from_scale(Vector3(wide * 1.12, 1, clampf(gap.length() * 1.18, .48, 1.05))), (p + stamp[i]) * .5 + n * .073), Color(lin(0x141517), 1) * .72, Color()); skids.node.visible = true
+				if gap.length_squared() < 16: skids.add(Transform3D(lay(n, gap) * Basis.from_scale(Vector3(wide * 1.12, 1, clampf(gap.length() * 1.18, .48, 1.05))), (p + stamp[i]) * .5 + n * (lift - .008)), Color(lin(0x141517), 1) * .72, Color()); skids.node.visible = true
 				stamp[i] = p
 		var much: float = (minf(1.5, slip * 2.2 + side * .04) if skid and fast > 2.2 else 0.0) if hard else (maxf(0, fast - 2.2) * .075 + maxf(0, slip - .14) * 1.9) * DUST[kind][1] * (1.0 if kind in [3, 6] else 1 - .9 * game.day.weather.z) # wet ground raises no dust
 		if much > .06:
@@ -191,7 +191,7 @@ func _wheels(game: Game, t: Truck, body: Transform3D, v: Vector3, light: float, 
 		for m in game.view.mats.values(): m.set_shader_parameter("dirt", dirt); m.set_shader_parameter("dirt_color", Vector3(dirt_color.r, dirt_color.g, dirt_color.b))
 	under += ((.42 + .07 * down if down >= 2 else 0.0) - under) * settle; var up := ((foot[3] - foot[0]) as Vector3).cross(foot[2] - foot[1]).normalized()
 	if up.y < 0: up = -up
-	shade.mm.set_instance_transform(4, Transform3D(lay(up, fw) * Basis.from_scale(Vector3(Cars.at.under.x, 1, Cars.at.under.y)), (foot[0] + foot[1] + foot[2] + foot[3]) * .25 + up * .085)); shade.mm.set_instance_custom_data(4, Color(under * dim, 1, 0, 0))
+	shade.mm.set_instance_transform(4, Transform3D(lay(up, fw) * Basis.from_scale(Vector3(Cars.at.under.x, 1, Cars.at.under.y)), (foot[0] + foot[1] + foot[2] + foot[3]) * .25 + up * low_)); shade.mm.set_instance_custom_data(4, Color(under * dim, 1, 0, 0))
 
 ## A tyre lets go: air and dust out of its side, and shreds of the tread over the ground.
 func rip(game: Game, i: int) -> void:

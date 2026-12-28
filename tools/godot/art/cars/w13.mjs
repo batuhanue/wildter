@@ -4,7 +4,7 @@ const {rect,lerp}=K
 export const golfunder={kind:'uni',way:'trans',awd:0,pan:'pan',engine:{n:4,cover:'cover'},front:{kind:'strut',drive:1,ix:.28},rear:{kind:'twist'},pipe:{x:.10,muffler:-.35,rear:-1.55,tail:[.42,.24,-1.99]},tank:{at:[-.02,.30,-.82],size:[.80,.17,.34]},well:[-.05,-1.62,.25]}
 export const golfin=(o={})=>({sz:-0.15,rear:-.78,card:'hard',cardHex:0x37393b,cloth:'cloth',seat:{stuff:'cloth',hex:0x5a5955,side:'cloth',sideHex:0x45443f,fold:0x3a3935,pipes:1},
  dash:{h:.30,cluster:{w:.37,h:.135,kind:'twin',max:220},vents:[[-.62,.03,.07,.05],[.60,.04,.09,.05]],stack:{w:.22,x:.0,list:[{t:'radio',h:.052},{t:'heater',h:.050},{t:'vents',h:.052},{t:'cubby',h:.045}]}},wheel:{kind:'t4',spokes:4,hub:'pad',r:.186},mid:{w:.10,h:.15,gear:{boot:'soft'},transfer:null,brake:{x:.02}},...o})
-export default {...golf,id:'13',name:'Compact 88',R:.295,tw:.185,colours:{paint:0xc9962c,cloth:0x5a5955,liner:0xa79c86},sill:.27,lowF:.24,lowB:.30,
+export default {...golf,id:'13',name:'Compact 88',R:.295,tw:.185,colours:{paint:0xb69b44,cloth:0x5a5955,liner:0xa79c86},sill:.27,lowF:.24,lowB:.30,
  archF:[.35,.19,.625,.28],archB:[.35,.19,.625,.28],doors:[{a:.76,b:-.235,b1:-.255,b2:-.265,sill:.33,hy:.945,hz:.12,mt:.038,mb:.022,rt:.03},{a:-.235,a1:-.255,a2:-.265,b:-.86,b1:-1.165,b2:-.985,sill:.33,hy:.955,hz:.10,mt:.038,mb:.022,m:.038,r:.02,bars:[[-.880,-.815]]}],side:[],mouth:[rect(-.700,.622,.700,.822,.010,2)],
  wheel:{tread:'road',rim:'slots',stuff:'alloy',hex:0xa9acad,hub:'cap',dish:.22,n:12},under:golfunder,in:golfin(),
  body(k,s){

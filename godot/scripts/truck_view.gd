@@ -136,4 +136,4 @@ func pose(eye: Vector3, hubs: Array, inside := false, door := 0.0, trunk := 0.0,
 	var at := PackedVector4Array(); var feet := PackedVector3Array(); var flat := global_basis.inverse()
 	for i in 4: var h: Transform3D = hubs[i]; at.append(Vector4(h.origin.x, h.origin.y, h.origin.z, low[i])); feet.append((flat * ground[i]).normalized())
 	for k in mats: var m: ShaderMaterial = mats[k]; m.set_shader_parameter("part", rows); m.set_shader_parameter("twist", twist); m.set_shader_parameter("hubs", at); m.set_shader_parameter("feet", feet)
-	mats.glass.set_shader_parameter("opacity", .06 if inside else .46)
+	mats.glass.set_shader_parameter("opacity", .06 if inside else .30); mats.paint.set_shader_parameter("fill", 0.0 if inside else .9)

@@ -2,7 +2,7 @@ import * as K from './kin.mjs'
 const {rect,round,lerp,bend}=K,Q=Math.PI/2
 /** The rally coupe with the blistered wings. */
 export default {
- id:'23',filler:{side:-1,z:-1.575,y:0.84,w:0.15,h:0.13,r:.02},brand:'Alpenkraft',name:'Coupe GT',wb:2.524,hw:.808,R:.315,tw:.215,rr:.195,track:.735,colours:{paint:0x47698a,cloth:0x4d7ba6,soft:0x27282b,hard:0x2f3135,liner:0x3a3c40,clad:0x2b2d30,pan:0x3a3c3f,carpet:0x26282c},
+ id:'23',filler:{side:-1,z:-1.575,y:0.84,w:0.15,h:0.13,r:.02},brand:'Alpenkraft',name:'Coupe GT',wb:2.524,hw:.808,R:.315,tw:.215,rr:.195,track:.735,colours:{paint:0x4d6a88,cloth:0x4d7ba6,soft:0x27282b,hard:0x2f3135,liner:0x3a3c40,clad:0x2b2d30,pan:0x3a3c3f,carpet:0x26282c},
  nose:2.032,rear:[[.35,-2.16],[.8,-2.17],[.95,-2.14]],sill:.25,lowF:.24,lowB:.30,deck:'boot',yt:.694,blister:[{a:[.70,.712],b:[1.90,.655],h:.046,run:.42,up:.038,fall:.15},{a:[-.60,.742],b:[-2.10,.760],h:.046,run:.40,up:.038,fall:.15}],fit:.035,
  edge:[[2.014,.746],[1.578,.803],[.613,.909],[-.139,.929],[-1.426,.95],[-2.15,.94]],rail:[[.15,1.355],[-.336,1.402],[-.995,1.385]],
  sec:[[.25,.034],[.40,.010],[.535,0],[.74,.004],[.92,.026]],roll:[.035,.035,.012,.020],

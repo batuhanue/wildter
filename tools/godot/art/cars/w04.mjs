@@ -14,7 +14,7 @@ export const wagon={
 /** What the raised estates of this maker have in common under the skin. */
 export const boxer={kind:'uni',transfer:0,awd:1,engine:{type:'H',n:4,air:'cover',cover:'alloy',y:.40},box:{auto:1,L:.62},front:{kind:'strut',ix:.30,drive:1,dy:-.0},rear:{kind:'multi',drive:1,ix:.25},pipe:{x:-.12,cat:.62,muffler:-.35,rear:-1.95,tail:[.50,.30,-2.36],two:1,stuff:'steel'},tank:{at:[0,.36,-.92],size:[.80,.17,.40]},well:[0,-1.98,.26],out:[[0,.34,.35],[0,.36,-.05]]}
 export const lampM=(k,s,M,L,things,o={})=>K.cover(k,s,M,L,{things,...o,ring:'black',bulge:.006})
-export default {...wagon,id:'04',name:'Ridgeback',colours:{paint:0x24437c,cloth:0x3c5a86,soft:0x2c3038,hard:0x33363c,liner:0x9b9a96},
+export default {...wagon,id:'04',name:'Ridgeback',colours:{paint:0x304873,cloth:0x3c5a86,soft:0x2c3038,hard:0x33363c,liner:0x9b9a96},
  wheel:{tread:'at',rim:'spoke',stuff:'alloy',hex:0xa4a8a8,face:'black',N:6,n:5,dish:.62,hub:'cap',sw:.36},under:{...boxer},
  in:{sz:-0.205,rear:[{z:-.92,heads:[-.42,.42]}],auto:1,card:'soft',cardHex:0x2f3f5c,pod:1,door:{mod:1,trim:'insilver',stuff:'leather',hex:0x35507c,arm:'leather',armHex:0x35507c},tunnel:[.13,.16],
   seat:{stuff:'leather',hex:0x3b5883,side:'leather',sideHex:0x334e76,seam:0x8fa6c8,fold:0x24385a,pipes:1,w:.52,back:.64,bolster:.10},

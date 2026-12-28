@@ -8,7 +8,7 @@ const hot=(k,s,g)=>{const f=k.far,y=Math.min(g.mid,g.r.fl-.02)-.05,F=s.F,ya=g.ov
  pot(0,y,-.52,.26,.085,.042);tube([[0,y,-.64],[0,y,-.72],[-.10,y+.01,-.92],[-.13,ya,-F+.22],[-.16,ya,-F-.12],[ex*.75,ye,-F-.30],[ex,ye,-1.80]]);pot(ex,ye,-1.96,.28,.100,.060)
  for(const x of [ex-.045,ex+.045]){k.on('steel').tube(K.bend([[x,ye,-2.08],[x,ye-.01,-2.20],[x,.300,-2.40],[x,.292,-2.46]],.06),.019,f?6:12,{cap:false});if(!f)k.on('black').lathe([[.0175,0],[0,.0005]],12,[x,.293,-2.450],[-Q,0,0])}s.tip=[ex,.29,-2.48]}
 export default {
- id:'15',brand:'Kronberg',name:'280E Touring',wb:2.80,hw:.892,R:.321,tw:.200,rr:.196,track:.744,colours:{paint:0x6e2832,cloth:0x5e2029,cloth2:0x4e1a23,soft:0x26262a,hard:0x2c2c2f,liner:0xa88f78,carpet:0x4a1c22,rim:0x8d867c,pan:0x5c2029},
+ id:'15',brand:'Kronberg',name:'280E Touring',wb:2.80,hw:.892,R:.321,tw:.200,rr:.196,track:.744,colours:{paint:0x74313b,cloth:0x5e2029,cloth2:0x4e1a23,soft:0x26262a,hard:0x2c2c2f,liner:0xa88f78,carpet:0x4a1c22,rim:0x8d867c,pan:0x5c2029},
  nose:2.066,bow:.066,cr:.165,tf:.015,zf:1.2,tb:.03,tr:.10,cb:.05,sb:.07,yt:.800,N:1.86,shut:()=>.711,lipX:x=>K.smooth(.27,.345,x),
  rear:[[.38,-2.35],[.55,-2.365],[.74,-2.385],[.86,-2.350],[.94,-2.31]],sill:.285,lowF:.285,lowB:.385,deck:'boot',
  edge:Array.from({length:23},(_,i)=>{const z=2.05-i*.2;return [z,shut(Math.max(z,-2.34))]}),rail:[[.21,1.362],[-.05,1.374],[-.40,1.390],[-.80,1.398],[-1.10,1.388]],

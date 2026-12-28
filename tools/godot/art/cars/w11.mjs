@@ -1,7 +1,7 @@
 import * as K from './kin.mjs'
 const {rect,round,lerp,bend}=K,Q=Math.PI/2
 export default {
- id:'11',brand:'Kronberg',name:'Wanderer 4x4',wb:3.665,hw:.995,R:.375,tw:.245,rr:.215,track:.83,yy:.25,colours:{paint:0xb3a27c,cloth:0x9a8a6c,soft:0x5a5146,hard:0x403d39,liner:0xa99d87,clad:0x4b4b49,carpet:0x3e3a34},
+ id:'11',brand:'Kronberg',name:'Wanderer 4x4',wb:3.665,hw:.995,R:.375,tw:.245,rr:.215,track:.83,yy:.25,colours:{paint:0x9f9477,cloth:0x9a8a6c,soft:0x5a5146,hard:0x403d39,liner:0xa99d87,clad:0x4b4b49,carpet:0x3e3a34},
  nose:2.76,rear:[[.4,-3.1],[1.3,-3.09],[2.66,-3.01]],sill:.52,lowF:.48,lowB:.54,
  edge:[[2.7,.964],[2.373,1.178],[1.956,1.388],[1.08,1.446],[-3,1.489]],rail:[[.859,2.52],[.473,2.66],[-.6,2.715],[-2.95,2.69]],
  sec:[[.52,.05],[.70,.012],[.95,0],[1.20,.006],[1.42,.02]],roll:[.12,.10,.008,.012],

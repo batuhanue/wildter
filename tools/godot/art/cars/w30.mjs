@@ -14,8 +14,8 @@ function lid(k,s,{zf,zb,hex,band}){
  return {top:z=>Y(z)+H(z)+.024,x:(z,y)=>{const L=half(z),h=y-Y(z);for(let i=1;i<L.length;i++)if(L[i][1]-Y(z)>=h)return lerp(L[i-1][0],L[i][0],(y-L[i-1][1])/(L[i][1]-L[i-1][1]||1));return 0},Y}
 }
 /** The same box with a tall lid of its own, driven by its rear wheels. */
-export default {fifth:[0,.36,1.62],...t3,id:'30',name:'T3 High-Top',R:.325,colours:{paint:0xd9cfae,cloth:0xa8906a,soft:0x34322f,hard:0x3b3937,liner:0xc4b48c,clad:0x44464a,carpet:0x46301f,rim:0x8d8a80,inpaint:0xcbbd92,pan:0x7c6f50},
- fit:.05,lines:[[1.118,.008,.03],[.662,.008,.03],[1.352,.004,.03]],tone:[[0,.662,'paint',0x9c8262,-9,1.712],[.662,1.118,'paint',0xc3ab7c,-9,1.712]],side:[[[.690,1.365,.065],[.690,1.762,.065],[-.262,1.762,.065],[-.262,1.365,.065]]],
+export default {fifth:[0,.36,1.62],...t3,id:'30',name:'T3 High-Top',R:.325,colours:{paint:0xd2d0bc,cloth:0xa8906a,soft:0x34322f,hard:0x3b3937,liner:0xc4b48c,clad:0x44464a,carpet:0x46301f,rim:0x8d8a80,inpaint:0xc3bea1,pan:0x7c6f50},
+ fit:.05,lines:[[1.118,.008,.03],[.662,.008,.03],[1.352,.004,.03]],tone:[[0,.662,'paint',0x94846d,-9,1.712],[.662,1.118,'paint',0xbaac8a,-9,1.712]],side:[[[.690,1.365,.065],[.690,1.762,.065],[-.262,1.762,.065],[-.262,1.365,.065]]],
  doors:[{a:1.720,a1:1.712,b:.845,b1:.845,b2:.845,sill:.45,hy:1.198,r:.05,win:[[[1.620,1.345,.03],[.930,1.345,.05],[.925,1.752,.06],[1.432,1.752,.05]]],bars:[[1.425,1.405]]}],filler:{z:.56,y:.93,w:.13,h:.13,r:.02},
  wheel:{tread:'road',rim:'holes',holes:10,hr:.076,hc:.752,stuff:'rim',hub:'cap',capStuff:'alloy',dish:.30},
  under:{...t3under,awd:0,front:{kind:'sla',ix:.30,sub:1,drive:0},engine:{...t3under.engine,type:'I',n:4,diesel:1,cover:'black',air:'box',at:[0,.47,-1.52]}},
@@ -36,7 +36,7 @@ export default {fifth:[0,.36,1.62],...t3,id:'30',name:'T3 High-Top',R:.325,colou
   // The ladder leans on the flank and hooks over the box.
   k.other(()=>{const P=y=>s.skin(...s.at(-1.40,Math.min(y,1.80)))[0]+.062,za=-1.575,zw=.32;K.ladder(k,[[P(1.02)+.02,1.00,za],[P(1.4)+.006,1.40,za],[P(1.78)+.010,1.84,za],[H.x(-1.4,1.99)+.070,2.04,za],[H.x(-1.4,2.10)+.040,2.150,za],[H.x(-1.4,2.12)-.025,2.165,za]],zw,[0,0,1],{r:.0165,stuff:'iron'});if(!f){k.on('iron');for(const y of [1.10,1.70])for(const z of [za,za+zw])k.rod([P(y)-.066,y,z],[P(y)+.012,y,z],.010,7)}})
   // Arches with a pressed rim, side lamps, big pale mirrors on short dark arms, pulls in hollows.
-  K.flares(k,s,{stuff:'paint',hex:0xb39a70,prof:[[0,-.03],[-.002,.014],[.006,.021],[.040,.021],[.054,.012],[.062,-.004]]});K.side(k,s,1.845,.940,()=>{k.on('black').box(.100,.056,.006,[0,0,.000],.006);k.on('amber').box(.088,.044,.013,[0,0,.003],.006)});if(!f)k.both(()=>{const c=()=>cupped(k,s,.985,1.198);k.bone('doorL',c)})
+  K.flares(k,s,{stuff:'paint',hex:0xab9b7d,prof:[[0,-.03],[-.002,.014],[.006,.021],[.040,.021],[.054,.012],[.062,-.004]]});K.side(k,s,1.845,.940,()=>{k.on('black').box(.100,.056,.006,[0,0,.000],.006);k.on('amber').box(.088,.044,.013,[0,0,.003],.006)});if(!f)k.both(()=>{const c=()=>cupped(k,s,.985,1.198);k.bone('doorL',c)})
   k.both(()=>{const p=s.skin(...s.at(1.43,1.27));k.bone('doorL',()=>{k.on('black').box(.024,.100,.062,[p[0]+.008,1.245,1.43],.008);if(!f)k.tube(bend([[p[0]+.012,1.262,1.43],[p[0]+.085,1.268,1.435],[p[0]+.118,1.330,1.440],[p[0]+.120,1.400,1.440]],.04),.0095,8);k.on('silver').box(.165,.215,.062,[p[0]+.128,1.420,1.442],.026,[0,-.10,0]);k.on('mirror').box(.140,.188,.004,[p[0]+.131,1.420,1.410],.001,[0,-.10,0])})})
   if(!f){const W=K.wall(M.nose,.55);k.on('rust');for(const [x,y,w] of [[-.42,.424,.22],[.36,.590,.16],[.08,.430,.12],[-.66,.586,.10]]){const p=K.raised(W,.1215)(x,y);k.box(w,.006,.003,[p[0],y,p[2]],.001)}K.sheet(k,M.nose,[[-.22,.612],[.24,.612],[.24,.632],[-.22,.632]],'rust',{o:.003,deep:.002})}
   K.flaps(k,s,[0,1],{y0:.18,y1:.46});K.fit(k,s,{panes:{chrome:'alloy'},wipers:{x:[.62,-.08],len:.54},mirror:null,handles:null})

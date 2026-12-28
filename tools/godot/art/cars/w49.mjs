@@ -5,7 +5,7 @@ const hexa=(w0,w1,w2,y0,y1,y2,r)=>[[-w0,y0,r],[w0,y0,r],[w1,y1,r],[w2,y2,r],[-w2
 const flip=(L,q)=>q<0?L.map(([a,b,...r])=>[-a,b,...r]).reverse():L
 const FOG=[[.555,.752,.014],[.812,.758,.014],[.790,.684,.03],[.590,.664,.03]]
 /** The blue-grey double cab: a big barred mouth, lamps on the roof bar, wooden boxes in the bed. */
-export default {...cab,id:'49',name:'Frontier 4x4',wb:3.224,hw:.905,R:.400,tw:.270,rr:.235,track:.845,colours:{paint:0x566779,cloth:0x4e565e,soft:0x2a2d31,hard:0x30343a,liner:0x4a4c4e,clad:0x464e57,carpet:0x222529,inpaint:0x434f5a},
+export default {...cab,id:'49',name:'Frontier 4x4',wb:3.224,hw:.905,R:.400,tw:.270,rr:.235,track:.845,colours:{paint:0x506377,cloth:0x4e565e,soft:0x2a2d31,hard:0x30343a,liner:0x4a4c4e,clad:0x464e57,carpet:0x222529,inpaint:0x3e4c5a},
  nose:2.325,sill:.52,lowF:.46,lowB:.585,cab:[-.930],gap:y=>.030*smooth(.68,.54,y)+.050*smooth(1.10,1.32,y),tub:.625,rib:null,ribs:null,rear:[[.5,-2.66],[1.30,-2.66]],yt:1.128,tum:.185,apil:.034,age:[.24,.45,.15],crust:[0x6b5a49,.70],
  edge:[[2.16,1.150],[2.0,1.202],[1.80,1.252],[1.43,1.300],[1.05,1.326],[.088,1.330],[-.95,1.325],[-2.7,1.325]],rail:[[.44,1.745],[.22,1.795],[-.10,1.820],[-.45,1.826],[-.80,1.812]],
  sec:[[.50,.045],[.66,.014],[.80,.002],[.96,.004],[1.12,.002],[1.225,0],[1.30,.024]],lines:null,bulge:[{w:.20,h:.012,flat:.4},{w:.20,h:.012,flat:.4}],roll:[.08,.075,.020,.022],

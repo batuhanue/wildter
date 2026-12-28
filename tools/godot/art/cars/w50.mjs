@@ -1,6 +1,6 @@
 import * as K from './kin.mjs'
 import {t3,t3under,t3in,berth,t3back} from './w25.mjs'
-const {rect,round,lerp,bend,smooth,clamp}=K,PI=Math.PI,Q=PI/2,CREAM=0xcfc09b,STRIPE=0x9a6c48,FOOT=0x93694c
+const {rect,round,lerp,bend,smooth,clamp}=K,PI=Math.PI,Q=PI/2,CREAM=0xc8c1a7,STRIPE=0x956d4e,FOOT=0x8f6a51
 const PANEL=round([[-.777,.949,.016],[.777,.949,.016],[.777,1.172,.016],[-.777,1.172,.016]],0,3),LOW=round([[-.545,.729,.008],[.545,.729,.008],[.525,.863,.008],[-.525,.863,.008]],0,2)
 /** The one with driven front wheels and heavy tyres, its roof raised for the night. */
 export default {fifth:[0,.44,1.55],...t3,id:'50',name:'Syncro-T3',wb:2.474,hw:.914,R:.362,tw:.225,rr:.200,track:.752,fit:.05,
@@ -10,7 +10,7 @@ export default {fifth:[0,.44,1.55],...t3,id:'50',name:'Syncro-T3',wb:2.474,hw:.9
  archF:[.372,.24,.850,.24,undefined,undefined,.040],archB:[.405,.27,.890,.26,undefined,undefined,.030],
  doors:[{a:2.010,a1:2.010,b:.857,b1:.862,b2:.862,sill:.575,r:.05,hy:1.203,hz:.115,win:[[[1.880,1.434,.04],[1.000,1.442,.06],[.962,1.843,.07],[1.606,1.830,.05]]],bars:[[1.722,1.632]]}],
  side:[[[.642,1.452,.055],[.662,1.843,.055],[-.312,1.846,.055],[-.352,1.466,.055]]],mouth:[PANEL,LOW],drip:'paint',dripO:.008,dripR:.010,
- colours:{paint:CREAM,cloth:0xa8916a,soft:0x2e2c2a,hard:0x35332f,liner:0xb7a98a,clad:0x3a3a39,carpet:0x3b332a,rim:0x6b5b48,inpaint:0xc2b392,pan:0x8a7a58,trim:0x3d3f43},
+ colours:{paint:CREAM,cloth:0xa8916a,soft:0x2e2c2a,hard:0x35332f,liner:0xb7a98a,clad:0x3a3a39,carpet:0x3b332a,rim:0x6b5b48,inpaint:0xbbb49d,pan:0x8a7a58,trim:0x3d3f43},
  age:[.42,.55,.20],crust:[0x7d5638,.60],tone:[[0,.752,'paint',FOOT]],filler:{side:-1,z:.882,y:.854,w:.100,h:.118,round:1,stuff:'black'},
  wheel:{tread:'at',rim:'holes',holes:10,hr:.062,hc:.755,stuff:'rim',hub:'cap',capStuff:'black',dish:.30},
  under:{...t3under,kind:'ladder',rail:.435,rh:.10,mid:.470,over:[.530,.535],cross:[2.03,.47,0,-.82,-1.86],engine:{...t3under.engine,at:[0,.585,-1.50]},out:[[0,.405,.900],[0,.430,.440]],front:{kind:'sla',drive:'4',ix:.30,sub:1},rear:{kind:'solid',spring:'leaf',leaf:.60,big:.125},
@@ -41,7 +41,7 @@ export default {fifth:[0,.44,1.55],...t3,id:'50',name:'Syncro-T3',wb:2.474,hw:.9
   K.slide(k,s,-.470,-1.560,1.259,{h:.012});if(!f){k.other(()=>{k.on('black');for(const L of [[[.784,.575],[.742,.80],[.740,.90],[.752,1.18],[.765,1.40],[.757,1.45],[.757,1.885]],[[-.455,.575],[-.456,.78],[-.466,1.20],[-.448,1.400],[-.462,1.445],[-.462,1.885]]])k.tube(L.map(([z,y])=>{const p=sk(z,y);return [p[0]+.0004,p[1],p[2]]}),.0032,5)})
    k.both(()=>{const lean=y=>lerp(0,.112,(y-1.470)/.375),R=round([[-1.812,1.470,.020],[-1.632,1.476,.020],[-1.520,1.845,.020],[-1.700,1.845,.020]],0,3);k.on('black').grid(7,9,(i,j)=>{const y=lerp(1.476,1.840,j),p=sk(lerp(-1.806,-1.640,i)+lean(y),y);return [p[0]+.004,p[1],p[2]]},{flip:true});k.on('paint').bead(R,sk,[[-.012,.0005],[-.007,.005],[.001,.006],[.004,.001]],{flip:true});k.on('grille');for(let i=0;i<10;i++){const y=1.494+i*.0365,z=-1.722+lean(y),p=sk(z,y);k.at([p[0]+.006,y,z],[0,0,-.42],()=>k.box(.016,.021,.146,[0,0,0],.003))}})
    // The dimple of the slot for fingers under the door's pull; the pull; the pressed frame of the rear panel.
-   k.other(()=>{const q=(z,y)=>{const p=sk(z,y);return [p[0]+.0095,p[1],p[2]]},A=Array.from({length:15},(_,i)=>{const a=Math.PI*(1+i/14);return [.580+.105*Math.cos(a),1.186+.120*Math.sin(a)]});k.on('paint',0xdcd0b0).panel(A,[],q,{flip:true,r:0,deep:0})})}
+   k.other(()=>{const q=(z,y)=>{const p=sk(z,y);return [p[0]+.0095,p[1],p[2]]},A=Array.from({length:15},(_,i)=>{const a=Math.PI*(1+i/14);return [.580+.105*Math.cos(a),1.186+.120*Math.sin(a)]});k.on('paint',0xd5d1bc).panel(A,[],q,{flip:true,r:0,deep:0})})}
   if(!f)k.other(()=>{const p=sk(.575,1.200);k.at([p[0]+.004,p[1],p[2]],[0,Q,0],()=>pull(k))});k.both(()=>k.bone('doorL',()=>{const p=sk(.972,1.200);k.at([p[0]+.004,p[1],p[2]],[0,Q,0],()=>pull(k))}))
   K.flares(k,s,{stuff:'paint',tone:1,prof:[[0,-.03],[-.002,.030],[.006,.040],[.026,.038],[.040,.018],[.046,-.004]]});K.flaps(k,s,[1],{y0:.28,y1:.50})
   s.sideBars=[[.165,1.462,1.840]];K.fit(k,s,{wipers:{x:[.68,.03],len:.66},mirror:{kind:'arm',arm:'trim',low:.165,w:.180,h:.215,out:.165,y:1.545,z:1.690},handles:null})

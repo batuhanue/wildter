@@ -9,6 +9,8 @@ void vertex() {
 	// Between its corners the ribbon never dips under the ground; bridge decks are left alone.
 	float g = groundAt(p.xz) + 0.05;
 	if (p.y > g - 0.6) p.y = max(p.y, g);
+	float over = p.y - g;
+	p.y -= nearTruck(p.xz) * (1.0 - smoothstep(0.10, 0.30, over)) * (0.040 + 0.95 * max(over, 0.0));
 	p.y -= rutDepth(p.xz);
 	vTerrainWorld = p; vRight = NORMAL.xz; vMix = CUSTOM0.xyz;
 	// Pulled a hair towards the eye along its own ray: no depth fighting with the ground.

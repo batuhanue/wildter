@@ -11,7 +11,7 @@ export const van={brand:'Braddock',wb:3.17,hw:.985,R:.365,tw:.225,rr:.205,track:
 export const vanunder={kind:'ladder',rail:.43,rh:.12,mid:.47,over:[.60,.60],engine:{type:'V',n:8,air:'round',cover:'orange',coverHex:0xb0501c,y:.60},box:{auto:1,L:.56},front:{kind:'sla',drive:0,ix:.30,sub:1},rear:{kind:'solid',spring:'leaf',leaf:.66},pipe:{x:.24,cat:.75,muffler:-.35,tail:[.62,.42,-2.52],two:0},pan:'inpaint'}
 export const vanin={sz:0.608,auto:1,back:.05,tunnel:[.20,.06],mid0:1}
 
-const CREAM=0xdccfac,TAN=0xc09a68,UMBER=0xb08655,OCHRE=0xa57f52,BROWN=0x99714d
+const CREAM=0xd8d0b3,TAN=0xbc9b6f,UMBER=0xab875c,OCHRE=0xa18059,BROWN=0x957253
 /** The tall cap: a flat sloping brow, a hump over the living space, a lower deck behind. A brown band runs round its foot. */
 const EDGE=[[0,1.135],[.400,.885],[.572,.05],[.560,-.95],[.488,-1.05],[.470,-2.36],[.26,-2.575],[0,-2.635]],BAND=.112
 function cap(k,s,stuff,hex,bandHex){
@@ -30,7 +30,7 @@ function cap(k,s,stuff,hex,bandHex){
  k.on(stuff,hex);k.loft(mid.map(([z,h])=>{const L=cut(half(z,h),BAND)[1],n=f?6:14;return mir(z,even(L,n))}),{closed:false,flip:true})
  return {top:z=>b(z)+H(z)+.022*(H(z)/.57)**2,x:(z,y)=>X(z,y-b(z)),b,H,w,line:z=>put(z,half(z,H(z)),-1)}
 }
-export default {...van,id:'05',name:'Nomad 250',colours:{paint:CREAM,paint2:BROWN,cloth:0xb59c74,soft:0x4a3c30,hard:0x5b4636,liner:0xcdbd98,carpet:0x4f4034,rim:0x7d644b,trim:0x393b3d,inpaint:0xb9a684},
+export default {...van,id:'05',name:'Nomad 250',colours:{paint:CREAM,paint2:BROWN,cloth:0xb59c74,soft:0x4a3c30,hard:0x5b4636,liner:0xcdbd98,carpet:0x4f4034,rim:0x7d644b,trim:0x393b3d,inpaint:0xb5a68b},
  R:.373,rr:.226,tw:.235,track:.863,nose:2.105,cr:.155,tf:.055,zf:1.62,shut:z=>.772,lip:.085,yt:1.172,crown:.022,bow:.055,tum:.185,sb:.085,apil:.05,
  rear:[[.4,-2.60],[1.46,-2.61],[2.1,-2.54]],sill:.50,lowF:.62,lowB:.52,edge:[[2.00,1.290],[1.80,1.383],[1.60,1.452],[1.1,1.460],[-2.6,1.464]],rail:[[1.195,1.985],[.6,1.992],[-1,1.996],[-2.5,1.996]],A:[[1.595,1.432],[1.215,1.985]],
  sec:[[.50,.040],[.62,.014],[.80,0],[1.10,.003],[1.30,.010],[1.45,.018]],roll:[.050,.045,.030,.045],ledge:.008,
@@ -90,7 +90,7 @@ export default {...van,id:'05',name:'Nomad 250',colours:{paint:CREAM,paint2:BROW
    k.on('iron');const c=[1.098,1.215,-2.135],p=sk(-2.135,1.215);k.rod([p[0]-.004,c[1],c[2]],[c[0]-.03,c[1],c[2]],.030,14);k.on('steel');for(const [dy,dz] of [[.13,.10],[.13,-.10],[-.15,.10],[-.15,-.10]]){const q=sk(c[2]+dz,c[1]+dy);k.rod([q[0]-.004,q[1],q[2]],[c[0]-.075,c[1]+dy*.35,c[2]+dz*.35],.011,8)}})
   k.bone('gate',()=>{const X=[-.905,-.600],P=[[.86,.030],[1.60,.075],[2.02,.110],[2.26,.105],[2.395,.040],[2.420,-.080]],pt=(x,[y,o])=>[x,y,s.dish(x,Math.min(y,1.9))-o];k.on('trim');for(const x of X)k.tube(bend(P.map(q=>pt(x,q)),.06),.0135,f?6:11,{caps:true});const o=y=>{for(let i=0;i<P.length-1;i++)if(y<=P[i+1][0])return lerp(P[i][1],P[i+1][1],(y-P[i][0])/(P[i+1][0]-P[i][0]));return .1};for(const y of [.95,1.22,1.50,1.78,2.06,2.29])k.rod(pt(X[0],[y,o(y)]),pt(X[1],[y,o(y)]),.0105,f?5:9);if(!f)for(const x of X)for(const y of [.98,1.72])k.rod(pt(x,[y,-.004]),pt(x,[y,o(y)]),.009,8)})
   // The fold along the flank is a dark hair line; under each mirror hangs a small round one for the kerb.
-  if(!f){K.strip(k,s,2.02,-2.45,[[-.001,1.193],[.0022,1.1905],[.0022,1.1875],[-.001,1.185]],'paint',0x7d6b4c,[.448,-.832]);K.strip(k,s,1.10,-1.10,[[-.001,.961],[.0022,.9585],[.0022,.9555],[-.001,.953]],'paint2',0x5a4028,[.448,-.832]);K.strip(k,s,1.10,-1.10,[[-.001,.736],[.0020,.7335],[.0020,.7310],[-.001,.728]],'paint2',0x5a4028,[.448,-.832])}
+  if(!f){K.strip(k,s,2.02,-2.45,[[-.001,1.193],[.0022,1.1905],[.0022,1.1875],[-.001,1.185]],'paint',0x7a6b51,[.448,-.832]);K.strip(k,s,1.10,-1.10,[[-.001,.961],[.0022,.9585],[.0022,.9555],[-.001,.953]],'paint2',0x56412d,[.448,-.832]);K.strip(k,s,1.10,-1.10,[[-.001,.736],[.0020,.7335],[.0020,.7310],[-.001,.728]],'paint2',0x56412d,[.448,-.832])}
   s.sideBars=[[-.150,1.520,1.950]];K.fit(k,s,{wipers:{x:[.40,-.36],len:.56},mirror:{kind:'arm',arm:'black',low:.12,w:.200,h:.215,out:.165,y:1.590,z:1.350},handles:{kind:'cup',stuff:'silver',more:[[.290,1.302]]}});if(!f)k.both(()=>k.bone('doorL',()=>{const X=sk(1.33,1.40)[0];k.on('black').rod([X+.150,1.500,1.352],[X+.118,1.425,1.340],.0065,7);k.at([X+.112,1.372,1.336],[0,-.2,0],()=>{k.on('trim').loft([[-.055,.030,.026],[-.050,.036,.032],[.020,.044,.038],[.050,.042,.036],[.056,.034,.028]].map(([y,a,b])=>round([[-a,-b],[a,-b],[a,b],[-a,b]],b*.7,3).map(([x,z])=>[x,y,z])),{closed:true,caps:true});k.on('mirror').plate(rect(-.034,-.042,.034,.042,.02,3),[],{deep:.002,r:.0005,at:[0,0,-.0385],rot:[0,Math.PI,0]})})}));
   K.flares(k,s,{stuff:'paint2',prof:[[0,-.03],[-.002,.016],[.004,.028],[.022,.032],[.048,.026],[.066,.010],[.074,-.004]]});K.flaps(k,s,[0,1],{y0:.24,y1:.50})
  }}

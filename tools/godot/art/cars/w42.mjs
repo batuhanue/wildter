@@ -3,7 +3,7 @@ import w22,{railed} from './w22.mjs'
 const {rect,round,lerp}=K,Q=Math.PI/2
 const MOUTH=[[-.345,.676,.025],[.345,.676,.025],[.411,.822,.025],[.362,.905,.03],[-.362,.905,.03],[-.411,.822,.025]],SLOT=[[-.402,.380,.012],[.402,.380,.012],[.385,.470,.02],[-.385,.470,.02]]
 /** The short raised one with narrow eyes, a kayak on its bars. */
-export default {...w22,id:'42',tum:.190,yt:.905,gateInner:'liner',name:'Cross-Trekker',wb:2.676,hw:.885,R:.350,tw:.230,rr:.250,track:.785,colours:{paint:0x44695f,cloth:0x5e8478,soft:0x2a2c2e,hard:0x2e3134,liner:0x6f7270,clad:0x2f3235,pan:0x4c6e62,carpet:0x202326,inpaint:0x3f665c},
+export default {...w22,id:'42',tum:.190,yt:.905,gateInner:'liner',name:'Cross-Trekker',wb:2.676,hw:.885,R:.350,tw:.230,rr:.250,track:.785,colours:{paint:0x486464,cloth:0x5e8478,soft:0x2a2c2e,hard:0x2e3134,liner:0x6f7270,clad:0x2f3235,pan:0x4c6e62,carpet:0x202326,inpaint:0x436161},
  nose:2.196,faceIn:-.52,fit:.05,rake:[[.30,-.03],[.44,0],[.68,-.02],[.92,-.095]],rear:[[.45,-2.10],[.84,-2.12],[1.144,-2.07],[1.55,-1.62]],tone:[[0,.440,'clad']],
  edge:[[2.166,.940],[1.90,.965],[1.64,.990],[1.36,1.040],[1.10,1.085],[.80,1.095],[-.08,1.112],[-1.09,1.145],[-1.9,1.160]],rail:[[.32,1.500],[0,1.532],[-.36,1.546],[-.80,1.540],[-1.20,1.512],[-1.68,1.462]],
  sec:[[.39,.045],[.54,.012],[.72,0],[.90,.004],[1.04,.030],[1.14,.052]],A:[[.958,1.100],[.320,1.500]],

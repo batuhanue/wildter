@@ -20,7 +20,7 @@ const RI=[[-.905,.565],[-.975,.665],[-1.070,.790],[-1.165,.893],[-1.310,.968],[-
 const hole=(L,a,b)=>[a,...K.spline(L,3).slice(1,-1).map(([z,y])=>[z,y,.004]),b]
 /** The steel-blue double cab: a closed, pressed shield for a face, thin lines of light, broad grey arches, a bar with two lamps behind the cab. */
 export default {id:'12',name:'Ridge Sport',brand:'Ironwood',wb:3.264,hw:.962,R:.413,tw:.270,rr:.235,track:.845,
- colours:{paint:0x5d7a8d,cloth:0x51677a,soft:0x34373b,hard:0x36393d,liner:0x59646e,clad:0x4d4c49,carpet:0x232528,inpaint:0x4b6272},age:[.14,.35,.12],crust:[0x6e655a,.62],
+ colours:{paint:0x647d8d,cloth:0x51677a,soft:0x34373b,hard:0x36393d,liner:0x59646e,clad:0x4d4c49,carpet:0x232528,inpaint:0x516472},age:[.14,.35,.12],crust:[0x6e655a,.62],
  nose:2.470,rear:[[.5,-2.65],[1.37,-2.65]],sill:.565,lowF:.53,lowB:.60,cab:[-.880],deck:'bed',gap:y=>.150*smooth(.80,.585,y),tub:.605,
  edge:[[2.52,1.236],[2.25,1.258],[2.12,1.290],[1.87,1.322],[1.63,1.340],[1.26,1.351],[1.0,1.348],[.10,1.352],[-.87,1.366],[-2.65,1.362]],rail:[[.50,1.800],[.425,1.813],[.164,1.838],[-.11,1.845],[-.50,1.838],[-.84,1.819]],
  sec:[[.50,.042],[.60,.012],[.70,.001],[.80,0],[.90,-.002],[1.00,-.014],[1.12,-.026],[1.20,-.022],[1.28,-.006],[1.34,.018]],lines:[[.828,-.026,.046,1]],roll:[.10,.070,.020,.022],ledge:.008,tum:.222,
@@ -95,5 +95,5 @@ export default {id:'12',name:'Ridge Sport',brand:'Ironwood',wb:3.264,hw:.962,R:.
   // Rails let into the roof beside its raised middle.
   if(!f)k.both(()=>k.on('ink').loft(Array.from({length:21},(_,i)=>{const z=lerp(s.RF-.012,s.RR+.030,i/20),x=s.roofX(z)-.052,w=.0085*Math.min(1,(i+.6)/1.6,(20.6-i)/1.6);return [[x-w,s.roof(x-w,z)[1]+.0014,z],[x+w,s.roof(x+w,z)[1]+.0014,z]]}),{closed:false}))
   K.dlo(k,s,{stuff:'black'})
-  K.fit(k,s,{wipers:{x:[.56,-.10],len:.58},mirror:{kind:'wing',stuff:'paint',hex:0x40515e,z:1.000,y:1.455,w:.285,h:.195,out:.225},handles:{kind:'bowl',stuff:'trim'}})
+  K.fit(k,s,{wipers:{x:[.56,-.10],len:.58},mirror:{kind:'wing',stuff:'paint',hex:0x44535f,z:1.000,y:1.455,w:.285,h:.195,out:.225},handles:{kind:'bowl',stuff:'trim'}})
  }}

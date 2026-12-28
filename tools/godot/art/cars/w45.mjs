@@ -2,7 +2,7 @@ import * as K from './kin.mjs'
 import {van,vanunder,vanin} from './w05.mjs'
 import {hard} from './w44.mjs'
 const {rect,round,lerp,bend}=K,Q=Math.PI/2,D=.07
-const TEAL=0x4c8b84,CREAM=0xd6caa9,CAP=0xe6e2d6
+const TEAL=0x4a7a72,CREAM=0xd3caaf,CAP=0xe6e2d6
 /** The short one for the lake shore: cream over teal under a low white cap, a wheel on one leaf, beds and drawers behind curtains. */
 export default {...van,id:'45',name:'Lakeside Camper',R:.376,wb:2.84,hw:.905,tw:.245,track:.725,fit:.05,nose:2.09,cr:.085,tr:.062,leafX:.70,ledge:.012,roll:[.06,.05,.030,.052],tum:.100,
  rear:[[.5,-2.385],[1.30,-2.385],[1.50,-2.362],[2.10,-2.245]],sill:.50,lowF:.55,lowB:.60,sec:[[.50,.056],[.60,.040],[.76,.012],[.90,0],[1.05,.004],[1.24,.020]],
@@ -10,7 +10,7 @@ export default {...van,id:'45',name:'Lakeside Camper',R:.376,wb:2.84,hw:.905,tw:
  doors:[{a:1.44,a1:1.50,b:.375,b1:.392,b2:.400,sill:.515,hy:1.366,hz:.15,win:[[[1.225,1.500,.03],[.520,1.500,.05],[.490,1.965,.06],[1.010,1.955,.05]]],bars:[[1.045,.945]]}],
  archF:[.43,.25,.885,.26],archB:[.44,.26,.885,.26],lines:[[.988,.007,.035]],dv:[1.242,1.10,.90,.80],
  colours:{paint:CREAM,paint2:TEAL,cloth:0xb8a684,soft:0x3a3836,hard:0x4a4640,liner:0xc9bfa8,carpet:0x5a4030,rim:0x7a766c,inpaint:CREAM,trim:0x34363a,inwood:0x64421f,pan:0x4c5a58},
- age:[.28,.5,.15],crust:[0x9c8d69,.70],filler:{side:-1,z:-2.06,y:1.355,w:.15,h:.13,r:.03},tone:[[0,.736,'paint',0xb5a883,-9,-1.80],[0,1.242,'paint2',undefined,-9,1.875]],drip:'trim',
+ age:[.28,.5,.15],crust:[0x9c8d69,.70],filler:{side:-1,z:-2.06,y:1.355,w:.15,h:.13,r:.03},tone:[[0,.736,'paint',0xb3a888,-9,-1.80],[0,1.242,'paint2',undefined,-9,1.875]],drip:'trim',
  side:[[[.255,1.548,.05],[.255,1.952,.06],[-.755,1.952,.06],[-.775,1.548,.05]]],mouth:[rect(-.785,.775,.785,1.055,.05,4)],
  wheel:{tread:'at',rim:'holes',holes:10,hr:.062,hc:.755,stuff:'rim',hub:'cap',capStuff:'rim',dish:.30},spare:{at:[.365,1.085,-2.540],out:[0,0,-1]},
  under:{...vanunder,pipe:{...vanunder.pipe,cat:.58,muffler:-2.02,L:.01,tail:[.62,.42,-2.34],two:0},tank:[{at:[-.20,.44,-.40],size:[.28,.20,.86],stuff:'steel',hex:0x9aa4a8},{at:[.24,.44,-.52],size:[.27,.19,.74],stuff:'steel',hex:0xa3a9aa}],more(k,s,g){K.loose(k,{R:s.R,tw:s.tw,rr:s.rr,...s.wheel},[0,.46,-1.98],[0,-1,0])}},

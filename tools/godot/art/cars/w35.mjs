@@ -5,7 +5,7 @@ const {rect,round,lerp,bend}=K,D=.3675,z=v=>v>0?v-D:v+D,pt=l=>l.map(([a,b])=>[z(
 export default {...van,id:'35',name:'Cargo-V',wb:2.835,age:[.22,.5,.2],hw:.955,track:.820,tr:.135,cr:.15,tum:.120,fit:.05,filler:{side:-1,z:-.98,y:.86,w:.17,h:.17,r:.03},
  nose:2.150,rear:[[.4,-2.43],[1.33,-2.425],[1.995,-2.385]],edge:[[2.105,1.030],[1.90,1.135],[1.48,1.272],[1.05,1.322],[-2.38,1.335]],rail:[[.80,1.932],[.10,1.965],[-1.2,1.968],[-2.32,1.955]],A:[[1.375,1.300],[.905,1.924]],
  sec:[[.40,.045],[.60,.010],[.82,0],[1.00,.002],[1.20,.010]],lines:[[1.262,.012,.050],[.985,.004,.012]],hl:[[.55,.014,.06]],archB:[.430,.27,.785,.29],archF:[.430,.27,.785,.29],mouth:[rect(-.775,.730,.775,.940,.012,1)],
- colours:{paint:0xcfcabe,paint2:0xcfcabe,cloth:0x6c7078,soft:0x3a3c40,hard:0x44474b,liner:0x8d8d8a,rim:0x7d7b76,clad:0x4a4845,inpaint:0xc4c2ba,carpet:0x3c3e40},
+ colours:{paint:0xcfcabf,paint2:0xcfcabf,cloth:0x6c7078,soft:0x3a3c40,hard:0x44474b,liner:0x8d8d8a,rim:0x7d7b76,clad:0x4a4845,inpaint:0xc5c2ba,carpet:0x3c3e40},
  tone:[[0,.615,'clad']],doors:[{a:1.325,a1:1.335,b:.360,b1:.360,b2:.360,sill:.440,hy:1.232,hz:.125,mb:.045,mt:.055,rt:.045,bars:[[.93,.93]]}],side:[],wheel:{tread:'road',rim:'holes',stuff:'rim',n:8,hr:.062,hub:'chrome',hubStuff:'rim',dish:.25},
  under:{...vanunder,pipe:{x:-.24,cat:.66,muffler:-.36,L:.42,tail:[-.52,.38,-2.20]},tank:{at:[.30,.42,.0],size:[.26,.20,.62]},more(k,s,g){K.loose(k,{R:s.R,tw:s.tw,rr:s.rr,tread:'road',rim:'steel',stuff:'alloy',n:12},[0,.44,-1.93],[0,-1,0])}},
  in:vanin({sz:.5725,back:-2.29,deckZ:-.40,card:'hard',cardHex:0x4a4d52,mid:{box:0,gear:{ribs:6,s:1.35,h:.30,x:.02,z:.22},transfer:null,brake:{x:.06,z:.50}},seat:{stuff:'cloth',hex:0x6f737b,side:'cloth',sideHex:0x54575e,pipes:1,seam:0x8d9199,fold:0x44474d,w:.54,back:.66},

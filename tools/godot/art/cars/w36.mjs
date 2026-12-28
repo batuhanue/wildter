@@ -1,9 +1,9 @@
 import * as K from './kin.mjs'
 const {rect,round,lerp,bend}=K,Q=Math.PI/2
-const GREEN=0x46694b
+const GREEN=0x48634a
 /** The forest lorry: a cab over the front axle, twin tyres behind, boards round the platform. */
 export default {tray:1.07,filler:{p:[-1.0,.80,-.42]},age:[.52,.6,.45],fit:.05,cm:.25,cmb:.150,cmt:.060,cr2:.075,
- id:'36',brand:'Kronberg',name:'Forst-LKW',wb:3.20,hw:1.00,R:.44,tw:.235,rr:.250,track:.865,trackB:1.035,dual:.265,colours:{paint:GREEN,cloth:0x5f6a60,soft:0x2c2f2e,hard:0x343837,hard2:0x454a48,liner:0x6b6d64,carpet:0x26282a,rim:0x7d7565,clad:0x34352f,inpaint:0x2f5039,wood:0x9a7a52,wood2:0x876842,frame:0x3a3b38},
+ id:'36',brand:'Kronberg',name:'Forst-LKW',wb:3.20,hw:1.00,R:.44,tw:.235,rr:.250,track:.865,trackB:1.035,dual:.265,colours:{paint:GREEN,cloth:0x5f6a60,soft:0x2c2f2e,hard:0x343837,hard2:0x454a48,liner:0x6b6d64,carpet:0x26282a,rim:0x7d7565,clad:0x34352f,inpaint:0x2d412f,wood:0x9a7a52,wood2:0x876842,frame:0x3a3b38},
  nose:2.470,rear:[[.5,-2.5],[1.6,-2.5]],sill:.84,lowF:.66,lowB:.84,cab:[.335],deck:'bed',noquarter:1,
  edge:[[2.430,1.262],[2.16,1.425],[1.80,1.540],[1.36,1.600],[.40,1.625],[-2.5,1.640]],rail:[[.935,2.175],[.65,2.200],[.40,2.195]],
  sec:[[.80,.034],[.92,.012],[1.140,.004],[1.165,-.003],[1.34,.002],[1.54,.020]],lines:[[1.152,.007,.022]],roll:[.07,.06,.010,.016],swell:(x,z,h)=>.010*K.smooth(.50,.40,Math.abs(x))*K.smooth(2.40,2.10,z),

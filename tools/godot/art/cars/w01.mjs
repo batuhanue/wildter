@@ -1,7 +1,7 @@
 import * as K from './kin.mjs'
 const {rect,round,lerp}=K
 export default {
- id:'01',filler:{side:-1,z:-1.9,y:1.09,w:0.2,h:0.18,r:.02},brand:'Kuroda',name:'Atlas 80',wb:2.85,hw:.90,R:.405,tw:.265,rr:.212,track:.80,colours:{paint:0xa59a7c,cloth:0x8d8672,soft:0x5b584f,hard:0x6f6a5c,liner:0xb3a992},
+ id:'01',filler:{side:-1,z:-1.9,y:1.09,w:0.2,h:0.18,r:.02},brand:'Kuroda',name:'Atlas 80',wb:2.85,hw:.90,R:.405,tw:.265,rr:.212,track:.80,colours:{paint:0x8c8670,cloth:0x8d8672,soft:0x5b584f,hard:0x6f6a5c,liner:0xb3a992},
  nose:2.047,rear:[[.5,-2.5],[1.229,-2.49],[1.436,-2.397],[1.884,-2.07]],sill:.56,lowF:.66,lowB:.66,
  edge:[[2.032,1.272],[1.5,1.314],[.658,1.344],[.038,1.335],[-1.19,1.323],[-2.45,1.311]],rail:[[.33,1.89],[-.513,1.906],[-1.44,1.888],[-2.09,1.85]],
  sec:[[.56,.03],[.72,.008],[.95,0],[1.10,.006],[1.25,.03]],roll:[.05,.045,.012,.022],

@@ -3,7 +3,7 @@ import w22,{railed} from './w22.mjs'
 const {rect,round,lerp}=K
 const hexa=(w0,w1,w2,y0,y1,y2,r)=>[[-w0,y0,r],[w0,y0,r],[w1,y1,r],[w2,y2,r],[-w2,y2,r],[-w1,y1,r]]
 /** The generation before it: a chromed grille, long eyes, a town coat. */
-export default {...w22,id:'32',name:'Touring AWD',colours:{paint:0x3c5480,cloth:0x4a5f86,soft:0x2b2c2f,hard:0x34363a,liner:0x6b6560,clad:0x3b3a39,carpet:0x26282b,inpaint:0x2f3136},
+export default {...w22,id:'32',name:'Touring AWD',colours:{paint:0x42587c,cloth:0x4a5f86,soft:0x2b2c2f,hard:0x34363a,liner:0x6b6560,clad:0x3b3a39,carpet:0x26282b,inpaint:0x303134},
  R:.350,tw:.225,hw:.918,wheel:{tread:'road',rim:'multi',stuff:'alloy',hex:0xa7a9ac,n:10,dish:.76,hub:'cap',sw:.19},
  nose:2.255,faceIn:-.52,yt:.902,hw:.918,tone:[[0,.440,'clad']],
  edge:[[2.202,.955],[1.95,.982],[1.686,1.010],[1.25,1.055],[.836,1.086],[.4,1.106],[-.2,1.133],[-1.0,1.170],[-1.5,1.198],[-2.35,1.215]],A:[[.95,1.070],[.25,1.58]],lines:[[.985,.013,.12],[.585,.012,.10]],hl:[[.86,.034,.15,{t1:.52}],[.40,.004,.05,{ridge:1,t1:.26}]],
@@ -39,7 +39,7 @@ export default {...w22,id:'32',name:'Touring AWD',colours:{paint:0x3c5480,cloth:
   for(const q of sg){K.lens(k,B,[[.56*q,.540],[.82*q,.552],[.81*q,.582],[.56*q,.574]],'red',{o:.073,both:false,frame:'black'});if(!f)K.sheet(k,K.wall(T,.70),[[.545*q,.690,.01],[.555*q,.690,.01],[.555*q,.724,.01],[.545*q,.724,.01]].sort(()=>0),'paint',{o:.066,deep:.002})}
   K.bezel(k,T,[[-.275,.770],[.275,.770],[.305,.925],[-.305,.925]],'paint',{w:.010,h:.007,r:.03});K.plate(k,s,[0,.845,s.dish(0,.845)-.008],Math.PI,0,.50,.11);k.bone('hatch',()=>{K.emblem(k,s,0,1.065,.044);k.on('silver').box(.62,.026,.018,[0,.958,s.dish(0,.958)-.007],.006);K.script(k,s,'TOURING',.52,1.172,.022);K.script(k,s,'AWD',-.40,1.172,.022);k.on('paint').loft([[.55,0],[.5,.02],[0,.03],[-.5,.02],[-.55,0]].map(([x,d])=>[[x,1.548,-1.89],[x,1.560,-1.91-d*1.5-.07],[x,1.540,-1.91-d*1.5-.075],[x,1.524,-1.91]]),{caps:true,flip:true});k.on('red').box(.26,.010,.010,[0,1.540,-2.028],.002)})
   // Muted arches, a dark sill with a plate along the doors, all the panes in one bright bow.
-  K.flares(k,s,{stuff:'paint',hex:0x35476b,prof:[[0,-.03],[-.002,.010],[.006,.016],[.055,.018],[.070,.014],[.076,-.004]]});K.strip(k,s,.86,-.94,[[0,.462],[.012,.460],[.020,.444],[.022,.360],[.012,.326],[-.03,.312]],'clad');K.strip(k,s,.80,-.84,[[.018,.452],[.028,.446],[.030,.392],[.020,.384]],'trim',0x4d463f)
+  K.flares(k,s,{stuff:'paint',hex:0x394b68,prof:[[0,-.03],[-.002,.010],[.006,.016],[.055,.018],[.070,.014],[.076,-.004]]});K.strip(k,s,.86,-.94,[[0,.462],[.012,.460],[.020,.444],[.022,.360],[.012,.326],[-.03,.312]],'clad');K.strip(k,s,.80,-.84,[[.018,.452],[.028,.446],[.030,.392],[.020,.384]],'trim',0x4d463f)
   K.dlo(k,s,{});K.paneline(k,s,[[.880,1.080,.01],[-.20,1.130,.2],[-1.10,1.172,.1],[-1.650,1.200,.12],[-1.812,1.290,.07],[-1.645,1.492,.09],[-1.37,1.612,.14],[-.60,1.632,.3],[-.08,1.624,.2],[.27,1.536,.14],[.57,1.345,.16],[.880,1.080,.01]],{w:.0085})
   if(!f)k.both(()=>k.bone('doorL',()=>{const L=round([[.905,1.092,.01],[.800,1.097,.01],[.690,1.225,.02]],0,3).map(([z,y])=>s.at(z,y));k.on('black').panel(L,[],(u,v)=>{const p=s.skin(u,v);return [p[0]+.003,p[1],p[2]]},{flip:true,r:.001,deep:.003})}))
   K.fit(k,s,{wipers:{x:[.52,-.10],len:.60},mirror:{kind:'mod',stuff:'paint',w:.245,h:.150,out:.165,y:1.165},handles:{kind:'bowl',stuff:'silver'}})

@@ -1,5 +1,5 @@
 // Writes the fifty cars for Godot: node tools/godot/art/cars/make.mjs <folder> [ids] -> car_NN.json, car_NN.bin (read by godot/tools/truck.gd).
-// The slow part, how much sky each point sees, is kept in .cache/cars for as long as the triangles of that piece are the same.
+// The slow part, how much sky each point sees, is kept in .cache/cars for as long as the triangles of that piece stand where they do; colours may change freely.
 import fs from 'node:fs'
 import {createHash} from 'node:crypto'
 import {Worker,isMainThread,parentPort} from 'node:worker_threads'
@@ -15,21 +15,21 @@ import {SPECS} from './specs.mjs'
 const PARTS={body:['body','inside'],under:['under'],wheels:['wheels']},ALL=['body','inside','under','wheels'],{sin,cos,min,max,abs}=Math
 const load=async id=>(await import(`./w${id}.mjs`)).default,r4=v=>Math.round(v*1e4)/1e4
 /** The triangles as one number: the same number, the same shading. */
-function mark(...lists){const h=createHash('sha1'),b=new Float64Array(9e4);let n=0;const push=v=>{b[n++]=v;if(n===b.length){h.update(b);n=0}};for(const l of lists)for(const q of l){for(const p of q.p)for(const v of p)push(v);if(q.n)for(const p of q.n)for(const v of p)push(v);if(q.w)for(const v of q.w)push(v);push(q.m.hex);push(q.m.rough);push(q.m.metal);push(q.m.kind);push(q.b);push(q.g);push(q.fine?1:0);push(q.m.name==='glass'?1:0)}h.update(Buffer.from(b.slice(0,n).buffer));h.update(process.env.RAYS??'');return h.digest('hex').slice(0,20)}
+function mark(...lists){const h=createHash('sha1'),b=new Float64Array(9e4);let n=0;const push=v=>{b[n++]=v;if(n===b.length){h.update(b);n=0}};for(const l of lists)for(const q of l){for(const p of q.p)for(const v of p)push(v);if(q.n)for(const p of q.n)for(const v of p)push(v);if(q.w)for(const v of q.w)push(v);push(q.b);push(q.g);push(q.fine?1:0);push(q.m.name==='glass'?1:0)}h.update(Buffer.from(b.slice(0,n).buffer));h.update('2'+(process.env.RAYS??''));return h.digest('hex').slice(0,20)}
 /** One piece of the near car, shaded by all of it; or the whole far one. */
 async function piece(id,name){
  await MeshoptEncoder.ready;const c=await load(id),far=name==='far',k=new Kit(far),all=new Kit(true),D=build(k,c,far?ALL:PARTS[name]).s;build(all,c,ALL)
- const kept=`.cache/cars/${id}-${name}-${mark(k.t,all.t)}`;if(fs.existsSync(kept))return deserialize(fs.readFileSync(kept))
+ const kept=`.cache/cars/${id}-${name}-${mark(k.t,all.t)}`,had=fs.existsSync(kept)?deserialize(fs.readFileSync(kept)):null,keep={}
  const glassy=q=>q.m.name==='glass',o={},drop=.43+D.R
  for(const [n_,list] of [[name,k.t.filter(q=>!glassy(q))],[name+'_glass',k.t.filter(glassy)]]){
   if(!list.length)continue
   const others=name==='body'?all.t.filter(q=>/^(body|axle|tie)/.test(BONES[q.b])&&max(q.p[0][1],q.p[1][1],q.p[2][1])<(D.g?.mid??.5)):name==='under'?all.t.filter(q=>!/^hub|^spare/.test(BONES[q.b])):[]
-  const q=new Kit(far);q.t=list;const g=finish(q,{solid:[...k.t,...others],rays:n_.endsWith('glass')?1:+(process.env.RAYS??(far?24:48))}),n=g.pos.length/3;for(let i=1;i<g.pos.length;i+=3)g.pos[i]-=drop
+  const q=new Kit(far);q.t=list;const g=finish(q,{solid:[...k.t,...others],kept:had?.[n_],rays:n_.endsWith('glass')?1:+(process.env.RAYS??(far?24:48))}),n=g.pos.length/3;keep[n_]=Uint8Array.from(list.flatMap(q=>q.a.map(v=>Math.round(v*255))));for(let i=1;i<g.pos.length;i+=3)g.pos[i]-=drop
   if(g.pos.some(v=>!Number.isFinite(v)))throw Error(id+' '+n_+': a point that is nowhere')
   const idx=Uint32Array.from(g.idx),[to,m]=MeshoptEncoder.reorderMesh(idx,true,true),lay=(a,w,C)=>{const r=new C(m*w);for(let i=0;i<n;i++)if(to[i]!==0xffffffff)for(let j=0;j<w;j++)r[to[i]*w+j]=a[i*w+j];return r}
   o[n_]={pos:lay(g.pos,3,Float32Array),nor:lay(g.nor,3,Float32Array),uv:lay(g.uv,2,Float32Array),col:lay(g.col,4,Uint8Array),dat:lay(g.dat,4,Uint8Array),idx}
  }
- for(const f of fs.readdirSync('.cache/cars'))if(f.startsWith(`${id}-${name}-`))fs.rmSync('.cache/cars/'+f);fs.writeFileSync(kept,serialize(o));return o
+ if(!had){for(const f of fs.readdirSync('.cache/cars'))if(f.startsWith(`${id}-${name}-`))fs.rmSync('.cache/cars/'+f);fs.writeFileSync(kept,serialize(keep))}return o
 }
 /** What moves, round which point and which way; where lamps and dials are; the numbers the game needs. */
 async function rig(id){

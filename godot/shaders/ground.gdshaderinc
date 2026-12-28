@@ -155,6 +155,11 @@ float rutSample(vec2 p){
  float fade=1.-smoothstep(.43,.5,max(abs(uv.x-.5),abs(uv.y-.5)));
  return (textureLod(uRut,uv,0.0).r*.5-.16)*fade;
 }
+// 1 round the truck, 0 where the coarse land begins. In there every road lies on the very ground the tyres stand on; farther off it floats a
+// hand above it, so that the land never comes through.
+float nearTruck(vec2 p){
+ return smoothstep(0.,8.,min(min(p.x-uPatch.x,uPatch.z-p.x),min(p.y-uPatch.y,uPatch.w-p.y)));
+}
 float rutDepth(vec2 p){
  float e=min(min(p.x-uPatch.x,uPatch.z-p.x),min(p.y-uPatch.y,uPatch.w-p.y));
  if(e<=0.0)return 0.0;

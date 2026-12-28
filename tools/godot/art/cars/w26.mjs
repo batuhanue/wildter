@@ -2,7 +2,7 @@ import * as K from './kin.mjs'
 const {rect,round,lerp,bend}=K,Q=Math.PI/2
 /** The square full-size pickup: chrome in front, a bench inside. */
 export default {
- id:'26',brand:'Braddock',name:'K10 Utility',wb:2.985,hw:.985,R:.395,tw:.255,rr:.205,track:.845,colours:{paint:0xae4632,cloth:0x7a3b2a,soft:0x4a3a34,hard:0x4c4440,liner:0x9c3a2a,carpet:0x4a3228,rim:0x9c8f74,inpaint:0xa53a28,clad:0x3a3c3e},
+ id:'26',brand:'Braddock',name:'K10 Utility',wb:2.985,hw:.985,R:.395,tw:.255,rr:.205,track:.845,colours:{paint:0x9c4f3d,cloth:0x7a3b2a,soft:0x4a3a34,hard:0x4c4440,liner:0x9c3a2a,carpet:0x4a3228,rim:0x9c8f74,inpaint:0x934332,clad:0x3a3c3e},
  nose:2.213,rear:[[.5,-2.52],[1.2,-2.52]],sill:.53,lowF:.62,lowB:.62,cab:[-.425],yt:1.212,deck:'bed',
  edge:[[2.182,1.266],[1.5,1.340],[.753,1.392],[.163,1.396],[-.438,1.396],[-2.48,1.390]],rail:[[.47,1.925],[.112,1.973],[-.36,1.975]],
  sec:[[.53,.060],[.68,.024],[.84,.005],[1.02,0],[1.090,.001],[1.115,.006],[1.165,.034],[1.20,.041],[1.33,.056]],roll:[.034,.030,.012,.016],dv:[1.09,1.115,1.14,1.165,1.19],
@@ -14,7 +14,7 @@ export default {
   more(k,s,g){K.loose(k,{R:s.R-.03,tw:s.tw,rr:s.rr,...s.wheel},[0,.63,-2.06],[0,-1,0],{stays:1});k.on('frame').box(.86,.08,.10,[0,g.over(-.1)-.20,-.16],.012);if(!k.far){k.on('black');for(const x of [-.20,0,.20])k.at([x,g.over(-.1)-.243,-.16],[Q*2,0,0],()=>k.lathe([[.026,0],[0,.001]],14))}}},
  in:{sz:.040,back:-.392,front:'bench',benchF:{pipes:9,d:.52,back:.60},card:'vinyl',cardHex:0x9c3826,tunnel:[.19,.15],floor:'carpet',carpetHex:0x4c342a,pillar:'inpaint',liner:'liner',visorHex:0x7c3c30,mats:1,door:{stuff:'vinyl',hex:0x93331f,arm:'vinyl',armHex:0x7c2c1c},
   seat:{stuff:'leather',hex:0x8d7f6e,side:'leather',sideHex:0x6f5a4a,seam:0x5e5145,w:.56,head:0,back:.60},
-  dash:{h:.33,topHex:0x8a3d2c,stuff:'inpaint',hex:0x9c3826,under:'inblack',cluster:{w:.56,h:.185,hood:.03,kind:'wide',out:.045,stuff:'hard',hex:0x57504b,rimHex:0x4a4440,max:160,r:.058},vents:[],glove:[.36,-.145,.78,-.020],
+  dash:{h:.33,topHex:0x8a3d2c,stuff:'inpaint',hex:0x8c4130,under:'inblack',cluster:{w:.56,h:.185,hood:.03,kind:'wide',out:.045,stuff:'hard',hex:0x57504b,rimHex:0x4a4440,max:160,r:.058},vents:[],glove:[.36,-.145,.78,-.020],
    list:[{t:'plate',x:-.02,y:-.02,w:.20,h:.27,stuff:'hard',hex:0x57504b},{t:'vents',x:-.02,y:.065,w:.15,h:.075,z:.010},{t:'heater',x:-.02,y:-.015,w:.16,h:.048,z:.010},{t:'radio',x:-.02,y:-.085,w:.17,h:.055,z:.010},{t:'vents',x:.62,y:.055,w:.20,h:.060}]},
   wheel:{kind:'two',hub:'pad',r:.205,t:.0135,stuff:'soft'},mid:{box:0,gear:{ribs:6,s:1.25,h:.34,x:-.02,z:.30},transfer:{x:-.15,h:.22,z:.26},brake:{kind:'dash'}}},
  within(k,s,r){

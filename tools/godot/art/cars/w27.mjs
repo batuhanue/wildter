@@ -20,7 +20,7 @@ export function load(k,[cx,cy,cz],a,b,h,{hex=0x77704e,belts=[-.33,.33],along=[-.
 }
 const EDGE=[[1.473,1.112],[1.0,1.116],[.76,1.124],[.64,1.180],[.52,1.272],[.43,1.302],[-.2,1.303],[-1.78,1.292]],TOP=[[.45,1.296],[.60,1.266],[1.0,1.208],[1.473,1.142]],lie=(L,z)=>{const P=[...L].sort((a,b)=>a[0]-b[0]);if(z<=P[0][0])return P[0][1];for(let i=1;i<P.length;i++)if(z<=P[i][0])return lerp(P[i-1][1],P[i][1],(z-P[i-1][0])/(P[i][0]-P[i-1][0]));return P.at(-1)[1]}
 export default {
- id:'27',filler:{side:-1,z:-0.785,y:1.015,w:0.12,h:0.12,r:.014},calm:1,fit:.035,brand:'Kuroda',name:'FJ-Classic',wb:2.285,hw:.832,R:.385,tw:.235,rr:.195,track:.720,colours:{paint:0x747457,paint2:0xe4dfd0,cloth:0x6d6d4c,soft:0x2f302c,hard:0x5f6047,liner:0x8a8a70,carpet:0x3a392d,rim:0xb3a37e,inpaint:0x6b6c50,clad:0x3a3c37},
+ id:'27',filler:{side:-1,z:-0.785,y:1.015,w:0.12,h:0.12,r:.014},fit:.035,brand:'Kuroda',name:'FJ-Classic',wb:2.285,hw:.832,R:.385,tw:.235,rr:.195,track:.720,colours:{paint:0x666956,paint2:0xe3dfd2,cloth:0x6d6d4c,soft:0x2f302c,hard:0x5f6047,liner:0x8a8a70,carpet:0x3a392d,rim:0xb3a37e,inpaint:0x5e614f,clad:0x3a3c37},
  nose:1.53,rear:[[.5,-1.8],[1.113,-1.8],[2,-1.825]],sill:.52,lowF:.792,lowB:.58,yt:1.066,slim:[.475,.610,.590,.27],
  edge:EDGE,rail:[[.34,1.853],[-.242,1.873],[-1.803,1.888]],
  sec:[[.52,.016],[.70,.004],[.95,0],[1.10,.002],[1.30,.010]],roll:[.022,.026,.012,.016],
@@ -33,9 +33,9 @@ export default {
   more(k,s,g){k.on('frame').box(.66,.07,.10,[0,g.mid-.08,-.12],.012);if(!k.far){k.on('black');for(const x of [-.18,-.06,.06,.18])k.at([x,g.mid-.118,-.12],[Q*2,0,0],()=>k.lathe([[.022,0],[0,.001]],12))}
    // The bare frame ahead of the grille, with its horns and tow hooks.
    k.on('frame');k.both(()=>{k.box(.06,.11,.34,[.33,.585,1.55],.008)});k.box(.72,.08,.06,[0,.585,1.50],.008);k.both(()=>K.shackle(k,[.33,.500,1.66]))}},
- gateInner:'inpaint',in:{sz:-0.42,st:.90,wc:[.366,1.130,.155],eye:[.366,1.54,-.19],back:-1.70,rear:[{z:-.96,heads:0,w:1.02}],card:'inpaint',cardHex:0x6d6e52,pillar:'inpaint',liner:'liner',visorHex:0x9a9a80,tunnel:[.17,.17],floor:'mat',carpetHex:0x34342c,mats:1,door:{stuff:'inpaint',hex:0x66674c,plain:0,arm:'inblack'},grab:'inblack',
+ gateInner:'inpaint',in:{sz:-0.42,st:.90,wc:[.366,1.130,.155],eye:[.366,1.54,-.19],back:-1.70,rear:[{z:-.96,heads:0,w:1.02}],card:'inpaint',cardHex:0x6d6e52,pillar:'inpaint',liner:'liner',visorHex:0x9a9a80,tunnel:[.17,.17],floor:'mat',carpetHex:0x34342c,mats:1,door:{stuff:'inpaint',hex:0x595d4b,plain:0,arm:'inblack'},grab:'inblack',
   seat:{stuff:'leather',hex:0x7a6348,side:'leather',sideHex:0x67523c,pipes:5,seam:0xa07c58,fold:0x4a3424,w:.50,back:.56},
-  dash:{h:.30,topHex:0x2f312c,stuff:'inpaint',hex:0x66674c,under:'inblack',cluster:{w:.34,h:.135,hood:.012,out:.020,kind:'one',stuff:'hard',hex:0x8a8a74,rimHex:0x54553f,max:160,r:.058},vents:[],glove:[.34,-.120,.70,.035],gloveHex:0x6d6e52,
+  dash:{h:.30,topHex:0x2f312c,stuff:'inpaint',hex:0x595d4b,under:'inblack',cluster:{w:.34,h:.135,hood:.012,out:.020,kind:'one',stuff:'hard',hex:0x8a8a74,rimHex:0x54553f,max:160,r:.058},vents:[],glove:[.34,-.120,.70,.035],gloveHex:0x6d6e52,
    list:[{t:'plate',x:.06,y:-.055,w:.22,h:.10,stuff:'inblack'},{t:'radio',x:.06,y:-.030,w:.19,h:.050,z:.008},{t:'cubby',x:.06,y:-.082,w:.17,h:.032,z:.008},{t:'knobs',x:.10,y:.060,w:.30,h:.028,n:6},{t:'knobs',x:-.62,y:.045,w:.08,h:.030,n:2}]},
   wheel:{kind:'t4',spokes:3,hub:'round',hr:.050,r:.212,t:.0125,stuff:'soft',badge:.024},mid:{box:0,gear:{ribs:6,s:1.0,h:.30,x:.06,z:.30},transfer:{x:-.09,h:.21,z:.24},brake:{x:.10,z:-.02}}},
  within(k,s,r){

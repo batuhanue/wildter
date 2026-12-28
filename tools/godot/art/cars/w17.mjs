@@ -40,7 +40,7 @@ function back(k,s,M){
  K.hitch(k,-2.24,.52)}
 export default {...xj,id:'17',filler:{side:-1,z:-1.6,y:1.065,w:0.16,h:0.13,r:.02},name:'Pioneer XJ',mouth:[rect(-.735,.795,.735,1.084,.012,1)],edge:[[1.978,1.148],[1.399,1.185],[.738,1.224],[.005,1.216],[-.98,1.201],[-2.05,1.175]],lines:[[1.085,.007,.045]],yt:1.098,
  doors:[{a:.700,b:-.285,b1:-.300,b2:-.262,sill:.535,hy:1.140,hz:.13,mt:.040,mb:.026,rt:.03,r:.018},{a:-.285,a1:-.300,a2:-.262,b:-.98,b1:-1.045,b2:-.985,sill:.535,hy:1.140,hz:.12,mt:.040,mb:.026,rt:.03,r:.018,bars:[[-.775,-.745]]}],side:[[[-1.095,1.238,.02],[-1.072,1.655,.03],[-1.735,1.645,.04],[-1.885,1.228,.03]]],
- colours:{paint:0x2f5a4c,cloth:0x3f6655,soft:0x27413a,hard:0x2c4a40,hard2:0x3a5a4e,liner:0x54655c,carpet:0x23352f,clad:0x45494a},
+ colours:{paint:0x3e5c50,cloth:0x3f6655,soft:0x27413a,hard:0x2c4a40,hard2:0x3a5a4e,liner:0x54655c,carpet:0x23352f,clad:0x45494a},
  wheel:{tread:'at',rim:'spoke',stuff:'alloy',hex:0x8d8f8c,N:5,n:5,dish:.42,hub:'cap',capStuff:'silver',sw:.36},under:xjunder,
  in:xjin({card:'hard',cardHex:0x31544a,door:{stuff:'leather',hex:0x355a4d,arm:'leather',armHex:0x2f5246},pod:1,seat:{stuff:'leather',hex:0x857661,side:'leather',sideHex:0x6d604e,seam:0xb5a68c,fold:0x4a4033,pipes:2,w:.54,back:.62},
   dash:{h:.31,stuff:'hard',hex:0x2c4a40,topHex:0x294338,cluster:{w:.42,h:.15,hood:.02,out:.03,kind:'wide',max:200},vents:[[-.66,.02,.05,.11],[.66,.04,.05,.10]],stack:{w:.30,x:.02,y:.10,panel:'hard',hex:0x2a2d2c,list:[{t:'radio',h:.058},{t:'deck',h:.045},{t:'heater',h:.055,dials:1}]}}}),

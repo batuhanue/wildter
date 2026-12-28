@@ -1,7 +1,7 @@
 import * as K from './kin.mjs'
 const {rect,round,lerp}=K
 export default {
- id:'18',filler:{side:-1,z:-1.43,y:0.885,w:0.14,h:0.13,r:.03},brand:'Solis',name:'Metro',wb:2.455,hw:.833,R:.298,tw:.185,rr:.190,track:.715,colours:{paint:0xb03a36,cloth:0x5a5654,soft:0x3a3a3c,hard:0x404143,liner:0x8a8580,clad:0x36383a,inpaint:0x9c332f},
+ id:'18',filler:{side:-1,z:-1.43,y:0.885,w:0.14,h:0.13,r:.03},brand:'Solis',name:'Metro',wb:2.455,hw:.833,R:.298,tw:.185,rr:.190,track:.715,colours:{paint:0x9c4541,cloth:0x5a5654,soft:0x3a3a3c,hard:0x404143,liner:0x8a8580,clad:0x36383a,inpaint:0x8a3d3a},
  nose:1.976,rear:[[.35,-1.86],[.72,-1.9],[.95,-1.86],[1.46,-1.51]],sill:.30,lowF:.24,lowB:.30,
  edge:[[1.923,.728],[1.507,.857],[.955,.983],[.273,1.006],[-.884,1.023],[-1.8,1.031]],rail:[[.33,1.505],[-.27,1.547],[-.89,1.538],[-1.459,1.48]],
  sec:[[.30,.05],[.44,.014],[.62,0],[.80,.006],[.96,.036]],roll:[.09,.075,.012,.018],
@@ -18,7 +18,7 @@ export default {
   // The narrow mouth under the lip of the bonnet, three bright blades and the badge on its shield.
   K.sheet(k,N,G,'black',{o:-.036,deep:0});if(!f)for(const y of [.640,.665,.690]){const w=lerp(.330,.372,(y-.622)/.08);k.on('silver').loft([[0,-.005],[.014,-.004],[.018,0],[.014,.004],[0,.005]].map(([o,h])=>[-1,-.75,-.5,-.25,0,.25,.5,.75,1].map(t=>{const p=N(t*w,y);return [p[0],y+h,p[2]-.024+o]})),{closed:false,flip:true})}K.bezel(k,N,G,'black',{w:.004,h:.004,deep:.02});{const p=N(0,.667);k.on('silver').at([0,.667,p[2]+.004],[Q,0,0],()=>k.lathe([[.044,-.014],[.044,.002],[.040,.007],[0,.008]],28));K.badge(k,'Solis',[0,.667,p[2]+.012],.035)}
   // Great clear lamps that run back into the wings, all under one smooth cover: the bowls within, the ribbed lens of the turn lamp at the outer end.
-  {const U=K.glass(K.level(N,s.yt),.38,.94,.61,.84);K.lens(k,U,[[.395,.642,.012],[.50,.628,.05],[.62,.622,.05],[.745,.632,.006],[.745,.812,.006],[.697,.798,.03],[.589,.748,.04],[.485,.698,.03],[.410,.682,.016]],'lamp',{o:.0135,deep:.030,frame:'trim'});K.lens(k,K.glass(K.level(N,s.yt),.70,.96,.61,.85,9,7),[[.750,.633,.006],[.84,.655,.04],[.915,.725,.03],[.925,.790,.025],[.87,.826,.04],[.805,.824,.03],[.750,.814,.006]],'clear',{o:.0165,deep:.034,frame:'trim',rib:.03})}
+  {const U=K.glass(K.level(N,s.yt),.38,.96,.61,.85,14,7);K.lens(k,U,[[.395,.642,.012],[.50,.628,.05],[.62,.622,.05],[.745,.633,.05],[.84,.655,.04],[.915,.725,.03],[.925,.790,.025],[.87,.826,.04],[.805,.824,.05],[.697,.798,.05],[.589,.748,.05],[.485,.698,.03],[.410,.682,.016]],'lamp',{o:.0150,deep:.034,frame:'trim'});if(!f)K.lens(k,U,[[.744,.640,.001],[.7475,.640,.001],[.7475,.804,.001],[.744,.803,.001]],'silver',{o:.0162,deep:.001})}
   // One dark band right round the car, a blank plinth in the middle of it.
   const B=[[-.02,.612],[.036,.610],[.052,.596],[.056,.575],[.056,.480],[.050,.460],[.034,.448],[-.02,.446]];K.sweep(k,N,1.075,B,'clad',{y:.53});K.sheet(k,K.wall(N,.53),[[-.255,.470,.012],[.255,.470,.012],[.255,.582,.012],[-.255,.582,.012]],'clad',{o:.064,deep:.012,edge:.005});if(!f)K.bezel(k,K.wall(N,.53),[[-.225,.490,.008],[.225,.490,.008],[.225,.562,.008],[-.225,.562,.008]],'trim',{w:.003,h:.067,deep:-.060})
   // Below it body colour with the broad lower mouth and two fog lamps.

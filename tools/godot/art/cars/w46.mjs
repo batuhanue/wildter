@@ -8,7 +8,7 @@ export default {...xj,id:'46',gateInner:'inpaint',name:'Ranger XJ',R:.391,tw:.26
  sec:[[.50,.062],[.575,.030],[.70,.012],[.735,0],[.92,.003],[1.08,.018],[1.13,.030],[1.23,.044]],lines:[],
  A:[[.567,1.222],[.140,1.715]],yt:1.060,tum:.125,
  doors:[{a:.660,a1:.650,b:-.385,b1:-.380,b2:-.385,sill:.572,hy:1.130,hz:.098,mt:.040,mb:.040,rt:.03,r:.018,bars:[[.20,.12]]},{a:-.385,a1:-.380,a2:-.385,b:-1.172,b1:-1.167,b2:-1.080,sill:.572,hy:1.130,hz:.115,mt:.040,mb:.040,rt:.03,r:.018,bars:[[-.930,-.910]]}],side:[[[-1.275,1.280,.02],[-1.185,1.700,.03],[-1.710,1.697,.04],[-1.865,1.280,.03]]],
- colours:{paint:0x2f5341,cloth:0x3f5f48,soft:0x222a25,hard:0x2d302d,hard2:0x36503f,liner:0x54624f,carpet:0x20291f,clad:0x303336,inpaint:0x33543d,bumper:0x4a4540},
+ colours:{paint:0x355248,cloth:0x3f5f48,soft:0x222a25,hard:0x2d302d,hard2:0x36503f,liner:0x54624f,carpet:0x20291f,clad:0x303336,inpaint:0x395345,bumper:0x4a4540},
  trap:1,archF:[.47,.245,.925,.055],archB:[.46,.225,.905,.055],mouth:[rect(-.735,.796,.735,1.012,.012,1)],hl:[[.09,.005,.018,{z1:1.52}]],swell:(x,z)=>.013*K.smooth(.545,.500,Math.abs(x)-.06*(1.2-z)*.6)*K.smooth(1.76,1.66,z),
  wheel:{tread:'mud',rim:'slots',stuff:'alloy',hex:0x6b6862,N:8,n:5,dish:.34,hub:'cap',capStuff:'black'},
  under:{...xjunder,box:{auto:0,L:.50},pipe:{x:.20,cat:.45,muffler:-.52,tail:[.44,.46,-2.0],two:1},tank:[{at:[-.24,.425,-.46],size:[.23,.16,.56]},{at:[0,.55,-1.72],size:[.66,.19,.34],stuff:'rust'}],
@@ -26,7 +26,7 @@ export default {...xj,id:'46',gateInner:'inpaint',name:'Ranger XJ',R:.391,tw:.26
   K.flares(k,s,{stuff:'clad',bolts:3,prof:[[0,-.03],[-.003,.050],[.005,.060],[.044,.060],[.090,.016],[.095,-.004]]});K.flaps(k,s,[0,1],{y0:.30,y1:.56})
   K.strip(k,s,.70,-.92,[[0,.570],[.016,.564],[.022,.530],[.016,.482],[-.012,.466]],'clad')
   // The shoulder's facet runs the whole length, a worn moulding between the wheels.
-  {const Y=(z,o)=>(z>.55?lerp(1.114,1.062,(z-.55)/1.22):1.114)+o;K.strip(k,s,1.735,-1.955,[[-.002,z=>Y(z,.016)],[.0075,z=>Y(z,.007)],[.0065,z=>Y(z,-.013)],[-.002,z=>Y(z,-.024)]],'paint');K.strip(k,s,.815,-.905,[[-.002,.764],[.010,.753],[.0095,.733],[-.002,.722]],'paint',0x4a5b4d)}
+  {const Y=(z,o)=>(z>.55?lerp(1.114,1.062,(z-.55)/1.22):1.114)+o;K.strip(k,s,1.735,-1.955,[[-.002,z=>Y(z,.016)],[.0075,z=>Y(z,.007)],[.0065,z=>Y(z,-.013)],[-.002,z=>Y(z,-.024)]],'paint');K.strip(k,s,.815,-.905,[[-.002,.764],[.010,.753],[.0095,.733],[-.002,.722]],'paint',0x4b5d55)}
   // A tube that turns in at both ends, a tread of cross bars behind it.
   k.both(()=>{k.on('clad').tube(bend([[.66,.500,.735],[.872,.500,.700],[.872,.500,-.700],[.66,.500,-.830]],.07),.027,f?6:11);k.on('frame').box(.030,.014,1.36,[.715,.498,-.01],.003);if(f){k.box(.13,.012,1.34,[.79,.498,-.01],.003);return}for(let i=0;i<27;i++)k.box(.140,.012,.020,[.790,.500,.650-i*.0505],.003);for(const z of [.52,-.02,-.56])k.box(.20,.030,.040,[.69,.482,z],.004)})
   K.fit(k,s,{mirror:{kind:'square',w:.212,h:.138,out:.172,z:.600,y:1.322,yaw:.34},handles:{kind:'flap'}})

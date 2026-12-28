@@ -1,7 +1,7 @@
 import * as K from './kin.mjs'
 const {rect,round,lerp}=K,Q=Math.PI/2
 export default {filler:{p:[.95,.74,-.92]},
- id:'02',calm:1,brand:'Ironwood',name:'Workhorse 85',wb:2.90,hw:.845,R:.385,tw:.235,rr:.205,track:.735,colours:{paint:0xd07a1e,cloth:0x8a5630,soft:0x4a3324,hard:0x553c2b,liner:0xa8683a,carpet:0x3a2a20,rim:0x4a4744},
+ id:'02',brand:'Ironwood',name:'Workhorse 85',wb:2.90,hw:.845,R:.385,tw:.235,rr:.205,track:.735,colours:{paint:0xc17d1d,cloth:0x8a5630,soft:0x4a3324,hard:0x553c2b,liner:0xa8683a,carpet:0x3a2a20,rim:0x4a4744},
  nose:2.055,rear:[[.5,-2.4],[1.2,-2.4]],sill:.52,lowF:.70,lowB:.60,cab:[-.315],deck:'bed',noquarter:1,
  edge:[[2.04,1.168],[1.5,1.195],[.908,1.216],[.283,1.213],[-.312,1.216],[-2.4,1.199]],rail:[[.56,1.79],[.183,1.801],[-.38,1.78]],
  sec:[[.52,.035],[.66,.010],[.88,0],[.98,.0],[1.01,.014],[1.17,.025]],roll:[.03,.03,.010,.018],
@@ -15,10 +15,10 @@ export default {filler:{p:[.95,.74,-.92]},
   more(k,s,g){k.on('frame').box(.10,.09,1.0,[0,.02+g.over(0)-.14,1.45],.01)}},
  in:{sz:.085,back:-.285,card:'vinyl',cardHex:0xa8602a,tunnel:[.17,.17],floor:'carpet',carpetHex:0x4a3526,pillar:'inpaint',liner:'liner',mats:1,door:{stuff:'vinyl',hex:0x9a5424},
   seat:{tilt:.10,head:0,d:.47,stuff:'leather',hex:0x8a5630,side:'leather',sideHex:0x74452a,pipes:5,seam:0xc08a56,w:.56,back:.66},
-  dash:{h:.33,topHex:0x5a3b28,stuff:'inpaint',hex:0xa35c1e,under:'inblack',cluster:{w:.44,h:.16,hood:.02,kind:'twin',out:.02,stuff:'inwood',hex:0x3a2a20,rimHex:0x2f231b,max:160},vents:[[-.62,.06,.075,.05],[-.06,.075,.09,.055],[.62,.06,.10,.05]],
+  dash:{h:.33,topHex:0x5a3b28,stuff:'inpaint',hex:0x975f1d,under:'inblack',cluster:{w:.44,h:.16,hood:.02,kind:'twin',out:.02,stuff:'inwood',hex:0x3a2a20,rimHex:0x2f231b,max:160},vents:[[-.62,.06,.075,.05],[-.06,.075,.09,.055],[.62,.06,.10,.05]],
    list:[{t:'plate',x:.06,y:-.0,w:.34,h:.27,stuff:'hard',hex:0x4a3324},{t:'vents',x:-.055,y:.085,w:.10,h:.06,z:.008},{t:'radio',x:.06,y:-.075,w:.20,h:.055,z:.008},{t:'knobs',x:-.055,y:-.005,w:.08,h:.03,n:2,z:.008}]},
   wheel:{kind:'two',hub:'pad',r:.200,t:.013,stuff:'soft',rim:'soft'},mid:{box:0,gear:{x:.02,s:1.5,h:.36,lean:.03,z:.10,bootStuff:'inblack',knob:'inblack'},transfer:{x:-.12,h:.24,z:.08},brake:{kind:'dash'}}},
- within(k,s,r){K.console(k,{x:0,z0:-.235,z1:.030,w:.166,y0:r.fl,y:r.st+.085,stuff:'inpaint',hex:0xb46a22,rim:'hard',rimHex:0x4a3d30,cups:1,lid:'vinyl',lidHex:0xb8702a})},
+ within(k,s,r){K.console(k,{x:0,z0:-.235,z1:.030,w:.166,y0:r.fl,y:r.st+.085,stuff:'inpaint',hex:0xa76d21,rim:'hard',rimHex:0x4a3d30,cups:1,lid:'vinyl',lidHex:0xb8702a})},
  body(k,s){
   const M=K.front(k,s)
   // One chromed frame holds the grille and both lamps, amber under them.

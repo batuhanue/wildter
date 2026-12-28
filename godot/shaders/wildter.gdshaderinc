@@ -21,7 +21,7 @@ varying flat vec4 vStuff; // rough, metal, kind, clean
 varying vec4 vPaint; // base, sky
 varying vec3 vSpot; // where on the truck, with its parts at rest
 varying vec3 vNow; // and where now
-varying float vMetal;
+varying float vMetal; // below nothing: lacquer, and how much of it
 varying vec3 vBase;
 
 vec3 go(int b, vec3 p, float w) { vec4 q = vec4(p, w); b *= 3; return vec3(dot(part[b], q), dot(part[b + 1], q), dot(part[b + 2], q)); }
@@ -72,6 +72,9 @@ vec3 around(vec3 base, float rough, float metal, float open, float sun, vec3 wn,
 }
 void light() {
 	vec3 e = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * W_SUN;
-	DIFFUSE_LIGHT += e / W_PI * (1.0 - vMetal);
-	if (e.r + e.g + e.b > 0.0) SPECULAR_LIGHT += e * w_ggx(NORMAL, LIGHT, VIEW, mix(vec3(0.04), vBase, vMetal), ROUGHNESS);
+	DIFFUSE_LIGHT += e / W_PI * (1.0 - max(vMetal, 0.0));
+	if (e.r + e.g + e.b > 0.0) {
+		SPECULAR_LIGHT += e * w_ggx(NORMAL, LIGHT, VIEW, mix(vec3(0.04), vBase, max(vMetal, 0.0)), ROUGHNESS);
+		if (vMetal < 0.0) SPECULAR_LIGHT -= e * vMetal * w_ggx(NORMAL, LIGHT, VIEW, vec3(0.05), 0.16);
+	}
 }

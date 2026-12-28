@@ -10,7 +10,7 @@ export function railed(k,s,{a=.10,b=-1.80,h:H0=.088,stuff='clad',bright,slot=[-.
  return {X:z=>s.roofX(z)-.030,Y:z=>s.roof(s.roofX(z)-.030,z)[1]-.004+H0}
 }
 /** The newest tall estate: a big six-sided face and grey-black skirts all round. */
-export default {...wagon,id:'22',name:'Wilderness',hw:.925,tum:.225,R:.365,track:.800,tw:.235,colours:{paint:0xa85c48,paint2:0xa85c48,cloth:0xa35a45,soft:0x2a2b2d,hard:0x323437,liner:0xa39b92,clad:0x2c2e31,pan:0x9a5241},
+export default {...wagon,id:'22',name:'Wilderness',hw:.925,tum:.225,R:.365,track:.800,tw:.235,colours:{paint:0x976359,paint2:0x976359,cloth:0xa35a45,soft:0x2a2b2d,hard:0x323437,liner:0xa39b92,clad:0x2c2e31,pan:0x9a5241},
  nose:2.249,faceIn:-.52,rear:[[.45,-2.4],[.84,-2.42],[1.119,-2.38],[1.709,-1.865]],tone:[[0,.425,'clad']],yt:.852,lipY:.055,sill:.36,lowF:.27,lowB:.40,
  edge:[[2.202,.905],[1.686,1.009],[.836,1.100],[.4,1.132],[-.2,1.162],[-1.0,1.200],[-1.5,1.228],[-2.35,1.245]],rail:[[.27,1.585],[-.05,1.625],[-.45,1.648],[-1.134,1.645],[-1.55,1.622],[-1.906,1.578]],
  sec:[[.36,.050],[.50,.016],[.66,.002],[.80,0],[.92,.006],[1.02,.024],[1.15,.052]],lines:[[1.03,.014,.13],[.58,.012,.10]],A:[[.94,1.085],[.25,1.58]],
