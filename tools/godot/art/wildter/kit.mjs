@@ -81,7 +81,10 @@ export class Kit{
  other(f){const n=this.t.length;this.both(f);this.t.splice(n,(this.t.length-n)/2);return this}
  tri(a,b,c,n,shade=1){
   const f=v=>{const w=new Vector3(...v).applyMatrix4(this.X);return [w.x,w.y,w.z]},p=[f(a),f(b),f(c)],x=cross(sub(p[1],p[0]),sub(p[2],p[0]));if(Math.hypot(...x)<1e-10)return
-  this.t.push({p,n:n?n.map(v=>{const w=new Vector3(...v).transformDirection(this.X);return [w.x,w.y,w.z]}):null,m:this.m,b:this.b,g:this.g,s:shade})
+  const q={p,n:n?n.map(v=>{const w=new Vector3(...v).transformDirection(this.X);return [w.x,w.y,w.z]}):null,m:this.m,b:this.b,g:this.g,s:shade}
+  // Where a rolled edge lost its way (no direction, or away from its own face) the face itself says where it looks.
+  if(q.n){const f=unit(cross(sub(p[1],p[0]),sub(p[2],p[0])));if(q.n.every(v=>dot(v,f)<0))q.n=[f,f,f];else q.n=q.n.map(v=>dot(v,v)<.25?f:v)}
+  this.t.push(q)
  }
  /** A sheet of points, soft where it bends little: fn(i/nu, j/nv) => [x, y, z]. */
  grid(nu,nv,fn,{flip=false}={}){this.g++;const P=Array.from({length:nu+1},(_,i)=>Array.from({length:nv+1},(_,j)=>fn(i/nu,j/nv)));for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const q=[P[i][j],P[i+1][j],P[i+1][j+1],P[i][j+1]];flip?this.quad(...q.reverse()):this.quad(...q)}return this}

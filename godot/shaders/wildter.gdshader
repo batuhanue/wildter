@@ -85,7 +85,7 @@ void fragment() {
 	else if (kind == 8) e += w_gain * vec3(1.0, 0.82, 0.55) * glow.z * 1.6;
 	// The dome lamp's own light on what is near it.
 	if (inside > 0.5) { vec3 to = dome - vNow; e += base * open * w_gain * vec3(1.0, 0.78, 0.5) * glow.z * 0.22 / (0.35 + dot(to, to)); }
-	if (fill > 0.0) e = mix(e, vec3(dot(e, vec3(0.30, 0.59, 0.11))) * vec3(1.02, 1.0, 0.96), 0.42 * inside); // through the panes the cloth pales
+	if (fill > 0.0) e = mix(e, vec3(dot(e, vec3(0.30, 0.59, 0.11))) * vec3(1.02, 1.0, 0.96), 0.68 * inside); // through the panes the cloth pales
 	EMISSION = e;
 	W_AIR
 }
