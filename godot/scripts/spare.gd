@@ -7,7 +7,7 @@ const CHANGE := [
 	{s = 6.0, now = "Tekerlek değişiyor…", next = "İndir"},
 	{s = 5.0, now = "İniyor, bijonlar sıkılıyor…", next = ""}]
 static var JACK := {x = .56, y = -.36, z = 1.98, yb = -.36, zb = 1.98, lift = .55, strokes = 9.0, k = 150000.0, c = 14000.0, max = 16000.0, slide = .22, tilt = .93, price = 140, rip = 6.0}
-static var HOME := Vector3(-.26, .33, -2.12) ## the middle of the fifth wheel in the truck's frame
+static var HOME := Vector3(-.245, .300, -2.25) ## the middle of the fifth wheel in the truck's frame
 static var OUT := Vector3(0, 0, -1) ## which way its face looks there
 ## Where the jack takes hold for the wheel at h.
 static func nose(h: Vector2) -> Vector3: return Vector3(signf(h.x) * JACK.x, JACK.y if h.y > 0 else JACK.yb, JACK.z if h.y > 0 else -JACK.zb)

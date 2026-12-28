@@ -35,7 +35,7 @@ var day: Day
 var phase := "RUNNING"; var clock := 0.0; var radio := -1e9 ## ignition; when the radio last spoke
 var mode := 0 ## camera: 0 chase, 1 cabin, 2 far, 3 close
 var yaw := 0.0; var pitch := 0.0; var idle := 0.0
-var settle := Vector3.ZERO; var tail := 0.0; var hood := 0.0; var tent := 0.0; var door := 0.0
+var settle := Vector3.ZERO; var tail := 0.0; var lifted := 0.0; var _stowed := true; var hood := 0.0; var tent := 0.0; var door := 0.0
 var last: Array[Transform3D] = []; var next: Array[Transform3D] = []; var eye_last := Vector3.ZERO; var eye_next := Vector3.ZERO
 var snap := true
 ## Menus and the map hold the whole world still; the truck keeps its place on its springs.
@@ -435,7 +435,10 @@ func pose(dt: float) -> void:
 		cam.look_at(Vector3(at.x, rise, at.z) + turn * lean * look_off)
 		if absf(dp) > .005: cam.basis = cam.basis * Basis(Vector3.BACK, -dp * clear * deg_to_rad(4.2))
 		focus = at
-	tail = move_toward(tail, 1.0 if camp.trunk_open else 0.0, dt * 1.6)
+	# The can stands behind the tailgate: it opens for the hand that takes it, brings it back or fills it.
+	var jug := camp.fuel; var stowed: bool = jug.at is String and jug.at == "truck"; lifted = 1.5 if stowed != _stowed else maxf(0, lifted - dt); _stowed = stowed
+	var busy: bool = walker != null and Cars.at.shut and (lifted > 0 or stowed and jug.nozzle.get("to", "") == "can" or camp.hand.get("id", "") in ["nozzle", "jerrycan"] and aim.get("what", "") == "can")
+	tail = move_toward(tail, 1.0 if camp.trunk_open or busy else 0.0, dt * 1.6)
 	if Cars.at.roost != Vector3.ZERO:
 		var to := 1.0 if camp.pitched else 0.0
 		if tent == 1 - to: sound.ui("camper_up" if to else "camper_down", .8)

@@ -464,7 +464,7 @@ func _gear(eye: Vector3, held: String) -> void:
 		if mine or k.stowed: var p := spot(Cars.at.board); if _see(p, 2, .62): _take("boards", p, "Kurtarma levhası", "boards", "Yerine tak" if mine else "Al")
 	if not held: for b in k.boards: if absf(b.x - eye.x) < 3 and absf(b.z - eye.z) < 3: var p := Vector3(b.x, World.height(b.x, b.z) + .05, b.z); if _see(p, 2.4, .5): _take("boards", p, "Kurtarma levhası", "boards", "Al")
 
-## The diesel pump, the filler ahead of the left rear wheel and the can on its shelf behind the right one.
+## The diesel pump, the filler ahead of the left rear wheel and the can: in the open bed, or behind the tailgate, where only somebody at the back reaches it.
 func _fuel(eye: Vector3, held: String) -> void:
 	if held and held != "nozzle" and held != "jerrycan": return
 	var o := truck.global_position; var put := func(what: String, p: Vector3, i := 0) -> void: var s := fuel.offer(what, held); _take("fuel", p, s[0], "can" if what == "can" else "fuel", s[1], "", "", {what = what, pump = i})
@@ -474,7 +474,8 @@ func _fuel(eye: Vector3, held: String) -> void:
 		# The neck and the shelf above it are a hand apart: the one the eye points at, not the nearer.
 		var a := beside(Fuel.FILLER.x, Fuel.FILLER.z) + Vector3(0, Fuel.FILLER.y, 0); var b := beside(Fuel.SHELF.x, Fuel.SHELF.z) + Vector3(0, Fuel.SHELF.y + .22, 0)
 		if _see(a, 2.1, .72): put.call("filler", a)
-		if (fuel.at is String and fuel.at == "truck" or held == "jerrycan") and _see(b, 2.1, .72): put.call("can", b)
+		var behind: bool = not Cars.at.shut or truck.global_basis.z.dot(eye - o) < Cars.at.rear + .6
+		if behind and (fuel.at is String and fuel.at == "truck" or held == "jerrycan") and _see(b, 2.1, .72): put.call("can", b)
 	if not held and fuel.at is Array: var p := Vector3(fuel.at[0], World.height(fuel.at[0], fuel.at[1]) + .25, fuel.at[1]); if _see(p, 2.4, .45): put.call("can", p)
 
 ## The main action. Sitting, sleeping and the trunk window belong to the game (it asks for `kind`).

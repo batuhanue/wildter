@@ -22,17 +22,17 @@ func _stakes(s: Dictionary) -> void:
 	stakes.mesh = st.commit(); stakes.position = Vector3(s.x, s.y, s.z)
 
 const CRATE := Color("9a6f45"); const SLAT := Color("b98a58"); const STRAW := Color("d8bd6a"); const MARK := Color("b5452f")
-## Crates in two rows on the roof, straw showing in those with glass.
+## Crates in two rows on the roof, straw showing in those with glass: four to a layer on the Wildter's short rack, six on the others.
 func _crates(n: int, glass: bool) -> void:
-	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var s := Vector3(.52, .34, .56) if not glass else Vector3(.5, .4, .62)
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var s := Vector3(.52, .34, .56) if not glass else Vector3(.5, .4, .62); var own: bool = Cars.id == Cars.FIRST; var row := 4 if own else 6; var first := .06 if own else .78
 	for i in n:
-		var at := Vector3((i % 2 - .5) * .62, .2 + .04 + (i / 6) * (s.y + .05), .78 - (i % 6) / 2 * .72); var u := s * .5; _box(st, s * Vector3(.93, .9, .95), at, CRATE.darkened(.06 * (i % 3)))
+		var at := Vector3((i % 2 - .5) * .62, s.y * .5 + (-.006 if own else .012) + (i / row) * (s.y + .02), first - (i % row) / 2 * .72); var u := s * .5; _box(st, s * Vector3(.93, .9, .95), at, CRATE.darkened(.06 * (i % 3)))
 		for y in [-.36, 0.0, .36]:
 			for k in [-1, 1]: _box(st, Vector3(s.x, s.y * .24, .025), at + Vector3(0, y * s.y, k * u.z), SLAT.darkened(.05 * (i % 2))); _box(st, Vector3(.025, s.y * .24, s.z), at + Vector3(k * u.x, y * s.y, 0), SLAT)
 		for k in [-1, 1]: for l in [-1, 1]: _box(st, Vector3(.05, s.y * 1.02, .05), at + Vector3(k * u.x, 0, l * u.z), CRATE.lightened(.08))
 		if glass: _box(st, Vector3(s.x * .86, .06, s.z * .88), at + Vector3(0, u.y + .01, 0), STRAW); _box(st, Vector3(.028, s.y * .5, .2), at + Vector3(u.x + .008, 0, 0), MARK); _box(st, Vector3(.028, s.y * .5, .2), at - Vector3(u.x + .008, 0, 0), MARK)
 		else: _box(st, Vector3(s.x * .96, .03, s.z * .96), at + Vector3(0, u.y, 0), SLAT.darkened(.08))
-	for z in [.42, -.42]: _box(st, Vector3(1.25, .018, .05), Vector3(0, .22 + s.y + (s.y + .05) * float(n > 6) * .5 + .03, z), Color("4a4f3a")) # straps
+	for k in row / 2: if n > k * 2: var top := s.y + (s.y + .02) * float(n > row + k * 2); _box(st, Vector3(1.16, .012, .05), Vector3(0, top + (.018 if not glass else .046), first - k * .72 + .06), Color("4a4f3a")) # a strap over each pair
 	rack.mesh = st.commit()
 
 func _logs(n: int) -> void:

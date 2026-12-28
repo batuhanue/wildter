@@ -6,11 +6,11 @@ export const HUB=[.81,-.43,1.25]
 const Y=HUB[1],Z=HUB[2],bolt=(k,p,rot,r=.010,h=.008)=>k.on('steel').at(p,rot,()=>k.lathe([[r,0],[r,h*.8],[r*.7,h],[0,h]],6))
 /** A box beam swept along points in the Y-Z plane at x: w wide, h high. */
 function beam(k,x,p,w,h){const g=grow(p,h/2,true),q=grow(p,-h/2,true),R=.008,ring=i=>{const a=g[i],b=q[i];const m=(t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t)],e=R/h;return [[-w/2+R,0],[w/2-R,0],[w/2,e],[w/2,1-e],[w/2-R,1],[-w/2+R,1],[-w/2,1-e],[-w/2,e]].map(([X,t])=>{const [z,y]=m(t);return [x+X,y,z]})};k.loft(p.map((_,i)=>ring(i)),{caps:true,flip:true})}
-export const RAIL=[[1.84,-.245],[1.62,-.235],[1.50,-.200],[1.00,-.200],[.80,-.315],[-.72,-.315],[-.92,-.185],[-1.55,-.185],[-1.72,-.215],[-2.02,-.215]]
+export const RAIL=[[1.84,-.245],[1.62,-.235],[1.50,-.200],[1.00,-.200],[.80,-.315],[-.72,-.315],[-.92,-.185],[-1.55,-.185],[-1.72,-.215],[-2.075,-.215]]
 function frame(k){
  const f=k.far,R=f?RAIL:round(RAIL.map((p,i)=>[...p,i&&i<9?.12:0]),0,3)
  k.on('frame');for(const s of [-1,1])beam(k,s*.40,R,.062,.105)
- for(const [z,y] of [[1.74,-.245],[.70,-.32],[-.60,-.33],[-1.62,-.20],[-1.98,-.215]]){if(f)k.box(.80,.05,.07,[0,y,z],.01);else k.at([0,y,z],[0,0,-Q],()=>k.lathe([[.032,-.385],[.032,.385]],12))}
+ for(const [z,y] of [[1.74,-.245],[.70,-.32],[-.60,-.33],[-1.62,-.20],[-2.035,-.215]]){if(f)k.box(.80,.05,.07,[0,y,z],.01);else k.at([0,y,z],[0,0,-Q],()=>k.lathe([[.032,-.385],[.032,.385]],12))}
  k.box(.80,.022,.12,[0,-.355,-.16],.006);if(f)return
  for(const s of [-1,1]){
   for(const [z,y] of [[1.74,-.245],[.70,-.32],[-.60,-.33],[-1.62,-.20]])k.lathe([[.050,-.005],[.050,.005]],14,[s*.369,y,z],[0,0,Q])
@@ -69,7 +69,7 @@ function exhaust(k){
  const f=k.far;k.on('rust')
  for(const s of [-1,1])if(!f)k.tube(bend([[s*.285,-.235,.76],[s*.27,-.31,.60],[s*-.0+(s>0?-.05:-.24),-.375,.34],[-.24,-.375,.20]],.08),.024,8)
  k.tube(bend([[-.24,-.375,.24],[-.24,-.375,-.20],[-.26,-.365,-.32]],.05),.027,f?5:9);k.on('steel').at([-.26,-.355,-.56],[Q,0,0],()=>k.lathe([[0,-.235],[.055,-.235],[.080,-.215],[.080,.215],[.055,.235],[0,.235]],f?8:20));if(!f){for(const q of [-.14,.14])k.on('iron').at([-.26,-.355,-.56+q],[Q,0,0],()=>k.lathe([[.0815,-.012],[.0835,-.012],[.0835,.012],[.0815,.012]],20))}
- k.on('rust').tube(bend([[-.26,-.355,-.79],[-.27,-.340,-.92],[-.29,-.175,-1.10],[-.30,-.150,-1.30],[-.33,-.200,-1.62],[-.58,-.300,-1.80],[-.58,-.315,-1.95]],.09),.025,f?5:9);k.on('chrome').tube([[-.58,-.315,-1.94],[-.58,-.318,-2.115]],.029,f?6:14,{cap:false});if(f)return;k.on('black').lathe([[.0275,0],[0,.0005]],14,[-.58,-.318,-2.10],[-Q,0,0])
+ k.on('rust').tube(bend([[-.26,-.355,-.79],[-.27,-.340,-.92],[-.29,-.175,-1.10],[-.30,-.150,-1.30],[-.33,-.200,-1.62],[-.58,-.310,-1.80],[-.58,-.332,-2.02]],.09),.025,f?5:9);k.on('chrome').tube([[-.58,-.331,-2.00],[-.58,-.336,-2.185]],.029,f?6:14,{cap:false});if(f)return;k.on('black').lathe([[.0275,0],[0,.0005]],14,[-.58,-.3355,-2.17],[-Q,0,0])
  // Tank in front of the rear cross member, under the load floor on the driver's side.
  k.on('iron').box(.42,.13,.36,[.06,-.215,-1.80],.030);for(const x of [-.06,.18])k.on('frame').box(.026,.138,.368,[x,-.215,-1.80],.030)
 }
@@ -112,15 +112,17 @@ function wheel(k,[x,y,z],cap){
   const wall=[[.228,.098],[.236,.112],[.250,.122],[.275,.1330],[.278,.1365],[.300,.1395],[.303,.1370],[.330,.1385],[.352,.1385],[.356,.1415],[.374,.1385],[.392,.1290],[.408,.1140],[.4135,.0930]],in_=wall.map(([r,a])=>[r,-a])
   k.on('tyre').lathe(f?[[.228,-.10],[.30,-.138],[.38,-.138],[.428,-.112],[.428,.112],[.38,.138],[.30,.138],[.228,.10]]:[...in_,[.4145,-.045],[.4145,.045],...[...wall].reverse()],f?28:48)
   if(!f){
-   // Tread: three rows of locked blocks in the middle, big shoulder blocks that run down the wall.
-   const N=26,P=2*PI*R/N
-   const lug=(line,a,top=R,h=.0165)=>{const L=line.map(([u,v])=>[u,v]);const at=(u,v,r)=>{const w=a+v/R;return [sin(w)*r,u,cos(w)*r]};const i=grow(L,-.0028);this_(k,L,i,at,top,h)}
-   for(let n=0;n<N;n++){const a=n/N*2*PI,g=.0052
-    lug([[-.022,-P*.42],[.014,-P*.46],[.022,-P*.05],[.013,P*.02],[.022,P*.10],[.014,P*.44],[-.022,P*.40],[-.013,P*.03],[-.022,-P*.06]],a)
-    for(const s of [-1,1]){const o=a+(s>0?.33:.67)*P/R,m=l=>s>0?l:l.map(([u,v])=>[-u,v]).reverse();lug(m([[.030,-P*.38],[.066,-P*.44],[.074,-P*.08],[.064,P*.02],[.072,P*.36],[.036,P*.42],[.028,P*.06],[.036,-P*.05]]),o)
-     // Shoulder block: over the edge.
-     const e=a+(s>0?.06:.44)*P/R,b=n%2?.0:.008,wv=P*.385,U=[[.083,R-.0004],[.108,R-.003],[.124,R-.013],[.1345-b*.2,.399+b*.6],[.1395,.383+b]],B=[[.083,.4125],[.106,.4125],[.115,.405],[.128,.391],[.1365,.379+b]],pt=([u,r],v)=>{const w=e+v/R;return [sin(w)*r,s*u,cos(w)*r]}
+   // Tread: three rows of blocks bent like a Z that lock into one another, each with a cut across its arms; shoulder blocks that run down the wall.
+   const N=38,P=2*PI*R/N,G=.0050,A=P*.20,H=G/2
+   const lug=(line,a,cuts,top=R,h=.0145)=>{const at=(u,v,r)=>{const w=a+v/R;return [sin(w)*r,u,cos(w)*r]};this_(k,line,grow(line,-.0022),at,top,h);k.faint(()=>{k.on('black');for(const [u0,v0,u1,v1] of cuts){const o=.0009,L=hypot(u1-u0,v1-v0),x=-(v1-v0)/L*o,y=(u1-u0)/L*o;k.quad(at(u0-x,v0-y,top+.0007),at(u1-x,v1-y,top+.0007),at(u1+x,v1+y,top+.0007),at(u0+x,v0+y,top+.0007))}})}
+   const zed=(u0,w,lean,turn)=>{const f_=([u,v])=>[u0+u*turn,v+lean*u*turn],l=[[-w,A+G-P],[-H,A+G-P],[-H,-A],[w,-A],[w,P-A-G],[H,P-A-G],[H,A],[-w,A]].map(f_);if(turn<0)l.reverse();const c=(a,b)=>[...f_(a),...f_(b)];return [l,[c([-w+.004,-P*.30],[-H-.003,-P*.38]),c([H+.003,P*.38],[w-.004,P*.30])]]}
+   const mid=zed(0,.0230,.35,1),side=zed(.0505,.0225,.45,-1),flip=([l,c])=>[l.map(([u,v])=>[-u,v]).reverse(),c.map(([a,b,x,y])=>[-a,b,-x,y])],other=flip(side)
+   for(let n=0;n<N;n++){const a=n/N*2*PI;lug(mid[0],a,mid[1]);lug(side[0],a+.31*P/R,side[1]);lug(other[0],a+.77*P/R,other[1])
+    for(const s of [-1,1]){
+     // Shoulder block: over the edge, every other one longer.
+     const e=a+(s>0?.06:.52)*P/R,b=n%2?.0:.009,wv=P*.375,U=[[.0785,R-.0004],[.106,R-.003],[.1235,R-.013],[.1345-b*.2,.399+b*.6],[.1395,.384+b]],B=[[.0785,.4140],[.106,.4140],[.115,.406],[.128,.392],[.1365,.380+b]],pt=([u,r],v)=>{const w=e+v/R;return [sin(w)*r,s*u,cos(w)*r]}
      for(let i=0;i+1<U.length;i++){k.g++;const c=.0025,A0=pt(U[i],-wv+c),A1=pt(U[i],wv-c),B0=pt(U[i+1],-wv+c),B1=pt(U[i+1],wv-c),q=(a,b,c,d)=>s>0?k.quad(a,b,c,d):k.quad(d,c,b,a);q(A0,A1,B1,B0);q(pt(B[i],-wv),A0,B0,pt(B[i+1],-wv));q(A1,pt(B[i],wv),pt(B[i+1],wv),B1);if(!i)q(pt(B[0],-wv),pt(B[0],wv),A1,A0);if(i===U.length-2)q(B0,B1,pt(B[i+1],wv),pt(B[i+1],-wv))}
+     k.faint(()=>{k.on('black');const up=([u,r],v)=>pt([u+.0004,r+.0007],v),q=(a,b,c,d)=>s>0?k.quad(a,b,c,d):k.quad(d,c,b,a);for(let i=1;i<3;i++)q(up(U[i],-.0010),up(U[i],.0010),up(U[i+1],.0010),up(U[i+1],-.0010))})
     }}
    // Between its name on the wall (names).
    for(const h of [Q,-Q])for(let i=0;i<9;i++){const a=h+(i-4)*.055;k.on('tyre',0x34363a).box(.004,.0022,.016,[sin(a)*.326,.1392,cos(a)*.326],.0006,[0,a,0])}
@@ -133,12 +135,12 @@ function wheel(k,[x,y,z],cap){
    const r=[.206,.200,.186,.178,.168,.158,.146,.136,.106,.098,.090,.084,.050],N=48,at=(q,i,d=0)=>{const a=i/N*2*PI;return [sin(a)*r[q],H(r[q])-d,cos(a)*r[q]]};k.g++
    for(let q=0;q+1<r.length;q++)for(let i=0;i<N;i++)if(q!==1||i%6<2)k.quad(at(q,i),at(q,i+1),at(q+1,i+1),at(q+1,i))
    for(let i=0;i<N;i+=6){k.g++;const a=i+2,b=i+6;for(let j=a;j<b;j++){k.quad(at(1,j),at(1,j,.008),at(1,j+1,.008),at(1,j+1));k.quad(at(2,j+1),at(2,j+1,.008),at(2,j,.008),at(2,j))}k.quad(at(2,a),at(2,a,.008),at(1,a,.008),at(1,a));k.quad(at(1,b),at(1,b,.008),at(2,b,.008),at(2,b))}
-   k.lathe([[.050,.042],[.106,.044],[.140,.070],[.178,.024],[.206,.044]],24)
+   k.lathe([[.050,.042],[.106,.044],[.140,.070],[.172,.028]],24);k.on('black').lathe([[.168,.020],[.206,.034]],24)
   }
   if(f){k.on(cap===1?'chrome':'iron').lathe([[.075,.05],[.07,.08],[0,.095]],14);return}
-  const lugs=(n,r,Y0)=>{for(let i=0;i<n;i++){const a=i/n*2*PI;k.on('steel').lathe([[.017,-.002],[.0165,.003],[.0125,.004],[.0120,.020],[.008,.026],[0,.0265]],6,[sin(a)*r,Y0,cos(a)*r])}}
-  if(cap===1)k.on('chrome').lathe([[.098,.046],[.102,.052],[.100,.060],[.094,.064],[.091,.078],[.080,.098],[.058,.112],[.030,.119],[0,.121]],40)
-  else if(cap===0){lugs(6,.074,.050);k.on('steel').lathe([[.058,.046],[.058,.060],[.046,.066],[.046,.108],[.042,.114]],24);k.on('iron').lathe([[.043,.112],[.040,.120],[.026,.122],[.024,.116],[0,.116]],20);for(let i=0;i<6;i++){const a=i/6*2*PI+.5;k.on('iron').lathe([[.0055,0],[.005,.005],[0,.0055]],6,[sin(a)*.050,.064,cos(a)*.050])}k.on('orange').box(.008,.006,.034,[0,.1195,0],.0015)}
+  const lugs=(n,r,Y0)=>{for(let i=0;i<n;i++){const a=i/n*2*PI;k.on('iron',0x4b4e50).lathe([[.017,-.002],[.0165,.003],[.0125,.004],[.0120,.020],[.008,.026],[0,.0265]],6,[sin(a)*r,Y0,cos(a)*r])}}
+  if(cap===1)k.on('chrome').lathe([[.098,.046],[.102,.052],[.100,.060],[.094,.064],[.091,.078],[.080,.098],[.060,.110],[.046,.1145],[.044,.1185],[.040,.1205],[.037,.1190]],40);if(!f&&cap===1){k.on('rim').lathe([[.0375,.1185],[.036,.1205],[.020,.1225],[0,.123]],28);k.on('chrome');k.at([0,.1232,0],[-Q,0,0],()=>{const w=[[-.021,.012],[-.0105,-.012],[0,.006],[.0105,-.012],[.021,.012]];for(let i=0;i<4;i++)k.rod([...w[i],0],[...w[i+1],0],.0021,5)})}
+  else if(cap===0){lugs(6,.074,.050);k.on('iron',0x2b2d2f).lathe([[.060,.046],[.060,.060],[.056,.066],[.0475,.068],[.0465,.104],[.043,.110]],28);k.on('steel').lathe([[.0435,.108],[.042,.117],[.034,.1195],[.031,.1165],[.026,.1165],[0,.117]],24);for(let i=0;i<6;i++){const a=i/6*2*PI+.5;k.on('steel').lathe([[.0055,0],[.005,.005],[0,.0055]],6,[sin(a)*.0535,.064,cos(a)*.0535])}k.on('iron',0x2b2d2f).box(.009,.006,.048,[0,.1185,0],.0015)}
   else{lugs(5,.074,.050);k.on('black').lathe([[.050,.048],[.048,.050],[0,.0505]],20)}
   if(cap===2){return}
   // Disc brake behind it.
