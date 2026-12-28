@@ -25,7 +25,7 @@ constexpr double Frame = 0.01;
 
 struct Options {
     std::string script, mode = "loop", out;
-    double rpm = 1000, throttle = 0, seconds = 2, warmup = 3, gain = 1, holdNm = 40, flare = 1300;
+    double rpm = 1000, throttle = 0, seconds = 2, warmup = 3, gain = 1, holdNm = 40, flare = 1300, dry = 0;
     std::string timeline, traceOut;
 };
 
@@ -112,6 +112,8 @@ Sim load(const Options &o) {
     a.inputSampleNoise = float(s.engine->getInitialJitter());
     a.airNoise = float(s.engine->getInitialNoise());
     a.dF_F_mix = float(s.engine->getInitialHighFrequencyGain());
+    // The bare pressure in the pipes: no noise, no jitter, no recorded room (tools/godot/sounds/engine.py makes the rest).
+    if (o.dry > 0) { a.inputSampleNoise = 0; a.airNoise = 0; a.dF_F_mix = 0; a.convolution = 0; }
     // Fixed output gain: the stock leveler would push every clip to the same peak.
     a.volume = 1.0f;
     a.levelerMinGain = a.levelerMaxGain = float(o.gain);
@@ -186,6 +188,7 @@ Options parse(int argc, char **argv) {
         else if (k == "--warmup") o.warmup = std::stod(v);
         else if (k == "--gain") o.gain = std::stod(v);
         else if (k == "--hold-nm") o.holdNm = std::stod(v);
+        else if (k == "--dry") o.dry = std::stod(v);
         else if (k == "--flare") o.flare = std::stod(v);
         else if (k == "--timeline") o.timeline = v;
         else if (k == "--trace") o.traceOut = v;
