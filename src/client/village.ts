@@ -24,6 +24,21 @@ export class Home extends Builder{
  any(l:number[]){return l[Math.floor(this.rng()*l.length)]}
  jog(r:number){return (this.rng()-.5)*2*r}
  skin(y:number){const b=this.p.bands.find(b=>y<b.to)??this.p.bands.at(-1)!;return b.skin==='plaster'?0:b.skin==='rubble'?.09:.06}
+ // A chip-carved alpine compass on the lower plank. Twelve shallow cuts.
+ // Keep the builder's random sequence intact so shutters and tiles stay put.
+ private compass(t:number,u:number,y:number,out:number,r:number,hex:number){
+  const saved=this.m.rng,base=new T.Color(hex)
+  this.m.rng=()=>.5
+  const cut=base.clone().multiplyScalar(.44).getHex()
+  const edge=base.clone().lerp(new T.Color(0xecc493),.39).getHex()
+  const tip=(a:number,d:number,z:number):P=>[u+r*d*Math.cos(a),y+r*d*Math.sin(a),out+z]
+  for(let i=0;i<6;i++){
+   const a=i*Math.PI/3+Math.PI/6,inner=tip(a,.06,.003),outer=tip(a,1,.003)
+   this.pane(t,[inner,tip(a-.4,.54,.011),outer],edge,0)
+   this.pane(t,[outer,tip(a+.4,.54,.011),inner],cut,0)
+  }
+  this.m.rng=saved
+ }
  /** A flat piece on a wall between two distances from it: outline [u, y] against the clock, holes with it. */
  plate(t:number,pts:UV[],a:number,b:number,hex:number,{vary=.05,back=false,holes=[] as UV[][],rim=true}={}){
   const m=this.m,k=m.rng(),keep=m.rng;m.rng=()=>k
@@ -253,6 +268,7 @@ export class Home extends Builder{
    const top=(q:number)=>A?y0+h-A+A*Math.sqrt(Math.max(0,1-((q-u)/(w/2))**2)):y0+h,k=x.panels?3:5;for(let i=0;i<k;i++){const a=u-w/2+w*i/k+.008,b=u-w/2+w*(i+1)/k-.008,m=(a+b)/2;this.plate(t,[[a,y0+.02],[b,y0+.02],[b,top(b)-.01],...(A?[[m,top(m)-.01] as UV]:[]),[a,top(a)-.01]],o+.03,o+.05,x.hex,{vary:.09})}
    if(x.panels)for(const [c,z] of [[.09,.12],[.45,.12],[.9,.12]])this.rect(t,u,y0+h*c,w*.94,z,o+.05,o+.068,x.hex,.06)
    if(!x.panels)for(const c of [.14,.82])this.rect(t,u-w*.06,y0+(h-A*.6)*c,w*.8,.055,o+.05,o+.066,IRON,.05)
+   if(!x.quiet&&w<1.7&&h>1.75)this.compass(t,u,y0+h*(x.glass?.29:.65),o+.05,Math.min(.143,w*(x.panels?.14:.092)),x.hex)
    if(x.ring){const c=this.at(t,u+w*.02,y0+h*.48,o+.09);this.tube(Array.from({length:9},(_,i)=>this.at(t,u+w*.02+Math.cos(i*.785)*.085,y0+h*.46+Math.sin(i*.785)*.085,o+.085)),.014,IRON,4);void c}
    this.rect(t,u-w*.38,y0+h*.46,.05,.2,o+.05,o+.075,IRON,.04);this.rect(t,u-w*.33,y0+h*.48,.13,.03,o+.075,o+.1,IRON,.04)
   }

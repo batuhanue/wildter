@@ -1,6 +1,7 @@
 // The tools the truck is built with: panels cut from a surface with rolled edges, rounded boxes, turned, swept and bent
 // pieces. Metres; +Z ahead, +X the driver's side, Y up; the middle of the four springs is the origin (truck.gd).
 // Every point carries its colour, how rough and how metallic it is, what it is made of and which moving part it belongs to.
+import {paintCurvature} from './curvature.mjs'
 import {ShapeUtils,Vector2,Matrix4,Vector3,Euler,Quaternion} from 'three'
 
 export const BONES=['body','doorL','doorR','hood','gate','hatch','steering','gear','transfer','gas','brake','clutch','speed','fuel','heat','compass','wiperL','wiperR','hub0','hub1','hub2','hub3','spare','axleF','axleR','knuckle0','knuckle1','cargo','fan','cap','crank','revs','tie','linkF','linkR','strut','prop','link0','link1','link2','link3','knuckle2','knuckle3','tent','poptop','awning','poles']
@@ -218,12 +219,15 @@ export function finish(kit,{solid,rays=40,kept}={}){
  normals(kit.t);if(kept)kit.t.forEach((q,i)=>{q.a=[0,1,2].map(j=>kept[i*3+j]/255)});else{const own=q=>/^hub|^spare|^steering|^fan|^link|^axle|^knuckle/.test(BONES[q.b]),open=q=>q.m.name!=='glass'&&!q.fine
  for(const part of new Set(kit.t.filter(own).map(q=>q.b))){const l=kit.t.filter(q=>q.b===part);shade(l,l,rays,.35)}
  const rest=kit.t.filter(q=>!own(q));shade(rest,(solid??kit.t).filter(q=>open(q)&&!/^hub|^link|^axle|^knuckle|^cargo/.test(BONES[q.b])),rays)}
+ // Only outside paint uses UV.y for signed curvature. UV.x still drives articulated links.
+ const curves=kit.far?new Map():paintCurvature(kit.t)
  const pos=[],nor=[],uv=[],col=[],dat=[],idx=[],seen=new Map()
  for(const q of kit.t){
   const f=cross(sub(q.p[1],q.p[0]),sub(q.p[2],q.p[0])).map(Math.abs),ax=f[0]>f[1]&&f[0]>f[2]?0:f[1]>f[2]?1:2,c=[q.m.hex>>16&255,q.m.hex>>8&255,q.m.hex&255].map(v=>Math.round(clamp(srgb(lin(v/255)*q.s),0,1)*255))
   for(const i of [0,2,1]){ // Godot fronts are clockwise
    const p=q.p[i],n=q.n[i],w=q.w?[q.w[i],0]:ax===0?[p[2],p[1]]:ax===1?[p[0],p[2]]:[p[0],p[1]],d=[Math.round(q.m.rough*255),Math.round(q.m.metal*255),q.m.kind,q.b],a=Math.round(q.a[i]*255)
-   const k=p.map(v=>Math.round(v*2e4))+'|'+n.map(v=>Math.round(v*200))+'|'+c+'|'+d+'|'+a+'|'+(q.w?q.w[i]:q.m.kind%16===2||q.m.kind%16>=9?ax:0);let id=seen.get(k)
+   if(q.m.kind===1)w[1]=Math.round((curves.get(q)?.[i]??0)*127)/127
+   const k=(q.m.kind===1?w[1]+'|':'')+p.map(v=>Math.round(v*2e4))+'|'+n.map(v=>Math.round(v*200))+'|'+c+'|'+d+'|'+a+'|'+(q.w?q.w[i]:q.m.kind%16===2||q.m.kind%16>=9?ax:0);let id=seen.get(k)
    if(id===undefined){seen.set(k,id=pos.length/3);pos.push(...p);nor.push(...n);uv.push(...w);col.push(...c,a);dat.push(...d)}idx.push(id)
   }
  }

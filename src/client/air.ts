@@ -55,7 +55,10 @@ float airGlow(vec3 ray,vec3 sun){float mu=max(0.,dot(ray,sun)/max(.01,length(ray
 export const LEAF_GLSL=`
 vec3 leafThrough(vec3 paint,vec3 view,vec3 light){
  float mu=max(0.,-dot(view,light));mu*=mu;
- return paint*vec3(1.08,1.02,.62)*smoothstep(.68,.92,paint.g/max(paint.r,.001))*mu*mu*.5;
+ // A broad olive penumbra around the amber core. Bark stays opaque.
+ float blade=smoothstep(.78,1.08,paint.g/max(paint.r,.001));
+ vec3 transmitted=mix(vec3(.78,.97,.48),vec3(1.27,1.04,.54),mu);
+ return paint*transmitted*blade*(mu*mu*.5+.12*mu*(1.-mu));
 }`
 
 /** Mist through the day: thick at dawn, some at dusk and in the night, a breath of it at noon. */

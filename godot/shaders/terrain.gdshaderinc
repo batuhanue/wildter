@@ -22,6 +22,7 @@ void fragment() {
 	// The bow of the grass, seen from afar: a paler band that travels over the meadows.
 	float meadow = smoothstep(1.02, 1.2, wtSurf.col.g / max(wtSurf.col.r, 0.001));
 	if (meadow > 0.0) wtSurf.col *= 1.0 + 0.3 * meadow * (windGust(vTerrainWorld.xz, w_time) - 0.3);
+	if (!uLean) wtGrain(wtSurf, vTerrainWorld, w_eye, pool);
 	ALBEDO = wtSurf.col; ROUGHNESS = wtSurf.rough; SPECULAR = 0.0; METALLIC = 0.0;
 	vec3 wn = wtNormal(n0, wtSurf);
 	// Beyond the grass the land itself shows its facets.

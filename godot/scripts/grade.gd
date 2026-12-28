@@ -15,7 +15,10 @@ static func unfit(y: float) -> float:
 static func shoulder(c: Vector3) -> Vector3:
 	var peak := maxf(c.x, maxf(c.y, c.z)); if peak < .76: return c
 	var top := 1.0 - .0576 / (peak - .52)
-	return (c * top / peak).lerp(Vector3.ONE * top, 1.0 - 1.0 / (.15 * (peak - top) + 1.0))
+	var painted := (c * top / peak).lerp(Vector3.ONE * top, 1.0 - 1.0 / (.15 * (peak - top) + 1.0))
+	var rgb := A * (c / .6)
+	var aces := (B * Vector3(fit(rgb.x), fit(rgb.y), fit(rgb.z))).clamp(Vector3.ZERO, Vector3.ONE)
+	return painted.lerp(aces, .32 * smoothstep(.76, 1.85, peak))
 static func texture() -> ImageTexture3D:
 	var b: PackedByteArray = (load("res://world/grade.res") as Pack).data.rgba; var layers: Array[Image] = []; var n := N * N * 4
 	for z in N: layers.append(Image.create_from_data(N, N, false, Image.FORMAT_RGBA8, b.slice(z * n, z * n + n)))

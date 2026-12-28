@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {villageFinish} from './villageFinish.ts'
 import {LEAF_GLSL,WIND_GLSL} from './air.ts'
 
 // Distance fade for instanced scenery. Opaque, no sorting, no pop.
@@ -115,7 +116,7 @@ if(uv.y>=2.)vColor.rgb=color.rgb;
 #endif`
 export const leafLight=LEAF_GLSL+T.ShaderChunk.lights_lambert_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );',
  'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor )+directLight.color*leafThrough(material.diffuseColor,geometryViewDir,directLight.direction)*RECIPROCAL_PI;')
-export type Look={sway?:number,facet?:number,panes?:'map'|'mark',cloth?:boolean,paint?:boolean}
+export type Look={craft?:T.Texture,sway?:number,facet?:number,panes?:'map'|'mark',cloth?:boolean,paint?:boolean}
 export const coverage={enabled:true}
 
 export function dissolve<M extends T.Material>(material:M,band:Band,look:Look={}){
@@ -142,11 +143,15 @@ export function dissolve<M extends T.Material>(material:M,band:Band,look:Look={}
   if(look.panes)shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>'+glow(look.panes==='map'))
   if(look.facet!==undefined)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',leafNormal(look.facet))
   // Leaves let the sun through: a crown or a fern between the eye and the light glows at its edge.
+  if(look.craft){
+   if(look.panes==='mark')shader.fragmentShader='#define CRAFT_PANE\n'+shader.fragmentShader
+   villageFinish(shader,look.craft)
+  }
   if(look.sway)shader.fragmentShader=shader.fragmentShader.replace('#include <lights_lambert_pars_fragment>',leafLight)
   if(smooth)shader.fragmentShader=shader.fragmentShader
    .replace('#include <alphatest_fragment>','#include <alphatest_fragment>\ndiffuseColor.a*=vFadeOut;')
  }
- material.customProgramCacheKey=()=>'wildter-dissolve'+(smooth?'-a2c':'')+'-'+(look.sway??0)+'-'+(look.facet??'')+(look.panes??'')+(look.cloth?'c':'')+(look.paint?'p':'')
+ material.customProgramCacheKey=()=>'wildter-dissolve'+(smooth?'-a2c':'')+'-'+(look.sway??0)+'-'+(look.facet??'')+(look.panes??'')+(look.cloth?'c':'')+(look.paint?'p':'')+(look.craft?'craft':'')
  return material
 }
 

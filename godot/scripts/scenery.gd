@@ -93,7 +93,7 @@ func dress(s: Dictionary, p: Dictionary, band: Vector4, invert: bool, solid := f
 	for q in [["albedo", p.albedo], ["bump", p.normal]]: if q[1]: m.set_shader_parameter(q[0], q[1])
 	m.set_shader_parameter("color", Vector3(p.color[0], p.color[1], p.color[2])); m.set_shader_parameter("cut", p.cut); m.set_shader_parameter("painted", p.tint)
 	m.set_shader_parameter("band", band); m.set_shader_parameter("invert", invert); look(s.id, m)
-	if p.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2: m.set_shader_parameter("grain", true); m.set_shader_parameter("uSkins", load("res://textures/skins.png"))
+	if p.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2: m.set_shader_parameter("grain", true); m.set_shader_parameter("uSkins", load("res://textures/skins.png")); m.set_shader_parameter("uFinish", load("res://textures/skins_orm.png"))
 	return m
 
 ## How far a plant bows: grass and flowers with every gust, woody bushes hardly.
@@ -165,7 +165,7 @@ func _ready() -> void:
 	add_child(o)
 
 func _plain(p: Dictionary) -> Array:
-	var m := ShaderMaterial.new(); m.shader = load("res://shaders/scenery.gdshader"); m.set_shader_parameter("grain", true); m.set_shader_parameter("uSkins", load("res://textures/skins.png")); m.set_shader_parameter("color", Vector3(p.color[0], p.color[1], p.color[2])); m.set_shader_parameter("painted", true); m.set_shader_parameter("facet", .5); return [[p.mesh, m]]
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/scenery.gdshader"); m.set_shader_parameter("grain", true); m.set_shader_parameter("uSkins", load("res://textures/skins.png")); m.set_shader_parameter("uFinish", load("res://textures/skins_orm.png")); m.set_shader_parameter("color", Vector3(p.color[0], p.color[1], p.color[2])); m.set_shader_parameter("painted", true); m.set_shader_parameter("facet", .5); return [[p.mesh, m]]
 
 ## Fills every list with what can be seen until the next filling: the eye may have moved `slip` metres by then and
 ## turned by an angle of which `swing` is the sine. No shadow is seen beyond `bare` metres. A square that lies wholly in view and wholly inside a band goes

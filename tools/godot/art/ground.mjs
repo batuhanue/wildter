@@ -3,6 +3,7 @@
 // Also bakes ripples.png, one tile of wind sea: slope x, slope z, height, and the light the waves gather below them.
 //  node tools/godot/art/ground.mjs [out folder, else the project's textures]
 import fs from 'node:fs'
+import {relief} from './relief.mjs'
 import sharp from 'sharp'
 let OUT='godot/textures';const N=1024,COLS=5,ROWS=3,W=N*COLS,HH=N*ROWS,TAU=Math.PI*2
 const random=s=>()=>{s=s+0x6d2b79f5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}
@@ -82,20 +83,60 @@ async function ripples(){
  await sharp(o,{raw:{width:n,height:n,channels:4}}).png().toFile(OUT+'/ripples.png')
 }
 /** Plaster, wood and stone, one under the other: how the surface leans (x, y) and how light it is. One tile is 2.4 m, 2 x .5 m, 1.2 m. */
-async function skins(){
- const n=512,F=(a,b,s)=>noise(a,s,n,b),o=Buffer.alloc(n*n*3*3),r=random(99)
- const lay=(k,h,tone,lean)=>{for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x,gx=(h[y*n+(x+1)%n]-h[y*n+(x+n-1)%n])*lean,gy=(h[(y+1)%n*n+x]-h[(y+n-1)%n*n+x])*lean,l=Math.hypot(gx,gy,1),q=(k*n*n+i)*3;o[q]=(-gx/l*.5+.5)*255;o[q+1]=(-gy/l*.5+.5)*255;o[q+2]=Math.max(0,Math.min(255,tone(i)*127.5))}}
+export async function skins(out=OUT){
+ const size=512,n=size*2,F=(a,b,s)=>noise(a,s,n,b),o=Buffer.alloc(size*size*4*3),orm=Buffer.alloc(size*size*4*4),r=random(99)
+ const lay=(k,h,tone,lean)=>relief(k,size,h,tone,lean,o,orm)
  {// Lime plaster drawn on with a trowel: flat sweeps, each with a raised lip, and a few hair cracks.
   const h=sum([F(4,4,1),1],[F(11,11,2),.8],[F(37,37,3),.25],[F(130,130,4),.07]);for(let i=0;i<h.length;i++)h[i]*=1.4
-  for(let q=0;q<260;q++){const cx=r()*n,cy=r()*n,a=r()*TAU,R=26+60*r(),L=.5+.9*r(),up=.05+.09*r(),T=5+9*r();for(let s=0;s<R*L*1.5;s++){const t=a+s/(R*1.5),x=cx+Math.cos(t)*R,y=cy+Math.sin(t)*R,e=Math.sin(Math.PI*s/(R*L*1.5));for(let d=-T;d<=2;d+=.8){const X=((Math.round(x+Math.cos(t)*d)%n)+n)%n,Y=((Math.round(y+Math.sin(t)*d)%n)+n)%n,i=Y*n+X;h[i]+=up*e*(d>-1.5?1:.35*(1+d/T))*.42}}}
+  for(let q=0;q<260;q++){const cx=r()*n,cy=r()*n,a=r()*TAU,R=52+120*r(),L=.5+.9*r(),up=.05+.09*r(),T=10+18*r();for(let s=0;s<R*L*1.5;s++){const t=a+s/(R*1.5),x=cx+Math.cos(t)*R,y=cy+Math.sin(t)*R,e=Math.sin(Math.PI*s/(R*L*1.5));for(let d=-T;d<=2;d+=.8){const X=((Math.round(x+Math.cos(t)*d)%n)+n)%n,Y=((Math.round(y+Math.sin(t)*d)%n)+n)%n,i=Y*n+X;h[i]+=up*e*(d>-1.5?1:.35*(1+d/T))*.42}}}
   const g=F(9,9,5),f=F(180,180,6);lay(0,h,i=>1+(h[i]-1.0)*.16+(g[i]-.5)*.14+(f[i]-.5)*.06,3.4)}
  {// Sawn and weathered boards: long fibres that part round a knot, dark checks here and there.
-  const f1=F(5,150,11),f2=F(9,300,12),f3=F(3,38,13),wave=F(4,7,14),big=F(3,9,15),h=new Float32Array(n*n),K=Array.from({length:5},()=>[r()*n,r()*n,7+7*r()]);for(let y=0;y<n;y++)for(let x=0;x<n;x++){let Y=y+(wave[y*n+x]-.5)*46,k=0;for(const [a,b,s] of K){let dx=Math.abs(x-a),dy=y-b;dx=Math.min(dx,n-dx);dy=(dy+n*1.5)%n-n/2;const e=Math.exp(-(dx*dx/(s*s*9)+dy*dy/(s*s*6)));Y+=dy*e*-.75;k=Math.max(k,Math.exp(-(dx*dx+dy*dy*3)/(s*s)))}const j=((Math.floor(Y)%n)+n)%n*n+x;h[y*n+x]=.5*f1[j]+.3*f2[j]+.5*f3[j]-.42*k-(f1[j]<.2?.25:0)}
+  const f1=F(5,150,11),f2=F(9,300,12),f3=F(3,38,13),wave=F(4,7,14),big=F(3,9,15),h=new Float32Array(n*n),K=Array.from({length:5},()=>[r()*n,r()*n,14+14*r()]);for(let y=0;y<n;y++)for(let x=0;x<n;x++){let Y=y+(wave[y*n+x]-.5)*92,k=0;for(const [a,b,s] of K){let dx=Math.abs(x-a),dy=y-b;dx=Math.min(dx,n-dx);dy=(dy+n*1.5)%n-n/2;const e=Math.exp(-(dx*dx/(s*s*9)+dy*dy/(s*s*6)));Y+=dy*e*-.75;k=Math.max(k,Math.exp(-(dx*dx+dy*dy*3)/(s*s)))}const j=((Math.floor(Y)%n)+n)%n*n+x;h[y*n+x]=.5*f1[j]+.3*f2[j]+.5*f3[j]-.42*k-(f1[j]<.2?.25:0)}
   lay(1,h,i=>1+(h[i]-.62)*.62+(big[i]-.5)*.22,2.0)}
  {// Hewn stone: broad dents, grain, pits.
   const h=sum([F(7,7,21),1],[F(19,19,22),.9],[F(53,53,23),.6],[F(140,140,24),.45],[F(256,256,25),.3]),p=F(44,44,26);for(let i=0;i<h.length;i++)if(p[i]>.8)h[i]-=(p[i]-.8)*.8
   lay(2,h,i=>1+(h[i]-.5)*.85,3.6)}
- await sharp(o,{raw:{width:n,height:n*3,channels:3}}).png().toFile(OUT+'/skins.png')
+ // Planished iron. Overlapping hammer marks with narrow lips, no bright chrome.
+ {
+  const h=sum([F(12,12,31),1],[F(58,58,32),.65],[F(390,390,33),.3])
+  for(let j=0;j<520;j++){
+   const a=Math.floor(r()*n),b=Math.floor(r()*n),R=9+26*r()
+   for(let y=-Math.ceil(R);y<=R;y++)for(let x=-Math.ceil(R);x<=R;x++){
+    const u=(x*x+y*y)/(R*R)
+    if(u<1)h[((a+x)&(n-1))+n*((b+y)&(n-1))]+=(.68*u-.34)*(1-u)**2
+   }
+  }
+  lay(3,h,i=>1+(h[i]-.5)*.45,2.1)
+ }
+ await Promise.all([['skins',o,3],['skins_orm',orm,4]].map(([id,data,channels])=>
+  sharp(data,{raw:{width:size,height:size*4,channels}}).png().toFile(out+'/'+id+'.png')))
 }
 export async function ground(out=OUT){OUT=out;await Promise.all([atlas(),ripples(),skins()])}
 if(process.argv[1]?.endsWith('ground.mjs'))await ground(process.argv[2])
+
+// Browser atlas made from the same four finishes. Linear RGB, no colour transform.
+// Four texels of periodic padding keep neighbouring materials out of the mip chain.
+export async function webRelief(folder,file){
+ const size=256,side=size-8
+ const read=async (name,channels)=>{
+  const {data,info}=await sharp(folder+'/'+name+'.png').raw().toBuffer({resolveWithObject:true})
+  if(info.channels!==channels||info.height!==info.width*4)throw Error(name)
+  return data
+ }
+ const [maps,orm]=await Promise.all([read('skins',3),read('skins_orm',4)])
+ const out=Buffer.alloc(512*512*3)
+ for(let k=0;k<4;k++){
+  const raw=Buffer.alloc(512*512*3)
+  for(let i=0;i<512*512;i++){
+   const j=k*512*512+i
+   raw[3*i]=maps[j*3];raw[3*i+1]=maps[j*3+1]
+   raw[3*i+2]=Math.min(255,Math.round(maps[j*3+2]*(.42+.58*orm[j*4]/255)*(1+.16*(orm[j*4+3]/255-.5))))
+  }
+  const tile=await sharp(raw,{raw:{width:512,height:512,channels:3}}).resize(side,side).raw().toBuffer()
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+   const i=((y+side-4)%side*side+(x+side-4)%side)*3
+   out.set(tile.subarray(i,i+3),3*((y+(k>>1)*size)*512+x+(k&1)*size))
+  }
+ }
+ await sharp(out,{raw:{width:512,height:512,channels:3}}).png().toFile(file)
+}

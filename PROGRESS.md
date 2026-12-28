@@ -1,3 +1,11 @@
+# 28 Aralık 2026 · Alp köyleri ve malzeme ayrıntıları
+
+Başlangıç `e79d70a`. WILDTER Grafik ve Modelleme Teknikleri, sayfa 1–8, 01–39. Uygulama kaydı ve maliyetler [39 başlığın incelemesinde](docs/art/39-TEKNIK.md). Sanat yönü 3.0.1 ve araç referansı 3.0.7 korundu. Web ve Godot için ortak kapı oymaları, kireç, ahşap, taş ve dövme demir yüzeyleri, araç kenar aşınması, yaprak ışığı, parlak tonlar ve yakın zemin ayrıntısı. Ses, araç dinamiği ve çarpışma dosyaları bu çalışmanın dışında.
+
+- Yerel üretim derlemesi tamamlandı. Malzeme ve zemin testleri 9/9. Godot 4.7 başsız denetiminde 28 gölgelendirici, 1.001 ton örneği. Filo 01, 12 ve 50 normal kontrolünde sıfır hata.
+- Chrome karşılaştırmasında 900 × 630 dağ evi, 13.244 üçgen ve her iki karede de tek çizim çağrısı. Kapı başına yalnızca yakın modelde 12 ek üçgen. Web atlası 518.613 bayt.
+- Tam yerel Godot içe aktarımı ve geniş regresyon koşusu ortam telemetrisine yönelik otomatik engelleme nedeniyle tamamlanmadı. Fiziksel Android görüntüsü, FPS, termal etki ve tüm filonun sanat kabulü açık. Bu ölçümlere başarı durumu verilmedi.
+
 # Vehicle Dynamics Lab · aktarma ve temas
 
 Başlangıç 890c0db, Railway sunucu değişikliği korundu. Kaynak WILDTER_Vehicle_Dynamics_Lab(1).html dosyasının 23–114 arasındaki model bölümü. Araç B–F, Terrain T2–T3. Ham HTML yayımlanmadı.

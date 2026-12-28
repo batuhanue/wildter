@@ -40,6 +40,7 @@ void fragment() {
 	}
 	vec2 sky = wtSky(xz);
 	float pool = rutShade(wtSurf, n0, xz, vec2(0.0), layer == 9 || layer == -2 ? 0.0 : smoothstep(0.74, 0.81, sky.x)); // it does not rain in under a roof
+	if (!uLean) wtGrain(wtSurf, vTerrainWorld, w_eye, pool);
 	ALBEDO = wtSurf.col; ROUGHNESS = wtSurf.rough; SPECULAR = 0.0; METALLIC = 0.0;
 	vec3 wn = wtNormal(n0, wtSurf);
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);

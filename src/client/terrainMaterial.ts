@@ -60,6 +60,22 @@ struct WtSample {
  float rough;
 };
 
+// Fine aggregate stays anchored in world space. Use the existing gravel tile,
+// rotated relative to the large-scale grain. Explicit gradients keep the fade stable.
+void wtGrain(inout WtSample s,vec3 p,vec3 eye,float pool){
+ vec2 uv=mat2(vec2(.8,.6),vec2(-.6,.8))*p.xz*1.73;
+ vec2 dx=dFdx(uv),dy=dFdy(uv);
+ float amount=(1.0-smoothstep(4.0,14.0,distance(p,eye)))*(1.0-clamp(pool,0.0,1.0));
+ if(amount>.001){
+  vec4 chip=textureGrad(uTerrainPbr,vec3(uv,2.0),dx,dy);
+  float matte=smoothstep(.22,.8,s.rough);
+  float weight=amount*(.24+.76*matte);
+  vec2 slope=mat2(vec2(.8,-.6),vec2(.6,.8))*(chip.xy*2.0-1.0);
+  s.nxz+=slope*(.23*weight);
+  s.rough=clamp(s.rough+(chip.w-.72)*.09*weight,.04,1.0);
+ }
+}
+
 // Aperiodic dual-scale rotated sampling for 2D isotropic biome surfaces: zero grid repetition, continuous derivatives.
 WtSample sampleArea(int layer,vec2 xz,float scale,float macroNoise){
  vec2 uvA=xz/scale;
@@ -553,7 +569,7 @@ diffuseColor.rgb*=wtSurf.col*(1.+.3*smoothstep(1.02,1.2,wtSurf.col.g/max(wtSurf.
 ${patch?DEFORM_FRAGMENT:rutFragment('vec2(0.)',BARE)}
 `)
    .replace('#include <roughnessmap_fragment>',`
-float roughnessFactor=wtSurf.rough;
+wtGrain(wtSurf,vTerrainWorld,cameraPosition,wtPool);float roughnessFactor=wtSurf.rough;
 `)
    .replace('#include <normal_fragment_begin>',`
 // Combine smooth analytical terrain slope normal with Meshy 3D sculpted + PBR surface normal in view space!
@@ -634,7 +650,7 @@ float edge=min(vRoadUV.x,1.0-vRoadUV.x)+ragged+(wtSurf.h-.5)*.08;
 diffuseColor.rgb*=wtSurf.col;
 diffuseColor.a*=smoothstep(.015,.11,edge);
 `)
-   .replace('#include <roughnessmap_fragment>','float roughnessFactor=wtSurf.rough;')
+   .replace('#include <roughnessmap_fragment>','wtGrain(wtSurf,vTerrainWorld,cameraPosition,wtPool);float roughnessFactor=wtSurf.rough;')
    .replace('#include <normal_fragment_begin>',`
 vec3 wtPerturbedWorldN=normalize(vec3(wtWorldN.x+wtSurf.nxz.x*.72,wtWorldN.y,wtWorldN.z+wtSurf.nxz.y*.72));
 vec3 normal=normalize((viewMatrix*vec4(wtPerturbedWorldN,0.0)).xyz);
@@ -683,7 +699,7 @@ ${rutFragment('vec2(0.0)','layer==9||layer==-2?0.0:1.0')}
 diffuseColor.rgb*=wtSurf.col;
 if(vSurf.z>.01)diffuseColor.a*=smoothstep(.05,1.,(vSurf.y+(wtFbm(xz*.45)-.5)*1.4*min(1.,vSurf.y*2.))/vSurf.z+(wtSurf.h-.5)*.3);
 `)
-   .replace('#include <roughnessmap_fragment>','float roughnessFactor=wtSurf.rough;')
+   .replace('#include <roughnessmap_fragment>','wtGrain(wtSurf,vTerrainWorld,cameraPosition,wtPool);float roughnessFactor=wtSurf.rough;')
    .replace('#include <normal_fragment_begin>',`
 vec3 wtPerturbedWorldN=normalize(vec3(wtWorldN.x+wtSurf.nxz.x*.72,wtWorldN.y,wtWorldN.z+wtSurf.nxz.y*.72));
 vec3 normal=normalize((viewMatrix*vec4(wtPerturbedWorldN,0.0)).xyz);

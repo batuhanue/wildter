@@ -14,7 +14,7 @@ const jobs=[]
 jobs.push((async()=>{
  await ground(dst)
  for(const f of ['terrain_albedo.webp','terrain_pbr.png'])settings(dst+'/'+f,{'compress/mode':2,'compress/high_quality':true,'compress/channel_pack':1,'mipmaps/generate':true,'slices/horizontal':5,'slices/vertical':3},'2d_array_texture','CompressedTexture2DArray')
- settings(dst+'/skins.png',{'compress/mode':2,'compress/high_quality':true,'compress/channel_pack':1,'mipmaps/generate':true,'slices/horizontal':1,'slices/vertical':3},'2d_array_texture','CompressedTexture2DArray')
+ for(const skin of ['skins','skins_orm'])settings(dst+'/'+skin+'.png',{'process/fix_alpha_border':false,'compress/mode':2,'compress/high_quality':true,'compress/channel_pack':1,'mipmaps/generate':true,'slices/horizontal':1,'slices/vertical':4},'2d_array_texture','CompressedTexture2DArray')
  settings(dst+'/ripples.png',{'compress/mode':0,'mipmaps/generate':true,'process/fix_alpha_border':false,'detect_3d/compress_to':0})
 })())
 // Models keep their original webp pictures; files the world does not use stay out.

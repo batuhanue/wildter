@@ -43,6 +43,22 @@ struct WtSample {
  float rough;
 };
 
+// Fine aggregate stays anchored in world space. Use the existing gravel tile,
+// rotated relative to the large-scale grain. Explicit gradients keep the fade stable.
+void wtGrain(inout WtSample s,vec3 p,vec3 eye,float pool){
+ vec2 uv=mat2(vec2(.8,.6),vec2(-.6,.8))*p.xz*1.73;
+ vec2 dx=dFdx(uv),dy=dFdy(uv);
+ float amount=(1.0-smoothstep(4.0,14.0,distance(p,eye)))*(1.0-clamp(pool,0.0,1.0));
+ if(amount>.001){
+  vec4 chip=textureGrad(uTerrainPbr,vec3(uv,2.0),dx,dy);
+  float matte=smoothstep(.22,.8,s.rough);
+  float weight=amount*(.24+.76*matte);
+  vec2 slope=mat2(vec2(.8,-.6),vec2(.6,.8))*(chip.xy*2.0-1.0);
+  s.nxz+=slope*(.23*weight);
+  s.rough=clamp(s.rough+(chip.w-.72)*.09*weight,.04,1.0);
+ }
+}
+
 // Aperiodic dual-scale rotated sampling for 2D isotropic biome surfaces: zero grid repetition, continuous derivatives.
 WtSample sampleArea(int layer,vec2 xz,float scale,float macroNoise){
  vec2 uvA=xz/scale;

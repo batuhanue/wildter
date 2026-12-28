@@ -62,6 +62,29 @@ export function streetLights(scene:T.Scene,sites:Site[]=[]){
   tents.forEach((h,i)=>flame.setMatrixAt(i,m.makeTranslation(h)));flame.computeBoundingSphere();scene.add(flame)
   heads.push(...tents.map(h=>h.clone().setY(h.y-.1)))
  }
+ // Local bloom from the light sources alone. One depth-tested batch after dusk.
+ const veil=new T.ShaderMaterial({
+  uniforms:{power:{value:0}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  vertexShader:`
+   varying vec2 p; varying float weight;
+   void main(){
+    vec4 center=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
+    p=uv*2.-1.;
+    weight=smoothstep(1.,3.,-center.z)*(1.-smoothstep(48.,105.,-center.z));
+    center.xy+=p*weight*1.06;
+    center.z+=.15;
+    gl_Position=projectionMatrix*center;
+   }`,
+  fragmentShader:`
+   uniform float power;varying vec2 p;varying float weight;
+   void main(){
+    float d=dot(p,p),v=max(0.,1.-d);
+    gl_FragColor=vec4(1.,.69,.32,weight*power*v*v/(1.+14.*d));
+   }`
+ })
+ const halo=new T.InstancedMesh(new T.PlaneGeometry(2,2),veil,heads.length)
+ heads.forEach((h,i)=>halo.setMatrixAt(i,m.makeTranslation(h)))
+ halo.visible=false;halo.renderOrder=3;scene.add(halo)
  const lights=Array.from({length:REAL},()=>{const l=new T.PointLight(0xffc68a,0,26,1.6);scene.add(l);return l})
  const order=heads.map((_,i)=>i)
  let clock=0
@@ -73,6 +96,7 @@ export function streetLights(scene:T.Scene,sites:Site[]=[]){
    const on=Math.max(0,Math.min(1,(night-.25)/.35))
    glass.emissiveIntensity=on*3.2
    poolMat.opacity=on*.32
+   halo.visible=on>.001;veil.uniforms.power.value=.34*on
    // Re-pick the nearest lamps a few times a second.
    if((clock-=dt)<=0&&on>0){
     clock=.3

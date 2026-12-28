@@ -42,6 +42,7 @@ void fragment() {
 	}
 	float pool = rutShade(wtSurf, n0, xz, vec2(0.0), 1.0);
 	float edge = min(UV.x, 1.0 - UV.x) + (wtFbm(xz * 0.45) - 0.5) * 0.16 + (wtSurf.h - 0.5) * 0.08;
+	if (!uLean) wtGrain(wtSurf, vTerrainWorld, w_eye, pool);
 	ALBEDO = wtSurf.col; ROUGHNESS = wtSurf.rough; SPECULAR = 0.0; METALLIC = 0.0;
 	vec3 wn = wtNormal(n0, wtSurf);
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);

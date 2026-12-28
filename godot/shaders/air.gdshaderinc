@@ -41,5 +41,8 @@ float airMist(vec3 eye,vec3 ray,vec4 m){
 float airGlow(vec3 ray,vec3 sun){float mu=max(0.0,dot(ray,sun)/max(0.01,length(ray)));mu*=mu;return mu*mu*mu;}
 vec3 leafThrough(vec3 paint,vec3 view,vec3 light){
  float mu=max(0.0,-dot(view,light));mu*=mu;
- return paint*vec3(1.08,1.02,0.62)*smoothstep(0.68,0.92,paint.g/max(paint.r,0.001))*mu*mu*0.5;
+ // A broad olive penumbra around the amber core. Bark stays opaque.
+ float blade=smoothstep(0.78,1.08,paint.g/max(paint.r,0.001));
+ vec3 transmitted=mix(vec3(0.78,0.97,0.48),vec3(1.27,1.04,0.54),mu);
+ return paint*transmitted*blade*(mu*mu*0.5+0.12*mu*(1.0-mu));
 }

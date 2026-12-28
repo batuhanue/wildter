@@ -15,8 +15,13 @@ export function installGrade(){
  color=color*toneMappingExposure+vec3(.0022,.0024,.002);
  // Mid colours stay as painted, only highlights roll off. (Neutral's toe would eat the small blue
  // share of every shaded green and leave it glowing.)
- float peak=max(color.r,max(color.g,color.b)),top=1.-.0576/(peak-.52);
- return peak<.76?color:mix(color*top/peak,vec3(top),1.-1./(.15*(peak-top)+1.));
+ float peak=max(color.r,max(color.g,color.b));
+ if(peak<=.76)return color;
+ float top=1.-.0576/(peak-.52);
+ vec3 painted=mix(color*top/peak,vec3(top),1.-1./(.15*(peak-top)+1.));
+ // Keep the painted midtones, compress bright enamel, windows and sunlit snow.
+ vec3 aces=ACESFilmicToneMapping(color/max(.0001,toneMappingExposure));
+ return mix(painted,aces,.32*smoothstep(.76,1.85,peak));
 }`)
  return T.CustomToneMapping
 }

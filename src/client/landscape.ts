@@ -118,6 +118,9 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,miss
   placeholders.set(s,m);scene.add(m)
  }
  const dispose=new Set<{dispose():void}>()
+ const craft=new T.TextureLoader().load('/art/craft.png')
+ craft.flipY=false
+ dispose.add(craft)
  let closed=false,loaded=0,errors=0,last=-1,dirty=true
  const lastCamPos=new T.Vector3(1e9,0,1e9),lastCamDir=new T.Vector3(0,0,1),camDir=new T.Vector3()
  canvas.dataset.scenery='loading'
@@ -165,7 +168,7 @@ export function scenery(scene:T.Scene,sites:Site[],canvas:HTMLCanvasElement,miss
       emissive:source.emissive,emissiveMap:source.emissiveMap,emissiveIntensity:source.emissiveIntensity,
       normalMap:building?source.normalMap:null})
      lit.name=source.name
-     const material=dissolve(lit,band,look),depth=dissolveDepth(band,material,look)
+     const material=dissolve(lit,band,!far&&look.panes==='mark'?{...look,craft}:look),depth=dissolveDepth(band,material,look)
      source.dispose()
      for(const t of [g,material,depth,...textures])dispose.add(t)
      if(!proc){

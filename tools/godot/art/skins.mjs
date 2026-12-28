@@ -6,20 +6,20 @@ import {block,Mold} from '../../../src/client/craft.ts'
 const SKIP=/^(oak|spruce|fir|scots_pine|larch|birch|birch_bent|hedge|crop_|heather|daisies|fern_plant|berry_bush|bell_spikes|turf|grass_clump|tall_grass|pebble|arnica|sapling|fallen_leaves|cattail_reeds|hay_|camp_|smoke_rack|log_|chop_block|tent_gear|backpack|felled_|bough_|lantern_post|water_barrel|wool|clothesline|flagpole)/
 export const HOMES=['chalet','chalet_inn','blue_house','town_house','villa','fisher_house','garage_house','porch_house','red_farm','gallery_house','manor','wooden_cabin']
 const srgb=v=>v<=.0031308?v*12.92:1.055*Math.max(v,0)**(1/2.4)-.055,hash=(a,b)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)}
-export const PLASTER=.25,WOOD=.5,STONE=.75
+export const PLASTER=.25,WOOD=.5,STONE=.75,IRON=1.25
 // Paints vary in lightness only, so a colour is known by its proportions: lime washes and field stone by name, the rest by sight.
 const tone=h=>{const [r,g,b]=[h>>16,h>>8&255,h&255].map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});return [g/r,b/r]}
 const LIMED=[0x8fa67a,0xdcc79e,0xdcc8a0,0xe2d0ae,0xe5ddd0,0xe6dfd2,0xead9b4,0xebe4d2,0xe3d5b4,0xe6ddc8].map(tone),HEWN=[0x8f8474,0x7d7467,0x9d917e,0x716a5f,0x897b66,0x948c80,0xb3a48a,0xa39680,0xbdae95,0x9a8c76,0xb0553a,0xa34c33,0xbc6243,0x98452f,0xb65a3c,0xa94f3b,0x9b4535,0xb55d45,0x8f4033,0xa9553c,0x9c4c36,0xb35f44,0x914630,0xa8583f].map(tone)
 const known=(l,r,g,b)=>l.some(q=>Math.abs(g/r-q[0])<.012&&Math.abs(b/r-q[1])<.012)
-// The hangar: flags and foot are stone, everything painted or oiled is wood, canvas and iron have no grain.
+// The hangar: flags and foot are stone, everything painted or oiled is wood, canvas stays smooth, iron carries hammer marks.
 const FLAGS=[0x8b857a,0x7f796f,0x969084].map(tone),SMOOTH=[0xb3a88c,0x9c9a86,0x9a9a94].map(tone)
-function forged(r,g,b){const [R,G,B]=[r,g,b].map(srgb),hi=Math.max(R,G,B);if(known(SMOOTH,r,g,b)||hi<.16)return 0;return known(HEWN,r,g,b)||known(FLAGS,r,g,b)?STONE:(hi-Math.min(R,G,B))/hi<.13&&hi<.43?0:WOOD}
+function forged(r,g,b){const [R,G,B]=[r,g,b].map(srgb),hi=Math.max(R,G,B);if(known(SMOOTH,r,g,b)||hi<.16)return 0;return known(HEWN,r,g,b)||known(FLAGS,r,g,b)?STONE:(hi-Math.min(R,G,B))/hi<.13&&hi<.43?IRON:WOOD}
 function kind(lr,lg,lb,area,long,n,house){
  if(house&&known(LIMED,lr,lg,lb)&&Math.abs(n[1])<.3)return PLASTER
  if(known(HEWN,lr,lg,lb))return STONE
  const [r,g,b]=[lr,lg,lb].map(srgb)
  const hi=Math.max(r,g,b),lo=Math.min(r,g,b),sat=(hi-lo)/Math.max(hi,.01),wall=Math.abs(n[1])<.2
- if(sat<.13&&hi<.42)return 0 // iron
+ if(sat<.13&&hi<.42)return hi>.16&&area<.55?IRON:0 // leave deep window recesses alone
  if(r>=g&&g>=b&&sat>.33&&hi<.80&&!(wall&&area>1.2&&long<2.5))return n[1]>.25&&r/g>1.6?STONE:WOOD
  if(long>4.5)return WOOD
  return sat<.30?STONE:WOOD

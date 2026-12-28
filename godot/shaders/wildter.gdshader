@@ -30,6 +30,15 @@ void fragment() {
 		float bubble = smoothstep(1.02 - 0.52 * age.x, 1.12 - 0.52 * age.x, eaten) * step(0.01, age.x);
 		base = mix(base, base * vec3(0.72, 0.60, 0.50), bubble * 0.7); base = mix(base, mix(vec3(0.115, 0.040, 0.014), vec3(0.24, 0.095, 0.034), spots), r); rough = mix(rough + 0.10 * (spots - 0.4) * age.y + 0.12 * age.y * broad, 0.9, max(r, 0.5 * bubble));
 		coat = (1.0 - 0.45 * age.y * (0.6 + 0.8 * broad)) * (1.0 - 0.75 * age.z) * (1.0 - max(r, bubble)); // the lacquer that is left
+		// A soft highlight on folded enamel, dull primer only on worn examples.
+		// Suppress interpolation over large flat panels by keeping just the crest.
+		float relief = (1.0 - smoothstep(5.0, 15.0, -VERTEX.z)) * age.y;
+		float lip = smoothstep(0.32, 0.88, UV.y) * relief;
+		float pit = smoothstep(0.26, 0.85, -UV.y) * relief;
+		float scuff = lip * smoothstep(0.40, 0.78, spots * 0.75 + broad * 0.25) * (1.0 - r);
+		base = mix(base * (1.0 - 0.18 * pit), vec3(0.365, 0.304, 0.214), scuff * 0.55);
+		rough = clamp(rough + 0.12 * pit + 0.25 * scuff - 0.045 * lip, 0.08, 1.0);
+		coat *= 1.0 - 0.77 * scuff;
 		if (crust.w > -5.0) { // it climbs in ragged tongues, thins to stains and runs
 			float along = vSpot.z + vSpot.x * 1.3, tall = grain(vec2(along * 4.3, vSpot.y * 2.4)) * 0.34 + grain(vec2(along * 17.0, vSpot.y * 9.0)) * 0.26 + grain(vec2(along * 61.0, vSpot.y * 26.0)) * 0.24 + grain(vec2(along * 170.0, vSpot.y * 90.0)) * 0.16, up = crust.w + (tall - 0.45) * 0.66 - vSpot.y;
 			float eat = smoothstep(-0.02, 0.07, up) * (0.86 + 0.14 * spots), stain = smoothstep(-0.34, 0.06, up) * 0.42 * (0.35 + 0.65 * grain(vec2(along * 46.0, vSpot.y * 3.0)));
