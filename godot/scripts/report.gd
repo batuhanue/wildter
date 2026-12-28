@@ -11,7 +11,7 @@ var worked := Vector2i.ZERO ## all of both since the start: scripts of the frame
 var layers := [] ## what each layer of the picture costs (tour.gd)
 var touring := false ## tour.gd holds the world still; its frames belong to no setting
 var bodies := 0; var spent := 0 ## scripts and physics of the last frame, microseconds
-var pace: Pace; var peek := 0.0
+var pace: Pace; var peek := 0.0; var tele: Telemetry ## the test mode reads every frame too (telemetry.gd)
 var tail := 0; var phys := 0 ## since the last look, microseconds: scripts after it until the picture was handed over, all physics
 var why := ""; var why_at := -99.0; var causes := {} ## the last late frame in words, and every cause so far: name -> [frames, ms too long, worst ms]
 var app: Object; var power: Object; var battery: Object; var sdk := 0
@@ -22,7 +22,7 @@ func _ready() -> void:
 		app = Engine.get_singleton("AndroidRuntime").getActivity(); sdk = JavaClassWrapper.wrap("android.os.Build$VERSION").SDK_INT; battery = app.getSystemService("batterymanager")
 		if sdk >= 30: power = app.getSystemService("power")
 	opening = {saat = Time.get_datetime_string_from_system(), motor_hazir_sn = _r(Time.get_ticks_msec() / 1000.0, 2)}; opening.merge(heat())
-	Quality.changed.connect(func() -> void: note("ayar: " + setting())); set_on(Prefs.read("report"))
+	Quality.changed.connect(func() -> void: note("ayar: " + setting())); set_on(Prefs.read("report") and not Bot.on)
 
 ## Time spent in another app is no slow frame.
 func _notification(what: int) -> void:
@@ -81,6 +81,7 @@ func _process(_dt: float) -> void:
 	if not Lap.on or not game: return
 	var t := Time.get_ticks_usec(); var ms := (t - last) / 1000.0; var first := last == 0; last = t; var did := [(tail + t - passed) / 1000.0, phys / 1000.0]; phys = 0
 	if first: Lap.clear(); return
+	if tele: tele.frame(ms, did[0], did[1])
 	if calm > 1 and not game.frozen and ms > 1250.0 / Quality.fps: _late(ms, did)
 	did.append_array([Lap.most(Lap.frame), Lap.most(Lap.step)]); parts = did; Lap.clear()
 	if not on: calm = 0.0 if game.frozen else calm + ms / 1000; pipes = _pipes(); return

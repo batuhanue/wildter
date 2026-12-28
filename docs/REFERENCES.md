@@ -86,7 +86,7 @@ three.js 0.180 `WebGLRenderer` + Rapier kullanır; motor değiştirme planı yok
 - Kaynak: [earshot](https://github.com/Leonxlnx/earshot) (MIT). Sesleri kamu malı (CC0) gerçek kayıtlardan öğrenmiştir; kayıtların listesi oradaki
   `earshot/data/*/CREDITS.md` dosyalarındadır, bir kısmı [Openverse](https://github.com/WordPress/openverse) ile bulunmuştur. Oyuna yeni kayıt eklenirse
   yalnız CC0 ya da kamu malı olanı alınır.
-- Dokunulmayanlar: motor sesleri, `public/audio` içindeki teker ve çayır kayıtları, alım ezgileri.
+- Dokunulmayanlar: `public/audio` içindeki teker ve çayır kayıtları, alım ezgileri.
 - **Teker** bir döngüdür: o zemine basan ayağın yüzlerce parçası, hızın istediği sıklıkta serpilir, altına gövdenin uğultusu konur. Kaydı olan zeminde
   yeni hızlar o kaydın frekans dengesine çekilir (`like`), böylece hızlanırken ses renk değiştirmez. Dokuz zemin ve ahşap köprü, her biri üç hızda.
   Islak yolda `tire_wet` üste biner; boşa dönen teker zeminine göre `spin_mud`, `spin_loose` ya da `spin_snow` çalar.
@@ -431,8 +431,8 @@ düşürmez. Hedef, `Engine.max_fps` ile verilir ve ekran tazelemesinden hızlı
 - **Fizik**: tek kaynak yine `dynamics.mjs`. `drive.mjs` rapordaki güç, tork, devir, ağırlık, dişli, dönüş çapı ve kilitleri; modelden ölçülen iz,
   dingil ve yüksekliği aynı denklemin sayılarına çevirir (`godot/data/cars.json`). Wildter listede yoktur; son basamağına kadar eskisi gibi sürülür.
   Bağımsız süspansiyonda tekerlekler ayrı, rijit aksta birlikte yürür. ABS, çekiş denetimi ve sınırlı kaymalı diferansiyel yalnız raporda varsa çalışır.
-- **Ses**: engine-sim (MIT, `docs/SOURCES.md`) ile 16 motor düzeni: üç silindirliden V8'e, dizelden boxer'a (`voices.mjs`). Aynı düzeni paylaşan
-  araçların perdesi küçük bir oranla ayrılır. Kayıtlar bu makinede dinlenemedi; dalga biçimi, devir ve tayfla denetlendi.
+- **Ses**: her aracın motoru ayrı ayrı engine-sim (MIT, `docs/SOURCES.md`) ile çalıştırılır (`voices.mjs`): silindir dizilişi, torktan bulunan hacim, devir
+  sınırı ve egzoz boyu aracın kendi sayılarından gelir. Makinenin tıkırtısı ve hışırtısı earshot'ın CC0 motor kayıtlarındandır (`sounds/engine.py`).
 - **Eller**: göz, depo kapağı, kaput, bagaj, çekme noktası, kriko yeri ve stepne modelden okunur (`spots.mjs`), elle yazılmaz.
 - **Karavanlar** (25, 41, 50): açılır tavan ya da tavan çadırı kurulunca içinde uyunur, sürülünce kapanır.
 - **Sınama**: `godot/tests/fleet_test.gd` (sürüş), `car_test.gd` (her araç oyunun içinde).

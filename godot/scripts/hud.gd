@@ -339,7 +339,7 @@ func _frame(dt: float) -> void:
 	gate.show_at(slot); wheel.held = fingers.values().has("wheel"); if pads.gas.back != (slot == "reverse"): pads.gas.back = not pads.gas.back; pads.gas.set_process(true)
 	var v := roundi(absf(game.truck.speed) * 3.6); var g := game.truck.box.gear; var gt := "R" if g < 0 else "N" if g == 0 or game.phase != "RUNNING" else str(g)
 	var tank := ceili(game.camp.fuel.tank); if strip.speed != v or strip.gear != gt or strip.fuel != tank: strip.speed = v; strip.shift(gt); strip.fuel = tank; strip.queue_redraw()
-	if not pad_on: match steer:
+	if not pad_on: match "wheel" if Bot.on else steer:
 		"arrows": var want := float(fingers.values().has("left")) - float(fingers.values().has("right")); game.wheel = move_toward(0.0 if is_nan(game.wheel) else game.wheel, want * minf(1, Prefs.read("sense")), dt * (2.2 if want else 5.0)); if want == 0 and game.wheel == 0: game.wheel = NAN
 		"tilt": var a := Input.get_accelerometer(); var k := 0.0 if a == Vector3.ZERO else -a.x / 9.8 * 1.7 * float(Prefs.read("sense")); k = signf(k) * maxf(0, absf(k) - .04); game.wheel = clampf(lerpf(0.0 if is_nan(game.wheel) else game.wheel, k, 1 - exp(-dt * 12)), -1, 1)
 		_:
@@ -372,7 +372,7 @@ func _steer() -> void: var a := maxf(0, absf(rad_to_deg(turn)) - 2) / 448 * floa
 func let_go() -> void: fingers.clear(); ebrake_hold = false; _holds(); game.wheel = NAN; game.stick = Vector2.ZERO
 
 func _input(e: InputEvent) -> void:
-	if not visible: return
+	if not visible or Bot.on: return # the test mode plays by itself (bot.gd)
 	if edit: _drag(e); return
 	if e is InputEventScreenTouch:
 		if e.pressed:

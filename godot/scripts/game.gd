@@ -56,7 +56,7 @@ func _ready() -> void:
 	cinema.game = self; add_child(cinema); story.fact = _fact
 	reset(Vector3(NAN, 0, 0)); go_home(); recall()
 
-func recall() -> void: Freight.demo = Prefs.read("demo"); quick = Prefs.read("pedal"); day.speed = Prefs.read("day_speed"); kick.amount = Prefs.read("shake"); sound.recall()
+func recall() -> void: Freight.demo = Prefs.read("demo") and not Bot.on; quick = Prefs.read("pedal"); day.speed = Prefs.read("day_speed"); kick.amount = Prefs.read("shake"); sound.recall()
 func lamps_on() -> bool: return lamps == 1 or lamps < 0 and day.state.get("night", 0.0) > .28
 func near_truck() -> bool:
 	if camp.hangar.owned.is_empty(): return false
@@ -219,7 +219,8 @@ func act() -> void:
 			if camp.hands_full(): say("Önce elindekini bırak"); return
 			walker.seat = camp.enter(t.tent)
 		"den": asked.emit("sleep", {tent = camp.den})
-		"shop", "board": asked.emit("shop" if t.kind == "shop" else "jobs", t)
+		"shop": asked.emit("shop", t)
+		"board": story.tell("board"); asked.emit("jobs", t)
 		"plot":
 			if t.plot.stage >= Plots.DONE: asked.emit("sleep", {tent = t.plot})
 			else: _told(camp.at_plot(t.plot))

@@ -31,6 +31,7 @@ func _drop() -> void:
 func _window() -> Control: return menu if menu.visible else sheet if sheet.visible else book if book and book.visible and book.pic.visible else chart if chart.visible else null
 
 func _input(e: InputEvent) -> void:
+	if Bot.on: return
 	if e is InputEventScreenTouch and e.pressed: _use(false)
 	elif e is InputEventJoypadMotion:
 		axes[e.axis] = e.axis_value; if absf(e.axis_value) > .3: _use(true)
@@ -152,7 +153,7 @@ static func next(at: String, way: String) -> String:
 	return to if Gate.AT.has(to) and to != at else ""
 
 func _process(dt: float) -> void:
-	if not on: return
+	if not on or Bot.on: return
 	dt = minf(dt, .05); var w := _window(); var l := stick(JOY_AXIS_LEFT_X); var r := stick(JOY_AXIS_RIGHT_X); var rt := trigger(JOY_AXIS_TRIGGER_RIGHT); var lt := trigger(JOY_AXIS_TRIGGER_LEFT)
 	if w:
 		if w == chart: chart.glide(l * dt, r.x * dt, (rt - lt) * dt)

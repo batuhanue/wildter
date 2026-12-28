@@ -49,8 +49,10 @@ func _screens(layer: CanvasLayer) -> void:
 	var book := Catalogue.new(); book.game = game; book.hud = hud; layer.add_child(book); layer.move_child(book, menu.get_index()); game.browse.connect(book.open); joy.book = book; game.hud = hud
 	book.ordered.connect(func(id: String) -> void: Prologue.ordered(game, id)); book.fetched.connect(func(id: String) -> void: Prologue.fetched(game, id))
 	if not shot:
+		Bot.wake()
 		game.fresh = not SaveGame.load_into(game)
-		if Menu.anew: Menu.anew = false; game.fresh = true; menu.anew_.call_deferred()
+		if Bot.on: var bot := Bot.new(); bot.main = self; bot.menu = menu; bot.report = report; bot.sheet = sheet; bot.book = book; bot.chart = chart; bot.tour = tour; layer.add_child(bot)
+		elif Menu.anew: Menu.anew = false; game.fresh = true; menu.anew_.call_deferred()
 		else: menu.start()
 	Quality.changed.connect(_video); get_tree().quit_on_go_back = false
 

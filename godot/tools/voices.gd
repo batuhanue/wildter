@@ -1,6 +1,5 @@
 extends SceneTree
-## Packs what tools/godot/sounds/engine.py made: one file for each family of engines, read when a vehicle with
-## such an engine is taken. godot --headless --path godot --script res://tools/voices.gd
+## Packs what tools/godot/sounds/engine.py made: one file for each vehicle, read when it is taken. godot --headless --path godot --script res://tools/voices.gd
 func _init() -> void:
 	var from := ProjectSettings.globalize_path("res://").path_join("../.cache/godot-bake/voices"); var bad := 0; DirAccess.make_dir_recursive_absolute("res://world/voices")
 	for id in DirAccess.get_directories_at(from):

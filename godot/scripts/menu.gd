@@ -154,8 +154,9 @@ func _settings(l: float) -> void:
 	elif tab == "sound": sizes = [["Genel", "volume", [0.0, 1.0, .05]], ["Motor", "volume_engine", [0.0, 1.0, .05]], ["Çevre", "volume_world", [0.0, 1.0, .05]]]
 	else: sizes = [["Bir günün süresi", "day_speed", [[.6, "40 dk"], [1.2, "20 dk"], [2.4, "10 dk"], [4.8, "5 dk"]]], ["Kamera sarsıntısı", "shake", [0.0, 1.0, .1]], ["Demo: sınırsız para", "demo", [[false, "Kapalı"], [true, "Açık"]]], ["Ölçüm satırı", "meter", [[false, "Kapalı"], [true, "Açık"]]], ["Performans raporu", "report", [[false, "Kapalı"], [true, "Açık"]]]]
 	for r in sizes: _row(Vector2(x, y), r[0], r[1], r[2]); y += 80
+	if tab == "game": _put(Ui.label("Test modu", 26), Vector2(x, y + 11)); _put(Ui.button("Başlat", func() -> void: SaveGame.store(game); _finish_warm(); Bot.begin(get_tree()), false, "play", 24, Vector2(170, 58)), Vector2(x + 330, y)); _put(Ui.label("Oyun kendi kendine oynanır ve ölçülür. Kendi kaydın yerinde kalır.", 18, Ui.FADED), Vector2(x + 520, y + 14))
 	if tab == "game" and report.on:
-		var got := Ui.label("", 20, Ui.FADED); _put(Ui.button("Kartı ölç", func() -> void: close(); tour.start(), false, "", 24, Vector2(170, 58)), Vector2(x + 890, y - 80)); _put(Ui.button("Raporu indir", func() -> void: got.text = report.save(), false, "", 24, Vector2(230, 58)), Vector2(x + 650, y - 80)); _put(got, Vector2(x, y + 6), Vector2(980, 30))
+		var got := Ui.label("", 20, Ui.FADED); _put(Ui.button("Kartı ölç", func() -> void: close(); tour.start(), false, "", 24, Vector2(170, 58)), Vector2(x + 890, y - 80)); _put(Ui.button("Raporu indir", func() -> void: got.text = report.save(), false, "", 24, Vector2(230, 58)), Vector2(x + 650, y - 80)); _put(got, Vector2(x, y + 66), Vector2(980, 30))
 	var s := get_viewport_rect().size; var ok := Ui.button("Uygula", func() -> void: apply(); go("settings"), true, "check", 26, Vector2(200, 62)); _put(ok, Vector2(s.x - 276, s.y - 100)); ok.disabled = draft.is_empty(); ok.modulate.a = .5 if draft.is_empty() else 1.0
 	_put(Ui.button("Geri", back_key, false, "back", 26, Vector2(170, 62)), Vector2(s.x - 464, s.y - 100))
 
@@ -183,6 +184,7 @@ func _controls() -> void:
 	_put(Ui.button("Uygula", func() -> void: Prefs.write("spots", hud.spots); apply(); go("settings"), true, "check", 22, Vector2(186, 60)), Vector2(l + 202, s.y - 84))
 
 func _notification(what: int) -> void:
+	if Bot.on: return # the test mode has its own way out (bot.gd)
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST: back_key()
 	elif what == NOTIFICATION_APPLICATION_PAUSED and hud and game: SaveGame.store(game); if not visible: open()
 	elif what == NOTIFICATION_WM_CLOSE_REQUEST and game: SaveGame.store(game)
@@ -193,4 +195,4 @@ func back_key() -> void:
 	elif page: draft.clear(); go("main" if title else "")
 	else: close()
 func _unhandled_key_input(e: InputEvent) -> void:
-	if e.is_action_pressed("ui_cancel"): back_key(); get_viewport().set_input_as_handled()
+	if e.is_action_pressed("ui_cancel") and not Bot.on: back_key(); get_viewport().set_input_as_handled()

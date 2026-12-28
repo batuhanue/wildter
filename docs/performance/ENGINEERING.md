@@ -597,6 +597,12 @@ Ultra, 1400×640, 16:45, Çamlıgöl. Ölçülen yedi araçta üçgen en çok %3
 18, 13 ve 08 bu sürümde ölçülmedi. Telefonda **henüz ölçülmedi**.
 - **Paket**: `tools/godot/pack.py` kaynakları 256 KB bloklarla yeniden sıkıştırır; içerik baytı baytına aynı, masaüstünde yükleme süresi aynı, APK 407 → 354 MB.
 
+### 3.0.9 Motor sesleri (Android; görüntü değişmedi)
+- Her aracın kendi sesi var: 51 motor, sekiz devir, gazlı ve gazsız. Aynı anda en çok altı kayıt çalar; hepsi tek krank açısına kilitlidir (`motor.gd`).
+- **İşlemci**: karıştırma kare başına 43 µs (bu makinede, başsız). **Bellek**: yalnız sürülen aracın kayıtları yüklüdür, yaklaşık 0,63 MB (sıkıştırılmış).
+- **Paket**: motor sesleri 7 → 32 MB. Telefonda **henüz ölçülmedi**; ses kulakla değil dalga biçimi, tayf ve devir iziyle denetlendi.
+- **Sınama**: `godot/tests/motor_test.gd`, `car_test.gd`.
+
 ### Denendi, alınmadı (2.6)
 - **Yakındaki nesneleri önce çizmek**: yazılım ekran kartında 2340×1080'de en iyi kare 13,6 → 12,6 sn, ortanca aynı (24,95 / 24,81); bir piksel değişti.
   Kazanç kanıtlanmadı, fark sıfır değil.

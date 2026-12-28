@@ -20,7 +20,7 @@ func _ready() -> void:
 	for id: String in ids:
 		var k := "%s %s: " % [id, Cars.title(id)]; if g.walker: g.leave_walk()
 		g.drive(id); g.reset(spot, -.33); g.phase = "RUNNING"; g.truck.handbrake = true; await wait(50); var s: Dictionary = Cars.of(id).spots; var up := g.truck.global_basis.y
-		check(k + "ayakta %.2f %.2f %s" % [up.y, g.truck.linear_velocity.length(), g.truck.position], up.y > .97 and g.truck.linear_velocity.length() < .15 and g.view.car == id); check(k + "sesi", g.sound.live.keys().any(func(x: String) -> bool: return x.begins_with("off_") or x.begins_with("on_")) and (g.sound.engine.size() >= 16) == (Cars.of(id).voice[0] != "")); heard[Cars.of(id).voice[0]] = true
+		check(k + "ayakta %.2f %.2f %s" % [up.y, g.truck.linear_velocity.length(), g.truck.position], up.y > .97 and g.truck.linear_velocity.length() < .15 and g.view.car == id); check(k + "sesi", not g.sound.motor.players.is_empty() and g.sound.voice == id); heard[(g.sound.motor.clips["on_%04d" % int(g.sound.motor.rows[2])] as AudioStreamWAV).data.hex_encode().md5_text()] = true
 		g.toggle_seat(); await wait(3); check(k + "inilir", g.walker != null); if not g.walker: continue
 		check(k + "geri binilir", g.near_truck()); var front: float = s.ends[0]; var back: float = s.ends[1]; var side: float = Cars.at.side.x
 		var a: Dictionary = await offered(Vector3(.2, 0, front + .75), g.truck.global_transform.affine_inverse() * c.spot(Cars.at.hood)); check(k + "kaput %s" % a.get("kind", "-"), a.get("kind", "") == "hood")
@@ -33,5 +33,5 @@ func _ready() -> void:
 		g.aim = c.target(g.walker.eye(), g.yaw, g.pitch); a = await offered(Vector3(side + 1.0, 0, Cars.at.roost.z), g.truck.global_transform.affine_inverse() * c.spot(Cars.at.roost)); check(k + "uyu " + str(a.get("e", "")), a.get("e", "") == "Uyu" and a.x == "Topla")
 		c.needs.energy = 20; c.sleep(g.day, {id = "camper", x = g.truck.position.x, y = 0, z = g.truck.position.z, yaw = 0.0}, 7); check(k + "dinlendi", c.needs.energy > 25 and g.day.day * 1440 + g.day.minutes > was)
 		g.leave_walk(); await wait(150); check(k + "binince toplanır", not c.pitched and g.tent == 0 and g.view.camp == 0)
-	if ids.size() == Cars.table().size(): check("on altı ses %d" % heard.size(), heard.size() == 16)
+	if ids.size() == Cars.table().size(): check("elli ayrı ses %d" % heard.size(), heard.size() == 50)
 	print("araçlar: %d kontrol, %d hata" % [n, bad]); get_tree().quit(1 if bad else 0)

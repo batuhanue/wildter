@@ -1,6 +1,8 @@
 class_name SaveGame
 ## Where the player left off, in user://save.json. A damaged file changes nothing it cannot read.
 const FILE := "user://save.json"
+## The test mode plays a game of its own; the player's is not touched by it.
+static func path() -> String: return "user://save-test.json" if Bot.on else FILE
 ## The valley's own number. In 3 the villages grew and some now lie on slopes; in 4 the hangar came to Çamlıgöl.
 const WORLD := 4
 
@@ -32,15 +34,15 @@ static func clear_of(x: float, z: float, room: float) -> Vector2:
 	return here
 static func store(g: Game) -> void:
 	if g.fresh: return # nothing has been played yet
-	var t := g.truck.global_position; var p := g.place(); var f := FileAccess.open(FILE + ".new", FileAccess.WRITE)
+	var t := g.truck.global_position; var p := g.place(); var f := FileAccess.open(path() + ".new", FileAccess.WRITE)
 	if not f: return
-	f.store_string(JSON.stringify({v = 1, world = WORLD, truck = [t.x, t.z, g.truck.global_basis.get_euler().y, g.truck.box.mode, g.truck.handbrake], foot = [p.x, p.z, g.yaw] if g.walker else [], time = [g.day.day, g.day.minutes], camp = g.camp.snapshot(), mark = [g.mark.x, g.mark.z] if g.mark != Vector3.INF else [], work = g.freight.snapshot(), land = g.plots.snapshot(), sights = g.sights.snapshot(), story = g.story.snapshot(), car = g.truck.id, garage = g.garage, setup = g.truck.setup, box = [g.truck.box.auto, g.truck.box.lock_front, g.truck.box.lock_rear, g.truck.box.lock_centre]})); f.close(); DirAccess.rename_absolute(FILE + ".new", FILE)
+	f.store_string(JSON.stringify({v = 1, world = WORLD, truck = [t.x, t.z, g.truck.global_basis.get_euler().y, g.truck.box.mode, g.truck.handbrake], foot = [p.x, p.z, g.yaw] if g.walker else [], time = [g.day.day, g.day.minutes], camp = g.camp.snapshot(), mark = [g.mark.x, g.mark.z] if g.mark != Vector3.INF else [], work = g.freight.snapshot(), land = g.plots.snapshot(), sights = g.sights.snapshot(), story = g.story.snapshot(), car = g.truck.id, garage = g.garage, setup = g.truck.setup, box = [g.truck.box.auto, g.truck.box.lock_front, g.truck.box.lock_rear, g.truck.box.lock_centre]})); f.close(); DirAccess.rename_absolute(path() + ".new", path())
 
 ## A game begun anew keeps the old one beside it.
 static func forget() -> void:
-	if FileAccess.file_exists(FILE): DirAccess.rename_absolute(FILE, FILE + ".old")
+	if FileAccess.file_exists(path()): DirAccess.rename_absolute(path(), path() + ".old")
 static func load_into(g: Game) -> bool:
-	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(FILE)) if FileAccess.file_exists(FILE) else null
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path())) if FileAccess.file_exists(path()) else null
 	if not d is Dictionary or d.get("v") != 1.0 or not d.get("truck") is Array or d.truck.size() != 5 or not d.truck.slice(0, 3).all(Things.number) or not d.get("time") is Array or d.time.size() != 2 or not d.time.all(Things.number): return false
 	migrate(d); if d.get("garage") is Dictionary: g.garage = d.garage
 	if d.get("car") is String and d.car != g.truck.id and Cars.has(d.car): g.drive(d.car)

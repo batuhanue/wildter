@@ -15,7 +15,7 @@ var event: AudioStreamPlayer; var shots: Array[AudioStreamPlayer] = []; var turn
 var rpm := 0.0; var load_ := 0.0; var warm := 1.0; var settling := 0.0; var phase := "RUNNING"
 var share := {}; var slip := 0.0; var skid_hard := 0.0; var skid_loose := 0.0; var leaves := 0.0
 ## The engine of the vehicle in use, how its own speed is told to the recordings, and what hangs on it.
-var motor := Motor.new(); var car := false; var family := ""; var tune := 1.0; var idle := 850.0; var full := 265.0; var turbo := 0.0; var diesel := false; var boost := 0.0; var pops := 0.0; var was_gear := 0; var turning := false; var slack := 0.0
+var motor := Motor.new(); var car := false; var voice := "wildter"; var idle := 850.0; var full := 265.0; var turbo := 0.0; var diesel := false; var boost := 0.0; var pops := 0.0; var was_gear := 0; var turning := false; var slack := 0.0
 var volume := .8; var level := {}; var tone := {}; var pans := {}; var door := 0.0; var fire := 0.0; var heavy := 0.0
 
 func _ready() -> void:
@@ -44,8 +44,8 @@ func _want(id: String, gain: float, rate: float, bus: String, t := .04) -> void:
 
 ## Another vehicle, another engine (tools/godot/sounds/engine.py). The big V8s share the Wildter's.
 func wear(id: String) -> void:
-	var c := Cars.of(id); car = not c.is_empty(); family = c.voice[0] if c else ""; tune = c.voice[1] if c else 1.0; diesel = "d" in c.sound[2] if c else false; turbo = float("t" in c.sound[2]) if c else 0.0; boost = 0; idle = c.idle if c else 850.0; full = c.peak if c else 265.0
-	motor.wear(family if family else "v8"); rpm = 0; was_gear = 0; event.stop()
+	var c := Cars.of(id); car = not c.is_empty(); voice = id if car else "wildter"; diesel = "d" in c.sound[2] if c else false; turbo = float("t" in c.sound[2]) if c else 0.0; boost = 0; idle = c.idle if c else 850.0; full = c.peak if c else 265.0
+	motor.wear(voice); rpm = 0; was_gear = 0; event.stop()
 
 ## One short noise. The tyres' bus places it at the truck.
 func shot(id: String, gain: float, rate := 1.0, bus := "Tyres") -> void:
@@ -86,7 +86,7 @@ func _engine(t: Truck, dt: float) -> void:
 	var gas := absf(t.throttle); var v := absf(t.speed)
 	if game.phase != phase:
 		# One recording runs from the solenoid through the catch into idle; the loops take over from it.
-		if game.phase == "CRANKING" or game.phase == "STOPPING": event.stream = motor.clips["start" if game.phase == "CRANKING" else "shutdown"]; event.pitch_scale = tune; event.volume_db = 0; event.play()
+		if game.phase == "CRANKING" or game.phase == "STOPPING": event.stream = motor.clips["start" if game.phase == "CRANKING" else "shutdown"]; event.volume_db = 0; event.play()
 		if game.phase == "RUNNING": settling = 1.5 if phase == "CATCHING" else 0.0
 		phase = game.phase
 	if phase != "RUNNING": warm = 0; rpm = 0; motor.frame(idle, 0, 0, dt); return
@@ -95,7 +95,7 @@ func _engine(t: Truck, dt: float) -> void:
 		warm = minf(1, warm + dt / (.25 if gas > 0 else .5))
 		if event.playing: event.volume_db = linear_to_db(maxf(1e-4, 1 - warm)); if warm >= 1: event.stop()
 	# The very speed of the crank. Between two gears the engine pulls nothing, and is heard to.
-	var shifting := t.box.shift_clock > 0; var pull := 0.0 if shifting else gas * clampf(.35 + .65 * absf(t.lab.et) / full, 0, 1); var goal := maxf(t.rpm, idle * .7) * tune
+	var shifting := t.box.shift_clock > 0; var pull := 0.0 if shifting else gas * clampf(.35 + .65 * absf(t.lab.et) / full, 0, 1); var goal := maxf(t.rpm, idle * .7)
 	rpm = goal if rpm == 0 else _near(rpm, goal, dt, .03); var before := load_; load_ = _near(load_, pull, dt, .045 if pull > load_ else .07)
 	motor.frame(rpm * (1 + .006 * sin(Time.get_ticks_msec() * .0031) * clampf(2 - rpm / idle, 0, 1)), load_, warm * ENGINE, dt)
 	# A gear going home, and the slack of shafts and joints when the pull comes on or turns round.

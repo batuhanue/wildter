@@ -16,7 +16,7 @@ func _ready() -> void:
 	for f in DirAccess.get_files_at("res://scripts"): if f.ends_with(".gd"): for m in ([] if f in ["effects.gd", "land.gd"] else quoted.search_all(FileAccess.get_file_as_string("res://scripts/" + f))): names[m.get_string(1)] = f
 	for id in ["saw", "drum", "drum_tent", "river", "brook", "shore", "rain", "flow", "glug", "pump", "hiss", "spin_mud", "spin_loose", "spin_snow", "tire_wet"]: names[id] = "akış"
 	var own := ["hook", "early", "cast", "dry", "nibble", "bite", "gone", "land", "stone", "canvas", "best"] # told to camp_view.gd, which knows the noise
-	for id in names: check("%s (%s)" % [id, names[id]], c.has(id) or c.has(id + "0") or id in own or id == "whistle")
+	for id in names: check("%s (%s)" % [id, names[id]], c.has(id) or c.has(id + "0") or id in own)
 	for id in ["thunder", "chop"]: for q in (4 if id == "thunder" else 5): check(id, c.has(id + str(q)))
 	# What lies underfoot.
 	var seen := {}

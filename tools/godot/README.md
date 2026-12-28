@@ -10,7 +10,7 @@ Geliştirme sunucusu 5199 portunda açıkken, depo kökünden sırayla:
    ve `node tools/godot/cabins.mjs`, ardından `godot --headless --path godot --script res://tools/cabins.gd -- "$PWD/.cache/godot-bake"` (arsalar ve kulübenin yapım aşamaları)
    ve `node tools/godot/art/apply.mjs` (Godot'un sanat geçişi: kendi modellerim, köy eşyası, yol kenarları; özgün pişirmeyi `world.base.json` olarak saklar)
    ve `node tools/godot/stage.mjs` (katalog, hangar ve patlayan lastik sesleri)
-   ve `mkdir -p godot/world/voices && cp tools/godot/voices/*.res godot/world/voices/` (elli aracın motor sesleri; yeniden kayıt: `art/cars/voices.mjs`, sonra `voices.gd`, sonra çıkan dosyalar `tools/godot/voices` içine)
+   ve `mkdir -p godot/world/voices && cp tools/godot/voices/*.res godot/world/voices/` (elli aracın ve Wildter'ın motor sesleri; yeniden üretmek için `tools/engine-sim/build.sh`, `node art/cars/voices.mjs`, `python sounds/engine.py`, `voices.gd`, sonra çıkan dosyalar `tools/godot/voices` içine)
 3. `node tools/godot/textures.mjs` (dokular ve içe aktarma ayarları), `node tools/godot/ui.mjs` (simgeler ve harita resmi)
 4. `godot --headless --path godot --import`
 5. `godot --headless --path godot --script res://tools/cook.gd -- "$PWD/.cache/godot-bake"`
