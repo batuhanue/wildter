@@ -2,7 +2,7 @@ import * as K from './kin.mjs'
 import {xj,xjunder,xjin} from './w17.mjs'
 const {lerp,bend,rect,round}=K,Q=Math.PI/2
 /** The square one made for the trail: raised, breathing above the roof, its spare wheel behind. */
-export default {...xj,id:'37',name:'Trail-XJ',R:.385,tw:.25,track:.765,hw:.875,age:[.30,.55,.30],fit:.05,colours:{paint:0x7c5428,cloth:0x9a6432,soft:0x3a2c20,hard:0x3b3a38,hard2:0x9a6a36,liner:0x7a5838,carpet:0x3a2b1e,clad:0x5a5b59,inpaint:0x895f31,bumper:0x55534f},
+export default {...xj,id:'37',name:'Trail-XJ',R:.385,tw:.25,track:.765,hw:.875,age:[.30,.55,.30],fit:.05,colours:{paint:0x855a26,cloth:0x9a6432,soft:0x3a2c20,hard:0x3b3a38,hard2:0x9a6a36,liner:0x7a5838,carpet:0x3a2b1e,clad:0x5a5b59,inpaint:0x895f31,bumper:0x55534f},
  nose:1.790,rear:[[.5,-2.02],[1.10,-2.03],[1.25,-1.985],[1.78,-1.832]],sill:.52,lowF:.52,lowB:.60,filler:{side:1,z:-1.62,y:1.065,w:.16,h:.13,r:.02},
  edge:[[1.80,1.142],[1.45,1.162],[1.0,1.190],[.5,1.222],[-.4,1.237],[-2.05,1.240]],rail:[[.09,1.745],[-.5,1.770],[-1.2,1.773],[-1.86,1.762]],
  sec:[[.50,.062],[.575,.030],[.70,.014],[.735,0],[1.10,0],[1.14,.012],[1.23,.026]],lines:[[1.112,.007,.030],[.737,.008,.024]],

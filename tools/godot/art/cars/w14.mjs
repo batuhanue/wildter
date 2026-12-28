@@ -41,7 +41,7 @@ export function guardBack(k,s,{cap,y0=.835,y1=1.955,x0=-.455,x1=.455,win=[1.545,
   for(const y of [.955,1.365,1.86]){const z=s.dish(x0,y);k.on(hinge).box(.075,.058,.014,[x0-.048,y,z-.006],.004);k.rod([x0-.002,y-.036,z-.014],[x0-.002,y+.036,z-.014],.011,9);k.on('steel');for(const [a,b] of [[.075,.014],[.075,-.014],[-.070,.014],[-.070,-.014]])k.at([x0+a,y+b,z-.013],[-Q,0,0],()=>k.lathe([[.006,0],[.005,.003],[0,.004]],6))}
   // The catch: a black pull beside the door.
   const z=s.dish(.55,1.265);k.on('black').box(.175,.050,.012,[.560,1.265,z-.005],.006);k.loft([[.480,.012],[.500,.030],[.560,.036],[.640,.022],[.650,.010]].map(([x,o])=>[[x,1.250,z-.008],[x,1.280,z-.008],[x,1.277,z-.008-o],[x,1.255,z-.008-o]]),{caps:true,flip:true})}
- k.on('inpaint').panel(R.map(([x,y])=>[x*.97,y]),[rect(x0,y0,x1,y1,.03,3),...C],(x,y)=>[x,y,s.dish(x,y)+.035],{r:0,deep:0})}
+ k.on('inpaint').panel(R.map(([x,y])=>[x*.998,y]),[rect(x0,y0,x1,y1,.03,3),...C],(x,y)=>[x,y,s.dish(x,y)+.035],{r:0,deep:0})}
 /** The black cross-member behind, cut away at its ends, with the plate for the hitch. */
 export function guardCross(k,s,{y0=.625,y1=.800}={}){
  const f=k.far,z=s.TAIL0-s.tr-.004,L=round([[-.46,y0,.02],[.46,y0,.02],[.82,y1-.085,.02],[.82,y1,.01],[-.82,y1,.01],[-.82,y1-.085,.02]],0,f?1:3);k.on('frame').panel(L,f?[]:[1,-1].map(q=>K.disc(.27*q,(y0+y1)/2+.005,.047,18)),(x,y)=>[x,y,z-.050],{deep:.11,r:.006,flip:true});if(f)return

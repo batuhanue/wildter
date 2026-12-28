@@ -8,6 +8,8 @@ import {room} from './inside.mjs'
 const {sin,cos,PI,abs,min,max,hypot,sign}=Math,Q=PI/2
 /** Half the width of the opening behind, at height y. */
 export function gape(s,y){const e=s.edge(s.TAIL0),v=s.V(s.TAIL0,y),u=s.RU-(s.leafX?s.postAt(v):y>e?(s.postU??s.post??.05):(s.post??.05));return s.skin(u,v)[0]-.003}
+/** A point d metres in from the tail, square to it: a hatch may lean far forward. */
+export function within(s,x,y,d){const e=.01,z=s.dish(x,y),a=(s.dish(x+e,y)-s.dish(x-e,y))/2/e,b=(s.dish(x,y+e)-s.dish(x,y-e))/2/e,l=d/hypot(a,b,1);return [x-a*l,y-b*l,z+l]}
 /** One piece of the tail between y0 and y1, x0 and x1 (none: from post to post), with its pane. bone: what it swings with. */
 export function lid(k,s,{y0,y1,x0,x1,bone='hatch',win,holes=[],stuff,mould,sag=0,r=.02,frame,open=[],inner,innerHex,hinge,swing=1.2,fill=true}){
  const f=k.far,m=(x,y)=>[x,y,s.dish(x,y)],n=f?2:8,R=[],Lf=[];const lim=(y,e)=>e===undefined?gape(s,y):e
@@ -22,7 +24,9 @@ export function lid(k,s,{y0,y1,x0,x1,bone='hatch',win,holes=[],stuff,mould,sag=0
  ;(s.lids??=[]).push([y0,y1]);k.bone(bone,()=>{const go=(a,b,st)=>{k.on(st)};k.on(stuff??s.gateStuff??s.stuff??'paint');toned(k,s,()=>k.panel(round(L,0,f?1:3),[...(W?[W]:[]),...holes.map(h=>round(h,0,f?1:3))],m,{du:f?[0]:range(-.9,.9,.12),dv:f?[]:[...range(y0,y1,.1),...(s.tone??[]).flatMap(t=>[t[0],t[1]]).filter(y=>y>y0&&y<y1)],flip:true,deep:.035,r:.004}))
   if(W){if(!f){k.faint(()=>k.on('seal').bead(W,m,RUB,{flip:true,du:range(-.9,.9,.12)}));if(frame)k.on(frame).bead(grow(W,.012),m,[[-.002,.001],[0,.008],[.006,.008],[.008,.001]],{flip:true,du:range(-.9,.9,.12)})}k.on('glass').panel(W,[],(x,y)=>{const p=m(x,y);return [p[0],p[1],p[2]+.008]},{du:f?[]:range(-.9,.9,.2),dv:f?[]:[(y0+y1)/2],r:0,deep:0,flip:true})}
   // Its inside.
-  k.on(inner??s.gateInner??'incream',innerHex).panel(round(L.map(([x,y,q])=>[x*.985,y]),0,1),W?[grow(W,.004)]:[],(x,y)=>{const p=m(x,y);return [p[0],p[1],p[2]+.040]},{du:f?[]:range(-.9,.9,.25),r:0,deep:0})})
+  k.on(inner??s.gateInner??'incream',innerHex).panel(round(L.map(([x,y,q])=>[x*.985,y]),0,1),W?[grow(W,.004)]:[],(x,y)=>{return within(s,x,y,.040)},{du:f?[]:range(-.9,.9,.25),r:0,deep:0})
+  // Within, the rubber goes on from the pane to the lining, and another one lies along the edge of the lid: no strip of daylight there.
+  if(!f)k.faint(()=>{k.on('seal');const du=range(-.9,.9,.12);if(W)k.bead(W,m,[[.020,-.043],[.004,-.037],[-.0105,-.0085]],{flip:true,du});k.bead(round(L.map(([x,y,q])=>[x*.985,y,q]),0,3),m,[[.016,-.046],[.004,-.052],[-.012,-.043]],{flip:true,du})})})
  return {L,m}
 }
 /** The panes of the sides and the doors with their rubbers; the screen before and behind. */
