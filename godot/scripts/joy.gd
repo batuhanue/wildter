@@ -6,7 +6,7 @@ class_name Joy extends Node
 ##   on foot: left stick walks, L3 runs, X the action (RT too), B the second one, A jumps, LB torch, RB bag, Y gets in
 ##   both: right stick looks, View changes the camera and opens the map when held, up on foot shows the tasks, Menu
 const DEAD := .16; const LONG := .45
-var game: Game; var hud: Hud; var menu: Menu; var sheet: Sheet; var chart: BigMap
+var game: Game; var hud: Hud; var menu: Menu; var sheet: Sheet; var chart: BigMap; var book: Catalogue
 var on := false; var axes := {}; var down := {}; var view := -1.0; var pulled := false; var step := 0.0; var steering := false
 
 static func curve(v: float, dead := DEAD) -> float: return 0.0 if absf(v) < dead else signf(v) * (absf(v) - dead) / (1 - dead)
@@ -28,7 +28,7 @@ func _use(yes: bool) -> void:
 func _drop() -> void:
 	axes.clear(); down.clear(); view = -1; for k in hud.fingers.keys(): if k >= 900: hud.fingers.erase(k)
 	hud._holds(); game.stick = Vector2.ZERO; if steering: steering = false; game.wheel = NAN
-func _window() -> Control: return menu if menu.visible else sheet if sheet.visible else chart if chart.visible else null
+func _window() -> Control: return menu if menu.visible else sheet if sheet.visible else book if book and book.visible and book.pic.visible else chart if chart.visible else null
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch and e.pressed: _use(false)
@@ -49,7 +49,16 @@ func _in_window(w: Control, b: int) -> bool:
 		if w == menu:
 			if menu.page != "main": menu.back_key()
 		elif w == sheet: sheet.close()
+		elif w == book: book.close()
 		else: chart.close()
+		return true
+	if w == book:
+		match b:
+			JOY_BUTTON_A, JOY_BUTTON_X: book.take()
+			JOY_BUTTON_Y: book._open_at(Catalogue.CONTENTS)
+			JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN: book.other()
+			JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_RIGHT_SHOULDER: book._go(1)
+			JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_LEFT_SHOULDER: book._go(-1)
 		return true
 	if w == chart:
 		match b:
@@ -132,14 +141,15 @@ func _drive(b: int, yes: bool) -> void:
 		JOY_BUTTON_Y: if yes: game.press("seat")
 		JOY_BUTTON_LEFT_STICK: if yes: game.press("lights")
 		JOY_BUTTON_RIGHT_STICK: if yes: game.press("close")
-		JOY_BUTTON_LEFT_SHOULDER: if yes: game.press("lock" if game.truck.box.auto else "down")
+		JOY_BUTTON_LEFT_SHOULDER: if yes: game.press("lock" if game.truck.box.auto and game.truck.box.locks else "" if game.truck.box.auto else "down")
 		JOY_BUTTON_RIGHT_SHOULDER: if yes: game.press("cam" if game.truck.box.auto else "up")
 		_: if yes and STEP.has(b): var to := next(game.lever(), STEP[b]); if to: game.press(to)
 
 const STEP := {JOY_BUTTON_DPAD_UP: "up", JOY_BUTTON_DPAD_DOWN: "down", JOY_BUTTON_DPAD_LEFT: "left", JOY_BUTTON_DPAD_RIGHT: "right"}
 ## The cross moves the lever as the gate is drawn: R lies to the right of 4H and below the bend.
 static func next(at: String, way: String) -> String:
-	return {"2H": {down = "4H"}, "4H": {up = "2H", down = "4L", right = "reverse"}, "4L": {up = "4H", right = "reverse"}, "reverse": {up = "4H", left = "4H"}}[at].get(way, "")
+	var to: String = ({up = "2H", down = "4L", right = "reverse"} if at == Gate.MID else {down = Gate.MID} if at == "2H" else {up = Gate.MID, right = "reverse"} if at == "4L" else {up = Gate.MID, left = Gate.MID}).get(way, "")
+	return to if Gate.AT.has(to) and to != at else ""
 
 func _process(dt: float) -> void:
 	if not on: return

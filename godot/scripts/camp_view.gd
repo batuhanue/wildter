@@ -86,8 +86,8 @@ func update(dt: float) -> void:
 	game.fx.warm = lit.size() > 0 and light != Vector3.INF and power > 5.5
 	game.fx.borrow = light; game.fx.power = power
 	torch.visible = w != null and c.torch_on; if torch.visible: torch.global_transform = view.translated_local(Vector3(.22, -.25, 0)); torch.light_energy = 9 / PI * Day.gain * clampf(.35 + c.charge / 40, 0, 1)
-	stack.visible = c.roof > 0; stack.multimesh.visible_instance_count = c.roof
-	chair.visible = game.tail > .03 and c.trunk.count("chair") > 0; if chair.visible: chair.global_transform = game.view.global_transform * Transform3D(Basis(Vector3.UP, -1.2) * Basis.from_scale(Vector3(.5, .62, .34)), Vector3(.42, .16, -1.42))
+	stack.visible = c.roof > 0; stack.position = Cars.at.load + (Vector3(0, -.025, -.62) if Cars.id == Cars.FIRST else Vector3.ZERO); stack.multimesh.visible_instance_count = c.roof
+	chair.visible = game.tail > .03 and c.trunk.count("chair") > 0; if chair.visible: chair.global_transform = game.view.global_transform * Transform3D(Basis(Vector3.UP, -1.2) * Basis.from_scale(Vector3(.5, .62, .34)), Cars.at.chair)
 	# The axe, its chips and trees on their way down.
 	axe.visible = w != null and c.work != null and c.work.job != "nail" and not c.work is Saw
 	if axe.visible:

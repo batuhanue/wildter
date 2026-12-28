@@ -200,5 +200,6 @@ func _init() -> void:
 		kit[id] = parts
 	keep("kit", kit)
 	keep("truck", preload("res://tools/truck.gd").cook(dir))
+	preload("res://tools/truck.gd").cars(dir + "/cars")
 	print("cooked in ", Time.get_ticks_msec() - t, " ms")
 	quit()

@@ -6,7 +6,7 @@ varying vec3 vTerrainWorld;
 varying vec3 vSurf;
 void vertex() {
 	vec3 p = VERTEX;
-	p.y -= rutDepth(p.xz);
+	p.y -= rutDepth(p.xz) + 0.018 * nearTruck(p.xz);
 	vTerrainWorld = p; vSurf = CUSTOM0.xyz; COLOR.rgb = w_linear(COLOR.rgb);
 	VERTEX = (VIEW_MATRIX * vec4(p, 1.0)).xyz * 0.9988;
 	NORMAL = mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0);

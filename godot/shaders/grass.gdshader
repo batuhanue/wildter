@@ -9,6 +9,7 @@ uniform sampler2D uRut : filter_linear, repeat_disable;
 global uniform vec4 uRutWin;
 global uniform vec4 uPatch;
 global uniform vec3 w_car;
+global uniform vec4 w_lens; // a filmed close look: from here to there (x, z) nothing stands in the way
 // Trodden ground round the player's roof and camp: 16 m each, side by side in one small picture.
 global uniform vec4 w_yards;
 uniform sampler2D yard : filter_nearest, repeat_disable;
@@ -86,6 +87,7 @@ void vertex() {
 		if (t > 0.0) {
 			vec2 off = p - w_car.xz;
 			float press = smoothstep(1.4, 2.7, length(off)), rut = rutDepth(p);
+			if (w_lens.x < 1e5) shown *= smoothstep(0.35, 1.05, segment(p, w_lens));
 			float k = shown * mix(0.2, 1.0, press) * (1.0 - 0.87 * smoothstep(0.004, 0.031, rut)), lift = h * k;
 			// The field bows as a gust runs over it, and the bowed blades catch the light.
 			float bow = 0.1 + 0.62 * g + 0.13 * (0.3 + g) * sin(w_time * 3.4 + p.x * 1.9 + p.y * 2.7), arch = t * t;

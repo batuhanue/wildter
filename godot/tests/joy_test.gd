@@ -20,7 +20,8 @@ func _ready() -> void:
 	joy = find(main, Joy); var menu: Menu = find(main, Menu); var chart: BigMap = find(main, BigMap)
 	# The first screen: something is chosen at once, and A starts the game.
 	await axis(JOY_AXIS_LEFT_Y, .1); await tap(JOY_BUTTON_DPAD_DOWN); await show_(4); var f := get_viewport().gui_get_focus_owner(); check("menüde seçim var", joy.on and f is Button and menu.is_ancestor_of(f)); for b in menu.find_children("*", "Button", true, false): if b.text == "Oyuna başla": b.grab_focus()
-	await tap(JOY_BUTTON_A); await show_(4); check("A oyunu başlatır", not menu.visible and not g.frozen); await wait(60)
+	await tap(JOY_BUTTON_A); await show_(4); check("A oyunu başlatır", not menu.visible and not g.frozen); check("prolog araçsız başlar", Prologue.on(g) and g.cinema.on and not g.near_truck())
+	g.cinema.skip(); g.cinema.clock = 1; g.cinema.skip(); await wait(60); g.camp.hangar.own("wildter"); g.story.start("camligol"); g.leave_walk(); g.reset(Vector3(NAN, 0, 0)); g.go_home(); await wait(20) # past the prologue (prologue_test.gd)
 	# --- Driving ---
 	if g.walker: g.leave_walk(); await wait(5)
 	check("dokunma düğmeleri çekilir", not hud.pads.gas.visible and not hud.wheel.visible and hud.gate.visible); g.phase = "RUNNING"; g.truck.handbrake = false

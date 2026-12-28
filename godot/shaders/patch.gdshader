@@ -9,7 +9,8 @@ uniform bool parallax = true;
 varying vec2 vGrad;
 void vertex() {
 	vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	p.y = groundAt(p.xz) + reliefAt(p.xz) - rutDepth(p.xz);
+	// Under a road it steps back: the road takes its place there.
+	p.y = groundAt(p.xz) + reliefAt(p.xz) - rutDepth(p.xz) - 0.09 * nearTruck(p.xz) * smoothstep(0.62, 0.94, textureLod(uRoadMask, clamp(p.xz / uWorldSize + 0.5, 0.001, 0.999), 0.0).r);
 	const float e = 0.375;
 	vGrad = vec2(reliefAt(p.xz + vec2(e, 0.0)) - reliefAt(p.xz - vec2(e, 0.0)), reliefAt(p.xz + vec2(0.0, e)) - reliefAt(p.xz - vec2(0.0, e))) / (2.0 * e);
 	vTerrainWorld = p;

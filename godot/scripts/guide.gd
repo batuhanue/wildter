@@ -11,8 +11,12 @@ static func find(g: Game) -> Vector3:
 	var at: String = g.story.step().get("at", ""); var c := g.camp; var me := g.place(); var car := g.truck.global_position; var sites := func(of: Array, r := 90.0, ok := Callable()) -> Dictionary: return near(c.things.near(me.x, me.z, r, of), me, ok)
 	if game_over(g): at = "board"
 	match at:
+		"hangar": return c.hangar.at(0, 2.6, Hangar.OUT + .4)
+		"catalogue": return c.hangar.at(Hangar.DESK.x, 1.5, Hangar.DESK.z)
+		"home": return Vector3(Game.HOME.truck[0], World.height(Game.HOME.truck[0], Game.HOME.truck[1]) + 1.6, Game.HOME.truck[1])
+		"wheel": var w := maxi(0, g.truck.kit.spare.torn.find(true)) if g.truck.kit.spare.job.is_empty() else int(g.truck.kit.spare.job.wheel); return c.beside(Gear.HUBS[w].x * 1.2, Gear.HUBS[w].y) + Vector3(0, .5, 0)
 		"metal", "brush": return up(near(c.finds, me, func(p: Dictionary) -> bool: return p.kind == at), .4)
-		"trunk": return c.beside(0, -2.08) + Vector3(0, .92, 0)
+		"trunk": return c.spot(Cars.at.boot)
 		"truck": return car + Vector3(0, 1.5, 0)
 		"shelter":
 			var s := c.shelter; if s.at.is_empty(): return Vector3.INF

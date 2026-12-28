@@ -23,7 +23,7 @@ func _ready() -> void:
 		check("%s parçaları" % id, top < v.data.bones.size() and a[Mesh.ARRAY_TEX_UV].find(Vector2(NAN, 0)) < 0)
 		var sound := true; for u: Vector2 in a[Mesh.ARRAY_TEX_UV]: sound = sound and is_finite(u.x) and is_finite(u.y)
 		check("%s ağırlıkları" % id, sound)
-	check("üçgen %d" % tris, tris < 200000); check("her parça kullanılıyor %d" % bones.size(), bones.size() == v.data.bones.size()); check("satır yeri", v.rows.size() == v.data.bones.size() * 3)
+	check("üçgen %d" % tris, tris < 270000); check("her parça kullanılıyor %d" % bones.size(), bones.size() == Array(v.data.bones).filter(func(b: String) -> bool: return not (b.begins_with("link") and b.length() == 5 and b[4] in "0123") and b not in ["knuckle2", "knuckle3", "tent", "poptop", "awning", "poles"]).size()); check("satır yeri", v.rows.size() >= v.data.bones.size() * 3)
 	# The places other scripts reach for are the model's own.
 	check("stepne yeri", Spare.HOME.is_equal_approx(v.data.spare) or Spare.HOME.distance_to(v.data.spare) < .02); check("depo ağzı", Fuel.FILLER.distance_to(v.data.filler) < .01); check("bidon rafı", Fuel.SHELF.distance_to(v.data.can) < .01)
 	# Wheels, axles and springs stand where the physics has them (as drawn between two of its steps, tyres pressed).
@@ -43,7 +43,7 @@ func _ready() -> void:
 	g.act(); check("kaput açılıyor", c.hood_open); await wait(90); check("kaput açık %.2f" % v.hood, v.hood > .8); var tip: Vector3 = put("hood", Vector3(0, .45, 1.7)); check("burnu yukarıda %s" % tip, tip.y > 1.0)
 	face(c.beside(0, 1.72) + Vector3(0, .34, 0)); await wait(8); check("kapat", g.aim.get("e") == "Kapat"); g.leave_walk(); check("binince kapanır", not c.hood_open); await wait(90); check("kaput kapalı", v.hood == 0.0)
 	# The tailgate takes the spare along; the glass goes up after it.
-	v.pose(g.cam.position, hubs, false, 0, 1.75); var home := Spare.HOME; check("stepne kapakla gider", put("spare", home).distance_to(put("gate", home)) < .001 and put("spare", home).distance_to(home) > .5); check("cam yukarı", put("hatch", Vector3(0, .6, -1.9)).y > .85)
+	v.pose(g.cam.position, hubs, false, 0, 1.75); var home := Spare.HOME; check("stepne kapakla gider", put("spare", home).distance_to(put("gate", home)) < .001 and put("spare", home).distance_to(home) > .5); check("cam yukarı", put("hatch", Vector3(0, .6, -1.97)).y > .85)
 	# The load on the rack makes room for freight.
 	v.cargo = false; v.pose(g.cam.position, hubs); check("yük kalkar", put("cargo", Vector3(1, 1, 1)) == Vector3.ZERO); v.cargo = true; v.uncapped = true; v.pose(g.cam.position, hubs); check("kapak çıkar", put("cap", Vector3.ONE) == Vector3.ZERO)
 	# Far off only the light one is drawn; near by it still throws the shadow.

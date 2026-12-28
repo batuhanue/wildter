@@ -57,7 +57,7 @@ func launch_at(at: Vector3, heading: float, speed_ms: float) -> void:
 	var fwd := Vector3(sin(heading), 0, cos(heading))
 	for b: RigidBody3D in [g.truck] + g.truck.axles:
 		b.linear_velocity = fwd * speed_ms; b.angular_velocity = Vector3.ZERO
-	for i in 4: g.truck.lab.w[i] = speed_ms / Truck.RADIUS
+	for i in 4: g.truck.lab.w[i] = speed_ms / g.truck.radius
 	g.truck.box.gear = 3; g.truck.box.target = 3; g.truck.lab.e = 3200.0 * TAU / 60.0
 	await wait(6)
 
@@ -94,8 +94,8 @@ func _ready() -> void:
 			released = true; g.held.erase("ebrake"); g.held.gas = 1.0; g.wheel = .35 # power & countersteer
 		await get_tree().physics_frame
 		if not released and i > 5:
-			front_keep = maxf(front_keep, (absf(g.truck.lab.w[0]) + absf(g.truck.lab.w[1])) * .5 * Truck.RADIUS)
-			rear_lock = minf(rear_lock, (absf(g.truck.lab.w[2]) + absf(g.truck.lab.w[3])) * .5 * Truck.RADIUS)
+			front_keep = maxf(front_keep, (absf(g.truck.lab.w[0]) + absf(g.truck.lab.w[1])) * .5 * g.truck.radius)
+			rear_lock = minf(rear_lock, (absf(g.truck.lab.w[2]) + absf(g.truck.lab.w[3])) * .5 * g.truck.radius)
 		var beta_deg := rad_to_deg(absf(g.truck.slip_angle))
 		max_hb_slip = maxf(max_hb_slip, beta_deg)
 		min_hb_up = minf(min_hb_up, g.truck.global_basis.y.y)

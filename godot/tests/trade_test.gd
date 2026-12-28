@@ -68,6 +68,9 @@ func _ready() -> void:
 	g.truck.setup.springs = "valley"; g.asked.emit("setup", {}); check("araç ayarı", sheet.visible); for t in 3: sheet.tab = t; await fits("ayar %d" % t)
 	g.truck.setup.springs = "lab"; g.truck.setup.clutch = "manual"; for t in 3: sheet.tab = t; await fits("ayar tam %d" % t)
 	sheet.close(); g.truck.setup.merge(Truck.STOCK, true)
+	# Demo mode: everything can be bought, and the real till comes back untouched.
+	var real := f.money; var m: Menu = main.find_children("*", "Menu", true, false)[0]; m.draft = {demo = true}; m.apply(); f.money -= 5000; check("demo: para bitmez", f.money == Freight.FULL and f.till == real and f.snapshot().money == real); f.money += 40; check("demo: kazanç birikir", f.till == real + 40)
+	m.draft = {demo = false}; m.apply(); check("demo kapanır, gerçek kasa döner", f.money == real + 40 and Freight.lira(Freight.FULL) == "Sınırsız ₺"); f.money = real
 	# All of it through the file.
 	g.truck.setup.psi = 20.0; g.truck.box.lock_rear = true; f.accept(f.offers[1]); SaveGame.store(g); g.truck.setup.psi = 14.0; g.truck.box.lock_rear = false; f.money = 0; var to: String = f.active.to.id; f.active = {}; check("kayıt yüklenir", SaveGame.load_into(g) and g.truck.setup.psi == 20.0 and g.truck.box.lock_rear and f.money > 0 and f.active.get("to", {}).get("id", "") == to)
 	DirAccess.remove_absolute(SaveGame.FILE); print("%d kontrol, %d hata" % [n, bad]); get_tree().quit(1 if bad else 0)

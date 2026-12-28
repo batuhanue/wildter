@@ -12,7 +12,7 @@ func _process(dt: float) -> void:
 	for i in 4: peak = maxf(peak, absf(t.lab.drive[i]))
 	for i in 4: torque[i] += (minf(1, absf(t.lab.drive[i]) / peak) - torque[i]) * minf(1, d * 10)
 	fan += t.rpm / 60 * TAU * d / 32 if game.phase != "OFF" else 0.0; flow = fmod(flow + d * (.6 + t.rpm / 1200), 1)
-	for e in 2: var a := e * 2; var mean := (w[a] + w[a + 1]) * .5; shaft[e] += mean * 3.5 * d / 8 if e or t.box.mode != "2H" else 0.0; ring[e] += mean * d / 4; spider[e] += (w[a] - w[a + 1]) * d / 2
+	for e in 2: var a := e * 2; var mean := (w[a] + w[a + 1]) * .5; shaft[e] += mean * 3.5 * d / 8 if t.driven(e) else 0.0; ring[e] += mean * d / 4; spider[e] += (w[a] - w[a + 1]) * d / 2
 	queue_redraw()
 
 func bar(a: Vector2, b: Vector2, c: Color, w: float) -> void: draw_line(a, b, LINE, w + 2.5, true); draw_line(a, b, c, w, true)
@@ -42,13 +42,13 @@ func _end(e: int, top: float) -> void:
 		draw_polyline(l, LINE, 4, true); draw_polyline(l, col, 1.6, true); draw_line(Vector2(x - side * 8, top), Vector2(x - side * 8, at + (y[1 - j] - y[j]) / 48), BLUE, 2, true)
 
 func _draw() -> void:
-	var t := game.truck; var on := game.phase in ["RUNNING", "CATCHING", "CRANKING"]; var front := t.box.mode != "2H"; var c := size.x * .5; var ys := [26.0, size.y - 26]; var ax := c - 18; var ey: float = ys[0] + 34; var ty: float = ys[1] - 34
-	var k := [maxf(torque[0], torque[1]) if front else 0.0, maxf(torque[2], torque[3])]
+	var t := game.truck; var on := game.phase in ["RUNNING", "CATCHING", "CRANKING"]; var front := t.driven(0); var rear := t.driven(1); var aft: bool = t.car.get("aft", false); var c := size.x * .5; var ys := [26.0, size.y - 26]; var ax := c - 18; var ey: float = ys[1] - 34 if aft else ys[0] + 34; var ty: float = ys[0] + 34 if aft else ys[1] - 34; var o := -1 if aft else 1
+	var k := [maxf(torque[0], torque[1]) if front else 0.0, maxf(torque[2], torque[3]) if rear else 0.0]
 	plate(Rect2(c - 9.5, ey - 10.5, 19, 21), Color("3a4a3f") if on else Color("2a312c"), 4); for i in 4: draw_line(Vector2(c, ey), Vector2(c, ey) + Vector2.from_angle(fan + i * TAU / 4) * 7, METAL if on else DIM, 1.3, true)
-	rod(Vector2(c, ey + 12), Vector2(c, ty - 7), shaft[0] + shaft[1], maxf(k[0], k[1]), on, 5); plate(Rect2(c - 8.5, ty - 6.5, 17, 13), Color("5a4a1c") if front else Color("2a332d"), 3)
-	rod(Vector2(c, ty - 8), Vector2(c, ys[0] + 9), shaft[0], k[0], front and on); rod(Vector2(c, ty + 8), Vector2(c, ys[1] - 9), shaft[1], k[1], on); Ui.write(self, Vector2(c, ty + .5), t.box.mode, 9, POWER if front else METAL)
+	rod(Vector2(c, ey + 12 * o), Vector2(c, ty - 7 * o), shaft[0] + shaft[1], maxf(k[0], k[1]), on, 5); plate(Rect2(c - 8.5, ty - 6.5, 17, 13), Color("5a4a1c") if front and rear else Color("2a332d"), 3)
+	rod(Vector2(c, ty - 8), Vector2(c, ys[0] + 9), shaft[0], k[0], front and on); rod(Vector2(c, ty + 8), Vector2(c, ys[1] - 9), shaft[1], k[1], rear and on); Ui.write(self, Vector2(c, ty + .5), t.box.mode if t.box.modes.size() > 1 else "4×4" if front and rear else "D", 9, POWER if front and rear else METAL)
 	for e in 2:
-		var y: float = ys[e]; var live: bool = on and (e == 1 or front)
+		var y: float = ys[e]; var live: bool = on and (rear if e else front)
 		rod(Vector2(c - 9, y), Vector2(c - ax + 7, y), t.lab.angle[e * 2], torque[e * 2], live, 3.2); rod(Vector2(c + 9, y), Vector2(c + ax - 7, y), t.lab.angle[e * 2 + 1], torque[e * 2 + 1], live, 3.2)
 		diff(Vector2(c, y), ring[e], spider[e], t.box.lock_rear if e else t.box.lock_front, live)
 	_end(0, 2); _end(1, size.y - 23)

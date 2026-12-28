@@ -3,15 +3,15 @@
 // Every point carries its colour, how rough and how metallic it is, what it is made of and which moving part it belongs to.
 import {ShapeUtils,Vector2,Matrix4,Vector3,Euler,Quaternion} from 'three'
 
-export const BONES=['body','doorL','doorR','hood','gate','hatch','steering','gear','transfer','gas','brake','clutch','speed','fuel','heat','compass','wiperL','wiperR','hub0','hub1','hub2','hub3','spare','axleF','axleR','knuckle0','knuckle1','cargo','fan','cap','crank','revs','tie','linkF','linkR','strut','prop']
-const TWIN={doorL:'doorR',hub1:'hub0',hub3:'hub2',knuckle1:'knuckle0'}
+export const BONES=['body','doorL','doorR','hood','gate','hatch','steering','gear','transfer','gas','brake','clutch','speed','fuel','heat','compass','wiperL','wiperR','hub0','hub1','hub2','hub3','spare','axleF','axleR','knuckle0','knuckle1','cargo','fan','cap','crank','revs','tie','linkF','linkR','strut','prop','link0','link1','link2','link3','knuckle2','knuckle3','tent','poptop','awning','poles']
+const TWIN={doorL:'doorR',hub1:'hub0',hub3:'hub2',knuckle1:'knuckle0',link1:'link0',link3:'link2',knuckle3:'knuckle2'}
 /** These hang between the body and another part: how far they go along with it is written in the first of their two measures. */
-export const LINK={linkF:'axleF',linkR:'axleR',strut:'hatch',prop:'hood'}
+export const LINK={linkF:'axleF',linkR:'axleR',strut:'hatch',prop:'hood',link0:'hub0',link1:'hub1',link2:'hub2',link3:'hub3'}
 export const KIND={plain:0,paint:1,leather:2,rubber:3,red:4,amber:5,head:6,dial:7,dome:8,canvas:9,wood:10,clear:11,needle:12,glass:13}
 // name: colour, rough, metal, kind, clean (inside: no mud reaches it)
 export const MATS={
  paint:[0x6f8a78,.2,0,'paint'],cream:[0xe9dfc6,.24,0,'paint'],inpaint:[0x5f7867,.34,0,'paint',1],incream:[0xd9cdb2,.5,0,'plain',1],liner:[0xcabda2,.9,0,'canvas',1],
- trim:[0x36383a,.62,0],grille:[0x26282a,.5,0],seal:[0x17181a,.7,0],rubber:[0x1e1f21,.85,0,'rubber'],tyre:[0x26272a,.9,0,'rubber'],mat:[0x1f2022,.82,0,'plain',1],
+ smoke:[0x4e5358,.12,.1],lampbowl:[0x1b1e22,.22,.1],trim:[0x36383a,.62,0],grille:[0x26282a,.5,0],seal:[0x17181a,.7,0],rubber:[0x1e1f21,.85,0,'rubber'],tyre:[0x26272a,.9,0,'rubber'],mat:[0x1f2022,.82,0,'plain',1],
  steel:[0x8c8f90,.42,.75],bumper:[0x7f8486,.45,.6],chrome:[0xd4d7d8,.1,1],inchrome:[0xd4d7d8,.14,1,'plain',1],iron:[0x35383a,.55,.45],frame:[0x2e3133,.6,.25],cast:[0x6f7372,.55,.55],alloy:[0xa9adac,.36,.85],block:[0x54585a,.55,.5],rust:[0x8d6a50,.6,.6],copper:[0xb08048,.4,.8],
  rim:[0xe6dbbf,.3,0,'paint'],black:[0x141517,.45,0],inblack:[0x1c1d1f,.6,0,'plain',1],pad:[0x232426,.7,0,'leather',1],leather:[0x8c5230,.42,0,'leather',1],leather2:[0x744223,.46,0,'leather',1],seam:[0xc08a56,.7,0,'plain',1],strap:[0x7d3f22,.5,0,'leather'],
  red:[0xb3120e,.14,0,'red'],amber:[0xe07a12,.16,0,'amber'],clear:[0xe4e6e2,.12,0,'clear'],lamp:[0xe9ece8,.08,.0,'head'],dial:[0x15171a,.5,0,'dial',1],mark:[0xf1ead2,.6,0,'dial',1],needle:[0xf0642a,.5,0,'needle',1],dome:[0xfff0cf,.4,0,'dome',1],
@@ -47,7 +47,7 @@ export function grow(p,d,open=false){
  const n=p.length,s=open||area(p)>0?1:-1
  return p.map((c,i)=>{
   const a=p[open?Math.max(0,i-1):(i+n-1)%n],b=p[open?Math.min(n-1,i+1):(i+1)%n],e=(q,w)=>{const x=w[0]-q[0],y=w[1]-q[1],l=Math.hypot(x,y);return l<1e-9?null:[y/l*s,-x/l*s]}
-  const u=e(a,c)??e(c,b),v=e(c,b)??u,x=u[0]+v[0],y=u[1]+v[1],l=x*x+y*y,k=l<.2?1:2/l*1;return [c[0]+x*k*d,c[1]+y*k*d]
+  const u=e(a,c)??e(c,b)??[0,0],v=e(c,b)??u,x=u[0]+v[0],y=u[1]+v[1],l=x*x+y*y,k=l<.2?1:2/l*1;return [c[0]+x*k*d,c[1]+y*k*d]
  })
 }
 /** A bent line made round at its corners; 3D. */
@@ -65,8 +65,10 @@ export function spline(p,seg=6){const o=[];for(let i=0;i<p.length-1;i++){const a
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],unit=a=>{const l=Math.hypot(...a)||1;return [a[0]/l,a[1]/l,a[2]/l]},add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k]
 export {sub,cross,dot,unit,add}
 
+/** Draws f into the kit as things too fine to darken what stands behind them, and hands back what f gives. */
+export const faint=(k,f)=>{let r;k.faint(()=>{r=f()});return r}
 export class Kit{
- constructor(far=false){this.far=far;this.t=[];this.X=new Matrix4();this.N=new Matrix4();this.b=0;this.g=0;this.on('paint');this.seed=7}
+ constructor(far=false){this.far=far;this.t=[];this.X=new Matrix4();this.N=new Matrix4();this.b=0;this.g=0;this.on('paint');this.seed=7;this.fit=0}
  rnd(){this.seed=(this.seed*16807)%2147483647;return this.seed/2147483647}
  on(name,hex){const m=MATS[name];if(!m)throw Error('no stuff called '+name);this.m={hex:hex??m[0],rough:m[1],metal:m[2],kind:KIND[m[3]??'plain']+(m[4]?16:0),name};return this}
  bone(name,f){const was=this.b;this.b=BONES.indexOf(name);if(this.b<0)throw Error(name);f();this.b=was;return this}
@@ -79,7 +81,10 @@ export class Kit{
  other(f){const n=this.t.length;this.both(f);this.t.splice(n,(this.t.length-n)/2);return this}
  tri(a,b,c,n,shade=1){
   const f=v=>{const w=new Vector3(...v).applyMatrix4(this.X);return [w.x,w.y,w.z]},p=[f(a),f(b),f(c)],x=cross(sub(p[1],p[0]),sub(p[2],p[0]));if(Math.hypot(...x)<1e-10)return
-  this.t.push({p,n:n?n.map(v=>{const w=new Vector3(...v).transformDirection(this.X);return [w.x,w.y,w.z]}):null,m:this.m,b:this.b,g:this.g,s:shade})
+  const q={p,n:n?n.map(v=>{const w=new Vector3(...v).transformDirection(this.X);return [w.x,w.y,w.z]}):null,m:this.m,b:this.b,g:this.g,s:shade}
+  // Where a rolled edge lost its way (no direction, or away from its own face) the face itself says where it looks.
+  if(q.n){const f=unit(cross(sub(p[1],p[0]),sub(p[2],p[0])));if(q.n.every(v=>dot(v,f)<0))q.n=[f,f,f];else q.n=q.n.map(v=>dot(v,v)<.25?f:v)}
+  this.t.push(q)
  }
  /** A sheet of points, soft where it bends little: fn(i/nu, j/nv) => [x, y, z]. */
  grid(nu,nv,fn,{flip=false}={}){this.g++;const P=Array.from({length:nu+1},(_,i)=>Array.from({length:nv+1},(_,j)=>fn(i/nu,j/nv)));for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const q=[P[i][j],P[i+1][j],P[i+1][j+1],P[i][j+1]];flip?this.quad(...q.reverse()):this.quad(...q)}return this}
@@ -127,24 +132,35 @@ export class Kit{
  }
  /** A panel cut out of a surface: outline and holes in its own two measures, laid on it by `map`. Its edges roll in by r
   * and stand `deep` thick. du, dv: where it is cut so that it can follow the curve. `raw(p)`: an edge that just ends there. */
- panel(line,holes,map,{du=[],dv=[],r=.004,deep=.02,flip=false,back=false,raw=null,seg=2}={}){
+ panel(line,holes,map,{du=[],dv=[],r=.004,deep=.02,flip=false,back=false,raw=null,seg=2,fit=this.far?0:this.fit,least=.012}={}){
   this.g++;const h=1e-4,S=flip?-1:1
-  const nor=(u,v)=>{const a=sub(map(u+h,v),map(u-h,v)),b=sub(map(u,v+h),map(u,v-h));return unit(cross(a,b)).map(q=>q*S)}
+  // Where the map stands still (past the end of a rolled lip) the next place that moves tells the way.
+  const nor=(u,v)=>{for(const e of [h,.004,.015]){const c=cross(sub(map(u+e,v),map(u-e,v)),sub(map(u,v+e),map(u,v-e))),l=Math.hypot(...c);if(l>e*e*1e-3)return c.map(q=>q*S/l)}return [0,S,0]}
   const cutLoop=l=>{const o=[];l.forEach((a,i)=>{const b=l[(i+1)%l.length],t=[];for(const [k,c] of [...du.map(c=>[0,c]),...dv.map(c=>[1,c])])if((a[k]-c)*(b[k]-c)<-1e-12)t.push((c-a[k])/(b[k]-a[k]));o.push(a);for(const s of t.sort((x,y)=>x-y))if(s>1e-4&&s<1-1e-4)o.push([lerp(a[0],b[0],s),lerp(a[1],b[1],s)])});return o}
-  const O=ccw(line),H=holes.map(ccw),loops=[[O,1],...H.map(q=>[q,-1])],R=r>0?r:0
-  const kept=(l,q)=>l.map((c,i)=>raw&&raw(c)?c:q[i]),inner=loops.map(([l,s])=>cutLoop(R?kept(l,grow(l,-R*s)):l))
-  const V=inner.map(l=>l.map(q=>new Vector2(...q))),flat=V.flat(),tris=ShapeUtils.triangulateShape(V[0],V.slice(1))
   const memo=new Map(),P=(u,v)=>{const k=Math.round(u*1e6)+','+Math.round(v*1e6);let q=memo.get(k);if(!q)memo.set(k,q=[map(u,v),nor(u,v)]);return q}
+  // Between two points light is drawn as a straight run. Where the surface does otherwise by more than `fit`, the edge is cut in two;
+  // both triangles beside it ask the same question, so no gap opens.
+  const asked=new Map(),mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],bent=(a,b)=>{
+   const A=P(...a),B=P(...b);if(Math.hypot(...sub(A[0],B[0]))<least*2)return false;const i=a.map(v=>Math.round(v*1e6)).join(),j=b.map(v=>Math.round(v*1e6)).join(),k=i<j?i+'|'+j:j+'|'+i;let y=asked.get(k)
+   if(y===undefined){y=false;for(const t of [.5,.25,.75]){const n=nor(lerp(a[0],b[0],t),lerp(a[1],b[1],t)),m=unit([0,1,2].map(q=>lerp(A[1][q],B[1][q],t)));if(dot(n,m)<Math.cos(fit)){y=true;break}}asked.set(k,y)}return y}
+  const finer=l=>!fit?l:l.flatMap((a,i)=>{const go=(p,q,d)=>{if(d>5||!bent(p,q))return [];const m=mid(p,q);return [...go(p,m,d+1),m,...go(m,q,d+1)]};return [a,...go(a,l[(i+1)%l.length],0)]})
+  const split=(q,d,out)=>{const e=fit&&d<6?[0,1,2].map(i=>bent(q[i],q[(i+1)%3])):[],n=e.filter(Boolean).length;if(!n){out.push(q);return}
+   if(n===3){const [a,b,c]=[0,1,2].map(i=>mid(q[i],q[(i+1)%3]));for(const t of [[q[0],a,c],[a,q[1],b],[c,b,q[2]],[a,b,c]])split(t,d+1,out)}
+   else if(n===1){const i=e.indexOf(true),a=q[i],b=q[(i+1)%3],c=q[(i+2)%3],m=mid(a,b);split([a,m,c],d+1,out);split([m,b,c],d+1,out)}
+   else{const i=e.indexOf(false),a=q[i],b=q[(i+1)%3],c=q[(i+2)%3],m=mid(b,c),w=mid(c,a);split([w,m,c],d+1,out);const D=(x,y)=>Math.hypot(...sub(P(...x)[0],P(...y)[0]));if(D(a,m)<D(b,w)){split([a,b,m],d+1,out);split([a,m,w],d+1,out)}else{split([a,b,w],d+1,out);split([b,m,w],d+1,out)}}}
+  const O=ccw(line),H=holes.map(ccw),loops=[[O,1],...H.map(q=>[q,-1])],R=r>0?r:0
+  const kept=(l,q)=>l.map((c,i)=>raw&&raw(c)?c:q[i]),inner=loops.map(([l,s])=>finer(cutLoop(R?kept(l,grow(l,-R*s)):l)))
+  const V=inner.map(l=>l.map(q=>new Vector2(...q))),flat=V.flat(),tris=ShapeUtils.triangulateShape(V[0],V.slice(1))
   for(const t of tris){
    let polys=[t.map(i=>[flat[i].x,flat[i].y])]
    for(const [k,list] of [[0,du],[1,dv]])for(const c of list){const next=[];for(const p of polys){const A=[],B=[];p.forEach((a,i)=>{const b=p[(i+1)%p.length],x=a[k]-c,y=b[k]-c;if(x<=1e-9)A.push(a);if(x>=-1e-9)B.push(a);if(x*y<0&&Math.abs(x)>1e-9&&Math.abs(y)>1e-9){const s=x/(x-y),q=[lerp(a[0],b[0],s),lerp(a[1],b[1],s)];A.push(q);B.push(q)}});if(A.length>2)next.push(A);if(B.length>2)next.push(B)}polys=next.filter(p=>Math.abs(area(p))>1e-10)}
-   for(const p of polys)for(let i=1;i<p.length-1;i++){const q=[p[0],p[i],p[i+1]];if(area(q)*S<0)q.reverse();const w=q.map(c=>P(c[0],c[1]));this.tri(...w.map(c=>c[0]),w.map(c=>c[1]));if(back)this.tri(...[w[0],w[2],w[1]].map(c=>add(c[0],c[1],-deep)),[w[0],w[2],w[1]].map(c=>c[1].map(z=>-z)))}
+   for(const p of polys)for(let i=1;i<p.length-1;i++){const L=[];split([p[0],p[i],p[i+1]],0,L);for(const q of L){if(area(q)*S<0)q.reverse();const w=q.map(c=>P(c[0],c[1]));this.tri(...w.map(c=>c[0]),w.map(c=>c[1]));if(back)this.tri(...[w[0],w[2],w[1]].map(c=>add(c[0],c[1],-deep)),[w[0],w[2],w[1]].map(c=>c[1].map(z=>-z)))}}
   }
   // The rolled edge: from the face over a quarter turn to the wall behind it.
   const steps=this.far?1:seg
   loops.forEach(([,s],q)=>{
    const l=inner[q],n=l.length,out=grow(l,s*1),rings=[]
-   const dir=l.map((c,i)=>{const [p,m]=P(c[0],c[1]),o=[c[0]+(out[i][0]-c[0])*1e-3,c[1]+(out[i][1]-c[1])*1e-3],w=sub(map(...o),p);let e=add(w,m,-dot(w,m));const len=Math.hypot(...e)*1e3||1;return [p,m,unit(e),Math.min(1.6,len)]})
+   const dir=l.map((c,i)=>{const [p,m]=P(c[0],c[1]),o=[c[0]+(out[i][0]-c[0])*1e-3,c[1]+(out[i][1]-c[1])*1e-3],d=[o[0]-c[0],o[1]-c[1]];let w=sub(map(...o),p);for(const t of [1,8,24])if(Math.hypot(...w)<2e-4*Math.hypot(...d)*1e0+1e-7)w=sub(p,map(c[0]-d[0]*t,c[1]-d[1]*t)).map(v=>v/t);let e=add(w,m,-dot(w,m));const len=Math.hypot(...e)*1e3||1;return [p,m,unit(e),Math.min(1.6,len)]})
    if(R)for(let k=0;k<=steps;k++){const a=k/steps*Math.PI/2;rings.push(dir.map(([p,m,e,z])=>[add(add(p,e,Math.sin(a)*R*z),m,(Math.cos(a)-1)*R),unit(add(m.map(v=>v*Math.cos(a)),e,Math.sin(a)))]))}
    else rings.push(dir.map(([p,,e])=>[p,e]));if(deep>R)rings.push(dir.map(([p,m,e,z])=>[add(add(p,e,R*z),m,-deep),e]))
    for(let k=0;k+1<rings.length;k++)for(let i=0;i<n;i++){const j=(i+1)%n;if(raw&&raw(l[i])&&raw(l[j]))continue;let w=[rings[k][i],rings[k+1][i],rings[k+1][j],rings[k][j]];if(s*S<0)w.reverse();this.quad(...w.map(c=>c[0]),w.map(c=>c[1]))}
@@ -182,18 +198,26 @@ function shade(t,all,rays=40,reach=.9){
   return best
  }
  const dirs=Array.from({length:rays},(_,i)=>{const u=(i+.5)/rays,a=i*2.399963,r=Math.sqrt(u);return [Math.cos(a)*r,Math.sin(a)*r,Math.sqrt(1-u)]}),memo=new Map()
- for(const q of t)q.a=q.p.map((p,i)=>{
-  const n=q.n[i],k=p.map(v=>Math.round(v*3e3)).join()+n.map(v=>Math.round(v*5)).join();let s=memo.get(k);if(s!==undefined)return s
-  const a=unit(Math.abs(n[1])>.9?cross([1,0,0],n):cross([0,1,0],n)),b=cross(n,a),o=add(p,n,.002);s=0
+ const name=(p,n)=>p.map(v=>Math.round(v*3e3)).join()+n.map(v=>Math.round(v*5)).join()
+ const look=(p,n)=>{
+  const a=unit(Math.abs(n[1])>.9?cross([1,0,0],n):cross([0,1,0],n)),b=cross(n,a),o=add(p,n,.002);let s=0
   if(root)for(const d of dirs){const x=a[0]*d[0]+b[0]*d[1]+n[0]*d[2],y=a[1]*d[0]+b[1]*d[1]+n[1]*d[2],z=a[2]*d[0]+b[2]*d[1]+n[2]*d[2],w=cast(o[0],o[1],o[2],x||1e-9,y||1e-9,z||1e-9)/reach;s+=Math.min(1,w**.6)}else s=rays
-  s=clamp(s/rays,0,1);memo.set(k,s);return s
- })
+  return clamp(s/rays,0,1)
+ }
+ for(const q of t)q.a=q.p.map((p,i)=>{const k=name(p,q.n[i]);let s=memo.get(k);if(s===undefined)memo.set(k,s=look(p,q.n[i]));return s})
+ // A point beside some small part must not smear its shade over the whole of a big triangle: there it takes what the triangles round it see nearly half way in, each as much as it is big.
+ const sum=new Map()
+ for(const q of t){
+  const c=[0,1,2].map(i=>(q.p[0][i]+q.p[1][i]+q.p[2][i])/3),z=Math.hypot(...cross(sub(q.p[1],q.p[0]),sub(q.p[2],q.p[0])))
+  q.p.forEach((p,i)=>{if(q.a[i]>.86)return;const r=sub(c,p),l=Math.hypot(...r);let s=q.a[i];if(l>.016){const m=unit([0,1,2].map(a=>q.n[i][a]*.667+(q.n[0][a]+q.n[1][a]+q.n[2][a])*.111));s=look(add(p,r,.45),m)}const k=name(p,q.n[i]),o=sum.get(k);if(o){o[0]+=s*z;o[1]+=z}else sum.set(k,[s*z,z])})
+ }
+ for(const q of t)q.a=q.p.map((p,i)=>{const o=sum.get(name(p,q.n[i]));return o&&o[1]>0?Math.max(q.a[i],o[0]/o[1]):q.a[i]})
 }
 /** Everything as one mesh: points shared where all they carry is the same. */
-export function finish(kit,{solid,rays=40}={}){
- normals(kit.t);const own=q=>/^hub|^spare|^steering|^fan|^link|^axle|^knuckle/.test(BONES[q.b]),open=q=>q.m.name!=='glass'&&!q.fine
+export function finish(kit,{solid,rays=40,kept}={}){
+ normals(kit.t);if(kept)kit.t.forEach((q,i)=>{q.a=[0,1,2].map(j=>kept[i*3+j]/255)});else{const own=q=>/^hub|^spare|^steering|^fan|^link|^axle|^knuckle/.test(BONES[q.b]),open=q=>q.m.name!=='glass'&&!q.fine
  for(const part of new Set(kit.t.filter(own).map(q=>q.b))){const l=kit.t.filter(q=>q.b===part);shade(l,l,rays,.35)}
- const rest=kit.t.filter(q=>!own(q));shade(rest,(solid??kit.t).filter(q=>open(q)&&!/^hub|^link|^axle|^knuckle|^cargo/.test(BONES[q.b])),rays)
+ const rest=kit.t.filter(q=>!own(q));shade(rest,(solid??kit.t).filter(q=>open(q)&&!/^hub|^link|^axle|^knuckle|^cargo/.test(BONES[q.b])),rays)}
  const pos=[],nor=[],uv=[],col=[],dat=[],idx=[],seen=new Map()
  for(const q of kit.t){
   const f=cross(sub(q.p[1],q.p[0]),sub(q.p[2],q.p[0])).map(Math.abs),ax=f[0]>f[1]&&f[0]>f[2]?0:f[1]>f[2]?1:2,c=[q.m.hex>>16&255,q.m.hex>>8&255,q.m.hex&255].map(v=>Math.round(clamp(srgb(lin(v/255)*q.s),0,1)*255))

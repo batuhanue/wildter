@@ -1,11 +1,12 @@
 class_name Story
 ## Chapters (a map each), missions that open one another, steps inside a mission (story.ts). Several are open at once and
 ## all of them listen; the player leads with the one they like. The game only tells what happened
-## (`tell("fish")`) and answers how things stand (`fact`); what that means is in data/chapters.json, the web game's own.
+## (`tell("fish")`) and answers how things stand (`fact`); what that means is in data/chapters.json, the web game's own;
+## data/prologue.json comes before it and is only here.
 const LEVELS := [0, 100, 250, 450, 700, 1000, 1400, 1850, 2350, 2900, 3500, 4200]
 const SIDE := {fish = 10, fell = 12, deliver = 50, sell = 4, stack = 1, sleep = 10, boil = 6, tie = 3, discover = 40}
 static var book: Array = []
-var chapter := 0; var xp := 0.0; var done := {}; var counts := {}; var lead := ""; var news: Array[Dictionary] = []; var shown := ""
+var chapter := 1; var xp := 0.0; var done := {}; var counts := {}; var lead := ""; var news: Array[Dictionary] = []; var shown := ""
 var fact := func(_what: String) -> float: return 0.0
 var pay := func(_n: int) -> void: pass
 
@@ -13,8 +14,13 @@ var pay := func(_n: int) -> void: pass
 const HELD := ["axe", "tarp", "accept", "load", "stack"]
 
 func _init() -> void:
-	if book.is_empty(): book = JSON.parse_string(FileAccess.get_file_as_string("res://data/chapters.json"))
-	_begin()
+	if book.is_empty(): for f in ["prologue", "chapters"]: book.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % f)))
+	chapter = place("camligol"); _begin()
+## Where in the book a chapter is. The prologue came first later on: a game that knows nothing of it is past it.
+static func place(id: String) -> int:
+	for i in book.size(): if book[i].id == id: return i
+	return -1
+func start(id: String) -> void: chapter = maxi(0, place(id)); done.clear(); counts.clear(); xp = 0; lead = ""; shown = ""; news.clear(); _begin(); look()
 func missions() -> Array: return book[chapter].missions
 ## Not done yet, and all it waits for is.
 func ready(m: Dictionary) -> bool: return not done.has(m.id) and m.get("needs", []).all(func(id: String) -> bool: return done.has(id))
@@ -86,12 +92,13 @@ func look() -> void:
 func snapshot() -> Dictionary:
 	var all := {}
 	for id in counts: all[id] = Array(counts[id])
-	return {chapter = chapter, xp = roundi(xp), done = done.keys(), at = now().get("id", ""), count = Array(count), all = all}
+	return {chapter = chapter, book = book[chapter].id, xp = roundi(xp), done = done.keys(), at = now().get("id", ""), count = Array(count), all = all}
 func restore(d: Variant) -> void:
 	if not d is Dictionary: return
-	if Things.number(d.get("chapter")): chapter = clampi(int(d.chapter), 0, book.size() - 1)
+	if d.get("book") is String and place(d.book) >= 0: chapter = place(d.book)
+	elif Things.number(d.get("chapter")): chapter = clampi(int(d.chapter) + place("camligol"), 0, book.size() - 1)
 	if Things.number(d.get("xp")): xp = clampf(d.xp, 0, 1e6)
-	if d.get("done") is Array: for c in book: for m in c.missions: if d.done.has(m.id): done[m.id] = true
+	if d.get("done") is Array: done.clear(); for c in book: for m in c.missions: if d.done.has(m.id): done[m.id] = true
 	counts.clear(); _begin(); var at: Variant = d.get("at"); lead = at if at is String and counts.has(at) else ""
 	# Before 3.0 only the mission at hand was kept. A mission that has changed since the save begins again.
 	var all: Dictionary = d.all if d.get("all") is Dictionary else {at: d.get("count")} if at is String else {}

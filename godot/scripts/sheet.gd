@@ -109,16 +109,36 @@ func _drive(v: String) -> void:
 	if v == "rwd": b.mode = "2H"; return
 	game.truck.setup.drive = v; if b.mode == "2H": b.mode = "4H"
 
+## What can be set on the drive of another vehicle: only what it is built with.
+func _train(t: Truck, s: Dictionary) -> Array:
+	var o := []; var b := t.box; const YES := [[false, "Açık"], [true, "Kilitli"]]
+	if b.modes.size() > 1: o.append(["Çekiş", b.modes.map(func(m: String) -> Array: return [m, {"2H": "Arka · 2H", "4H": "4×4 · 4H", "4L": "Ağır · 4L"}[m]]), b.mode, func(v: String) -> void: game.press(v)])
+	if "c" in b.locks: o.append(["Orta diferansiyel", YES, b.lock_centre, func(v: bool) -> void: b.lock_centre = v])
+	if "f" in b.locks: o.append(["Ön diferansiyel", YES, b.lock_front, func(v: bool) -> void: b.lock_front = v])
+	if "r" in b.locks: o.append(["Arka diferansiyel", YES, b.lock_rear, func(v: bool) -> void: b.lock_rear = v])
+	elif t.car.lsd == 1: o.append(["Arka diferansiyel", [[false, "Açık"], [true, "LSD"]], s.lsd_rear, func(v: bool) -> void: s.lsd_rear = v])
+	return o
+
+func _as_new() -> void:
+	var t := game.truck; t.setup.merge(t.own(), true); t.box.auto = true; t.box.lock_front = false; t.box.lock_rear = false; t.box.lock_centre = false; draw_()
+
 func _setup() -> void:
-	var t := game.truck; var s := t.setup; var o := _sheet(1040, 640, "Araç ayarı", ""); _tabs(o + Vector2(300, -82), ["Aktarma", "Lastik", "Yaylar"]); var y := 8.0; var rows := []; var put := func(v: Variant, k: String) -> void: s[k] = v
+	var t := game.truck; var s := t.setup; var o := _sheet(1040, 640, "Araç ayarı", ""); var c := t.car; if c and tab > 1: tab = 1
+	_tabs(o + Vector2(300, -82), ["Aktarma", "Lastik", "Yaylar"] if t.stock else ["Aktarma", "Lastik"]); var y := 8.0; var rows := []; var put := func(v: Variant, k: String) -> void: s[k] = v
 	var diff := func(front: bool) -> Array:
 		var lock := "lock_front" if front else "lock_rear"; var lsd := "lsd_front" if front else "lsd_rear"
 		return ["Ön diferansiyel" if front else "Arka diferansiyel", [["open", "Açık"], ["lsd", "LSD"], ["lock", "Kilitli"]], "lock" if t.box.get(lock) else "lsd" if s[lsd] else "open", func(v: String) -> void: t.box.set(lock, v == "lock"); s[lsd] = v == "lsd"]
 	match tab:
-		0: rows = [["Vites", [[true, "Otomatik"], [false, "Düz"]], t.box.auto, func(v: bool) -> void: if v != t.box.auto: game.press("gears")],
-			["Çekiş", [["rwd", "Arka"], ["fwd", "Ön"], ["4open", "4×4 açık"], ["4lsd", "4×4 LSD"], ["4lock", "4×4 kilitli"]], "rwd" if t.box.mode == "2H" else s.drive, _drive],
-			diff.call(true), diff.call(false), ["Kavrama", [["auto", "Otomatik"], ["manual", "Sabit"]], s.clutch, put.bind("clutch")]] + ([["Kavrama basıncı", "engage", 0, 100, 1, "%d%%"]] if s.clutch == "manual" else [])
-		1: rows = [["Basınç", "psi", 8, 36, 1, "%d psi"], ["LSD oranı", "bias", 1, 5, .1, "%.1f"], ["ABS", [[true, "Açık"], [false, "Kapalı"]], s.abs, put.bind("abs")], ["Çekiş kontrolü", [[true, "Açık"], [false, "Kapalı"]], s.tcs, put.bind("tcs")]]
+		0:
+			rows = [["Vites", [[true, "Otomatik"], [false, "Düz"]], t.box.auto, func(v: bool) -> void: if v != t.box.auto: game.press("gears")],
+				["Çekiş", [["rwd", "Arka"], ["fwd", "Ön"], ["4open", "4×4 açık"], ["4lsd", "4×4 LSD"], ["4lock", "4×4 kilitli"]], "rwd" if t.box.mode == "2H" else s.drive, _drive],
+				diff.call(true), diff.call(false)] if t.stock else [["Vites", [[true, "Otomatik"], [false, "Düz"]], t.box.auto, func(v: bool) -> void: if v != t.box.auto: game.press("gears")]] + _train(t, s)
+			rows += [["Kavrama", [["auto", "Otomatik"], ["manual", "Sabit"]], s.clutch, put.bind("clutch")]] + ([["Kavrama basıncı", "engage", 0, 100, 1, "%d%%"]] if s.clutch == "manual" else [])
+		1:
+			rows = [["Basınç", "psi", 8, 36, 1, "%d psi"]] if t.stock else [["Basınç", "psi", roundi(c.psi * .55), roundi(c.psi * 1.25), 1, "%d psi"]]
+			if t.stock or c.lsd == 1: rows.append(["LSD oranı", "bias", 1, 5, .1, "%.1f"])
+			if t.stock or c.abs == 1: rows.append(["ABS", [[true, "Açık"], [false, "Kapalı"]], s.abs, put.bind("abs")])
+			if t.stock or c.tcs == 1: rows.append(["Çekiş kontrolü", [[true, "Açık"], [false, "Kapalı"]], s.tcs, put.bind("tcs")])
 		_: rows = [["Yaylar", [["valley", "Vadi"], ["lab", "Ayarlı"]], s.springs, put.bind("springs")]] + ([["Sertlik", "spring", 15, 65, 1, "%d kN/m"], ["Sıkışma", "comp", 600, 6500, 100, "%d"], ["Açılma", "reb", 800, 9000, 100, "%d"], ["Denge çubuğu", "sway", 0, 100, 5, "%d%%"]] if s.springs == "lab" else [])
 	for r in rows:
 		_put(Ui.label(r[0], 23), o + Vector2(0, y + 12)); var x := 250.0
@@ -126,7 +146,7 @@ func _setup() -> void:
 		else: for v in r[1]: var pick: Callable = r[3]; _put(Ui.button(v[1], func() -> void: pick.call(v[0]); draw_(), is_same(v[0], r[2]) or v[0] is String and v[0] == r[2], "", 20, Vector2(136, 54)), o + Vector2(x, y)); x += 146
 		y += 68
 	if tab == 1: live = Ui.label("", 20, Ui.FADED); _put(live, o + Vector2(0, y + 14), Vector2(900, 140))
-	_put(Ui.button("Sıfırla", func() -> void: for k in Truck.STOCK: s[k] = Truck.STOCK[k]; t.box.auto = true; t.box.lock_front = false; t.box.lock_rear = false; draw_(), false, "reset", 20, Vector2(160, 54), true), o + Vector2(816, 456))
+	_put(Ui.button("Sıfırla", _as_new, false, "reset", 20, Vector2(160, 54), true), o + Vector2(816, 456))
 
 func _process(_dt: float) -> void:
 	if not visible or not live or Engine.get_process_frames() % 6: return

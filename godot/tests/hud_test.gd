@@ -25,7 +25,9 @@ func draft_report(menu: Menu, v: bool) -> void: menu.draft.report = v; menu.appl
 func _ready() -> void:
 	DirAccess.remove_absolute(SaveGame.FILE); Prefs.file = ConfigFile.new() # start from defaults, whatever this machine has saved
 	main = load("res://main.tscn").instantiate(); add_child(main); hud = main.hud; game = main.game; await wait(5); var first: Menu; for o in main.find_children("*", "", true, false): if o is Menu: first = o
-	check("ana menüyle açılır", first.visible and first.page == "main" and not hud.visible and game.frozen); await button(first, "Ayarlar"); first.back_key(); check("ayardan ana menüye döner", first.page == "main"); await button(first, "Oyuna başla"); await wait(60); check("oyun başlar", hud.visible and not game.frozen)
+	check("ana menüyle açılır", first.visible and first.page == "main" and not hud.visible and game.frozen); await button(first, "Ayarlar"); first.back_key(); check("ayardan ana menüye döner", first.page == "main"); await button(first, "Oyuna başla"); await wait(6); check("prolog araçsız başlar", Prologue.on(game) and game.cinema.on and not game.near_truck())
+	game.cinema.skip(); game.cinema.clock = 1; game.cinema.skip(); await wait(60); game.camp.hangar.own("wildter"); game.story.start("camligol"); game.leave_walk(); game.reset(Vector3(NAN, 0, 0)); game.go_home(); await wait(20) # past the prologue (prologue_test.gd)
+	check("oyun başlar", hud.visible and not game.frozen)
 	check("kampta yaya başlar", game.walker != null and game.phase == "OFF" and game.near_truck()); await tap("enter"); await wait(130); check("binince motor çalışır", game.walker == null and game.phase == "RUNNING")
 	game.reset(Vector3(-17.3, 0, -93)); await wait(60)
 	for size in [Vector2(1600, 720), Vector2(1280, 720), Vector2(1707, 720)]:

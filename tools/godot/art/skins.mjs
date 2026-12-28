@@ -11,6 +11,9 @@ export const PLASTER=.25,WOOD=.5,STONE=.75
 const tone=h=>{const [r,g,b]=[h>>16,h>>8&255,h&255].map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});return [g/r,b/r]}
 const LIMED=[0x8fa67a,0xdcc79e,0xdcc8a0,0xe2d0ae,0xe5ddd0,0xe6dfd2,0xead9b4,0xebe4d2,0xe3d5b4,0xe6ddc8].map(tone),HEWN=[0x8f8474,0x7d7467,0x9d917e,0x716a5f,0x897b66,0x948c80,0xb3a48a,0xa39680,0xbdae95,0x9a8c76,0xb0553a,0xa34c33,0xbc6243,0x98452f,0xb65a3c,0xa94f3b,0x9b4535,0xb55d45,0x8f4033,0xa9553c,0x9c4c36,0xb35f44,0x914630,0xa8583f].map(tone)
 const known=(l,r,g,b)=>l.some(q=>Math.abs(g/r-q[0])<.012&&Math.abs(b/r-q[1])<.012)
+// The hangar: flags and foot are stone, everything painted or oiled is wood, canvas and iron have no grain.
+const FLAGS=[0x8b857a,0x7f796f,0x969084].map(tone),SMOOTH=[0xb3a88c,0x9c9a86,0x9a9a94].map(tone)
+function forged(r,g,b){const [R,G,B]=[r,g,b].map(srgb),hi=Math.max(R,G,B);if(known(SMOOTH,r,g,b)||hi<.16)return 0;return known(HEWN,r,g,b)||known(FLAGS,r,g,b)?STONE:(hi-Math.min(R,G,B))/hi<.13&&hi<.43?0:WOOD}
 function kind(lr,lg,lb,area,long,n,house){
  if(house&&known(LIMED,lr,lg,lb)&&Math.abs(n[1])<.3)return PLASTER
  if(known(HEWN,lr,lg,lb))return STONE
@@ -34,7 +37,7 @@ export function skins(w,f32,put){
    const e=[0,1,2].map(k=>p[(k+1)%3].map((v,q)=>v-p[k][q])),l=e.map(v=>Math.hypot(...v)),x=[e[0][1]*e[1][2]-e[0][2]*e[1][1],e[0][2]*e[1][0]-e[0][0]*e[1][2],e[0][0]*e[1][1]-e[0][1]*e[1][0]],A=Math.hypot(...x)||1e-9,nn=x.map(v=>-v/A)
    if(mark>=2){if(mark<3.45&&Math.abs(nn[1])<.2)glass.push({t,p,n:nn});continue}
    // The two legs of the quad this facet is half of; the diagonal is the longest side.
-   const legs=[0,1,2].sort((a,b)=>l[b]-l[a]).slice(1),long=l[legs[0]]/Math.max(l[legs[1]],1e-4),k=/rock|boulder|cairn|rubble|stone|millstone|fountain/.test(id)?STONE:kind(...[0,1,2].map(q=>C[I[t]*3+q]),A*.5,long,nn,H>2.4);if(!k)continue
+   const legs=[0,1,2].sort((a,b)=>l[b]-l[a]).slice(1),long=l[legs[0]]/Math.max(l[legs[1]],1e-4),k=/rock|boulder|cairn|rubble|stone|millstone|fountain/.test(id)?STONE:id.startsWith('hangar')?forged(...[0,1,2].map(q=>C[I[t]*3+q])):kind(...[0,1,2].map(q=>C[I[t]*3+q]),A*.5,long,nn,H>2.4);if(!k)continue
    let T=k===WOOD?e[legs[0]].map(v=>v/l[legs[0]]):Math.abs(nn[1])>.9?[1,0,0]:(q=>[nn[2]/q,0,-nn[0]/q])(Math.hypot(nn[0],nn[2]))
    if(T[0]+T[1]*1.01+T[2]*1.02<0)T=T.map(v=>-v)
    const B=[nn[1]*T[2]-nn[2]*T[1],nn[2]*T[0]-nn[0]*T[2],nn[0]*T[1]-nn[1]*T[0]],own=k===WOOD?hash(C[I[t]*3]*97,C[I[t]*3+2]*89):0
@@ -44,7 +47,8 @@ export function skins(w,f32,put){
   // Panes that hang in one frame make one window.
   const wins=[];for(const g of glass){const T=[g.n[2],0,-g.n[0]],off=g.p[0].reduce((a,v,j)=>a+v*g.n[j],0),us=g.p.map(v=>v[0]*T[0]+v[2]*T[2]),b={n:g.n,off,T,u0:Math.min(...us),u1:Math.max(...us),y0:Math.min(...g.p.map(v=>v[1])),y1:Math.max(...g.p.map(v=>v[1])),list:[g]};wins.push(b)}
   for(let again=true;again;){again=false;for(let i=0;i<wins.length;i++)for(let j=wins.length-1;j>i;j--){const a=wins[i],b=wins[j];if(a.n.reduce((s,v,q)=>s+v*b.n[q],0)<.99||Math.abs(a.off-b.off)>.03||b.u0>a.u1+.17||a.u0>b.u1+.17||b.y0>a.y1+.17||a.y0>b.y1+.17)continue;Object.assign(a,{u0:Math.min(a.u0,b.u0),u1:Math.max(a.u1,b.u1),y0:Math.min(a.y0,b.y0),y1:Math.max(a.y1,b.y1)});a.list.push(...b.list);wins.splice(j,1);again=true}}
-  for(const v of wins)for(const g of v.list)for(let q=0;q<3;q++){const o=g.t+q;uv2[o*2]=(g.p[q][0]*v.T[0]+g.p[q][2]*v.T[2]-v.u0)/(v.u1-v.u0||1);uv2[o*2+1]=(g.p[q][1]-v.y0)/(v.y1-v.y0||1)}
+  // A workshop has no curtains.
+  if(!id.startsWith('hangar'))for(const v of wins)for(const g of v.list)for(let q=0;q<3;q++){const o=g.t+q;uv2[o*2]=(g.p[q][0]*v.T[0]+g.p[q][2]*v.T[2]-v.u0)/(v.u1-v.u0||1);uv2[o*2+1]=(g.p[q][1]-v.y0)/(v.y1-v.y0||1)}
   panes+=wins.length
   const near=[],far=[]
   if(HOMES.includes(id)){

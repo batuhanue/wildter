@@ -256,10 +256,23 @@ Aynalanmış parçalar (sağ kapı) pişirilirken üçgen yönü ters çevrilmez
   yukarıda açılır, kuzey düğmesi durur. Yol çizgisi geride kalan yol noktasına dönmez, oyuncunun yanından başlar (`route.gd`).
 - Testler: `godot/tests/hands_test.gd`, `hud_test.gd`, `joy_test.gd` (iki harita dört yönde gerçek kamerayla karşılaştırılır).
 
+## Hangar, katalog, sinematik ve prolog (yalnız Android; `hangar.gd`, `catalogue.gd`, `cinema.gd`, `prologue.gd`)
+
+- **Araç alınan yer** Çamlıgöl'deki hangardır (`tools/godot/art/hangar.ts`). Sahiplik `camp.hangar.owned` listesindedir. Kayıtta liste yoksa
+  (3.0.5 öncesi) oyuncunun aracı vardır ve prolog bitmiş sayılır.
+- **Yeni bir aracı açmak**: katalogdaki sayfası, `Catalogue.take()` ve hangara konacak model. Kalan sayfalar şimdilik yalnız bakılır.
+- **Sayfa** (`page.gdshader`) düz bir ızgaradır; bükülme köşe gölgelendiricisindedir. Dönüş eğrisi kullanıcının videosundan kare kare ölçüldü.
+  Bellekte yalnız açık sayfa ve iki yanı durur. Katalog açıkken vadi çizilmez.
+- **Sinematik** (`cinema.gd`): çekim listesi (süre, göz, hedef, görüş açısı) ve saatli olaylar. Biten ya da geçilen film aynı `then` işlevini
+  çağırır; oyunun durumu yalnız orada kesinleşir, bu yüzden film geçilince hiçbir şey eksik kalmaz.
+- **Alım ezgileri**: `tools/godot/cheers/` içine konan mp3, ogg ya da wav dosyaları yerleşik beş ezginin yerini alır; şu an oyuncunun kendi altı ezgisi var
+  (`node tools/godot/stage.mjs`, sonra `godot --headless --path godot --script res://tools/sound.gd`). Aynı ezgi art arda çalmaz.
+- Testler: `godot/tests/prologue_test.gd`, `anew_test.gd`, `hangar_test.gd`.
+
 ## Görevler ve barınak (`src/simulation/story.ts`, `shelter.ts`, `guide.ts`; Android'de aynı adlı `.gd` dosyaları)
 
 Bölüm, görev ve adımlar tek veri dosyasındadır: `src/simulation/chapters.json`. Android bire bir aynı kopyayı okur
-(`godot/data/chapters.json`). Yeni görev eklemek için kod gerekmez, yeni bir olay adı gerekiyorsa oyunun onu bildirmesi yeter.
+(`godot/data/chapters.json`; web testi eşitliği denetler). Prolog yalnız Android'dedir ve ayrı durur: `godot/data/prologue.json`. Yeni görev eklemek için kod gerekmez, yeni bir olay adı gerekiyorsa oyunun onu bildirmesi yeter.
 
 - **Adım türleri.** `on`: oyunun bildirdiği olay (`plant`, `boil`, `deliver`), `n` kez. `has`: ölçülen durum (para, arsa, seviye).
   `at`: yön işaretinin arayacağı yer; bulmayı `guide` yapar. Adımlar sırayla ilerler, görev bitince sıradaki açılır.
@@ -391,3 +404,20 @@ düşürmez. Hedef, `Engine.max_fps` ile verilir ve ekran tazelemesinden hızlı
   hepsi tek çizimdir, dönüş köşe gölgelendiricisindedir. Hız rüzgârı birkaç saniye geriden izler.
 - Çamlıgöl'ün batı deresi dünya kurulduktan sonra eklenir (`late`): ormanın rastgele dizisi bozulmasın diye. Yalnız dere yatağında kalan 19
   nesne kalktı, 139 dere taşı geldi.
+
+## Elli araç (yalnız Android; `cars.gd`, `truck_view.gd`; üretici `tools/godot/art/cars/`)
+- **Kaynak**: kullanıcının verdiği katalog, marka rehberi ve teknik rapor. Rapor gerçek araçların ölçülerini verir; markalar, adlar, amblemler
+  oyunundur. Görsellerdeki gerçek logoların yerine 12 yeni amblem çizildi (`marks.mjs`).
+- **Model**: `wNN.mjs` bir aracın ölçülerini ve kendine özgü parçalarını yazar. `shape.mjs` bunlardan yüzeyi kurar; `shell` gövde, `inside` iç,
+  `under` şasi ve aktarma, `wheel` tekerlek üretir. Wildter ile aynı 47 hareketli parça ve aynı iki malzeme kullanılır: araç değişince yeni
+  gölgelendirici derlenmez. `lint.mjs` iç içe geçen parçayı, `leak.mjs` gövdeden sızan gün ışığını arar.
+- **Sıra**: `make.mjs` → `godot/tools/truck.gd` → `godot/world/cars/NN.res`. `truck.gd` araç listesi olmadan çalışırsa Wildter'ın kendi dosyasını yazar.
+- **Boya**: soğuk renklerin doygunluğu %32, sıcakların %13 kısılır (`calm`). Oyunun akşam ışığında ölçülüp verilen görsellerle karşılaştırıldı.
+- **Fizik**: tek kaynak yine `dynamics.mjs`. `drive.mjs` rapordaki güç, tork, devir, ağırlık, dişli, dönüş çapı ve kilitleri; modelden ölçülen iz,
+  dingil ve yüksekliği aynı denklemin sayılarına çevirir (`godot/data/cars.json`). Wildter listede yoktur; son basamağına kadar eskisi gibi sürülür.
+  Bağımsız süspansiyonda tekerlekler ayrı, rijit aksta birlikte yürür. ABS, çekiş denetimi ve sınırlı kaymalı diferansiyel yalnız raporda varsa çalışır.
+- **Ses**: engine-sim (MIT, `docs/SOURCES.md`) ile 16 motor düzeni: üç silindirliden V8'e, dizelden boxer'a (`voices.mjs`). Aynı düzeni paylaşan
+  araçların perdesi küçük bir oranla ayrılır. Kayıtlar bu makinede dinlenemedi; dalga biçimi, devir ve tayfla denetlendi.
+- **Eller**: göz, depo kapağı, kaput, bagaj, çekme noktası, kriko yeri ve stepne modelden okunur (`spots.mjs`), elle yazılmaz.
+- **Karavanlar** (25, 41, 50): açılır tavan ya da tavan çadırı kurulunca içinde uyunur, sürülünce kapanır.
+- **Sınama**: `godot/tests/fleet_test.gd` (sürüş), `car_test.gd` (her araç oyunun içinde).

@@ -6,8 +6,12 @@ const CHANGE := [
 	{s = 5.4, now = "Kriko kaldırıyor…", next = "Stepneyi tak"},
 	{s = 6.0, now = "Tekerlek değişiyor…", next = "İndir"},
 	{s = 5.0, now = "İniyor, bijonlar sıkılıyor…", next = ""}]
-const JACK := {x = .56, y = -.36, z = 1.98, lift = .55, strokes = 9.0, k = 150000.0, c = 14000.0, max = 16000.0, slide = .22, tilt = .93, price = 140, rip = 6.0}
-const HOME := Vector3(-.26, .33, -2.12) ## the middle of the fifth wheel in the truck's frame
+static var JACK := {x = .56, y = -.36, z = 1.98, yb = -.36, zb = 1.98, lift = .55, strokes = 9.0, k = 150000.0, c = 14000.0, max = 16000.0, slide = .22, tilt = .93, price = 140, rip = 6.0}
+static var HOME := Vector3(-.245, .300, -2.25) ## the middle of the fifth wheel in the truck's frame
+static var OUT := Vector3(0, 0, -1) ## which way its face looks there
+## Where the jack takes hold for the wheel at h.
+static func nose(h: Vector2) -> Vector3: return Vector3(signf(h.x) * JACK.x, JACK.y if h.y > 0 else JACK.yb, JACK.z if h.y > 0 else -JACK.zb)
+static func rest() -> Basis: return Basis() if absf(OUT.y) < .5 else Basis.looking_at(OUT, Vector3.BACK)
 var torn: Array[bool] = [false, false, false, false]; var good := true ## tyres with a torn side; whether the one on the tailgate is sound
 var job := {} ## {wheel, stage, t, wait}
 var heard: Array[String] = []; var foot := Vector3.INF
@@ -49,7 +53,7 @@ func step(dt: float) -> bool:
 func hold(b: RigidBody3D, dt: float) -> Dictionary:
 	var l := lift()
 	if l <= 0: foot = Vector3.INF; return {}
-	var h := Gear.HUBS[job.wheel]; var r := b.global_basis * Vector3(signf(h.x) * JACK.x, JACK.y, signf(h.y) * JACK.z); var at := b.global_position + r; var v := b.linear_velocity + b.angular_velocity.cross(r)
+	var h := Gear.HUBS[job.wheel]; var r := b.global_basis * nose(h); var at := b.global_position + r; var v := b.linear_velocity + b.angular_velocity.cross(r)
 	if foot == Vector3.INF: foot = at
 	var d := at - foot
 	if Vector2(d.x, d.z).length() > JACK.slide or b.global_basis.y.y < JACK.tilt: job = {}; foot = Vector3.INF; return {off = true}

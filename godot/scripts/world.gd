@@ -33,6 +33,13 @@ func height(x: float, z: float) -> float:
 	var d := heights[o + SIDE + 1]
 	return d + (c - d) * (1.0 - u) + (b - d) * (1.0 - v)
 
+## How much of a road lies here, 0…1: the same picture the ground's shaders read.
+var _roads := PackedByteArray(); var _roads_n := 0
+func road(x: float, z: float) -> float:
+	if not _roads_n: var im: Image = (maps.road as Texture2D).get_image(); im.convert(Image.FORMAT_R8); _roads_n = im.get_width(); _roads = im.get_data().slice(0, _roads_n * _roads_n)
+	var u := clampf((x / (2 * HALF) + .5) * _roads_n - .5, 0, _roads_n - 1.001); var v := clampf((z / (2 * HALF) + .5) * _roads_n - .5, 0, _roads_n - 1.001); var i := int(u); var j := int(v); var o := j * _roads_n + i
+	return lerpf(lerpf(_roads[o], _roads[o + 1], u - i), lerpf(_roads[o + _roads_n], _roads[o + _roads_n + 1], u - i), v - j) / 255
+
 func normal(x: float, z: float) -> Vector3:
 	var fx := (x + HALF) / CELL; var fz := (z + HALF) / CELL
 	var i := clampi(floori(fx), 0, GRID - 1); var j := clampi(floori(fz), 0, GRID - 1)

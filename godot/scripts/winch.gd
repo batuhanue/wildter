@@ -3,7 +3,8 @@ class_name Winch
 ## drum slows with load and stalls at its rated pull. Electric: with the engine dead, drowned in a lake, the battery
 ## still turns it, only slower.
 static var reach := 28.0 ## a longer cable can be bought
-const HOOK := Vector3(0, .05, 2.05); const RATED := 42000.0; const LINE := .55; const PAYOUT := 1.2; const STIFF := 260000.0; const DAMP := 24000.0; const BATTERY := .55
+static var HOOK := Vector3(0, .05, 2.05) ## on the vehicle in use (Cars.use)
+const RATED := 42000.0; const LINE := .55; const PAYOUT := 1.2; const STIFF := 260000.0; const DAMP := 24000.0; const BATTERY := .55
 var anchor := Vector3.INF; var length := 0.0; var tension := 0.0
 func attached() -> bool: return anchor != Vector3.INF
 
@@ -11,7 +12,7 @@ func attached() -> bool: return anchor != Vector3.INF
 static func find(t: Truck) -> Vector3:
 	var from := t.global_transform * HOOK; var best := reach; var at := Vector3.INF; var space := t.get_world_3d().direct_space_state
 	for yaw in [0.0, -.25, .25, -.5, .5, -.8, .8]: for pitch in [.05, .2, -.05]:
-		var d := (t.global_basis * Vector3(sin(yaw), pitch, cos(yaw))).normalized(); var q := PhysicsRayQueryParameters3D.create(from, from + d * best, 3, [t.get_rid(), t.axles[0].get_rid(), t.axles[1].get_rid()]); var hit := space.intersect_ray(q)
+		var d := (t.global_basis * Vector3(sin(yaw), pitch, cos(yaw))).normalized(); var q := PhysicsRayQueryParameters3D.create(from, from + d * best, 3, t.rids()); var hit := space.intersect_ray(q)
 		if hit and hit.collider is StaticBody3D and not hit.collider.has_meta("ground") and from.distance_to(hit.position) > 1.5: best = from.distance_to(hit.position); at = hit.position
 	return at
 func attach(t: Truck) -> bool:

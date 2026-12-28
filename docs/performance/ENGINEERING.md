@@ -533,6 +533,70 @@ Kıyı bitkileri tablodan sonra eklendi; hedef görselin açısında öncesi 734
 - **Sınır**: telefonda **henüz ölçülmedi**. Sayılar yazılım ekran kartındandır; kare süresi için sonuç çıkmaz.
 - **Sınama**: `godot/tests/truck_test.gd`. **Geri alma**: `tools/godot/art/wildter/`, `godot/tools/truck.gd`, `truck_view.gd`.
 
+### 3.0.5 Hangar, katalog, sinematik (Android; görüntü bilerek değişti)
+- **Ne eklendi**: Çamlıgöl'e girilebilir bir hangar, katalog sahnesi, üç kısa film. Çözünürlük, gölge, görüş mesafesi, bitki yoğunluğu aynı.
+- **Hangar iki parçadır**: dışı köyün öteki binaları gibi toplu çizilir; içi ve ışık huzmeleri yalnız kapı açıkken ya da oyuncu içerideyken çizilir.
+  Kapalı ve uzakta iki küçük kapı kanadı kalır, 330 m ötede o da çizilmez.
+- **Katalog açıkken vadi çizilmez.** Bellekte yalnız açık sayfa ve iki yanı durur; kapanınca hepsi bırakılır.
+- **Işık**: hangarın bir lambası var, gölge atmaz. Farlar ve lamba görünür/görünmez olur; gölgelendirici yeniden derlenmez.
+- **Ölçü** (Ultra, 1400×640, 16:45; 3.0.4 ve 3.0.5 aynı yerde, aynı makinede):
+
+| Bakış | Çizim | Üçgen |
+|---|---|---|
+| Sürüş kamerası, Çamlıgöl | 697 → 698 | 2 277 018 → 2 274 850 |
+| Kokpit | 768 → 768 | 2 332 587 → 2 329 747 |
+| Hangarın önü, kapı kapalı | 838 → 851 | 2 446 358 → 2 394 433 (−%2,1; arkasındaki ağaçlar yerini binaya bıraktı) |
+| Hangarın önü, kapı açık | 838 → 854 | 2 446 358 → 2 408 365 |
+| Doku belleği | 372 → 373 MB | |
+
+- **Pahalanan**: ses paketi 8,3 → 10,1 MB (sinematik ve alım ezgileri), katalog sayfaları içe aktarılmış hâliyle 13 MB; paket 195 → 211 MB.
+- **Sınır**: telefonda **henüz ölçülmedi**. Sayılar yazılım ekran kartındandır; kare süresi için sonuç çıkmaz.
+- **Sınama**: `godot/tests/hangar_test.gd`, `prologue_test.gd`, `anew_test.gd`. **Geri alma**: `hangar*.gd`, `catalogue.gd`, `cinema.gd`, `prologue.gd` ve
+  `main.gd` içindeki bağlantıları.
+
+### 3.0.6 Elli araç (Android; görüntü bilerek değişti)
+- **Ne eklendi**: elli aracın dışı, içi, şasisi, sesi ve fiziği. Çözünürlük, gölge, görüş mesafesi, bitki yoğunluğu aynı; ışık sayısı aynı.
+- **Aynı çizim düzeni**: her araç Wildter gibi dört parçadır (gövde, cam, alt düzen, tekerlek) ve onun malzemelerini kullanır; yeni gölgelendirici yok,
+  doku belleği değişmez. Uzaktan görünen araç için sade bir eş vardır.
+- **Bellekte tek araç durur.** Yalnız sürülen aracın modeli ve motor sesi yüklenir; değiştirilince eskisi bırakılır. Katalogda yine açık sayfa ve iki yanı durur.
+- **Ölçü** (Ultra, 1400×640, 16:45, Çamlıgöl, aynı yer ve aynı makine; en ağır ve en hafif araçlar):
+
+| Araç | Sürüş: çizim | Sürüş: üçgen | Kokpit: çizim | Kokpit: üçgen | Köşe belleği |
+|---|---|---|---|---|---|
+| Wildter, 3.0.5 | 698 | 2 274 850 | 768 | 2 329 747 | |
+| Wildter, 3.0.6 | 698 | 2 274 850 | 769 | 2 330 506 | 137 MB |
+| 36 Forst-LKW | 700 | 2 297 420 | 763 | 2 297 466 | 137 MB |
+| 11 Wanderer 4x4 | 696 | 2 302 713 | 756 | 2 320 248 | 137 MB |
+| 45 Lakeside Camper | 696 | 2 295 751 | 761 | 2 315 208 | 137 MB |
+| 37 Trail-XJ | 694 | 2 285 022 | 765 | 2 315 372 | 136 MB |
+| 01 Atlas 80 | 695 | 2 284 459 | 765 | 2 334 838 | 137 MB |
+| 21 Ibex 4x4 | 694 | 2 259 382 | 762 | 2 294 404 | 135 MB |
+| 18 Metro | 694 | 2 219 418 | 761 | 2 306 122 | 135 MB |
+| 13 Compact 88 | 694 | 2 222 041 | 763 | 2 313 999 | 135 MB |
+| 08 Piko | 694 | 2 223 448 | 764 | 2 293 220 | 134 MB |
+
+- **Sonuç**: en ağır araç sahneye Wildter'a göre en çok %1,2 üçgen ekler (kokpitte %0,2); çizim çağrısı en çok 2 artar. Doku belleği hepsinde 373 MB.
+- **Pahalanan**: paket 211 → 390 MB. Araç modelleri 136 MB, katalog sayfaları 47 MB, motor sesleri 7 MB. Oyun açılırken yüklenmezler.
+- **Katalog sayfaları pakete olduğu gibi girer** (`keep`), oyun onları arka planda kendisi açar. Motor sayfaları kayıpsız yeniden yazıyordu: 2,8 MB yerine
+  0,7 MB, aynı piksel; paket 500 yerine 390 MB. Araç sayfalarına küçültülmüş basamaklar da eklendi, ince yazı uzaktan titremez.
+- **Sınır**: telefonda **henüz ölçülmedi**. Sayılar yazılım ekran kartındandır; kare süresi için sonuç çıkmaz.
+- **Sınama**: `godot/tests/fleet_test.gd`, `car_test.gd`, `hangar_test.gd`. Wildter'ın sürüşü 3.0.5 ile bit bit aynı çıkar. **Geri alma**: `cars.gd` ve `data/cars.json`.
+
+### 3.0.7 Araçlar baştan (Android; görüntü bilerek değişti)
+| Araç (çizim / üçgen) | Sürüş, 3.0.6 | Sürüş, 3.0.7 | Kokpit, 3.0.6 | Kokpit, 3.0.7 |
+|---|---|---|---|---|
+| Wildter | 698 / 2 274 850 | 699 / 2 348 338 | 769 / 2 330 506 | 768 / 2 391 932 |
+| 36 | 700 / 2 297 420 | 700 / 2 305 812 | 763 / 2 297 466 | 766 / 2 328 251 |
+| 11 | 696 / 2 302 713 | 696 / 2 390 889 | 756 / 2 320 248 | 757 / 2 406 887 |
+| 45 | 696 / 2 295 751 | 696 / 2 383 235 | 761 / 2 315 208 | 761 / 2 400 949 |
+| 37 | 694 / 2 285 022 | 694 / 2 329 001 | 765 / 2 315 372 | 762 / 2 355 235 |
+| 01 | 695 / 2 284 459 | 694 / 2 329 354 | 765 / 2 334 838 | 764 / 2 379 287 |
+| 21 | 694 / 2 259 382 | 694 / 2 297 169 | 762 / 2 294 404 | 765 / 2 342 477 |
+
+Ultra, 1400×640, 16:45, Çamlıgöl. Ölçülen yedi araçta üçgen en çok %3,8 arttı, çizim çağrısı en çok 3. Doku belleği 373 MB, aynı; köşe belleği 137–139 MB.
+18, 13 ve 08 bu sürümde ölçülmedi. Telefonda **henüz ölçülmedi**.
+- **Paket**: `tools/godot/pack.py` kaynakları 256 KB bloklarla yeniden sıkıştırır; içerik baytı baytına aynı, masaüstünde yükleme süresi aynı, APK 407 → 354 MB.
+
 ### Denendi, alınmadı (2.6)
 - **Yakındaki nesneleri önce çizmek**: yazılım ekran kartında 2340×1080'de en iyi kare 13,6 → 12,6 sn, ortanca aynı (24,95 / 24,81); bir piksel değişti.
   Kazanç kanıtlanmadı, fark sıfır değil.

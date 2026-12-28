@@ -14,7 +14,7 @@ static func drag(deep: float, u: Vector3, mass: float, dt: float) -> Vector3:
 func step(b: Truck, dt: float) -> bool:
 	var p := b.global_position; var top := World.water_level(p.x, p.z)
 	if top < p.y - 1.6: under = 0; choke = 0; flood = maxf(0, flood - dt / DRAIN); return false
-	var q := b.global_basis; var w := World.flow(p.x, p.z); var mass := b.mass + b.axles[0].mass + b.axles[1].mass; var all := 0.0; var nose := 0.0; var com := b.global_transform * b.center_of_mass
+	var q := b.global_basis; var w := World.flow(p.x, p.z); var mass := b.mass + b.under_kg; var all := 0.0; var nose := 0.0; var com := b.global_transform * b.center_of_mass
 	for i in 4:
 		var at := q * Vector3(.62 if i % 2 else -.62, KEEL, 1.3 if i < 2 else -1.3); var deep := clampf((top - (p.y + at.y)) / HIGH, 0, 1); all += deep / 4; if i < 2: nose += deep / 2
 		if deep <= 0: continue

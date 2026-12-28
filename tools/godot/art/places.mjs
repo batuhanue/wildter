@@ -2,6 +2,8 @@ import fs from 'node:fs'
 // What stands round the places of the Godot game beyond the shared map. Nothing without a reason: each line says who put
 // it there. Measured from the middle of the lot, u to its right and v to the front, as in valleyProps.ts.
 const Q=Math.PI/2
+/** The house of WILDTER: at the camp's end of Çamlıgöl, its doors to the village street and to the sun. */
+export const HANGAR=[91,3.5,Math.PI]
 const PLACES=[
  {id:'fuel_station',near:[-25.5,-13.2],put:[
   // A car left for the workshop, beside the wall where it is out of the way.
@@ -18,7 +20,9 @@ const PLACES=[
   // What can be picked up here lay all over the yard, before the pumps too. The same pieces, sorted behind the house as a workshop does.
   // Two bays in front of the flowers.
   paint:[3.2,6,8.8].map(v=>[6.6,v-.055,11,v+.055]),
-  within:[-13.5,-15.5,11,13],heap:{metal:[-5.2,-10.4,Q+.06,.3],pallet:[-1.4,-10.6,.1,1.45]}}]
+  within:[-13.5,-15.5,11,13],heap:{metal:[-5.2,-10.4,Q+.06,.3],pallet:[-1.4,-10.6,.1,1.45]}},
+ // Flowers beside the posts, clear of the leaves when they run; what the carter left stands along the wall where no one drives.
+ {id:'hangar',near:HANGAR,put:[['planter',-5.35,8.75,0],['planter',5.35,8.75,0],['oil_drum',7.25,2.6,.3],['oil_drum',7.95,2.35,1.1],['wood_crate',7.3,-.2,.08],['wood_crate',7.35,-1.2,-.12],['pallet',7.6,-3.4,Q+.06],['wood_rack',7.2,-5.4,Q],['bench',7.35,5.6,Q]]}]
 const HOLLOW=/^(pallet)$/ // stepped over, not walked round
 export function places(w,f32,put){
  const H=f32(w.height),N=1153,ground=(x,z)=>{const fx=(x+1440)/2.5,fz=(z+1440)/2.5,i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,h=(a,b)=>H[b*N+a]
@@ -63,6 +67,35 @@ export function places(w,f32,put){
  }
  for(const id in add){const q=w.sites.find(q=>q.id===id);q.data=put([...f32(q.data),...add[id]],'f32')}
  w.blocks=put([...f32(w.blocks),...solid],'f32')
+}
+/** Levels the lot of the hangar, clears it, sets the house with its walls and lays the slabs before its doors.
+ *  Gives back what keeps the grass off. Comes first: everything after it reads the new ground. */
+export function forge(w,f32,put,SOLID,size){
+ const [X,Z,A]=HANGAR,N=1153,H=f32(w.height),c=Math.cos(A),s=Math.sin(A),at=(u,v)=>[X+u*c+v*s,Z-u*s+v*c],own=(x,z)=>[(x-X)*c-(z-Z)*s,(x-X)*s+(z-Z)*c],LEVEL=.2,far=(q,a,b)=>Math.max(a-q,q-b,0)
+ const road=w.roads.map(r=>({half:r.width/2,x:f32(r.x),z:f32(r.z)})),off=(x,z)=>{let e=1e9;for(const r of road)for(let i=1;i<r.x.length;i++){if(Math.abs(r.x[i]-x)>40||Math.abs(r.z[i]-z)>40)continue;const dx=r.x[i]-r.x[i-1],dz=r.z[i]-r.z[i-1],t=Math.max(0,Math.min(1,((x-r.x[i-1])*dx+(z-r.z[i-1])*dz)/(dx*dx+dz*dz||1)));e=Math.min(e,Math.hypot(x-r.x[i-1]-dx*t,z-r.z[i-1]-dz*t)-r.half)}return e}
+ for(let j=Math.floor((Z-24+1440)/2.5);j<(Z+24+1440)/2.5;j++)for(let i=Math.floor((X-24+1440)/2.5);i<(X+24+1440)/2.5;i++){
+  const x=i*2.5-1440,z=j*2.5-1440,[u,v]=own(x,z),e=Math.hypot(far(u,-11,8.6),far(v,-9,10.2)),k=Math.max(0,1-e/7),g=k*k*(3-2*k)*Math.min(1,Math.max(0,(off(x,z)-.2)/2.5))
+  H[j*N+i]+=(LEVEL-H[j*N+i])*g
+ }
+ w.height=put(H,'f32')
+ // Nothing grows or lies where the house stands and where cars turn before it.
+ const lot=(x,z,r=0)=>{const [u,v]=own(x,z);return u>-11.6-r&&u<9.6+r&&v>-9.8-r&&v<14.5+r},gone={}
+ for(const q of w.sites){const d=f32(q.data),keep=[],tree=/^(oak|spruce|fir|larch|birch|birch_bent|scots_pine)$/.test(q.id);let n=0;for(let i=0;i<d.length;i+=8){if(lot(d[i],d[i+2],tree?d[i+4]*.28:0)){n++;continue}keep.push(...d.subarray(i,i+8))}if(n){q.data=put(keep,'f32');gone[q.id]=n}}
+ const b=f32(w.blocks),B=[];for(let i=0;i<b.length;i+=8)if(!lot(b[i+1],b[i+3],b[i]===0?1.7:0))B.push(...b.subarray(i,i+8))
+ const ground=(x,z)=>{const fx=(x+1440)/2.5,fz=(z+1440)/2.5,i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j,h=(a,b)=>H[b*N+a];return u+v<=1?h(i,j)+(h(i+1,j)-h(i,j))*u+(h(i,j+1)-h(i,j))*v:h(i+1,j+1)+(h(i,j+1)-h(i+1,j+1))*(1-u)+(h(i+1,j)-h(i+1,j+1))*(1-v)}
+ for(const [x0,x1,z0,z1,h] of SOLID){const [x,z]=at((x0+x1)/2,(z0+z1)/2);B.push(w.blockKinds.indexOf('station'),x,LEVEL+h/2,z,x1-x0,h,z1-z0,A)}
+ w.blocks=put(B,'f32');w.sites.push({id:'hangar',data:put([X,LEVEL,Z,A,...size,0xffffff],'f32'),station:true})
+ console.log('hangar: taken away',JSON.stringify(gone),'solids',SOLID.length)
+ // Slabs from the doors to the street and round to the counter, broken at their outer edge.
+ const yard=w.ground.filter(g=>g.name!=='town-paint'),pos=[],nor=[],col=[],aSurf=[],idx=[]
+ const lay=(U0,U1,V0,V1,n,m,edge)=>{for(let a=0;a<n;a++)for(let k=0;k<m;k++){const q=[[a,k],[a+1,k],[a+1,k+1],[a,k+1]].map(([i,j])=>[U0+(U1-U0)*i/n,V0+(V1-V0)*j/m]),f=[0,1,2,0,2,3].map(i=>q[i])
+  for(let t=0;t<6;t+=3){let T=f.slice(t,t+3).map(([u,v])=>{const [x,z]=at(u,v);return [x,ground(x,z)+.045,z,u,v]});const up=(T[1][2]-T[0][2])*(T[2][0]-T[0][0])-(T[1][0]-T[0][0])*(T[2][2]-T[0][2]);if(up>0)T=[T[0],T[2],T[1]]
+   for(const [x,y,z,u,v] of T){const worn=1-.24*Math.exp(-(((Math.abs(u)-.75)/.42)**2))*(v>7?1:0)-.1*Math.exp(-(u*u/8+(v-8.4)**2/2));idx.push(idx.length);pos.push(x,y,z);nor.push(0,1,0);col.push(.80*worn,.745*worn,.665*worn);aSurf.push(14,Math.max(.02,edge(u,v)),.3)}}}}
+ const reach=13.75,edge=(u,v)=>{const a=Math.min(u+3.95,3.95-u,reach-v+.5,v-7.2+.5),b=Math.min(u+10.1,4.2-u+9,9.9-v,v-7.2+.5,20);return Math.max(a,u<3?b:-1)}
+ lay(-3.95,3.95,7.2,reach,12,9,edge);lay(-10.1,-3.95,7.2,9.9,8,4,edge)
+ w.ground.push({name:'slabs',pos:{...put(pos,'f32'),k:3},nor:{...put(nor,'f32'),k:3},uv:null,col:{...put(col,'f32'),k:3},tan:null,aSurf:{...put(aSurf,'f32'),k:3},idx:put(idx,'u32')});void yard
+ const m=(u0,u1,v0,v1)=>{const [x,z]=at((u0+u1)/2,(v0+v1)/2);return {id:'hangar',x,z,yaw:A,w:u1-u0,d:v1-v0}}
+ return [m(-7.05,7.05,-8,8),m(-9.95,-6.4,.8,7.5),m(-3.95,3.95,7.4,reach),m(-10.1,-3.9,7.2,9.9)]
 }
 /** What stands in the open halls is solid too. */
 export function within(w,f32,put,list){

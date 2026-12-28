@@ -57,7 +57,7 @@ func update(g: Game, dt: float, chase: bool, cabin: bool) -> void:
 		for j in 2:
 			var i := 2 + j; var kind := t.under[i]
 			if not t.touch[i] or not HIT.has(kind): continue
-			var slip := absf(t.lab.w[i ^ 1] * Truck.RADIUS - t.lab.du[i ^ 1]); due[j] += HIT[kind][0] * .5 * minf(1, maxf(0, absf(t.speed) - 3) / 14 + maxf(0, slip - 1) / 9) * minf(.05, dt) * randf_range(.4, 1.6)
+			var slip := absf(t.lab.w[i ^ 1] * t.radius - t.lab.du[i ^ 1]); due[j] += HIT[kind][0] * .5 * minf(1, maxf(0, absf(t.speed) - 3) / 14 + maxf(0, slip - 1) / 9) * minf(.05, dt) * randf_range(.4, 1.6)
 			if due[j] >= 1: due[j] -= 1; hit(kind)
 		if k.landed > 1.6: for i in 4: if t.touch[i] and HIT.has(t.under[i]):
 			for n in ceili(minf(5, k.landed * .9 * (1.0 if HIT[t.under[i]][0] > 1 else .5))): hit(t.under[i])

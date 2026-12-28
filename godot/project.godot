@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Wildter"
-config/version="3.0.4"
+config/version="3.0.7 B"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 boot_splash/bg_color=Color(0.07, 0.09, 0.08, 1)
@@ -128,6 +128,10 @@ w_aloft={
 "value": 0.0
 }
 w_yards={
+"type": "vec4",
+"value": Vector4(1000000, 0, 1000000, 0)
+}
+w_lens={
 "type": "vec4",
 "value": Vector4(1000000, 0, 1000000, 0)
 }

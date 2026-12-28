@@ -53,7 +53,17 @@ func _main() -> void:
 	var s := get_viewport_rect().size; var g := Gradient.new(); g.set_color(0, Color("070c0a00")); g.set_color(1, Color("070c0ae6")); g.add_point(.5, Color("070c0a70")); var t := GradientTexture2D.new(); t.gradient = g; t.width = 4; t.height = 128; t.fill_to = Vector2(0, 1); var shade := TextureRect.new(); shade.texture = t; shade.mouse_filter = MOUSE_FILTER_IGNORE; _put(shade, Vector2(0, s.y * .6), Vector2(s.x, s.y * .4))
 	var name_ := Ui.label("Wildter", 104); name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; name_.add_theme_color_override("font_shadow_color", Color("0a133080")); name_.add_theme_constant_override("shadow_outline_size", 14); _put(name_, Vector2(0, 34), Vector2(s.x, 130))
 	var x := s.x * .5 - 330
-	for r in [["Oyuna başla", close], ["Ayarlar", go.bind("settings")]]: _word(Vector2(x, s.y - 118), r[0], r[1]); x += 350
+	var l := [["Oyuna başla", _begin], ["Ayarlar", go.bind("settings")]] if game.fresh else [["Devam et", close], ["Emin misin?" if sure else "Yeni oyun", _again], ["Ayarlar", go.bind("settings")]]; x = s.x * .5 - 175.0 * l.size() + 20
+	for r in l: _word(Vector2(x, s.y - 118), r[0], r[1]); x += 350
+
+static var anew := false ## the valley is being built again for a new game
+var sure := false
+func _begin() -> void: close(); Prologue.begin(game)
+## The first press asks, the second one means it.
+func _again() -> void:
+	if not sure: sure = true; go("main"); return
+	SaveGame.forget(); anew = true; _finish_warm(); get_viewport().disable_3d = false; Engine.max_fps = Quality.fps; get_tree().reload_current_scene()
+func anew_() -> void: Tour.pace_screen(true); _begin()
 
 func _word(at: Vector2, s: String, act: Callable) -> void:
 	var b := Ui.button(s, act, false, "", 32, Vector2(310, 72)); b.add_theme_color_override("font_pressed_color", Color("ffd98a")); for k in ["normal", "hover", "pressed", "hover_pressed"]: b.add_theme_stylebox_override(k, StyleBoxEmpty.new())
@@ -66,7 +76,7 @@ func open() -> void:
 	SaveGame.store(game); visible = true; get_viewport().disable_3d = true; Engine.max_fps = 30; Tour.pace_screen(false); go("")
 
 func close() -> void:
-	_finish_warm()
+	_finish_warm(); game.fresh = false; sure = false
 	if title: title = false; back.stretch_mode = TextureRect.STRETCH_SCALE; move_child(back, 1)
 	_edit(false); visible = false; back.texture = null; hud.visible = true; hud.let_go(); game.frozen = false; get_viewport().disable_3d = false; Engine.max_fps = Quality.fps; Tour.pace_screen(true)
 
@@ -81,6 +91,7 @@ func _edit(on: bool) -> void:
 func _side() -> float: return maxf(24, hud.map.position.x) + 416
 
 func go(p: String) -> void:
+	if p != "main": sure = false
 	if page == "controls" and p != page: _edit(false)
 	page = p
 	for c in body.get_children(): body.remove_child(c); c.queue_free()
@@ -126,7 +137,7 @@ func _change(v: Variant, k: String, again := true) -> void:
 func apply() -> void:
 	var other: bool = draft.get("quality", Quality.name_) != Quality.name_
 	if draft.has("quality") or draft.has("lines") or draft.has("fps") or draft.has("shadow"): Quality.choose(_value("quality"), _value("fps"), _value("shadow"), _value("lines")); Engine.max_fps = 30
-	for k in ["steer", "sense", "pedal", "size", "day_speed", "volume", "volume_engine", "volume_world", "shake"]: if draft.has(k): Prefs.write(k, draft[k])
+	for k in ["steer", "sense", "pedal", "size", "day_speed", "volume", "volume_engine", "volume_world", "shake", "demo"]: if draft.has(k): Prefs.write(k, draft[k])
 	if draft.has("meter"): Prefs.write("meter", draft.meter); meter.show_it(draft.meter)
 	if draft.has("report"): Prefs.write("report", draft.report); report.set_on(draft.report); report.measure(meter.visible)
 	draft.clear(); game.recall(); if other: game.say("Yeni kalite, oyunu kapatıp açınca tam uygulanır", 6)
@@ -141,7 +152,7 @@ func _settings(l: float) -> void:
 		var rates := [[30, "30"], [60, "60"]]; if Quality.top_rate() >= 118: rates.append([120, "120"])
 		sizes = [["Görüntü kalitesi", "quality", Quality.ORDER.map(func(k: String) -> Array: return [k, Quality.PRESETS[k].label])], ["Çözünürlük", "lines", Quality.resolutions()], ["Kare hızı", "fps", rates], ["Gölge kalitesi", "shadow", range(4).map(func(i: int) -> Array: return [i, SHADOWS[i]])]]
 	elif tab == "sound": sizes = [["Genel", "volume", [0.0, 1.0, .05]], ["Motor", "volume_engine", [0.0, 1.0, .05]], ["Çevre", "volume_world", [0.0, 1.0, .05]]]
-	else: sizes = [["Bir günün süresi", "day_speed", [[.6, "40 dk"], [1.2, "20 dk"], [2.4, "10 dk"], [4.8, "5 dk"]]], ["Kamera sarsıntısı", "shake", [0.0, 1.0, .1]], ["Ölçüm satırı", "meter", [[false, "Kapalı"], [true, "Açık"]]], ["Performans raporu", "report", [[false, "Kapalı"], [true, "Açık"]]]]
+	else: sizes = [["Bir günün süresi", "day_speed", [[.6, "40 dk"], [1.2, "20 dk"], [2.4, "10 dk"], [4.8, "5 dk"]]], ["Kamera sarsıntısı", "shake", [0.0, 1.0, .1]], ["Demo: sınırsız para", "demo", [[false, "Kapalı"], [true, "Açık"]]], ["Ölçüm satırı", "meter", [[false, "Kapalı"], [true, "Açık"]]], ["Performans raporu", "report", [[false, "Kapalı"], [true, "Açık"]]]]
 	for r in sizes: _row(Vector2(x, y), r[0], r[1], r[2]); y += 80
 	if tab == "game" and report.on:
 		var got := Ui.label("", 20, Ui.FADED); _put(Ui.button("Kartı ölç", func() -> void: close(); tour.start(), false, "", 24, Vector2(170, 58)), Vector2(x + 890, y - 80)); _put(Ui.button("Raporu indir", func() -> void: got.text = report.save(), false, "", 24, Vector2(230, 58)), Vector2(x + 650, y - 80)); _put(got, Vector2(x, y + 6), Vector2(980, 30))

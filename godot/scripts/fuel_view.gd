@@ -22,8 +22,9 @@ func update(dt: float) -> void:
 	if game.scenery.shapes.is_empty() or game.tools.boards.is_empty(): return
 	if not can: _late()
 	var f := game.camp.fuel; var n := f.nozzle; var car := game.view.global_transform; var eye := game.cam.global_transform; var g := game.gait
-	can.visible = true
+	var flat: bool = Cars.at.lidded and f.at == "truck" and (n.is_empty() or n.to == "hand" or n.to == "tank"); can.visible = not flat or game.tail > .03 # under the lid of a boot it lies down, and stands up to be filled
 	if f.at is Array: can.global_transform = Transform3D(Basis(Vector3.UP, f.at[2]), Vector3(f.at[0], World.height(f.at[0], f.at[1]), f.at[1]))
+	elif flat: can.global_transform = car * Transform3D(Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP), Fuel.SHELF + Vector3(-.23, .09, 0))
 	elif f.at == "truck": can.global_transform = car * Transform3D(Basis(Vector3.UP, PI / 2), Fuel.SHELF)
 	elif f.pouring: # its spout in the neck; the emptier it gets the higher the bottom comes
 		var b := Basis(Vector3.BACK, PI / 2 - .42 + (1 - f.can / Fuel.CAN) * .8); can.global_transform = car * Transform3D(b * Basis(Vector3.UP, PI), Fuel.FILLER + Vector3(.05, .045, 0) - b * Vector3(-.15, .44, 0))

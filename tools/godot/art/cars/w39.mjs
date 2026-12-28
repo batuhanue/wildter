@@ -1,0 +1,48 @@
+import * as K from './kin.mjs'
+import {golf} from './w03.mjs'
+import {golfunder,golfin} from './w13.mjs'
+const {rect,round,lerp,bend}=K,Q=Math.PI/2,FACE=[[-.667,.675,.050],[.667,.675,.050],[.667,.874,.050],[-.667,.874,.050]]
+/** The quick one: two doors, four round lamps, a tube before the bumper. */
+export default {...golf,id:'39',name:'Rallye 86',R:.335,tw:.215,hw:.832,nose:1.905,sill:.34,lowF:.36,lowB:.36,yt:.878,fit:.045,rr:.200,tum:.200,
+ rear:[[.38,-1.97],[.89,-1.965],[1.004,-1.93],[1.560,-1.290]],edge:[[1.86,.908],[1.39,.994],[.72,1.060],[.05,1.062],[-.9,1.072],[-1.9,1.084]],rail:[[.30,1.515],[-.005,1.552],[-.65,1.561],[-1.291,1.534]],A:[[.750,1.048],[.222,1.522]],
+ archF:[.405,.18,.758,.34,.36,.34],archB:[.400,.18,.750,.34,.34,.42],doors:[{a:.808,a1:.748,b:-.434,b1:-.440,b2:-.405,sill:.42,hy:.978,hz:.150,win:[[[.645,1.090,.012],[-.248,1.095,.015],[-.312,1.494,.03],[.196,1.492,.05]]]}],side:[[[-.339,1.105,.03],[-.452,1.500,.03],[-.912,1.490,.08],[-1.177,1.112,.05]]],
+ lines:[],dv:[.60,.69,.45,.80,.90],hl:[[.40,.004,.03]],age:[.30,.50,.35],filler:{side:-1,z:-1.173,y:.982,w:.105,h:.105,r:.052},colours:{paint:0xa03833,cloth:0x55524e,soft:0x2c2c2d,hard:0x343536,liner:0x6b625c,rim:0x4b4c4d,pan:0x7a5f50,trim:0x1f2121},
+ mouth:[round(FACE,0,4)],cr:.090,rake:[[.36,-.105],[.42,-.045],[.50,0],[.80,0],[.90,-.006]],drip:'trim',wheel:{tread:'at',rim:'holes',stuff:'alloy',hex:0x84868a,hub:'cap',hubStuff:'iron',holes:8,hr:.062,hc:.62,dish:.34},
+ under:{...golfunder,pipe:{x:.06,cat:.42,muffler:-.20,rear:-1.55,tail:[.42,.24,-1.99],two:1},tank:{at:[-.04,.30,-.82],size:[.86,.18,.36]}},
+ in:golfin({cardHex:0x38393a,door:{stuff:'cloth',hex:0x4a4846,trim:'red'},pillar:'liner',seat:{stuff:'cloth',hex:0x5a5753,side:'cloth',sideHex:0x3f3d3b,fold:0x2f2e2d,seam:0x8a3a34,pipes:1,bolster:.09},
+  dash:{h:.30,topHex:0x2f3031,stuff:'hard',hex:0x343637,cluster:{w:.38,h:.140,hood:.02,out:.02,kind:'twin',max:240,rev:8},vents:[[-.64,.03,.06,.06],[.60,.04,.10,.05]],stack:{w:.27,x:.03,y:.118,panel:'hard',hex:0x2f3132,list:[{t:'radio',h:.055},{t:'heater',h:.045},{t:'vents',h:.052},{t:'cubby',h:.045}]}},
+  wheel:{kind:'pad',hub:'pad',r:.186,t:.0145},mid:{w:.115,h:.17,hex:0x303233,gear:{boot:'soft',h:.19},transfer:null,brake:{x:.02}}}),
+ body(k,s){
+  const f=k.far,M=K.front(k,s),T=M.tail,N=M.nose,sg=[1,-1],X=.567,Y=.774,R=.116,n=f?10:34,out=K.raised
+  // The face lies back in a black frame: a deep bowl at each end with its round lamp, seven louvres from bowl to bowl.
+  const F=round(FACE,0,f?1:5);K.sheet(k,N,[[-.667,.675],[.667,.675],[.667,.874],[-.667,.874]],'ink',{o:-.058,deep:0});K.bezel(k,N,FACE,'trim',{w:.010,h:.004,deep:.045});if(!f)K.bezel(k,out(N,.002),K.grow(F,-.004),'silver',{w:.0035,h:.0035,deep:.004,r:null})
+  for(const q of sg){const C=X*q,cl=(a,r)=>[C+Math.cos(a)*r,Math.max(.679,Math.min(.870,Y+Math.sin(a)*r))].map((v,i)=>i?v:Math.max(-.663,Math.min(.663,v))),W=[[R,-.004],[R-.004,-.004],[.103,-.036],[.088,-.046]]
+   k.on('trim').loft(W.map(([r,o])=>Array.from({length:n},(_,i)=>{const [x,y]=cl(i/n*2*Math.PI,r),p=N(x,y);return [p[0],p[1],p[2]+o]})),{closed:true})
+   if(!f)k.on('silver').loft([[R+.0005,-.012],[R+.001,-.001],[R-.004,.0005],[R-.0045,-.006]].map(([r,o])=>Array.from({length:n},(_,i)=>{const [x,y]=cl(i/n*2*Math.PI,r),p=N(x,y);return [p[0],p[1],p[2]+o]})),{closed:true})}
+  K.lamp(k,M,{kind:'round',x:X,y:Y,r:.078,o:-.030,ring:'chrome',yaw:.07})
+  for(let i=0;i<7;i++){const y=lerp(.694,.853,i/6),e=X-Math.sqrt(Math.max(.0004,R*R-(y-Y)**2))-.001,xs=f?[-e,0,e]:[-1,-.7,-.4,0,.4,.7,1].map(v=>v*e);k.on('trim').loft([[-.050,-.004],[-.012,-.0085],[-.008,-.006],[-.009,.004],[-.050,.010]].map(([o,d])=>xs.map(x=>{const p=N(x,y+d);return [p[0],p[1],p[2]+o]})),{closed:false});if(!f)k.on('silver',0x8d8f90).loft([[-.0085,-.0068],[-.0065,-.0060],[-.0070,-.0035]].map(([o,d])=>xs.map(x=>{const p=N(x,y+d);return [p[0],p[1],p[2]+o]})),{closed:false})}
+  {const p=N(0,.792);k.at([0,.792,p[2]+.002],[Q,0,0],()=>{k.on('black').lathe([[.052,-.02],[.052,.002],[.046,.006]],f?10:28);k.on('chrome').lathe([[.049,.002],[.047,.009],[.042,.010],[.040,.005]],f?10:28)});K.badge(k,s.brand,[0,.792,p[2]+.009],.038)}
+  // The bumper: a pale worn top, a broad face with the amber let into it, ends that meet the arch.
+  const P=[[-.02,.666],[.060,.665],[.088,.655],[.100,.640],[.102,.545],[.092,.522],[.060,.513],[-.05,.512]],W=K.wall(N,.58),e=s.FU+s.FX-1.690;K.sweep(k,N,e,P,'trim',{y:.58,slim:.55});if(!f)K.sweep(k,N,e-.002,[[.1005,.640],[.1035,.637],[.1035,.633],[.1010,.630]],'black',{y:.58,slim:.55})
+  K.twin(k,W,[[.470,.549,.008],[.655,.549,.008],[.655,.612,.008],[.470,.612,.008]],'black',{o:.1035,deep:.006});K.twin(k,W,[[.478,.556,.005],[.647,.556,.005],[.647,.605,.005],[.478,.605,.005]],'amber',{o:.107,deep:.008})
+  if(!f)for(const q of sg)for(const x of [.535,.59]){const p=out(W,.109)(x*q,.58);k.on('amber',0xb8541c).box(.002,.044,.002,p,.0005)}
+  // The apron falls back below it, with its lip; dark air between.
+  K.sweep(k,N,.800,[[.001,.414],[.026,.404],[.032,.384],[.022,.366],[-.02,.360]],'paint',{y:.42,slim:.4});K.sheet(k,N,[[-.42,.425],[.42,.425],[.42,.506],[-.42,.506]],'ink',{o:.004,deep:.002})
+  // Two driving lamps stand on the tube; it frames the pierced plate and ends under the car.
+  const z0=1.836,z1=2.001,y0=.282,y1=.474,pl=(x,y)=>[x,y,lerp(z0,z1,(y-y0)/(y1-y0))],hs=f?[]:[-2,-1,0,1,2].map(i=>{const x=i*.128;return round([[x-.042,.335,.020],[x+.006,.335,.020],[x+.042,.418,.020],[x-.006,.418,.020]],0,4)})
+  k.on('ink').grid(1,1,(a,b)=>[(a*2-1)*lerp(.415,.340,b),lerp(y0+.004,y1-.006,b),lerp(z0,z1,b)-.020],{});k.on('alloy',0x8f8c86).panel(round([[-.428,y0,.03],[.428,y0,.03],[.352,y1,.012],[-.352,y1,.012]],0,f?1:4),hs,pl,{deep:.010,r:.004,back:true});k.tube([pl(-.350,y1+.003),pl(.350,y1+.003)],.011,f?5:9);k.grid(1,1,(a,b)=>[(a*2-1)*lerp(.425,.40,b),lerp(y0+.004,y0-.012,b),lerp(z0,z0-.24,b)],{flip:true});k.grid(1,1,(a,b)=>[(a*2-1)*lerp(.425,.40,b),lerp(y0,y0-.016,b),lerp(z0,z0-.24,b)])
+  k.on('grille',0x373837).tube(bend([[-.430,.300,1.60],[-.468,.292,1.80],[-.290,.640,2.052],[.290,.640,2.052],[.468,.292,1.80],[.430,.300,1.60]],.10),.0265,f?6:14)
+  if(!f)k.both(()=>{k.on('iron').box(.030,.040,.190,[.200,.560,1.955],.005);k.box(.060,.060,.010,[.385,.430,1.945],.004,[-.6,0,0]);for(const y of [.36,.44]){const p=pl(lerp(.392,.362,(y-.36)/.08),y);k.on('steel').at([p[0],p[1],p[2]+.004],[Q-.7,0,0],()=>k.lathe([[.010,0],[.009,.005],[0,.007]],10))}})
+  K.lamps(k,[[-.242,.763,2.014],[.242,.763,2.014]],{r:.081,ring:'trim',cage:0,stuff:'grille'});if(!f)for(const q of sg){k.on('chrome').at([.242*q,.763,2.014],[Q,0,0],()=>k.lathe([[.0765,.012],[.0755,.018],[.072,.013]],26));k.on('steel').lathe([[.009,.660],[.013,.664],[.013,.672],[.007,.674],[.007,.690]],8,[.242*q,0,2.035])}
+  // Behind: hatch between thick posts, three-field lamps, a lip over the glass, one deep bumper.
+  K.lid(k,s,{y0:.635,y1:1.508,win:[[-.575,1.106,.05],[.575,1.106,.05],[.500,1.442,.06],[-.500,1.442,.06]]});const L=(a,b,c,d,st,o=.014)=>K.lens(k,T,[[a,c],[b,c],[b,d],[a,d]],st,{o,rib:.020,r:.006});L(.505,.835,.872,.930,'amber');L(.505,.835,.786,.864,'red');L(.610,.835,.718,.780,'red');L(.505,.604,.718,.780,'clear');k.faint(()=>{for(const q of sg)K.bezel(k,T,[[.499*q,.712,.01],[.841*q,.712,.01],[.841*q,.936,.01],[.499*q,.936,.01]],'black',{w:.005,h:.010,deep:.005})})
+  K.sweep(k,T,M.sOfB(-1.690),P.map(([o,y])=>[o*.95,y]),'trim',{y:.58,slim:.55});K.sweep(k,T,.86,[[-.02,.515],[.030,.510],[.036,.470],[.024,.405],[.010,.375],[-.03,.368]],'paint',{y:.46});K.plate(k,s,[0,.792,s.dish(0,.792)-.010],Math.PI,0,.46,.105)
+  k.bone('hatch',()=>{const D=(x,y,o)=>[x,y,s.dish(x,y)-o];if(!f){K.bezel(k,T,[[-.270,.722,.02],[.270,.722,.02],[.290,.862,.02],[-.290,.862,.02]],'paint',{w:.007,h:.004,deep:.002});k.on('black').box(.34,.022,.028,D(0,.858,.008),.006);k.both(()=>k.on('lamp').box(.045,.008,.018,D(.095,.846,.010),.002));k.at(D(0,.918,.002),[-Q,0,0],()=>k.on('black').lathe([[.020,-.002],[.018,.010],[.012,.012],[0,.010]],18));k.on('black').at(D(0,1.068,.002),[-Q,0,0],()=>k.lathe([[.016,-.002],[.015,.020],[0,.022]],12));k.tube([D(0,1.068,.024),D(-.14,1.118,.028),D(-.24,1.148,.024)],.0055,6);k.tube([D(-.02,1.113,.014),D(-.20,1.143,.016),D(-.42,1.178,.014)],.0055,6)}K.emblem(k,s,0,.992,.044);K.script(k,s,'RALLYE',-.50,.992,.026,'red');K.script(k,s,'86',.60,.992,.026)
+   // The lip over the glass.
+   k.on('trim').loft([[.535,.0],[.49,.040],[.30,.062],[0,.070],[-.30,.062],[-.49,.040],[-.535,.0]].map(([x,d])=>{const y=1.482,z=s.dish(x,y);return [[x,y+.024,z+.014],[x,y+.022,z-.030-d*.6],[x,y+.012,z-.040-d],[x,y-.004,z-.030-d*.8],[x,y-.014,z-.002]]}),{closed:true,caps:true})})
+  // Along the doors: the rubber strip, the dark sill, broad black arches, the marker, the small brass tag.
+  {const c=d=>z=>.876+d-.050*Math.max(0,(z-.80)/1.015)**1.5;K.strip(k,s,1.80,-1.80,[[-.002,c(.0085)],[.0042,c(.0035)],[.0046,c(0)],[-.002,c(-.0045)]],'paint')}K.strip(k,s,.80,-.86,[[0,.628],[.012,.624],[.016,.612],[.016,.588],[.012,.576],[0,.572]],'trim');K.strip(k,s,.86,-.86,[[0,.446],[.012,.440],[.020,.424],[.020,.370],[.008,.340],[-.03,.326]],'trim')
+  K.flares(k,s,{stuff:'trim',prof:[[0,-.03],[-.002,.026],[.006,.038],[.034,.042],[.050,.039],[.074,.020],[.086,-.004]]});K.flaps(k,s,[1],{y0:.17,y1:.38,w:.20})
+  K.side(k,s,1.787,.769,()=>{k.on('black').box(.054,.054,.006,[0,0,0],.018);k.on('red').box(.043,.043,.012,[0,0,.002],.016)});if(!f)K.side(k,s,.880,.796,()=>{k.on('copper').box(.050,.040,.004,[0,0,.001],.004);k.on('ink').box(.040,.012,.005,[0,.006,.0015],.001)})
+  K.hoodslots(k,s,.985,.050,.355,17,{len:.070,w:.012});K.fit(k,s,{wipers:{x:[.47,-.02],len:.56},mirror:{kind:'square',stuff:'trim',w:.185,h:.132,z:.475,y:1.124,out:.088}})
+ }}

@@ -98,15 +98,16 @@ func drive(game: Game, dt: float) -> void:
 	for r in [smoke, bits, drops]: r.node.material_override.set_shader_parameter("uDay", light); r.node.visible = r.last > clock
 	_shine(game, body, t); _exhaust(game, t, body, v, dt); _wheels(game, t, body, v, light, dt)
 
-## Tail lights burn with the engine and flare up with the brakes; head lights by night.
+## Tail lights burn with the head lights and flare up with the brakes; by day they are dark red glass.
 var lit := Vector2(-1, -1)
 func _shine(game: Game, body: Transform3D, t: Truck) -> void:
-	var night: float = game.day.state.night; var now := Vector2(1.0 if t.running else 0.0, 1.0 if t.running and (t.pedal > .06 or t.handbrake) else 0.0)
+	var night: float = game.day.state.night; var head: float = (2.0 if game.cinema.on else maxf(night, .72)) if game.lamps == 1 else 0.0 if game.lamps == 0 else night # as the lamps themselves
+	var now := Vector2(1.0 if t.running and head > .28 else 0.0, 1.0 if t.running and t.pedal > .06 else 0.0)
 	if now != lit: lit = now; for m: ShaderMaterial in game.view.mats.values(): m.set_shader_parameter("lit", lit)
 	var eye := (game.cam.global_position - body.origin).normalized().dot(body.basis.z)
 	for i in 4:
-		var back := i < 2; var side := -1 if i % 2 else 1; var k := clampf((-eye if back else eye) * 1.6 - .15, 0, 1) * ((.35 * lit.x + .75 * lit.y) * (.55 + .45 * night) if back else clampf((night - .28) * 2, 0, 1) * 1.6)
-		flares.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * (.62 if back else 1.2)), body * (Vector3(side * .803, .18, -2.04) if back else Vector3(side * .61, .18, 1.87)))); flares.set_instance_color(i, Color(k, k * .05, k * .025) if back else Color(k, k * .88, k * .66))
+		var back := i < 2; var side := -1 if i % 2 else 1; var k := clampf((-eye if back else eye) * 1.6 - .15, 0, 1) * ((.35 * lit.x + .75 * lit.y) * (.55 + .45 * night) if back else clampf((head - .28) * 2, 0, 1) * (1.6 if head <= 1 else 1.9))
+		flares.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * (.62 if back else 1.2)), body * ((Cars.at.stop if back else Cars.at.head) * Vector3(side, 1, 1)))); flares.set_instance_color(i, Color(k, k * .05, k * .025) if back else Color(k, k * .88, k * .66))
 	var fire := borrow != Vector3.INF and power > 0; flares.set_instance_transform(4, Transform3D(Basis.from_scale(Vector3.ONE * (2.6 if warm else 1.0)), borrow if fire else Vector3.DOWN * 900)); flares.set_instance_color(4, Color(1, .42, .12) * clampf(power / 30, 0, .6) if fire else Color.BLACK)
 
 func _puff(n: int, tip: Vector3, dir: Vector3, vel: Vector3, dt: float, o: Array) -> void: # speed, shade, alpha, size, grow, life, spread
@@ -118,7 +119,7 @@ func _puff(n: int, tip: Vector3, dir: Vector3, vel: Vector3, dt: float, o: Array
 ## more of it the harder the hit and the looser the ground (groundContact.ts, burst).
 func burst(game: Game, i: Impact) -> void:
 	var t := game.truck; var part := minf(1, i.force / 7); var v := t.linear_velocity; var spots := []; var light: float = game.day.state.daylight
-	if i.crashed: spots.append(t.global_transform * Vector3(i.crash.from.x * .9, -.35, i.crash.from.z * 1.95))
+	if i.crashed: spots.append(t.global_transform * Vector3(i.crash.from.x * .9, -.35, i.crash.from.z * 1.95 * Cars.at.under.y / 4.75))
 	else: for w in 4: if t.touch[w]: spots.append(t.point[w])
 	for at in spots:
 		var kind := World.kind(at.x, at.z); var some: Array = DUST.get(kind, [0xc8cacd, .15]); var n := roundi((14 if i.crashed else 9) * part * minf(1.2, .25 + some[1] * .75))
@@ -133,28 +134,28 @@ func _exhaust(game: Game, t: Truck, body: Transform3D, v: Vector3, dt: float) ->
 		phase = game.phase
 	since += dt; var on := phase == "RUNNING" or phase == "CATCHING"; warmth = minf(1, warmth + dt / 120) if on else maxf(0, warmth - dt / 600); var gas := absf(t.throttle)
 	if on:
-		var tip := body * Vector3(-.58, -.318, -2.13); var dir := (body.basis * Vector3(-.12, -.08, -1)).normalized(); var r := t.rpm / 1000; var cold := 1 - warmth; var heavy := gas * clampf(t.lab.et / 265, 0, 1); var rate := 7 + r * 4 + heavy * 26
+		var tip: Vector3 = body * Cars.at.tip; var dir := (body.basis * Vector3(.12 * signf(Cars.at.tip.x), -.08, -1)).normalized(); var r := t.rpm / 1000; var cold := 1 - warmth; var heavy := gas * clampf(t.lab.et / game.sound.full, 0, 1); var rate := 7 + r * 4 + heavy * 26
 		var o := [2.2 + r * 1.3, .72 - .5 * heavy + .18 * cold, .07 + .22 * heavy + .07 * cold, .1, .5 + .2 * r, 2.2 + cold, .35]
 		if since < 3.2:
 			var k := pow(1 - since / 3.2, .7); o = [o[0] + 1.4 * k, o[1] * (1 - k) + .24 * k, o[2] * (1 - k) + .24 * k, .1, o[4] + .35 * k, o[5] + 1.1 * k, .7]; rate += 50 * k
 		acc += dt * rate; var n := int(acc); acc -= n; _puff(n, tip, dir, v, dt, o)
 		var stab := (gas - throttle) / maxf(dt, 1e-3)
-		if stab > 2.5 and phase == "RUNNING": _puff(mini(10, roundi(stab * 1.2)), tip, dir, v, dt, [3.4, .1, .42, .16, 1.25, 2.4, .5])
+		if stab > 2.5 and phase == "RUNNING": var soot := "d" in str(Cars.of(t.id).get("sound", ["", 8, ""])[2]); _puff(mini(18 if soot else 10, roundi(stab * (2.2 if soot else 1.2))), tip, dir, v, dt, [3.4, .05 if soot else .1, .62 if soot else .42, .16, 1.25, 2.4, .5])
 	throttle = gas
 
 static func lay(n: Vector3, f: Vector3) -> Basis:
 	f = f.slide(n); f = f.normalized() if f.length_squared() > 1e-5 else n.cross(Vector3.RIGHT).normalized(); return Basis(n.cross(f), n, f)
 
 func _wheels(game: Game, t: Truck, body: Transform3D, v: Vector3, light: float, dt: float) -> void:
-	var fast := absf(t.speed); var fw := body.basis.z; var settle := 1 - exp(-dt * 9); var foot := []; var dim := .32 + .68 * light; var down := 0; var rate := 0.0; var seen := 0; var goal := dirt_color; var hubs := t.hubs(body, [game.axle(0), game.axle(1)])
+	var fast := absf(t.speed); var fw := body.basis.z; var settle := 1 - exp(-dt * 9); var foot := []; var wide: float = Cars.of(t.id).get("width", .26); var dim := .32 + .68 * light; var down := 0; var rate := 0.0; var seen := 0; var goal := dirt_color; var hubs := t.hubs(body, game.drawn.slice(1)); var low_ := 0.0
 	shade.node.visible = true
 	for i in 4:
 		var on := t.touch[i]; var kind := t.under[i]; var n: Vector3 = t.normal[i]
 		if on: normal[i] = normal[i].lerp(n, settle).normalized()
-		var up: Vector3 = normal[i]; foot.append(body * hubs[i].origin - up * (Truck.RADIUS - game.low[i]))
+		var up: Vector3 = normal[i]; var lift := lerpf(.085, .028, smoothstep(.62, .94, World.road(t.point[i].x, t.point[i].z))); low_ += lift / 4; foot.append(body * hubs[i].origin - up * (game.truck.radius - game.low[i]))
 		var head := (body.basis * Vector3(sin(t.angle[i]), 0, cos(t.angle[i])))
 		dark[i] += ((minf(.78, (.36 + .34 * clampf(t.load_[i] / 4200, .25, 1.25)) * dim) if on else 0.0) - dark[i]) * settle
-		shade.mm.set_instance_transform(i, Transform3D(lay(up, head) * Basis.from_scale(Vector3(.26 * 1.8, 1, Truck.RADIUS * 1.9)), foot[i] + up * .085)); shade.mm.set_instance_custom_data(i, Color(dark[i], 0, 0, 0))
+		shade.mm.set_instance_transform(i, Transform3D(lay(up, head) * Basis.from_scale(Vector3(wide * 1.8, 1, game.truck.radius * 1.9)), foot[i] + up * lift)); shade.mm.set_instance_custom_data(i, Color(dark[i], 0, 0, 0))
 		if not on: stamp[i] = Vector3.INF; carry[i] = 0.0; continue
 		down += 1; var p: Vector3 = t.point[i]; var k := i ^ 1; var slip := absf(t.lab.slip[k]); var side := rad_to_deg(atan2(absf(t.lab.dv[k]), maxf(1, absf(t.lab.du[k])))); var hard := kind == 0 or kind == 4
 		if DIRT.has(kind):
@@ -166,7 +167,7 @@ func _wheels(game: Game, t: Truck, body: Transform3D, v: Vector3, light: float, 
 		else:
 			var gap: Vector3 = p - stamp[i]
 			if gap.length_squared() > .18:
-				if gap.length_squared() < 16: skids.add(Transform3D(lay(n, gap) * Basis.from_scale(Vector3(.26 * 1.12, 1, clampf(gap.length() * 1.18, .48, 1.05))), (p + stamp[i]) * .5 + n * .073), Color(lin(0x141517), 1) * .72, Color()); skids.node.visible = true
+				if gap.length_squared() < 16: skids.add(Transform3D(lay(n, gap) * Basis.from_scale(Vector3(wide * 1.12, 1, clampf(gap.length() * 1.18, .48, 1.05))), (p + stamp[i]) * .5 + n * (lift - .008)), Color(lin(0x141517), 1) * .72, Color()); skids.node.visible = true
 				stamp[i] = p
 		var much: float = (minf(1.5, slip * 2.2 + side * .04) if skid and fast > 2.2 else 0.0) if hard else (maxf(0, fast - 2.2) * .075 + maxf(0, slip - .14) * 1.9) * DUST[kind][1] * (1.0 if kind in [3, 6] else 1 - .9 * game.day.weather.z) # wet ground raises no dust
 		if much > .06:
@@ -181,7 +182,7 @@ func _wheels(game: Game, t: Truck, body: Transform3D, v: Vector3, light: float, 
 		# Rain lies on hard ground: the tread lifts it as it does the shallows of a lake.
 		var film := hard and game.day.weather.z > .3
 		if not film and not SPRAY.has(kind) or game.walker: carry[i] = 0.0; continue
-		var s: Array = SPRAY[6 if film else kind]; var tread := t.lab.w[k] * Truck.RADIUS; var gap2 := absf(tread - t.lab.du[k]); var wet := film or kind == 6; var depth := .34 * game.day.weather.z * minf(1, absf(t.lab.du[k]) / 9) if film else 1.0
+		var s: Array = SPRAY[6 if film else kind]; var tread := t.lab.w[k] * game.truck.radius; var gap2 := absf(tread - t.lab.du[k]); var wet := film or kind == 6; var depth := .34 * game.day.weather.z * minf(1, absf(t.lab.du[k]) / 9) if film else 1.0
 		carry[i] += (s[0] * maxf(0, gap2 - .3) + s[1] * maxf(0, absf(t.lab.du[k]) - 1.2)) * depth * minf(dt, .05); var count := mini(12, int(carry[i])); carry[i] -= count
 		if count: _throw(count, s, wet, p, head, tread, v, gap2)
 	if game.day.weather.y: rate -= .16 * game.day.weather.y; seen += 1 # the rain washes the truck
@@ -190,7 +191,18 @@ func _wheels(game: Game, t: Truck, body: Transform3D, v: Vector3, light: float, 
 		for m in game.view.mats.values(): m.set_shader_parameter("dirt", dirt); m.set_shader_parameter("dirt_color", Vector3(dirt_color.r, dirt_color.g, dirt_color.b))
 	under += ((.42 + .07 * down if down >= 2 else 0.0) - under) * settle; var up := ((foot[3] - foot[0]) as Vector3).cross(foot[2] - foot[1]).normalized()
 	if up.y < 0: up = -up
-	shade.mm.set_instance_transform(4, Transform3D(lay(up, fw) * Basis.from_scale(Vector3(2.45, 1, 4.75)), (foot[0] + foot[1] + foot[2] + foot[3]) * .25 + up * .085)); shade.mm.set_instance_custom_data(4, Color(under * dim, 1, 0, 0))
+	shade.mm.set_instance_transform(4, Transform3D(lay(up, fw) * Basis.from_scale(Vector3(Cars.at.under.x, 1, Cars.at.under.y)), (foot[0] + foot[1] + foot[2] + foot[3]) * .25 + up * low_)); shade.mm.set_instance_custom_data(4, Color(under * dim, 1, 0, 0))
+
+## A tyre lets go: air and dust out of its side, and shreds of the tread over the ground.
+func rip(game: Game, i: int) -> void:
+	var t := game.drawn[0]; var h := Gear.HUBS[i]; var side := t.basis.x * signf(h.x); var p: Vector3 = t * Vector3(h.x, game.view.data.rig["hub%d" % i].at.y - .22, h.y) + side * .16; var v := game.truck.linear_velocity; var light: float = game.day.state.daylight
+	for n in 26:
+		var w := side * randf_range(1.2, 4.2) + Vector3(randf() - .5, randf_range(-.1, .9), randf() - .5) * 2.2 + v * .55; var life := randf_range(.6, 1.5)
+		smoke.add(Transform3D(Basis(w, Vector3(clock, life, randf_range(.55, 1.25)), Vector3.ZERO), p + side * randf() * .1), lin(0xb7a88e) * (.42 + .62 * light), Color(randf(), 1, 0, 0)); smoke.last = maxf(smoke.last, clock + life)
+	for n in 34:
+		var w := side * randf_range(.8, 4.5) + Vector3(randf() - .5, randf_range(.5, 1.5), randf() - .5) * 3.0 + v * .7; var land := (w.y + sqrt(w.y * w.y + 5.0)) / 9.81
+		bits.add(Transform3D(Basis(w, Vector3(clock, land + randf_range(1.4, 2.6), land), Vector3(-randf_range(.02, .05) if n % 3 else randf_range(.02, .035), randf() * 6.3, randf() * 6.3)), p), lin([0x17181a, 0x222326, 0x2c2d2f].pick_random()), Color((randf() - .5) * 22, 0, 0, 0))
+	bits.last = maxf(bits.last, clock + 4)
 
 ## Leaves and petals off a bush the truck runs through; `dust` for what a saw throws: many small crumbs.
 func leaves(p: Vector3, tint: Array, v: Vector3, h: float, dust := false) -> void:
