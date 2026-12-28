@@ -28,7 +28,7 @@ export default {id:'16',name:'Farmhand',brand:'Kuroda',wb:2.916,hw:.825,R:.384,t
   wheel:{kind:'pad',hub:'pad',r:.203,t:.0135},mid:{box:0,gear:{ribs:6,x:.02,h:.26,z:.14},transfer:{x:-.12,h:.18,z:.10},brake:{x:.14,z:-.18}}},
  within(k,s,r){k.bone('steering',()=>{const [x,y,z]=r.wc;k.on('inblack').lathe([[0,-.016],[.013,-.012],[.019,0],[.013,.013],[0,.017]],14,[x-.135,y+.135,z-.085])})},
  body(k,s){
-  const f=k.far,sg=[1,-1],M=K.front(k,s),N=M.nose,IRON=0x686c61,DARK=0x3d3e38
+  const f=k.far,sg=[1,-1],M=K.front(k,s),N=M.nose,IRON=0x686c61,DARK=0x2c2d26
   // One frame of the car's own colour round lamps and grille, bright along its upper edge; everything in it stands back.
   K.sheet(k,N,[[-.735,.838],[.735,.838],[.735,1.034],[-.735,1.034]],'black',{o:-.045,deep:0})
   K.sheet(k,N,[[-.772,.822,.035],[.772,.822,.035],[.772,1.048,.035],[-.772,1.048,.035]],'paint',{o:.006,deep:.040,edge:.005,holes:[[[-.446,.843,.012],[.446,.843,.012],[.446,1.022,.012],[-.446,1.022,.012]],...sg.map(q=>[[.480*q,.843,.020],[.726*q,.843,.020],[.726*q,1.024,.020],[.480*q,1.024,.020]])]})

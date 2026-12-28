@@ -4,7 +4,7 @@ import {boxer} from './w04.mjs'
 const {rect,round,lerp,bend}=K,Q=Math.PI/2
 const GRILLE=[[-.284,.655,.04],[.284,.655,.04],[.350,.780,.05],[.290,.857,.06],[-.290,.857,.06],[-.350,.780,.05]],SLOT=[[-.378,.402,.012],[.378,.402,.012],[.398,.484,.012],[-.398,.484,.012]]
 /** The raised estate in green, with the tray and the lamp bar on its roof. */
-export default {...estate,id:'38',name:'Valais Estate',colours:{paint:0x507064,cloth:0x5f8468,soft:0x2f3132,hard:0x3b3d3e,hard2:0x4a4c4d,liner:0x7a7d74,clad:0x4d5052,carpet:0x26302a,inpaint:0x4a675f,pan:0x5d7a62},
+export default {...estate,id:'38',name:'Valais Estate',colours:{paint:0x507064,cloth:0x5f8468,soft:0x2f3132,hard:0x3b3d3e,hard2:0x4a4c4d,liner:0x7a7d74,clad:0x333639,carpet:0x26302a,inpaint:0x4a675f,pan:0x5d7a62},
  hw:.880,R:.355,tw:.225,nose:2.172,bow:.125,yt:.872,N:1.86,faceIn:-.48,fit:.045,rake:[[.29,-.045],[.40,-.004],[.55,0],[.70,-.012],[.86,-.045]],
  edge:[[2.10,.890],[1.95,.915],[1.70,.958],[1.3,1.000],[.9,1.030],[.66,1.045],[-.36,1.094],[-1.25,1.128],[-2.3,1.160]],rail:[[.10,1.505],[-.35,1.548],[-1.16,1.552],[-1.86,1.512]],
  sec:[[.33,.045],[.48,.012],[.64,0],[.80,.002],[.97,.012],[1.08,.040]],lines:[[.975,.007,.045]],A:[[.830,1.040],[.100,1.500]],tum:.180,
@@ -19,7 +19,7 @@ export default {...estate,id:'38',name:'Valais Estate',colours:{paint:0x507064,c
   K.grille(k,s,M,{line:round(GRILLE,0,f?1:5),x0:-.350,x1:.350,y0:.655,y1:.857,n:4,t:.017,d:.030,stuff:'black',frame:'silver',fat:.015});{const p=N(0,.757);k.at([0,.757,p[2]+.004],[-.06,0,0],()=>{k.on('silver').plate(C(0,0,.064,.037,f?10:28),[],{deep:.034,r:.005});k.on('badge',0x24406c).plate(C(0,0,.055,.029,f?10:28),[],{deep:.004,r:.002,at:[0,0,.003]});k.on('black').box(.40,.012,.010,[0,0,-.012],.003)});K.badge(k,s.brand,[0,.757,p[2]+.012],.020)}
   // The lamps: one glass drawn out into the wing, its lower edge bellied round the big lens.
   const L=[[.410,.729,.012],[.505,.738,.03],[.560,.714,.03],[.660,.714,.03],[.725,.737,.03],[.872,.744,.02],[.905,.897,.02],[.760,.905,.05],[.620,.896,.08],[.485,.852,.05],[.445,.805,.03]]
-  K.lens(k,LN,L,'lampbowl',{o:.003,frame:'black',deep:.02});K.lens(k,LN,[[.805,.812,.01],[.878,.816,.01],[.888,.884,.015],[.818,.886,.01]],'amber',{o:.0075,deep:.004});K.lens(k,LN,[[.462,.772,.02],[.535,.768,.02],[.560,.848,.03],[.500,.840,.03]],'silver',{o:.0065,deep:.004})
+  K.lens(k,LN,L,'silver',{o:.003,frame:'black',deep:.02});K.lens(k,LN,[[.805,.812,.01],[.878,.816,.01],[.888,.884,.015],[.818,.886,.01]],'amber',{o:.0075,deep:.004});K.lens(k,LN,[[.462,.772,.02],[.535,.768,.02],[.560,.848,.03],[.500,.840,.03]],'smoke',{o:.0065,deep:.004})
   if(!f)for(const q of sg)for(const [x,y,r,st] of [[.622,.788,.060,'lamp'],[.744,.808,.040,'lamp']]){const d=.02,g=(LN(x*q+d,y)[2]-LN(x*q-d,y)[2])/(LN(x*q+d,y)[0]-LN(x*q-d,y)[0]);k.at(LN(x*q,y),[-.10,-Math.atan(g)*.8,0],()=>k.at([0,0,.005],[Q,0,0],()=>{k.on('silver').lathe([[r*1.22,-.004],[r*1.18,.002],[r*1.08,.003]],24);k.on('chrome').lathe([[r*1.10,-.004],[r*1.08,.005],[r*1.00,.006],[r*.94,.001]],24);k.on(st).lathe([[r*.94,.001],[r*.8,.006],[r*.45,.010],[0,.011]],24)}))}
   K.lens(k,LN,K.grow(round(L,0,f?1:4),-.004),'glass',{o:.022,deep:0,r:0})
   // The dark mask: a broad slot, cheeks that stand out round the fog lamps, the bright plate under the chin.

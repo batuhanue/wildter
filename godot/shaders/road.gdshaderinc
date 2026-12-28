@@ -10,7 +10,11 @@ void vertex() {
 	float g = groundAt(p.xz) + 0.05;
 	if (p.y > g - 0.6) p.y = max(p.y, g);
 	float over = p.y - g;
-	p.y -= nearTruck(p.xz) * (1.0 - smoothstep(0.10, 0.30, over)) * (0.040 + 0.95 * max(over, 0.0));
+	// Only where the ground below steps back as well (patch.gdshader), and not at the foot of a bridge, where the bank falls away along the road.
+	vec2 along = vec2(-NORMAL.z, NORMAL.x) * 2.5;
+	float laid = smoothstep(0.30, 0.70, textureLod(uRoadMask, clamp(p.xz / uWorldSize + 0.5, 0.001, 0.999), 0.0).r);
+	laid *= 1.0 - smoothstep(0.04, 0.14, g - 0.05 - 0.5 * (groundAt(p.xz + along) + groundAt(p.xz - along)));
+	p.y -= laid * nearTruck(p.xz) * (1.0 - smoothstep(0.10, 0.30, over)) * (0.040 + 0.95 * max(over, 0.0));
 	p.y -= rutDepth(p.xz);
 	vTerrainWorld = p; vRight = NORMAL.xz; vMix = CUSTOM0.xyz;
 	// Pulled a hair towards the eye along its own ray: no depth fighting with the ground.

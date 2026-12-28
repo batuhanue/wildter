@@ -2,7 +2,7 @@ import * as K from './kin.mjs'
 import {brick,brickunder} from './w19.mjs'
 const {rect,round,lerp}=K,Q=Math.PI/2
 /** The longer brick that followed: every edge ruled, a long shell on its bars. */
-export default {...brick,id:'47',gateInner:'liner',name:'740 Touring',wb:2.77,hw:.862,R:.323,track:.735,colours:{paint:0x914339,cloth:0x9a453a,vinyl:0x87382f,soft:0x2a2827,hard:0x343130,hard2:0x7d332b,liner:0x8a5a50,carpet:0x3a1f1b,rim:0x6f6d69,inpaint:0x7d3e37,clad:0x47423f,trim:0x3f3c3a},
+export default {...brick,id:'47',gateInner:'liner',name:'740 Touring',wb:2.77,hw:.862,R:.323,track:.735,colours:{paint:0x914339,cloth:0x9a453a,vinyl:0x87382f,soft:0x2a2827,hard:0x343130,hard2:0x7d332b,liner:0x8a5a50,carpet:0x3a1f1b,rim:0x6f6d69,inpaint:0x7d3e37,clad:0x2d2a28,trim:0x3f3c3a},
  nose:2.175,rear:[[.35,-2.44],[.74,-2.47],[.96,-2.45],[1.375,-2.06]],age:[.22,.45,.25],crust:[0x5e4c3d,.555],
  edge:[[2.13,.845],[1.4,.915],[.72,.956],[.3,.970],[-.4,.978],[-2.46,.978]],rail:[[.18,1.372],[-.3,1.412],[-1.1,1.410],[-2.02,1.378]],
  sec:[[.32,.045],[.46,.012],[.60,0],[.78,.003],[.905,.012],[.945,.026],[.972,.040]],roll:[.026,.028,.010,.016],A:[[.72,.940],[.18,1.372]],apil:.045,yt:.812,cr:.15,tr:.07,bow:.035,sb:.05,lip:.090,lipY:.028,tf:.035,tb:.03,tum:.175,dome:.030,edgeH:.040,crown:.008,rake:[[.32,-.04],[.52,0],[.80,-.045]],shut:z=>lerp(.672,.708,(2.13-z)/1.4),

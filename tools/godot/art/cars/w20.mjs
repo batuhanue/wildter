@@ -4,7 +4,7 @@ const {rect,round,lerp,bend}=K
 const FACE=[[-.800,.873,.055],[.800,.873,.055],[.800,1.124,.055],[-.800,1.124,.055]],SLATS=rect(-.500,.893,.500,1.089,.010,1)
 /** The cab-over lorry van with the short nose: a flat lid that slopes from the screen to a crease, a square face below it. */
 export default {
- id:'20',filler:{side:1,z:-1.00,y:1.0,w:0.18,h:0.16,r:.02},brand:'Volkner',name:'Kraft LT',wb:2.50,hw:.992,R:.352,tw:.215,rr:.212,track:.862,colours:{paint:0xcdd2d2,paint2:0x757779,cloth:0x6d6c6a,soft:0x3a3b3f,hard:0x3c3d41,liner:0x8f8c85,rim:0x6f5c49,clad:0x55534f,inpaint:0xb5b9b9,trim:0x34373b},
+ id:'20',filler:{side:1,z:-1.00,y:1.0,w:0.18,h:0.16,r:.02},brand:'Volkner',name:'Kraft LT',wb:2.50,hw:.992,R:.352,tw:.215,rr:.212,track:.862,colours:{paint:0xcdd2d2,paint2:0x757779,cloth:0x6d6c6a,soft:0x3a3b3f,hard:0x3c3d41,liner:0x8f8c85,rim:0x6f5c49,clad:0x414240,inpaint:0xb5b9b9,trim:0x34373b},
  nose:2.018,cr:.050,tf:.085,zf:1.870,shut:z=>.762,hz:1.880,bow:.035,lipY:.02,lip:.028,ys:1.196,yt:1.256,crown:.010,tr:.10,tb:.02,rear:[[.4,-2.13],[1.46,-2.14],[2.1,-2.07]],sill:.50,lowF:.585,lowB:.52,tone:[[0,.790,'paint2',undefined,-9,1.945]],
  edge:[[1.988,1.258],[1.945,1.316],[1.868,1.438],[1.1,1.456],[-2.14,1.464]],rail:[[1.555,2.030],[.9,2.038],[-1,2.050],[-2.06,2.058]],
  sec:[[.50,.045],[.62,.014],[.80,0],[1.10,.004],[1.30,.014],[1.45,.024]],roll:[.045,.045,.010,.016],ledge:.010,tum:.125,A:[[1.890,1.412],[1.555,2.040]],C:null,sb:.055,apil:.034,post:.06,postU:.06,rake:[[.50,-.025],[.75,0],[1.25,-.012]],

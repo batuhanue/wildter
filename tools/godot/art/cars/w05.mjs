@@ -30,7 +30,7 @@ function cap(k,s,stuff,hex,bandHex){
  k.on(stuff,hex);k.loft(mid.map(([z,h])=>{const L=cut(half(z,h),BAND)[1],n=f?6:14;return mir(z,even(L,n))}),{closed:false,flip:true})
  return {top:z=>b(z)+H(z)+.022*(H(z)/.57)**2,x:(z,y)=>X(z,y-b(z)),b,H,w,line:z=>put(z,half(z,H(z)),-1)}
 }
-export default {...van,id:'05',name:'Nomad 250',colours:{paint:CREAM,paint2:BROWN,cloth:0xb59c74,soft:0x4a3c30,hard:0x5b4636,liner:0xcdbd98,carpet:0x4f4034,rim:0x7d644b,trim:0x393b3d,inpaint:0xb5a68b},
+export default {...van,id:'05',name:'Nomad 250',colours:{paint:CREAM,paint2:BROWN,cloth:0xb59c74,soft:0x4a3c30,hard:0x5b4636,liner:0xcdbd98,carpet:0x4f4034,rim:0x7d644b,trim:0x24282d,inpaint:0xb5a68b},
  R:.373,rr:.226,tw:.235,track:.863,nose:2.105,cr:.155,tf:.055,zf:1.62,shut:z=>.772,lip:.085,yt:1.172,crown:.022,bow:.055,tum:.185,sb:.085,apil:.05,
  rear:[[.4,-2.60],[1.46,-2.61],[2.1,-2.54]],sill:.50,lowF:.62,lowB:.52,edge:[[2.00,1.290],[1.80,1.383],[1.60,1.452],[1.1,1.460],[-2.6,1.464]],rail:[[1.195,1.985],[.6,1.992],[-1,1.996],[-2.5,1.996]],A:[[1.595,1.432],[1.215,1.985]],
  sec:[[.50,.040],[.62,.014],[.80,0],[1.10,.003],[1.30,.010],[1.45,.018]],roll:[.050,.045,.030,.045],ledge:.008,

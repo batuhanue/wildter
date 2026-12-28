@@ -5,8 +5,8 @@ const hexa=(w0,w1,w2,y0,y1,y2,r)=>[[-w0,y0,r],[w0,y0,r],[w1,y1,r],[w2,y2,r],[-w2
 const flip=(L,q)=>q<0?L.map(([a,b,...r])=>[-a,b,...r]).reverse():L
 const FOG=[[.555,.752,.014],[.812,.758,.014],[.790,.684,.03],[.590,.664,.03]]
 /** The blue-grey double cab: a big barred mouth, lamps on the roof bar, wooden boxes in the bed. */
-export default {...cab,id:'49',name:'Frontier 4x4',wb:3.224,hw:.905,R:.400,tw:.270,rr:.235,track:.845,colours:{paint:0x506377,cloth:0x4e565e,soft:0x2a2d31,hard:0x30343a,liner:0x4a4c4e,clad:0x464e57,carpet:0x222529,inpaint:0x3e4c5a},
- nose:2.325,sill:.52,lowF:.46,lowB:.585,cab:[-.930],gap:y=>.030*smooth(.68,.54,y)+.050*smooth(1.10,1.32,y),tub:.625,rib:null,ribs:null,rear:[[.5,-2.66],[1.30,-2.66]],yt:1.128,tum:.185,apil:.034,age:[.24,.45,.15],crust:[0x6b5a49,.70],
+export default {...cab,id:'49',name:'Frontier 4x4',wb:3.224,hw:.905,R:.400,tw:.270,rr:.235,track:.845,colours:{paint:0x506377,cloth:0x4e565e,soft:0x2a2d31,hard:0x30343a,liner:0x4a4c4e,clad:0x2d343b,carpet:0x222529,inpaint:0x3e4c5a},
+ nose:2.325,sill:.52,lowF:.46,lowB:.585,cab:[-.930],gap:y=>.030*smooth(.68,.54,y)+.050*smooth(1.10,1.32,y),tub:.625,rib:null,ribs:null,rear:[[.5,-2.66],[1.30,-2.66]],yt:1.128,tum:.185,apil:.034,age:[.24,.45,.15],crust:[0x6b5a49,.52],
  edge:[[2.16,1.150],[2.0,1.202],[1.80,1.252],[1.43,1.300],[1.05,1.326],[.088,1.330],[-.95,1.325],[-2.7,1.325]],rail:[[.44,1.745],[.22,1.795],[-.10,1.820],[-.45,1.826],[-.80,1.812]],
  sec:[[.50,.045],[.66,.014],[.80,.002],[.96,.004],[1.12,.002],[1.225,0],[1.30,.024]],lines:null,bulge:[{w:.20,h:.012,flat:.4},{w:.20,h:.012,flat:.4}],roll:[.08,.075,.020,.022],
  A:[[1.05,1.330],[.44,1.745]],C:[[-.93,1.325],[-.80,1.79]],cr:.24,tr:.10,bow:.12,lip:.10,lipY:.04,rake:[[.48,-.10],[.68,-.02],[.84,0],[1.0,-.02],[1.06,-.04]],
@@ -29,10 +29,10 @@ export default {...cab,id:'49',name:'Frontier 4x4',wb:3.224,hw:.905,R:.400,tw:.2
   const w=y=>lerp(.485,y>.985?.400:.410,Math.abs(y-.985)/.13)
   for(const [y,h] of [[1.058,.008],[.898,.008]])K.sheet(k,H,[[-w(y),y-h],[w(y),y-h],[w(y),y+h],[-w(y),y+h]],'grille',{o:.004,deep:.035,edge:.004,hex:0x55524d})
   for(const [y,h,o] of [[1.000,.014,.014],[.962,.017,.012]])K.sheet(k,H,[[-w(y),y-h],[w(y),y-h],[w(y),y+h],[-w(y),y+h]],'grille',{o,deep:.045,edge:.008,hex:0x5b5852})
-  K.sheet(k,H,hexa(.468,.558,.420,.792,.982,1.176,.045),'grille',{o:.034,deep:.075,edge:.018,hex:0x4a4845,holes:[hexa(.402,.478,.392,.848,.985,1.100,.035)]})
+  K.sheet(k,H,hexa(.468,.558,.420,.792,.982,1.176,.045),'grille',{o:.034,deep:.075,edge:.018,hex:0x323434,holes:[hexa(.402,.478,.392,.848,.985,1.100,.035)]})
   {const p=N(0,.984);k.at([0,.984,p[2]+.040],[-.05,0,0],()=>{const E=(a,b,n)=>Array.from({length:n},(_,i)=>[a*Math.cos(i/n*2*Math.PI),b*Math.sin(i/n*2*Math.PI)]),n=f?12:36;k.on('grille',0x55524d).plate(E(.132,.054,n),[],{deep:.040,r:.007});k.on('grille',0x393b3c).plate(E(.116,.042,n),[],{deep:.004,r:.002,at:[0,0,.004]})});K.badge(k,s.brand,[0,.984,p[2]+.048],.036)}
   // Lamps: one round eye and a square one under a bright brow, amber on the corner.
-  {const m=K.led(k,s,M,[[.546,.940,.012],[.812,.974,.04],[.905,1.018,.05],[.976,1.122,.014],[.930,1.136,.03],[.780,1.131,.03],[.462,1.098,.010],[.536,1.010,.012]],{bowl:'lampbowl',nx:14,ny:6,eyes:[[.809,1.061,.040]],amber:[[.892,1.012],[.955,1.108],[.908,1.114],[.862,1.012]]}),L=(P,st,hex,o=.010)=>{for(const q of sg)K.sheet(k,m,flip(P,q),st,{o,deep:.004,edge:.0015,hex})}
+  {const m=K.led(k,s,M,[[.546,.940,.012],[.812,.974,.04],[.905,1.018,.05],[.976,1.122,.014],[.930,1.136,.03],[.780,1.131,.03],[.462,1.098,.010],[.536,1.010,.012]],{bowl:'silver',nx:14,ny:6,eyes:[[.809,1.061,.040]],amber:[[.892,1.012],[.955,1.108],[.908,1.114],[.862,1.012]]}),L=(P,st,hex,o=.010)=>{for(const q of sg)K.sheet(k,m,flip(P,q),st,{o,deep:.004,edge:.0015,hex})}
    // In it: a dark field for each eye, bright ribs that part them, a square mirror, a clear strip along the foot.
    L([[.722,.986,.01],[.846,1.000,.01],[.852,1.104,.01],[.712,1.098,.01],[.676,1.030,.01]],'grille',0x4b535c,.0085);L([[.548,1.020,.01],[.652,1.022,.01],[.690,1.092,.01],[.482,1.088,.008]],'grille',0x4b535c,.0085);L([[.556,.965,.006],[.700,.978,.006],[.664,1.012,.006],[.552,1.008,.006]],'grille',0x565f67,.0085)
    L([[.572,1.028,.008],[.664,1.030,.008],[.668,1.086,.008],[.526,1.082,.008]],'chrome',undefined,.0095);L([[.590,1.038,.008],[.650,1.039,.008],[.652,1.078,.008],[.558,1.075,.008]],'lamp',undefined,.0125);L([[.552,.944,.004],[.812,.978,.012],[.858,1.000,.012],[.852,1.004,.008],[.808,.986,.010],[.552,.956,.004]],'lamp',undefined,.011);L([[.470,1.091,.003],[.780,1.122,.01],[.928,1.128,.01],[.928,1.121,.008],[.780,1.113,.01],[.474,1.083,.003]],'chrome',undefined,.011)}

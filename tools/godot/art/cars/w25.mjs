@@ -45,7 +45,7 @@ export function t3side(k,s,{rail=1.075,rz=[-.36,-1.72],slat=[-1.985,-1.845],hy=1
 export const t3windows=[[[.69,1.295,.05],[.68,1.745,.05],[-.28,1.745,.05],[-.29,1.295,.05]],[[-.44,1.305,.05],[-.43,1.742,.05],[-1.49,1.732,.05],[-1.52,1.305,.05]]]
 // Cream above; below the waist the paint goes down to orange in broad steps with soft edges.
 const CREAM=0xd1c59b,ORANGE=0xb17635,STEPS=[[1.235,0xd6c490],[.870,0xd4b470],[.705,0xc28b42],[.560,0xb17635]],shade=y=>STEPS.reduce((c,[e,h])=>mix(c,h,K.smooth(e+.030,e-.030,y)),CREAM),fade=Array.from({length:42},(_,i)=>[.42+i*.02,.42+(i+1)*.02])
-export default {fifth:[0,.36,1.62],...t3,filler:{y:.93,hex:0xe0a860},id:'25',name:'Camp-T3',R:.345,colours:{paint:CREAM,cloth:0xb79a6a,soft:0x2f2d2b,hard:0x353331,liner:0xb59c70,clad:0x3a3b3c,carpet:0x5a3a24,rim:0x7d8081,inpaint:0xbcad85,pan:0x7a6844},
+export default {fifth:[0,.36,1.62],...t3,filler:{y:.93,hex:0xe0a860},id:'25',name:'Camp-T3',R:.345,colours:{paint:CREAM,cloth:0xb79a6a,soft:0x2f2d2b,hard:0x353331,liner:0xb59c70,clad:0x222528,carpet:0x5a3a24,rim:0x7d8081,inpaint:0xbcad85,pan:0x7a6844},
  tone:fade.map(([a,b])=>[a,b,'paint',shade((a+b)/2)]),lines:[[1.235,.006,.03],[.700,.008,.03]],side:t3windows,
  wheel:{tread:'at',rim:'holes',holes:10,hr:.070,hc:.752,stuff:'alloy',hex:0x6f7273,hub:'cap',capStuff:'black',dish:.30},under:t3under,
  in:t3in(),within(k,s,r){berth(k,s,r)},

@@ -51,14 +51,14 @@ void fragment() {
 		vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX), r1 = cross(dy, NORMAL), r2 = cross(NORMAL, dx); float det = dot(dx, r1); vec3 g = sign(det) * (dFdx(bump) * r1 + dFdy(bump) * r2); NORMAL = normalize(max(abs(det), 1e-12) * NORMAL - g);
 	}
 	vec3 nx = dFdx(NORMAL), ny = dFdy(NORMAL); rough = sqrt(sqrt(clamp(rough * rough * rough * rough + min(0.5 * (dot(nx, nx) + dot(ny, ny)), 0.18), 0.0, 1.0))); // an edge narrower than a pixel does not sparkle
-	if (kind == 4 || kind == 5) base *= 0.66 + 0.30 * (sin(vSpot.y * 620.0) * 0.5 + 0.5) * fine2;
+	if (kind == 4 || kind == 5) base *= (kind == 5 ? 0.46 : 0.66) + 0.30 * (sin(vSpot.y * 620.0) * 0.5 + 0.5) * fine2;
 	vMetal = coat > 0.0 ? -coat : metal; vBase = base; ALBEDO = base; ROUGHNESS = rough; SPECULAR = 0.0; METALLIC = 0.0;
 	wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); vec3 wv = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	vec3 e = around(base, rough, metal, open, 1.0 - 0.94 * inside, wn, wv, nv) * (1.0 + fill * inside);
 	// Lacquer over the colour: the sky, the haze and the dark line of the woods stand in it, clearest where the eye glances along the sheet.
 	if (coat > 0.0) {
-		float m = 1.0 - nv, F = 0.075 + 0.80 * m * m * m; vec3 d = reflect(-wv, wn); float day = (0.12 + 0.4 * (1.0 - w_night)) * w_gain, cloud = smoothstep(0.40, 0.74, grain(d.xz / (abs(d.y) + 0.32) * 1.7 + 5.0)) * smoothstep(0.06, 0.30, d.y);
+		float m = 1.0 - nv, F = 0.050 + 0.80 * m * m * m; vec3 d = reflect(-wv, wn); float day = (0.12 + 0.4 * (1.0 - w_night)) * w_gain, cloud = smoothstep(0.40, 0.74, grain(d.xz / (abs(d.y) + 0.32) * 1.7 + 5.0)) * smoothstep(0.06, 0.30, d.y);
 		vec3 haze = w_fog / max(dot(w_fog, vec3(0.333)), 1e-4); vec3 c = env(d, 0.03, 0.0) * 1.25 + haze * (0.85 * cloud + 0.55 * smoothstep(0.03, 0.16, d.y) * smoothstep(0.55, 0.16, d.y));
 		F *= coat * clamp(open * 1.6 - 0.35, 0.0, 1.0); e = e * (1.0 - 0.6 * F) + day * F * c;
 	}
@@ -77,13 +77,15 @@ void fragment() {
 		vec3 nb = normalize(vec3(-deep * vec2(0.95, 0.80) + vec2(0.22 * rib, 0.0), 1.0)); nb.x *= sign(vSpot.x); vec3 back = mat3(MODEL_MATRIX) * nb;
 		float day = (0.12 + 0.4 * (1.0 - w_night)) * w_gain, bulb = smoothstep(0.30, 0.22, length(deep * vec2(l.z / l.w, 1.0)));
 		vec3 mirror_ = env(reflect(-wv, back), 0.12, 0.35) * vec3(0.86, 0.90, 0.90) * mix(1.0, 0.30, smoothstep(0.86, 1.08, bowl)); mirror_ = mix(mirror_, mirror_ * 0.42 + 0.05, bulb);
-		e = day * (mirror_ * 1.15 * (0.82 + 0.18 * rib) * smoothstep(1.02, 0.90, r) + (0.05 + 0.95 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0)) * env(reflect(-wv, wn), 0.06, 1.0)); e = mix(e, around(dry, 0.9, 0.0, open, 1.0, wn, wv, dot(NORMAL, VIEW)), clamp(0.10 + film + k, 0.0, 0.8)); ALBEDO = vec3(0.10);
+		mirror_ = mirror_ * 1.2 + vec3(0.20, 0.215, 0.215) * (0.25 + 0.75 * open) * (1.0 - 0.45 * bulb) * mix(1.0, 0.35, smoothstep(0.80, 1.06, bowl));
+		e = day * (mirror_ * (0.82 + 0.18 * rib) * smoothstep(1.02, 0.90, r) + (0.05 + 0.95 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0)) * env(reflect(-wv, wn), 0.06, 1.0)); e = mix(e, around(dry, 0.9, 0.0, open, 1.0, wn, wv, dot(NORMAL, VIEW)), clamp(0.10 + film + k, 0.0, 0.8)); ALBEDO = vec3(0.10);
 		e += clear_ * vec3(1.0, 0.9, 0.68) * glow.x * (0.5 + 3.0 * smoothstep(0.8, 0.0, r)) * (0.85 + 0.15 * rib); }
 	else if (kind == 7) e += w_gain * smoothstep(0.35, 0.8, base.g) * vec3(1.0, 0.72, 0.38) * glow.y;
 	else if (kind == 12) e += w_gain * vec3(1.0, 0.26, 0.08) * (0.10 + glow.y);
 	else if (kind == 8) e += w_gain * vec3(1.0, 0.82, 0.55) * glow.z * 1.6;
 	// The dome lamp's own light on what is near it.
 	if (inside > 0.5) { vec3 to = dome - vNow; e += base * open * w_gain * vec3(1.0, 0.78, 0.5) * glow.z * 0.22 / (0.35 + dot(to, to)); }
+	if (fill > 0.0) e = mix(e, vec3(dot(e, vec3(0.30, 0.59, 0.11))) * vec3(1.02, 1.0, 0.96), 0.42 * inside); // through the panes the cloth pales
 	EMISSION = e;
 	W_AIR
 }

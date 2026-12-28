@@ -3,7 +3,7 @@ import w22,{railed} from './w22.mjs'
 const {rect,round,lerp}=K,Q=Math.PI/2
 const MOUTH=[[-.345,.676,.025],[.345,.676,.025],[.411,.822,.025],[.362,.905,.03],[-.362,.905,.03],[-.411,.822,.025]],SLOT=[[-.402,.380,.012],[.402,.380,.012],[.385,.470,.02],[-.385,.470,.02]]
 /** The short raised one with narrow eyes, a kayak on its bars. */
-export default {...w22,id:'42',tum:.190,yt:.905,gateInner:'liner',name:'Cross-Trekker',wb:2.676,hw:.885,R:.350,tw:.230,rr:.250,track:.785,colours:{paint:0x486464,cloth:0x5e8478,soft:0x2a2c2e,hard:0x2e3134,liner:0x6f7270,clad:0x2f3235,pan:0x4c6e62,carpet:0x202326,inpaint:0x436161},
+export default {...w22,id:'42',tum:.190,yt:.905,gateInner:'liner',name:'Cross-Trekker',wb:2.676,hw:.885,R:.350,tw:.230,rr:.250,track:.785,colours:{paint:0x486464,cloth:0x5e8478,soft:0x2a2c2e,hard:0x2e3134,liner:0x6f7270,clad:0x212629,pan:0x4c6e62,carpet:0x202326,inpaint:0x436161},
  nose:2.196,faceIn:-.52,fit:.05,rake:[[.30,-.03],[.44,0],[.68,-.02],[.92,-.095]],rear:[[.45,-2.10],[.84,-2.12],[1.144,-2.07],[1.55,-1.62]],tone:[[0,.440,'clad']],
  edge:[[2.166,.940],[1.90,.965],[1.64,.990],[1.36,1.040],[1.10,1.085],[.80,1.095],[-.08,1.112],[-1.09,1.145],[-1.9,1.160]],rail:[[.32,1.500],[0,1.532],[-.36,1.546],[-.80,1.540],[-1.20,1.512],[-1.68,1.462]],
  sec:[[.39,.045],[.54,.012],[.72,0],[.90,.004],[1.04,.030],[1.14,.052]],A:[[.958,1.100],[.320,1.500]],
@@ -15,7 +15,7 @@ export default {...w22,id:'42',tum:.190,yt:.905,gateInner:'liner',name:'Cross-Tr
  wheel:{tread:'road',rim:'blade',stuff:'alloy',hex:0xaaa49e,face:'black',n:5,dish:.70,hub:'cap',sw:.30},
  under:{...w22.under,pan:'pan',pipe:{x:-.12,cat:.62,muffler:-.35,rear:-1.78,tail:[.54,.32,-2.14],two:1,stuff:'steel'},tank:[{at:[.24,.39,-.88],size:[.38,.16,.32]},{at:[-.24,.39,-.88],size:[.38,.16,.32]}],well:[0,-1.78,.25],more(k,s,g){K.shield(k,[-.36,1.96,.36,1.30],.33,{stuff:'cover',holes:2})}},
  in:{...w22.in,sz:-0.18,rear:[{z:-.90,heads:[-.42,.42]}],door:{mod:1,trim:'hard2',stuff:'leather',hex:0x4f7468,arm:'leather',armHex:0x4f7468},
-  seat:{stuff:'leather',hex:0x5f8578,side:'leather',sideHex:0x2f3235,seam:0xa9c4ba,fold:0x3f5d53,pipes:1,w:.53,back:.65,bolster:.10},
+  seat:{stuff:'leather',hex:0x5f8578,side:'leather',sideHex:0x212629,seam:0xa9c4ba,fold:0x3f5d53,pipes:1,w:.53,back:.65,bolster:.10},
   dash:{h:.33,bow:.05,topHex:0x33363a,stuff:'hard',hex:0x2c2f33,cluster:{w:.37,h:.15,hood:.05,out:.045,kind:'mod',max:240,rev:7,ring:'inchrome',r:.052},vents:[[-.68,.03,.075,.075],[.72,.05,.09,.06]],seam:0x7fa396,trim:'insilver',trimHex:0x6f7376,trimY:-.030,trimH:.012,
    stack:{w:.28,x:.03,y:.175,panel:'insilver',hex:0x7e8285,gap:.007,list:[{t:'screen',h:.055,sw:.80},{t:'screen',h:.150,sw:.86},{t:'heater',h:.050,dials:1},{t:'switches',h:.024,n:5}]}},
   wheel:{kind:'air',hub:'round',hr:.060,trim:'insilver',stuff:'soft',badge:.026},mid:{w:.140,h:.27,stuff:'hard',hex:0x34383b,gear:{kind:'auto',x:.03,h:.17,rim:'inchrome'},transfer:null,arm:'leather',armHex:0x5f8578,brake:0,cups:1}},
@@ -50,7 +50,7 @@ export default {...w22,id:'42',tum:.190,yt:.905,gateInner:'liner',name:'Cross-Tr
   const cr=z=>.522+(.845-z)*.0875,ee=z=>K.smooth(.845,.66,z)*K.smooth(-.66,-.44,z);K.strip(k,s,.845,-.66,[[-.004,z=>cr(z)+.215],[z=>.0012-.003*(1-ee(z))**2,z=>cr(z)+.205],[z=>-.0025*(1-ee(z))**2+.0012+.0020*ee(z),z=>cr(z)+.160],[z=>-.0025*(1-ee(z))**2+.0012+.0045*ee(z),z=>cr(z)+.115],[z=>-.0025*(1-ee(z))**2+.0012+.0078*ee(z),z=>cr(z)+.070],[z=>-.0025*(1-ee(z))**2+.0012+.0112*ee(z),z=>cr(z)+.030],[z=>-.0025*(1-ee(z))**2+.0012+.0138*ee(z),z=>cr(z)+.002],[z=>-.0025*(1-ee(z))**2+.0010+.0085*ee(z),z=>cr(z)-.006],[z=>-.003,z=>cr(z)-.020]],'paint')
   const top=z=>.440+.05*K.smooth(.6,-.5,z)+.045*K.smooth(-.46,-.66,z);K.strip(k,s,.955,-.905,[[-.004,z=>top(z)+.003],[.013,z=>top(z)],[.020,z=>top(z)-.014],[.022,z=>top(z)-.055],[.012,z=>.360+.03*K.smooth(.6,-.5,z)],[.020,z=>.340+.02*K.smooth(.6,-.5,z)],[.016,.300],[-.03,.288]],'clad')
   K.flares(k,s,{stuff:'clad',prof:[[0,-.03],[-.002,.014],[.006,.024],[.045,.030],[.078,.031],[.090,.025],[.095,-.014]]})
-  K.dlo(k,s,{});K.fit(k,s,{wipers:{x:[.52,-.10],len:.62},mirror:{kind:'wing',stuff:'silver',hex:0x4d4845,w:.235,h:.150,out:.165},handles:{kind:'mod',stuff:'paint'}})
+  K.dlo(k,s,{});K.fit(k,s,{wipers:{x:[.52,-.10],len:.62},mirror:{kind:'wing',stuff:'clad',hex:0x1f2123,w:.235,h:.150,out:.165},handles:{kind:'mod',stuff:'paint'}})
   if(!f)k.on('black').at([0,s.roof(0,s.RR+.10)[1]-.004,s.RR+.12],[0,Math.PI,0],()=>k.loft([[.030,.085,0],[.026,.070,.018],[.014,.030,.042],[.005,-.030,.054]].map(([w,l,y])=>Array.from({length:12},(_,i)=>{const a=i/12*2*Math.PI;return [w*Math.cos(a),y,-.02+l*.5*Math.sin(a)-(.085-l)*.25]})),{closed:true,caps:true,flip:true}))
   // Rails with a foot at each end, two flat bars, pads, the long olive boat under its straps.
   railed(k,s,{a:.27,b:-1.36,h:.098,stuff:'black',slot:[[-.10,-.56],[-.70,-1.06]]});K.sunroof(k,s,-.02,-.48,.40)

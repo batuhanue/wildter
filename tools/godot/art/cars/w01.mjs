@@ -30,7 +30,7 @@ export default {
   K.lid(k,s,{y0:1.225,y1:1.865,win:{y0:1.31,y1:1.79}});K.lid(k,s,{y0:.70,y1:1.218,bone:'gate',hinge:'bottom',swing:1.5})
   const T=M.tail;K.rearlamp(k,M,.735,.885,[[1.00,1.19,'red'],[.93,.995,'amber'],[.87,.925,'clear']],{rib:.03});K.sweep(k,T,1.12,K.lip(.56,.71,.13,.02),'trim',{y:.80});K.flood(k,[[-.70,.64,-2.665],[.70,.64,-2.665]],{w:.10,h:.05,lens:'red',dir:-1})
   K.plate(k,s,[0,.93,s.dish(0,.93)-.008],Math.PI);k.bone('gate',()=>{K.emblem(k,s,0,1.13,.045);K.script(k,s,'ATLAS 80',.60,1.12,.032);k.on('black').box(.16,.035,.02,[0,1.045,s.dish(0,1.045)-.008],.006)});K.hitch(k,-2.68,.56)
-  K.strip(k,s,.86,-.90,[[0,.952],[.014,.948],[.020,.936],[.020,.884],[.014,.872],[0,.868]],'clad',0x4c4a44);K.flares(k,s,{prof:[[0,-.03],[-.004,.045],[.004,.062],[.050,.066],[.098,.052],[.120,.026],[.126,-.004]],bolts:3,stuff:'clad',hex:0x47474a});K.steps(k,s,{y:.50,out:.07,r:.030});K.flaps(k,s,[0,1],{y0:.40,y1:.68})
+  K.strip(k,s,.86,-.90,[[0,.952],[.014,.948],[.020,.936],[.020,.884],[.014,.872],[0,.868]],'clad',0x4c4a44);K.flares(k,s,{prof:[[0,-.03],[-.004,.045],[.004,.062],[.050,.066],[.098,.052],[.120,.026],[.126,-.004]],bolts:3,stuff:'clad',hex:0x2f2c29});K.steps(k,s,{y:.50,out:.07,r:.030});K.flaps(k,s,[0,1],{y0:.40,y1:.68})
   K.fit(k,s,{mirror:{kind:'square',w:.21,h:.15,out:.15},handles:{kind:'flap'}})
   // On the roof: platform, the closed tent in its shell, the awning along the driver's side.
   const Y=K.rack(k,s,{a:.02,b:-2.05,w:.66,h:0,n:8,feet:3});k.on('trim');k.both(()=>k.box(.045,.05,2.10,[.66,Y+.008,-1.02],.008))

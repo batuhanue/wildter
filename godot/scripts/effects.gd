@@ -98,13 +98,13 @@ func drive(game: Game, dt: float) -> void:
 	for r in [smoke, bits, drops]: r.node.material_override.set_shader_parameter("uDay", light); r.node.visible = r.last > clock
 	_shine(game, body, t); _exhaust(game, t, body, v, dt); _wheels(game, t, body, v, light, dt)
 
-## Tail lights burn with the engine and flare up with the brakes; head lights by night.
+## Tail lights burn with the head lights and flare up with the brakes; by day they are dark red glass.
 var lit := Vector2(-1, -1)
 func _shine(game: Game, body: Transform3D, t: Truck) -> void:
-	var night: float = game.day.state.night; var now := Vector2(1.0 if t.running else 0.0, 1.0 if t.running and (t.pedal > .06) else 0.0)
+	var night: float = game.day.state.night; var head: float = (2.0 if game.cinema.on else maxf(night, .72)) if game.lamps == 1 else 0.0 if game.lamps == 0 else night # as the lamps themselves
+	var now := Vector2(1.0 if t.running and head > .28 else 0.0, 1.0 if t.running and t.pedal > .06 else 0.0)
 	if now != lit: lit = now; for m: ShaderMaterial in game.view.mats.values(): m.set_shader_parameter("lit", lit)
 	var eye := (game.cam.global_position - body.origin).normalized().dot(body.basis.z)
-	var head: float = (2.0 if game.cinema.on else maxf(night, .72)) if game.lamps == 1 else 0.0 if game.lamps == 0 else night # as the lamps themselves
 	for i in 4:
 		var back := i < 2; var side := -1 if i % 2 else 1; var k := clampf((-eye if back else eye) * 1.6 - .15, 0, 1) * ((.35 * lit.x + .75 * lit.y) * (.55 + .45 * night) if back else clampf((head - .28) * 2, 0, 1) * (1.6 if head <= 1 else 1.9))
 		flares.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * (.62 if back else 1.2)), body * ((Cars.at.stop if back else Cars.at.head) * Vector3(side, 1, 1)))); flares.set_instance_color(i, Color(k, k * .05, k * .025) if back else Color(k, k * .88, k * .66))

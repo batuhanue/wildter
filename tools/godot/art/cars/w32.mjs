@@ -3,7 +3,7 @@ import w22,{railed} from './w22.mjs'
 const {rect,round,lerp}=K
 const hexa=(w0,w1,w2,y0,y1,y2,r)=>[[-w0,y0,r],[w0,y0,r],[w1,y1,r],[w2,y2,r],[-w2,y2,r],[-w1,y1,r]]
 /** The generation before it: a chromed grille, long eyes, a town coat. */
-export default {...w22,id:'32',name:'Touring AWD',colours:{paint:0x42587c,cloth:0x4a5f86,soft:0x2b2c2f,hard:0x34363a,liner:0x6b6560,clad:0x3b3a39,carpet:0x26282b,inpaint:0x303134},
+export default {...w22,id:'32',name:'Touring AWD',colours:{paint:0x42587c,cloth:0x4a5f86,soft:0x2b2c2f,hard:0x34363a,liner:0x6b6560,clad:0x303335,carpet:0x26282b,inpaint:0x303134},
  R:.350,tw:.225,hw:.918,wheel:{tread:'road',rim:'multi',stuff:'alloy',hex:0xa7a9ac,n:10,dish:.76,hub:'cap',sw:.19},
  nose:2.255,faceIn:-.52,yt:.902,hw:.918,tone:[[0,.440,'clad']],
  edge:[[2.202,.955],[1.95,.982],[1.686,1.010],[1.25,1.055],[.836,1.086],[.4,1.106],[-.2,1.133],[-1.0,1.170],[-1.5,1.198],[-2.35,1.215]],A:[[.95,1.070],[.25,1.58]],lines:[[.985,.013,.12],[.585,.012,.10]],hl:[[.86,.034,.15,{t1:.52}],[.40,.004,.05,{ridge:1,t1:.26}]],

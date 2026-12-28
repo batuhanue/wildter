@@ -1,7 +1,7 @@
 import * as K from './kin.mjs'
 const {rect,round,lerp}=K,Q=Math.PI/2
 export default {filler:{p:[.95,.74,-.92]},
- id:'02',brand:'Ironwood',name:'Workhorse 85',wb:2.90,hw:.845,R:.385,tw:.235,rr:.205,track:.735,colours:{paint:0xc17d1d,cloth:0x8a5630,soft:0x4a3324,hard:0x553c2b,liner:0xa8683a,carpet:0x3a2a20,rim:0x4a4744},
+ id:'02',brand:'Ironwood',name:'Workhorse 85',wb:2.90,hw:.845,R:.385,tw:.235,rr:.205,track:.735,colours:{paint:0xbf8226,cloth:0x8a5630,soft:0x4a3324,hard:0x553c2b,liner:0xa8683a,carpet:0x3a2a20,rim:0x4a4744},
  nose:2.055,rear:[[.5,-2.4],[1.2,-2.4]],sill:.52,lowF:.70,lowB:.60,cab:[-.315],deck:'bed',noquarter:1,
  edge:[[2.04,1.168],[1.5,1.195],[.908,1.216],[.283,1.213],[-.312,1.216],[-2.4,1.199]],rail:[[.56,1.79],[.183,1.801],[-.38,1.78]],
  sec:[[.52,.035],[.66,.010],[.88,0],[.98,.0],[1.01,.014],[1.17,.025]],roll:[.03,.03,.010,.018],
