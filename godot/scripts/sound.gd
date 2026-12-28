@@ -2,8 +2,9 @@ class_name Sound extends Node
 ## The web game's sound (audioMix, audioVoice, audioLocal, worldMix, audioWorld): engine recordings pitched
 ## between fixed rpm anchors, tyres by surface and speed, wheel spin, birds and crickets; and the noises of
 ## leaves, stones, bumps, doors and steps.
-const COVER := ["asphalt", "gravel", "dirt", "mud", "rock", "grass", "mud", "dirt", "snow"] ## by World.KINDS
-const SOFT := {asphalt = 0.0, gravel = .6, dirt = .75, mud = 1.0, rock = .25, grass = .65, snow = .6}
+const COVER := ["asphalt", "gravel", "dirt", "mud", "rock", "grass", "water", "sand", "snow"] ## by World.KINDS
+const SOFT := {asphalt = 0.0, gravel = .6, dirt = .75, mud = 1.0, rock = .25, grass = .65, snow = .6, water = .8, sand = .9, wood = 0.0}
+const SPIN := {mud = "spin_mud", grass = "spin_mud", water = "spin_mud", snow = "spin_snow"} ## a wheel that turns on the spot; anything else throws grit
 const FIRM := [0, 4]
 const BOOST := 2.2 ## phone speakers are small; the limiter on the master holds the peaks
 var game: Game
@@ -117,7 +118,8 @@ func _tyres(t: Truck, dt: float) -> void:
 	var here := {}; var spin := 0.0; var on := "dirt"; var v := absf(t.speed); var want_hard := 0.0; var want_loose := 0.0
 	for i in 4:
 		if not t.touch[i]: continue
-		var k := i ^ 1; var s: String = COVER[t.under[i]]; here[s] = here.get(s, 0.0) + .25; var more := absf(t.lab.w[k]) * t.radius - v
+		var k := i ^ 1; var s := deck(t.point[i]) if t.point[i].distance_squared_to(game.cam.global_position) < 1e4 else ""; if s == "" or t.on_board[i]: s = COVER[t.under[i]]
+		here[s] = here.get(s, 0.0) + .25; var more := absf(t.lab.w[k]) * t.radius - v
 		if more > spin: spin = more; on = s
 		var lat := absf(t.lab.dv[k]); var scrub := absf(t.lab.w[k] * t.radius - t.lab.du[k]); var slide := sqrt(lat * lat + scrub * scrub * .55)
 		if t.under[i] in FIRM: want_hard = maxf(want_hard, clampf((slide - 1.7) / 6.5, 0.0, 1.0) * (1.0 - .5 * t.wetness) * (.75 if t.under[i] == 4 else 1.0))
@@ -136,7 +138,8 @@ func _tyres(t: Truck, dt: float) -> void:
 			var i := 0
 			while v > row[i + 1][1]: i += 1
 			var x := clampf(log(v / row[i][1]) / log(row[i + 1][1] / row[i][1]), 0, 1); _want(row[i][0], cos(x * PI / 2) * w, clampf(pow(v / row[i][1], .2), 1, 1.2), "Tyres", .08); _want(row[i + 1][0], sin(x * PI / 2) * w, clampf(pow(v / row[i + 1][1], .2), .85, 1), "Tyres", .08)
-	_want("spin_mud", clampf((slip - .7) / 4, 0, 1) * SOFT[on] * .5, .9 + .3 * clampf(slip / 22, 0, 1), "Tyres", .08)
+	_want(SPIN.get(on, "spin_loose"), clampf((slip - .7) / 4, 0, 1) * SOFT[on] * .5, .9 + .3 * clampf(slip / 22, 0, 1), "Tyres", .08)
+	_want("tire_wet", t.wetness * sqrt(share.get("asphalt", 0.0) + .6 * share.get("rock", 0.0)) * clampf((v - 1.5) / 14, 0, 1) * .6, clampf(.8 + v * .014, .8, 1.25), "Tyres", .1) # the film of rain a tread throws up
 	skid_hard = _near(skid_hard, want_hard, dt, .05 if want_hard > skid_hard else .18)
 	skid_loose = _near(skid_loose, want_loose, dt, .06 if want_loose > skid_loose else .22)
 	_want("skid_asphalt", skid_hard * .46, .86 + .28 * skid_hard + minf(.12, v * .006), "Tyres", .05)
@@ -154,10 +157,28 @@ func _place(t: Truck, cabin: bool, dt: float) -> void:
 	if game.door > door: shot("door", .5, randf_range(.95, 1.05), "Tyres")
 	door = game.door
 
-## A foot on whatever is under it.
+## The deck of a bridge under a point: planks or stone; "" on open ground.
+static func deck(p: Vector3) -> String:
+	for b in World.t.bridges:
+		var x: float = p.x - b.x; var z: float = p.z - b.z; if x * x + z * z > 400: continue
+		var c := cos(b.yaw); var s := sin(b.yaw)
+		if absf(x * c - z * s) < b.w / 2 and absf(x * s + z * c) < b.length / 2: return "wood" if b.style == "wood" else "rock"
+	return ""
+## Whether a point lies under the trees, where leaves and twigs cover the ground.
+func wooded(x: float, z: float) -> bool:
+	var b: PackedFloat32Array = game.scenery.forest.get(Vector2i(floori(x / 128), floori(z / 128)), PackedFloat32Array())
+	for i in range(0, b.size(), 16): if b[i] > 0 and absf(b[i + 3] - x) < 3.4 and absf(b[i + 11] - z) < 3.4: return true
+	return false
+## What a foot stands on: piers, porches and planks lie above the ground that World knows.
+func sole(p: Vector3) -> String:
+	var on := deck(p); if on: return on
+	if p.y > World.height(p.x, p.z) + .14 and World.kind(p.x, p.z) != 4: return "asphalt" if game.camp.hangar.roofed(p.x, p.z) else "wood"
+	on = COVER[World.kind(p.x, p.z)]; return "forest" if on in ["grass", "dirt"] and wooded(p.x, p.z) else on
+var stood := -1
+## A foot on whatever is under it, never the same take twice running.
 func foot(w: Walker) -> void:
-	var p := w.global_position; var on: String = ["asphalt", "gravel", "dirt", "mud", "rock", "grass", "water", "dirt", "snow"][World.kind(p.x, p.z)]; var run := minf(1, w.speed / 5.5)
-	shot("step_%s%d" % [on, randi() % 3], .3 + .4 * run, randf_range(.94, 1.04) + run * .05, "Bed")
+	var run := minf(1, w.speed / 5.5); stood = (stood + 1 + randi() % 4) % 5
+	shot("step_%s%d" % ["water" if w.depth > .04 else sole(w.global_position), stood], .3 + .4 * run, randf_range(.95, 1.04) + run * .05, "Bed")
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_RESUMED: AudioServer.set_bus_mute(0, what == NOTIFICATION_APPLICATION_PAUSED)

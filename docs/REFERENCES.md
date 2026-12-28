@@ -81,6 +81,21 @@ three.js 0.180 `WebGLRenderer` + Rapier kullanır; motor değiştirme planı yok
 - Sıra: `dedup` → `weld` → `simplify` → `reorder` → `quantize` → meshopt; dokular WebP/KTX2.
 - Aynı malzemeli küçük parçalar `palette` + `join` ile tek çizime iner.
 
+## Çevre sesleri (yalnız Godot, `tools/godot/sounds/make.py`)
+
+- Kaynak: [earshot](https://github.com/Leonxlnx/earshot) (MIT). Sesleri kamu malı (CC0) gerçek kayıtlardan öğrenmiştir; kayıtların listesi oradaki
+  `earshot/data/*/CREDITS.md` dosyalarındadır, bir kısmı [Openverse](https://github.com/WordPress/openverse) ile bulunmuştur. Oyuna yeni kayıt eklenirse
+  yalnız CC0 ya da kamu malı olanı alınır.
+- Dokunulmayanlar: motor sesleri, `public/audio` içindeki teker ve çayır kayıtları, alım ezgileri.
+- **Teker** bir döngüdür: o zemine basan ayağın yüzlerce parçası, hızın istediği sıklıkta serpilir, altına gövdenin uğultusu konur. Kaydı olan zeminde
+  yeni hızlar o kaydın frekans dengesine çekilir (`like`), böylece hızlanırken ses renk değiştirmez. Dokuz zemin ve ahşap köprü, her biri üç hızda.
+  Islak yolda `tire_wet` üste biner; boşa dönen teker zeminine göre `spin_mud`, `spin_loose` ya da `spin_snow` çalar.
+- **Adım**: on bir zemin, beşer ayrı adım; aynısı art arda gelmez. Ağaç altı (`wooded`) yaprak ve dal, iskele ve veranda (`sole`) tahta sesi verir.
+- Döngünün dikişi yoktur: sonu aşan parça baştan sürer, süzgeçler döngünün çevresinde döner.
+- Yükseklik `levels.json` içindedir: her ses, yerini aldığı sesin kulağa göre ağırlıklı düzeyindedir. Oyundaki kazançlar bu yüzden değişmedi.
+- Devrilen ağacın yere vuruşu 1.84. saniyededir; görüntü de o anda vurur.
+- Test: `godot/tests/nature_test.gd`.
+
 ## Hava ve rüzgâr (`src/client/air.ts`)
 
 - Tek rüzgâr: `WIND_GLSL` içindeki esinti cepheleri ot, çalı, ağaç, kumaş, uzak ağaç kartı ve zemindeki

@@ -67,13 +67,15 @@ static func surf(d: float) -> float: var k := clampf(1 - (d - 3) / 107, 0, 1); r
 ## Rain outside, on the roof of the cab, and on the canvas a walker stands under. Thunder follows a storm now and then.
 func _rain(dt: float) -> void:
 	var w := game.day.weather; var cabin := game.walker == null and game.mode == 1; var eye := game.cam.global_position; var under := cabin or game.walker != null and game.camp.roofed(eye.x, eye.z)
+	var roof: AudioStream = game.sound.clips.drum if cabin or game.camp.den.is_empty() and not game.camp.shelter.done() else game.sound.clips.drum_tent # tin, or canvas
+	if drum.stream != roof and not (drum.playing and drum.volume_db > -50): drum.stop(); drum.stream = roof
 	for o in [[rain, .42 * sqrt(w.y) * (.45 if cabin else 1.0)], [drum, .4 * w.y if under else 0.0]]:
 		var p: AudioStreamPlayer = o[0]; if o[1] < .002 and not p.playing: continue
 		p.volume_db = linear_to_db(maxf(1e-4, lerpf(db_to_linear(p.volume_db), o[1], 1 - exp(-dt * 2)))); if not p.playing: p.play(randf() * 4)
 		elif o[1] < .002 and p.volume_db < -55: p.stop()
 	if w.w <= .25: return
 	roll -= dt; if roll > 0: return
-	roll = randf_range(18, 63); var a := randf() * TAU; at("thunder%d" % (randi() % 2), eye + Vector3(sin(a) * 60, 25, cos(a) * 60), randf_range(.3, .7) * (.45 if cabin else 1.0), randf_range(.85, 1.05), 60)
+	roll = randf_range(18, 63); var a := randf() * TAU; at("thunder%d" % (randi() % 4), eye + Vector3(sin(a) * 60, 25, cos(a) * 60), randf_range(.3, .7) * (.45 if cabin else 1.0), randf_range(.85, 1.05), 60)
 
 func _shore(dt: float) -> void:
 	var eye := game.cam.global_position; var s := shore_of(eye.x, eye.z); var loud := surf(s.y); var gust := Day.wind(eye.x, eye.z, Day.clock()); var cabin := game.walker == null and game.mode == 1
@@ -93,4 +95,7 @@ func _water(eye: Vector3) -> void:
 	wet = 0
 	for r in [3, 7, 12, 18, 26]: for i in 12:
 		var p := Vector3(eye.x + cos(i * TAU / 12) * r, eye.y - 1.5, eye.z + sin(i * TAU / 12) * r)
-		if World.kind(p.x, p.z) == 6: brook.position = p; wet = .34; return
+		if World.kind(p.x, p.z) == 6:
+			brook.position = p; wet = .34; var run: AudioStream = game.sound.clips.river if World.flow(p.x, p.z) != Vector2.ZERO else game.sound.clips.brook
+			if brook.stream != run: brook.stop(); brook.stream = run # the river rolls, a brook chatters
+			return

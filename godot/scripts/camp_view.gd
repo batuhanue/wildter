@@ -104,7 +104,7 @@ func update(dt: float) -> void:
 			if s.job != "split": game.fx.leaves(s.at + Vector3(0, 3 if s.job == "fell" else .3, 0), [0x5d6f3c, 0x7b8a4a, 0x4f5e3b], Vector3.ZERO, 1.6 if s.job == "fell" else .7)
 			continue
 		var say := "best" if s.best else "chop" if s.clean else "glance"; var v := randf_range(.95, 1.05); kick = -.03 if s.best else -.021 if s.clean else -.009; var to := Vector3(game.place().x - s.at.x, 0, game.place().z - s.at.z).normalized()
-		game.sound.shot("glance" if say == "glance" else "chop%d" % (randi() % 3), .75 if say == "glance" else 1.25 if s.best else 1.05, v * (.92 if s.best else 1.0), "Bed")
+		game.sound.shot("glance" if say == "glance" else "chop%d" % (randi() % 5), .75 if say == "glance" else 1.25 if s.best else 1.05, v * (.92 if s.best else 1.0), "Bed")
 		if s.best: game.sound.shot("crack", .7, v, "Bed")
 		if s.creak: game.sound.shot("creak", .85, v, "Bed")
 		game.fx.leaves(s.at + to * (.3 if s.job == "fell" else .05), [0xd7b27c, 0xb98a56, 0x8a6340], to * 7, (.62 if s.best else .44) if s.clean else .14)

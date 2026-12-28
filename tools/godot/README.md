@@ -6,7 +6,7 @@ Geliştirme sunucusu 5199 portunda açıkken, depo kökünden sırayla:
 
 1. `node tools/godot/maps.mjs` (1 metrelik zemin ve ot haritaları)
 2. `node tools/godot/bake.mjs` (dünya, modeller, araç)
-   ve `node tools/godot/life.mjs` (hayvan, çan, atölye ve su sesleri)
+   ve `node tools/godot/life.mjs` (telsiz mırıltısı, kopan misina ve iş bitti sesi; ötekilerin yerini `tools/godot/sounds` aldı)
    ve `node tools/godot/cabins.mjs`, ardından `godot --headless --path godot --script res://tools/cabins.gd -- "$PWD/.cache/godot-bake"` (arsalar ve kulübenin yapım aşamaları)
    ve `node tools/godot/art/apply.mjs` (Godot'un sanat geçişi: kendi modellerim, köy eşyası, yol kenarları; özgün pişirmeyi `world.base.json` olarak saklar)
    ve `node tools/godot/stage.mjs` (katalog, hangar ve patlayan lastik sesleri)
@@ -14,9 +14,12 @@ Geliştirme sunucusu 5199 portunda açıkken, depo kökünden sırayla:
 3. `node tools/godot/textures.mjs` (dokular ve içe aktarma ayarları), `node tools/godot/ui.mjs` (simgeler ve harita resmi)
 4. `godot --headless --path godot --import`
 5. `godot --headless --path godot --script res://tools/cook.gd -- "$PWD/.cache/godot-bake"`
-   and `godot --headless --path godot --script res://tools/sound.gd` (recordings and synthesised noises into `world/audio.res`)
+   and `godot --headless --path godot --script res://tools/sound.gd` (kayıtlar ve `tools/godot/sounds/nature.res` tek pakete, `world/audio.res`)
    ve `godot --headless --path godot --script res://tools/grade.gd` (renk tablosu)
    ve `godot --headless --path godot --script res://tools/stand.gd -- "$PWD/.cache/godot-bake"` (zemine işlenmiş gök payı ve duvar dibi)
+
+Çevre sesleri (adım, teker, su, hava, odun, hayvan, takım) `tools/godot/sounds/nature.res` içinde hazır durur; her pişirmede yeniden üretilmez.
+Değiştirmek için `tools/godot/sounds/make.py` (earshot ister, komutları dosyanın başında), sonra `godot --headless --path godot --script res://tools/nature.gd`, sonra `sound.gd`.
 
 Model önizleme: `node tools/godot/art/preview.mjs out.png wares.ts:churns yard.ts:silo --cols=2`.
 

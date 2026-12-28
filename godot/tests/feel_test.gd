@@ -21,6 +21,7 @@ func _ready() -> void:
 	for b in main.scenery.batches: if b.id in Scenery.STONES and float(b.node.material_override.get_shader_parameter("sway") if b.node.material_override.get_shader_parameter("sway") != null else 0.0) > 0: bent.append(b.id)
 	check("taşlar eğilmez %s" % [bent], bent.is_empty())
 	for id in g.sound.clips:
+		if not g.sound.clips[id] is AudioStreamWAV: continue # a tune of an order, played once
 		var c: AudioStreamWAV = g.sound.clips[id]; var total := int(c.get_length() * c.mix_rate)
 		check("döngü sonu %s %d/%d" % [id, c.loop_end, total], c.loop_mode == AudioStreamWAV.LOOP_DISABLED or c.loop_end > c.loop_begin + 50 and c.loop_end < total)
 	var names := g.sound.live.keys(); print("çalan ", names); check("motor sesi", names.any(func(x: String) -> bool: return x.begins_with("on_") or x.begins_with("off_"))); check("lastik sesi", names.any(func(x: String) -> bool: return x.begins_with("tire_")))
