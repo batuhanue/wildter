@@ -12,7 +12,14 @@ const LOADS := {
 	glass = {kg = 22.0, hurt = 2.4, pay = 1.45, from = 3, few = 2, many = 4, name = "cam kasası", icon = "glass"}}
 ## What the shop fits to the truck, once each, and what it changes.
 const GEAR := {rack = ["Güçlü tavan rafı", "her seferde 2 parça fazla", 900, "log"], cable = ["Uzun vinç halatı", "28 yerine 45 m", 1600, "hook"], tank = ["Büyük yakıt deposu", "80 yerine 120 L", 2400, "fuel"]}
-var money := 0; var deliveries := 0; var offers: Array[Dictionary] = []; var active := {}; var logs := 0; var condition := 100.0; var progress := 0.0; var elapsed := 0.0; var said: Array[String] = []
+## Demo mode: the till never runs dry. What was really earned waits in `till`, and only that is saved.
+const FULL := 999999999
+static var demo := false
+var till := 0
+var money: int:
+	get: return FULL if demo else till
+	set(v): till = till + maxi(0, v - FULL) if demo else v
+var deliveries := 0; var offers: Array[Dictionary] = []; var active := {}; var logs := 0; var condition := 100.0; var progress := 0.0; var elapsed := 0.0; var said: Array[String] = []
 var round_ := 0; var last := Vector3.INF; var at := Vector3.INF; var goods := 0; var gear := {}
 
 func _init() -> void: refresh(); fit()
@@ -85,6 +92,7 @@ func upgrade(id: String) -> String:
 	return GEAR[id][0] + " takıldı"
 
 static func lira(n: int) -> String:
+	if n == FULL: return "Sınırsız ₺"
 	var s := str(absi(n)); var i := s.length() - 3
 	while i > 0: s = s.insert(i, "."); i -= 3
 	return ("-" if n < 0 else "") + s + " ₺"
@@ -98,12 +106,12 @@ func buy(id: String, bag: Bag, trunk: Bag) -> String:
 	money -= SHOP[id]; bag.add(id); return "%s alındı · -%s" % [title, lira(SHOP[id])]
 
 func snapshot() -> Dictionary:
-	var d := {money = money, deliveries = deliveries, round = round_, goods = goods, gear = gear.keys()}
+	var d := {money = till, deliveries = deliveries, round = round_, goods = goods, gear = gear.keys()}
 	if active: d.job = [active.from.id, active.to.id, active.logs, active.express, logs > 0, condition, elapsed, active.load]
 	return d
 func restore(d: Variant) -> void:
 	if not d is Dictionary: return
-	if Things.number(d.get("money")) and Things.number(d.get("deliveries")): money = clampi(int(d.money), 0, 99999999); deliveries = maxi(0, int(d.deliveries))
+	if Things.number(d.get("money")) and Things.number(d.get("deliveries")): till = clampi(int(d.money), 0, 99999999); deliveries = maxi(0, int(d.deliveries))
 	goods = clampi(int(d.goods), 0, deliveries) if Things.number(d.get("goods")) else 0; gear.clear(); if d.get("gear") is Array: for id in d.gear: if id is String and GEAR.has(id): gear[id] = true
 	fit(); if Things.number(d.get("round")): round_ = clampi(int(d.round) - 1, 0, 1000000); refresh()
 	# A job from before 3.0 has no kind: logs.

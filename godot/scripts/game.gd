@@ -56,7 +56,7 @@ func _ready() -> void:
 	cinema.game = self; add_child(cinema); story.fact = _fact
 	reset(Vector3(NAN, 0, 0)); go_home(); recall()
 
-func recall() -> void: quick = Prefs.read("pedal"); day.speed = Prefs.read("day_speed"); kick.amount = Prefs.read("shake"); sound.recall()
+func recall() -> void: Freight.demo = Prefs.read("demo"); quick = Prefs.read("pedal"); day.speed = Prefs.read("day_speed"); kick.amount = Prefs.read("shake"); sound.recall()
 func lamps_on() -> bool: return lamps == 1 or lamps < 0 and day.state.get("night", 0.0) > .28
 func near_truck() -> bool:
 	if camp.hangar.owned.is_empty(): return false
@@ -102,7 +102,7 @@ func _fact(what: String) -> float:
 	var first := Prologue.fact(self, what); if first >= 0: return first
 	var own := plots.list.filter(func(p: Dictionary) -> bool: return p.owned); var psi := 0.0
 	match what:
-		"money": return freight.money
+		"money": return freight.till # what was really earned, demo or not
 		"plot": return own.size()
 		"stock": return own.map(func(p: Dictionary) -> float: return 100.0 if p.stage else 50.0 * p.wood / Plots.WOOD + 50.0 * p.metal / Plots.METAL).max() if own else 0.0
 		"built": return float(own.any(func(p: Dictionary) -> bool: return p.stage >= Plots.DONE))
