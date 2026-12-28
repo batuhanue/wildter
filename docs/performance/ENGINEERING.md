@@ -582,6 +582,21 @@ Kıyı bitkileri tablodan sonra eklendi; hedef görselin açısında öncesi 734
 - **Sınır**: telefonda **henüz ölçülmedi**. Sayılar yazılım ekran kartındandır; kare süresi için sonuç çıkmaz.
 - **Sınama**: `godot/tests/fleet_test.gd`, `car_test.gd`, `hangar_test.gd`. Wildter'ın sürüşü 3.0.5 ile bit bit aynı çıkar. **Geri alma**: `cars.gd` ve `data/cars.json`.
 
+### 3.0.7 Araçlar baştan (Android; görüntü bilerek değişti)
+| Araç (çizim / üçgen) | Sürüş, 3.0.6 | Sürüş, 3.0.7 | Kokpit, 3.0.6 | Kokpit, 3.0.7 |
+|---|---|---|---|---|
+| Wildter | 698 / 2 274 850 | 699 / 2 348 338 | 769 / 2 330 506 | 768 / 2 391 932 |
+| 36 | 700 / 2 297 420 | 700 / 2 305 812 | 763 / 2 297 466 | 766 / 2 328 251 |
+| 11 | 696 / 2 302 713 | 696 / 2 390 889 | 756 / 2 320 248 | 757 / 2 406 887 |
+| 45 | 696 / 2 295 751 | 696 / 2 383 235 | 761 / 2 315 208 | 761 / 2 400 949 |
+| 37 | 694 / 2 285 022 | 694 / 2 329 001 | 765 / 2 315 372 | 762 / 2 355 235 |
+| 01 | 695 / 2 284 459 | 694 / 2 329 354 | 765 / 2 334 838 | 764 / 2 379 287 |
+| 21 | 694 / 2 259 382 | 694 / 2 297 169 | 762 / 2 294 404 | 765 / 2 342 477 |
+
+Ultra, 1400×640, 16:45, Çamlıgöl. Ölçülen yedi araçta üçgen en çok %3,8 arttı, çizim çağrısı en çok 3. Doku belleği 373 MB, aynı; köşe belleği 137–139 MB.
+18, 13 ve 08 bu sürümde ölçülmedi. Telefonda **henüz ölçülmedi**.
+- **Paket**: `tools/godot/pack.py` kaynakları 256 KB bloklarla yeniden sıkıştırır; içerik baytı baytına aynı, masaüstünde yükleme süresi aynı, APK 407 → 354 MB.
+
 ### Denendi, alınmadı (2.6)
 - **Yakındaki nesneleri önce çizmek**: yazılım ekran kartında 2340×1080'de en iyi kare 13,6 → 12,6 sn, ortanca aynı (24,95 / 24,81); bir piksel değişti.
   Kazanç kanıtlanmadı, fark sıfır değil.
