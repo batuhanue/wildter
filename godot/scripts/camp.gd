@@ -89,8 +89,22 @@ func at_plot(q: Dictionary, look := false) -> Variant:
 var den := {}; var lying := false
 func enter(t: Dictionary, lie := false) -> Vector3:
 	var low: bool = t.id == "shelter"; var y: float = t.get("yaw", t.site.yaw if t.has("site") else 0.0); var f := Vector3(sin(y), 0, cos(y)); var side := Vector3(f.z, 0, -f.x)
+	if t.has("car"): # a bed that travels: inside a camper, or up in its roof tent
+		# Sitting up in a roof tent is sitting in its doorway over the ladder, the country below; lying is inside.
+		var up: bool = t.id == "roost"; var e: float = t.get("side", 1.0); var o := truck.global_basis.x * e; var at: Vector3 = t.car + Vector3(0, .30 if lie else .75 if up else .74, 0)
+		if up and not lie: at.x = e * (Cars.at.roost.x + .27) # clear of the porch's cloth
+		if not is_same(den, t) or lie != lying: face = atan2(o.x, o.z)
+		den = t; lying = lie; return spot(at)
 	if not is_same(den, t): face = y
-	den = t; lying = lie; return Vector3(t.x, World.height(t.x, t.z), t.z) + (f * -.7 + side * -.55 + Vector3(0, .42, 0) if lie else f * (-.1 if low else -.4) + Vector3(0, .88 if low else .95, 0))
+	den = t; lying = lie; var at := Vector3(t.x, World.height(t.x, t.z), t.z) + (f * -.7 + side * -.55 + Vector3(0, .42, 0) if lie else f * (.35 if low else -.4) + Vector3(0, .88 if low else .95, 0))
+	return under(at) if low else at
+## The bed a vehicle carries: inside it, or up in its roof tent.
+func bed(up: bool, side := 1.0) -> Dictionary: var c := truck.global_position; return {id = "roost" if up else "berth", side = side, car = Cars.at.roost * Vector3(0, 1, 1) - Vector3(0, .30, 0) if up else Cars.at.berth, x = c.x, y = c.y, z = c.z, yaw = truck.global_rotation.y}
+## Under the canvas of the shelter the eye keeps a hand's breadth below the cloth as it hangs now, however the ground
+## lies and however the wind fills it; never lower than a head on the ground.
+func under(at: Vector3) -> Vector3:
+	var top := shelter.head(at.x, at.z); var floor_ := World.height(at.x, at.z)
+	return Vector3(at.x, clampf(at.y, floor_ + .30, maxf(floor_ + .30, top - .34)), at.z) if top < INF else at
 func hands_full() -> bool: return not hand.is_empty() and hand.id != "oil_lantern"
 func beside(x: float, z: float) -> Vector3: return truck.global_position + Basis(Vector3.UP, truck.global_basis.get_euler().y) * Vector3(x, 0, z)
 ## A place on the vehicle in use (Cars.at), as it stands now.
@@ -220,7 +234,9 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 	elif _see(tp, REACH.trunk, .28): _take("trunk", tp, "Bagaj", "bag", "Bagaja bak")
 	if not held and truck.linear_velocity.length() < .3: var hp := spot(Cars.at.hood); if _see(hp, 1.9, .55): _take("hood", hp, "Kaput", "truck", "Kapat" if hood_open else "Aç")
 	if Cars.at.roost != Vector3.ZERO and truck.linear_velocity.length() < .3 and not full: for s in [-1, 1]:
-		var q := spot(Cars.at.roost * Vector3(s, 1, 1)); if _see(q, 2.7, .5): _take("roost", q, Cars.at.bed, "tent", "Uyu" if pitched else "Aç", "Topla" if pitched else "", "tent")
+		var q := spot(Cars.at.roost * Vector3(s, 1, 1)); if _see(q, 2.7, .5): _take("roost", q, Cars.at.bed, "tent", "Çık" if pitched else "Aç", "Topla" if pitched else "", "tent", {side = float(s)})
+	if Cars.at.berth != Vector3.ZERO and truck.linear_velocity.length() < .3 and not full: for s in [-1, 1]:
+		var q := spot(Vector3(s * (Cars.at.side.x + .05), Cars.at.berth.y + .75, Cars.at.berth.z)); if _see(q, 2.4, .5): _take("berth", q, Cars.at.cabin, "bed", "İçeri gir", "", "", {side = float(s)})
 	_gear(eye, held); _fuel(eye, held); shelter.ghost = {}
 	if held.is_empty() or armful("metal"): if shelter.work: var w := shelter.work; _take("shelter", Vector3.INF, "Direk dikiliyor" if w.what == "plant" else "Köşe bağlanıyor", "metal" if w.what == "plant" else "tarp", "Dik" if w.what == "plant" else "Bağla", "", "", {what = "work", i = w.i}); return _best
 	campsite.ghost = {}

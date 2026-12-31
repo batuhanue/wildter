@@ -278,14 +278,19 @@ func act() -> void:
 			if t.plot.stage >= Plots.DONE: asked.emit("sleep", {tent = t.plot})
 			else: _told(camp.at_plot(t.plot))
 		"catalogue": browse.emit()
-		"roost" when camp.pitched: var c := truck.global_position; asked.emit("sleep", {tent = {id = "camper", x = c.x, y = c.y, z = c.z, yaw = truck.global_rotation.y}})
+		"roost" when camp.pitched: # up the ladder: one sits in the roof tent first and sleeps from there
+			if camp.hands_full(): say("Önce elindekini bırak"); return
+			walker.seat = camp.enter(camp.bed(true, t.get("side", 1.0)))
+		"berth":
+			if camp.hands_full(): say("Önce elindekini bırak"); return
+			walker.seat = camp.enter(camp.bed(false, t.get("side", 1.0)))
 		"trunk": camp.trunk_open = true; asked.emit("bag", t)
 		_: _told(camp.use(t))
 	_aim()
 
 func _aim() -> void:
 	if walker and camp.line: aim = {kind = "rod", name = "", icon = "rod", e = "", x = "Kaldır", x_icon = "rod"}; return
-	if walker and camp.den: aim = {kind = "den", name = "Çadır" if camp.den.id != "shelter" else "Barınak", icon = "moon", e = "Uyu", x = "Otur" if camp.lying else "Uzan", x_icon = "tent" if camp.lying else "bed"}; return
+	if walker and camp.den: aim = {kind = "den", name = "Barınak" if camp.den.id == "shelter" else Cars.at.cabin if camp.den.id == "berth" else Cars.at.bed if camp.den.id == "roost" else "Çadır", icon = "moon", e = "Uyu", x = "Otur" if camp.lying else "Uzan", x_icon = "tent" if camp.lying else "bed"}; return
 	if boat.aboard: aim = {kind = "boat", name = "", icon = "boat", e = "Kayıktan in" if boat.ashore else "", x = "Olta at" if camp.bag.count("rod") else "", x_icon = "rod"}; return
 	aim = camp.target(eye_next, yaw, pitch) if walker and not camp.work else {}; if walker and walker.seat != Vector3.INF and (aim.is_empty() or not aim.e): aim = {kind = "stand", name = "", icon = "chair", e = "Kalk", x = "", x_icon = ""}
 
@@ -456,6 +461,8 @@ func _physics_process(dt: float) -> void:
 		walker.run = (sprint or Input.is_physical_key_pressed(KEY_SHIFT)) and not needs.weak(); needs.step(day, walker.run and walker.speed > 3.5); walker.jump = held.has("jump") or Input.is_physical_key_pressed(KEY_SPACE); needs.resting = walker.seat != Vector3.INF and (camp.lying and not camp.den.is_empty() or camp.burning(place(), 6))
 		if walker.seat == Vector3.INF and camp.seated: camp.seated = {}
 		if walker.seat == Vector3.INF and camp.den: camp.den = {}; _aim()
+		if walker.seat != Vector3.INF and camp.den.has("car"): walker.seat = camp.enter(camp.den, camp.lying) # the bed rides with the vehicle
+		if walker.seat != Vector3.INF and camp.den.get("id", "") == "shelter": var to := camp.under(walker.seat); walker.seat.y = minf(walker.seat.y, to.y) if to.y < walker.seat.y else move_toward(walker.seat.y, minf(to.y, World.height(to.x, to.z) + (.42 if camp.lying else .88)), dt * .4)
 		# Work with the axe is put away by walking off, once the stick has been let go of.
 		if camp.work: var going := Vector2(walker.forward, walker.strafe).length() > .35; walker.jump = false; if not going: camp.work.still = true
 		if camp.work and camp.work.still and not camp.work.stroke and Vector2(walker.forward, walker.strafe).length() > .35: camp.work = null
@@ -597,7 +604,7 @@ func pose(dt: float) -> void:
 	snap = false; var first := inside or walker != null; cam.near = .04 if first else .15; cam.fov = (70.0 if first else 54.0 if mode == 0 else 63.0) + (0.0 if walker else (kick.fov + (2.2 * chase.drift if not first else 0.0)) * (.4 if inside else 1.0))
 	if cinema.on: cam.near = .08; cam.fov = cinema.fov
 	view.visible = true
-	view.soften(low, truck.normal, truck.tyre.twist, dt); var hung := t.slice(1); var hubs := truck.hubs(t[0], hung); tools.change(t[0], hubs); view.pose(cam.position, hubs, inside, sin(PI * door / .65) * .82 if door > 0 else 0.0, smoothstep(0, 1, tail) * 1.75, truck.handwheel, [t[0].affine_inverse() * truck.beam(0, hung), t[0].affine_inverse() * truck.beam(1, hung)])
+	view.soften(low, truck.normal, truck.tyre.twist, dt); var hung := t.slice(1); var hubs := truck.hubs(t[0], hung); tools.change(t[0], hubs); view.pose(cam.position, hubs, inside or walker != null and camp.den.get("id", "") == "berth", sin(PI * door / .65) * .82 if door > 0 else 0.0, smoothstep(0, 1, tail) * 1.75, truck.handwheel, [t[0].affine_inverse() * truck.beam(0, hung), t[0].affine_inverse() * truck.beam(1, hung)])
 	var rips := truck.kit.spare.torn; view.cut = view.cut + (Vector4(float(rips[0]), float(rips[1]), float(rips[2]), float(rips[3])) - view.cut).clampf(0, dt * 5) if rips.has(true) else Vector4.ZERO
 	view.lights((.72 if cinema.on else maxf(day.state.night, .5)) if lamps == 1 else 0.0 if lamps == 0 else day.state.night, phase == "RUNNING" or cinema.on)
 	RenderingServer.global_shader_parameter_set("w_car", at); RenderingServer.global_shader_parameter_set("w_car_way", Vector3(sin(heading), 0, cos(heading)))

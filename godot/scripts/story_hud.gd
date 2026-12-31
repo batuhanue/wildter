@@ -137,7 +137,13 @@ func _list(on: Layer) -> void:
 		y += step
 
 # --- The mark in the world: it steps back when the player is there ---
+const NEAR := 70.0 ## how far a waiting mission shows in the world
+var near_was := false
 func _mark(on: Layer) -> void:
+	# What waits near by shows in the world too, small and hollow: the axe on its block is found without a list.
+	if game.walker and not hud.edit and not strip.visible and not list.visible: for w in game.waits:
+		var d: float = w.at.distance_to(game.cam.global_position); if d < 3.0 or d > NEAR or game.cam.is_position_behind(w.at): continue
+		var q := game.cam.unproject_position(w.at + Vector3(0, .35 + sin(clock * 2 + w.at.x) * .04, 0)); if Rect2(Vector2.ZERO, size).grow(20).has_point(q): BigMap.lozenge(on, q, lerpf(15, 10, smoothstep(8.0, 40.0, d)), .85 * smoothstep(NEAR, NEAR - 12.0, d) * smoothstep(3.0, 5.0, d), true)
 	var g := game.guide; if g == Vector3.INF or seen < .02: return
 	var p := g + Vector3(0, .35 + sin(clock * 2) * .04, 0); if game.cam.is_position_behind(p): return
 	var at := game.cam.unproject_position(p); if Rect2(Vector2.ZERO, size).grow(20).has_point(at): BigMap.lozenge(on, at, 13, seen * .92)
@@ -211,5 +217,6 @@ func _frame(dt: float) -> void:
 	if strip.visible:
 		ids = ORDER.filter(func(id: String) -> bool: return game.camp.bag.count(id) > 0); var k := ",".join(ids.map(func(id: String) -> String: return id + note(id))); if k != key or clock - strip_at < .8: key = k; strip.queue_redraw()
 	if list.visible and (clock - list_at < .4 or Engine.get_process_frames() % 15 == 0): list.queue_redraw()
-	var d := game.guide.distance_to(game.cam.global_position) if game.guide != Vector3.INF else 0.0; var want := 1.0 if d > 2.4 and not hud.edit and not strip.visible and not list.visible else 0.0; var was := seen; seen = lerpf(seen, want, 1 - exp(-dt * 8)); if seen > .02 or was > .02: mark.queue_redraw()
+	var d := game.guide.distance_to(game.cam.global_position) if game.guide != Vector3.INF else 0.0; var want := 1.0 if d > 2.4 and not hud.edit and not strip.visible and not list.visible else 0.0; var was := seen; seen = lerpf(seen, want, 1 - exp(-dt * 8)); var near_ := game.walker != null and game.waits.any(func(w: Dictionary) -> bool: return w.at.distance_to(game.cam.global_position) < NEAR); if seen > .02 or was > .02 or near_ or near_was: mark.queue_redraw()
+	near_was = near_
 var _worked := false

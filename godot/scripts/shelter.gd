@@ -44,6 +44,11 @@ func _spread() -> void:
 	for k in N: var a := float(k % COLS) / (COLS - 1); var b := float(k / COLS) / (ROWS - 1); pos[k] = q[0] * (1 - a) * (1 - b) + q[1] * a * (1 - b) + q[2] * a * b + q[3] * (1 - a) * b
 	old = pos.duplicate(); calm = 0
 func corner(i: int) -> Vector3: return pos[CORNER[i]]
+## The lowest of the canvas within `r` of a spot: a head must stay under it. INF where nothing hangs.
+func head(x: float, z: float, r := .75) -> float:
+	var low := INF
+	if out: for p in pos: if Vector2(p.x - x, p.z - z).length() < r: low = minf(low, p.y)
+	return low
 func nearest(p: Vector3) -> int:
 	var best := -1; var d := INF
 	for i in 4: if not tied[i] and corner(i).distance_to(p) < d: d = corner(i).distance_to(p); best = i

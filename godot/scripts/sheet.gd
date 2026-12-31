@@ -565,7 +565,7 @@ func _process(_dt: float) -> void:
 static func part(h: float) -> Array:
 	return ["Gece", "moon"] if h < 5 or h >= 21 else ["Şafak", "dusk"] if h < 7 else ["Sabah", "sun"] if h < 11.5 else ["Öğle", "sun"] if h < 16 else ["Akşamüstü", "sun"] if h < 18.5 else ["Gün batımı", "dusk"] if h < 20.25 else ["Alacakaranlık", "dusk"]
 func _sleep() -> void:
-	var d := game.day; var o := _sheet(720, 430, "Evinde uyu" if tent.has("look") else "Barınakta uyu" if tent.get("id", "") == "shelter" else "Çadırda uyu", "Şu an: Gün %d · %02d:%02d · %s" % [d.day, int(d.minutes) / 60, int(d.minutes) % 60, part(d.minutes / 60)[0]]); var gone := hours * 60 if hours else until * 60 - d.minutes
+	var d := game.day; var o := _sheet(720, 430, "Evinde uyu" if tent.has("look") else "Barınakta uyu" if tent.get("id", "") == "shelter" else "Karavanda uyu" if tent.get("id", "") == "berth" else "Tavan çadırında uyu" if tent.get("id", "") in ["roost", "camper"] else "Çadırda uyu", "Şu an: Gün %d · %02d:%02d · %s" % [d.day, int(d.minutes) / 60, int(d.minutes) % 60, part(d.minutes / 60)[0]]); var gone := hours * 60 if hours else until * 60 - d.minutes
 	if gone <= 15: gone += 1440
 	var m := fmod(d.minutes + gone, 1440); var p := part(m / 60); var t := TextureRect.new(); t.texture = Ui.icon(p[1], 80); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _put(t, o + Vector2(0, 8), Vector2(56, 56)); _put(Ui.label("%02d:%02d" % [int(m) / 60, int(m) % 60], 40), o + Vector2(74, -2)); var n := Ui.label("%s · %d saat uyku" % [p[0], roundi(gone / 60)], 20, Ui.FADED); _put(n, o + Vector2(76, 48)); var x := 0.0
 	for r in [[7, "Sabah 07:00"], [12, "Öğle 12:00"], [19, "Akşam 19:00"], [23, "Gece 23:00"]]: _put(Ui.button(r[1], func() -> void: hours = 0; until = r[0]; draw_(), hours == 0 and until == r[0], "", 18, Vector2(156, 54)), o + Vector2(x, 96)); x += 166
@@ -583,7 +583,7 @@ func rest() -> void:
 	words.text = "%s\n%d saat uyudun" % [v.stamp(v.minute),roundi(h)]
 	SaveGame.store(game)
 	for c in body.get_children(): body.remove_child(c); c.queue_free()
-	await get_tree().create_timer(1.3).timeout; t = create_tween(); t.tween_property(veil, "modulate:a", 0.0, .9); await t.finished; asleep = false; close()
+	await get_tree().create_timer(1.3).timeout; game.day.wake(); t = create_tween(); t.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT); t.tween_property(veil, "modulate:a", 0.0, 2.4); await t.finished; asleep = false; close()
 	if v.runs > before and v.recent: game.say(v.recent[0].text,5)
 
 func _notification(what: int) -> void: if what == NOTIFICATION_WM_GO_BACK_REQUEST and visible: close.call_deferred()

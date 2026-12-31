@@ -264,7 +264,7 @@ func _marks() -> void:
 	var list: Array[Dictionary] = []; var a := game.aim; var at: Vector3 = a.get("at", Vector3.INF)
 	if walking and not game.camp.work:
 		if at != Vector3.INF: list.append({kind = a.kind, at = at, icon = a.icon, main = true, e = a.e, alt = a.x, alt_icon = a.x_icon, title = a.name})
-		if near and not game.camp.hands_full():
+		if near and not game.camp.hands_full() and game.camp.den.is_empty(): # nobody boards from a bed
 			var eye := game.cam.global_position; var l := game.camp.spot(Cars.at.side); var r := game.camp.spot(Cars.at.side * Vector3(-1, 1, 1)); var p := l if eye.distance_squared_to(l) < eye.distance_squared_to(r) else r; p.y = game.truck.global_position.y + Cars.at.side.y
 			if (p - eye).normalized().dot(-game.cam.global_basis.z) > .3: list.append({kind = "door", at = p, icon = "door", main = at == Vector3.INF, e = "Bin", alt = "", alt_icon = "", title = ""})
 		for m in game.about:

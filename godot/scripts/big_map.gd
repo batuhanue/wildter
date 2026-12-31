@@ -165,8 +165,8 @@ func _unhandled_key_input(e: InputEvent) -> void:
 func _notification(what: int) -> void: if what == NOTIFICATION_WM_GO_BACK_REQUEST and visible: close.call_deferred()
 
 ## The mark of the mission, on the small map and in the world.
-static func lozenge(on: CanvasItem, p: Vector2, r: float, a := 1.0) -> void:
-	for k in [[1.3, Color("2a2115")], [1.0, Color("f2a24a")], [.36, Color("2a2115")]]: var u: float = r * k[0]; on.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -u), p + Vector2(u, 0), p + Vector2(0, u), p - Vector2(u, 0)]), Color(k[1], a))
+static func lozenge(on: CanvasItem, p: Vector2, r: float, a := 1.0, hollow := false) -> void:
+	for k in [[1.15, Color("2a2115")], [.86, Color("f6f1e2")], [.5, Color("2a2115")]] if hollow else [[1.3, Color("2a2115")], [1.0, Color("f2a24a")], [.36, Color("2a2115")]]: var u: float = r * k[0]; on.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -u), p + Vector2(u, 0), p + Vector2(0, u), p - Vector2(u, 0)]), Color(k[1], a))
 
 static func sign_(on: CanvasItem, kind: String, p: Vector2, r: float) -> void:
 	if kind == "pin":

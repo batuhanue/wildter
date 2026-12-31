@@ -30,6 +30,19 @@ bir saat sonra hatırlanır mı · birden fazla yolu var mı · eldeki mekanikle
 
 Test sürücüsü (bot) ve eski testler görevleri eski sıralı düzende oynar; serbest dolaşım yalnız gerçek oyunda açıktır.
 
+## 3.0.13 ile gelenler · kampçılığın altı hatası
+
+Ayrıntı ve sıradaki adımlar: [`KAMPCILIK.md`](KAMPCILIK.md).
+
+| Ne | Nasıl çalışır | Kod | Test |
+|---|---|---|---|
+| Karavanda uyuma | Sekiz minibüs ve karavanda (20, 25, 30, 35, 40, 41, 45, 50) yan kapıdan "İçeri gir". Göz aracın içine geçer; otur, uzan, uyu. İçerideyken camlar sürücü koltuğundaki gibi saydamlaşır. | `cars.json` · `berth`, `camp.gd` · `bed`, `enter` | `car_test`, `camping_test` |
+| Tavan çadırına çıkma | Açık çadırda "Çık". Oturunca göz kapı ağzında, merdivenin üstünde, manzaraya bakar; uzanınca çadırın içindedir. Uyku oradan başlar. | `camp.gd` · `enter`, `game.gd` | `car_test` |
+| Barınakta kamera | Göz, bezin o anki en alçak yerinin 34 cm altında kalır; bez rüzgârla inince göz de iner. Oturma yeri yüksek tarafa alındı. | `shelter.gd` · `head`, `camp.gd` · `under` | `camping_test` |
+| Yakındaki görev dünyada görünür | 70 m içindeki bekleyen görevin üstünde içi boş baklava durur. Odunluk görevi baltanın saplı olduğu kütükte bekler; artık listeye bakmadan bulunur. | `story_hud.gd` · `_mark` | `camping_test` |
+| Amortisör uzamıyor | Teker boşa düşünce turuncu gövde aksla birlikte iner, körük şasiyle kalır, aradaki çubuk kayar. Önce/sonra görüntüsü çekildi. Yay ve kollar eskisi gibi orantıyla uzar. Sürüş fiziğine dokunulmadı. | `wildter.gdshaderinc` | görüntüyle |
+| Yumuşak uyanış | Perde 2,4 saniyede açılır, pozlama %55'ten 6 saniyede tam değerine çıkar. Aynı sahnede ölçülen ortalama parlaklık: uyanış anında 107, tam açıkken 138. | `day.gd` · `rouse`, `sheet.gd` · `rest` | `camping_test` |
+
 ## Eksikler ve durum
 
 Durum sütunu koda bakılarak yazıldı. "Ölçülmedi" yazan yerde henüz deneme yapılmadı.
@@ -57,6 +70,12 @@ Her adımın sonunda testler geçer ve bir APK çıkar.
 ### Adım 1 · Serbest yaşam (bu sürüm, bitti)
 Görevler bekler, rastlantılar başlar. Kabul: yeni oyunda prologdan sonra ekranda hedef yazısı olmadan yarım saat
 oynanabilir; haritada en az iki bekleyen görev ve bir rastlantı görülür.
+
+### Kampçılık (ayrı sıra, hikâyeyle yan yana yürür)
+
+Kamp, oyuncunun orada kalmak istediği yer olmalı. Tespitler, beş seviye ve K0–K8 sırası:
+[`KAMPCILIK.md`](KAMPCILIK.md). 3.0.13 ile K0 (altı hata) bitti; sıradaki K1, araçta yaşam. Kabul ölçüsü tek cümle: oyuncu
+hiçbir görev yapmadan 45 dakika kendi kampında keyifle kalabiliyor mu. Telefonda oynanarak ölçülür; henüz ölçülmedi.
 
 ### Adım 2 · Dünya kendi kurallarıyla işler
 - Akdağ geçidi gerçek havaya bağlanır: kar yağdıysa kar, sağanak sonrası kaya. İş alınmasa da yol kapalıdır.

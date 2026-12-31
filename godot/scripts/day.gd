@@ -27,6 +27,8 @@ var weather := Vector4.ZERO; var hold: Variant = null; var pale := Color(.6, .7,
 var asked := 0
 var clouds: Array[MeshInstance3D] = [] ## far mountains and clouds
 var aloft := 0.0 ## on the big map: how thick its air is. The hour then stays in the day and the light comes over the eye's shoulder.
+var doze := 99.0 ## seconds since waking began: eyes that were shut take the morning in slowly
+const ROUSE := 6.0
 var mist := 0.0; var shade := 0.0; var base := NAN ## ground mist: strength, floor; how dark the clouds' shade is
 
 ## The gust of air.gdshaderinc on the processor, for the sound of it.
@@ -78,6 +80,9 @@ static func since() -> float: return held if held >= 0 else Time.get_ticks_msec(
 ## Seconds for wind, water and mist, the same everywhere in one frame's shaders and on the CPU.
 static func clock() -> float: return fmod(since(), 20000 * PI) # every wave of the wind and the drift of the clouds stand where they began then (AIR_TURN)
 
+## How much of the light the eye takes just after sleep: .55 at first, all of it ROUSE seconds later.
+func rouse() -> float: return 1.0 if doze >= ROUSE else lerpf(.55, 1.0, smoothstep(0.0, 1.0, doze / ROUSE))
+func wake() -> void: doze = 0.0
 func calc(at := minutes) -> Dictionary:
 	# North is +z and east is -x, as on the map. A midsummer sun of the Alps: up in the north-east, over the south at
 	# noon no higher than half way up, down in the north-west; so the light is long and warm for most of the day.
@@ -89,7 +94,7 @@ func calc(at := minutes) -> Dictionary:
 	return {hours = h, sun = d, moon = -d, elevation = e, daylight = light, twilight = smoothstep(-.18, .0, e) * (1.0 - smoothstep(.02, .17, e)), gold = smoothstep(-.10, .06, e) * lerpf(1.0, .1, smoothstep(.34, .70, e)), night = 1.0 - light}
 
 func tick(dt: float, eye: Vector3) -> void:
-	minutes += dt * speed
+	minutes += dt * speed; doze += dt
 	if minutes >= 1440.0: minutes -= 1440.0; day += 1
 	var c := calc(clampf(minutes, 480, 1044) if aloft else minutes); state = c; var q := Quality.current()
 	if hold != null: weather = hold
@@ -131,7 +136,7 @@ func tick(dt: float, eye: Vector3) -> void:
 	sun.basis = Basis.looking_at(-from, Vector3.UP)
 	sun.light_color = col.linear_to_srgb(); sun.light_energy = force / PI
 	# The colour table (grade.gd) expects the curve's input 1 / .6 times over; Godot multiplies by 1.8.
-	env.tonemap_exposure = lerpf(1.08, 1.0, c.daylight) / .6 / 1.8 / gain * (1.16 if aloft else 1.0) * (1 + .08 * grey * c.daylight)
+	env.tonemap_exposure = lerpf(1.08, 1.0, c.daylight) / .6 / 1.8 / gain * (1.16 if aloft else 1.0) * (1 + .08 * grey * c.daylight) * rouse()
 	fog = Color(fog.r * gain, fog.g * gain, fog.b * gain); env.background_color = Color.hex(0x2f362bff) if aloft else fog.linear_to_srgb()
 	var rs := RenderingServer
 	rs.global_shader_parameter_set("w_eye", eye); rs.global_shader_parameter_set("w_time", clock())

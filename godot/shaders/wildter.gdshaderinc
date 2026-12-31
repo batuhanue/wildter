@@ -30,7 +30,13 @@ void vertex() {
 	vStuff = vec4(CUSTOM0.xy, float(k & 15), float(k >> 4)); vPaint = vec4(w_linear(COLOR.rgb), COLOR.a); vSpot = VERTEX;
 	vec3 p = VERTEX, n = NORMAL;
 	if (b >= LINK && b < LINK + 8) { // hangs between the body and an axle or the rear window
-		int t = b == LINK ? AXLE : b == LINK + 1 ? AXLE + 1 : b == LINK + 2 ? 5 : b == LINK + 3 ? 3 : b; p = mix(p, go(t, p, 1.0), UV.x); n = mix(n, go(t, n, 0.0), UV.x);
+		int t = b == LINK ? AXLE : b == LINK + 1 ? AXLE + 1 : b == LINK + 2 ? 5 : b == LINK + 3 ? 3 : b; float w = UV.x;
+		// A damper does not grow with the wheel's fall: its can rides on the axle, its boot stays under the body, and only the
+		// rod between them slides. Springs, arms and shafts go on hanging in proportion.
+		if (CUSTOM0.y > 0.99 && CUSTOM0.x < 0.12) w = min(1.0, w / 0.6); // the bright rod: its foot stays in the can
+		else if (CUSTOM0.y < 0.01 && abs(CUSTOM0.x - 0.502) < 0.006 && k == 0) w = 1.0; // the painted can
+		else if (CUSTOM0.y < 0.01 && k == 16) w = 0.0; // the boot
+		p = mix(p, go(t, p, 1.0), w); n = mix(n, go(t, n, 0.0), w);
 	} else if (b > 0) { p = go(b, p, 1.0); n = go(b, n, 0.0); }
 	if (b >= HUB && b < HUB + 4) {
 		if (torn[b - HUB] > 0.0) { // no air: the tread sags off the rim, the sides fold, the lips of the cut stand out
