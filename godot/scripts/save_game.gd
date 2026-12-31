@@ -60,4 +60,5 @@ static func load_into(g: Game) -> bool:
 	if f is Array and f.size() == 3 and f.all(Things.number) and maxf(absf(f[0]), absf(f[1])) < lim: g.phase = "OFF"; g.leave_walk(); g.stand(Vector3(f[0], World.road_height(f[0], f[1]) + .05, f[1]), f[2])
 	g.sights.restore(d.get("sights")); g.retreats.restore(d.get("retreats")); g.plots.restore(d.get("land")); g.story.restore(d.get("story")); g.director.restore(d.get("chance")); g.refit(d.get("box"), d.get("setup"))
 	var m: Variant = d.get("mark"); if m is Array and m.size() == 2 and m.all(Things.number): g.mark = Vector3(m[0], World.height(m[0], m[1]), m[1])
+	Camping.look(g.camp) # what an older save already owns is open without a word (K6)
 	return true

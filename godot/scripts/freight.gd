@@ -146,9 +146,9 @@ func start_north() -> String:
 
 
 const LOAD := 6.0; const UNLOAD := 5.0; const STOP := .7; const LOG := 70.0; const KNOCK := 2.2; const HURT := 9.0; const UPRIGHT := .5; const OFFERS := 3
-const SHOP := {canvas = 350, nails = 25, axe = 180, rod = 120, battery = 12, saw = 950, mix = 35, chair = 140, lantern = 90, table = 260, stove = 420, chest = 320, rug = 180, hammock = 480,
+const SHOP := {canvas = 350, nails = 25, axe = 180, rod = 120, battery = 12, saw = 950, mix = 35, chair = 140, lantern = 90, table = 260, stove = 420, chest = 320, rug = 180, hammock = 480, keg = 380, cooler = 650,
 	cezve = 90, moka = 320, dripper = 180, teapot = 240, pan = 210, grate = 160, thermos = 280, coffee = 18, tea = 9, breakfast = 28, meat = 55, veg = 14, tin = 22}
-const ONCE := ["rod", "axe", "saw", "chest", "cezve", "moka", "dripper", "teapot", "pan", "grate", "thermos"] ## one is enough
+const ONCE := ["rod", "axe", "saw", "chest", "keg", "cooler", "cezve", "moka", "dripper", "teapot", "pan", "grate", "thermos"] ## one is enough
 const CATCH := {fish = 18, smokedFish = 45} ## what the shop pays
 ## What is carried. Logs from a cutting to a sawmill; from the start of the trade also goods between village shops, and
 ## later glass, which pays best and forgives least. kg a piece, how much a knock hurts, pay, how many trips open it.

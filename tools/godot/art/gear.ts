@@ -86,3 +86,35 @@ export const hammock=both(fine=>{
  }
  return [o.m.done()]
 })
+/** .36 x .46 x .32: twenty-litre water can, blue-grey, ribbed, a screw cap behind the grip and a tap low at the front. */
+export const water_keg=both(fine=>{
+ const o=tool(fine,356),X=.17,Z=.115,B=.36,BLUE=0x8fb0c2,DEEP=0x7697ab
+ o.box(-X,X,.012,B,-Z,Z,BLUE,.04)
+ if(!fine){o.box(-.13,.13,B,.42,-.09,.09,DEEP,.04);return [o.m.done()]}
+ o.box(-X+.02,X-.02,B,B+.035,-Z+.02,Z-.02,BLUE,.04)
+ // Ribs pressed into both broad sides, and the seam round the middle.
+ for(const s of [-1,1])for(let i=0;i<3;i++){const x=-.1+i*.1;o.box(x-.03,x+.03,.07,.3,s*Z-.004,s*Z+.004,DEEP,.03)}
+ o.box(-X-.004,X+.004,.185,.2,-Z-.004,Z+.004,DEEP,.03)
+ for(const s of [-1,1])for(const e of [-1,1])o.box(s*(X-.03)-.022,s*(X-.03)+.022,0,.012,e*(Z-.03)-.022,e*(Z-.03)+.022,DEEP)
+ o.tube([[-.09,B+.035,.02],[-.075,B+.085,.02],[.02,B+.092,.02],[.045,B+.035,.02]],.013,DEEP,6)
+ const g=[turned([[0,B+.035],[.04,B+.035],[.04,B+.07],[.03,B+.078],[0,B+.078]],10,OXIDE,{vary:.03}).translate(.105,0,-.03)]
+ // The tap: a short spout, and its lever standing up.
+ o.tube([[0,.075,-Z],[0,.075,-Z-.026],[0,.055,-Z-.03]],.012,OXIDE,6);o.box(-.006,.006,.085,.12,-Z-.03,-Z-.018,OXIDE,.03)
+ return [...g,o.m.done()]
+})
+/** .7 x .4 x .4: ice chest in the stove's green enamel, a cream lid, a steel catch at the front and a bail at either end. */
+export const cooler=both(fine=>{
+ const o=tool(fine,357),X=.3,Z=.175,B=.3,T=.385
+ o.box(-X,X,.025,B,-Z,Z,ENAMEL,.04);o.box(-X-.012,X+.012,B,T,-Z-.012,Z+.012,CREAM,.03)
+ if(!fine)return [o.m.done()]
+ for(const s of [-1,1])for(const e of [-1,1])o.box(s*(X-.05)-.03,s*(X-.05)+.03,0,.025,e*(Z-.04)-.03,e*(Z-.04)+.03,IRON)
+ // A cream band round the body, and the panel pressed into the lid.
+ for(const s of [-1,1]){o.box(-X-.003,X+.003,.2,.225,s*Z-.003,s*Z+.003,CREAM,.03);o.box(s*X-.003,s*X+.003,.2,.225,-Z,Z,CREAM,.03)}
+ o.box(-X+.05,X-.05,T,T+.008,-Z+.045,Z-.045,STRIPE,.03)
+ o.box(-.035,.035,B-.06,B+.04,-Z-.022,-Z-.012,STEEL,.03);o.box(-.022,.022,B-.075,B-.06,-Z-.026,-Z-.012,IRON)
+ for(const s of [-1,1]){
+  o.box(s*X-.004,s*X+.004,.205,.275,-.12,.12,IRON,.03)
+  o.tube([[s*(X+.004),.26,-.1],[s*(X+.045),.215,-.1],[s*(X+.045),.215,.1],[s*(X+.004),.26,.1]],.009,STEEL,5)
+ }
+ return [o.m.done()]
+})

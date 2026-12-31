@@ -4,10 +4,11 @@ class_name Outfit
 ## camp one has laid out is saved as it stands.
 ## model -> [item in a bag, name, width, height, depth, how far the ground may fall away under it]
 const KIT := {camp_chair = ["chair", "Sandalye", .68, .94, .62, .3], oil_lantern = ["lantern", "Gaz lambası", .2, .38, .18, .4], fold_table = ["table", "Katlanır masa", 1.1, .72, .62, .16],
-	camp_stove = ["stove", "Kamp ocağı", .46, .28, .32, .12], camp_chest = ["chest", "Kamp sandığı", .9, .44, .46, .2], camp_rug = ["rug", "Kilim", 2.05, .03, 1.3, .16], hammock = ["hammock", "Hamak", 3.1, 1.25, .9, .3]}
+	camp_stove = ["stove", "Kamp ocağı", .46, .28, .32, .12], camp_chest = ["chest", "Kamp sandığı", .9, .44, .46, .2], camp_rug = ["rug", "Kilim", 2.05, .03, 1.3, .16], hammock = ["hammock", "Hamak", 3.1, 1.25, .9, .3],
+	water_keg = ["keg", "Su deposu", .36, .46, .32, .2], cooler = ["cooler", "Buzluk", .7, .4, .4, .2]}
 const TOP := {fold_table = .72, camp_chest = .41} ## a lamp or a stove may stand on these, this high
-const SMALL := ["oil_lantern", "camp_stove"]
-const SOLID := ["fold_table", "camp_chest"] ## nobody walks or drives through these
+const SMALL := ["oil_lantern", "camp_stove", "water_keg"]
+const SOLID := ["fold_table", "camp_chest", "cooler"] ## nobody walks or drives through these
 const NEAR := .95; const FAR := 3.4; const TURN := PI / 6
 const BURNER := Vector3(0, .115, -.01) ## the ring of the stove, in its own measure
 const LIE := .78; const SIT := 1.12; const HEAD := .45 ## the eye of whoever lies or sits in the hammock, over its feet

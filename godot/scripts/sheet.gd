@@ -1,7 +1,7 @@
 class_name Sheet extends Control
 ## The bag with the truck's trunk beside it, choosing how long to sleep, the job board, the shop and the truck's
 ## settings. The game goes on behind them.
-var game: Game; var hud: Hud; var page := ""; var body := Control.new(); var tent := {}; var hours := 0.0; var until := 7.0; var veil := ColorRect.new(); var words := Label.new(); var asleep := false; var heat := {}
+var game: Game; var hud: Hud; var page := ""; var back := "bag"; var body := Control.new(); var tent := {}; var hours := 0.0; var until := 7.0; var veil := ColorRect.new(); var words := Label.new(); var asleep := false; var heat := {}
 
 var speech := ""
 
@@ -55,6 +55,7 @@ func draw_() -> void:
 		"neighbor": _neighbor()
 		"shop": _shop()
 		"kitchen": _kitchen()
+		"ways": _ways(_sheet(990, 650, "Kamp defteri", _camper()))
 		"setup": _setup()
 		_: _bag()
 
@@ -81,6 +82,7 @@ func _say(s: String) -> void: if s: game.say(s); note = s
 var note := ""
 func _bag() -> void:
 	var c := game.camp; var both := c.trunk_open or c.chest_open; var o := _sheet(980 if both else 504, 540 if both else 520 if c.galley.count("thermos") else 484, "Çanta", note if note else "Taşımak için eşyaya dokun" if both else "Fener pili %%%d" % roundi(c.charge) if c.bag.count("flashlight") else ""); note = ""; _slots(c.bag, true, o, 4, both)
+	var book := Ui.button("", func() -> void: back = "bag"; page = "ways"; draw_(), false, "book", 28, Vector2(58, 54), true); book.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(book, o + Vector2(0, -82)); book.position.x = o.x - 64 + (980 if both else 504) - 2 * maxf(58, book.get_combined_minimum_size().x) - 10 # the camp notebook (K6), beside the cross
 	if both: _put(Ui.label("Sandık" if c.chest_open else "Bagaj", 24), o + Vector2(476, -42)); _slots(c.store if c.chest_open else c.trunk, false, o + Vector2(476, 0), 4, true)
 	var x := 0.0; var y := 344.0 if both else 254.0
 	for r in [["Ye", "eat", func() -> void: _say(c.eat()); draw_(), c.bag.count("fruit") + c.bag.count("cookedFish") + c.bag.count("smokedFish") + Kitchen.stock(c, "tin") > 0], ["İç", "water", func() -> void: _say(c.drink()); draw_(), c.bag.count("can") > 0], ["Ateş kur", "fire", _build, maxi(c.bag.count("wood"), c.bag.count("brush")) >= Camp.COST]]:
@@ -514,7 +516,7 @@ func _land(o: Vector2) -> void:
 	_put(Ui.label("Ev: %d odun, %d metal ve %s usta ücreti." % [Plots.WOOD, Plots.METAL, Freight.lira(Plots.FEE)], 19, Ui.FADED), o + Vector2(2, 420))
 
 func _shop() -> void:
-	var c := game.camp; var f := game.freight; var o := _sheet(990, 610, "Market", note if note else "Kasada " + Freight.lira(f.money)); note = ""; _tabs(o + Vector2(340, -82), ["Raf", "Araç", "Kamp", "Mutfak"], 119)
+	var c := game.camp; var f := game.freight; var o := _sheet(990, 640, "Market", note if note else "Kasada " + Freight.lira(f.money)); note = ""; _tabs(o + Vector2(340, -82), ["Raf", "Araç", "Kamp", "Mutfak"], 116)
 	if tab == 1: _parts(o); return
 	if tab == 2: _camp_gear(o); return
 	if tab == 3: _galley(o); return
@@ -527,15 +529,46 @@ func _shop() -> void:
 	x = 561; _put(Ui.label("Sat", 24), o + Vector2(x, 236))
 	for id in Freight.CATCH:
 		var n := c.bag.count(id); _ware(id, "%d adet · tanesi %s" % [n, Freight.lira(Freight.CATCH[id])], o + Vector2(x, 276), "Sat · " + Freight.lira(n * Freight.CATCH[id]) if n else "Yok", n == 0, func() -> void: _act(c.sell(f, id))); x += 187
-## Camp gear: carried out to the truck, set out by hand.
+## The camp shop (K6): every piece with what it is for. Bought into the truck, set out by hand; what the truck brings
+## back is taken at half the price.
 func _camp_gear(o: Vector2) -> void:
-	var c := game.camp; var f := game.freight; var x := 0.0; var y := 8.0
-	for id in Freight.SHOP:
-		var m := Outfit.model(id); if not m: continue
-		var own: int = c.bag.count(id) + c.trunk.count(id) + c.store.count(id) + c.kit.filter(func(t: Dictionary) -> bool: return t.id == m).size() + int(c.hand.get("id", "") == m); var once: bool = id in Freight.ONCE and own > 0
-		_ware(id, "sende %d" % own, o + Vector2(x, y), "Var" if once else Freight.lira(Freight.SHOP[id]), once or f.money < Freight.SHOP[id], func() -> void: _act(f.buy(id, c.bag, c.trunk))); x += 187
-		if x > 800: x = 0; y += 228
-	_put(Ui.label("Eşya bagaja konur. Bagajdan eline al, baktığın yere kur; istediğin zaman topla.", 19, Ui.FADED), o + Vector2(2, 470))
+	var c := game.camp; var f := game.freight; var i := 0
+	for id: String in Camping.WARES:
+		var w: Array = Camping.WARES[id]; var at := o + Vector2(i % 5 * 187, 8 + i / 5 * 232); i += 1; var own := Camping.count(c, id); var once: bool = id in Freight.ONCE and own > 0; var off: bool = once or f.money < Freight.SHOP[id]
+		_card(at, Vector2(176, 224)); _pic(Bag.ITEMS[id][2], at + Vector2(66, 24), 44); _put(Ui.label(w[0], 14, Ui.AMBER), at + Vector2(12, 7))
+		if own: var have := Ui.label("sende %d" % own, 14, Ui.FADED); have.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _put(have, at + Vector2(0, 7), Vector2(164, 20))
+		var name_ := Ui.label(Bag.ITEMS[id][0], 19); name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(name_, at + Vector2(0, 68), Vector2(176, 24))
+		var use := Ui.label(w[1], 15, Ui.FADED); use.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; use.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; use.vertical_alignment = VERTICAL_ALIGNMENT_TOP; use.clip_text = true; _put(use, at + Vector2(8, 93), Vector2(160, 50))
+		var b := Ui.button("Var" if once else Freight.lira(Freight.SHOP[id]), func() -> void: _act(f.buy(id, c.bag, c.trunk)), not off, "", 20, Vector2(152, 42)); b.disabled = off; b.modulate.a = .4 if off else 1.0; _put(b, at + Vector2(12, 146))
+		if c.trunk.count(id): var g := Ui.button("Geri ver · " + Freight.lira(Camping.back(id)), func() -> void: _act(Camping.give_back(c, id)), false, "", 15, Vector2(152, 28), true); _put(g, at + Vector2(12, 192))
+	# The last place on the shelf is the notebook: who one is by now, and the way to the page.
+	var at := o + Vector2(i % 5 * 187, 8 + i / 5 * 232); _card(at, Vector2(176, 224), true); _pic("book", at + Vector2(66, 24), 44, Ui.AMBER); _put(Ui.label("Kamp defteri", 14, Ui.AMBER), at + Vector2(12, 7))
+	var who := Ui.label(Camping.who(c), 17); who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(who, at + Vector2(0, 68), Vector2(176, 24))
+	var said := Ui.label("Beş yol: neyin var, neyin eksik.", 15, Ui.FADED); said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; said.vertical_alignment = VERTICAL_ALIGNMENT_TOP; said.clip_text = true; _put(said, at + Vector2(8, 93), Vector2(160, 50))
+	_put(Ui.button("Bak", func() -> void: back = "shop"; page = "ways"; draw_(), false, "", 20, Vector2(152, 42)), at + Vector2(12, 146))
+	_put(Ui.label("Eşya bagaja konur; eline al, baktığın yere kur. Bagajla geri getirdiğini market yarı fiyatına alır.", 18, Ui.FADED), o + Vector2(2, 478))
+func _camper() -> String: var c := game.camp; return "%s · %d/%d yol açık" % [Camping.who(c), Camping.state(c).filter(func(w: Dictionary) -> bool: return w.open).size(), Camping.WAYS.size()]
+## The camp notebook (K6), a page of its own reached from the bag and from the camp shelf: the five ways, what of each
+## is had, and what the rest would cost. Nothing here is a task: it only shows where one stands. The rows come in one
+## after the other; "Geri" leads back to where one came from.
+func _ways(o: Vector2) -> void:
+	var c := game.camp; var st := Camping.state(c); var cross := body.get_child(body.get_child_count() - 1) as Control
+	var b := Ui.button("Geri", func() -> void: page = back; draw_(), false, "", 21, Vector2(104, 54), true); _put(b, cross.position); b.position.x = cross.position.x - 10 - b.size.x
+	_put(Ui.label("Hiçbiri zorunlu değil. Üstteki yol alttakini kapatmaz: karavanın olsa da çadır kurulur.", 18, Ui.FADED), o + Vector2(2, 506))
+	for i in st.size():
+		var w: Dictionary = Camping.WAYS[i]; var s: Dictionary = st[i]; var row := Control.new(); row.mouse_filter = MOUSE_FILTER_IGNORE; _put(row, o + Vector2(0, 2 + i * 100), Vector2(926, 94))
+		var add := func(n: Control, at: Vector2, size_ := Vector2.ZERO) -> void: row.add_child(n); n.position = at; n.size = size_ if size_ else n.get_combined_minimum_size()
+		var p := Panel.new(); p.add_theme_stylebox_override("panel", Ui.box(Ui.GLASS, 14, Ui.AMBER if s.open else Ui.EDGE, 2 if s.open else 0)); p.mouse_filter = MOUSE_FILTER_IGNORE; add.call(p, Vector2.ZERO, Vector2(926, 94))
+		var pic := TextureRect.new(); pic.texture = Ui.icon(w.icon, 66); pic.modulate = Ui.AMBER if s.open else Ui.INK; pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.mouse_filter = MOUSE_FILTER_IGNORE; add.call(pic, Vector2(22, 25), Vector2(44, 44))
+		add.call(Ui.label(w.name, 23), Vector2(88, 6)); add.call(Ui.label(w.line, 17, Ui.FADED), Vector2(88, 36))
+		var x := 88.0
+		for k in w.marks.size(): # what it is made of: a tick by what is had
+			if s.got[k]: var t := TextureRect.new(); t.texture = Ui.icon("tick", 24); t.modulate = Ui.AMBER; t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.mouse_filter = MOUSE_FILTER_IGNORE; add.call(t, Vector2(x, 66), Vector2(16, 16)); x += 20
+			var l := Ui.label(w.marks[k][0], 17, Ui.INK if s.got[k] else Ui.FADED); add.call(l, Vector2(x, 61)); x += l.size.x + 18
+		var side := Ui.label("Açık" if s.open else Freight.lira(s.left), 23, Ui.AMBER if s.open else Ui.INK); side.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; add.call(side, Vector2(706, 14), Vector2(200, 32))
+		var under := Ui.label("%d/%d" % [s.n, w.marks.size()] if s.open else "eksik %d/%d" % [w.marks.size() - s.n, w.marks.size()], 17, Ui.FADED); under.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; add.call(under, Vector2(706, 48), Vector2(200, 24))
+		var to: float = row.position.x; row.modulate.a = 0; row.position.x = to + 26; var t := row.create_tween().set_parallel(); t.tween_property(row, "modulate:a", 1.0, .22).set_delay(i * .055); t.tween_property(row, "position:x", to, .34).set_delay(i * .055).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		if s.open: pic.pivot_offset = Vector2(22, 22); pic.scale = Vector2(.6, .6); t.tween_property(pic, "scale", Vector2.ONE, .42).set_delay(.12 + i * .055).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 ## The kitchen: seven things bought once, and what goes into them. All of it rides in a box in the truck.
 func _galley(o: Vector2) -> void:
 	var c := game.camp; var f := game.freight; var i := 0
