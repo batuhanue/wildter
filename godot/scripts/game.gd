@@ -268,13 +268,14 @@ func act() -> void:
 	match t.kind:
 		"seat": walker.seat = camp.sit(t.site, walker.global_position)
 		"tent":
-			if camp.hands_full(): say("Önce elindekini bırak"); return
+			if camp.loaded(): say("Önce elindekini bırak"); return
 			walker.seat = camp.enter(t.tent)
 		"den":
 			match t.get("does", ""):
 				"lamp": camp.cabin_lit = not camp.cabin_lit; sound.ui("lamp", .5)
 				"tail": camp.trunk_open = not camp.trunk_open
 				"radio": sound.shot("radio", .5, 1, "Tyres"); say("Radyo: " + Weather.forecast(day.day, day.minutes), 4)
+				"sip": Kitchen.begin(camp, yaw)
 				_: asked.emit("sleep", {tent = camp.den})
 		"resident", "neighbor": asked.emit(t.kind, t)
 		"stranger": director.talk(self)
@@ -285,22 +286,26 @@ func act() -> void:
 			else: _told(camp.at_plot(t.plot))
 		"catalogue": browse.emit()
 		"roost" when camp.pitched: # up the ladder: one sits in the roof tent first and sleeps from there
-			if camp.hands_full(): say("Önce elindekini bırak"); return
+			if camp.loaded(): say("Önce elindekini bırak"); return
 			walker.seat = camp.enter(camp.bed(true, t.get("side", 1.0)))
 		"berth":
-			if camp.hands_full(): say("Önce elindekini bırak"); return
+			if camp.loaded(): say("Önce elindekini bırak"); return
 			walker.seat = camp.enter(camp.bed(false, t.get("side", 1.0)))
 		"trunk": camp.trunk_open = true; asked.emit("bag", t)
 		"chest": camp.chest_open = true; asked.emit("bag", t)
+		"fire", "stove" when t.e == "Pişir": asked.emit("kitchen", t)
 		"hammock":
-			if camp.hands_full(): say("Önce elindekini bırak"); return
+			if camp.loaded(): say("Önce elindekini bırak"); return
 			var s: Dictionary = t.site; walker.seat = camp.enter({id = "hammock", x = s.x, y = s.y, z = s.z, yaw = s.yaw, site = s}, true)
 		_: _told(camp.use(t))
 	_aim()
 
 func _aim() -> void:
 	if walker and camp.line: aim = {kind = "rod", name = "", icon = "rod", e = "", x = "Kaldır", x_icon = "rod"}; return
-	if walker and camp.den: aim = {kind = "den", name = "Hamak" if camp.den.id == "hammock" else "Barınak" if camp.den.id == "shelter" else Cars.at.cabin if camp.den.id == "berth" else Cars.at.bed if camp.den.id == "roost" else "Çadır", icon = "moon", e = "Uyu", x = "Otur" if camp.lying else "Uzan", x_icon = "tent" if camp.lying else "bed"}.merged(camp.within(yaw, pitch), true); return
+	if walker and camp.den:
+		aim = {kind = "den", name = "Hamak" if camp.den.id == "hammock" else "Barınak" if camp.den.id == "shelter" else Cars.at.cabin if camp.den.id == "berth" else Cars.at.bed if camp.den.id == "roost" else "Çadır", icon = "moon", e = "Uyu", x = "Otur" if camp.lying else "Uzan", x_icon = "tent" if camp.lying else "bed"}.merged(camp.within(yaw, pitch), true)
+		if Kitchen.SERVE.has(camp.hand.get("id", "")) and camp.sip.is_empty() and not aim.has("does"): var d: bool = Kitchen.drink(camp.hand.of); aim.merge({does = "sip", name = Kitchen.MENU[camp.hand.of][0], icon = "mug" if d else "plate", e = "İç" if d else "Ye"}, true) # the cup first, sleep after
+		return
 	if boat.aboard: aim = {kind = "boat", name = "", icon = "boat", e = "Kayıktan in" if boat.ashore else "", x = "Olta at" if camp.bag.count("rod") else "", x_icon = "rod"}; return
 	aim = camp.target(eye_next, yaw, pitch) if walker and not camp.work else {}; if walker and walker.seat != Vector3.INF and (aim.is_empty() or not aim.e): aim = {kind = "stand", name = "", icon = "chair", e = "Kalk", x = "", x_icon = ""}
 
@@ -333,7 +338,7 @@ func leave_walk() -> void:
 
 func look(d: Vector2, k: float) -> void:
 	if not walker and mode != 1: return
-	yaw -= d.x * k; pitch -= d.y * k; idle = 0
+	yaw -= d.x * k; pitch -= d.y * k; idle = 0; if d.length() * k > .004: camp.gaze = NAN # the view is offered, not held
 	if walker: pitch = clampf(pitch, -1.45, 1.45)
 	else: yaw = clampf(yaw, -2.1, 2.1); pitch = clampf(pitch, -.9, .7)
 
@@ -560,6 +565,8 @@ func pose(dt: float) -> void:
 		if boat.riding(): var o := boat.eye(k); settle = o if boat.since > .7 else settle.lerp(o, 1 - exp(-dt * 9)); yaw += boat.turn(k)
 		# The eye goes to where the bit will land, then it is the player's again.
 		if camp.work and camp.work.time < 1.1 and works.cuts.aim != Vector3.INF: var d := works.cuts.aim - e; var q := 1 - exp(-dt * 8); yaw += angle_difference(yaw, atan2(d.x, d.z)) * q; pitch += (maxf(-1.1, atan2(d.y, Vector2(d.x, d.z).length()) - .13) - pitch) * q
+		# With the first sip the eye is turned, slowly, to the widest view from here: a touch on the look takes it back.
+		if not is_nan(camp.gaze): var q := 1 - exp(-dt * 1.3); var off := angle_difference(yaw, camp.gaze); yaw += off * q; pitch += (-.05 - pitch) * q; if absf(off) < .02: camp.gaze = NAN
 		# While a fish pulls, the eye follows it, gently: the hand can still turn it away.
 		if works.rod.aim != Vector3.INF: var d := works.rod.aim - e; var q := 1 - exp(-dt * 2.2); yaw += angle_difference(yaw, atan2(d.x, d.z)) * q; pitch += (atan2(d.y, Vector2(d.x, d.z).length()) + .05 - pitch) * q
 		e = settle; focus = place(); var way := Vector2(sin(yaw), cos(yaw)); var v := Vector2(walker.vx, walker.vz)

@@ -5,7 +5,7 @@ const FLAMES := 4
 const SAY := {cast = ["whip", .8, 1.0], plop = ["plop", .55, 1.0], nibble = ["plop", .16, 1.5], bite = ["gulp", .75, 1.0], hook = ["splash", .8, 1.0], land = ["splash", 1.0, 1.0], run = ["run", .4, 1.0], early = ["plop", .4, 1.0], reel = ["reel", .3, 1.0], snap = ["twang", .8, 1.0], slip = ["plop", .3, .8], gone = ["plop", .3, .8],
 	peg = ["peg", .8, 1.0], stone = ["glance", .5, .7], glance = ["glance", .4, 1.0], canvas = ["canvas", .4, 1.0], best = ["crack", .5, 1.1]}
 var game: Game; var kick := 0.0; var tongues: Array[MeshInstance3D] = []; var glass: Array[MeshInstance3D] = []; var held := Node3D.new(); var shown := {}; var ring := MeshInstance3D.new(); var refused := false ## the blue flame of the camp stove; the piece in the hand has no room where it is
-var axe: Node3D; var stack := MultiMeshInstance3D.new(); var chair: Node3D; var trees := {}; var lift := 0.0; var sway := 0.0; var turn := 0.0; var smoke := 0.0; var strokes := 0; var fallen := 0; var steam := 0.0; var torch := SpotLight3D.new(); var pot: Node3D; var rod := FishView.new(); var rings := WaterRings.new(); var cuts := ChopView.new(); var saw := SawView.new(); ## the ring, the notch and the pieces
+var axe: Node3D; var stack := MultiMeshInstance3D.new(); var chair: Node3D; var trees := {}; var lift := 0.0; var sway := 0.0; var turn := 0.0; var smoke := 0.0; var strokes := 0; var fallen := 0; var steam := 0.0; var torch := SpotLight3D.new(); var pot: Node3D; var vessels := {}; var wisp := 0.0; var rod := FishView.new(); var rings := WaterRings.new(); var cuts := ChopView.new(); var saw := SawView.new(); ## the ring, the notch and the pieces
 
 func _ready() -> void:
 	cuts.game = game; add_child(cuts); saw.game = game; add_child(saw); rod.game = game; rod.rings = rings; rings.game = game; add_child(rings); add_child(rod)
@@ -22,7 +22,8 @@ func _ready() -> void:
 	add_child(held); torch.light_color = Color("fff3d6"); torch.spot_range = 34; torch.spot_angle = 24; torch.spot_attenuation = 1.1; torch.spot_angle_attenuation = .7; torch.visible = false; add_child(torch)
 
 func _late() -> void: # the scenery is ready only after the game
-	axe = game.scenery.loose("axe"); axe.visible = false; add_child(axe); chair = game.scenery.loose("camp_chair"); chair.visible = false; add_child(chair); pot = game.tools._one("pot"); var p: Array = game.scenery.shapes.firewood[0]
+	axe = game.scenery.loose("axe"); axe.visible = false; add_child(axe); chair = game.scenery.loose("camp_chair"); chair.visible = false; add_child(chair); pot = game.tools._one("pot"); for id: String in Kitchen.SIZE: if id != "pot": vessels[id] = game.tools._one(id)
+	var p: Array = game.scenery.shapes.firewood[0]
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = p[0]; mm.instance_count = Camp.ROOF.max
 	for i in mm.instance_count: var c := i % 4; var r := i / 4; mm.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(i * 1.3, (i * 3 % 5 - 2) * .018, 0)), Vector3((i * 7 % 5 - 2) * .012, 1.305 + r * .118, -.09 - c * .128 + (r % 2) * .012))); mm.set_instance_custom_data(i, Color.WHITE)
 	stack.multimesh = mm; stack.material_override = p[1]; stack.visible = false; stack.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON; game.view.add_child(stack)
@@ -73,6 +74,15 @@ func update(dt: float) -> void:
 			var hot := clampf((s.pot / Camp.WATER.boil - .45) / .55, 0, 1) if s.lit else 0.0; pot.visible = true; pot.transform = Transform3D(Basis(Vector3.UP, s.yaw) * Basis(Vector3.BACK, sin(now * 31) * .008 if hot >= 1 else 0.0), at + Vector3(0, .012, 0)); steam += dt * 4 * hot
 			while steam > 1: steam -= 1; game.fx._puff(1, pot.position + Vector3(0, .24, 0), Vector3.UP, Vector3.ZERO, dt, [.4, .8, .05, .08, .14, 1.5, .3])
 		if s.lit and (not ring.visible or eye.distance_squared_to(at) < eye.distance_squared_to(ring.position)): ring.visible = true; ring.position = at + Vector3(0, .014, 0); ring.scale = Vector3.ONE * (1 + .07 * sin(now * 23))
+	# What brews: its own pot on the ring or on the stones of the fire, steaming more as it nears.
+	for v: Node3D in vessels.values(): v.visible = false
+	for h: Dictionary in Kitchen.heats(c):
+		if not h.has("brew"): continue
+		var m: Array = Kitchen.MENU[h.brew.of]; var id: String = Kitchen.POTS[m[1]]; var n: Node3D = pot if id == "pot" else vessels[id]; if n.visible: continue
+		var fire := h.has("fuel"); var done := Kitchen.ready(h); var hot := clampf((h.brew.t / m[4] - .3) / .7, 0, 1) if h.lit or done else 0.0; var turn_: float = h.site.yaw if fire else h.yaw
+		var at := Vector3(h.x, h.y, h.z) + Basis(Vector3.UP, turn_) * (Vector3(.2, .36, .19) if id in ["grill_grate", "fry_pan"] else Vector3(.36, .3, .34)) if fire else Outfit.world(h, Outfit.BURNER) + Vector3(0, .012, 0)
+		n.visible = true; n.transform = Transform3D(Basis(Vector3.UP, turn_ + .5) * Basis(Vector3.BACK, sin(now * 31) * .006 if done and h.lit else 0.0) * Basis.from_scale(Kitchen.SIZE[id]), at); steam += dt * 7 * hot
+		while steam > 1: steam -= 1; game.fx._puff(1, at + Vector3(0, Kitchen.SIZE[id].y * (1.0 if id != "pot" else .24) + .03, 0), Vector3.UP, Vector3.ZERO, dt, [.3, .95, .3, .05, .15, 1.7, .08])
 	var lamps := c.things.placed.filter(func(s: Dictionary) -> bool: return s.id in ["oil_lantern", "lantern_post"] and s.lit); for s in c.things.live.values(): if s.lit and s.id == "oil_lantern" and not c.things.taken.has(s.key): lamps.append(s)
 	var hand := c.hand if w else {}; kick *= exp(-dt * 11); turn = game.yaw if not w else turn; sway += (clampf(angle_difference(turn, game.yaw) * 2.2, -.12, .12) - sway) * (1 - exp(-dt * 9)); turn = game.yaw
 	for i in FLAMES:
@@ -95,6 +105,11 @@ func update(dt: float) -> void:
 			if no != refused: refused = no; for o in held.find_children("*", "MeshInstance3D", true, false): var m: ShaderMaterial = o.material_override; if not o.has_meta("c"): o.set_meta("c", m.get_shader_parameter("color")); m.set_shader_parameter("color", o.get_meta("c") * (Vector3(1.5, .5, .45) if no else Vector3.ONE))
 		elif stone and Things.kg(hand) >= Things.LIFT.hand: # too heavy to carry: it rolls along in front of the feet
 			var r: float = .75 + maxf(hand.w, hand.d) / 2; var x := eye.x + sin(game.yaw) * r; var z := eye.z + cos(game.yaw) * r; held.transform = Transform3D(Basis.from_euler(Vector3(sin(g.x * 40) * .05, hand.yaw, sin(g.y * 30) * .05)) * Basis.from_scale(size), Vector3(x, World.height(x, z) - hand.h * .08, z))
+		elif Kitchen.SERVE.has(hand.id): # a cup rests low at the right and comes up to the mouth for each sip; a plate stays in the lap
+			var r := Kitchen.raise(c); var cup: bool = Kitchen.SERVE[hand.id][5]; var p := Vector3(.27 - r * .25, -.34 + r * .15, -.56 + r * .1) if cup else Vector3(.1, -.315 + r * .04, -.6); p.x -= sway * .3 + g.x; p.y += g.y * .8 - (1 - up) * .4
+			held.transform = view * Transform3D(Basis.from_euler(Vector3((r * .7 if cup else .32 + r * .1) + g.y * .5, -.6 if cup else .3, sway * .5 + g.x)) * Basis.from_scale(size), p)
+			if hand.warm: wisp += dt * (6.0 if cup else 3.5)
+			while wisp > 1: wisp -= 1; game.fx._puff(1, view * (p + Vector3(0, hand.h + .015, 0)), Vector3.UP, Vector3.ZERO, dt, [.14, .97, .4, .028, .075, 1.3, .025])
 		else:
 			var lamp: bool = hand.id == "oil_lantern"; var full: bool = hand.id == "pot"; var p := Vector3(-sway * .3, -.47, -.52) if full else Vector3(.36, -.42, -.74) if lamp else Vector3(0, -.3 - hand.h * .5, -.72 - hand.d * .45) if stone else Vector3(-sway * .2, -.5, -.66) if arms else Vector3(.02, -.98, -1); p.x -= sway * .35 + g.x * 1.2; p.y += g.y * .9 - (1 - up) * .5
 			var e := Vector3(.05 + g.y * .8, 0, sway * .5 + g.x * 1.5) if full else Vector3(g.y * 1.6, .35, sway * 1.5 + g.x * 3) if lamp else Vector3(.25, hand.yaw, sway * .4) if stone else Vector3(.12 + g.y * .6, .06, .05 + sway * .4 + g.x) if arms else Vector3(.15, PI + .12, sway * .4)
