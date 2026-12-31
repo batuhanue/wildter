@@ -86,13 +86,16 @@ func at_plot(q: Dictionary, look := false) -> Variant:
 	return said
 
 # --- Inside a tent: sitting or lying, dry whatever falls outside ---
-var den := {}; var lying := false
+var den := {}; var lying := false; var cabin_lit := false ## the bulb under a camper's roof
 func enter(t: Dictionary, lie := false) -> Vector3:
 	var low: bool = t.id == "shelter"; var y: float = t.get("yaw", t.site.yaw if t.has("site") else 0.0); var f := Vector3(sin(y), 0, cos(y)); var side := Vector3(f.z, 0, -f.x)
 	if t.has("car"): # a bed that travels: inside a camper, or up in its roof tent
 		# Sitting up in a roof tent is sitting in its doorway over the ladder, the country below; lying is inside.
 		var up: bool = t.id == "roost"; var e: float = t.get("side", 1.0); var o := truck.global_basis.x * e; var at: Vector3 = t.car + Vector3(0, .30 if lie else .75 if up else .74, 0)
 		if up and not lie: at.x = e * (Cars.at.roost.x + .27) # clear of the porch's cloth
+		if not up: # sitting, where one has moved to along the aisle; lying, on the mattress if the model has one, else where a head has room on the floor
+			if lie: at.z = Cars.at.rest.x; at.y += Cars.at.rest.y
+			else: var o2: Vector2 = t.get("off", Vector2.ZERO); at += Vector3(o2.x, 0, o2.y)
 		if not is_same(den, t) or lie != lying: face = atan2(o.x, o.z)
 		den = t; lying = lie; return spot(at)
 	if not is_same(den, t): face = y
@@ -100,6 +103,20 @@ func enter(t: Dictionary, lie := false) -> Vector3:
 	return under(at) if low else at
 ## The bed a vehicle carries: inside it, or up in its roof tent.
 func bed(up: bool, side := 1.0) -> Dictionary: var c := truck.global_position; return {id = "roost" if up else "berth", side = side, car = Cars.at.roost * Vector3(0, 1, 1) - Vector3(0, .30, 0) if up else Cars.at.berth, x = c.x, y = c.y, z = c.z, yaw = truck.global_rotation.y}
+## Inside a camper one moves along the aisle, sitting: the stick carries the eye between the walls and no further.
+func shift(walk: Vector3, dt: float) -> void:
+	if den.get("id", "") != "berth" or lying or walk.length() < .2: return
+	var l := truck.global_basis.inverse() * walk; var a: Vector3 = Cars.at.aisle; var o: Vector2 = den.get("off", Vector2.ZERO) + Vector2(l.x, l.z) * dt * .9
+	den.off = Vector2(clampf(o.x, -a.x, a.x), clampf(o.y, a.y - Cars.at.berth.z, a.z - Cars.at.berth.z))
+## What the hand reaches from a bed inside: the bulb overhead, the tailgate behind, the radio in front. Looking
+## anywhere else leaves sleep on the button.
+func within(yaw: float, pitch: float) -> Dictionary:
+	if den.get("id", "") != "berth": return {}
+	var b := truck.global_basis.z; var off := absf(angle_difference(atan2(b.x, b.z), yaw))
+	if pitch > .55: return {does = "lamp", name = "Tavan lambası", icon = "lantern", e = "Söndür" if cabin_lit else "Yak"}
+	if off > 2.3 and Cars.at.shut: return {does = "tail", name = "Arka kapak", icon = "door", e = "Kapat" if trunk_open else "Aç"}
+	if off < .6 and pitch > -.5: return {does = "radio", name = "Radyo", icon = "sound", e = "Dinle"}
+	return {}
 ## Under the canvas of the shelter the eye keeps a hand's breadth below the cloth as it hangs now, however the ground
 ## lies and however the wind fills it; never lower than a head on the ground.
 func under(at: Vector3) -> Vector3:

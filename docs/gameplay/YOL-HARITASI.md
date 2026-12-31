@@ -43,6 +43,13 @@ Ayrıntı ve sıradaki adımlar: [`KAMPCILIK.md`](KAMPCILIK.md).
 | Amortisör uzamıyor | Teker boşa düşünce turuncu gövde aksla birlikte iner, körük şasiyle kalır, aradaki çubuk kayar. Önce/sonra görüntüsü çekildi. Yay ve kollar eskisi gibi orantıyla uzar. Sürüş fiziğine dokunulmadı. | `wildter.gdshaderinc` | görüntüyle |
 | Yumuşak uyanış | Perde 2,4 saniyede açılır, pozlama %55'ten 6 saniyede tam değerine çıkar. Aynı sahnede ölçülen ortalama parlaklık: uyanış anında 107, tam açıkken 138. | `day.gd` · `rouse`, `sheet.gd` · `rest` | `camping_test` |
 
+## 3.0.14 ile gelenler · araçta yaşam (K1)
+
+Yataklı sekiz araçta içeride koridor boyunca gidilir; tavana, arkaya ve öne bakınca düğme lambayı, arka kapağı ve radyoyu
+verir. İçerideyken yağmur tavanda çalar, dışarısı kısılır. Katalogda kamp satırı, Ayarlar'da Kamera sekmesi var. Tablo ve
+kanıtlar: [`KAMPCILIK.md`](KAMPCILIK.md) · "K1 ile gelenler". Kod: `camp.gd` (`shift`, `within`), `game.gd`, `camp_view.gd`,
+`life_sound.gd`, `rain.gd`, `menu.gd`, `tools/godot/art/cars/room.mjs`. Test: `camping_test`, `car_test`.
+
 ## Eksikler ve durum
 
 Durum sütunu koda bakılarak yazıldı. "Ölçülmedi" yazan yerde henüz deneme yapılmadı.
@@ -74,7 +81,8 @@ oynanabilir; haritada en az iki bekleyen görev ve bir rastlantı görülür.
 ### Kampçılık (ayrı sıra, hikâyeyle yan yana yürür)
 
 Kamp, oyuncunun orada kalmak istediği yer olmalı. Tespitler, beş seviye ve K0–K8 sırası:
-[`KAMPCILIK.md`](KAMPCILIK.md). 3.0.13 ile K0 (altı hata) bitti; sıradaki K1, araçta yaşam. Kabul ölçüsü tek cümle: oyuncu
+[`KAMPCILIK.md`](KAMPCILIK.md). 3.0.13 ile K0 (altı hata), 3.0.14 ile K1 (araçta yaşam: içeride hareket, tavan lambası,
+arka kapak, radyo, içeriden yağmur, katalogda kamp satırı, ayarlanır sürüş kamerası) bitti; sıradaki K2, elle yerleşen eşya. Kabul ölçüsü tek cümle: oyuncu
 hiçbir görev yapmadan 45 dakika kendi kampında keyifle kalabiliyor mu. Telefonda oynanarak ölçülür; henüz ölçülmedi.
 
 ### Adım 2 · Dünya kendi kurallarıyla işler
