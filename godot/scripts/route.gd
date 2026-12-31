@@ -19,6 +19,17 @@ func _init() -> void:
 			if prev >= 0: _join(prev, p.size() - 1)
 			prev = p.size() - 1
 	for j in at: _join(node[j[0]][int(j[1])], node[j[2]][int(j[3])])
+	# The west shore has no through road. Join its off-road approach to the
+	# surveyed junction so the last leg cannot snap across Turna Lake.
+	var junction := 0
+	var start := Vector2(650,80)
+	for i in p.size():
+		if p[i].distance_squared_to(start) < p[junction].distance_squared_to(start): junction = i
+	for point in [Vector2(665,87),Vector2(670,85),Vector2(695,87),Vector2(725,89),Vector2(750,91),Vector2(780,93),Vector2(810,97),Vector2(840,101),Vector2(850,107),Vector2(870,111),Vector2(880,110)]:
+		p.append(point)
+		links.append(PackedInt32Array())
+		_join(junction,p.size()-1)
+		junction = p.size()-1
 	for i in p.size(): var k := Vector2i((p[i] / 40).floor()); if not cell.has(k): cell[k] = PackedInt32Array()
 	for i in p.size(): cell[Vector2i((p[i] / 40).floor())].append(i)
 
@@ -34,7 +45,7 @@ func nearest(at: Vector2) -> int:
 		if best >= 0 and d <= r: break
 	return best
 
-func route(from: Vector3, to: Vector3) -> Dictionary:
+func route(from: Vector3, to: Vector3, blocked := -1, north := -1) -> Dictionary:
 	var a := Vector2(from.x, from.z); var b := Vector2(to.x, to.z); var direct := {points = PackedVector2Array([a, b]), length = a.distance_to(b)}; var s := nearest(a); var e := nearest(b)
 	if s < 0 or e < 0 or p[s].distance_to(a) + p[e].distance_to(b) >= direct.length: return direct
 	var dist := PackedFloat32Array(); dist.resize(p.size()); dist.fill(INF); var back := PackedInt32Array(); back.resize(p.size()); back.fill(-1); var heap: Array = [[0.0, e]]; dist[e] = 0
@@ -52,6 +63,7 @@ func route(from: Vector3, to: Vector3) -> Dictionary:
 		if top[0] > dist[u] + .001: continue
 		if u == s: break
 		for v in links[u]:
+			if v == blocked or u == blocked or v == north or u == north: continue
 			var d := dist[u] + p[u].distance_to(p[v])
 			if d >= dist[v]: continue
 			dist[v] = d; back[v] = u; heap.append([d, v]); i = heap.size() - 1

@@ -27,6 +27,7 @@ func _ready() -> void:
 	for i in 25: body.append(Vector2.from_angle(PI * .83 + i / 24.0 * PI * 1.34) * R + Vector2(0, -R * 2.4))
 	var a := body[-1]; for i in range(1, 7): body.append(a.lerp(Vector2(R * .3, -R * .7), i / 6.0).lerp(Vector2(R * .3, -R * .7).lerp(Vector2.ZERO, i / 6.0), i / 6.0))
 	var b := body[0]; for i in range(1, 6): body.append(Vector2.ZERO.lerp(Vector2(-R * .3, -R * .7), i / 6.0).lerp(Vector2(-R * .3, -R * .7).lerp(b, i / 6.0), i / 6.0))
+	places.append(["town", -10.2, 506.5, "Karadere"])
 	for t in World.t.towns: places.append(["town", t.x, t.z, t.name])
 	var had := {}
 	for l in World.t.lakes: if not had.has(l.name): had[l.name] = true; places.append(["lake", l.x, l.z, "Göl" if World.t.towns.any(func(t: Dictionary) -> bool: return t.name == l.name) else l.name])
@@ -70,7 +71,7 @@ func settle() -> void:
 	zoom = goal; if not is_nan(goal_turn): turn = goal_turn
 	above.aim(_gaze()); _hold()
 func _guide() -> void:
-	var to := game.goal(); var own := game.mark != Vector3.INF; way = Route.net().route(game.focus, to) if to != Vector3.INF else {}; foot.text = "%s %s yol" % ["İşaretin" if own else game.freight.target().get("name", "Göreve"), Route.metres(way.length)] if way and not way.has("cut") else "Oraya yol yok · yön çizgisi" if way else "Bir yere dokun, yol çizilsin"; clear.visible = own; _place()
+	var to := game.goal(); var own := game.mark != Vector3.INF; way = Route.net().route(game.focus, to, game.blocked_road(), game.freight.northern_block()) if to != Vector3.INF else {}; foot.text = "%s %s yol" % ["İşaretin" if own else game.freight.target().get("name", "Göreve"), Route.metres(way.length)] if way and not way.has("cut") else "Oraya yol yok · yön çizgisi" if way else "Bir yere dokun, yol çizilsin"; clear.visible = own; _place()
 	line.clear(); shown = list() + places
 	if way: for p in way.points: line.append(Vector3(p.x, World.height(p.x, p.y) + .4, p.y))
 func _mark(p: Vector3) -> void: game.mark = p; _guide(); _stir()
@@ -94,6 +95,17 @@ func _process(dt: float) -> void:
 
 func list() -> Array:
 	var c := game.camp; var res := []
+	if game.freight.ferry.rounds:
+		var bore := game.freight.tunnel
+		for gate in [bore.south,bore.north]:
+			res.append(["town",gate.x,gate.z,gate.name + (" · Açık" if bore.opened else " · Kapalı")])
+	if game.freight.peak.last:
+		var line := game.freight.ferry
+		for dock in [line.east, line.market]: res.append(["town",dock.x,dock.z,dock.name])
+	var peak := game.freight.peak
+	if peak.blocked() >= 0:
+		var q := Route.net().p[peak.blocked()]
+		res.append(["town",q.x,q.y,"Akdağ · " + peak.TITLES[peak.mode(peak.day)]])
 	for f in c.taps: res.append(["water", f.x, f.z])
 	for f in c.racks: res.append(["wood", f.x, f.z])
 	for f in c.tents: if not f.fixed: res.append(["tent", f.x, f.z])

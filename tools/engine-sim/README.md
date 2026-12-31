@@ -20,3 +20,5 @@ Oyunda iki komşu devir noktası ve iki yük katmanı eşit güçle karıştır�
 ## Lisans
 
 Engine Simulator: Copyright 2022 AngeTheGreat (Ange Yaghi), MIT lisansı. linux.patch ve linux-scs.patch bu kodun Linux/clang derlemesi için değişiklikleridir. Lisans metni, build.sh'nin indirdiği kaynağın LICENSE dosyasındadır.
+
+Godot sürümü `--dry 1` seçeneğini kullanır: kayıt odası, hava gürültüsü ve titreme kapalıdır, yalnız egzozdaki basınç çıkar. Her aracın kendi motor tanımı `tools/godot/art/cars/voices.mjs` içinde `godot/data/cars.json` sayılarından yazılır; sesi `tools/godot/sounds/engine.py` kurar.

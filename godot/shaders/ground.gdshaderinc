@@ -111,10 +111,20 @@ WtSample sampleRibbon(int layer,float u,float s,vec2 dUdx,vec2 dUdy,vec2 right,v
  WtSample o;
  // u and s run on without a seam here, so the sampler's own gradients (and its anisotropy) apply.
  o.col=texture(uTerrainAlbedo,p).rgb;
- if(layer==2){ // finer stones of the same tile between the large ones, so gravel stays crisp at the player's feet
+ // Sun-bleached aggregate warms the dark road without tinting painted lines.
+ if(layer==0){
+  float stone = 1.-smoothstep(.13,.38,o.col.r);
+  o.col += vec3(.073,.044,.027)*stone;
+ }
+ if(layer==1){
+  // Soften dark mortar while keeping the original relief and stone outlines.
+  o.col=mix(o.col,vec3(.51,.385,.246),.33);
+ }
+ if(layer==2){
+  float shoulder=smoothstep(.18,.46,abs(u-.5));
   vec2 k=vec2(1.9,3.1);float t=abs(fract(u*k.x)*2.0-1.0);
   vec3 g=textureGrad(uTerrainAlbedo,vec3(.2+.6*t,s*k.y,2.0),vec2(1.2*k.x,k.y)*dUdx,vec2(1.2*k.x,k.y)*dUdy).rgb;
-  o.col=mix(o.col,vec3(0.311,0.264,0.238),.4)*mix(vec3(1.0),g/vec3(0.311,0.264,0.238),.8)*vec3(1.03,1.0,.98);
+  o.col=mix(o.col,vec3(0.311,0.264,0.238),.4)*mix(vec3(1.0),g/vec3(0.311,0.264,0.238),mix(.30,.72,shoulder))*vec3(1.13,.96,.87);
  }
  vec4 pbr=texture(uTerrainPbr,p);
  vec2 ln=pbr.xy*2.0-1.0;
@@ -275,7 +285,8 @@ WtSample evaluateWildterTerrainCtx(vec2 xz,WtCtx c){
  if(base==9){
   float wash=wtFbm(xz*.021+vec2(7.0,3.0));
   ground.col*=mix(.74,.98,nMacro);
-  ground.col=mix(ground.col*vec3(.80,1.04,.62),ground.col*vec3(1.04,1.04,.64),smoothstep(.5,.72,wash));
+  vec3 meadow=mix(vec3(.16,.34,.105),vec3(.42,.41,.11),smoothstep(.46,.72,wash));
+  ground.col=mix(ground.col*vec3(.83,1.12,.99),meadow,.43);
   float bare=smoothstep(.69,.73,wtFbm(xz*.16+vec2(21.0,4.0)));
   ground.col=mix(ground.col,vec3(.235,.178,.105)*(.72+.6*ground.h),bare*.85);
  }

@@ -3,17 +3,44 @@ class_name Sheet extends Control
 ## settings. The game goes on behind them.
 var game: Game; var hud: Hud; var page := ""; var body := Control.new(); var tent := {}; var hours := 0.0; var until := 7.0; var veil := ColorRect.new(); var words := Label.new(); var asleep := false
 
+var speech := ""
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); visible = false; mouse_filter = MOUSE_FILTER_STOP; body.set_anchors_and_offsets_preset(PRESET_FULL_RECT); body.mouse_filter = MOUSE_FILTER_IGNORE; add_child(body)
 	veil.color = Color("0a0d10"); veil.set_anchors_and_offsets_preset(PRESET_FULL_RECT); veil.modulate.a = 0; veil.mouse_filter = MOUSE_FILTER_IGNORE; words = Ui.label("", 34); words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; words.set_anchors_and_offsets_preset(PRESET_FULL_RECT); veil.add_child(words); add_child(veil)
 
 func open(what: String, t: Dictionary) -> void:
 	if visible or game.frozen or not game.walker and what in ["bag", "sleep", "shop"] or game.walker and what == "setup": return
+	if page != what: tab = 0
 	page = what; visible = true; hud.visible = false; hud.let_go()
+	if what == "jobs":
+		people_page = 0
+		valley_offset = 0
+		valley_history = false
+		match game.story.step().get("has", ""):
+			"wood_choice", "timber_accept": tab = 0
+			"tunnel_start", "tunnel_open", "tunnel_pass", "tunnel_done": tab = 0 if game.freight.active else 6
+			"port_start", "port_built", "port_supply", "port_done": tab = 0 if game.freight.active else 5
+			"peak_start", "peak_loaded", "peak_pass", "peak_done": tab = 4
+			"north_start", "north_timber", "north_open", "north_supply", "north_export": tab = 2 if not game.freight.active else 0
+			"pass_plan", "pass_crates": tab = 2 if not game.freight.active else 0
+	if what == "neighbor":
+		var town := game.residents.town
+		if not town.live.has(t.citizen): close(); return
+		town.speaking = t.citizen
+		speech = town.talk(t.citizen,game.freight)
+		SaveGame.store(game)
+	if what == "resident":
+		game.residents.talking = t.resident
+		speech = game.residents.dialogue(t.resident, game.freight)
+		game.story.look()
+		SaveGame.store(game)
 	if what == "sleep": tent = t.tent; hours = 0; until = 7.0 if game.day.state.night > .4 or game.day.minutes >= 1080 else 23.0
 	draw_()
 func close() -> void:
 	if asleep: return
+	game.residents.talking = -1
+	game.residents.town.speaking = -1
 	visible = false; hud.visible = true; game.camp.trunk_open = false
 
 func _put(c: Control, at: Vector2, size_ := Vector2.ZERO) -> Control: body.add_child(c); c.position = at; c.size = size_ if size_ else c.get_combined_minimum_size(); return c
@@ -23,6 +50,8 @@ func draw_() -> void:
 	match page:
 		"sleep": _sleep()
 		"jobs": _jobs()
+		"resident": _conversation()
+		"neighbor": _neighbor()
 		"shop": _shop()
 		"setup": _setup()
 		_: _bag()
@@ -55,21 +84,396 @@ func _build() -> void: var s := game.camp.build(game.place(), game.yaw); close()
 func _act(s: String) -> void: note = s; game.say(s); draw_()
 func _card(at: Vector2, size_: Vector2, on := false) -> void: var p := Panel.new(); p.add_theme_stylebox_override("panel", Ui.box(Ui.GLASS, 14, Ui.AMBER if on else Ui.EDGE, 2 if on else 0)); p.mouse_filter = MOUSE_FILTER_IGNORE; _put(p, at, size_)
 func _pic(name: String, at: Vector2, px: float, c := Ui.INK) -> void: var t := TextureRect.new(); t.texture = Ui.icon(name, int(px * 1.5)); t.modulate = c; t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.mouse_filter = MOUSE_FILTER_IGNORE; _put(t, at, Vector2(px, px))
-func _tabs(o: Vector2, names: Array) -> void: var x := 0.0; for i in names.size(): _put(Ui.button(names[i], func() -> void: tab = i; draw_(), tab == i, "", 21, Vector2(150, 50)), o + Vector2(x, 0)); x += 160
+func _tabs(o: Vector2, names: Array) -> void:
+	var width := 70 if names.size() == 8 else 82 if names.size() == 7 else 97 if names.size() == 6 else 119 if names.size() == 5 else 150
+	for i in names.size():
+		var button := Ui.button(names[i], func() -> void: tab = i; draw_(), tab == i, "", 21, Vector2(width, 50))
+		if names.size() >= 6:
+			if names.size() == 8: button.add_theme_font_size_override("font_size",18)
+			for style in ["normal","hover","pressed","disabled","focus"]:
+				var box := button.get_theme_stylebox(style)
+				box.content_margin_left = 4
+				box.content_margin_right = 4
+		_put(button, o + Vector2((width + 10) * i, 0))
 func _pays(n: int, at: Vector2) -> void: var l := Ui.label(Freight.lira(n), 25, Ui.AMBER); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _put(l, at, Vector2(130, 36))
 var tab := 0; var live: Label
 
+func _wood_share(at: Vector2) -> void:
+	var share := game.freight.wood_share
+	if share == "pending":
+		_put(Ui.label("Usta • Odunu hep nereye göndereyim?  (Kalıcı seçim)", 21, Ui.AMBER), at)
+		var camp := Ui.button("İlk kamp · 3 saatte 1, en çok 4", func() -> void: _choose_share("camp"), false, "wood", 19, Vector2(442, 54))
+		var village := Ui.button("Köyler · Odunluklar iki kat hızlı dolar", func() -> void: _choose_share("village"), false, "wood", 19, Vector2(454, 54))
+		_put(camp, at + Vector2(0, 34))
+		_put(village, at + Vector2(462, 34))
+	elif share == "camp":
+		_put(Ui.label("Usta • İlk kamptaki odunluğuna üç saatte bir odun bırakıyorum. Dört olunca dururum.", 19), at)
+	elif share == "village":
+		_put(Ui.label("Usta • Payını köylere ayırdın. Odunluklara artık 45 dakikada bir odun geliyor.", 19), at)
+
+func _choose_share(destination: String) -> void:
+	var result := game.camp.assign_wood_share(destination)
+	if result.is_empty(): return
+	game.story.look()
+	SaveGame.store(game)
+	_act(result + " · Geçit sekmesine bak")
+
+func _begin_crossing(plan: String) -> void:
+	var message := game.freight.start_crossing(plan)
+	if game.freight.active.get("crossing", false):
+		game.mark = Vector3.INF
+		game.story.look()
+		SaveGame.store(game)
+		close()
+		game.say(message, 5)
+	else: _act(message)
+
+var bulletin_day := 0
+
+func _tunnel(o: Vector2) -> void:
+	var f := game.freight
+	var bore := f.tunnel
+	var j := f.tunnel_job()
+	var title := "Havalandırma onarımı" if not bore.opened else "Konvoy · %d teslimat" % bore.trips
+	_put(Ui.label("Akdağ – Gölhisar  ·  " + title, 27, Ui.AMBER),o)
+	_put(Ui.label("%s → %s   ·   %d %s" % [j.from.name,j.to.name,j.logs,Freight.spec(j).name],22),o+Vector2(0,50))
+	_card(o+Vector2(0,100),Vector2(916,160))
+	_put(Ui.label("Tünel hattı  ·  %s   ·   %s" % [Route.metres(j.distance), Freight.lira(j.pay)],24,Ui.AMBER),o+Vector2(18,118))
+	var tip := "İki sandığı teslim et. Tünel açılınca yayladan erzak al." if not bore.opened else "Girişte 3 saniye dur. Konvoyda gaz ve frenle hızını ayarla."
+	_put(Ui.label(tip,20),o+Vector2(18,178))
+	var take := Ui.button("Seferi al",_begin_tunnel.bind(false),true,"",22,Vector2(180,58))
+	take.disabled = not f.active.is_empty()
+	_put(take,o+Vector2(710,116))
+	if j.tunnel != "fish":
+		var alt := f.tunnel_job(true)
+		_put(Ui.label("Batı yolu  ·  %s   ·   %s" % [Route.metres(alt.distance),Freight.lira(alt.pay)],24),o+Vector2(18,290))
+		_put(Ui.label("Yayladan pazara 4 kasa erzak. Bu sefer tüneli açmaz.",20),o+Vector2(18,345))
+		var other := Ui.button("Batıdan git",_begin_tunnel.bind(true),false,"",22,Vector2(180,58))
+		other.disabled = take.disabled
+		_put(other,o+Vector2(710,288))
+
+func _begin_tunnel(detour: bool) -> void:
+	var result := game.freight.start_tunnel(detour)
+	if not game.freight.active.has("tunnel"): _act(result); return
+	game.mark = Vector3.INF
+	game.story.look()
+	SaveGame.store(game)
+	close()
+	game.say(result,5)
+
+func _port(o: Vector2) -> void:
+	var f := game.freight
+	var line := f.ferry
+	bulletin_day = game.day.day
+	f.today = bulletin_day
+	var j := f.ferry_job()
+	var title := "İskele onarımı" if not line.built else "Balık dönüşü" if line.supplied else "Pazar ikmali"
+	_put(Ui.label("Gölhisar  ·  " + title, 28, Ui.AMBER), o)
+	_put(Ui.label("%s → %s   ·   %d %s" % [j.from.name,j.to.name,j.logs,Freight.spec(j).name], 22), o + Vector2(0,50))
+	_card(o + Vector2(0,106), Vector2(916,168))
+	_put(Ui.label("Turna Gölü  ·  Araçlı feribot", 26, Ui.AMBER), o + Vector2(20,123))
+	_put(Ui.label("Gidişte erzak getir, dönüşte pazardan balık al.", 23), o + Vector2(20,174))
+	_put(Ui.label("Yüklü araçla iskelede 3 saniye dur. Karşı kıyıda el frenini indir.", 20), o + Vector2(20,222))
+	var tag := "Sabit fiyat" if line.supplied else "Bugün"
+	_put(Ui.label("%s  ·  %d ₺ / kasa balık     ·     %d tur tamamlandı" % [tag,line.rate(f.today),line.rounds], 22, Ui.FADED), o + Vector2(0,304))
+	_put(Ui.label("Bu teslimat  ·  " + Freight.lira(j.pay) if not f.active else "Açık işi İşler sekmesinden takip et.", 21), o + Vector2(0,390))
+	var button := Ui.button("Seferi al", _begin_port, true, "", 22, Vector2(212,62))
+	button.disabled = not f.active.is_empty()
+	_put(button, o + Vector2(696,373))
+
+func _begin_port() -> void:
+	if bulletin_day != game.day.day: draw_(); return
+	var result := game.freight.start_ferry()
+	if not game.freight.active.has("ferry"): _act(result); return
+	game.mark = Vector3.INF
+	game.story.look()
+	SaveGame.store(game)
+	close()
+	game.say(result, 5)
+
+func _peak(o: Vector2) -> void:
+	var f := game.freight
+	var p := f.peak
+	bulletin_day = game.day.day
+	f.today = bulletin_day
+	var i := p.mode(bulletin_day)
+	var taken := f.active.has("peak")
+	var done := p.last >= bulletin_day
+	var title := "Sefer sürüyor" if taken else "Teslim edildi" if done else "Yayla ikmali"
+	_put(Ui.label("Akdağ  ·  " + title, 28, Ui.AMBER), o)
+	_put(Ui.label("Karadere Kampı → Yukarıyayla Marketi   ·   4 kasa erzak", 22), o + Vector2(0,50))
+	_card(o + Vector2(0,106), Vector2(916,168))
+	_put(Ui.label(p.TITLES[i], 26, Ui.AMBER), o + Vector2(20,123))
+	_put(Ui.label("%s   ·   %s   ·   %s" % [p.ROUTES[i], Route.metres(p.distance(f.north.camp,i)), Freight.lira(p.PAY[i])], 23), o + Vector2(20,174))
+	var hints := ["Doğu sırtındaki işareti geçip markete in.", "Sırt kapalı. Batıdan dolaşmadan önce yakıtını kontrol et.", "Düşen kayaları geçmek için taşlık yan yolu kullan."]
+	_put(Ui.label(hints[i], 20), o + Vector2(20,222))
+	_put(Ui.label("Yarın  ·  " + p.TITLES[(bulletin_day + 1) % 3], 21, Ui.FADED), o + Vector2(0,304))
+	var note_ := "Günde bir teslimat. Sefer boyunca rota ve ücret değişmez."
+	if taken: note_ = "İşler sekmesinden yükünü takip edebilirsin."
+	elif done: note_ = "Yaylanın erzağı tamam. Yarın tekrar uğra."
+	elif f.active: note_ = "Önce açık işi tamamla veya bırak."
+	_put(Ui.label(note_, 20), o + Vector2(0,390))
+	var button := Ui.button("Seferi al", _begin_peak, true, "", 22, Vector2(212,62))
+	button.disabled = done or not f.active.is_empty()
+	_put(button, o + Vector2(696,373))
+
+func _begin_peak() -> void:
+	if bulletin_day != game.day.day: draw_(); return
+	var result := game.freight.start_peak()
+	if not game.freight.active.has("peak"): _act(result); return
+	game.mark = Vector3.INF
+	game.story.look()
+	SaveGame.store(game)
+	close()
+	game.say(result, 5)
+
+func _north(o: Vector2) -> void:
+	var f := game.freight
+	var n := f.north
+	var j := f.north_job()
+	var state := ["Köprü onarım bekliyor", "Köprü kapalı", "Kirişler yerinde", "Köprü açık · Erzak bekleniyor", "Köprü açık · Kereste hazır"]
+	_card(o, Vector2(916, 304))
+	_put(Ui.label("Karadere  ·  " + state[n.phase], 25, Ui.AMBER), o + Vector2(18, 16))
+	var msg := "Murat  ·  Kuzey Yayla’daki işçiler karşıya geçemiyor. Önce kirişleri taşıyalım."
+	match n.phase:
+		Freight.North.PARTS: msg = "Murat  ·  İki sandık bağlantı parçası gelince köprüyü açacağız."
+		Freight.North.SUPPLY: msg = "Murat  ·  Her dört kasa erzak bir vardiyaya yetiyor. Ekip dönüş yükünü hazırlar."
+		Freight.North.EXPORT: msg = "Murat  ·  Vardiya bitti. Dört tomruğu Çamlıgöl’e götürebilirsin."
+	_put(Ui.label(msg, 19), o + Vector2(18, 58))
+	_put(Ui.label(j.from.name + " → " + j.to.name, 22), o + Vector2(18, 108))
+	_put(Ui.label("%d %s · %s · %s" % [j.logs, Freight.spec(j).name, Route.metres(j.distance), Freight.lira(j.pay)], 21), o + Vector2(18, 144))
+	var hint := "İlk dört sefer birbirini izler. Her teslimatta ödeme alırsın." if not n.cycles else "Tamamlanan vardiya  ·  %d" % n.cycles
+	if f.active: hint = "Sefer sürüyor. İşler sekmesinden takip et." if f.active.has("north") else "Önce açık işi tamamla veya bırak."
+	_put(Ui.label(hint, 19, Ui.FADED), o + Vector2(18, 227))
+	var take := Ui.button("Başlat" if not n.phase else "Yükü al" if n.cycles else "Sürdür", _begin_north, true, "", 21, Vector2(180,58))
+	take.disabled = not f.active.is_empty()
+	_put(take, o + Vector2(712,210))
+
+func _begin_north() -> void:
+	if not game.story.done.has("donus"): return
+	var result := game.freight.start_north()
+	if not game.freight.active.has("north"): _act(result); return
+	game.mark = Vector3.INF
+	game.story.look()
+	SaveGame.store(game)
+	close()
+	game.say(result, 5)
+
+func _crossing(o: Vector2) -> void:
+	var f := game.freight
+	var c := f.crossing
+	_put(Ui.label("Nehirköy  ·  Karşı kıyı", 29, Ui.AMBER), o + Vector2(0, 6))
+	if f.wood_share not in ["camp", "village"]:
+		_put(Ui.label("Bir tomruk işi bitirip İşler sekmesinde ustanın odun payını seç.", 21), o + Vector2(0, 65))
+		return
+	if c.complete():
+		if game.story.done.has("donus") and f.north.available(): _north(o + Vector2(0,175))
+		var end := "Batı yolundan gelen erzakla vardiya başladı. Köprü kapalı kaldı."
+		if c.plan == "repair": end = "Köprü açıldı. Ağır araçlar da kereste fabrikasına döndü."
+		if c.plan == "light": end = "İki seferde yetiştirdin. Ağır araçlar hâlâ batı yolunu kullanıyor."
+		_put(Ui.label("Usta • " + end, 22), o + Vector2(0, 65))
+		_put(Ui.label("Nehirköy teslimatlarına ek ücret  ·  %d ₺" % Freight.Crossing.BONUS[c.plan], 21), o + Vector2(0, 114))
+		return
+	_put(Ui.label("Usta • Sel köprüyü vurdu. Karşıdaki kereste ekibi dört kasa erzak bekliyor.", 21), o + Vector2(0, 53))
+	_put(Ui.label("Yükler Nehirköy Marketi’nde. Seçtiğin plan kalıcı. Ücret son kasayla ödenir.", 19, Ui.FADED), o + Vector2(0, 88))
+	var plans := [
+		["repair", "Kalıcı onarım", "4 tomruk, sonra 4 kasa. Tüm araçlar geçer. Sonraki işlere +100 ₺."],
+		["light", "Geçici geçiş", "2 tomruk, sonra 2 × 2 kasa. Köprü sınırı 2.400 kg. Sonraki işlere +50 ₺."],
+		["forest", "Batı yolu", "4 kasayı batı virajından götür. 463 m yol. Köprü kapalı kalır."]]
+	var y := 136
+	for row in plans:
+		var plan: String = row[0]
+		if c.plan and plan != c.plan: continue
+		var at := o + Vector2(0, y)
+		_card(at, Vector2(916, 104), c.plan == plan)
+		_put(Ui.label("%s  ·  %d ₺" % [row[1], Freight.Crossing.PAY[plan]], 23), at + Vector2(18, 12))
+		_put(Ui.label(row[2], 18, Ui.FADED), at + Vector2(18, 55))
+		var button := Ui.button("Sürdür" if c.plan else "Seç", _begin_crossing.bind(plan), true, "", 21, Vector2(146, 56))
+		button.disabled = not f.active.is_empty()
+		_put(button, at + Vector2(750, 22))
+		y += 114
+	if f.active.get("crossing", false):
+		_put(Ui.label("Sıradaki durak  ·  %s     Teslim  ·  %d/4 kasa" % [f.target().name, c.crates], 21, Ui.AMBER), o + Vector2(0, y))
+	elif f.active:
+		_put(Ui.label("Önce açık işi bitir ya da bırak.", 19, Ui.AMBER), o + Vector2(0, y))
+
+func _neighbor() -> void:
+	var town := game.residents.town
+	var person = town.citizens[town.speaking]
+	var o := _sheet(850,396,person.title,person.job+" · "+person.town+" · "+person.activity)
+	var line := Ui.label(speech,25)
+	line.size = Vector2(778,144)
+	line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	line.clip_text = true
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_put(line,o,Vector2(778,144))
+	_put(Ui.button("Görüşürüz",close,true,"",22,Vector2(210,60)),o+Vector2(0,186))
+
+func _conversation() -> void:
+	var people := game.residents
+	var id := people.talking
+	var o := _sheet(850, 396, people.PEOPLE[id].name, people.PEOPLE[id].role + " · " + people.PEOPLE[id].home)
+	var line := Ui.label(speech, 25)
+	line.size = Vector2(778, 144)
+	line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	line.clip_text = true
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_put(line, o, Vector2(778, 144))
+	_put(Ui.button("Görüşürüz", close, false, "", 22, Vector2(210, 60)), o + Vector2(0, 186))
+	var title := "Odun payını seç" if id == 0 and game.freight.wood_share == "pending" else "İşleri aç" if id == 0 else "Geçide bak"
+	if id >= 2: title = "Kişiler"
+	if id == 1 and game.freight.peak.day: title = "Akdağ seferi"
+	_put(Ui.button(title, _talk_jobs.bind(id), true, "", 22, Vector2(284, 60)), o + Vector2(490, 186))
+
+func _talk_jobs(id: int) -> void:
+	game.residents.talking = -1
+	page = "jobs"
+	if id >= 2:
+		people_page = id / PAGE_SIZE
+		tab = 3
+	else:
+		tab = 0 if id == 0 else 4 if game.freight.peak.day else 2
+	draw_()
+
+const PAGE_SIZE := 3
+var people_page := 0
+var people_clock := -1
+
+func _turn_people(direction: int) -> void:
+	people_page += direction
+	draw_()
+
+func _people(at: Vector2) -> void:
+	var people := game.residents
+	people_clock = floori(game.day.minutes)
+	people.update_stops(game.day.minutes,game.freight,game.place(),game.day.day)
+	var pages := ceili(float(people.PEOPLE.size()) / PAGE_SIZE)
+	people_page = clampi(people_page,0,pages-1)
+	var first := people_page * PAGE_SIZE
+	for i in range(first,mini(first+PAGE_SIZE,people.PEOPLE.size())):
+		var resident: Dictionary = people.PEOPLE[i]
+		var row := at + Vector2(0,(i-first)*116)
+		_card(row,Vector2(916,106))
+		var stop: String = people.stations[i]
+		var status := "Mesai dışında" if stop.is_empty() else "Yolda" if people.walking[i] else "İş başında"
+		_put(Ui.label(resident.name+"  ·  "+resident.role,23,Ui.INK),row+Vector2(16,9))
+		if i >= 2: status = people.town.shifts[i].activity
+		var known := "   ·   Tanıştınız" if people.heard[i] else ""
+		_put(Ui.label("Ev · "+resident.home+"     "+status+known,18,Ui.AMBER),row+Vector2(16,42))
+		_put(Ui.label(people.schedule(i,game.freight),18,Ui.FADED),row+Vector2(16,70))
+		var pin := Ui.button("Yol göster",_pin_person.bind(i),true,"",20,Vector2(176,56))
+		pin.disabled = stop.is_empty()
+		_put(pin,row+Vector2(716,24))
+	_put(Ui.label("%d kişi   ·   Sayfa %d / %d" % [people.PEOPLE.size(),people_page+1,pages],21,Ui.AMBER),at+Vector2(8,365))
+	for i in 2:
+		var button := Ui.button("Sonraki" if i else "Önceki",_turn_people.bind(1 if i else -1),false,"",19,Vector2(150,52))
+		button.disabled = people_page == pages-1 if i else people_page == 0
+		_put(button,at+Vector2(602+162*i,352))
+	var tip := "Vadide %d kişi yaşıyor. Diğer sakinlerle de sokakta konuşabilirsin." % (people.town.citizens.size()+2)
+	if people_page == 0 and people.evening: tip = "Cem Usta · " + people.CAMP_NOTES[people.evening]
+	var note_ := Ui.label(tip,19,Ui.FADED)
+	note_.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_put(note_,at+Vector2(8,416),Vector2(900,72))
+
+func _pin_person(id: int) -> void:
+	var people := game.residents
+	if people.stations[id].is_empty(): return
+	game.mark = people.actors[id].position if people.actors[id].visible else people.destinations[id]
+	close()
+	game.say(people.PEOPLE[id].name + " · Bulunduğu yer işaretlendi", 4)
+
+var valley_offset := 0
+var valley_history := false
+var valley_revision := -1
+
+func _turn_valley(change: int) -> void:
+	valley_offset = maxi(0,valley_offset + change)
+	draw_()
+
+func _switch_valley() -> void:
+	valley_history = not valley_history
+	valley_offset = 0
+	draw_()
+
+func _valley_content(o: Vector2) -> void:
+	var f := game.freight
+	var v := f.valley
+	valley_revision = v.revision
+	for i in v.PLACES.size():
+		var p := o + Vector2(184*i,2)
+		_card(p,Vector2(176,94))
+		var on := v.connected(i)
+		var value := "%d / %d kasa" % [v.stock[i],v.LIMIT] if on else "Hat kapalı"
+		var ink := Ui.AMBER if on and v.stock[i] < 2 else Ui.INK if on else Ui.FADED
+		_put(Ui.label(v.PLACES[i],21,ink),p+Vector2(14,12))
+		_put(Ui.label(value,19,ink),p+Vector2(14,51))
+	_put(Ui.label("06.00 üretim     ·     12.00 sevkiyat     ·     18.00 tüketim",20,Ui.FADED),o+Vector2(6,108))
+	var entries := v.recent.duplicate()
+	if valley_history:
+		entries.clear()
+		for key in v.first: entries.append({at=v.first[key],text=v.MILESTONES[key]})
+		entries.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return a.at > b.at)
+	var title := "Kalıcı değişiklikler" if valley_history else "Vadi günlüğü"
+	_put(Ui.label(title,26,Ui.AMBER),o+Vector2(6,165))
+	var toggle := Ui.button("Günlük" if valley_history else "Dönüm noktaları",_switch_valley,false,"",19,Vector2(218,52))
+	_put(toggle,o+Vector2(696,153))
+	valley_offset = mini(valley_offset,maxi(0,(entries.size()-1)/5*5))
+	if not entries:
+		var empty := "İlk kararın burada görünecek." if valley_history else "Bir sonraki üretim, sevkiyat veya tüketim burada görünecek."
+		_put(Ui.label(empty,20,Ui.FADED),o+Vector2(6,235))
+	for i in mini(5,entries.size()-valley_offset):
+		var row: Dictionary = entries[i+valley_offset]
+		var pos := o+Vector2(6,219+i*42)
+		_put(Ui.label(v.stamp(row.at),18,Ui.FADED),pos)
+		var item := Ui.label(row.text,19)
+		item.clip_text = true
+		_put(item,pos+Vector2(190,0),Vector2(716,32))
+	_put(Ui.label("Taşınan %d kasa   ·   Karşılanamayan %d kasa" % [v.sent,v.unmet],19,Ui.FADED),o+Vector2(6,454))
+	for i in 2:
+		var btn := Ui.button("Daha yeni" if not i else "Daha eski",_turn_valley.bind(-5 if not i else 5),false,"",18,Vector2(145,52))
+		btn.disabled = valley_offset == 0 if not i else valley_offset+5 >= entries.size()
+		_put(btn,o+Vector2(608+156*i,440))
+
 func _jobs() -> void:
-	tab = mini(tab, 1); var f := game.freight; var o := _sheet(980, 640, "İşler" if tab == 0 else "Arsalar", note if note else "Kasada %s · %d teslimat" % [Freight.lira(f.money), f.deliveries]); note = ""; _tabs(o + Vector2(500, -82), ["İşler", "Arsalar"]); var y := 8.0
+	valley_revision = -1
+	var f := game.freight
+	var names := ["İşler", "Arsalar", "Geçit", "Kişiler"] if f.crossing.available() else ["İşler", "Arsalar"]
+	if f.north.cycles and f.peak.market: names.append("Akdağ")
+	if f.peak.last: names.append("İskele")
+	if f.ferry.rounds: names.append("Tünel")
+	names.append("Vadi")
+	tab = mini(tab, names.size() - 1)
+	var subtitle := note if note else "Kasada %s · %d teslimat" % [Freight.lira(f.money), f.deliveries]
+	if tab == names.size()-1:
+		f.valley.sync(game.day.day,game.day.minutes,f)
+		subtitle = "Gün %d   ·   Öğle sevkiyat kapasitesi %d kasa" % [game.day.day,f.valley.capacity()]
+		bulletin_day = game.day.day
+	var o := _sheet(980,640,names[tab],subtitle)
+	note = ""
+	_tabs(o + Vector2(202, -97), names)
+	if tab == names.size()-1:
+		_valley_content(o)
+		return
+	if tab == 6: _tunnel(o); return
+	if tab == 5: _port(o); return
+	if tab == 4: _peak(o); return
+	if tab == 3: _people(o); return
+	var y := 8.0
+	if tab == 2: _crossing(o); return
 	if tab: _land(o); return
 	for j in ([f.active] if f.active else []) + f.offers:
 		var on: bool = j == f.active; _card(o + Vector2(0, y), Vector2(916, 98), on); _pic(Freight.spec(j).icon, o + Vector2(18, y + 25), 48, Ui.AMBER if j.express else Ui.INK); _put(Ui.label("%s → %s" % [j.from.name, j.to.name], 24), o + Vector2(86, y + 14))
 		var kind := Freight.spec(j); var more := "%d %s · %s · %s içinde %%20 prim%s" % [j.logs, kind.name, Route.metres(j.distance), Freight.clock(j.par), " · ekspres" if j.express else ""]
 		if on and f.logs: more = "Yük %%%d · süre %s / %s" % [roundi(f.condition), Freight.clock(f.elapsed), Freight.clock(j.par)]
+		if j.has("tunnel") or j.has("ferry"): more = "%d %s · %s · Sabit ücret" % [j.logs,kind.name,Route.metres(j.distance)]
+		if j.has("peak"): more = "Akdağ · %s · 4 kasa · Sabit ücret" % f.peak.ROUTES[f.peak.mode(f.today)]
+		if j.has("north"): more = "Karadere · %d %s · %s · Sabit ücret" % [j.logs, kind.name, Route.metres(j.distance)]
+		if j.get("crossing", false): more = "Geçit · %d %s · %d/4 kasa teslim" % [j.logs, kind.name, f.crossing.crates]
 		_put(Ui.label(more, 19, Ui.FADED), o + Vector2(86, y + 52)); _pays(f.quote() if on and f.logs else j.pay, o + Vector2(610, y + 31))
-		if on: _put(Ui.button("Bırak", func() -> void: _act(f.abandon()), false, "", 22, Vector2(136, 56), true), o + Vector2(762, y + 21))
-		else: var b := Ui.button("Al", func() -> void: var s := f.accept(j); close(); game.say(s, 4), true, "", 22, Vector2(136, 56)); b.disabled = not f.active.is_empty(); b.modulate.a = .4 if b.disabled else 1.0; _put(b, o + Vector2(762, y + 21))
-		y += 110
+		if on: _put(Ui.button("Bırak", func() -> void: _act(f.abandon()); SaveGame.store(game), false, "", 22, Vector2(136, 56), true), o + Vector2(762, y + 21))
+		else: var b := Ui.button("Al", func() -> void: var s := f.accept(j); game.mark = Vector3.INF; SaveGame.store(game); close(); game.say(s, 4), true, "", 22, Vector2(136, 56)); b.disabled = not f.active.is_empty(); b.modulate.a = .4 if b.disabled else 1.0; _put(b, o + Vector2(762, y + 21))
+		y += 104
+	_wood_share(o + Vector2(0, y + 4))
 
 ## Tap a plot to be led there.
 func _land(o: Vector2) -> void:
@@ -149,6 +553,10 @@ func _setup() -> void:
 	_put(Ui.button("Sıfırla", _as_new, false, "reset", 20, Vector2(160, 54), true), o + Vector2(816, 456))
 
 func _process(_dt: float) -> void:
+	if visible and page == "jobs":
+		if tab == 3 and people_clock != floori(game.day.minutes): draw_()
+		elif valley_revision >= 0 and (valley_revision != game.freight.valley.revision or bulletin_day != game.day.day): draw_()
+		elif valley_revision < 0 and tab in [4,5] and bulletin_day != game.day.day: draw_()
 	if not visible or not live or Engine.get_process_frames() % 6: return
 	var t := game.truck; var l := []
 	for i in [1, 0, 3, 2]: l.append("%s   %.1f psi   %d °C   ezilme %d mm   yük %.1f kN   kayma %%%d" % [["Ön sağ", "Ön sol", "Arka sağ", "Arka sol"][i], t.tyre.psi[i], roundi(t.tyre.heat[i]), roundi(t.tyre.squash[i] * 1000), t.load_[i] / 1000, roundi(absf(t.lab.slip[i ^ 1]) * 100)])
@@ -167,8 +575,16 @@ func _sleep() -> void:
 func rest() -> void:
 	if asleep: return
 	asleep = true; words.text = "Uyunuyor…"; var t := create_tween(); t.tween_property(veil, "modulate:a", 1.0, .7); await t.finished
-	var h := game.camp.sleep(game.day, tent, until, hours); words.text = "Gün %d · %02d:%02d\n%d saat uyudun" % [game.day.day, int(game.day.minutes) / 60, int(game.day.minutes) % 60, roundi(h)]; SaveGame.store(game); for c in body.get_children(): body.remove_child(c); c.queue_free()
+	var v := game.freight.valley
+	v.sync(game.day.day,game.day.minutes,game.freight)
+	var before := v.runs
+	var h := game.camp.sleep(game.day,tent,until,hours)
+	v.sync(game.day.day,game.day.minutes,game.freight)
+	words.text = "%s\n%d saat uyudun" % [v.stamp(v.minute),roundi(h)]
+	SaveGame.store(game)
+	for c in body.get_children(): body.remove_child(c); c.queue_free()
 	await get_tree().create_timer(1.3).timeout; t = create_tween(); t.tween_property(veil, "modulate:a", 0.0, .9); await t.finished; asleep = false; close()
+	if v.runs > before and v.recent: game.say(v.recent[0].text,5)
 
 func _notification(what: int) -> void: if what == NOTIFICATION_WM_GO_BACK_REQUEST and visible: close.call_deferred()
 func _unhandled_key_input(e: InputEvent) -> void: if visible and e.is_action_pressed("ui_cancel"): close(); get_viewport().set_input_as_handled()

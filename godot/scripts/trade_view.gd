@@ -44,10 +44,190 @@ func _logs(n: int) -> void:
 	for i in range(5, n): st.append_from(parts[i - 5].mesh, 0, Transform3D(Basis(), Vector3(.1, .4, 0))) # a second layer on the stronger rack
 	rack.mesh = st.commit()
 
+var phases := ["", ""]
+var barriers: Array[StaticBody3D] = [null, null]
+var signs: Array[MeshInstance3D] = [null, null]
+var stock := -1
+var depot_crates := -1
+var supply_view: MeshInstance3D
+var depot: StaticBody3D
+
+var slide_node := -1
+var slide: StaticBody3D
+
+func _on_road(point: Vector3) -> Vector3:
+	var world := slide.transform * point
+	point.y += World.height(world.x, world.z) - slide.position.y
+	return point
+
+# Irregular rings form a low snow bank or individual chunks of fallen rock.
+func _stone(st: SurfaceTool, at: Vector3, size_: Vector3, color: Color, seed_: int) -> void:
+	var ring := PackedVector3Array()
+	for h in 2:
+		for index in 7:
+			var a := index * TAU / 7 + seed_ + h * .24
+			var r := (.53 if h else 1.0) * (1.0 + sin(index*7 + seed_) * .13)
+			ring.append(_on_road(at + Vector3(cos(a)*r, .71 + .08*sin(a*3) if h else -.45, sin(a)*r) * size_))
+	for index in 7:
+		var j := (index + 1) % 7
+		var top := _on_road(at + Vector3.UP * size_.y)
+		for tri in [[ring[index],ring[j],ring[index+7]], [ring[j],ring[j+7],ring[index+7]], [ring[index+7],ring[j+7],top]]:
+			var normal: Vector3 = (tri[2] - tri[0]).cross(tri[1] - tri[0]).normalized()
+			st.set_normal(normal)
+			st.set_color(color)
+			for v in tri: st.add_vertex(v)
+
+func _slide() -> void:
+	var p := game.freight.peak
+	var node := p.blocked()
+	if node == slide_node: return
+	slide_node = node
+	if slide:
+		slide.collision_layer = 0
+		slide.queue_free()
+		slide = null
+	if node < 0: return
+	var net := Route.net()
+	var center := net.p[node]
+	var dir := net.p[net.links[node][0]] - center
+	var snow := p.mode(p.day) == Freight.Peak.SNOW
+	slide = StaticBody3D.new()
+	slide.position = Vector3(center.x, World.height(center.x,center.y), center.y)
+	slide.rotation.y = atan2(dir.x, dir.y)
+	var hit := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(7.6, 2.2, 2.6)
+	hit.position.y = .85
+	hit.shape = box
+	slide.add_child(hit)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in 7:
+		var x := j * 1.15 - 3.45
+		var h := 1.35 + .75 * cos(x * .91)
+		var color := Color("dce8ec") if snow else Color("78675e").lightened(.07 * (j % 3))
+		_stone(st, Vector3(x,0,sin(j)*.42),Vector3(1.55,h,1.97) if snow else Vector3(1.05,h+.35,1.48),color,j)
+		_stone(st, Vector3(x,0,1.7 if j%2 else -1.7),Vector3(.85,.55,.83),color,j+12)
+	for side in [-1,1]:
+		var base := _on_road(Vector3(0,0,side*2.8))
+		for x in [-1.35,1.35]:
+			_box(st,Vector3(.14,2.1,.14),base + Vector3(x,.27,0),CRATE)
+		for j in 10:
+			_box(st,Vector3(.36,.37,.12),base + Vector3(.36*j-1.62,1.14,0),MARK if j%2 else Color("fff3cf"))
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = st.commit()
+	mesh.material_override = paint
+	mesh.visibility_range_end = 300
+	slide.add_child(mesh)
+	add_child(slide)
+
+func _crossing() -> void:
+	_slide()
+	var c := game.freight.crossing
+	var n := game.freight.north
+	_signal_bridge(0, c.bridge, ("closed" if game.blocked_road() >= 0 else c.plan) if c.plan else "")
+	_signal_bridge(1, n.bridge, ("open" if n.open() else "closed") if n.phase else "")
+	var crates: int = game.freight.valley.stock[2] if n.phase == Freight.North.SUPPLY else 0
+	if stock != n.phase or depot_crates != crates:
+		depot_crates = crates
+		stock = n.phase
+		_depot()
+
+func _signal_bridge(index: int, b: Dictionary, phase: String) -> void:
+	if phase == phases[index]: return
+	phases[index] = phase
+	if barriers[index]:
+		barriers[index].collision_layer = 0
+		barriers[index].queue_free()
+		barriers[index] = null
+	if signs[index]:
+		signs[index].queue_free()
+		signs[index] = null
+	if phase.is_empty(): return
+	var frame := Transform3D(Basis(Vector3.UP, b.yaw), Vector3(b.x, b.y, b.z))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var closed := phase == "closed"
+	var stripe := MARK if closed else AMBER if phase == "light" else GREEN
+	for side in [-1, 1]:
+		var edge := Vector3(side * (b.w * .5 - .44), 0, 0)
+		_box(st, Vector3(.17, 1.6, .2), edge + Vector3.UP * .8, CRATE)
+		_box(st, Vector3(.48, .38, .25), edge + Vector3.UP * 1.45, stripe)
+	if closed:
+		for i in 14:
+			var x: float = b.w * ((i + .5) / 14.0 - .5)
+			for y in [.56, 1.16]:
+				_box(st, Vector3(b.w / 14.0, .32, .18), Vector3(x, y, 0), MARK if i % 2 else Color("ffefca"))
+		var barrier := StaticBody3D.new()
+		barriers[index] = barrier
+		var hit := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(b.w, 1.65, .48)
+		hit.shape = shape
+		hit.position.y = .8
+		barrier.add_child(hit)
+		barrier.transform = frame
+		add_child(barrier)
+	var crossing_sign := MeshInstance3D.new()
+	signs[index] = crossing_sign
+	crossing_sign.mesh = st.commit()
+	crossing_sign.material_override = paint
+	crossing_sign.transform = frame
+	crossing_sign.visibility_range_end = 280
+	add_child(crossing_sign)
+
+# Small covered depot beside the turnaround, clear of the lane and Murat's walking strip.
+func _depot() -> void:
+	if supply_view:
+		supply_view.queue_free()
+		supply_view = null
+	if not stock:
+		if depot:
+			depot.collision_layer = 0
+			depot.queue_free()
+			depot = null
+		return
+	if not depot:
+		depot = StaticBody3D.new()
+		depot.position = Vector3(-4.4, World.height(-4.4, 507), 507)
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(3.1, 2.7, 4.6)
+		var hit := CollisionShape3D.new()
+		hit.position.y = 1.25
+		hit.shape = shape
+		depot.add_child(hit)
+		add_child(depot)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_box(st, Vector3(3.1,.64,4.6), Vector3(0,-.15,0), CRATE)
+	for x in [-1.4,1.4]:
+		for z in [-2.1,2.1]: _box(st, Vector3(.2,2.5,.2), Vector3(x,1.4,z), SLAT)
+	_box(st, Vector3(3.7,.21,5.2), Vector3(0,2.66,0), Color("3a6764"))
+	_box(st, Vector3(.14,2.4,4.4), Vector3(1.4,1.4,0), CRATE)
+	for j in 5: _box(st, Vector3(.18,.12,4.4), Vector3(1.38,.4 + j*.45,0), SLAT)
+	if stock == Freight.North.EXPORT:
+		for j in 4:
+			var at := Vector3(-.65 + (j%2)*.68,.5 + floori(j/2.0)*.66,0)
+			_box(st, Vector3(.63,.63,3.6), at, CRATE)
+			for z in [-1.81,1.81]: _box(st, Vector3(.56,.56,.04), at + Vector3(0,0,z), STRAW)
+	elif stock == Freight.North.SUPPLY:
+		for j in depot_crates:
+			var at := Vector3(0,.51 + (j/4)*.72,-1.5 + j%4)
+			_box(st, Vector3(1.3,.65,.9), at, SLAT)
+			_box(st, Vector3(1.34,.1,.96), at+Vector3.UP*.3, GREEN)
+	supply_view = MeshInstance3D.new()
+	supply_view.mesh = st.commit()
+	supply_view.material_override = paint
+	supply_view.visibility_range_end = 250
+	depot.add_child(supply_view)
+
 func update(dt: float) -> void:
 	if not paint:
 		if game.scenery.shapes.is_empty(): return
 		paint = game.scenery.plain(); stakes.material_override = paint; rack.material_override = paint
+	_crossing()
+	_port()
+	_tunnel()
 	var eye := game.cam.global_position; var f := game.freight; var s := f.target(); beam.visible = not s.is_empty(); stakes.visible = beam.visible
 	if s:
 		if placed != s.id: _stakes(s)
@@ -93,3 +273,151 @@ static func _panes(p: Dictionary, out: Dictionary) -> void:
 
 func _solid(p: Dictionary) -> void:
 	var b := StaticBody3D.new(); var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(5.2, 3.2, 6.2); c.shape = s; b.add_child(c); b.collision_layer = 1; b.transform = Transform3D(Basis(Vector3.UP, p.yaw), Vector3(p.x, p.y + 1.9, p.z)); add_child(b)
+
+var vessel: MeshInstance3D
+var shore: MeshInstance3D
+
+func _port_mesh(st: SurfaceTool) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.mesh = st.commit()
+	part.material_override = paint
+	add_child(part)
+	return part
+
+var market_stock := -1
+var produce: MeshInstance3D
+
+func _display_market(count: int) -> void:
+	if count == market_stock: return
+	market_stock = count
+	if not count:
+		if produce: produce.visible = false
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in count:
+		var i := j%3
+		var x := 875+i*6
+		var at := Vector3(x+(j/3-1.5)*.95,World.height(x,117)+1.07,117)
+		_box(st, Vector3(.82,.41,.88), at, CRATE)
+		_box(st, Vector3(.72,.12,.77), at+Vector3.UP*.2, STRAW if i%2 else Color("92baba"))
+	if not produce: produce = _port_mesh(st)
+	else: produce.mesh = st.commit()
+	produce.visible = true
+
+var notice := {x=889.0,y=World.height(889,112),z=112.0}
+
+func _port() -> void:
+	var line := game.freight.ferry
+	if line.built and not game.camp.boards.has(notice): game.camp.boards.append(notice)
+	elif not line.built and game.camp.boards.has(notice): game.camp.boards.erase(notice)
+	if not vessel and line.built:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var teal := Color("30626b")
+		var cream := Color("f6e3bf")
+		_box(st, Vector3(12,1.2,7), Vector3(0,-.72,0), teal)
+		_box(st, Vector3(12,.24,7), Vector3(0,-.12,0), SLAT)
+		for side in [-1,1]:
+			_box(st, Vector3(12,.12,.12), Vector3(0,.91,side*3.4), cream)
+			_box(st, Vector3(12,.18,.12), Vector3(0,-.26,side*3.5), MARK)
+			for x in range(-5,6,2):
+				_box(st, Vector3(.1,.92,.1), Vector3(x,.46,side*3.4), teal)
+				_box(st, Vector3(.48,.54,.28), Vector3(x,-.35,side*3.6), Color("29343a"))
+		_box(st, Vector3(2.4,1.35,1.25), Vector3(0,.675,2.55), cream)
+		_box(st, Vector3(2.36,.78,1.2), Vector3(0,1.74,2.55), teal)
+		_box(st, Vector3(2.8,.18,1.68), Vector3(0,2.22,2.55), MARK)
+		_box(st, Vector3(.18,.7,.18), Vector3(0,2.65,2.55), cream)
+		_box(st, Vector3(.38,.27,.38), Vector3(0,3,2.55), AMBER)
+		vessel = _port_mesh(st)
+		st = SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for x in [916,1054]:
+			_box(st, Vector3(12,.36,6), Vector3(x,13.52,line.Z), SLAT)
+			for side in [-1,1]:
+				for dx in [-5,0,5]:
+					var p := Vector3(x+dx,13,line.Z+side*3)
+					_box(st, Vector3(.34,3.4,.34), p, CRATE)
+					_box(st, Vector3(.36,.25,.36), p+Vector3.UP*1.56, cream)
+		for i in 3:
+			var at := Vector3(875+i*6,World.height(875+i*6,117),117)
+			for side in [-1,1]:
+				_box(st, Vector3(.14,3,.14), at+Vector3(side*2,1,0), CRATE)
+			_box(st, Vector3(4.4,1.2,1.4), at+Vector3(0,.27,0), SLAT)
+			for k in 9:
+				var stripe := cream if k%2 else teal if i%2 else MARK
+				_box(st, Vector3(.55,.14,3), at+Vector3((k-4)*.55,2.5,0), stripe)
+				_box(st, Vector3(.55,.3,.12), at+Vector3((k-4)*.55,2.3,-1.44), stripe)
+		var point := Vector3(notice.x,notice.y,notice.z)
+		for side in [-1,1]:
+			_box(st,Vector3(.15,2.8,.16),point+Vector3(.88*side,1,0),CRATE)
+		_box(st,Vector3(2,1.28,.16),point+Vector3.UP*1.53,teal)
+		_box(st,Vector3(2.25,.14,.62),point+Vector3.UP*2.3,MARK)
+		for i in 3: _box(st,Vector3(.42,.59,.19),point+Vector3(.54*(i-1),1.46+.14*(i%2),0),cream)
+		shore = _port_mesh(st)
+	_display_market(game.freight.valley.stock[4] if line.built else 0)
+	if vessel:
+		vessel.visible = line.built
+		shore.visible = line.built
+		vessel.position = line.deck()
+
+var portals: MeshInstance3D
+var tunnel_view: MeshInstance3D
+var portal_state := -1
+
+func _tunnel() -> void:
+	var bore := game.freight.tunnel
+	var state := int(bore.opened) if game.freight.ferry.rounds else -1
+	if state != portal_state:
+		portal_state = state
+		if portals:
+			portals.queue_free()
+			portals = null
+		if state >= 0:
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for gate in [bore.north,bore.south]:
+				var at := Vector3(gate.x,gate.y,gate.z)
+				for side in [-1,1]:
+					_box(st, Vector3(1.2,8,5),at+Vector3(side*5,2,0),Color("626873"))
+					_box(st, Vector3(.5,1,5),at+Vector3(side*4.18,5.2,0),Color("434954"))
+					for j in 5:
+						_box(st, Vector3(.64,.37,5.12),at+Vector3(side*4.83,.48+j*.37,0),STRAW if j%2 else Color("373737"))
+				_box(st,Vector3(11.7,1.3,5.4),at+Vector3(0,6,0),Color("868582"))
+				_box(st,Vector3(6,.8,5.55),at+Vector3(0,6,0),Color("2e3937"))
+				for j in [-2,0,2]:
+					_box(st,Vector3(.52,.52,5.6),at+Vector3(j,6,0),GREEN if state else MARK)
+			portals = _port_mesh(st)
+			var concrete := StandardMaterial3D.new()
+			concrete.vertex_color_use_as_albedo = true
+			concrete.vertex_color_is_srgb = true
+			portals.material_override = concrete
+	if tunnel_view: tunnel_view.visible = bore.moving
+	if not bore.moving or tunnel_view: return
+	var builder := SurfaceTool.new()
+	builder.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var length := bore.MOUNTAIN.distance_to(bore.LAKE)
+	var mid := Vector3(0,0,length*.5)
+	var slate := Color("495566")
+	var asphalt := Color("3e434d")
+	_box(builder,Vector3(12,.4,length+60),mid-Vector3.UP*.2,asphalt)
+	_box(builder,Vector3(12,.4,length+60),mid+Vector3.UP*7,slate)
+	for sign_ in [-1,1]:
+		_box(builder,Vector3(.5,7,length+60),mid+Vector3(5.75*sign_,3.5,0),Color("7e8b8c"))
+		_box(builder,Vector3(.1,.34,length+60),mid+Vector3(5.48*sign_,1.1,0),STRAW)
+		_box(builder,Vector3(.17,.04,length+60),mid+Vector3(3.75*sign_,0,0),Color("eee1bb"))
+		_box(builder,Vector3(12,8,.4),mid+Vector3(0,3.6,sign_*(length*.5+29)),Color("fff6de"))
+	for z in range(-20, int(length)+22,10):
+		for side in [-1,1]:
+			_box(builder,Vector3(.6,7,.48),Vector3(5.25*side,3.5,z),slate)
+			_box(builder,Vector3(1.7,1,.55),Vector3(4.52*side,6.1,z),slate)
+			_box(builder,Vector3(.18,.03,3),Vector3(2*side,0,z),STRAW)
+			_box(builder,Vector3(.22,.42,.58),Vector3(4.91*side,1.12,z),AMBER)
+		_box(builder,Vector3(10,.35,.55),Vector3(0,6.58,z),slate)
+		_box(builder,Vector3(3,.15,.64),Vector3(0,6.36,z),Color("fff0b5"))
+	tunnel_view = _port_mesh(builder)
+	tunnel_view.position = Vector3(bore.MOUNTAIN.x,bore.HEIGHT,bore.MOUNTAIN.y)
+	tunnel_view.rotation.y = atan2(bore.LAKE.x-bore.MOUNTAIN.x,bore.LAKE.y-bore.MOUNTAIN.y)
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/tunnel.gdshader")
+	tunnel_view.material_override = mat

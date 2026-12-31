@@ -14,7 +14,7 @@ func _init() -> void:
 	for name in DirAccess.get_files_at("res://shaders"):
 		if name.get_extension() != "gdshader": continue
 		var stem := name.get_basename().get_slice("_", 0)
-		if stem not in ["building","scenery","terrain","road","patch","yard","wildter","grass","sunbeam","water","halo","sky"]: continue
+		if stem not in ["building","scenery","terrain","road","patch","yard","wildter","grass","mote","vista","sunbeam","water","halo","sky"]: continue
 		var shader := load("res://shaders/" + name) as Shader
 		if shader == null or shader.get_shader_uniform_list().is_empty():
 			push_error("Invalid shader " + name)

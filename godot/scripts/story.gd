@@ -81,10 +81,13 @@ func look() -> void:
 			if i >= 0 and key != shown: shown = key; news.append({kind = "step", text = step().text, pay = 0})
 			return
 		var coins := int(ended.get("pay", 0)); var led: bool = now().id == ended.id; done[ended.id] = true; counts.erase(ended.id); news.append({kind = "mission", text = ended.name, pay = coins})
+		if ended.has("message"): news.back().note = ended.message
 		if coins: pay.call(coins)
 		_gain(ended.xp)
 		if led: # on with what this one opened, or with whatever is first
 			lead = ""
+			for id in ended.get("next", []):
+				if not lead and open().any(func(m: Dictionary) -> bool: return m.id == id): lead = id
 			for m in open(): if not lead and ended.id in m.get("needs", []): lead = m.id
 		if open().is_empty() and chapter + 1 < book.size() and book[chapter + 1].missions: chapter += 1; news.append({kind = "chapter", text = book[chapter].name, pay = 0})
 		_begin()

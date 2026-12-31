@@ -1,27 +1,10 @@
-// Writes the wind, mist, sunbeam, lens, rain and mote shaders of the phone build from the web's own GLSL, so both stay one text.
+// Wind, haze, rain and lens splashes share their web sources. Godot maintains its own motes and sunbeams.
 import {writeFileSync} from 'node:fs'
 import {SPLAT} from '../../src/client/lensSplat.ts'
-import {MOTE_VERTEX} from '../../src/client/motes.ts'
 import {AIR_GLSL,LEAF_GLSL,WIND_GLSL} from '../../src/client/air.ts'
-import {BEAM_GLSL} from '../../src/client/beams.ts'
 import {POUR,RAIN_VERTEX,SPLASH} from '../../src/client/rainView.ts'
 const gd=s=>s.replace(/(?<![\w.])(\d+)\.(?!\d)/g,'$1.0').replace(/(?<![\w\d])\.(\d)/g,'0.$1')
 const note='// Written by tools/godot/airshaders.mjs from the web game; do not edit here.\n'
-writeFileSync('godot/shaders/mote.gdshader',`shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, skip_vertex_transform;
-${note}#include "fx.gdshaderinc"
-uniform float u_day = 1.0; uniform vec3 u_sun = vec3(0.0, 1.0, 0.0); uniform float u_near = 0.7; uniform vec3 u_eye;
-varying flat vec4 vCol; varying vec3 vSoft; // a firefly is a round light, everything else a small folded leaf${gd(MOTE_VERTEX)}
-void vertex() {
-	vec3 at; vec4 col; float id = float(INSTANCE_ID), pick = h1(id + 0.4), fly = u_day < 0.35 && pick >= 0.78 && pick < 0.975 && h1(id + 0.5) > 0.4 ? 1.0 : 0.0;
-	vSoft = vec3(VERTEX.xy, fly); mote(VERTEX.xy * (1.0 + 1.9 * fly), id, u_eye, w_time, u_day, u_sun, u_near, at, col); vCol = vec4(w_raw(col.rgb), col.a);
-	VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz; if (col.a < 0.004) POSITION = vec4(3.0, 3.0, 0.5, 1.0); else POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
-}
-void fragment() {
-	ALBEDO = vCol.rgb; ALPHA = vCol.a;
-	if (vSoft.z > 0.5) { float r = max(0.0, 1.0 - length(vSoft.xy) * 1.42), core = smoothstep(0.62, 0.86, r); ALPHA *= min(1.0, core + r * r * 0.55); ALBEDO *= 1.0 + 0.5 * core; }
-}
-`)
 writeFileSync('godot/shaders/lens.gdshader',`shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, shadows_disabled, skip_vertex_transform;
 ${note}#include "fx.gdshaderinc"
@@ -44,18 +27,6 @@ void vertex() {
 void fragment() { vec4 c = splat(vP, vHow.y, vHow.z, vTint, vK, u_day); ALBEDO = w_raw(c.rgb); ALPHA = c.a; }
 `)
 writeFileSync('godot/shaders/air.gdshaderinc',note+gd(WIND_GLSL+AIR_GLSL+LEAF_GLSL)+'\n')
-writeFileSync('godot/shaders/sunbeam.gdshader',`shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, skip_vertex_transform;
-${note}#include "fx.gdshaderinc"
-uniform float power = 0.0; uniform vec3 tint; uniform vec3 u_sun = vec3(0.0, 1.0, 0.0);
-varying vec3 vP;${gd(BEAM_GLSL)}
-void vertex() {
-	vec4 foot = vec4(MODEL_MATRIX[3].xyz, MODEL_MATRIX[0].x); vec3 at; float a;
-	beam(VERTEX.xy, foot.xyz, foot.w, w_eye, u_sun, w_time, power, at, a); a *= cloudShade(foot.xz, w_time, min(1.0, w_sunny.w * 2.5));
-	vP = vec3(VERTEX.xy, a); VERTEX = (VIEW_MATRIX * vec4(at, 1.0)).xyz; if (a < 0.006) POSITION = vec4(3.0, 3.0, 0.5, 1.0); else POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
-}
-void fragment() { ALBEDO = tint * w_gain; ALPHA = vP.z * beamShape(vP.xy); }
-`)
 const wetHead=`shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, skip_vertex_transform;
 ${note}#include "fx.gdshaderinc"

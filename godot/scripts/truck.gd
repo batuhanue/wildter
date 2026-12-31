@@ -22,6 +22,7 @@ var bears := [1.0, 1.0]; var firmness := [1.0, 1.0]; var play := 1.0; var bow :=
 var wide_ := [.54, .11, .785] ## how far its front wheels turn: at speed, more when slow, against a slide
 var holds: Array = [] ## its tread on each kind of ground (World.KINDS)
 var axles: Array[RigidBody3D] = [] ## what the wheels hang on: a body for a live axle, else one for each wheel
+var pedestrian_extent := Vector2(.99, 2.02)
 var _parts: Array[Node] = []
 var push := PackedFloat64Array([0, 0, 0, 0]); var was_v := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]; var was_w := was_v.duplicate() ## last tick, for the true wheel load
 var jolt := 0.0; var stone := 0.0; var on_stone := [false, false, false, false] ## for the ear: hardest spring hit, speed over a stone
@@ -56,6 +57,12 @@ func fit(id_: String) -> void:
 		var part: Array = c.at; var turn: Array = c.turn; sprung = {kg = c.sprung, at = Vector3(part[0], part[1], part[2]), turn = Vector3(turn[0], turn[1], turn[2])}; under_kg = c.axle[0] + c.axle[1] + 4 * c.wheel; ride = .30
 		for k in 2: light[k] = minf(55, .87 * (c.axle[k] / 2 + c.wheel) / bears[k])
 		lab.fit(c); box.fit(c); impact.stock = c.kg; tyre.size = c.R / .43; tyre.per = 14.0 / c.psi; tyre.bends = .5 if c.solid[0] == false else 1.0; tyre.share = PackedFloat64Array([bears[0], bears[0], bears[1], bears[1]]); tyre.reset()
+	pedestrian_extent = Vector2(maxf(track[0], track[1]) + .18, half + radius)
+	if stock: pedestrian_extent.y = 2.02
+	else:
+		for b: Array in car.boxes:
+			pedestrian_extent.x = maxf(pedestrian_extent.x, absf(b[3]) + b[0] * .5)
+			pedestrian_extent.y = maxf(pedestrian_extent.y, absf(b[5]) + b[2] * .5)
 	linear_damp = .04 if stock else .002; kit.fit(car); on = [0, 0, 1, 1] if solid[0] and solid[1] else [0, 1, 2, 2] if solid[1] else [0, 0, 1, 2] if solid[0] else [0, 1, 2, 3]
 	if is_inside_tree(): var at := global_transform; _strip(); _build(); place(at)
 ## Whether the engine turns this axle as the lever stands now.

@@ -26,8 +26,8 @@ uniform float uGold = 0.0; // the golden hours
 float skyHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 
 float heaps(vec2 p){
- p+=(vec2(textureLod(uNoise,p*.011+.3,1.).r,textureLod(uNoise,p*.011+.7,1.).r)-.5)*2.2;
- return textureLod(uNoise,p*vec2(.017,.026),0.).r*.62+textureLod(uNoise,p*.062+.4,0.).r*.25+textureLod(uNoise,p*.17,0.).r*.13;
+ p+=(vec2(textureLod(uNoise,p*.011+.3,1.).r,textureLod(uNoise,p*.011+.7,1.).r)-.5)*1.26;
+ return textureLod(uNoise,p*vec2(.016,.018),0.).r*.62+textureLod(uNoise,p*.062+.4,0.).r*.25+textureLod(uNoise,p*.17,0.).r*.13;
 }
 
 // The ceiling of a rainy day: soft lumps, without the streaks of fair weather.
@@ -39,27 +39,32 @@ void fragment(){
  vec3 dir=normalize(vDir);
  float h=clamp(dir.y,0.0,1.0);
  // Smooth vertical sky gradient locked to the exact fog colour at the horizon.
- vec3 col=mix(uHorizon,uMid,smoothstep(0.0,.24,h));
+ vec3 col=mix(uHorizon,uMid,smoothstep(.015,.37,h));
  col=mix(col,uZenith,smoothstep(.18,.88,h));
 
+ // Rose band between the apricot horizon and the cool upper sky.
+ float blush=1.0-smoothstep(.0,.165,abs(h-.145));
+ col=mix(col,vec3(1.,.53,.46),blush*(.13+.43*uGold)*(1.-uNight)*(1.-uCloud));
  float mu=max(dot(dir,uSunDir),0.0);
  float dayMask=1.0-uNight*.85;
  // Warm golden horizon scatter & Mie halo around the sun
  float horizonBand=1.0-smoothstep(0.0,.34,abs(dir.y));
- col+=uSunColor*(pow(mu,5.0)*.20+pow(mu,22.0)*.46+pow(mu,3.0)*horizonBand*mix(.16,.34,uGold)*(1.0+uNight*1.6))*dayMask;
+ col+=uSunColor*(pow(mu,4.0)*.28+pow(mu,20.0)*.60+pow(mu,3.0)*horizonBand*mix(.16,.34,uGold)*(1.0+uNight*1.6))*dayMask;
 
  // Fair-weather clouds: soft heaps in loose streets, thinner towards their edges, each lit on the side of the sun
  // and violet-grey in its own shade. Low down they pale into the haze.
  if(h>.015&&uCloud<.98){
-  vec2 uv=dir.xz/(h+.13)*1.25+vec2(w_time*.0035,w_time*.0018);
-  float n=heaps(uv),n2=heaps(uv-uSunDir.xz*.55);
-  float c=smoothstep(.0,.15,n-.535)*smoothstep(.015,.10,h)*(1.-.75*smoothstep(.55,.95,h))*(1.-uCloud);
+  vec2 uv=dir.xz*(1.-.62*h)*4.4+vec2(w_time*.0035,w_time*.0018);
+  float n=heaps(uv),n2=heaps(uv-normalize(dir.xz+vec2(.00001))*.46+uSunDir.xz*.15);
+  float c=smoothstep(-.018,.086,n-.546)*smoothstep(.015,.10,h)*(1.-.75*smoothstep(.55,.95,h))*(1.-uCloud);
   if(c>.002){
    float lit=clamp(.55+(n-n2)*3.4-(n-.535)*.9,0.,1.);
    vec3 bright=mix(vec3(1.02,1.0,.97),uSunColor*vec3(1.12,1.2,1.22),.35+.65*uGold)+uSunColor*pow(mu,6.)*.55;
    vec3 dark=mix(uMid,uHorizon,.5)*mix(vec3(.80,.84,.92),vec3(.86,.78,.80),uGold);
-   vec3 day=mix(dark,bright,lit);
-   col=mix(col,mix(mix(day,uHorizon*1.02,.55*(1.-smoothstep(.02,.22,h))),vec3(.10,.13,.20),uNight),c*mix(.9,.4,uNight));
+   dark=mix(dark,vec3(.91,.35,.29),.69*uGold);
+   vec3 day=mix(dark,bright,smoothstep(.08,.91,lit));
+   day+=vec3(.46,.26,.103)*smoothstep(.38,.72,lit)*(1.-smoothstep(.54,.64,n))*(.35+uGold);
+   col=mix(col,mix(mix(day,uHorizon*1.02,.55*(1.-smoothstep(.02,.22,h))),vec3(.10,.13,.20),uNight),c*mix(.96,.52,uNight));
   }
  }
 

@@ -26,8 +26,8 @@ void fragment() {
  float ndv=max(dot(wN,toEye),0.),fres=.02+.66*pow(1.-ndv,5.5);
  // What the eye sees through the water: every colour dies at its own depth, red first. Meltwater adds its own milky green.
  float through=max(wDeep,0.)*min(2.6,1./max(toEye.y,.2));
- vec3 body=mix(vec3(.110,.270,.205),vec3(.022,.205,.200),smoothstep(.2,1.6,wDeep));
- body=mix(body,vec3(.008,.098,.122),smoothstep(1.4,3.4,wDeep));
+ vec3 body=mix(vec3(.16,.43,.37),vec3(.035,.345,.335),smoothstep(.2,1.6,wDeep));
+ body=mix(body,vec3(.018,.186,.255),smoothstep(1.4,3.4,wDeep));
  body*=1.+.55*(a.b+b.b-1.);
  vec3 c=body;float bed=0.;
  if(wDeep<1.9){
@@ -51,17 +51,17 @@ void fragment() {
  float turn=atan(refl.x,refl.z)*2.4;
  float crown=.075+.10*textureLod(uNoise,vec2(turn*.31,.37),0.).r+.05*textureLod(uNoise,vec2(turn*1.7,.71),0.).r;
  vec3 seen=mix(uHorizon*.86,uSky*.80,smoothstep(0.,.42,refl.y))+w_glow*pow(max(dot(refl,uSunDir),0.),5.)*.8;
- seen=mix(seen*vec3(.30,.34,.22),seen,mix(1.,smoothstep(crown-.03,crown+.03,refl.y),.8*(1.-wRun)));
- seen*=vec3(.84,.96,.93); // the lake keeps a breath of its own colour in all it mirrors
+ seen=mix(seen*vec3(.20,.37,.47),seen,mix(1.,smoothstep(crown-.03,crown+.03,refl.y),.8*(1.-wRun)));
+ seen*=vec3(.89,1.01,1.04); // the lake keeps a breath of its own colour in all it mirrors
  float mirror=clamp(fres,0.,.66)*(1.-.75*clamp(wFoam,0.,1.));
  // The sun in the waves: a soft road of light, and in it the crests that happen to face the eye flash up one by one.
  vec3 hv=normalize(toEye+uSunDir);vec2 want=hv.xz/max(hv.y,.05);
- float road=exp(-dot(want,want)*16.),flash=0.;
+ float road=exp(-dot(want,want)*9.),flash=0.;
  if(road>.004){
   vec2 s1=texture(uWaves,wp*.37+w_time*vec2(-.055,.037),-1.).rg*2.-1.,s2=texture(uWaves,wp.yx*.61+w_time*vec2(.049,.061),-1.).rg*2.-1.;
   vec2 miss=(slope*.8+(s1+s2)*.30)*1.15+want*.62;flash=exp(-dot(miss,miss)*mix(520.,190.,smoothstep(4.,60.,eyeDist)));
  }
- vec3 glint=uGlint*(road*.16+flash*7.*smoothstep(.0,.25,road))*smoothstep(.15,1.2,eyeDist)*(1.-clamp(wFoam,0.,1.));
+ vec3 glint=uGlint*(road*.24+flash*7.*smoothstep(.0,.25,road))*smoothstep(.15,1.2,eyeDist)*(1.-clamp(wFoam,0.,1.));
  ALBEDO=c*(1.-mirror);ROUGHNESS=1.;SPECULAR=0.;
  EMISSION=c*(1.-mirror)*w_hemi(vec3(0.,1.,0.))+seen*mirror+glint;
  // On the map: broad strokes of light drifting across the open water, as a brush would lay them.

@@ -47,14 +47,16 @@ void vertex() {
 	vec4 a = hash4(id, 1u);
 	vec2 root = origin + (VERTEX.xz + a.xy) * step_;
 	float corner = VERTEX.y, rank = UV.x, cov = 0.0;
+	float flower = corner - 5.;
+	if (flower >= 0.) corner = 2.;
 	float away = distance(root, w_eye.xz);
 	float keep = 1.0 - thin_ * clamp((away - 9.0) / 34.0, 0.0, 1.0);
 	// From the cheapest question to the dearest: a third to a half of the lattice stands empty.
 	// The last three blades of a tuft stand only at one's feet (GRASS_CLOSE in land.gd).
 	float extra = UV.y > 4.5 ? 1.0 - smoothstep(4.0, 7.3, away) : 1.0;
-	bool grows = rank <= keep && away <= reach.y && extra > 0.0;
+	bool grows = (flower < 0. || away < 7.4) && rank <= keep && away <= reach.y && extra > 0.0;
 	if (grows) {
-		cov = min(1.0, textureLod(cover, root / (CELL * float(GRID)) + 0.5, 0.0).r * 2.1);
+		cov = min(1.0, textureLod(cover, root / (CELL * float(GRID)) + 0.5, 0.0).r * 2.65);
 		grows = a.z < cov;
 		if (grows) {
 			vec2 roof = root - w_yards.xy, camp = root - w_yards.zw;
@@ -79,10 +81,15 @@ void vertex() {
 		float y = groundAt(root) - 0.03;
 		float tall = clamp((noise(root * 0.09 + vec2(3.0, 40.0)) - 0.42) / 0.24, 0.0, 1.0);
 		float h = (0.120 + 0.12 * a.w * a.w + 0.05 * patch_ + 0.25 * tall * (0.45 + 0.55 * b.w)) * (0.62 + 0.38 * cov) * (0.62 + 0.55 * d.z);
+		// Keep open patches short and let taller tufts form groups.
+		h *= mix(.72, 1.16, smoothstep(.30, .65, patch_));
+		bool stem = rank < .32 && UV.y == 0.;
+		if (stem) h = max(h, .26 + .18 * b.w + .12 * tall);
 		float la = ang + (d.y - 0.5) * 1.6; vec2 to = vec2(cos(la), sin(la));
-		float lean = (0.18 + 0.62 * d.x) * h, g = windGust(p, w_time);
+		float lean = (stem ? .14 : .18 + .62 * d.x) * h, g = windGust(p, w_time);
 		// Deep and cool at the foot, light and warm at the tip, and brighter on the side that leans to the sun.
-		vec3 foot = mix(vec3(0.205, 0.320, 0.075), vec3(0.310, 0.325, 0.100), dry), top = mix(vec3(0.500, 0.690, 0.170), vec3(0.735, 0.730, 0.270), dry);
+		vec3 foot = mix(vec3(0.14, 0.39, 0.30), vec3(0.35, 0.42, 0.23), dry);
+		vec3 top = mix(vec3(0.62, 0.83, 0.38), vec3(0.89, 0.80, 0.40), dry);
 		vec3 col = mix(foot, top, t) * shade * (1.0 + 0.16 * t * dot(to, w_sunny.xz));
 		if (t > 0.0) {
 			vec2 off = p - w_car.xz;
@@ -94,10 +101,20 @@ void vertex() {
 			y += lift * t * (1.16 - 0.16 * t) * (1.0 - 0.42 * bow * bow * t) - rut;
 			p += to * lean * arch * k + lift * arch * (vec2(0.872, 0.49) * bow + vec2(-0.49, 0.872) * 0.09 * sin(w_time * 5.9 + p.x * 4.1 + p.y * 3.3));
 			if (press < 1.0) p += normalize(off + 1e-4) * h * 0.55 * t * (1.0 - press) * shown;
-			// Flowers keep company: one kind to a patch, few in between.
+			// The petal fan follows the exact tip position. Fade before the close mesh ends.
+			if (flower >= 0.) {
+				float mixSeed = .66 * noise(root * .11 + vec2(11.,29.)) + .34 * b.z;
+				float radius = (.041+.029*c.w)*k*(1.-smoothstep(5.,7.35,away));
+				float angle = ang + (flower-1.) * W_PI / 6.;
+				float rim = step(.5,flower) * mix(.73,1.,mod(flower,2.));
+				p += vec2(cos(angle),sin(angle))*radius*rim;
+				y += radius*rim*(.23+.44*sin(angle));
+				vec3 petals = mixSeed < .38 ? vec3(1.,.94,.82) : mixSeed < .54 ? vec3(1.,.76,.12) : mixSeed < .62 ? vec3(1.,.53,.61) : vec3(.80,.55,1.);
+				col = flower == 0. ? vec3(.99,.59,.10) : petals*1.19;
+			} else
 			if (corner == 2.0 && UV.y < 1.5 && b.z < 0.012 + 0.16 * clamp((noise(root * 0.05 + vec2(11.0, 29.0)) - 0.52) / 0.12, 0.0, 1.0)) {
 				int f = int(clamp((noise(root * 0.013 + vec2(5.0, 17.0)) - 0.35) / 0.3 + 0.25 * (b.w - 0.5), 0.0, 0.999) * 3.0);
-				col = f == 0 ? vec3(0.900, 0.780, 0.360) : f == 1 ? vec3(0.930, 0.905, 0.830) : vec3(0.663, 0.545, 0.720);
+				col = f == 0 ? vec3(0.900, 0.780, 0.360) : f == 1 ? vec3(0.930, 0.905, 0.830) : vec3(0.823, 0.629, 0.878);
 			}
 			vCol = w_linear(col) * (0.93 + (0.1 + 0.22 * t) * g);
 		} else {
@@ -105,7 +122,7 @@ void vertex() {
 			vCol = w_linear(col) * (0.93 + 0.1 * g);
 		}
 		// Blades stand edge to edge with the eye less often than chance would have it, so none thins to a hair.
-		float w = (0.0078 + 0.0074 * c.z) * (0.7 + 1.5 * h) * min(2.6, 1.3 / keep) * step(0.001, shown), face = c.w * W_PI;
+		float w = (0.0106 + 0.0099 * c.z) * (0.7 + 1.5 * h) * min(2.6, 1.3 / keep) * step(0.001, shown), face = c.w * W_PI;
 		vec2 broad = vec2(cos(face), sin(face)), eye = normalize(root - w_eye.xz + 1e-4);
 		broad = normalize(broad + vec2(-eye.y, eye.x) * sign(dot(broad, vec2(-eye.y, eye.x)) + 1e-4) * 0.7);
 		p += broad * w * side * (t > 0.0 ? 0.86 : 1.0);
@@ -127,7 +144,7 @@ void vertex() {
 void fragment() {
 	NORMAL = mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0); // both faces are lit like the ground
 	ALBEDO = vCol; ROUGHNESS = 1.0; SPECULAR = 0.0;
-	EMISSION = vCol * w_hemi_sky / W_PI * vStand.x;
+	EMISSION = vCol * w_hemi_sky / W_PI * vStand.x * vec3(1.12,1.22,1.04);
 	W_AIR
 	w_shade *= vStand.y;
 }

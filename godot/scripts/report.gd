@@ -11,9 +11,10 @@ var worked := Vector2i.ZERO ## all of both since the start: scripts of the frame
 var layers := [] ## what each layer of the picture costs (tour.gd)
 var touring := false ## tour.gd holds the world still; its frames belong to no setting
 var bodies := 0; var spent := 0 ## scripts and physics of the last frame, microseconds
-var pace: Pace; var peek := 0.0
+var pace: Pace; var peek := 0.0; var tele: Telemetry ## the test mode reads every frame too (telemetry.gd)
 var tail := 0; var phys := 0 ## since the last look, microseconds: scripts after it until the picture was handed over, all physics
 var why := ""; var why_at := -99.0; var causes := {} ## the last late frame in words, and every cause so far: name -> [frames, ms too long, worst ms]
+var _heat_at := -10000; var _heat_cache := {}
 var app: Object; var power: Object; var battery: Object; var sdk := 0
 
 func _ready() -> void:
@@ -22,7 +23,7 @@ func _ready() -> void:
 		app = Engine.get_singleton("AndroidRuntime").getActivity(); sdk = JavaClassWrapper.wrap("android.os.Build$VERSION").SDK_INT; battery = app.getSystemService("batterymanager")
 		if sdk >= 30: power = app.getSystemService("power")
 	opening = {saat = Time.get_datetime_string_from_system(), motor_hazir_sn = _r(Time.get_ticks_msec() / 1000.0, 2)}; opening.merge(heat())
-	Quality.changed.connect(func() -> void: note("ayar: " + setting())); set_on(Prefs.read("report"))
+	Quality.changed.connect(func() -> void: note("ayar: " + setting())); set_on(Prefs.read("report") and not Bot.on)
 
 ## Time spent in another app is no slow frame.
 func _notification(what: int) -> void:
@@ -38,7 +39,7 @@ func set_on(v: bool) -> void:
 	elif line: line.close(); line = null
 
 ## The graphics chip is timed only while somebody reads it.
-func measure(also := false) -> void: Lap.on = on or also; Lap.clear(); last = 0; RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), on or also or pace != null and pace.session != null)
+func measure(also := false) -> void: Lap.on = on or also or tele != null; Lap.clear(); last = 0; RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), on or also or tele != null or pace != null and pace.session != null)
 
 static func _r(v: float, n := 1) -> float: return snappedf(v, pow(10, -n))
 func setting() -> String:
@@ -49,7 +50,8 @@ func _put(d: Dictionary) -> void: if line: line.store_line(JSON.stringify(d)); l
 
 func device() -> Dictionary:
 	var win := DisplayServer.window_get_size()
-	return {model = OS.get_model_name(), sistem = OS.get_name() + " " + OS.get_version(), sdk = sdk, islemci = OS.get_processor_name() if sdk < 31 else str(JavaClassWrapper.wrap("android.os.Build").SOC_MODEL), cekirdek = OS.get_processor_count(), bellek_mb = told("/proc/meminfo", "MemTotal:") / 1024, ekran_karti = RenderingServer.get_video_adapter_name(), surucu = RenderingServer.get_video_adapter_api_version(), cizim_yolu = RenderingServer.get_current_rendering_method(), ekran = [win.x, win.y], oyun = ProjectSettings.get_setting("application/config/version", ""), motor = Engine.get_version_info().string}
+	var profile: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://world/benchmark-build.json")) if FileAccess.file_exists("res://world/benchmark-build.json") else {}
+	return {test_yapisi = profile, model = OS.get_model_name(), sistem = OS.get_name() + " " + OS.get_version(), sdk = sdk, islemci = OS.get_processor_name() if sdk < 31 else str(JavaClassWrapper.wrap("android.os.Build").SOC_MODEL), cekirdek = OS.get_processor_count(), bellek_mb = told("/proc/meminfo", "MemTotal:") / 1024, ekran_karti = RenderingServer.get_video_adapter_name(), surucu = RenderingServer.get_video_adapter_api_version(), cizim_yolu = RenderingServer.get_current_rendering_method(), ekran = [win.x, win.y], oyun = ProjectSettings.get_setting("application/config/version", ""), motor = Engine.get_version_info().string}
 
 ## A line of a text file the system writes as it is read, such as /proc/self/status.
 static func told(path: String, what: String) -> int:
@@ -60,13 +62,17 @@ static func told(path: String, what: String) -> int:
 
 ## Battery warmth in degrees, its charge and current, and how near the phone is to slowing itself down.
 func heat() -> Dictionary:
-	var d := {ekran_hz = _r(DisplayServer.screen_get_refresh_rate()), bellek_mb = told("/proc/self/status", "VmRSS:") / 1024}; if not app: return d
+	var tick := Time.get_ticks_msec()
+	if app and tick - _heat_at < 10000 and not _heat_cache.is_empty(): return _heat_cache.duplicate()
+	var hz := DisplayServer.screen_get_refresh_rate()
+	var d := {ekran_hz = _r(hz) if is_finite(hz) and hz > 0 else null, bellek_mb = told("/proc/self/status", "VmRSS:") / 1024}; if not app: return d
 	var b: Object = app.registerReceiver(null, JavaClassWrapper.wrap("android.content.IntentFilter").IntentFilter("android.intent.action.BATTERY_CHANGED"))
 	if b: d.pil_c = b.getIntExtra("temperature", -10) / 10.0; d.pil_yuzde = b.getIntExtra("level", -1); d.sarjda = b.getIntExtra("plugged", 0) != 0
 	if battery: d.akim_ma = roundi(battery.getIntProperty(2) / 1000.0)
 	if power:
 		var was := status; headroom = power.getThermalHeadroom(10); status = power.getCurrentThermalStatus(); d.isi_payi = _r(headroom, 2) if is_finite(headroom) else -1.0; d.isi_durumu = status
 		if status != was: note("ısı durumu %d → %d" % [was, status])
+	_heat_at = tick; _heat_cache = d.duplicate()
 	return d
 
 ## The first script of every physics step and the end of all of them; then the scripts of the frame until it is drawn.
@@ -81,6 +87,7 @@ func _process(_dt: float) -> void:
 	if not Lap.on or not game: return
 	var t := Time.get_ticks_usec(); var ms := (t - last) / 1000.0; var first := last == 0; last = t; var did := [(tail + t - passed) / 1000.0, phys / 1000.0]; phys = 0
 	if first: Lap.clear(); return
+	if tele: tele.frame(ms, did[0], did[1])
 	if calm > 1 and not game.frozen and ms > 1250.0 / Quality.fps: _late(ms, did)
 	did.append_array([Lap.most(Lap.frame), Lap.most(Lap.step)]); parts = did; Lap.clear()
 	if not on: calm = 0.0 if game.frozen else calm + ms / 1000; pipes = _pipes(); return
@@ -166,7 +173,7 @@ func whole() -> Dictionary:
 	var before := []
 	if FileAccess.file_exists(BEFORE):
 		for s in FileAccess.get_file_as_string(BEFORE).split("\n", false).slice(-400): var d: Variant = JSON.parse_string(s); if d: before.append(d)
-	return {rapor = 4, hiz_ipucu = "açık" if pace and pace.session else pace.fault if pace and pace.fault else "kapalı", cihaz = device(), acilis = opening, simdi = heat(), sure_sn = _r(clock), ayarlar = summary(), dusme_nedenleri = blame(), katmanlar = layers, takilmalar = jolts, olaylar = news, satirlar = rows, kapanmalar = ends(), onceki_oturum = before}
+	return {rapor = 4, nufus = game.residents.town.stats() if game and game.residents else {}, camligol = game.freight.chapter_report() if game and game.freight else {}, hiz_ipucu = "açık" if pace and pace.session else pace.fault if pace and pace.fault else "kapalı", cihaz = device(), acilis = opening, simdi = heat(), sure_sn = _r(clock), ayarlar = summary(), dusme_nedenleri = blame(), katmanlar = layers, takilmalar = jolts, olaylar = news, satirlar = rows, kapanmalar = ends(), onceki_oturum = before}
 
 ## Writes the file where the phone keeps its downloads; returns where it went, or nothing.
 func save() -> String:

@@ -1,4 +1,5 @@
 class_name Walker extends CharacterBody3D
+const PERSON_LAYER := 4
 ## On-foot player (walker.ts): a capsule 1.7 m tall, eyes at 1.62 m. The origin is at the feet.
 var forward := 0.0; var strafe := 0.0; var run := false; var jump := false; var yaw := 0.0
 var seat := Vector3.INF ## sitting: the eye rests here and the feet stay
@@ -8,6 +9,7 @@ const FLOAT := 1.28
 var depth := 0.0; var swim := false ## metres of water above the soles; past FLOAT it carries the swimmer
 
 func _ready() -> void:
+	collision_mask |= PERSON_LAYER
 	var c := CollisionShape3D.new(); var s := CapsuleShape3D.new(); s.radius = .3; s.height = 1.7; c.shape = s; c.position.y = .87; add_child(c)
 	floor_max_angle = deg_to_rad(48); floor_snap_length = .35; safe_margin = .02; floor_stop_on_slope = true
 

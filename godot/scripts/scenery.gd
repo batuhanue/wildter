@@ -86,11 +86,17 @@ func loose(id: String, tint := [1.0, 1.0, 1.0]) -> Node3D:
 func plain(life := 0) -> ShaderMaterial:
 	var m: ShaderMaterial = shapes.firewood[0][1].duplicate(); m.set_shader_parameter("color", Vector3.ONE); m.set_shader_parameter("single", true); m.set_shader_parameter("band", Vector4(-2, -1, 900, 1000)); m.set_shader_parameter("sway", 0.0); m.set_shader_parameter("life", life); return m
 
+static func _bind_albedo(material: ShaderMaterial, texture: Texture2D) -> void:
+	if texture:
+		material.set_shader_parameter("has_albedo", true)
+		material.set_shader_parameter("albedo", texture)
+
 ## The paint of one placed model: its pictures, its colour, how it moves, and between which distances it shows.
 func dress(s: Dictionary, p: Dictionary, band: Vector4, invert: bool, solid := false) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); var file: String = "scenery_cut" if p.cut > 0 else "building" if s.station and p.normal else "scenery_two" if p.two else "scenery"
 	m.shader = load("res://shaders/%s.gdshader" % (file + "_solid" if solid and p.cut <= 0 else file))
-	for q in [["albedo", p.albedo], ["bump", p.normal]]: if q[1]: m.set_shader_parameter(q[0], q[1])
+	_bind_albedo(m, p.albedo)
+	if p.normal: m.set_shader_parameter("bump", p.normal)
 	m.set_shader_parameter("color", Vector3(p.color[0], p.color[1], p.color[2])); m.set_shader_parameter("cut", p.cut); m.set_shader_parameter("painted", p.tint)
 	m.set_shader_parameter("band", band); m.set_shader_parameter("invert", invert); look(s.id, m)
 	if p.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2: m.set_shader_parameter("grain", true); m.set_shader_parameter("uSkins", load("res://textures/skins.png")); m.set_shader_parameter("uFinish", load("res://textures/skins_orm.png"))
@@ -153,7 +159,7 @@ func _ready() -> void:
 		var parts: Array = models[id]; var end := under * (.5 if id in ["turf", "fallen_leaves"] else 1.0 if id in ["bell_spikes", "berry_bush", "heather", "boulder", "sapling", "arnica"] else .8); var lod := parts.size() > 1
 		for i in parts.size():
 			var p: Dictionary = parts[i]; var far := i > 0; var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % ("scenery_two" if p.two else "scenery"))
-			if p.albedo: m.set_shader_parameter("albedo", p.albedo)
+			_bind_albedo(m, p.albedo)
 			m.set_shader_parameter("color", Vector3(p.color[0], p.color[1], p.color[2])); m.set_shader_parameter("painted", p.tint); m.set_shader_parameter("invert", far); look(id, m)
 			m.set_shader_parameter("band", Vector4(14, 20, end * .82, end) if far else Vector4(-2, -1, 14, 20) if lod else Vector4(-2, -1, end * .82, end))
 			batch(p.mesh, {id = id, cells = {}, buffer = null}, m)

@@ -21,6 +21,15 @@ func _enter_tree() -> void:
 	heights = (maps.height as ImageTexture).get_image().get_data().to_float32_array()
 	surface = t.surface
 
+## A vehicle reset or a save restored on a bridge belongs on the deck above the riverbed.
+func road_height(x: float, z: float) -> float:
+	var ground := height(x, z)
+	for bridge in t.bridges:
+		var offset := Vector2(x - bridge.x, z - bridge.z).rotated(bridge.yaw)
+		if absf(offset.x) <= bridge.w * .5 and absf(offset.y) <= bridge.length * .5:
+			return maxf(ground, bridge.y)
+	return ground
+
 ## Height of the physics triangle under a point (the same split as the web grid).
 func height(x: float, z: float) -> float:
 	var fx := (x + HALF) / CELL; var fz := (z + HALF) / CELL

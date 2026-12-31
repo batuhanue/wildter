@@ -33,6 +33,12 @@ static func find(g: Game) -> Vector3:
 			var o := c.campsite.at; var p: Dictionary = Campsite.PART.get(g.story.step().get("has", ""), {})
 			if o: return up(Campsite.place(p, o) if p else o, minf(2, p.h * .75) if p else 1.6)
 		"pump": return up(near(c.fuel.pumps.map(func(p: Dictionary) -> Dictionary: return {x = p.at.x, z = p.at.z}), me), 1.9)
+		"cem":
+			var people := g.residents
+			if people.stations[0] == "camp" and not people.walking[0]:
+				return (people.actors[0].position if people.actors[0].visible else people.destinations[0]) + Vector3.UP * 1.5
+			var p: Vector2 = people.STOPS.camp[1]
+			return Vector3(p.x, World.height(p.x, p.y) + 1.5, p.y)
 		"board": return up(near(c.boards, me), 1.9)
 		"shop": return up(near(c.shops, me), 1.9)
 		"job": var j := g.freight.target(); return up(j if j else near(c.boards, me), 2)

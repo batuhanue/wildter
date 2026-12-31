@@ -11,6 +11,9 @@ uniform sampler2D bump : hint_normal, filter_linear_mipmap_anisotropic, repeat_e
 uniform vec3 color = vec3(1.0);
 uniform float cut = 0.5;
 uniform bool painted = false;
+// Vertex-only meshes have no colour map. Sampling the 1px fallback with
+// anisotropic filtering can return black for their packed material UVs.
+uniform bool has_albedo = false;
 // A mesh on its own carries no per-instance tint.
 uniform bool single = false;
 uniform vec4 band = vec4(-2.0, -1.0, 100.0, 120.0);
@@ -96,11 +99,17 @@ void fragment() {
 		if (invert ? dithered <= 1.0 - t : dithered <= t) discard;
 	}
 #endif
-	vec4 tx = texture(albedo, UV);
+	vec4 tx = has_albedo ? texture(albedo, UV) : vec4(1.0);
 #ifdef CUTOUT
 	if (tx.a < cut) discard;
 #endif
 	vec3 c = tx.rgb * vTint;
+	if (sway > 0.0) {
+		// Shift olive foliage towards pine and sage while preserving bark and petals.
+		float foliage = smoothstep(0.72, 1.06, c.g / max(c.r, 0.001)) * smoothstep(0.0, 0.56, 1.0 - c.b / max(c.g, 0.001));
+		vec3 leaf = vec3(c.r * 0.80, c.g * 1.22, c.b + c.g * 0.32);
+		c = mix(c, leaf, foliage);
+	}
 #ifdef BUMP
 	vec3 b = texture(bump, UV).xyz * 2.0 - 1.0;
 	b.z = sqrt(max(0.0, 1.0 - dot(b.xy, b.xy)));
@@ -163,8 +172,8 @@ void light() {
 	}
 	// Leaves between the eye and the sun light up from within, each facet by the way it turns. A crown stands in its own
 	// shade, yet thin leaves hand the light on, so a part of it gets through there too.
-	if (sway > 0.0 && dot(VIEW, LIGHT) < 0.0) {
+	if (LIGHT_IS_DIRECTIONAL && sway > 0.0 && dot(VIEW, LIGHT) < 0.0) {
 		float lets = sway > 0.03 ? ATTENUATION : mix(0.5, 1.0, ATTENUATION) * (1.4 + 2.2 * clamp(-dot(NORMAL, LIGHT), 0.0, 1.0));
-		DIFFUSE_LIGHT += leafThrough(ALBEDO, VIEW, LIGHT) / max(ALBEDO, vec3(0.001)) * vec3(0.82, 1.12, 0.6) * lets * W_SUN * (1.0 / W_PI);
+		DIFFUSE_LIGHT += leafThrough(ALBEDO, VIEW, LIGHT) / max(ALBEDO, vec3(0.001)) * vec3(0.76, 0.88, 0.73) * lets * W_SUN * (1.0 / W_PI);
 	}
 }

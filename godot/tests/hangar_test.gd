@@ -42,7 +42,7 @@ func _ready() -> void:
 	var rows := {}
 	for r in Catalogue.BOOK.index: rows[Catalogue.who(int(r[5]))] = r
 	check("içindekilerde 50 araç %d" % rows.size(), rows.size() == 50 and not rows.has(""))
-	for id: String in Cars.table(): check("sayfası " + id, Catalogue.who(Catalogue.place_of(id)) == id and int(Cars.of(id).price) > 0 and ResourceLoader.exists("res://world/cars/%s.res" % id) and (Cars.of(id).voice[0] == "" or ResourceLoader.exists("res://world/voices/%s.res" % Cars.of(id).voice[0])))
+	for id: String in Cars.table(): check("sayfası " + id, Catalogue.who(Catalogue.place_of(id)) == id and int(Cars.of(id).price) > 0 and ResourceLoader.exists("res://world/cars/%s.res" % id) and ResourceLoader.exists("res://world/voices/%s.res" % id))
 	var r: Array = rows["36"]; await tap(b, (r[1] + r[3]) * .5, (r[2] + r[4]) * .5, int(r[0]) % 2); check("ada dokununca sayfası", b.spread == Catalogue.place_of("36") / 2)
 	b._open_at(Catalogue.SPREADS - 1); await wait(130)
 	check("son sayfa %d" % b.spread, b.spread == Catalogue.SPREADS - 1); check("bellekte az sayfa %d" % b.pages.size(), b.pages.size() <= 4); joy._in_window(b, JOY_BUTTON_B); await wait(70); check("kapandı", not b.visible and not g.frozen and b.pages.is_empty() and main.hud.visible)
@@ -53,9 +53,9 @@ func _ready() -> void:
 	check("para yetmez " + b.buys[s % 2].text, b.buys[s % 2].visible and b.buys[s % 2].disabled and "eksik" in b.buys[s % 2].text); b.take(s % 2); await wait(5); check("parasız olmaz", b.sign_ < 0 and not h.has(id))
 	g.freight.money = price + 25; b._buttons(); check("Al " + b.buys[s % 2].text, not b.buys[s % 2].disabled and b.buys[s % 2].text.begins_with("Al")); var box := Catalogue._box(s); await tap(b, box.x, box.y, s % 2, 70); check("kalem gelir", b.sign_ > 0 and b.side == s % 2)
 	await wait(300); check("alındı, kalan %d" % g.freight.money, h.has(id) and g.freight.money == 25); g.cinema.skip(); g.cinema.clock = 1; g.cinema.skip(); await wait(60); check("yeni araç %s" % g.truck.id, g.truck.id == id and not b.visible and not g.cinema.on)
-	check("sesi %s" % g.sound.family, g.sound.family == Cars.of(id).voice[0] and (g.sound.engine.size() >= 16 or g.sound.family == "")); p = h.inside(g.truck.global_position.x, g.truck.global_position.z); check("yerinde %s" % p, absf(p.x) < .5 and absf(p.y) < 3)
+	check("sesi %s" % g.sound.voice, g.sound.voice == id and g.sound.motor.rows.size() == 8); p = h.inside(g.truck.global_position.x, g.truck.global_position.z); check("yerinde %s" % p, absf(p.x) < .5 and absf(p.y) < 3)
 	SaveGame.store(g); var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SaveGame.FILE)); g.change("wildter"); h.owned.assign(["wildter"]); check("kayıt okunur", SaveGame.load_into(g)); await wait(5); check("kayıttan aynı araç %s %s" % [g.truck.id, h.owned], g.truck.id == id and h.has(id) and h.has("wildter")); check("para kaldı", g.freight.money == 25)
-	await enter(); b.open(); await wait(60); check("ilk araç geri istenir", b.buys[0].visible and b.buys[0].text == "Hangara getir"); b.take(0); await wait(60); g.cinema.skip(); g.cinema.clock = 1; g.cinema.skip(); await wait(60); check("Wildter geldi %s" % g.truck.id, g.truck.id == "wildter" and g.sound.family == "" and h.has(id))
+	await enter(); b.open(); await wait(60); check("ilk araç geri istenir", b.buys[0].visible and b.buys[0].text == "Hangara getir"); b.take(0); await wait(60); g.cinema.skip(); g.cinema.clock = 1; g.cinema.skip(); await wait(60); check("Wildter geldi %s" % g.truck.id, g.truck.id == "wildter" and g.sound.voice == "wildter" and h.has(id))
 	# The tunes.
 	var heard := {}; var was := -1; var twice := false
 	for k in 120: g.sound.cheer(); twice = twice or g.sound.cheered == was; was = g.sound.cheered; heard[was] = true

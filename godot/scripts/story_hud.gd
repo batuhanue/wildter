@@ -139,6 +139,17 @@ func _mark(on: Layer) -> void:
 	var at := game.cam.unproject_position(p); if Rect2(Vector2.ZERO, size).grow(20).has_point(at): BigMap.lozenge(on, at, 13, seen * .92)
 
 func _process(dt: float) -> void: Lap.start(); _frame(dt); Lap.mark("görev işareti")
+func _pass_hint() -> String:
+	var f := game.freight
+	var crossing := f.crossing
+	if f.active.is_empty(): return "İş panosu → Geçit → Sürdür"
+	if not f.active.get("crossing", false): return "Önce açık işi bitir ya da bırak"
+	if crossing.needs_timber():
+		return "Tomrukları köprü şantiyesine getir" if f.logs else "Marketten %d tomruk yükle" % crossing.count()
+	if not f.logs: return "Nehirköy Marketi’nden %d kasa yükle" % crossing.count()
+	if crossing.plan == "forest" and not crossing.passed_fork: return "Batı virajından geç"
+	return "Erzağı karşı kıyıdaki kereste deposuna bırak"
+
 func _frame(dt: float) -> void:
 	clock += dt; if not hud.visible: return
 	for n in game.story.news:
@@ -154,6 +165,38 @@ func _frame(dt: float) -> void:
 	var i := game.story.turn(); var need := 0.0; var t := ""; var c := ""
 	if i >= 0: var st: Dictionary = game.story.step(); need = Story.need(st); t = st.text; c = "%d/%d" % [int(game.story.count[i]), int(need)] if need > 1 else ""
 	elif game.freight.active.is_empty(): t = "Panodan yeni iş al" # the chapter is over, the valley is not
+	if i >= 0 and game.story.step().get("has") == "pass_crates":
+		t = _pass_hint()
+		c = "Erzak %d/4" % game.freight.crossing.crates
+	if i >= 0 and game.story.now().id == "karadere":
+		var job := game.freight.active
+		if job.has("north"):
+			t = job.to.name + " · Yükü indir" if game.freight.logs else "%s · %d %s yükle" % [job.from.name, job.logs, Freight.spec(job).name]
+		elif job: t = "Önce açık işi bitir ya da bırak"
+		elif game.freight.north.phase: t = "İş panosu → Geçit → Karadere’yi sürdür"
+	if i >= 0 and game.story.now().id == "akdag":
+		var f := game.freight
+		if not f.active: t = "İş panosu → Akdağ seferini al"
+		elif not f.active.has("peak"): t = "Önce açık işi bitir ya da bırak"
+		elif not f.logs: t = "Karadere Kampı’nda dört kasa yükle"
+		elif not f.peak.passed: t = f.target().name + " işaretinden geç"
+		else: t = "Yukarıyayla Marketi’nde yükü indir"
+	if i >= 0 and game.story.now().id == "golhisar":
+		var f := game.freight
+		if not f.active: t = "İş panosu → İskele → Seferi al"
+		elif not f.active.has("ferry"): t = "Önce açık işi bitir ya da bırak"
+		elif f.ferry.sailing: t = "Feribot · " + f.target().name
+		elif f.boarding(): t = f.target().name + " · Araçla 3 saniye dur"
+		elif not f.logs: t = "%s · %d %s yükle" % [f.target().name, f.active.logs, Freight.spec(f.active).name]
+		else: t = f.target().name + " · Yükü indir"
+	if i >= 0 and game.story.now().id == "tunel":
+		var f := game.freight
+		if not f.active: t = "İş panosu → Tünel"
+		elif not f.active.has("tunnel"): t = "Önce açık işi bitir ya da bırak"
+		elif f.tunnel.moving: t = "Konvoy · Gazla hızlan, frenle yavaşla"
+		elif f.at_pass(): t = f.target().name + " · Araçla dur"
+		elif not f.logs: t = "%s · %d %s yükle" % [f.target().name,f.active.logs,Freight.spec(f.active).name]
+		else: t = f.target().name + " · Yükü indir"
 	var moving := clock - since < 1.1 or clock - bumped < .9 or not game.camp.shelter.work.is_empty() or not game.camp.campsite.work.is_empty()
 	if t != text or c != num or moving or _worked: 
 		if t != text: was = text if clock - since < .2 and not told else ""; num = ""; since = clock

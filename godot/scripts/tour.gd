@@ -6,6 +6,7 @@ class_name Tour extends Label
 ## stands still too, or every take would see another view.
 const ROUNDS := 4
 var rest := 8; var take := 16 ## frames to settle, frames to measure
+var cancelled := false
 var main: Node; var report: Report; var pace: Pace; var meter: Meter; var busy := false
 
 func _ready() -> void:
@@ -25,11 +26,12 @@ func layers() -> Array:
 func start() -> void:
 	if busy: return
 	if main.game.frozen: return
-	busy = true; visible = true; main.game.frozen = true; report.touring = true; report.measure(true); var found := {}; var all := []; var paces := []; var order := layers()
+	busy = true; cancelled = false; visible = true; main.game.frozen = true; report.touring = true; report.measure(true); var found := {}; var all := []; var paces := []; var order := layers()
 	Engine.max_fps = 0; for i in rest * 6: await get_tree().process_frame # until the clock has settled
 	var before := await _take()
 	for r in ROUNDS:
 		for i in order.size():
+			if cancelled: break
 			text = "Ekran kartı ölçülüyor %d/%d" % [r * order.size() + i + 1, ROUNDS * order.size()]
 			var off: Array = order[i][1].filter(func(n: Variant) -> bool: return is_instance_valid(n) and n.visible)
 			for n in off: n.visible = false
@@ -41,8 +43,9 @@ func start() -> void:
 	var rows := []
 	for k in found: var v: Array = found[k]; rows.append({katman = k, gpu_ms = Report._r(_mid(v), 2), olcumler = v.map(func(x: float) -> float: return Report._r(x, 2))})
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.gpu_ms > b.gpu_ms)
-	var panel := await _panel()
-	var d := {panel = panel, tumu_gpu_ms = Report._r(_mid(all), 2), kare_ms = Report._r(_mid(paces), 2), ayar = report.setting(), katmanlar = rows}; d.merge(report._where()); d.merge(report.heat()); report.layers.append(d); report._put({tur = d}); report.measure(meter.visible); report.touring = false; main.game.frozen = false
+	var panel := []
+	if not cancelled: panel = await _panel()
+	var d := {iptal = cancelled, panel = panel, tumu_gpu_ms = Report._r(_mid(all), 2), kare_ms = Report._r(_mid(paces), 2), ayar = report.setting(), katmanlar = rows}; d.merge(report._where()); d.merge(report.heat()); report.layers.append(d); report._put({tur = d}); report.measure(meter.visible); report.touring = false; main.game.frozen = cancelled
 	main.land.update(main.cam, main.focus) # what changed meanwhile has its place again
 	text = "Ekran kartı ölçüldü; raporu indirebilirsin"; busy = false; await get_tree().create_timer(4).timeout; if not busy: visible = false
 
@@ -52,14 +55,16 @@ func start() -> void:
 func _panel() -> Array:
 	var l := []; var cap := mini(Quality.fps, 60); var goal := 1000.0 / cap; var keep := pace.hinting
 	for r in ROUNDS * 3:
+		if cancelled: break
 		text = "Hız ölçülüyor %d/%d" % [r + 1, ROUNDS * 3]; var way: String = ["sınırlı", "sınırlı, telefona söylenir", "sınırsız"][r % 3]
 		Engine.max_fps = 0 if r % 3 == 2 else cap; pace.hinting = r % 3 == 1; Pace.seen()
 		for i in rest * 6: await get_tree().process_frame
 		var times := []; var amps := 0.0; var was := Time.get_ticks_usec(); var gpu := []; var id := get_viewport().get_viewport_rid()
-		while times.size() < take * 9:
+		while times.size() < take * 9 and not cancelled:
 			await get_tree().process_frame
 			var now := Time.get_ticks_usec(); times.append((now - was) / 1000.0); was = now; gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(id))
 			if times.size() % 16 == 0: Pace.look(); if report.battery: amps += report.battery.getIntProperty(2) / 1000.0
+		if times.is_empty(): break
 		var n := times.size(); var sum: float = times.reduce(func(a: float, b: float) -> float: return a + b, 0.0); var late := times.filter(func(t: float) -> bool: return t > goal * 1.25).size(); times.sort()
 		var d := {yol = way, ekran_hz = Report._r(DisplayServer.screen_get_refresh_rate()), kare_ms = Report._r(sum / n, 2), p99_ms = Report._r(times[int(n * .99)]), en_uzun_ms = Report._r(times[-1]), geciken_yuzde = Report._r(100.0 * late / n), gpu_ms = Report._r(_mid(gpu), 2), akim_ma = roundi(amps / maxi(1, n / 16)), isi_durumu = report.status}; d.merge(Pace.seen()); l.append(d)
 	pace.hinting = keep; pace_screen(true); Engine.max_fps = Quality.fps; return l
@@ -84,11 +89,16 @@ static func screen_rate(hz: float) -> bool:
 
 var took := 0.0 ## how long a frame of the last take was
 func _take() -> float:
-	for i in rest: await get_tree().process_frame
+	for i in rest:
+		if cancelled: return 0.0
+		await get_tree().process_frame
 	var l := []; var id := get_viewport().get_viewport_rid(); var from := Time.get_ticks_usec()
-	for i in take: await get_tree().process_frame; l.append(RenderingServer.viewport_get_measured_render_time_gpu(id))
+	for i in take:
+		if cancelled: return 0.0
+		await get_tree().process_frame; l.append(RenderingServer.viewport_get_measured_render_time_gpu(id))
 	took = (Time.get_ticks_usec() - from) / 1000.0 / take; return _mid(l)
 
 ## The middle one: a single jolt does not count.
 static func _mid(l: Array) -> float:
+	if l.is_empty(): return 0.0
 	var s := l.duplicate(); s.sort(); return (s[(s.size() - 1) / 2] + s[s.size() / 2]) * .5

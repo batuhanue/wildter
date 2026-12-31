@@ -7,10 +7,10 @@ const N := 20
 var bugs := MultiMeshInstance3D.new(); var bug := ShaderMaterial.new(); var glass := MultiMeshInstance3D.new(); var pane := ShaderMaterial.new(); var rays := MultiMeshInstance3D.new(); var ray := ShaderMaterial.new(); var spots := {}; var seen := Vector3.INF; var next := 0; var until := 0.0; var clock := 0.0; var due := [0.0, 0.0]
 
 func _ready() -> void:
-	bug.shader = load("res://shaders/mote.gdshader"); bug.render_priority = 12; pane.shader = load("res://shaders/lens.gdshader"); pane.render_priority = 120
+	bug.shader = load("res://shaders/mote.gdshader"); bug.set_shader_parameter("uHeight", World.maps.height); bug.render_priority = 12; pane.shader = load("res://shaders/lens.gdshader"); pane.render_priority = 120
 	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-1, 0, 0), Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, -1, 0)]); a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 3, 2, 3, 1, 2]) # folds along its middle
 	var wing := ArrayMesh.new(); wing.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); var quad := QuadMesh.new(); quad.size = Vector2(2, 2)
-	for r in [[bugs, wing, {low = 120, medium = 220, high = 320, ultra = 460}[Quality.name_], bug], [glass, quad, N, pane]]:
+	for r in [[bugs, wing, {low = 164, medium = 320, high = 540, ultra = 740}[Quality.name_], bug], [glass, quad, N, pane]]:
 		var o: MultiMeshInstance3D = r[0]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = r[1]; mm.instance_count = r[2]; o.multimesh = mm; o.material_override = r[3]
 		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; o.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5); add_child(o)
 	if Quality.name_ != "low":
@@ -33,7 +33,7 @@ func beside(k: Vector2i, forest: Dictionary) -> Array:
 
 func shine(day: Day, eye: Vector3, forest: Dictionary) -> void:
 	if not rays.multimesh: return
-	var up: bool = day.state.elevation >= -.02; var to := day.sun.global_basis.z; var power: float = day.state.daylight * clampf((to.y - .02) / .12, 0, 1) * (.09 + .42 * day.low + .4 * minf(1, day.mist * 70)) * (1 - .5 * maxf(0, to.y - .6)) * (1 - day.weather.x) if up else 0.0
+	var up: bool = day.state.elevation >= -.02; var to := day.sun.global_basis.z; var power: float = day.state.daylight * clampf((to.y - .02) / .12, 0, 1) * (.16 + .68 * day.low + .4 * minf(1, day.mist * 70)) * (1 - .5 * maxf(0, to.y - .6)) * (1 - day.weather.x) if up else 0.0
 	rays.visible = power > .01 and rays.multimesh.visible_instance_count > 0; ray.set_shader_parameter("power", power); ray.set_shader_parameter("u_sun", to); ray.set_shader_parameter("tint", day.v3(day.sun.light_color.srgb_to_linear()) * .8)
 	if seen.distance_squared_to(eye) < 36: return
 	seen = eye; var n := 0

@@ -8,6 +8,7 @@ const REACH := {trunk = 2.55, find = 2.65, fire = 2.75, tent = 3.1}
 const COST := 3
 const WATER := {can = 5.0, sip = .5, pot = 3.0, boil = 24.0, start = 1.0} ## litres, and seconds over the fire
 const TORCH_MINUTES := 240.0
+var locals: Array[Node3D] = []
 var plots: Plots; var shops := []; var boards := []
 var fuel := Fuel.new(); var barns: Barns; var hangar: Hangar; var things: Things; var needs: Needs; var truck: Truck
 var bag := Bag.new(8); var trunk := Bag.new(12); var trunk_open := false; var hood_open := false; var pitched := false ## the roof of a camper is up (Cars.at.roost)
@@ -108,9 +109,36 @@ func _bodies() -> Array:
 	for u in [-1, 0, 1]: for v in [-2.2, -1.5, -.75, 0, .75, 1.5, 2.2]: o.append(beside(u * (Cars.at.side.x - .02), v * Cars.at.under.y / 4.75))
 	return o
 
+## The mill supplies the original camp or the public racks. Portable camps stay independent.
+func assign_wood_share(destination: String) -> String:
+	if plots.purse.wood_share != "pending" or destination not in ["camp", "village"]:
+		return ""
+	plots.purse.wood_share = destination
+	plots.purse.decision_seconds = plots.purse.chapter_seconds
+	for k in racks:
+		if k.has("camp") or k.own != (destination == "camp"): continue
+		k.at = clock
+		k.left = maxi(k.left, 4) if k.own else RACK.full
+		_dress(k)
+	return "Usta ilk kampın odunluğuna pay ayırdı" if destination == "camp" else "Köy odunlukları doldu · Usta selam söylüyor"
+
+func _refill_racks() -> void:
+	var share := plots.purse.wood_share if plots else ""
+	for k in racks:
+		if k.has("camp"): continue
+		if k.own and share != "camp": continue
+		var limit := 4 if k.own else RACK.full
+		if k.left >= limit: continue
+		var interval := 180.0 if k.own else RACK.refill * (.5 if share == "village" else 1.0)
+		var count := floori((clock - k.at) / interval)
+		if count > 0:
+			k.left = mini(limit, k.left + count)
+			k.at += count * interval
+			_dress(k)
+
 func step(dt: float, now: float, on_foot: bool) -> void:
 	clock = now; _torch(on_foot); _axe(dt); _step_camp(dt); barns.step(dt); hangar.step(dt)
-	for k in racks: if not k.own and k.left < RACK.full and clock - k.at >= RACK.refill: var n := floori((clock - k.at) / RACK.refill); k.left = mini(RACK.full, k.left + n); k.at += n * RACK.refill; _dress(k)
+	_refill_racks()
 	for f in fires: if f.lit:
 		if f.get("pot", WATER.boil) < WATER.boil:
 			f.pot += dt
@@ -221,6 +249,14 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 		p = hangar.at(Hangar.DESK.x, Hangar.DESK.y, Hangar.DESK.z); if _see(p, 3.4, .35): _take("catalogue", p, "WILDTER araç kataloğu", "log", "Kataloğa bak")
 	for f in taps: var p := Vector3(f.x, f.y + .8, f.z); if absf(p.x - eye.x) < 4 and _see(p, 2.8, .2): _take("tap", p, "Su tankı", "water", "İç, doldur", "Yıkan", "clean")
 	for k in racks: var p := Vector3(k.x, k.y + .9, k.z); if absf(p.x - eye.x) < 4 and _see(p, 2.6, .2): _take("rack", p, "Odunluğun · %d/%d" % [k.left, RACK.full] if k.own else "Odunluk · %d odun" % k.left if k.left else "Odunluk boş", "wood", "Diz" if k.own and wood and k.left < RACK.full else "Odun al" if k.left else "", "Kucakla" if k.left and arm_room("wood") > 0 else "", "hand", {rack = k})
+	for id in locals.size():
+		var person := locals[id]
+		if person.visible:
+			var chest := person.position + Vector3.UP * 1.35
+			if _see(chest, 3.1, .60):
+				if person.has_meta("citizen"):
+					_take("neighbor",chest,person.get_meta("title"),"hand","Konuş","","",{citizen=person.get_meta("citizen")})
+				else: _take("resident", chest, person.name, "hand", "Konuş", "", "", {resident = id})
 	for s in shops: var p := Vector3(s.x, s.y + 1.1, s.z); if absf(p.x - eye.x) < 4 and _see(p, 3, .2): _take("shop", p, "Market · " + Freight.lira(plots.purse.money), "shop", "Alışveriş")
 	for s in boards: var p := Vector3(s.x, s.y + 1.3, s.z); if absf(p.x - eye.x) < 4 and _see(p, 2.8, .25): _take("board", p, "İlan panosu", "board", "İşlere bak")
 	for q in plots.list: if absf(q.x - eye.x) < Plots.REACH + 3.1 and absf(q.z - eye.z) < Plots.REACH + 3.1:
@@ -624,7 +660,7 @@ func alt(t: Dictionary) -> String:
 
 func _from_rack(k: Dictionary, got: int) -> String:
 	if not got: got = _arm("wood", mini(RACK.wood, k.left)); if not got: return "Çanta da elin de dolu"
-	if not k.own and k.left == RACK.full: k.at = clock
+	if k.left >= (4 if k.own else RACK.full): k.at = clock
 	k.left -= got; _dress(k); return "" if armful("wood") else "+%d odun" % got
 func _pick(s: Dictionary) -> void: things.take(s); hand = {id = s.id, w = s.w, h = s.h, d = s.d, yaw = s.yaw, tint = s.tint, lit = s.lit}; changed += 1
 func _fill(n: float) -> String:
@@ -786,7 +822,14 @@ func sleep(day: Day, tent: Dictionary, until: float, hours := 0.0) -> float:
 	return h
 
 func snapshot() -> Dictionary:
-	var racks_ := []; for i in racks.size(): if not racks[i].has("camp") and racks[i].left != (0 if racks[i].own else RACK.full): racks_.append([i, racks[i].left, clock - racks[i].at])
+	var racks_ := []
+	for i in racks.size():
+		var rack := racks[i]
+		if rack.has("camp"): continue
+		# Even an empty home rack needs its refill clock after signing the agreement.
+		var supplied: bool = rack.own and plots != null and plots.purse.wood_share == "camp"
+		if supplied or rack.left != (0 if rack.own else RACK.full):
+			racks_.append([i, rack.left, clock - rack.at])
 	return {barns = barns.snapshot(), hangar = hangar.snapshot(), campsite = campsite.snapshot(), stash = racks.filter(func(k: Dictionary) -> bool: return k.has("camp")).reduce(func(_n: int, k: Dictionary) -> int: return k.left, stash), can = can, record = record, shelter = shelter.snapshot(), bag = bag.save(), trunk = trunk.save(), things = things.snapshot(), hand = hand, gear = truck.kit.snapshot(), fuel = fuel.snapshot(), roof = roof, racks = racks_, charge = charge, tank = tank,
 		fires = fires.filter(func(f: Dictionary) -> bool: return not f.fixed).map(func(f: Dictionary) -> Array: return [f.x, f.z, f.yaw, f.fuel, int(f.lit)]), tents = tents.filter(func(f: Dictionary) -> bool: return not f.fixed and f.id != "shelter").map(func(f: Dictionary) -> Array: return [f.x, f.z, f.yaw]),
 		camps = fires.filter(func(f: Dictionary) -> bool: return f.fixed and (f.lit or f.fuel > 0)).map(func(f: Dictionary) -> Array: return [f.id, f.fuel, int(f.lit)]), found = fresh.keys(), drops = finds.filter(func(s: Dictionary) -> bool: return s.n < 0).map(func(s: Dictionary) -> Array: return [s.kind, s.x, s.z, s.yaw]),

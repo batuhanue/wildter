@@ -273,6 +273,18 @@ func _marks() -> void:
 func _task() -> void:
 	var f := game.freight; var s := f.target(); var p := game.truck.global_position; var on := f.here(p); var far: float = way.length if way and game.mark == Vector3.INF else Vector2(game.focus.x - s.x, game.focus.z - s.z).length()
 	var low := ("Boşaltılıyor" if f.logs else "Yükleniyor") if f.progress > 0 else ("Araca bin" if walking else "Burada dur") if on else "%s · %s" % [Route.metres(far), "%s / %s · %%%d" % [Freight.clock(f.elapsed), Freight.clock(f.active.par), roundi(f.condition)] if f.logs else "%d %s" % [f.active.logs, Freight.spec(f.active).name]]
+	if f.active.get("crossing", false) and not on:
+		low = "%s · %d/4 kasa" % [Route.metres(far), f.crossing.crates]
+		if s == f.crossing.fork: low = "%s · Virajdan geç" % Route.metres(far)
+	if f.tunnel.moving:
+		var ratio := f.tunnel.seconds / f.tunnel.TRIP
+		task.show_it(s.name, "Konvoy · %d m kaldı" % roundi((1-ratio)*f.tunnel.MOUNTAIN.distance_to(f.tunnel.LAKE)), ratio, false)
+		return
+	if f.at_pass() and on and not walking: low = "Araçla dur" if f.active.tunnel == "detour" else "Konvoy · 3 saniye dur"
+	if f.ferry.sailing:
+		task.show_it(s.name, "Feribot · %d sn" % ceili(f.ferry.TRIP - f.ferry.seconds), f.ferry.seconds / f.ferry.TRIP, false)
+		return
+	if f.boarding() and on and not walking: low = "Feribot · 3 saniye dur"
 	task.show_it(s.name, low, f.progress, f.logs > 0 and f.condition < 60)
 
 ## The nearest pitched camp, in map pixels from the player.
@@ -293,7 +305,8 @@ func _camp(p: Vector3, h: float) -> Vector2:
 
 ## The way to the goal is looked for beside the game: over the whole road net it takes longer than a frame may.
 var finding := -1; var found := {}
-func _find(p: Vector3, to: Vector3) -> void: found = {to = to, way = Route.net().route(p, to)}
+func _find(p: Vector3, to: Vector3, blocked: int, north: int) -> void:
+	found = {to = to, blocked = blocked, north = north, way = Route.net().route(p, to, blocked, north)}
 func _exit_tree() -> void: if finding >= 0: WorkerThreadPool.wait_for_task_completion(finding); finding = -1
 func _process(dt: float) -> void: Lap.start(); _frame(dt); Lap.mark("arayüz")
 func _frame(dt: float) -> void:
@@ -312,13 +325,13 @@ func _frame(dt: float) -> void:
 	var to := Vector2.INF
 	if walking and game.camp.hangar.owned: var d := (game.truck.global_position - p) / 1.15; to = Vector2(-d.x, -d.z).rotated(h)
 	# Everything on the small map moves with the ground under it, so any step redraws the signs.
-	if finding >= 0 and WorkerThreadPool.is_task_completed(finding): WorkerThreadPool.wait_for_task_completion(finding); finding = -1; seen = Vector3.INF; if found.to == game.goal(): way = found.way
+	if finding >= 0 and WorkerThreadPool.is_task_completed(finding): WorkerThreadPool.wait_for_task_completion(finding); finding = -1; seen = Vector3.INF; if found.to == game.goal() and found.blocked == game.blocked_road() and found.north == game.freight.northern_block(): way = found.way
 	if p.distance_squared_to(seen) > .04 or absf(angle_difference(marks.heading, -h)) > .004 or (to == Vector2.INF) != (marks.truck == Vector2.INF) or game.goal() != marked:
 		seen = p; marks.heading = -h; marks.truck = to; marks.camp = _camp(p, h); marks.pump = _pump(p, h); marks.pin = Vector2.INF
 		var to_ := game.goal()
 		if to_ != Vector3.INF:
 			if to_ != marked: way = {points = PackedVector2Array(), length = Vector2(to_.x - p.x, to_.z - p.z).length()}; routed = 0
-			if finding < 0 and Time.get_ticks_msec() - routed > 1200: finding = WorkerThreadPool.add_task(_find.bind(p, to_)); routed = Time.get_ticks_msec()
+			if finding < 0 and Time.get_ticks_msec() - routed > 1200: finding = WorkerThreadPool.add_task(_find.bind(p, to_, game.blocked_road(), game.freight.northern_block())); routed = Time.get_ticks_msec()
 			marks.pin = _small(p, h, to_.x, to_.z); marks.far = Route.metres(way.length); marks.route.clear(); var c := marks.size * Vector2(.5, .58)
 			for q in way.points: if Vector2(q.x - p.x, q.y - p.z).length() < 420: marks.route.append(c + _small(p, h, q.x, q.y))
 		else: marks.route.clear(); marks.far = ""
@@ -338,8 +351,11 @@ func _frame(dt: float) -> void:
 	var slot := game.lever(); for f in fingers.values(): if Gate.AT.has(f): slot = f # it follows the finger already
 	gate.show_at(slot); wheel.held = fingers.values().has("wheel"); if pads.gas.back != (slot == "reverse"): pads.gas.back = not pads.gas.back; pads.gas.set_process(true)
 	var v := roundi(absf(game.truck.speed) * 3.6); var g := game.truck.box.gear; var gt := "R" if g < 0 else "N" if g == 0 or game.phase != "RUNNING" else str(g)
+	if game.freight.tunnel.moving:
+		v = roundi(game.freight.tunnel.speed * 3.6)
+		gt = "D"
 	var tank := ceili(game.camp.fuel.tank); if strip.speed != v or strip.gear != gt or strip.fuel != tank: strip.speed = v; strip.shift(gt); strip.fuel = tank; strip.queue_redraw()
-	if not pad_on: match steer:
+	if not pad_on: match "wheel" if Bot.on else steer:
 		"arrows": var want := float(fingers.values().has("left")) - float(fingers.values().has("right")); game.wheel = move_toward(0.0 if is_nan(game.wheel) else game.wheel, want * minf(1, Prefs.read("sense")), dt * (2.2 if want else 5.0)); if want == 0 and game.wheel == 0: game.wheel = NAN
 		"tilt": var a := Input.get_accelerometer(); var k := 0.0 if a == Vector3.ZERO else -a.x / 9.8 * 1.7 * float(Prefs.read("sense")); k = signf(k) * maxf(0, absf(k) - .04); game.wheel = clampf(lerpf(0.0 if is_nan(game.wheel) else game.wheel, k, 1 - exp(-dt * 12)), -1, 1)
 		_:
@@ -372,7 +388,7 @@ func _steer() -> void: var a := maxf(0, absf(rad_to_deg(turn)) - 2) / 448 * floa
 func let_go() -> void: fingers.clear(); ebrake_hold = false; _holds(); game.wheel = NAN; game.stick = Vector2.ZERO
 
 func _input(e: InputEvent) -> void:
-	if not visible: return
+	if not visible or Bot.on: return # the test mode plays by itself (bot.gd)
 	if edit: _drag(e); return
 	if e is InputEventScreenTouch:
 		if e.pressed:

@@ -16,7 +16,36 @@ concurrency:
 env:
   GODOT_VERSION: 4.7.2
 jobs:
+  # How much sky each point of the fifty vehicles sees takes three quarters of an hour on one machine. Ten machines share
+  # it, and what they found is kept for as long as the shapes stay the same (tools/godot/art/cars/make.mjs, .cache/cars).
+  cars:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: .cache/cars
+          key: cars-${{ matrix.part }}-${{ hashFiles('tools/godot/art/cars/**', 'tools/godot/art/wildter/**') }}
+          restore-keys: cars-${{ matrix.part }}-
+      - run: node tools/godot/art/cars/make.mjs .cache/cars-bake "$(seq -s, -f %02g $((${{ matrix.part }} * 5 + 1)) $((${{ matrix.part }} * 5 + 5)))"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cars-${{ matrix.part }}
+          path: .cache/cars
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
   apk:
+    needs: cars
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -30,7 +59,7 @@ jobs:
           distribution: temurin
           java-version: 17
       # A software Vulkan device: the shaders are compiled ahead of time on it.
-      - run: sudo apt-get update -q && sudo apt-get install -yq xvfb mesa-vulkan-drivers
+      - run: sudo apt-get update -q && sudo apt-get install -yq xvfb mesa-vulkan-drivers python3-zstandard
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - id: godot
@@ -52,6 +81,11 @@ jobs:
           mkdir -p ~/.local/share/godot/export_templates ~/.config/godot
           ln -s ~/godot/templates ~/.local/share/godot/export_templates/$GODOT_VERSION.stable
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: cars-*
+          path: .cache/cars
+          merge-multiple: true
       - name: Bake the world from the web game
         run: |
           export CHROMIUM_PATH=$(node -e "console.log(require('playwright').chromium.executablePath())")
@@ -61,8 +95,10 @@ jobs:
           node tools/godot/maps.mjs .cache/godot-bake
           node tools/godot/bake.mjs
           node tools/godot/life.mjs
+          node tools/godot/stage.mjs
           node tools/godot/cabins.mjs
           node tools/godot/textures.mjs
+          node tools/godot/ui.mjs
       - name: Cook it for Godot
         run: |
           run() { godot --headless --path godot "$@"; }
@@ -71,9 +107,17 @@ jobs:
           run --script res://tools/sound.gd
           run --script res://tools/cabins.gd -- "$PWD/.cache/godot-bake"
           run --script res://tools/grade.gd
+          mkdir -p godot/world/voices && cp tools/godot/voices/*.res godot/world/voices/
           run --import >> import.log 2>&1 || true
           ls -la godot/world
+          test "$(ls godot/world/cars/*.res | wc -l)" = 50
+          test -s godot/textures/ui/map.webp.import
           for f in models forest maps stand truck audio life plots grade; do test -s godot/world/$f.res; done
+          /usr/bin/python3 tools/godot/pack.py
+      - name: Test the endurance driver and telemetry
+        run: |
+          XDG_DATA_HOME="$RUNNER_TEMP/wildter-unit" godot --headless --path godot res://tests/telemetry_test.tscn
+          XDG_DATA_HOME="$RUNNER_TEMP/wildter-bot" godot --headless --path godot --fixed-fps 60 res://tests/bot_test.tscn -- --bot-manual --quality=low
       - name: Export the signed APK
         run: |
           GODOT_ARGS="--rendering-method mobile --audio-driver Dummy" xvfb-run -a sh tools/godot/apk.sh

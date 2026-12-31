@@ -135,7 +135,7 @@ func build_lines(infra: Dictionary) -> void:
 	for k in infra:
 		if k == "cables" or k == "sway": continue
 		var s := plain({color = [1, 1, 1]}); s.set_shader_parameter("painted", k != "sign-faces")
-		if k == "sign-faces": s.set_shader_parameter("albedo", load("res://textures/town_signs.webp"))
+		if k == "sign-faces": Scenery._bind_albedo(s, load("res://textures/town_signs.webp"))
 		for piece: ArrayMesh in infra[k]: instance(piece, s, true) # in squares, so what stands behind the eye or far from the shadow is not drawn
 
 func build_grass() -> void:
@@ -160,6 +160,15 @@ func build_grass() -> void:
 				for b in blades:
 					var n := pos.size(); idx.append_array([n, n + 1, n + 2] if not close or b > 2 else [n, n + 1, n + 3, n + 1, n + 4, n + 3, n + 3, n + 4, n + 2])
 					for k in (5 if close and b < 3 else 3): pos.append(Vector3(cx, k, cz)); uv.append(Vector2(float(i) / count, b))
+				# Nearby meadow blooms share the first blade's root, gust and wheel press.
+				# A six-petal fan joins its tip without a texture, alpha or extra draw.
+				if close and i < count * .32:
+					var heart := pos.size()
+					for v in 13:
+						pos.append(Vector3(cx,5+v,cz))
+						uv.append(Vector2(float(i)/count,0))
+					for v in 12:
+						idx.append_array([heart,heart+1+v,heart+1+(v+1)%12])
 			grass_lods[q].append(surface(pos, idx, uv))
 	grass_thin = .8 if Quality.current().grass <= 1.0 else .78
 	var gim: Image = World.maps.grass_image; _grass_n = gim.get_width(); _grass_bytes = gim.get_data()

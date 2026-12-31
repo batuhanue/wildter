@@ -1,6 +1,6 @@
 class_name Grade
-## The web game's film look (grade.ts) as a colour table, so it costs no extra pass: the table
-## undoes the engine's ACES curve, applies the saturation and warm/cool split, then a soft shoulder.
+## Bake the landscape and vehicle palette into the existing colour table.
+## Undo ACES in linear light, roll off highlights and shape the final display colours.
 ## The engine reads the table at the raw colour, so cell i stands for (i + .5) / N, not i / (N - 1).
 ## Made once by tools/grade.gd into world/grade.res.
 const N := 64
@@ -23,6 +23,21 @@ static func texture() -> ImageTexture3D:
 	var b: PackedByteArray = (load("res://world/grade.res") as Pack).data.rgba; var layers: Array[Image] = []; var n := N * N * 4
 	for z in N: layers.append(Image.create_from_data(N, N, false, Image.FORMAT_RGBA8, b.slice(z * n, z * n + n)))
 	var t := ImageTexture3D.new(); t.create(Image.FORMAT_RGBA8, N, N, N, false, layers); return t
+## Ink-blue shadows, open midtones and cream highlights. Work in display space
+## so lifting the black point does not flatten the whole night scene.
+static func pastel(linear: Vector3) -> Color:
+	var display := Color(linear.x, linear.y, linear.z).linear_to_srgb()
+	var rgb := Vector3(display.r, display.g, display.b)
+	var value := rgb.dot(Vector3(.2126, .7152, .0722))
+	var shadow := 1.0 - smoothstep(.12, .62, value)
+	var highlight := smoothstep(.52, 1.0, value)
+	var tone := rgb.lerp(Vector3.ONE * value, .12)
+	tone += Vector3(.058, .069, .126) * shadow
+	tone += Vector3(.095, .102, .092) * (4.0 * value * (1.0 - value))
+	tone -= Vector3(.003, .028, .056) * highlight
+	tone = tone.clamp(Vector3.ZERO, Vector3.ONE)
+	return Color(tone.x, tone.y, tone.z)
+
 static func bake() -> PackedByteArray:
 	var ia := A.inverse(); var ib := B.inverse(); var white := fit(1.8 * 1000.0); var ex := 1.0 / .6
 	var out := PackedByteArray()
@@ -35,8 +50,6 @@ static func bake() -> PackedByteArray:
 			h = h.max(Vector3.ZERO)
 			var l := h.dot(Vector3(.2126, .7152, .0722))
 			h = (Vector3.ONE * l).lerp(h, lerpf(.84, 1.02, smoothstep(.015, .3, l))).max(Vector3.ZERO)
-			h *= Vector3(1.02, 1.0, .98).lerp(Vector3(1.08, 1.0, .9), clampf(l * 2.4, 0.0, 1.0) * (1.0 - smoothstep(.3, .7, l)) * (1.0 - smoothstep(0.0, .12, h.z - h.x)))
-			var o := shoulder(h + Vector3(.0022, .0024, .002)).clamp(Vector3.ZERO, Vector3.ONE)
-			im.set_pixel(x, y, Color(o.x, o.y, o.z).linear_to_srgb())
+			im.set_pixel(x, y, pastel(shoulder(h)))
 		out.append_array(im.get_data())
 	return out

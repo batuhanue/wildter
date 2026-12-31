@@ -33,6 +33,7 @@ func _ready() -> void:
 	f.step(.016, g.truck.global_position, Vector3(4, 0, 0), 1, false); f.step(.016, g.truck.global_position, Vector3.ZERO, 1, false); check("darbe yükü yorar %.0f" % f.condition, f.condition < 90 and f.condition > 40); f.condition = 100
 	var save := JSON.stringify([f.snapshot(), g.truck.setup]); var twin := Freight.new(); twin.restore(JSON.parse_string(save)[0]); check("iş kaydı", twin.logs == f.logs and twin.active.to.id == j.to.id)
 	var h := g.truck.global_basis.get_euler().y; g.reset(Vector3(j.to.x, 0, j.to.z), h); g.phase = "RUNNING"; await wait(420); g.truck.handbrake = false; check("teslim: %s %d ₺" % [said, f.money], f.money > 0 and f.deliveries == 1 and f.active.is_empty()); await wait(3); check("yük iner", is_equal_approx(g.truck.mass, bare))
+	await wood_share(f, c)
 	f.accept(f.offers[0]); f.logs = 4; g.press("rescue"); check("kurtarınca iş biter", f.active.is_empty())
 	# Shop.
 	f.money = 130; c.trunk.remove("rod"); await face(c.shops[0].x, c.shops[0].z, 1.1, 2.0); check("market: " + g.aim.get("kind", ""), g.aim.get("kind", "") == "shop"); g.press("act"); check("market penceresi", sheet.visible and sheet.page == "shop"); await fits("market"); sheet.close()
@@ -83,3 +84,46 @@ func fits_none() -> void: # the drive's own screen with a load and the cable but
 			var hits := []; for a: Control in l: for b: Control in l + [h.wheel, h.task, h.map]: if a != b and a.get_rect().intersects(b.get_rect()): hits.append("%s x %s" % [a.name_, b.get("name_")])
 			check("tuşlar %s düz=%s %s" % [size, not auto, hits], hits.is_empty() and h.pads.reel.visible and h.pads.up.visible != auto and h.task.visible)
 	g.winch.release(); g.truck.box.auto = true; get_window().content_scale_size = Vector2(1600, 720); await wait(2)
+
+func wood_share(f: Freight, c: Camp) -> void:
+	check("teslimat odun payını açar", f.wood_share == "pending")
+	var old := f.snapshot()
+	old.erase("wood_share")
+	var legacy := Freight.new()
+	legacy.restore(old)
+	check("eski kayıtta teklif", legacy.wood_share == "pending")
+	var home := c.racks.filter(func(k: Dictionary) -> bool: return k.own and not k.has("camp"))
+	var public := c.racks.filter(func(k: Dictionary) -> bool: return not k.own)
+	check("iki odunluk türü", not home.is_empty() and not public.is_empty())
+	if home.is_empty() or public.is_empty(): return
+	sheet.open("jobs", {})
+	await fits("odun payı")
+	var choice := sheet.body.get_children().filter(func(b: Node) -> bool: return b is Button and b.text.begins_with("İlk kamp"))
+	check("panoda kamp seçeneği", choice.size() == 1)
+	if choice: choice[0].pressed.emit()
+	sheet.close()
+	var rack: Dictionary = home[0]
+	check("dört odun görünür", rack.left == 4 and rack.site.get("id") == "wood_rack_4")
+	check("ikinci seçim reddedilir", c.assign_wood_share("village").is_empty())
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(f.snapshot()))
+	legacy.restore(saved)
+	check("karar kaydı", legacy.wood_share == "camp")
+	var time := c.clock
+	c._from_rack(rack, 4)
+	c.clock += 179
+	c._refill_racks()
+	check("boş odunluğun süresi kayıtlı", rack.left == 0 and c.snapshot().racks.has([c.racks.find(rack), 0, 179.0]))
+	c.clock += 1
+	c._refill_racks()
+	check("üç saatte bir odun", rack.left == 1)
+	c.clock = time
+	f.restore(old)
+	var shared: Dictionary = public[0]
+	shared.left = 2
+	c.assign_wood_share("village")
+	check("köy odunluğu doldu", shared.left == Camp.RACK.full)
+	c._from_rack(shared, 2)
+	c.clock += 45
+	c._refill_racks()
+	check("köyde hızlandı", shared.left == Camp.RACK.full - 1 and rack.left == 1)
+	c.clock = time
