@@ -76,8 +76,8 @@ func _ready() -> void:
 
 ## Lamps, mast and chimneys: everything that needs no truck.
 func town(eye: Vector3, night: float, dt: float, low := 0.0) -> void:
-	var on := clampf((night - .25) / .35, 0, 1); var glim := maxf(on, .55 * low); bulb.set_shader_parameter("power", glim * 3.2); halos.set_shader_parameter("power", glim * 1.5) # lit already while the sun stands low
-	pool.set_shader_parameter("power", on * .32)
+	var on := clampf((night - .25) / .35, 0, 1); var glim := maxf(on, .55 * low); bulb.set_shader_parameter("power", glim * 3.2); halos.set_shader_parameter("power", glim * 3.0) # lit already while the sun stands low
+	pool.set_shader_parameter("power", on * .5)
 	for p in pools: p.visible = on > 0
 	pick -= dt
 	if pick <= 0 and on > 0:

@@ -162,7 +162,7 @@ func build_grass() -> void:
 					for k in (5 if close and b < 3 else 3): pos.append(Vector3(cx, k, cz)); uv.append(Vector2(float(i) / count, b))
 				# Nearby meadow blooms share the first blade's root, gust and wheel press.
 				# A six-petal fan joins its tip without a texture, alpha or extra draw.
-				if close and i < count * .32:
+				if step <= 2 and i < count * .38:
 					var heart := pos.size()
 					for v in 13:
 						pos.append(Vector3(cx,5+v,cz))

@@ -160,7 +160,7 @@ void fragment() {
 	}
 	if (vFade.z > 0.5 && w_homes.y > 0.0) { // each home and each window goes dark at its own hour
 		float pane = life == 1 ? 1.0 : smoothstep(1.38, 1.5, tx.b / max(tx.r, 0.004)) * smoothstep(1.03, 1.1, tx.b / max(tx.g, 0.004)) * smoothstep(0.018, 0.024, tx.b) * (1.0 - smoothstep(0.13, 0.17, tx.b));
-		EMISSION += vec3(1.0, 0.52, 0.17) * pane * w_homes.y * w_gain * (1.0 - smoothstep(w_homes.x - 0.02, w_homes.x + 0.02, vFade.w)) * (0.75 + 0.5 * fract(vFade.w * 7.0));
+		EMISSION += vec3(1.0, 0.56, 0.19) * 1.3 * pane * w_homes.y * w_gain * (1.0 - smoothstep(w_homes.x - 0.02, w_homes.x + 0.02, vFade.w)) * (0.75 + 0.5 * fract(vFade.w * 7.0));
 	}
 	W_AIR
 }

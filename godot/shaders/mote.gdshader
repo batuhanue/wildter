@@ -23,7 +23,8 @@ void mote(vec2 p,float id,vec3 eye,float t,float day,vec3 sun,float near,out vec
   float low=1.-smoothstep(.19,.64,sun.y);
   float lit=.32*low+.68*pow(max(0.0,dot(f,sun)),3.0);
   float k=max(.024+.046*s,away*.005)*(1.10+.55*lit);
-  at+=(rt*p.x-up*p.y)*k;col=vec4(vec3(1.65,1.16,.46)*(.84+.60*lit),(.5+.5*lit)*fade*day*(.70+.30*sin(t*1.7+s*51.)));
+  float glow=(1.-smoothstep(.05,.35,day))*step(.45,s),blink=pow(.5+.5*sin(t*(.9+s)+s*60.),3.);
+  fade*=mix(1.,smoothstep(2.2,4.5,away),glow);at+=(rt*p.x-up*p.y)*k*(1.+.9*glow);col=mix(vec4(vec3(1.65,1.16,.46)*(.84+.60*lit),(.5+.5*lit)*fade*day*(.70+.30*sin(t*1.7+s*51.))),vec4(1.05,1.12,.42,fade*(.25+.75*blink)),glow);
  }else if(kind<1.5){
   // Falling leaves catch the same gusts as grass. Near the soil they flatten and fade.
   float gust=windGust(at.xz,t);
@@ -35,7 +36,7 @@ void mote(vec2 p,float id,vec3 eye,float t,float day,vec3 sun,float near,out vec
   at.y=max(floorY,at.y+freeFall*gust*.20);
   float a=t*(1.4+s*2.0)+s*50.0,b=t*(1.1+s)+s*80.0;vec3 u=vec3(cos(a),freeFall*.45*sin(b),sin(a)),v=normalize(cross(u,vec3(freeFall*sin(b),1.2,freeFall*cos(b))));
   at+=(u*p.y*1.25+v*p.x*0.62+cross(u,v)*abs(p.x)*0.22)*(0.039+0.028*s);
-  vec3 tone=s<0.4?vec3(.90,.59,.14):s<0.75?vec3(.96,.48,.12):vec3(0.47,0.33,0.19);col=vec4(tone*(0.1+0.9*day)*(1.0+0.18*p.x),fade);
+  vec3 tone=s<0.4?vec3(.90,.59,.14):s<0.75?vec3(.96,.48,.12):vec3(0.47,0.33,0.19);col=vec4(tone*(0.34+0.66*day)*(1.0+0.18*p.x),fade);
  }else if(kind<2.5){
   float glow=(1.-smoothstep(.05,.35,day))*step(0.4,s);float blink=glow*pow(0.5+0.5*sin(t*(1.1+s)+s*60.0),4.0);
   float k=mix(max(0.007,away*0.0009),max(0.02,away*0.0026),glow);at+=(rt*p.x-up*p.y)*k*(1.0+glow*1.2);

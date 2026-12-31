@@ -8,8 +8,8 @@ static var P := {
 	up = [0xf2f5ff, 0xffe0cf],
 	down = [0xdab9a0, 0xdfab82],
 	sun = [0xffebc6, 0xffce88],
-	mid = [0x79c4db, 0x72b8c7],
-	zenith = [0x4a94c0, 0x619ebd],
+	mid = [0x79c4db, 0x8fcfc6],
+	zenith = [0x4a94c0, 0x63aebd],
 	power = [1.58, 1.55], force = [4.35, 5.25], shine = [.32, .48], thick = .0009}
 var minutes := 9.0 * 60.0
 var day := 1
@@ -98,10 +98,10 @@ func tick(dt: float, eye: Vector3) -> void:
 	# Two suns share the day: the clear one of noon and the golden one either side of it (`gold`); dusk is redder still.
 	var gold: float = c.gold * (1 - .85 * grey); low = smoothstep(.60, .78, c.gold)
 	var golden_hour := 0.0 if aloft else golden_hour_at(c.elevation, grey)
-	var fog := lin(0x45456d).lerp(lin(P.fog[0]).lerp(lin(P.fog[1]), gold), c.daylight).lerp(lin(0xd587a1), c.twilight * .75)
-	var up: Color = lin(0x899acf).lerp(lin(P.up[0]).lerp(lin(P.up[1]), gold), c.daylight).lerp(lin(0xa396b4), c.twilight * .5)
-	var down: Color = lin(0x695777).lerp(lin(P.down[0]).lerp(lin(P.down[1]), gold), c.daylight)
-	var power: float = lerpf(.85, lerpf(P.power[0], P.power[1], gold), c.daylight) + c.twilight * .15
+	var fog := lin(0x5b4f9a).lerp(lin(P.fog[0]).lerp(lin(P.fog[1]), gold), c.daylight).lerp(lin(0xd587a1), c.twilight * .75)
+	var up: Color = lin(0x9ea2f2).lerp(lin(P.up[0]).lerp(lin(P.up[1]), gold), c.daylight).lerp(lin(0xa396b4), c.twilight * .5)
+	var down: Color = lin(0x7d6aa6).lerp(lin(P.down[0]).lerp(lin(P.down[1]), gold), c.daylight)
+	var power: float = lerpf(1.12, lerpf(P.power[0], P.power[1], gold), c.daylight) + c.twilight * .15
 	# Keep the warm light directional and preserve colour in shaded materials.
 	fog = fog.lerp(lin(0xffc87e), .43 * golden_hour)
 	up = up.lerp(lin(0xf4e2dc), .64 * golden_hour)
@@ -118,7 +118,7 @@ func tick(dt: float, eye: Vector3) -> void:
 		force *= 1.0 + .12 * golden_hour
 	else:
 		dir = Vector3(c.moon.x, maxf(.14, c.moon.y), c.moon.z).normalized()
-		col = lin(0x88a8dc); force = 1.3 * clampf((c.moon.y + .1) / .4, 0.0, 1.0) + .14
+		col = lin(0x9fb2ff); force = 1.75 * clampf((c.moon.y + .1) / .4, 0.0, 1.0) + .2
 	if aloft: col = col.lerp(lin(0xfff8ea), .55)
 	force *= 1 - .78 * grey
 	# By day the sun carries the picture: what it does not reach stays clearly darker. A closed sky has no such contrast.
@@ -146,12 +146,12 @@ func tick(dt: float, eye: Vector3) -> void:
 	var lit: Color = haze.linear_to_srgb() + shine * (0.0 if aloft else 1.0); lit.a = 1; rs.global_shader_parameter_set("w_glow", (v3(lit.srgb_to_linear()) - v3(haze)) * gain)
 	rs.global_shader_parameter_set("w_hemi_sky", v3(up) * power); rs.global_shader_parameter_set("w_hemi_ground", v3(down) * power)
 	rs.global_shader_parameter_set("w_night", c.night); rs.global_shader_parameter_set("w_gain", gain)
-	var h: float = c.hours; rs.global_shader_parameter_set("w_homes", Vector2(.1 if h < 4.5 else .1 + (h - 4.5) * .2 if h < 7 else maxf(.1, .78 - (h - 22) * .42) if h > 22 else .78, maxf(smoothstep(.12, .50, c.night), golden_hour * .25) * 1.05))
+	var h: float = c.hours; rs.global_shader_parameter_set("w_homes", Vector2(maxf(.1, .9 - h * .55) if h < 4.5 else .1 + (h - 4.5) * .2 if h < 7 else .9 if h > 20 else .78, maxf(smoothstep(.12, .50, c.night), golden_hour * .25) * 1.05))
 	dome.position = eye
-	var mid: Color = lin(0x293960).lerp(lin(P.mid[0]).lerp(lin(P.mid[1]), gold), c.daylight).lerp(lin(0xae74a5), c.twilight * .75).lerp(pale, .75 * grey) # the colour the water mirrors greys with the sky
+	var mid: Color = lin(0x362f88).lerp(lin(P.mid[0]).lerp(lin(P.mid[1]), gold), c.daylight).lerp(lin(0xae74a5), c.twilight * .75).lerp(pale, .75 * grey) # the colour the water mirrors greys with the sky
 	rs.global_shader_parameter_set("w_rain", weather.z); rs.global_shader_parameter_set("w_sky", Vector4(mid.r * gain, mid.g * gain, mid.b * gain, weather.y)); sky.set_shader_parameter("uCloud", grey)
 	for p in [["uSunDir", c.sun], ["uMoonDir", c.moon], ["uNight", c.night], ["uGold", gold], ["uHorizon", v3(fog) / gain], ["uMid", v3(mid)],
-		["uZenith", v3(lin(0x161e42).lerp(lin(P.zenith[0]).lerp(lin(P.zenith[1]), gold), c.daylight).lerp(lin(0x64478a), c.twilight * .75))], ["uSunColor", v3(lin(0xffe6b3).lerp(lin(0xffcd85), gold).lerp(lin(0xff8754), c.twilight))]]: sky.set_shader_parameter(p[0], p[1])
+		["uZenith", v3(lin(0x181d62).lerp(lin(P.zenith[0]).lerp(lin(P.zenith[1]), gold), c.daylight).lerp(lin(0x64478a), c.twilight * .75))], ["uSunColor", v3(lin(0xffe6b3).lerp(lin(0xffcd85), gold).lerp(lin(0xff8754), c.twilight))]]: sky.set_shader_parameter(p[0], p[1])
 	for m in vista:
 		m.set_shader_parameter("uSun", dir); m.set_shader_parameter("uLight", v3(col) * force / PI); m.set_shader_parameter("uSky", v3(up) * power / PI * 1.1)
 		if m.get_shader_parameter("cloud"): m.set_shader_parameter("drift", since() * .00035); m.set_shader_parameter("shut", grey)

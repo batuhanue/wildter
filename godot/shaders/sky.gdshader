@@ -61,10 +61,11 @@ void fragment(){
    float lit=clamp(.55+(n-n2)*3.4-(n-.535)*.9,0.,1.);
    vec3 bright=mix(vec3(1.02,1.0,.97),uSunColor*vec3(1.12,1.2,1.22),.35+.65*uGold)+uSunColor*pow(mu,6.)*.55;
    vec3 dark=mix(uMid,uHorizon,.5)*mix(vec3(.80,.84,.92),vec3(.86,.78,.80),uGold);
-   dark=mix(dark,vec3(.91,.35,.29),.69*uGold);
+   dark=mix(dark,vec3(.93,.52,.50),.66*uGold);
    vec3 day=mix(dark,bright,smoothstep(.08,.91,lit));
    day+=vec3(.46,.26,.103)*smoothstep(.38,.72,lit)*(1.-smoothstep(.54,.64,n))*(.35+uGold);
-   col=mix(col,mix(mix(day,uHorizon*1.02,.55*(1.-smoothstep(.02,.22,h))),vec3(.10,.13,.20),uNight),c*mix(.96,.52,uNight));
+   vec3 dusk=mix(vec3(.020,.022,.085),vec3(.115,.11,.30),smoothstep(.30,.95,lit))+vec3(.5,.55,.9)*pow(max(dot(dir,uMoonDir),0.),5.)*.10;
+   col=mix(col,mix(mix(day,uHorizon*1.02,.55*(1.-smoothstep(.02,.22,h))),dusk,uNight),c*mix(.96,.86,uNight));
   }
  }
 
@@ -74,27 +75,40 @@ void fragment(){
  float disc=smoothstep(.99935,.99975,mu)*9.0;
  col+=uSunColor*(corona+disc)*sunAbove;
 
- // Night sky: moon disc + lunar glow + procedural twinkling stars
+ // Night sky: a violet dome with a pale band of stars across it, a sickle moon and its long soft rays.
  if(uNight>.04){
+  float deep=smoothstep(.15,.85,uNight);
+  // Afterglow of the valley: lilac low down, so the far mountains stand against it.
+  col+=vec3(.075,.035,.12)*(1.-smoothstep(.0,.42,h))*deep;
+  // The band of stars: two soft folds of the noise along one great circle.
+  vec3 pole=normalize(vec3(.52,.42,-.74));float off=dot(dir,pole),along=atan(dot(dir,normalize(cross(pole,vec3(0.,1.,0.)))),dot(dir,normalize(cross(pole,cross(pole,vec3(0.,1.,0.))))));
+  vec2 wp=vec2(along*2.6,off*5.2);float dust=textureLod(uNoise,wp*.21+.37,0.).r*.6+textureLod(uNoise,wp*.63+.11,0.).r*.4;
+  float band=exp(-off*off*(14.+18.*dust))*smoothstep(.02,.3,h)*deep;
+  col+=mix(vec3(.30,.22,.62),vec3(.78,.52,.86),smoothstep(.42,.72,dust))*band*(.018+.085*smoothstep(.36,.80,dust));
   float mmu=max(dot(dir,uMoonDir),0.0);
   float moonAbove=smoothstep(-.03,.3,uMoonDir.y)*smoothstep(-.02,.04,dir.y);
-  float moonGlow=pow(mmu,18.0)*.14+pow(mmu,140.0)*.45;
-  float moonDisc=smoothstep(.99945,.99978,mmu)*2.6;
-  col+=vec3(.76,.85,1.0)*(moonGlow+moonDisc)*moonAbove*uNight;
+  vec3 mr=normalize(cross(uMoonDir,vec3(0.,1.,0.))),mup=cross(mr,uMoonDir);vec2 q=vec2(dot(dir,mr),dot(dir,mup))/.048;
+  float ql=length(q),px=fwidth(ql)*1.2;
+  float sickle=(1.-smoothstep(1.-px,1.+px,ql))*smoothstep(.92-px,.92+px,length(q-vec2(.46,.22)))*step(0.,mmu);
+  // Rays fan out from the moon, longer downwards, and breathe slowly.
+  float ang=atan(q.y,q.x),fan=pow(max(0.,.5+.5*sin(ang*9.+.7+.05*sin(w_time*.21))),3.)*.6+pow(max(0.,.5+.5*sin(ang*23.+2.1)),5.)*.4;
+  float rays=fan*exp(-ql*.085)*(1.-smoothstep(4.,30.,ql))*smoothstep(1.1,2.6,ql)*step(0.,mmu);
+  float moonGlow=pow(mmu,22.0)*.22+pow(mmu,160.0)*.55;
+  col+=(vec3(.72,.78,1.0)*(moonGlow+rays*.26)+vec3(1.,.97,.86)*sickle*3.1)*moonAbove*uNight;
 
-  if(h>.06){
-   // Stars live on a cube map of cells, each a round point a couple of pixels wide.
+  if(h>.04){
+   // Stars live on a cube map of cells, each a round point a couple of pixels wide; they crowd in the band.
    vec3 ad=abs(dir);
    vec2 face=ad.y>ad.x&&ad.y>ad.z?dir.xz/ad.y+4.:ad.x>ad.z?dir.zy/ad.x+vec2(sign(dir.x)*9.,0.):dir.xy/ad.z+vec2(sign(dir.z)*17.,0.);
    vec2 sp=face*150.0,grid=floor(sp);
-   float starSeed=skyHash(grid);
-   if(starSeed>.985){
+   float starSeed=skyHash(grid),few=.978-.03*band;
+   if(starSeed>few){
     vec2 at=.25+.5*vec2(skyHash(grid+7.),skyHash(grid+19.));
-    float px=max(fwidth(sp.x),fwidth(sp.y));
-    float pt=1.-smoothstep(.0,clamp(px*1.3,.07,.25),length(fract(sp)-at));
+    float px2=max(fwidth(sp.x),fwidth(sp.y));
+    float pt=1.-smoothstep(.0,clamp(px2*1.3,.07,.25),length(fract(sp)-at));
     float twinkle=.65+.35*sin(w_time*(1.6+fract(starSeed*37.0)*2.8)+starSeed*60.0);
-    float starMask=smoothstep(.06,.32,h)*smoothstep(.15,.85,uNight);
-    col+=mix(vec3(1.,.86,.7),vec3(.78,.88,1.),fract(starSeed*913.))*(.25+(starSeed-.985)*66.)*twinkle*starMask*pt*1.5;
+    float starMask=smoothstep(.04,.26,h)*deep;
+    col+=mix(vec3(1.,.86,.7),vec3(.78,.88,1.),fract(starSeed*913.))*(.3+(starSeed-few)*52.)*twinkle*starMask*pt*1.7;
    }
   }
  }

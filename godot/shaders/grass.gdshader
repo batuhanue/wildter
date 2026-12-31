@@ -54,7 +54,7 @@ void vertex() {
 	// From the cheapest question to the dearest: a third to a half of the lattice stands empty.
 	// The last three blades of a tuft stand only at one's feet (GRASS_CLOSE in land.gd).
 	float extra = UV.y > 4.5 ? 1.0 - smoothstep(4.0, 7.3, away) : 1.0;
-	bool grows = (flower < 0. || away < 7.4) && rank <= keep && away <= reach.y && extra > 0.0;
+	bool grows = (flower < 0. || away < 17.4) && rank <= keep && away <= reach.y && extra > 0.0;
 	if (grows) {
 		cov = min(1.0, textureLod(cover, root / (CELL * float(GRID)) + 0.5, 0.0).r * 2.65);
 		grows = a.z < cov;
@@ -84,7 +84,8 @@ void vertex() {
 		// Keep open patches short and let taller tufts form groups.
 		h *= mix(.72, 1.16, smoothstep(.30, .65, patch_));
 		bool stem = rank < .32 && UV.y == 0.;
-		if (stem) h = max(h, .26 + .18 * b.w + .12 * tall);
+		float mixSeed = .66 * noise(root * .11 + vec2(11.,29.)) + .34 * b.z;
+		if (stem) h = max(h, (mixSeed >= .62 ? .34 : .26) + .18 * b.w + .12 * tall);
 		float la = ang + (d.y - 0.5) * 1.6; vec2 to = vec2(cos(la), sin(la));
 		float lean = (stem ? .14 : .18 + .62 * d.x) * h, g = windGust(p, w_time);
 		// Deep and cool at the foot, light and warm at the tip, and brighter on the side that leans to the sun.
@@ -103,14 +104,23 @@ void vertex() {
 			if (press < 1.0) p += normalize(off + 1e-4) * h * 0.55 * t * (1.0 - press) * shown;
 			// The petal fan follows the exact tip position. Fade before the close mesh ends.
 			if (flower >= 0.) {
-				float mixSeed = .66 * noise(root * .11 + vec2(11.,29.)) + .34 * b.z;
-				float radius = (.041+.029*c.w)*k*(1.-smoothstep(5.,7.35,away));
+				float near = 1.-smoothstep(13.,17.,away), big = 1.+.04*min(away,13.);
+				float radius = (.041+.029*c.w)*k*near*big;
 				float angle = ang + (flower-1.) * W_PI / 6.;
 				float rim = step(.5,flower) * mix(.73,1.,mod(flower,2.));
 				p += vec2(cos(angle),sin(angle))*radius*rim;
 				y += radius*rim*(.23+.44*sin(angle));
-				vec3 petals = mixSeed < .38 ? vec3(1.,.94,.82) : mixSeed < .54 ? vec3(1.,.76,.12) : mixSeed < .62 ? vec3(1.,.53,.61) : vec3(.80,.55,1.);
+				vec3 petals = mixSeed < .37 ? vec3(1.,.94,.82) : mixSeed < .49 ? vec3(1.,.76,.12) : mixSeed < .62 ? vec3(1.,.50,.66) : vec3(.80,.55,1.);
 				col = flower == 0. ? vec3(.99,.59,.10) : petals*1.19;
+				// Lupins: the same fan folded into a spike that faces the eye, violet below and pale at the tip.
+				if (mixSeed >= .62 && rank < .32) {
+					p -= vec2(cos(angle),sin(angle))*radius*rim; y -= radius*rim*(.23+.44*sin(angle));
+					float lv = flower/12., len = (.21+.14*c.w)*k*near;
+					vec2 across = normalize(vec2(w_eye.z-root.y, root.x-w_eye.x)+1e-4);
+					p += across*(.008+.027*sin(3.14159*pow(lv,.7)))*k*near*big*(mod(flower,2.)*2.-1.)*step(.5,flower);
+					y += len*(1.-lv);
+					col = mix(vec3(.50,.34,.96), vec3(.95,.80,1.), pow(1.-lv,1.6))*(.92+.16*mod(flower,2.));
+				}
 			} else
 			if (corner == 2.0 && UV.y < 1.5 && b.z < 0.012 + 0.16 * clamp((noise(root * 0.05 + vec2(11.0, 29.0)) - 0.52) / 0.12, 0.0, 1.0)) {
 				int f = int(clamp((noise(root * 0.013 + vec2(5.0, 17.0)) - 0.35) / 0.3 + 0.25 * (b.w - 0.5), 0.0, 0.999) * 3.0);
