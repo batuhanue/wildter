@@ -10,7 +10,7 @@ const WATER := {can = 5.0, sip = .5, pot = 3.0, boil = 24.0, start = 1.0} ## lit
 const TORCH_MINUTES := 240.0
 var locals: Array[Node3D] = []
 var strangers: Array = [] ## whoever waits by the road with a trouble: {at, title, e}
-var plots: Plots; var shops := []; var boards := []
+var plots: Plots; var shops := []; var boards := []; var lone := Retreat.new() ## `lone`: counts the houses in sight of a camp being chosen
 var fuel := Fuel.new(); var barns: Barns; var hangar: Hangar; var things: Things; var needs: Needs; var truck: Truck
 var bag := Bag.new(8); var trunk := Bag.new(12); var trunk_open := false; var hood_open := false; var pitched := false ## the roof of a camper is up (Cars.at.roost)
 var fires: Array[Dictionary] = []; var tents: Array[Dictionary] = []; var racks: Array[Dictionary] = []; var finds: Array[Dictionary] = []; var taps := []; var fruit: Array[Dictionary] = []
@@ -29,6 +29,8 @@ func _init(t: Things, n: Needs, car: Truck) -> void:
 	bag.add("battery", 2)
 	for s in things.all("fire"): fires.append({id = _id(s), x = s.x, y = s.y, z = s.z, lit = false, fuel = 0.0, fixed = true, site = s})
 	for s in things.all("tent"): tents.append({id = _id(s), x = s.x, y = s.y, z = s.z, fixed = true, site = s})
+	for q in Retreat.list(): # at each quiet place a ring of stones and a log wait for whoever finds it (K4)
+		var s := Retreat.ring(q); things.put(s, true); fires.append({id = "retreat-" + q.id, x = s.x, y = s.y, z = s.z, lit = false, fuel = 0.0, fixed = true, site = s}); things.put(Retreat.seat(q), true)
 	var stands := things.all("rack")
 	for q in World.t.services:
 		if World.kind(q.x, q.z) == 6: continue
@@ -368,7 +370,7 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 	if _best.is_empty() and shelter.ghost: _take("shelter", Vector3.INF, "Barınak" if shelter.ghost.ok else shelter.ghost.why, "tarp", "Buraya kur" if shelter.ghost.ok else "", "", "", {what = "site", i = 0})
 	if campsite.ghost: # the camp comes before the first roof once there is canvas for it, and before what lies about: that is picked up looking down
 		var g := campsite.ghost; shelter.ghost = {}
-		if _best.is_empty() or _best.kind in ["shelter", "stone", "find"]: _take("camp", Vector3.INF, "Kamp yeri" if g.ok else g.why, "tent", "Kampı buraya kur" if g.ok else "", "", "", {part = {}})
+		if _best.is_empty() or _best.kind in ["shelter", "stone", "find"]: _take("camp", Vector3.INF, _quiet(g) if g.ok else g.why, "tent", "Kampı buraya kur" if g.ok else "", "", "", {part = {}})
 		else: campsite.ghost = {}
 	if _best and _best.kind != "shelter": shelter.ghost = {}
 	return _best
@@ -405,6 +407,8 @@ func _find_camp(eye: Vector3, yaw: float, pitch: float) -> void:
 	if Vector2(l.x - x, l.z - z).length() > .2 or absf(l.yaw - yaw) > .05: _spotted = {x = x, z = z, yaw = yaw, why = campground({x = x, z = z, yaw = yaw})}
 	c.ghost = _spotted.merged({ok = _spotted.why == ""})
 
+## A place a camp can go and, once they have been counted, the houses that would be in sight of it (K4): told, never forbidden.
+func _quiet(g: Dictionary) -> String: var n := lone.alone(g.x, g.z); return "Kamp yeri" if n < 0 else "Kamp yeri · " + Retreat.word(n)
 ## Why no camp can be founded there; empty when it can.
 func campground(s: Dictionary) -> String:
 	if maxf(absf(s.x), absf(s.z)) > World.HALF - 14: return "Harita sınırına çok yakın"

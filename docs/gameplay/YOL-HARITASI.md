@@ -67,6 +67,16 @@ mutfak kutusunda durur. Yanan ocağa ya da ateşe bakınca "Pişir": Türk kahve
 [`KAMPCILIK.md`](KAMPCILIK.md) · "K3 ile gelenler". Kod: `kitchen.gd`, `camp.gd`, `camp_view.gd`, `game.gd`,
 `sheet.gd`, `tools/godot/art/galley.ts`. Test: `kitchen_test` (108 denetim).
 
+## 3.0.17 ile gelenler · yalnız kamp yerleri (K4)
+
+Evden ve elektrik telinden uzak altı kamp yeri: Sazlık Koyu (göl, gün batımı), Nehir Çayırı (nehir sesi), Sisli Çukur
+(orman), Akşam Sırtı (dağ, vadi manzarası), Yıldız Düzlüğü (gece göğü), Kuzey Kuytusu (en uzak). Hiçbirinden ev ve tel
+görünmez; bu, testte sayıyla denetlenir. Yerler gidilince bulunur ve haritaya işlenir; her birinde hazır taş ocak ve
+kütük bekler. Kendi kampını kuran oyuncuya da kaç evin göründüğü söylenir. Ölçülen sürüş süreleri 2,6–4,9 dakika:
+tasarım hedeflerinin (5–20 dk) altında, çünkü harita küçük. Tablo ve kanıtlar: [`KAMPCILIK.md`](KAMPCILIK.md) ·
+"K4 ile gelenler". Kod: `retreat.gd`, `data/camps.json`, `camp.gd`, `game.gd`, `big_map.gd`, `kitchen.gd`,
+`director.gd`. Test: `retreat_test` (102 denetim).
+
 ## Eksikler ve durum
 
 Durum sütunu koda bakılarak yazıldı. "Ölçülmedi" yazan yerde henüz deneme yapılmadı.
@@ -100,8 +110,9 @@ oynanabilir; haritada en az iki bekleyen görev ve bir rastlantı görülür.
 Kamp, oyuncunun orada kalmak istediği yer olmalı. Tespitler, beş seviye ve K0–K8 sırası:
 [`KAMPCILIK.md`](KAMPCILIK.md). 3.0.13 ile K0 (altı hata), 3.0.14 ile K1 (araçta yaşam: içeride hareket, tavan lambası,
 arka kapak, radyo, içeriden yağmur, katalogda kamp satırı, ayarlanır sürüş kamerası), 3.0.15 ile K2 (elle yerleşen
-yedi eşya), 3.0.16 ile K3 (kahve ve mutfak: dokuz tarif, termos, içerken manzaraya dönen kamera) bitti; sıradaki K4,
-yalnız kamp yerleri. Kabul ölçüsü tek cümle: oyuncu
+yedi eşya), 3.0.16 ile K3 (kahve ve mutfak: dokuz tarif, termos, içerken manzaraya dönen kamera), 3.0.17 ile K4
+(evden ve telden uzak altı yalnız kamp yeri) bitti; sıradaki K5, hava ve atmosfer. Açık harita kararı: sürüş süresi
+hedefleri (5–20 dk) bu haritada tutmuyor, ölçülen 2,6–4,9 dk. Kabul ölçüsü tek cümle: oyuncu
 hiçbir görev yapmadan 45 dakika kendi kampında keyifle kalabiliyor mu. Telefonda oynanarak ölçülür; henüz ölçülmedi.
 
 ### Adım 2 · Dünya kendi kurallarıyla işler
