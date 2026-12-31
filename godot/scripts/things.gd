@@ -5,7 +5,7 @@ const KINDS := {mossy_rock = "stone", mossy_rock_2 = "stone", mossy_rock_3 = "st
 	spruce = "tree", fir = "tree", scots_pine = "tree", larch = "tree", birch = "tree", birch_bent = "tree", oak = "tree", felled_trunk = "trunk", felled_birch = "trunk", bough_fir = "bough", bough_leaf = "bough", bench = "seat", camp_chair = "seat", log_seat = "seat", picnic_table = "seat",
 	camp_fire = "fire", fire_pit = "fire", camp_tent = "tent", oil_lantern = "lantern", wood_rack = "rack", chop_block = "block", chop_block_bare = "block",
 	camp_table = "seat", lantern_post = "lamp", smoke_rack = "smoker", smoke_rack_full = "smoker", water_barrel = "barrel", camp_sign = "sign", camp_deck = "part", camp_awning = "part", tyre_stack = "tyres", rowboat = "boat",
-	fold_table = "table", camp_stove = "stove", camp_chest = "chest", camp_rug = "seat", hammock = "hammock"}
+	fold_table = "table", camp_stove = "stove", camp_chest = "chest", camp_rug = "seat", hammock = "hammock", water_keg = "keg", cooler = "cooler"}
 const RACKS := ["wood_rack_10", "wood_rack_8", "wood_rack_6", "wood_rack_4", "wood_rack_2", "wood_rack_0"]
 const FINDS := ["pickup_brush", "pickup_wood", "pickup_metal", "pickup_pallet"]
 const SEAT := {bench = .47, camp_chair = .43, log_seat = .55, picnic_table = .46, camp_table = .44, camp_rug = .05}

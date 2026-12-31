@@ -6,7 +6,7 @@ const ROOF := {max = 12, kg = 8.0, reach = 1.9}
 const FIRE := {initial = 180.0, wood = 90.0, brush = 40.0, max = 420.0, warm = 7.5}
 const REACH := {trunk = 2.55, find = 2.65, fire = 2.75, tent = 3.1}
 const COST := 3
-const WATER := {can = 5.0, sip = .5, pot = 3.0, boil = 24.0, start = 1.0} ## litres, and seconds over the fire
+const WATER := {can = 5.0, sip = .5, pot = 3.0, boil = 24.0, start = 1.0, keg = 20.0} ## litres, and seconds over the fire; the keg is the big can one buys (K6)
 const TORCH_MINUTES := 240.0
 var locals: Array[Node3D] = []
 var strangers: Array = [] ## whoever waits by the road with a trouble: {at, title, e}
@@ -18,7 +18,7 @@ var hand := {}; var roof := 0; var work: Chop; var struck := []; var falls := []
 var clock := 0.0; var line: Angling; var record := []; var _reel := 0.0; var sounds: Array[String] = []; var messages: Array[String] = []
 var torch_on := false; var charge := 100.0; var torch_clock := -1.0
 var seated := {}; var face := NAN; var feet := Vector3.ZERO; var changed := 0 ## counts what the view has to look at again
-var can := WATER.start; var tank := 1.0; var holding := false; var shelter := Shelter.new(); var stakes: Array[StaticBody3D] = [] ## drinking water; the use button is down; the roof under way and its poles
+var can := WATER.start; var keg := 0.0; var ways := {}; var tank := 1.0; var holding := false; var shelter := Shelter.new(); var stakes: Array[StaticBody3D] = [] ## drinking water; the use button is down; the roof under way and its poles
 var campsite := Campsite.new(); var nailing := {}; var handy := false; var armed := 0.0; var stash := 0; var _spotted := {x = INF, z = 0.0, yaw = 0.0, why = ""} ## the own camp; its piece on the arc; the truck stands by; a second press strikes it; logs of a rack taken down
 var tell := func(_what: String, _n := 1.0) -> void: pass ## what was done, for the story
 var fresh := {} ## the finds as the valley first had them
@@ -342,6 +342,8 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 			"seat": if not busy: var p := Vector3(s.x, s.y + .5, s.z); if _see(p, 1.9 + r, .3): _take("seat", p, Things.NAMES[s.id] + Climate.word(s.get("wet", 0.0)), "chair", "Otur", "Eline al" if Outfit.KIT.has(s.id) and hand.is_empty() else "", "hand", {site = s})
 			"table": if hand.is_empty(): var p := Vector3(s.x, s.y + s.h, s.z); if _see(p, 2.2 + r, .3): _take("gear", p, "Katlanır masa" + Climate.word(s.get("wet", 0.0)), "table", "Eline al", "", "", {site = s})
 			"chest": if not full: var p := Vector3(s.x, s.y + s.h, s.z); if _see(p, 2.4, .3): _take("chest", p, "Kamp sandığı" + Climate.word(s.get("wet", 0.0)), "chest", "Aç", "Eline al" if hand.is_empty() else "", "hand", {site = s})
+			"keg": if hand.is_empty(): var p := Vector3(s.x, s.y + .3, s.z); if _see(p, 2.4, .3): _take("keg", p, "Su deposu · %s L" % litres(keg), "keg", "İç, doldur" if keg >= WATER.sip else "", "Eline al", "hand", {site = s})
+			"cooler": if hand.is_empty(): var p := Vector3(s.x, s.y + s.h, s.z); if _see(p, 2.4, .3): _take("gear", p, "Buzluk · mutfak elinin altında", "cooler", "Eline al", "", "", {site = s})
 			"hammock": if not busy: var p := Vector3(s.x, s.y + .6, s.z); if _see(p, 3.2, .3): _take("hammock", p, "Hamak" + Climate.word(s.get("wet", 0.0)), "hammock", "Uzan", "Eline al" if hand.is_empty() else "", "hand", {site = s})
 			"stove":
 				if full and held != "pot": continue
@@ -367,7 +369,7 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 		var id: String = "wood" if s.kind == "pallet" else s.kind; var fits := bag.room(id) > 0; var arms := arm_room(id) > 0; var first := arms and (not fits or armful(id) > 0) # with an armful begun, or a full bag, the arms come first
 		_take("find", p, ("Palet" if s.kind == "pallet" else Bag.ITEMS[id][0]) + ("" if fits or arms else " · çanta da elin de dolu"), Bag.ITEMS[id][2], ("Kır" if s.kind == "pallet" else "Kucakla" if first else "Topla") if fits or arms else "", ("Çantaya" if first else "Kucakla") if fits and arms and s.kind != "pallet" else "", "bag" if first else "hand", {find = s, arms = first})
 	if held == "oil_lantern" and setting.get("on", {}) and setting.why == "": _best = {} # a free corner of a table under the eye: the lamp goes there, whatever else stands on it
-	if _best.is_empty() and setting and held != "oil_lantern": _take("hand", Vector3.INF, Outfit.KIT[held][1] + (" · " + setting.why if setting.why else ""), "down", "" if setting.why else "Buraya kur", "Döndür", "turn")
+	if _best.is_empty() and setting and held != "oil_lantern": _take("hand", Vector3.INF, ("Su deposu · %s L" % litres(keg) if held == "water_keg" else Outfit.KIT[held][1]) + (" · " + setting.why if setting.why else ""), "down", "" if setting.why else "Buraya kur", "Döndür", "turn")
 	if _best.is_empty() and Kitchen.SERVE.has(held): var m: Array = Kitchen.MENU[hand.of]; var d: bool = Kitchen.drink(hand.of); _take("hand", Vector3.INF, m[0] + ("" if hand.warm else " · ılık"), "mug" if d else "plate", "" if sip else "İç" if d else "Ye", "Bırak", "down")
 	elif _best.is_empty() and hand:
 		var lamp: bool = held == "oil_lantern"; _take("hand", Vector3.INF, "Gaz lambası" if lamp else "Kucağında %d %s" % [hand.n, HUG[hand.of]] if held == "armful" else "Göl suyu · ateşte kaynat" if held == "pot" else "Levhalar" if held == "boards" else "Bidon %s L" % Fuel.litres(fuel.can) if held == "jerrycan" else "Mazot tabancası" if held == "nozzle" else "Sandalye" if held == "camp_chair" else "Taş", "down", "" if held == "nozzle" else "Dök" if held == "pot" else "Üstüne koy" if setting.get("on", {}) else "Yere bırak", ("Söndür" if hand.lit else "Yak") if lamp else "", "fire")
@@ -662,7 +664,10 @@ func use(t: Dictionary) -> String:
 				hand = {}; _put_away("pot"); c.water = minf(Campsite.BARREL, c.water + WATER.pot); sounds.append("plop"); return "Fıçıda %d L süzülmüş su var" % int(c.water)
 			if c.water < WATER.sip: return "Fıçı boş · tencereyle göl suyu getir"
 			c.water -= WATER.sip; needs.thirst = minf(100, needs.thirst + 30); var was := can; var say := _fill(c.water); c.water = maxf(0, c.water - (can - was)); return "Su içtin" + say
-		"tap": needs.thirst = minf(100, needs.thirst + 60); return "Su içtin" + _fill(WATER.can)
+		"tap": needs.thirst = minf(100, needs.thirst + 60); return "Su içtin" + _fill(WATER.can) + _fill_keg()
+		"keg":
+			if keg < WATER.sip: return "Depo boş · su tankından doldur"
+			keg -= WATER.sip; needs.thirst = minf(100, needs.thirst + 30); var was := can; var say := _fill(keg); keg = maxf(0, keg - (can - was)); tell.call("drink"); return "Su içtin" + say
 		"water":
 			if hand: return "Elin dolu"
 			if not bag.remove("pot"): return "Göl suyu kaynatılmadan içilmez" + (" · tencere bagajda" if trunk.count("pot") else "")
@@ -707,7 +712,7 @@ func alt(t: Dictionary) -> String:
 		"stove" when t.get("x", "") == "Dök": t.site.erase("brew"); changed += 1; return "Döküldü"
 		"fire" when t.get("x", "") == "Termosa doldur": return Kitchen.fill(self, t.fire)
 		"hand" when Kitchen.SERVE.has(hand.get("id", "")): var d: bool = Kitchen.drink(hand.of); hand = {}; sip = {}; gaze = NAN; changed += 1; return "Fincan boşaldı" if d else "Tabak kalktı"
-		"chest", "hammock", "stove": return take_up(t.site)
+		"chest", "hammock", "stove", "keg": return take_up(t.site)
 		"wheel": if hand.is_empty() and truck.kit.mending.is_empty() and truck.kit.spare.job.is_empty() and not truck.kit.hole[t.wheel]: return truck.kit.turn(t.wheel, true)
 		"lantern": t.site.lit = not t.site.lit; changed += 1
 		"hand":
@@ -795,6 +800,13 @@ func _fill(n: float) -> String:
 	var got := minf(n, WATER.can - can); can += got; return " · bidon %s L" % litres(can) if got > .05 else ""
 static func litres(v: float) -> String: return ("%.1f" % v).replace(".", ",")
 func _put_away(id: String) -> void: if not bag.add(id): trunk.add(id)
+## The keg is at hand in the hands, set down a few steps away, or in the truck standing near.
+func keg_near() -> bool:
+	if hand.get("id", "") == "water_keg" or kit.any(func(t: Dictionary) -> bool: return t.id == "water_keg" and Vector2(t.x - feet.x, t.z - feet.z).length() < Kitchen.NEAR): return true
+	return trunk.count("keg") > 0 and feet.distance_to(truck.global_position) < Kitchen.NEAR
+func _fill_keg() -> String:
+	if keg > WATER.keg - .1 or not keg_near(): return ""
+	keg = WATER.keg; return " · depo doldu"
 func took(id: String) -> void: if id == "tarp": tell.call("tarp")
 func _dress(k: Dictionary) -> void: if k.site: things.swap(k.site, "wood_rack" if k.left >= RACK.full else "wood_rack_%d" % (ceili(k.left / 2.0) * 2))
 func eat() -> String:
@@ -805,6 +817,7 @@ func eat() -> String:
 	needs.hunger = minf(100, needs.hunger + {cookedFish = 38, smokedFish = 34, fruit = 10}[id]); needs.thirst = clampf(needs.thirst + {cookedFish = 0, smokedFish = -6, fruit = 6}[id], 0, 100); return "Afiyet olsun"
 func drink() -> String:
 	if not bag.count("can"): return "Su bidonu bagajda"
+	if can < WATER.sip and keg >= WATER.sip and keg_near(): var got := minf(keg, WATER.can - can); can += got; keg -= got # the big can is at hand: the small one is filled from it
 	if can < WATER.sip: return "Bidon boş · göl suyunu kaynat ya da su tankından doldur"
 	can = maxf(0, can - WATER.sip); needs.thirst = minf(100, needs.thirst + 22); tell.call("drink"); return "Su içtin · bidonda %s L" % litres(can)
 
@@ -960,7 +973,7 @@ func snapshot() -> Dictionary:
 		var supplied: bool = rack.own and plots != null and plots.purse.wood_share == "camp"
 		if supplied or rack.left != (0 if rack.own else RACK.full):
 			racks_.append([i, rack.left, clock - rack.at])
-	return {barns = barns.snapshot(), hangar = hangar.snapshot(), campsite = campsite.snapshot(), stash = racks.filter(func(k: Dictionary) -> bool: return k.has("camp")).reduce(func(_n: int, k: Dictionary) -> int: return k.left, stash), can = can, record = record, shelter = shelter.snapshot(), bag = bag.save(), trunk = trunk.save(), store = store.save(), galley = galley.save(), flask = [flask.of, flask.n, clock - flask.at] if flask else [], things = things.snapshot(), hand = {} if Kitchen.SERVE.has(hand.get("id", "")) else hand, gear = truck.kit.snapshot(), fuel = fuel.snapshot(), roof = roof, racks = racks_, charge = charge, tank = tank,
+	return {barns = barns.snapshot(), hangar = hangar.snapshot(), campsite = campsite.snapshot(), stash = racks.filter(func(k: Dictionary) -> bool: return k.has("camp")).reduce(func(_n: int, k: Dictionary) -> int: return k.left, stash), can = can, keg = keg, ways = ways.keys(), record = record, shelter = shelter.snapshot(), bag = bag.save(), trunk = trunk.save(), store = store.save(), galley = galley.save(), flask = [flask.of, flask.n, clock - flask.at] if flask else [], things = things.snapshot(), hand = {} if Kitchen.SERVE.has(hand.get("id", "")) else hand, gear = truck.kit.snapshot(), fuel = fuel.snapshot(), roof = roof, racks = racks_, charge = charge, tank = tank,
 		fires = fires.filter(func(f: Dictionary) -> bool: return not f.fixed).map(func(f: Dictionary) -> Array: return [f.x, f.z, f.yaw, f.fuel, int(f.lit)]), tents = tents.filter(func(f: Dictionary) -> bool: return not f.fixed and f.id != "shelter").map(func(f: Dictionary) -> Array: return [f.x, f.z, f.yaw]),
 		camps = fires.filter(func(f: Dictionary) -> bool: return f.fixed and (f.lit or f.fuel > 0)).map(func(f: Dictionary) -> Array: return [f.id, f.fuel, int(f.lit)]), found = fresh.keys(), drops = finds.filter(func(s: Dictionary) -> bool: return s.n < 0).map(func(s: Dictionary) -> Array: return [s.kind, s.x, s.z, s.yaw]),
 		axe = things.all("block").filter(func(s: Dictionary) -> bool: return s.id == "chop_block_bare").map(func(s: Dictionary) -> Array: return [s.x, s.z]), fruit = fruit.map(func(t: Dictionary) -> float: return maxf(0, t.ready - clock)), needs = [needs.hunger, needs.thirst, needs.hygiene, needs.energy, needs.warmth, snappedf(needs.wet, .01)]}
@@ -991,6 +1004,8 @@ func restore(d: Dictionary, now: float) -> void:
 	var n: Variant = d.get("needs"); if n is Array and n.size() in [5, 6] and n.all(Things.number): needs.hunger = clampf(n[0], 0, 100); needs.thirst = clampf(n[1], 0, 100); needs.hygiene = clampf(n[2], 0, 100); needs.energy = clampf(n[3], 0, 100); needs.warmth = clampf(n[4], 5, 100); needs.wet = clampf(n[5], 0, 1) if n.size() > 5 else 0.0; needs.soaked = needs.wet >= Climate.WET # a save from before 3.0.18 has no sixth number: dry
 	var r: Variant = d.get("record"); if r is Array and r.size() == 2 and Things.number(r[1]): for q in Angling.FISHES: if q.name == r[0]: record = [q.name, clampf(r[1], 0, q.max)]
 	if Things.number(d.get("can")): can = clampf(d.can, 0, WATER.can)
+	keg = clampf(d.keg, 0, WATER.keg) if Things.number(d.get("keg")) else 0.0
+	ways.clear(); if d.get("ways") is Array: for id: Variant in d.ways: if id is String: ways[id] = true
 	shelter.restore(d.get("shelter")); if shelter.done(): _roof_up()
 	_stakes()
 	# What the truck is packed with is never lost: older saves had none of it, and a pot may have been on a fire.

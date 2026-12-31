@@ -17,7 +17,7 @@ Bu, telefonda oynanarak ölçülür. Henüz ölçülmedi.
 6. Görüntü kalitesi ve 60 kare hedefi aynı kalır. Karavan içi yalnız girilince çizilir, uzak kamp eşyası tek
    çağrıda toplanır, etkileşimler her karede değil olay geldiğinde çalışır. Işık sayısı oyun içinde değişmez.
 
-## Tespitler ve durum (3.0.18)
+## Tespitler ve durum (3.0.19)
 
 | Tespit | Kök neden | Durum |
 | --- | --- | --- |
@@ -32,16 +32,18 @@ Bu, telefonda oynanarak ölçülür. Henüz ölçülmedi.
 
 ## Beş seviye
 
-Eldeki kamp sistemi dört seviyeli (Barınak, Yeni kamp, Yerleşik kamp, Ana kamp) ve ardından ahşap eve gidiyor.
-Hedeflenen beş seviye bunun üstüne oturur; hiçbiri silinmez.
+Beş seviye oyunda "beş yol" olarak durur (3.0.19, K6): sıra değil, yan yana beş kampçılık biçimi. Bir yol, onu
+oluşturan şeylerin hepsine sahip olunca açılır; açılan yol açık kalır. Hiçbir eşya kilitli değildir, hiçbir yol
+ötekinin önünü kesmez, tek sınır paradır. Eldeki dört kamp seviyesi (Barınak, Yeni kamp, Yerleşik kamp, Ana kamp) ve
+ahşap ev olduğu gibi duruyor. Kurallar tek dosyada: `camping.gd`.
 
-| Seviye | İçerik | Kodda bugün |
-| --- | --- | --- |
-| 1 · İlkel | Branda, balta, ateş, basit yemek; her şey elle | Var: barınak, ateş, balık, odun |
-| 2 · Donanımlı | Çadır, masa, sandalye, ocak, kahve takımı, taşınır ışık | Kısmen: çadır, masa, sandalye, fener var; kahve ve ocak yok |
-| 3 · Overlanding | Tavan çadırı, yan tente, buzluk, yardımcı akü, su deposu | Kısmen: üç araçta tavan çadırı ve tente açılıyor; buzluk, akü, depo yok |
-| 4 · Karavan yaşamı | İçeride uyuma, yemek, kahve, ışık, ısıtma, manzara | Başladı: içeride otur, uzan, uyu. İç mekân henüz gri kutu |
-| 5 · Kendi yerin | Arsa, kulübe, iskele, garaj, odunluk | Var: arsa ve ahşap ev; garaj ve iskele yok |
+| Yol | Ne isteyince açılır | Hepsinin tutarı | Oyunda ne var | Eksik kalan |
+| --- | --- | --- | --- | --- |
+| 1 · İlkel kampçılık | Branda, kibrit, tencere, balta | 180 ₺ (ilk üçü oyunun başında yanında; balta kütükten alınır ya da 180 ₺) | Barınak, ateş, balık, odun, su kaynatma | — |
+| 2 · Donanımlı kampçılık | Sandalye, masa, ocak, lamba, bir kahve ya da çay takımı | 1.000 ₺ | Elle yerleşen yedi eşya, dokuz tarif, termos | Taşınır "kaliteli çadır" ayrı bir eşya değil: kamp seviyesinin çadırı var |
+| 3 · Overlanding | Su deposu, buzluk, büyük yakıt deposu | 3.430 ₺ | Su deposu ve buzluk (bu sürüm), üç araçta tavan çadırı ve tente | Yardımcı akü (oyunda elektrik harcayan şey yok; süs olurdu), Wildter için tavan çadırı |
+| 4 · Karavan yaşamı | İçinde uyunan bir araç | 2.200 ₺ (en ucuz yataklı araç) | Sekiz araçta içeride otur, uzan, uyu; tavan lambası, radyo, içeriden yağmur | İçeride yemek ve kahve, ısıtma; iç mekân hâlâ gri kutu |
+| 5 · Kendi yerin | Bir arsa ve üstünde biten ahşap ev | 1.150 ₺ (en ucuz arsa 550 ₺ + usta 600 ₺) ve elle getirilen 18 odun, 6 metal | Arsa, ahşap ev | Garaj, iskele, odunluk |
 
 ## Sıra
 
@@ -62,7 +64,10 @@ Hedeflenen beş seviye bunun üstüne oturur; hiçbiri silinmez.
   ıslak eşya, kar, nefes buharı, çukur ve göl sisi, çiy, ateş böceği geldi. Kalanlar: eşyanın üstünde kar birikmesi,
   otta çiy pırıltısı, yönü değişen rüzgâr, seviye çadırının bezinde damla, gece hayvanı sesi (gerçek kayıt bulununca),
   eşya ıslaklığının kaydı.
-- **K6 · Kamp dükkânı ve ilerleme:** eşya ekonomisi, beş seviyenin açılması.
+- **K6 · Kamp dükkânı ve ilerleme** (3.0.19, ilk sürümü bitti): aşağıdaki "K6 ile gelenler" bölümüne bakın. Kamp
+  rafı, ikinci el geri verme, kamp defteri (beş yol), su deposu ve buzluk geldi. Kalanlar: yardımcı akü ve güneş
+  paneli (önce elektrik harcayan bir şey gerekir), Wildter için tavan çadırı, garaj ve iskele, karavanda ısıtma ve
+  yemek, eşyanın yıpranması, kazancın oynanarak ölçülmesi.
 - **K7 · Serbest zaman:** dürbün, fotoğraf ve albüm, yıldız izleme, yürüyüş yolları, mantar ve meyve, yüzme, kano,
   kitap, gitar, seyahat günlüğü, araç ve eşya temizliği, yağmur suyu.
 - **K8 · Birlikte kamp:** arkadaşlar aynı alanda farklı araçlarla buluşur; ortak ateş, eşya paylaşımı. Aynı görevi yapmak
@@ -244,6 +249,53 @@ bezde damla, brandadan süzülen su, en yakın örtü), `game.gd` ve `needs.gd` 
 ıslanması, örtü altında dinlenme, kayıt), `scenery.gd` ve `things.gd` (ıslak renk), `air.gd` (nefes, ateş böceği),
 `camp_view.gd` (kuruyan eşyanın buharı), `life_sound.gd` (karda sessizlik). Test: `climate_test` (93 denetim).
 
+## K6 ile gelenler (3.0.19)
+
+Kampçılığın ilerlemesi artık görünür: neyin var, neyin eksik, eksik olan kaç para. Hiçbiri görev değildir; defter
+yalnız nerede durduğunu gösterir. Pahalı olan, ucuz olanı boşa çıkarmaz: karavanı olan da branda gerer. Kuralların
+hepsi `camping.gd` içindedir; pencere yalnız çizer.
+
+| Ne | Nasıl çalışır | Kanıt |
+| --- | --- | --- |
+| Kamp rafı | Marketin "Kamp" sekmesi dokuz eşyayı gösterir. Her kartta türü (Mobilya, Mutfak, Aydınlatma, Depolama, Su, Barınma, Dekorasyon), ne işe yaradığı, fiyatı ve sende kaç tane olduğu yazar. | `campshop_test`: dokuz eşyanın fiyatı, modeli, simgesi, kullanım satırı; ekrana sığar; görüntü |
+| Geri verme | Bagajla geri getirilen eşyayı market yarı fiyatına alır ("Geri ver · 70 ₺"). Kurulu duran eşya geri verilmez: önce toplanır. Dolu sandık geri verilmez. Al-sat kâr bırakmaz. | `campshop_test`: para, kurulu eşya, dolu sandık, düğme |
+| Kamp defteri | Beş yol tek sayfada: her yolun parçaları, sahip olunanın yanında tik, açık olana "Açık", olmayana kalan tutar. Çantadaki defter düğmesinden ve kamp rafının son kartından açılır; "Geri" gelinen yere döner. Satırlar sırayla kayarak gelir, açık yolun simgesi büyüyerek oturur. | `campshop_test`: iki yoldan açılış, geri dönüş, tutarlar; görüntü |
+| Yolun açılması | Son parça gelince bir kez bildirilir ("Donanımlı kampçılık · Kamp defterinde yeni bir yol açıldı", başarım sesiyle). Açılan yol, parçası sonradan geri verilse de açık kalır. | `campshop_test`: bir kez, ikinci kez değil |
+| Unvan | En ileri açık yolun adı: Yolcu, İlkel kampçı, Donanımlı kampçı, Overlander, Karavancı, Yer sahibi. Defterin başında yazar. | `campshop_test` |
+| Su deposu (380 ₺) | Yirmi litre. Araçtayken, eldeyken ya da yakında kuruluyken "Su tankı"ndan dolar. Kampta yere konur: "İç, doldur" yarım litre içirir ve küçük bidonu depodan doldurur. Yemek ve kahvenin suyu önce bidondan, sonra depodan gider. Üstünde ve elde kaç litre kaldığı yazar. | `campshop_test`: dolma, içme, bidon, mutfak suyu, boş depo; görüntü |
+| Buzluk (650 ₺) | Kampa konunca mutfak kutusu 16 m içinde "elinin altında" sayılır: araç uzakta kalsa da pişirilir. Elle alınınca mutfak yine araçtadır. İçinden yürünmez. | `campshop_test`: araçtan uzak yerde mutfak; görüntü |
+| Kayıt | Açık yollar ve depodaki su kayda yazılır. Eski kayıt açılınca sahip olunanların yolu sessizce açık gelir: bildirim çıkmaz. | `campshop_test`: kayıt, eski kayıt |
+
+Fiyat ve kazanç. Bir taşıma işinin ücreti formülden 180–2.120 ₺ çıkar (yol 350–2.600 m, dört yük türü, parça sayısı,
+acele); hangi işin ne sıklıkta çıktığı oynanarak ölçülmedi. Buna göre:
+
+| Yol | Tutar | Yaklaşık iş sayısı |
+| --- | --- | --- |
+| İlkel | 180 ₺ | 1 (balta kütükten alınırsa 0) |
+| Donanımlı | 1.000 ₺ | 1–6 |
+| Karavan (en ucuz yataklı araç) | 2.200 ₺ | 2–13 |
+| Overlanding | 3.430 ₺ | 2–20 |
+| Kendi yerin | 1.150 ₺ + 18 odun, 6 metal | 1–7 ve bir inşaat |
+| Hepsi | 7.960 ₺ | 4–45 |
+
+Bilinen eksikler:
+
+- Yardımcı akü, güneş paneli, jeneratör yok. Oyunda elektrik harcayan bir eşya olmadığı için süs olurlardı; "her eşya
+  kullanılır" kuralı gereği eklenmedi.
+- Wildter'ın (ana araç) tavan çadırı yok; tavan çadırı üç araçta var.
+- Garaj, iskele, odunluk, pergola yok. Karavanda ısıtma ve içeride yemek yok.
+- Eşya yıpranmaz, bakım istemez. Buzluk yiyeceği saklamaz, çünkü yiyecek bozulmuyor.
+- Su deposunun içindeki su geri verilince gider. Depo göl suyuyla dolmaz (yalnız içme suyu tankından).
+- Kazanç ve fiyat dengesi oynanarak ölçülmedi; tablodaki iş sayıları formülden hesaptır.
+
+Ses, ışık, model: yeni ses yok (bildirim eldeki başarım sesini çalar), yeni ışık yok, yeni doku yok. İki yeni model:
+su deposu 304, buzluk 252 üçgen (`tools/godot/art/gear.ts`).
+
+Kod: `camping.gd` (yollar, raf, geri verme), `sheet.gd` (kamp rafı, kamp defteri), `camp.gd` (depo, bakınca çıkan
+düğmeler, kayıt), `kitchen.gd` (suyun depodan gitmesi, buzluğun yanında mutfak), `freight.gd`, `bag.gd`, `outfit.gd`,
+`things.gd`, `scenery.gd`, `icons.gd` (iki eşya, üç simge), `game.gd` (bildirim), `save_game.gd` (eski kayıt).
+Test: `campshop_test` (122 denetim).
+
 ## Ölçüm
 
 - Yeni ışık yok, yeni çizim çağrısı yok: karavan ve tavan çadırı gözü eldeki araç modelinin içine koyar.
@@ -276,4 +328,10 @@ bezde damla, brandadan süzülen su, en yakın örtü), `game.gd` ve `needs.gd` 
   ve +2 çağrı, +1.118 ve +1.122 üçgen). Yerin sis hesabı yalnız göz 6 m yer değiştirince sorulur (sis katsayısı ve
   taban birlikte 61 µs, bilgisayarda). Eşyanın ıslanması saniyede bir, kurulu eşya başına tek hesaptır; eşya yalnız
   kuru, nemli, ıslak arasında geçerken yeniden çizilir.
+- K6 (3.0.19): iki yeni model, toplam 556 üçgen (su deposu 304, buzluk 252). Aynı yerden aynı bakışla (Ultra,
+  1300×600), Sazlık Koyu yakınında masa, sandalye, kilim, ocak ve lambalı kamp: ikisi yokken 687 çizim çağrısı,
+  2.448.028 üçgen; ikisi kuruluyken 690 çağrı, 2.450.182 üçgen (+3 çağrı, +2.154 üçgen, %0,09; gölge geçişleri
+  dahil). Yeni ışık, yeni doku, yeni ses yok. Yolların denetimi saniyede dört kez çalışır: hiçbir yol açık değilken
+  çağrı başına 50 µs (bilgisayarda), beş yol da açıkken hiç hesap yapmaz. Kamp rafı ve defter yalnız pencere açıkken
+  çizilir.
 - Telefonda henüz ölçülmedi.

@@ -166,6 +166,7 @@ func _watch() -> void:
 	if seen_: story.tell("discover"); story.news.append({kind = "sight", text = seen_.name, pay = 0, note = "Seyir noktası %d/%d" % [sights.found.size(), sights.list().size()]})
 	var quiet := retreats.step(.25, place(), 0.0 if walker else truck.linear_velocity.length()) # a quiet place to camp, come upon (K4)
 	if quiet: story.news.append({kind = "sight", text = quiet.name, pay = 0, note = "Yalnız kamp yeri %d/%d · %s" % [retreats.found.size(), Retreat.list().size(), quiet.mood]})
+	for way in Camping.look(camp): story.news.append({kind = "way", text = way, pay = 0, note = "Kamp defterinde yeni bir yol açıldı"}) # a way of camping made whole (K6)
 	if story.step().get("on", "") == "summit": var c: Array = World.t.campgrounds[1]; if Vector2(truck.global_position.x - c[1], truck.global_position.z - c[2]).length() < 32: story.tell("summit")
 	story.look()
 	if n % 30 == 0: guide = Guide.find(self)

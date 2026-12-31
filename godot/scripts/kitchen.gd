@@ -26,8 +26,10 @@ const COLD := 28.0 ## a tin eaten cold, out of the bag
 
 static func drink(of: String) -> bool: return SERVE[MENU[of][6]][5]
 ## The kitchen box rides in the truck: the cook reaches it from a few steps away. The thermos goes along on foot, and
-## the pot is the one the truck was packed with.
-static func at_hand(c: Camp) -> bool: return c.feet.distance_to(c.truck.global_position) < NEAR
+## the pot is the one the truck was packed with. A cooler set out at the camp is the same box carried there (K6).
+static func at_hand(c: Camp) -> bool: return c.feet.distance_to(c.truck.global_position) < NEAR or c.kit.any(func(t: Dictionary) -> bool: return t.id == "cooler" and Vector2(t.x - c.feet.x, t.z - c.feet.z).length() < NEAR)
+## Water for a dish: the small can, and the keg when it is at hand.
+static func water(c: Camp) -> float: return c.can + (c.keg if c.keg_near() else 0.0)
 static func stock(c: Camp, id: String) -> int: return c.bag.count(id) + c.trunk.count(id) if id == "pot" else c.galley.count(id) if id == "thermos" or at_hand(c) else 0
 static func stocked(c: Camp) -> bool: return at_hand(c) and FOOD.any(func(id: String) -> bool: return c.galley.count(id) > 0)
 static func heats(c: Camp) -> Array: return c.fires + c.kit.filter(func(t: Dictionary) -> bool: return t.id == "camp_stove")
@@ -41,14 +43,14 @@ static func lacks(c: Camp, of: String, heat: Dictionary) -> String:
 	if m[1] and not stock(c, m[1]): return low(Bag.ITEMS[m[1]][0]) + " yok"
 	if m[1] and busy(c, m[1]): return low(Bag.ITEMS[m[1]][0]) + " kullanımda"
 	for id in m[2]: if stock(c, id) < m[2][id]: return (low(Bag.ITEMS[id][0]) + " yok") if m[2][id] == 1 else "%d %s gerek" % [m[2][id], low(Bag.ITEMS[id][0])]
-	if c.can < m[3] - .001: return "su yok"
+	if water(c) < m[3] - .001: return "su yok"
 	return ""
 static func start(c: Camp, of: String, heat: Dictionary) -> String:
 	if heat.has("pot") or heat.has("brew"): return "Üstü dolu"
 	if not heat.lit: return "Önce yak"
 	var why := lacks(c, of, heat); if why: return why[0].to_upper() + why.substr(1)
 	var m: Array = MENU[of]; for id in m[2]: c.galley.remove(id, m[2][id])
-	c.can = maxf(0, c.can - m[3]); heat.brew = {of = of, t = 0.0, left = m[5]}; c.changed += 1; c.sounds.append("glance"); return "%s %s" % [m[0], "ateşte" if heat.has("fuel") else "ocakta"]
+	var own := minf(c.can, m[3]); c.can -= own; c.keg = maxf(0, c.keg - (m[3] - own)); heat.brew = {of = of, t = 0.0, left = m[5]}; c.changed += 1; c.sounds.append("glance"); return "%s %s" % [m[0], "ateşte" if heat.has("fuel") else "ocakta"]
 static func ready(heat: Dictionary) -> bool: return heat.has("brew") and heat.brew.t >= MENU[heat.brew.of][4]
 static func step(c: Camp, heat: Dictionary, dt: float) -> void:
 	if not heat.has("brew") or not heat.lit or ready(heat): return
@@ -83,7 +85,7 @@ static func takes(of: String) -> String:
 static func shelf(c: Camp) -> String:
 	if not at_hand(c): return "Mutfak kutusu araçta kaldı · araç yakında olmalı"
 	var l := FOOD.filter(func(id: String) -> bool: return c.galley.count(id) > 0).map(func(id: String) -> String: return "%d %s" % [c.galley.count(id), low(Bag.ITEMS[id][0])])
-	return "Kutuda: %s · bidonda %s L su" % [", ".join(l) if l else "yiyecek yok", Camp.litres(c.can)]
+	return "Kutuda: %s · bidonda %s L su%s" % [", ".join(l) if l else "yiyecek yok", Camp.litres(c.can), " · depoda %s L" % Camp.litres(c.keg) if c.keg > 0 and c.keg_near() else ""]
 static func hot(c: Camp) -> bool: return not c.flask.is_empty() and c.clock - c.flask.at < KEEPS
 static func flask_text(c: Camp) -> String: return "" if c.flask.is_empty() else "%d %s %s%s" % [c.flask.n, SERVE[MENU[c.flask.of][6]][4], MENU[c.flask.of][0].to_lower(), "" if hot(c) else " · ılık"]
 ## A cup out of the thermos, into the hand.
