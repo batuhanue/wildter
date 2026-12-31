@@ -2,11 +2,11 @@ class_name BigMap extends Control
 ## The big map (src/client/bigMap.ts): the valley itself from above (overview.gd) under cream pins, the road to the goal
 ## and the player's arrow. One finger drags, two zoom and turn, a tap puts a mark down and the drive to it is drawn.
 const PINK := Color("ff4fa3")
-const FILL := {pin = "e8503f", truck = "3d4a3a", camp = "5d7a48", tent = "7f9a68", fire = "e2762f", water = "3f82b5", wood = "8a6340", job = "ff4fa3", offer = "f2a24a", depot = "8f7a55", shop = "8a5fb0", fuel = "b5452f", sale = "cfae5a", home = "4f8d4a", goal = "f2a24a", view = "3f8f86", town = "7a5638", lake = "3f82b5"}
-const PIC := {truck = "truck", camp = "camp", tent = "tent", fire = "warmth", water = "water", wood = "wood", job = "log", offer = "log", depot = "log", shop = "shop", fuel = "fuel", sale = "coin", home = "home", town = "home", lake = "water", view = "view"}
+const FILL := {wait = "5b6b8c", stranger = "8a5fa8", pin = "e8503f", truck = "3d4a3a", camp = "5d7a48", tent = "7f9a68", fire = "e2762f", water = "3f82b5", wood = "8a6340", job = "ff4fa3", offer = "f2a24a", depot = "8f7a55", shop = "8a5fb0", fuel = "b5452f", sale = "cfae5a", home = "4f8d4a", goal = "f2a24a", view = "3f8f86", town = "7a5638", lake = "3f82b5"}
+const PIC := {stranger = "hand", truck = "truck", camp = "camp", tent = "tent", fire = "warmth", water = "water", wood = "wood", job = "log", offer = "log", depot = "log", shop = "shop", fuel = "fuel", sale = "coin", home = "home", town = "home", lake = "water", view = "view"}
 const CSS := Overview.CSS
 ## What is called by its name, in the order it gets room on the screen, and from how near.
-const NAMED := {goal = ["Görev", 0.0], job = ["Teslimat", 0.0], pin = ["", 0.0], truck = ["Araç", 0.0], camp = ["Kamp", 0.0], home = ["Arsam", 0.0], town = ["", 0.0], lake = ["", .3], view = ["", .45], fuel = ["Yakıt", .9], shop = ["Market", 1.4], offer = ["İş", 1.4], depot = ["Kereste", 2.2]}
+const NAMED := {goal = ["Görev", 0.0], wait = ["Görev", 0.0], stranger = ["", 0.0], job = ["Teslimat", 0.0], pin = ["", 0.0], truck = ["Araç", 0.0], camp = ["Kamp", 0.0], home = ["Arsam", 0.0], town = ["", 0.0], lake = ["", .3], view = ["", .45], fuel = ["Yakıt", .9], shop = ["Market", 1.4], offer = ["İş", 1.4], depot = ["Kereste", 2.2]}
 ## Everyday things: a small round sign, only when close enough to walk there.
 const NEAR := {sale = .55, fire = 1.1, tent = 1.1, water = 1.6, wood = 4.5}
 const R := 23.0
@@ -120,6 +120,13 @@ func list() -> Array:
 	if j: res.append(["job", j.x, j.z])
 	else: for y in game.freight.offers.map(func(o: Dictionary) -> Dictionary: return o.from): if not res.any(func(m: Array) -> bool: return m[0] == "offer" and m[1] == y.x): res.append(["offer", y.x, y.z])
 	if game.walker and game.camp.hangar.owned: var p := game.truck.global_position; res.append(["truck", p.x, p.z])
+	if game.director.now.get("seen", false) and not game.director.now.get("done", false): res.append(["stranger", game.director.now.x, game.director.now.z, game.director.title()])
+	var held: Array = [] # missions that wait at one place share one mark
+	for w in game.waits:
+		var same := held.filter(func(o: Array) -> bool: return Vector2(o[1] - w.at.x, o[2] - w.at.z).length() < 14)
+		if same: same[0][4] += 1; same[0][3] = "%s +%d" % [same[0][5], same[0][4]]
+		else: held.append(["wait", w.at.x, w.at.z, w.name, 0, w.name])
+	res.append_array(held)
 	if game.guide != Vector3.INF: res.append(["goal", game.guide.x, game.guide.z])
 	if game.mark != Vector3.INF: res.append(["pin", game.mark.x, game.mark.z])
 	return res
@@ -158,14 +165,17 @@ func _unhandled_key_input(e: InputEvent) -> void:
 func _notification(what: int) -> void: if what == NOTIFICATION_WM_GO_BACK_REQUEST and visible: close.call_deferred()
 
 ## The mark of the mission, on the small map and in the world.
-static func lozenge(on: CanvasItem, p: Vector2, r: float, a := 1.0) -> void:
-	for k in [[1.3, Color("2a2115")], [1.0, Color("f2a24a")], [.36, Color("2a2115")]]: var u: float = r * k[0]; on.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -u), p + Vector2(u, 0), p + Vector2(0, u), p - Vector2(u, 0)]), Color(k[1], a))
+static func lozenge(on: CanvasItem, p: Vector2, r: float, a := 1.0, hollow := false) -> void:
+	for k in [[1.15, Color("2a2115")], [.86, Color("f6f1e2")], [.5, Color("2a2115")]] if hollow else [[1.3, Color("2a2115")], [1.0, Color("f2a24a")], [.36, Color("2a2115")]]: var u: float = r * k[0]; on.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -u), p + Vector2(u, 0), p + Vector2(0, u), p - Vector2(u, 0)]), Color(k[1], a))
 
 static func sign_(on: CanvasItem, kind: String, p: Vector2, r: float) -> void:
 	if kind == "pin":
 		var c := p - Vector2(0, r * 1.5); var l := PackedVector2Array(); for i in 17: l.append(c + Vector2.from_angle(PI * .85 + i / 16.0 * PI * 1.3) * r * .95)
 		l.append(p); on.draw_colored_polygon(l, Color("e8503f")); l.append(l[0]); on.draw_polyline(l, Color.WHITE, r * .2, true); on.draw_circle(c, r * .34, Color.WHITE, true, -1, true); return
 	if kind == "goal": lozenge(on, p, r); return
+	if kind == "wait": # a mission nobody leads yet: the same mark, hollow
+		for k in [[1.15, Color("2a2115")], [.86, Color("f6f1e2")], [.5, Color("2a2115")]]: var u: float = r * k[0]; on.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -u), p + Vector2(u, 0), p + Vector2(0, u), p - Vector2(u, 0)]), k[1])
+		return
 	on.draw_circle(p, r, Color(FILL[kind]), true, -1, true); on.draw_arc(p, r, 0, TAU, 32, Color("f6f1e2"), r * .18, true); on.draw_texture_rect(Ui.icon(PIC[kind], 44, 2.4), Rect2(p - Vector2(r, r) * .66, Vector2(r, r) * 1.32), false, Color("f6f1e2"))
 
 func _from(kind: String) -> float: return (NAMED[kind][1] if NAMED.has(kind) else NEAR.get(kind, .8)) * CSS
@@ -187,7 +197,7 @@ func _pin(kind: String, s: String, p: Vector2) -> void:
 	signs.draw_set_transform(p, 0, Vector2(1, .43)); signs.draw_circle(Vector2.ZERO, 11, Color("1c221659"), true, -1, true); signs.draw_set_transform(p)
 	signs.draw_colored_polygon(body, CREAM); signs.draw_polyline(body + PackedVector2Array([body[0]]), Color("2a2f22"), 2.6, true); var c := Vector2(0, -R * 2.4)
 	signs.draw_circle(c, R * (.44 if kind == "pin" else .72), Color(FILL[kind]), true, -1, true)
-	if kind == "goal": signs.draw_line(c + Vector2(0, -8), c + Vector2(0, 2), CREAM, 4.6, true); signs.draw_circle(c + Vector2(0, 8), 2.5, CREAM, true, -1, true)
+	if kind in ["goal", "wait"]: signs.draw_line(c + Vector2(0, -8), c + Vector2(0, 2), CREAM, 4.6, true); signs.draw_circle(c + Vector2(0, 8), 2.5, CREAM, true, -1, true)
 	elif kind != "pin": signs.draw_texture_rect(Ui.icon(PIC[kind], 44, 2.4), Rect2(c - Vector2(R, R) * .5, Vector2(R, R)), false, CREAM)
 	signs.draw_set_transform(Vector2.ZERO)
 

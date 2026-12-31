@@ -56,7 +56,7 @@ class Pad extends Control:
 
 class Marks extends Control:
 	## Upright markers over the turning map: north, the parked truck, the player.
-	var heading := 0.0; var truck := Vector2.INF; var camp := Vector2.INF; var pin := Vector2.INF; var pump := Vector2.INF; var route := PackedVector2Array(); var far := ""
+	var heading := 0.0; var truck := Vector2.INF; var camp := Vector2.INF; var pin := Vector2.INF; var pump := Vector2.INF; var route := PackedVector2Array(); var far := ""; var waits := PackedVector2Array(); var stranger := Vector2.INF
 	func _draw() -> void:
 		var c := size * Vector2(.5, .58); var half := size * .5 - Vector2(17, 17); var n := Vector2(-sin(heading), -cos(heading)); var p := _edge(c, n, half)
 		if route.size() > 1:
@@ -67,6 +67,8 @@ class Marks extends Control:
 		if pump != Vector2.INF: # the nearest diesel; low on it, held at the edge
 			var q := c + pump; if not Rect2(size * .5 - half, half * 2).has_point(q): q = _edge(c, pump.normalized(), half)
 			BigMap.sign_(self, "fuel", q, 9)
+		for w in waits: if Rect2(size * .5 - half, half * 2).has_point(c + w): BigMap.sign_(self, "wait", c + w, 8)
+		if stranger != Vector2.INF and Rect2(size * .5 - half, half * 2).has_point(c + stranger): BigMap.sign_(self, "stranger", c + stranger, 9)
 		if pin != Vector2.INF:
 			var q := c + pin; if not Rect2(size * .5 - half, half * 2).has_point(q): q = _edge(c, pin.normalized(), half)
 			BigMap.sign_(self, "pin", q, 9)
@@ -262,7 +264,7 @@ func _marks() -> void:
 	var list: Array[Dictionary] = []; var a := game.aim; var at: Vector3 = a.get("at", Vector3.INF)
 	if walking and not game.camp.work:
 		if at != Vector3.INF: list.append({kind = a.kind, at = at, icon = a.icon, main = true, e = a.e, alt = a.x, alt_icon = a.x_icon, title = a.name})
-		if near and not game.camp.hands_full():
+		if near and not game.camp.hands_full() and game.camp.den.is_empty(): # nobody boards from a bed
 			var eye := game.cam.global_position; var l := game.camp.spot(Cars.at.side); var r := game.camp.spot(Cars.at.side * Vector3(-1, 1, 1)); var p := l if eye.distance_squared_to(l) < eye.distance_squared_to(r) else r; p.y = game.truck.global_position.y + Cars.at.side.y
 			if (p - eye).normalized().dot(-game.cam.global_basis.z) > .3: list.append({kind = "door", at = p, icon = "door", main = at == Vector3.INF, e = "Bin", alt = "", alt_icon = "", title = ""})
 		for m in game.about:
@@ -326,8 +328,10 @@ func _frame(dt: float) -> void:
 	if walking and game.camp.hangar.owned: var d := (game.truck.global_position - p) / 1.15; to = Vector2(-d.x, -d.z).rotated(h)
 	# Everything on the small map moves with the ground under it, so any step redraws the signs.
 	if finding >= 0 and WorkerThreadPool.is_task_completed(finding): WorkerThreadPool.wait_for_task_completion(finding); finding = -1; seen = Vector3.INF; if found.to == game.goal() and found.blocked == game.blocked_road() and found.north == game.freight.northern_block(): way = found.way
-	if p.distance_squared_to(seen) > .04 or absf(angle_difference(marks.heading, -h)) > .004 or (to == Vector2.INF) != (marks.truck == Vector2.INF) or game.goal() != marked:
-		seen = p; marks.heading = -h; marks.truck = to; marks.camp = _camp(p, h); marks.pump = _pump(p, h); marks.pin = Vector2.INF
+	if p.distance_squared_to(seen) > .04 or absf(angle_difference(marks.heading, -h)) > .004 or (to == Vector2.INF) != (marks.truck == Vector2.INF) or game.goal() != marked or game.waits.size() != marks.waits.size() or (marks.stranger == Vector2.INF) == game.director.now.get("seen", false):
+		seen = p; marks.heading = -h; marks.truck = to; marks.camp = _camp(p, h); marks.pump = _pump(p, h); marks.pin = Vector2.INF; var dn: Dictionary = game.director.now; marks.stranger = Vector2.INF
+		if dn.get("seen", false) and not dn.get("done", false): var ds: Vector3 = (game.director.at() - p) / 1.15; marks.stranger = Vector2(-ds.x, -ds.z).rotated(h)
+		marks.waits = PackedVector2Array(game.waits.map(func(w: Dictionary) -> Vector2: var d: Vector3 = (w.at - p) / 1.15; return Vector2(-d.x, -d.z).rotated(h)))
 		var to_ := game.goal()
 		if to_ != Vector3.INF:
 			if to_ != marked: way = {points = PackedVector2Array(), length = Vector2(to_.x - p.x, to_.z - p.z).length()}; routed = 0

@@ -26,12 +26,29 @@ func _ready() -> void:
 		var a: Dictionary = await offered(Vector3(.2, 0, front + .75), g.truck.global_transform.affine_inverse() * c.spot(Cars.at.hood)); check(k + "kaput %s" % a.get("kind", "-"), a.get("kind", "") == "hood")
 		a = await offered(Vector3(0, 0, back - .8), g.truck.global_transform.affine_inverse() * c.spot(Cars.at.trunk)); check(k + "bagaj %s" % a.get("kind", "-"), a.get("kind", "") == "trunk")
 		var b := Cars.at.board as Vector3; a = await offered(Vector3(b.x * .6, 0, back - .9) if absf(b.x) < side else Vector3(b.x - 1.0, 0, b.z), g.truck.global_transform.affine_inverse() * c.spot(b)); check(k + "levha %s" % a.get("kind", "-"), a.get("kind", "") == "boards")
+		# A van or a camper is slept in: asked at either flank, the eye goes inside, between the walls and under the roof.
+		if Cars.at.berth != Vector3.ZERO:
+			for e in [-1, 1]:
+				var bp := Vector3(e * (side + .05), Cars.at.berth.y + .75, Cars.at.berth.z); a = await offered(Vector3(e * (side + 1.1), 0, Cars.at.berth.z), bp); check(k + "yatak %d %s" % [e, a.get("kind", "-")], a.get("kind", "") == "berth" and a.e == "İçeri gir")
+			g.aim = a; g.act(); await wait(3); var inv := g.truck.global_transform.affine_inverse(); var le := inv * g.walker.eye(); var roof: float = s.high
+			check(k + "içeride oturur %s tavan %.2f" % [le, roof], c.den.get("id", "") == "berth" and absf(le.x) < s.wide - .25 and le.y < roof - .12 and le.y > Cars.at.berth.y + .5 and le.z < front - 1.0 and le.z > back + .3)
+			g._aim(); check(k + "yatağın düğmeleri", g.aim.get("kind", "") == "den" and g.aim.e == "Uyu" and g.aim.name == Cars.at.cabin)
+			g.walker.seat = c.enter(c.den, true); await wait(2); le = inv * g.walker.eye(); check(k + "içeride uzanır %s" % le, c.lying and le.y > Cars.at.berth.y + .15 and le.y < roof - .3)
+			var t0 := g.day.day * 1440 + g.day.minutes; c.needs.energy = 20; c.sleep(g.day, c.den, 7); check(k + "içeride uyur", c.needs.energy > 25 and g.day.day * 1440 + g.day.minutes > t0)
+			g.walker.seat = Vector3.INF; await wait(3); check(k + "dışarı çıkar", c.den.is_empty())
+		else: check(k + "yatak yok", not "berth" in Cars.of(id))
 		if Cars.at.roost == Vector3.ZERO: check(k + "kamp yok", not "camp" in Cars.of(id)); continue
 		for e in [-1, 1]:
 			a = await offered(Vector3(e * (side + 1.0), 0, Cars.at.roost.z), g.truck.global_transform.affine_inverse() * c.spot(Cars.at.roost * Vector3(e, 1, 1))); check(k + "çatı %d %s" % [e, a.get("kind", "-")], a.get("kind", "") == "roost" and a.e == "Aç")
 		check(k + "yolda kapalı", g.tent == 0 and g.view.camp == 0); g.aim = a; g.act(); await wait(150); check(k + "açıldı", c.pitched and g.tent == 1 and g.view.camp == 1); var was := g.day.day * 1440 + g.day.minutes
-		g.aim = c.target(g.walker.eye(), g.yaw, g.pitch); a = await offered(Vector3(side + 1.0, 0, Cars.at.roost.z), g.truck.global_transform.affine_inverse() * c.spot(Cars.at.roost)); check(k + "uyu " + str(a.get("e", "")), a.get("e", "") == "Uyu" and a.x == "Topla")
-		c.needs.energy = 20; c.sleep(g.day, {id = "camper", x = g.truck.position.x, y = 0, z = g.truck.position.z, yaw = 0.0}, 7); check(k + "dinlendi", c.needs.energy > 25 and g.day.day * 1440 + g.day.minutes > was)
+		g.aim = c.target(g.walker.eye(), g.yaw, g.pitch); a = await offered(Vector3(side + 1.0, 0, Cars.at.roost.z), g.truck.global_transform.affine_inverse() * c.spot(Cars.at.roost)); check(k + "çık " + str(a.get("e", "")), a.get("e", "") == "Çık" and a.x == "Topla")
+		# Up the ladder: the eye sits in the doorway over the flank, lies inside over the roof, and sleeps from there.
+		g.aim = a; g.act(); await wait(3); var inv := g.truck.global_transform.affine_inverse(); var le := inv * g.walker.eye(); var base: float = Cars.at.roost.y
+		check(k + "çadırda oturur %s" % le, c.den.get("id", "") == "roost" and g.walker.seat != Vector3.INF and le.y > base + .2 and le.y < base + .9 and absf(le.x) > side + .1 and absf(le.x) < side + .45)
+		g._aim(); check(k + "çadırın düğmeleri", g.aim.get("kind", "") == "den" and g.aim.e == "Uyu" and g.aim.x == "Uzan" and g.aim.name == Cars.at.bed)
+		g.walker.seat = c.enter(c.den, true); await wait(2); le = inv * g.walker.eye(); check(k + "çadırda uzanır %s" % le, c.lying and absf(le.x) < .2 and le.y > base - .05 and le.y < base + .45)
+		c.needs.energy = 20; c.sleep(g.day, c.den, 7); check(k + "dinlendi", c.needs.energy > 25 and g.day.day * 1440 + g.day.minutes > was)
+		g.walker.seat = Vector3.INF; await wait(3); check(k + "iner", c.den.is_empty())
 		g.leave_walk(); await wait(150); check(k + "binince toplanır", not c.pitched and g.tent == 0 and g.view.camp == 0)
 	if ids.size() == Cars.table().size(): check("elli ayrı ses %d" % heard.size(), heard.size() == 50)
 	print("araçlar: %d kontrol, %d hata" % [n, bad]); get_tree().quit(1 if bad else 0)

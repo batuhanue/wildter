@@ -7,6 +7,20 @@ const LEVELS := [0, 100, 250, 450, 700, 1000, 1400, 1850, 2350, 2900, 3500, 4200
 const SIDE := {fish = 10, fell = 12, deliver = 50, sell = 4, stack = 1, sleep = 10, boil = 6, tie = 3, discover = 40}
 static var book: Array = []
 var chapter := 1; var xp := 0.0; var done := {}; var counts := {}; var lead := ""; var news: Array[Dictionary] = []; var shown := ""
+## Free roaming, as the game is played: no mission leads until the player goes to where it waits or picks it from the list.
+## Everything still counts in silence. Off in the tests of the old chain and for the test driver, which follow one mission after the other.
+var roam := false
+## Where a mission waits for the player (a place Guide knows). "" waits nowhere: it only counts along.
+const WAITS := {barinak = "home", su = "campfire", odunluk = "campaxe", aksam = "campshore", gece = "home", koy = "pump", daggolu = "pump", ilkis = "board", donus = "board", karadere = "board", akdag = "board", golhisar = "board", tunel = "board",
+	yenikamp = "shop", atolye = "shop", anakamp = "shop", yerlesik = "part", arsa = "plot", malzeme = "plot", ev = "plot", manzara = "", kasif = "", vadi = "", nakliye = "", erzak = "", birikim = "", balikci = ""}
+func guided() -> bool: return not roam or book[chapter].id == "prolog"
+## Lets the mission at hand go: it waits where it was, with what was done for it.
+func release() -> void:
+	var id: String = now().get("id", "")
+	if id: off[id] = true
+	lead = ""; shown = ""; _now = {}
+## What the player has let go: it waits on the map, and walking past does not start it again. Picked from the list it is back.
+var off := {}
 var fact := func(_what: String) -> float: return 0.0
 var pay := func(_n: int) -> void: pass
 
@@ -29,9 +43,9 @@ func open() -> Array: return missions().filter(ready)
 func now() -> Dictionary:
 	if lead != _at or not _now or done.has(_now.id):
 		_now = {}; _at = lead
-		for m in missions(): if ready(m) and (m.id == lead or not _now): _now = m
+		for m in missions(): if ready(m) and (m.id == lead or (not _now and guided())): _now = m
 	return _now
-func choose(id: String) -> void: if open().any(func(m: Dictionary) -> bool: return m.id == id): lead = id; shown = ""; look()
+func choose(id: String) -> void: if open().any(func(m: Dictionary) -> bool: return m.id == id): lead = id; off.erase(id); shown = ""; look()
 var _now := {}; var _at := ""
 var count: PackedFloat64Array:
 	get: return counts.get(now().get("id", ""), PackedFloat64Array())
@@ -80,28 +94,34 @@ func look() -> void:
 			var i := turn(); var key := "%s%d" % [now().get("id", ""), i]
 			if i >= 0 and key != shown: shown = key; news.append({kind = "step", text = step().text, pay = 0})
 			return
-		var coins := int(ended.get("pay", 0)); var led: bool = now().id == ended.id; done[ended.id] = true; counts.erase(ended.id); news.append({kind = "mission", text = ended.name, pay = coins})
+		var coins := int(ended.get("pay", 0)); var led: bool = now().get("id", "") == ended.id; var before := open().map(func(m: Dictionary) -> String: return m.id); var tutor := guided(); done[ended.id] = true; counts.erase(ended.id); news.append({kind = "mission", text = ended.name, pay = coins})
 		if ended.has("message"): news.back().note = ended.message
 		if coins: pay.call(coins)
 		_gain(ended.xp)
-		if led: # on with what this one opened, or with whatever is first
+		if not tutor: # free: nothing takes the lead by itself, what has opened is only announced
+			if led: lead = ""
+			for m in open(): if not m.id in before and WAITS.get(m.id, "x") != "": news.append({kind = "offer", text = m.name, pay = 0, note = "Yeni görev · haritada bekliyor"})
+		elif led: # on with what this one opened, or with whatever is first
 			lead = ""
 			for id in ended.get("next", []):
 				if not lead and open().any(func(m: Dictionary) -> bool: return m.id == id): lead = id
 			for m in open(): if not lead and ended.id in m.get("needs", []): lead = m.id
-		if open().is_empty() and chapter + 1 < book.size() and book[chapter + 1].missions: chapter += 1; news.append({kind = "chapter", text = book[chapter].name, pay = 0})
+		if open().is_empty() and chapter + 1 < book.size() and book[chapter + 1].missions:
+			chapter += 1; news.append({kind = "chapter", text = book[chapter].name, pay = 0}); _begin()
+			if tutor and roam and open(): lead = open()[0].id # the first one after the prologue is handed over; from then on the valley is the player's
 		_begin()
 
 func snapshot() -> Dictionary:
 	var all := {}
 	for id in counts: all[id] = Array(counts[id])
-	return {chapter = chapter, book = book[chapter].id, xp = roundi(xp), done = done.keys(), at = now().get("id", ""), count = Array(count), all = all}
+	return {chapter = chapter, book = book[chapter].id, xp = roundi(xp), done = done.keys(), at = now().get("id", ""), count = Array(count), all = all, off = off.keys()}
 func restore(d: Variant) -> void:
 	if not d is Dictionary: return
 	if d.get("book") is String and place(d.book) >= 0: chapter = place(d.book)
 	elif Things.number(d.get("chapter")): chapter = clampi(int(d.chapter) + place("camligol"), 0, book.size() - 1)
 	if Things.number(d.get("xp")): xp = clampf(d.xp, 0, 1e6)
 	if d.get("done") is Array: done.clear(); for c in book: for m in c.missions: if d.done.has(m.id): done[m.id] = true
+	off.clear(); if d.get("off") is Array: for id in d.off: if id is String: off[id] = true
 	counts.clear(); _begin(); var at: Variant = d.get("at"); lead = at if at is String and counts.has(at) else ""
 	# Before 3.0 only the mission at hand was kept. A mission that has changed since the save begins again.
 	var all: Dictionary = d.all if d.get("all") is Dictionary else {at: d.get("count")} if at is String else {}

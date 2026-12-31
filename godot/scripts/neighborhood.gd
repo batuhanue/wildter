@@ -6,7 +6,8 @@ const Traffic := preload("res://scripts/resident_traffic.gd")
 const Profiles := preload("res://scripts/population.gd")
 const LIMITS := [6,10,14,20]
 const RANGE := [32,40,48,56]
-const FIRST := ["Ahmet","Hasan","Ömer","Mustafa","Mehmet","Doğan","Selim","Hasip","Can","Engin","Recep","Hakan","Cihan","Yaşar","Eren","Suat","Fikret","Aziz","Tarık","Hüseyin","Enes","Erol","Emre","Tahir","Veli","Şahin","Rıza","Oktay","Nihat","Fırat","Burak","Yunus"]
+## Every second one a woman: the valley is not a village of men.
+const FIRST := ["Ahmet","Ayşe","Ömer","Fatma","Mehmet","Zeynep","Selim","Hatice","Can","Elif","Recep","Emine","Cihan","Meryem","Eren","Sevgi","Fikret","Gülsüm","Tarık","Hacer","Enes","Nermin","Emre","Sultan","Veli","Şükran","Rıza","Dilek","Nihat","Songül","Burak","Yasemin"]
 const LAST := ["Yılmaz","Çetin","Bulut","Kaya","Arslan","Sönmez","Aydın","Şen","Özdemir","Koç","Güler","Demir","Uçar","Taş","Kaplan","Çelik"]
 const JOBS := {
 	market=["Manav","Pazarcı"], repair_shop=["Kaportacı","Lastikçi"], workshop=["Demirci","Kaynakçı"],

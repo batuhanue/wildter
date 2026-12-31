@@ -9,6 +9,7 @@ const COST := 3
 const WATER := {can = 5.0, sip = .5, pot = 3.0, boil = 24.0, start = 1.0} ## litres, and seconds over the fire
 const TORCH_MINUTES := 240.0
 var locals: Array[Node3D] = []
+var strangers: Array = [] ## whoever waits by the road with a trouble: {at, title, e}
 var plots: Plots; var shops := []; var boards := []
 var fuel := Fuel.new(); var barns: Barns; var hangar: Hangar; var things: Things; var needs: Needs; var truck: Truck
 var bag := Bag.new(8); var trunk := Bag.new(12); var trunk_open := false; var hood_open := false; var pitched := false ## the roof of a camper is up (Cars.at.roost)
@@ -88,8 +89,22 @@ func at_plot(q: Dictionary, look := false) -> Variant:
 var den := {}; var lying := false
 func enter(t: Dictionary, lie := false) -> Vector3:
 	var low: bool = t.id == "shelter"; var y: float = t.get("yaw", t.site.yaw if t.has("site") else 0.0); var f := Vector3(sin(y), 0, cos(y)); var side := Vector3(f.z, 0, -f.x)
+	if t.has("car"): # a bed that travels: inside a camper, or up in its roof tent
+		# Sitting up in a roof tent is sitting in its doorway over the ladder, the country below; lying is inside.
+		var up: bool = t.id == "roost"; var e: float = t.get("side", 1.0); var o := truck.global_basis.x * e; var at: Vector3 = t.car + Vector3(0, .30 if lie else .75 if up else .74, 0)
+		if up and not lie: at.x = e * (Cars.at.roost.x + .27) # clear of the porch's cloth
+		if not is_same(den, t) or lie != lying: face = atan2(o.x, o.z)
+		den = t; lying = lie; return spot(at)
 	if not is_same(den, t): face = y
-	den = t; lying = lie; return Vector3(t.x, World.height(t.x, t.z), t.z) + (f * -.7 + side * -.55 + Vector3(0, .42, 0) if lie else f * (-.1 if low else -.4) + Vector3(0, .88 if low else .95, 0))
+	den = t; lying = lie; var at := Vector3(t.x, World.height(t.x, t.z), t.z) + (f * -.7 + side * -.55 + Vector3(0, .42, 0) if lie else f * (.35 if low else -.4) + Vector3(0, .88 if low else .95, 0))
+	return under(at) if low else at
+## The bed a vehicle carries: inside it, or up in its roof tent.
+func bed(up: bool, side := 1.0) -> Dictionary: var c := truck.global_position; return {id = "roost" if up else "berth", side = side, car = Cars.at.roost * Vector3(0, 1, 1) - Vector3(0, .30, 0) if up else Cars.at.berth, x = c.x, y = c.y, z = c.z, yaw = truck.global_rotation.y}
+## Under the canvas of the shelter the eye keeps a hand's breadth below the cloth as it hangs now, however the ground
+## lies and however the wind fills it; never lower than a head on the ground.
+func under(at: Vector3) -> Vector3:
+	var top := shelter.head(at.x, at.z); var floor_ := World.height(at.x, at.z)
+	return Vector3(at.x, clampf(at.y, floor_ + .30, maxf(floor_ + .30, top - .34)), at.z) if top < INF else at
 func hands_full() -> bool: return not hand.is_empty() and hand.id != "oil_lantern"
 func beside(x: float, z: float) -> Vector3: return truck.global_position + Basis(Vector3.UP, truck.global_basis.get_euler().y) * Vector3(x, 0, z)
 ## A place on the vehicle in use (Cars.at), as it stands now.
@@ -219,7 +234,9 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 	elif _see(tp, REACH.trunk, .28): _take("trunk", tp, "Bagaj", "bag", "Bagaja bak")
 	if not held and truck.linear_velocity.length() < .3: var hp := spot(Cars.at.hood); if _see(hp, 1.9, .55): _take("hood", hp, "Kaput", "truck", "Kapat" if hood_open else "Aç")
 	if Cars.at.roost != Vector3.ZERO and truck.linear_velocity.length() < .3 and not full: for s in [-1, 1]:
-		var q := spot(Cars.at.roost * Vector3(s, 1, 1)); if _see(q, 2.7, .5): _take("roost", q, Cars.at.bed, "tent", "Uyu" if pitched else "Aç", "Topla" if pitched else "", "tent")
+		var q := spot(Cars.at.roost * Vector3(s, 1, 1)); if _see(q, 2.7, .5): _take("roost", q, Cars.at.bed, "tent", "Çık" if pitched else "Aç", "Topla" if pitched else "", "tent", {side = float(s)})
+	if Cars.at.berth != Vector3.ZERO and truck.linear_velocity.length() < .3 and not full: for s in [-1, 1]:
+		var q := spot(Vector3(s * (Cars.at.side.x + .05), Cars.at.berth.y + .75, Cars.at.berth.z)); if _see(q, 2.4, .5): _take("berth", q, Cars.at.cabin, "bed", "İçeri gir", "", "", {side = float(s)})
 	_gear(eye, held); _fuel(eye, held); shelter.ghost = {}
 	if held.is_empty() or armful("metal"): if shelter.work: var w := shelter.work; _take("shelter", Vector3.INF, "Direk dikiliyor" if w.what == "plant" else "Köşe bağlanıyor", "metal" if w.what == "plant" else "tarp", "Dik" if w.what == "plant" else "Bağla", "", "", {what = "work", i = w.i}); return _best
 	campsite.ghost = {}
@@ -249,6 +266,7 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 		p = hangar.at(Hangar.DESK.x, Hangar.DESK.y, Hangar.DESK.z); if _see(p, 3.4, .35): _take("catalogue", p, "WILDTER araç kataloğu", "log", "Kataloğa bak")
 	for f in taps: var p := Vector3(f.x, f.y + .8, f.z); if absf(p.x - eye.x) < 4 and _see(p, 2.8, .2): _take("tap", p, "Su tankı", "water", "İç, doldur", "Yıkan", "clean")
 	for k in racks: var p := Vector3(k.x, k.y + .9, k.z); if absf(p.x - eye.x) < 4 and _see(p, 2.6, .2): _take("rack", p, "Odunluğun · %d/%d" % [k.left, RACK.full] if k.own else "Odunluk · %d odun" % k.left if k.left else "Odunluk boş", "wood", "Diz" if k.own and wood and k.left < RACK.full else "Odun al" if k.left else "", "Kucakla" if k.left and arm_room("wood") > 0 else "", "hand", {rack = k})
+	for s in strangers: var chest_: Vector3 = s.at + Vector3.UP * 1.35; if absf(chest_.x - eye.x) < 5 and _see(chest_, 3.4, .6): _take("stranger", chest_, s.title, "hand", s.e)
 	for id in locals.size():
 		var person := locals[id]
 		if person.visible:

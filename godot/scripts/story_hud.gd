@@ -53,7 +53,8 @@ func _toast(on: Layer) -> void:
 	var name_: String = ("Yeni bölüm: " if told.kind == "chapter" else "") + told.text; var wide := maxf(f.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x, f.get_string_size(told.note, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x)
 	on.draw_set_transform(Vector2(size.x * .5, 36), 0, Vector2(grow, grow)); var o := Vector2(-wide * .5 - 8, 0); var c := o - Vector2(26, 0); var green := Color("8fd06a", a)
 	# The tick alone: drawn in one stroke past its end, then it settles; crumbs fly off its corner.
-	var d := clampf((t - .1) / .24, 0, 1) * 3; var hop := 1 + .5 * exp(-maxf(0, t - .3) * 9) * cos(maxf(0, t - .3) * 26) * float(t > .3); var p := [c + Vector2(-13, 1) * hop, c + Vector2(-3.5, 10.5) * hop, c + Vector2(15, -11) * hop]
+	var news_: bool = told.kind in ["offer", "start"]; if news_: BigMap.lozenge(on, c, 11 * (1 + .25 * exp(-t * 6)), a) # a mission that waits or begins: its mark, no tick
+	var d := 0.0 if news_ else clampf((t - .1) / .24, 0, 1) * 3; var hop := 1 + .5 * exp(-maxf(0, t - .3) * 9) * cos(maxf(0, t - .3) * 26) * float(t > .3); var p := [c + Vector2(-13, 1) * hop, c + Vector2(-3.5, 10.5) * hop, c + Vector2(15, -11) * hop]
 	for i in 2: if d > i * 1.0: var q0: Vector2 = p[i]; on.draw_line(q0, q0.lerp(p[i + 1], minf(1, d if i == 0 else (d - 1) / 2)), Color(0, 0, 0, a * .4), 10, true)
 	if d > 0: on.draw_line(p[0], p[0].lerp(p[1], minf(1, d)), green, 6, true)
 	if d > .9: on.draw_circle(p[1], 3, green, true, -1, true)
@@ -83,7 +84,10 @@ func note(id: String) -> String:
 ## A tap on the strip: true when it was for it.
 func tap(p: Vector2) -> bool:
 	if list.visible: # another open mission takes the lead; anywhere else closes
-		for id in spots: if spots[id].has_point(p) and game.story.now().get("id", "") != id: choose(id); return true
+		for id in spots: if spots[id].has_point(p):
+			if game.story.now().get("id", "") != id: choose(id)
+			elif not game.story.guided(): game.story.release(); list_at = clock - .2; list.queue_redraw(); game.guide = Guide.find(game); game.waits = Guide.waits(game)
+			return true
 		show_list(false); return true
 	if not strip.visible: return false
 	if p.y < size.y - 200: show_strip(false); return true
@@ -114,7 +118,7 @@ func show_list(on: bool) -> void:
 func rows() -> Array:
 	var s := game.story; var out := []; var now := s.now()
 	for m in s.missions():
-		var at: bool = now and m.id == now.id; out.append(["now" if at else "done" if s.done.has(m.id) else "open" if s.ready(m) else "wait", m.name, "", m.id])
+		var at: bool = now and m.id == now.id; var free := not s.guided(); out.append(["now" if at else "done" if s.done.has(m.id) else "open" if s.ready(m) else "wait", m.name, ("bırak" if at else "haritada" if s.ready(m) and not s.done.has(m.id) and Story.WAITS.get(m.id, "x") != "" else "") if free else "", m.id])
 		if at: for i in m.steps.size(): var need := Story.need(m.steps[i]); out.append(["step done" if s.full(i) else "step", m.steps[i].text, "%d/%d" % [int(s.count[i]), int(need)] if need > 1 else ""])
 	if not now and s.chapter + 1 < Story.book.size(): out.append(["wait", Story.book[s.chapter + 1].name + " · hazırlanıyor", ""])
 	return out
@@ -125,7 +129,7 @@ func _list(on: Layer) -> void:
 	on.draw_line(Vector2(right, y - step * .5), Vector2(right, y + step * (all.size() - .5)), Color(Ui.INK, .35), 2)
 	spots.clear()
 	for r in all:
-		if r[0] == "open": spots[r[3]] = Rect2(x - 20, y - step * .5, right - x + 30, step)
+		if r[0] in ["open", "now"]: spots[r[3]] = Rect2(x - 20, y - step * .5, right - x + 30, step)
 		var kind: String = r[0]; var sub := kind.begins_with("step"); var ok := kind.ends_with("done"); var here := kind == "now"; var a := .64 if kind == "wait" else .72 if ok else 1.0; var px := 19 if sub else 22; var o := x + (34 if sub else 0); var w := 18.0 if sub else 24.0
 		on.draw_texture_rect(Ui.icon("tick" if ok else "cross", 40, 3), Rect2(o, y - w * .5, w, w), false, Color(DONE if ok else OPEN, 1.0 if kind != "wait" else .64)); left(on, Vector2(o + w + 11, y), r[1], px, Color(Ui.AMBER if here else Ui.INK, a), 330 - (34 if sub else 0))
 		if r[2]: left(on, Vector2(right - 40 - Ui.font().get_string_size(r[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x, y), r[2], 19, NOTE)
@@ -133,7 +137,13 @@ func _list(on: Layer) -> void:
 		y += step
 
 # --- The mark in the world: it steps back when the player is there ---
+const NEAR := 70.0 ## how far a waiting mission shows in the world
+var near_was := false
 func _mark(on: Layer) -> void:
+	# What waits near by shows in the world too, small and hollow: the axe on its block is found without a list.
+	if game.walker and not hud.edit and not strip.visible and not list.visible: for w in game.waits:
+		var d: float = w.at.distance_to(game.cam.global_position); if d < 3.0 or d > NEAR or game.cam.is_position_behind(w.at): continue
+		var q := game.cam.unproject_position(w.at + Vector3(0, .35 + sin(clock * 2 + w.at.x) * .04, 0)); if Rect2(Vector2.ZERO, size).grow(20).has_point(q): BigMap.lozenge(on, q, lerpf(15, 10, smoothstep(8.0, 40.0, d)), .85 * smoothstep(NEAR, NEAR - 12.0, d) * smoothstep(3.0, 5.0, d), true)
 	var g := game.guide; if g == Vector3.INF or seen < .02: return
 	var p := g + Vector3(0, .35 + sin(clock * 2) * .04, 0); if game.cam.is_position_behind(p): return
 	var at := game.cam.unproject_position(p); if Rect2(Vector2.ZERO, size).grow(20).has_point(at): BigMap.lozenge(on, at, 13, seen * .92)
@@ -160,28 +170,29 @@ func _frame(dt: float) -> void:
 	if queue and not told:
 		told = queue.pop_front(); var l := []; if told.pay: l.append("+" + Freight.lira(told.pay))
 		while told.kind == "mission" and queue and queue[0].kind == "level": l.append(queue.pop_front().text)
-		told.note = told.note if told.has("note") else " · ".join(l) if l else "Görev tamamlandı" if told.kind == "mission" else ""; told.long = 2.3 if told.kind == "level" else 3.6; told_at = clock; toast.visible = true; hud.clock.visible = false; goal.visible = false; game.heard.append("done")
+		told.note = told.note if told.has("note") else " · ".join(l) if l else "Görev tamamlandı" if told.kind == "mission" else ""; told.long = 2.3 if told.kind == "level" else 3.6; told_at = clock; toast.visible = true; hud.clock.visible = false; goal.visible = false; if not told.kind in ["offer", "start"]: game.heard.append("done")
 	if told: toast.queue_redraw()
 	var i := game.story.turn(); var need := 0.0; var t := ""; var c := ""
 	if i >= 0: var st: Dictionary = game.story.step(); need = Story.need(st); t = st.text; c = "%d/%d" % [int(game.story.count[i]), int(need)] if need > 1 else ""
-	elif game.freight.active.is_empty(): t = "Panodan yeni iş al" # the chapter is over, the valley is not
-	if i >= 0 and game.story.step().get("has") == "pass_crates":
+	elif game.freight.active.is_empty() and game.story.open().is_empty(): t = "Panodan yeni iş al" # the chapter is over, the valley is not
+	elif game.freight.active and game.freight.target().get("name", ""): t = "%s · %s" % [game.freight.target().name, "Yükü indir" if game.freight.logs else "Yükle"] # a job of one's own, no mission leading
+	if (i >= 0 and game.story.step().get("has") == "pass_crates") or (i < 0 and game.freight.active.get("crossing", false)):
 		t = _pass_hint()
 		c = "Erzak %d/4" % game.freight.crossing.crates
-	if i >= 0 and game.story.now().id == "karadere":
+	if (i >= 0 and game.story.now().id == "karadere") or (i < 0 and game.freight.active.has("north")):
 		var job := game.freight.active
 		if job.has("north"):
 			t = job.to.name + " · Yükü indir" if game.freight.logs else "%s · %d %s yükle" % [job.from.name, job.logs, Freight.spec(job).name]
 		elif job: t = "Önce açık işi bitir ya da bırak"
 		elif game.freight.north.phase: t = "İş panosu → Geçit → Karadere’yi sürdür"
-	if i >= 0 and game.story.now().id == "akdag":
+	if (i >= 0 and game.story.now().id == "akdag") or (i < 0 and game.freight.active.has("peak")):
 		var f := game.freight
 		if not f.active: t = "İş panosu → Akdağ seferini al"
 		elif not f.active.has("peak"): t = "Önce açık işi bitir ya da bırak"
 		elif not f.logs: t = "Karadere Kampı’nda dört kasa yükle"
 		elif not f.peak.passed: t = f.target().name + " işaretinden geç"
 		else: t = "Yukarıyayla Marketi’nde yükü indir"
-	if i >= 0 and game.story.now().id == "golhisar":
+	if (i >= 0 and game.story.now().id == "golhisar") or (i < 0 and game.freight.active.has("ferry")):
 		var f := game.freight
 		if not f.active: t = "İş panosu → İskele → Seferi al"
 		elif not f.active.has("ferry"): t = "Önce açık işi bitir ya da bırak"
@@ -189,7 +200,7 @@ func _frame(dt: float) -> void:
 		elif f.boarding(): t = f.target().name + " · Araçla 3 saniye dur"
 		elif not f.logs: t = "%s · %d %s yükle" % [f.target().name, f.active.logs, Freight.spec(f.active).name]
 		else: t = f.target().name + " · Yükü indir"
-	if i >= 0 and game.story.now().id == "tunel":
+	if (i >= 0 and game.story.now().id == "tunel") or (i < 0 and game.freight.active.has("tunnel")):
 		var f := game.freight
 		if not f.active: t = "İş panosu → Tünel"
 		elif not f.active.has("tunnel"): t = "Önce açık işi bitir ya da bırak"
@@ -202,9 +213,10 @@ func _frame(dt: float) -> void:
 		if t != text: was = text if clock - since < .2 and not told else ""; num = ""; since = clock
 		if c != num and num: bumped = clock
 		text = t; num = c; goal.queue_redraw()
-	_worked = moving; goal.visible = not told and not hud.edit
+	_worked = moving; goal.visible = not told and not hud.edit and text != ""
 	if strip.visible:
 		ids = ORDER.filter(func(id: String) -> bool: return game.camp.bag.count(id) > 0); var k := ",".join(ids.map(func(id: String) -> String: return id + note(id))); if k != key or clock - strip_at < .8: key = k; strip.queue_redraw()
 	if list.visible and (clock - list_at < .4 or Engine.get_process_frames() % 15 == 0): list.queue_redraw()
-	var d := game.guide.distance_to(game.cam.global_position) if game.guide != Vector3.INF else 0.0; var want := 1.0 if d > 2.4 and not hud.edit and not strip.visible and not list.visible else 0.0; var was := seen; seen = lerpf(seen, want, 1 - exp(-dt * 8)); if seen > .02 or was > .02: mark.queue_redraw()
+	var d := game.guide.distance_to(game.cam.global_position) if game.guide != Vector3.INF else 0.0; var want := 1.0 if d > 2.4 and not hud.edit and not strip.visible and not list.visible else 0.0; var was := seen; seen = lerpf(seen, want, 1 - exp(-dt * 8)); var near_ := game.walker != null and game.waits.any(func(w: Dictionary) -> bool: return w.at.distance_to(game.cam.global_position) < NEAR); if seen > .02 or was > .02 or near_ or near_was: mark.queue_redraw()
+	near_was = near_
 var _worked := false
