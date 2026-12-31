@@ -1,7 +1,7 @@
 class_name Sheet extends Control
 ## The bag with the truck's trunk beside it, choosing how long to sleep, the job board, the shop and the truck's
 ## settings. The game goes on behind them.
-var game: Game; var hud: Hud; var page := ""; var body := Control.new(); var tent := {}; var hours := 0.0; var until := 7.0; var veil := ColorRect.new(); var words := Label.new(); var asleep := false
+var game: Game; var hud: Hud; var page := ""; var body := Control.new(); var tent := {}; var hours := 0.0; var until := 7.0; var veil := ColorRect.new(); var words := Label.new(); var asleep := false; var heat := {}
 
 var speech := ""
 
@@ -10,7 +10,7 @@ func _ready() -> void:
 	veil.color = Color("0a0d10"); veil.set_anchors_and_offsets_preset(PRESET_FULL_RECT); veil.modulate.a = 0; veil.mouse_filter = MOUSE_FILTER_IGNORE; words = Ui.label("", 34); words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; words.set_anchors_and_offsets_preset(PRESET_FULL_RECT); veil.add_child(words); add_child(veil)
 
 func open(what: String, t: Dictionary) -> void:
-	if visible or game.frozen or not game.walker and what in ["bag", "sleep", "shop"] or game.walker and what == "setup": return
+	if visible or game.frozen or not game.walker and what in ["bag", "sleep", "shop", "kitchen"] or game.walker and what == "setup": return
 	if page != what: tab = 0
 	page = what; visible = true; hud.visible = false; hud.let_go()
 	if what == "jobs":
@@ -35,6 +35,7 @@ func open(what: String, t: Dictionary) -> void:
 		speech = game.residents.dialogue(t.resident, game.freight)
 		game.story.look()
 		SaveGame.store(game)
+	if what == "kitchen": heat = t.get("fire", t.get("site", {}))
 	if what == "sleep": tent = t.tent; hours = 0; until = 7.0 if game.day.state.night > .4 or game.day.minutes >= 1080 else 23.0
 	draw_()
 func close() -> void:
@@ -53,6 +54,7 @@ func draw_() -> void:
 		"resident": _conversation()
 		"neighbor": _neighbor()
 		"shop": _shop()
+		"kitchen": _kitchen()
 		"setup": _setup()
 		_: _bag()
 
@@ -78,20 +80,39 @@ func _slots(b: Bag, from_bag: bool, o: Vector2, across: int, both: bool) -> void
 func _say(s: String) -> void: if s: game.say(s); note = s
 var note := ""
 func _bag() -> void:
-	var c := game.camp; var both := c.trunk_open or c.chest_open; var o := _sheet(980 if both else 504, 540 if both else 484, "Çanta", note if note else "Taşımak için eşyaya dokun" if both else "Fener pili %%%d" % roundi(c.charge) if c.bag.count("flashlight") else ""); note = ""; _slots(c.bag, true, o, 4, both)
+	var c := game.camp; var both := c.trunk_open or c.chest_open; var o := _sheet(980 if both else 504, 540 if both else 520 if c.galley.count("thermos") else 484, "Çanta", note if note else "Taşımak için eşyaya dokun" if both else "Fener pili %%%d" % roundi(c.charge) if c.bag.count("flashlight") else ""); note = ""; _slots(c.bag, true, o, 4, both)
 	if both: _put(Ui.label("Sandık" if c.chest_open else "Bagaj", 24), o + Vector2(476, -42)); _slots(c.store if c.chest_open else c.trunk, false, o + Vector2(476, 0), 4, true)
 	var x := 0.0; var y := 344.0 if both else 254.0
-	for r in [["Ye", "eat", func() -> void: _say(c.eat()); draw_(), c.bag.count("fruit") + c.bag.count("cookedFish") + c.bag.count("smokedFish") > 0], ["İç", "water", func() -> void: _say(c.drink()); draw_(), c.bag.count("can") > 0], ["Ateş kur", "fire", _build, maxi(c.bag.count("wood"), c.bag.count("brush")) >= Camp.COST]]:
+	for r in [["Ye", "eat", func() -> void: _say(c.eat()); draw_(), c.bag.count("fruit") + c.bag.count("cookedFish") + c.bag.count("smokedFish") + Kitchen.stock(c, "tin") > 0], ["İç", "water", func() -> void: _say(c.drink()); draw_(), c.bag.count("can") > 0], ["Ateş kur", "fire", _build, maxi(c.bag.count("wood"), c.bag.count("brush")) >= Camp.COST]]:
 		var b := Ui.button(r[0], r[2], false, r[1], 21, Vector2(172 if r[1] == "fire" else 124, 58)); b.disabled = not r[3]; b.modulate.a = 1.0 if r[3] else .4; _put(b, o + Vector2(x, y)); x += b.size.x + 10
-	if not both: _put(Ui.label("Ateş 3 çalı ya da 3 odun ister.", 18, Ui.FADED), o + Vector2(2, y + 72))
+	if c.galley.count("thermos"): # the thermos pours a cup into the hand
+		var b := Ui.button("Termos · " + Kitchen.flask_text(c) if c.flask else "Termos boş", _pour, false, "flask", 21, Vector2(440, 58)); b.disabled = c.flask.is_empty(); b.modulate.a = .4 if b.disabled else 1.0; _put(b, o + (Vector2(x, y) if both else Vector2(0, y + 68)))
+	elif not both: _put(Ui.label("Ateş 3 çalı ya da 3 odun ister.", 18, Ui.FADED), o + Vector2(2, y + 72))
+
+func _pour() -> void:
+	var s := Kitchen.pour(game.camp)
+	if s: _say(s); draw_()
+	else: close()
+## What can go on this fire or stove: every dish, and what is missing for the ones that cannot.
+func _kitchen() -> void:
+	var c := game.camp; var fire := heat.has("fuel"); var o := _sheet(990, 610, "Mutfak", note if note else "Kamp ateşi" if fire else "Kamp ocağı"); note = ""; var i := 0
+	for of: String in Kitchen.MENU:
+		var m: Array = Kitchen.MENU[of]; var at := o + Vector2(i % 2 * 468, i / 2 * 84); var why := Kitchen.lacks(c, of, heat); i += 1; var ok := why == ""
+		_card(at, Vector2(458, 76)); _pic(Bag.ITEMS[m[1] if m[1] else "tin"][2], at + Vector2(14, 19), 38, Ui.INK if ok else Ui.FADED)
+		var name_ := Ui.label(m[0], 21, Ui.INK if ok else Ui.FADED); _put(name_, at + Vector2(64, 9)); _put(Ui.label(Kitchen.takes(of) if ok else why[0].to_upper() + why.substr(1), 15, Ui.FADED if ok else Ui.AMBER), at + Vector2(64, 41))
+		var b := Ui.button("Koy", func() -> void: var s := Kitchen.start(c, of, heat); close(); game.say(s), ok, "", 19, Vector2(84, 48)); b.disabled = not ok; b.modulate.a = 1.0 if ok else .35; _put(b, at + Vector2(362, 14))
+	var x := 468.0; var y := 4 * 84.0 + 10
+	if c.bag.count("fish"): var b := Ui.button("Balık pişir", func() -> void: var s := c.use({kind = "fire", fire = heat}) if fire else c._stove(heat); close(); game.say(s), false, "eat", 19, Vector2(206, 56)); _put(b, o + Vector2(x, y)); x += 216
+	_put(Ui.button("Söndür", func() -> void: heat.lit = false; c.changed += 1; close(); game.say("Ateş söndü" if fire else "Ocak söndü"), false, "fire", 19, Vector2(150, 56)), o + Vector2(x, y))
+	_put(Ui.label(Kitchen.shelf(c), 17, Ui.FADED), o + Vector2(2, 446))
 
 func _build() -> void: var s := game.camp.build(game.place(), game.yaw); close(); game.say(s)
 
 func _act(s: String) -> void: note = s; game.say(s); draw_()
 func _card(at: Vector2, size_: Vector2, on := false) -> void: var p := Panel.new(); p.add_theme_stylebox_override("panel", Ui.box(Ui.GLASS, 14, Ui.AMBER if on else Ui.EDGE, 2 if on else 0)); p.mouse_filter = MOUSE_FILTER_IGNORE; _put(p, at, size_)
 func _pic(name: String, at: Vector2, px: float, c := Ui.INK) -> void: var t := TextureRect.new(); t.texture = Ui.icon(name, int(px * 1.5)); t.modulate = c; t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.mouse_filter = MOUSE_FILTER_IGNORE; _put(t, at, Vector2(px, px))
-func _tabs(o: Vector2, names: Array) -> void:
-	var width := 70 if names.size() == 8 else 82 if names.size() == 7 else 97 if names.size() == 6 else 119 if names.size() == 5 else 150
+func _tabs(o: Vector2, names: Array, wide := 150) -> void:
+	var width := 70 if names.size() == 8 else 82 if names.size() == 7 else 97 if names.size() == 6 else 119 if names.size() == 5 else wide
 	for i in names.size():
 		var button := Ui.button(names[i], func() -> void: tab = i; draw_(), tab == i, "", 21, Vector2(width, 50))
 		if names.size() >= 6:
@@ -493,12 +514,13 @@ func _land(o: Vector2) -> void:
 	_put(Ui.label("Ev: %d odun, %d metal ve %s usta ücreti." % [Plots.WOOD, Plots.METAL, Freight.lira(Plots.FEE)], 19, Ui.FADED), o + Vector2(2, 420))
 
 func _shop() -> void:
-	var c := game.camp; var f := game.freight; var o := _sheet(990, 610, "Market", note if note else "Kasada " + Freight.lira(f.money)); note = ""; _tabs(o + Vector2(340, -82), ["Raf", "Araç", "Kamp"])
+	var c := game.camp; var f := game.freight; var o := _sheet(990, 610, "Market", note if note else "Kasada " + Freight.lira(f.money)); note = ""; _tabs(o + Vector2(340, -82), ["Raf", "Araç", "Kamp", "Mutfak"], 119)
 	if tab == 1: _parts(o); return
 	if tab == 2: _camp_gear(o); return
+	if tab == 3: _galley(o); return
 	tab = 0; var x := 0.0; var y := 8.0; _put(Ui.label("Testere", 24), o + Vector2(0, 236))
 	for id in Freight.SHOP:
-		if Outfit.model(id): continue # camp gear has a shelf of its own
+		if Outfit.model(id) or id in Kitchen.TOOLS or id in Kitchen.FOOD: continue # camp gear and the kitchen have shelves of their own
 		if id == "saw": x = 0; y = 276 # the saw and its fuel stand in a corner of their own
 		var own: int = c.bag.count(id) + c.trunk.count(id); var once: bool = id in Freight.ONCE and own > 0
 		_ware(id, "sende %d" % own, o + Vector2(x, y), "Var" if once else Freight.lira(Freight.SHOP[id]), once or f.money < Freight.SHOP[id], func() -> void: _act(f.buy(id, c.bag, c.trunk))); x += 187
@@ -514,16 +536,23 @@ func _camp_gear(o: Vector2) -> void:
 		_ware(id, "sende %d" % own, o + Vector2(x, y), "Var" if once else Freight.lira(Freight.SHOP[id]), once or f.money < Freight.SHOP[id], func() -> void: _act(f.buy(id, c.bag, c.trunk))); x += 187
 		if x > 800: x = 0; y += 228
 	_put(Ui.label("Eşya bagaja konur. Bagajdan eline al, baktığın yere kur; istediğin zaman topla.", 19, Ui.FADED), o + Vector2(2, 470))
+## The kitchen: seven things bought once, and what goes into them. All of it rides in a box in the truck.
+func _galley(o: Vector2) -> void:
+	var c := game.camp; var f := game.freight; var i := 0
+	for id: String in Kitchen.TOOLS + Kitchen.FOOD:
+		var own := c.galley.count(id); var once: bool = id in Freight.ONCE and own > 0; var at := o + Vector2(i % 7 * 133, 8 + i / 7 * 216); i += 1
+		_ware(id, "sende %d" % own, at, "Var" if once else Freight.lira(Freight.SHOP[id]), once or f.money < Freight.SHOP[id], func() -> void: _act(f.buy(id, c.bag, c.trunk, c.galley)), 125)
+	_put(Ui.label("Mutfak kutusu araçta durur. Yanan ocağa ya da ateşe bakıp “Pişir” de; hiçbiri zorunlu değil.", 19, Ui.FADED), o + Vector2(2, 446))
 ## What makes the truck better: a line each, fitted at once.
 func _parts(o: Vector2) -> void:
 	var f := game.freight; var y := 8.0
 	for id in Freight.GEAR:
 		var g: Array = Freight.GEAR[id]; var has: bool = f.gear.has(id); _card(o + Vector2(0, y), Vector2(926, 98), has); _pic(g[3], o + Vector2(18, y + 25), 48, Ui.AMBER if has else Ui.INK); _put(Ui.label(g[0], 24), o + Vector2(86, y + 14)); _put(Ui.label(g[1], 19, Ui.FADED), o + Vector2(86, y + 52))
 		var b := Ui.button("Takılı" if has else Freight.lira(g[2]), func() -> void: _act(f.upgrade(id)), not has and f.money >= g[2], "", 22, Vector2(172, 56)); b.disabled = has or f.money < g[2]; b.modulate.a = .4 if b.disabled else 1.0; _put(b, o + Vector2(736, y + 21)); y += 110
-func _ware(id: String, more: String, at: Vector2, price: String, off: bool, act: Callable) -> void:
-	_card(at, Vector2(176, 204)); _pic(Bag.ITEMS[id][2], at + Vector2(64, 14), 48)
-	for t in [[Bag.ITEMS[id][0], 19, Ui.INK, 68], [more, 15, Ui.FADED, 94]]: var w := Ui.label(t[0], t[1], t[2]); w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(w, at + Vector2(0, t[3]), Vector2(176, 26))
-	var b := Ui.button(price, act, not off, "", 20, Vector2(152, 56)); b.disabled = off; b.modulate.a = .4 if off else 1.0; _put(b, at + Vector2(12, 136))
+func _ware(id: String, more: String, at: Vector2, price: String, off: bool, act: Callable, wide := 176.0) -> void:
+	_card(at, Vector2(wide, 204)); _pic(Bag.ITEMS[id][2], at + Vector2(wide / 2 - 24, 14), 48)
+	for t in [[Bag.ITEMS[id][0], 19 if wide > 150 else 17, Ui.INK, 68], [more, 15, Ui.FADED, 94]]: var w := Ui.label(t[0], t[1], t[2]); w.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(w, at + Vector2(0, t[3]), Vector2(wide, 26))
+	var b := Ui.button(price, act, not off, "", 20 if wide > 150 else 18, Vector2(wide - 24, 56)); b.disabled = off; b.modulate.a = .4 if off else 1.0; _put(b, at + Vector2(12, 136))
 
 func _drive(v: String) -> void:
 	var b := game.truck.box

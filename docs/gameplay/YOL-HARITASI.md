@@ -58,6 +58,15 @@ kaynar, balık pişer; sandık eşya saklar; kilimde oturulur, hamakta uzanılı
 [`KAMPCILIK.md`](KAMPCILIK.md) · "K2 ile gelenler". Kod: `outfit.gd`, `camp.gd` (`set_down`, `take_up`, `_stove`),
 `camp_view.gd`, `sheet.gd`, `tools/godot/art/gear.ts`. Test: `outfit_test` (90 denetim).
 
+## 3.0.16 ile gelenler · kahve ve mutfak (K3)
+
+Markette "Mutfak" sekmesi: cezve, moka, filtre, demlik, tava, ızgara teli, termos ve altı malzeme; hepsi araçtaki
+mutfak kutusunda durur. Yanan ocağa ya da ateşe bakınca "Pişir": Türk kahvesi, moka, filtre kahve, çay, kahvaltı,
+ızgara, çorba, güveç, konserve. Kap ateşin üstünde görünür ve buharı tüter; hazır olunca fincana ya da tabağa alınır.
+İçerken kamera manzaraya döner. Termos üç fincan taşır. Hiçbiri zorunlu değildir. Tablo ve kanıtlar:
+[`KAMPCILIK.md`](KAMPCILIK.md) · "K3 ile gelenler". Kod: `kitchen.gd`, `camp.gd`, `camp_view.gd`, `game.gd`,
+`sheet.gd`, `tools/godot/art/galley.ts`. Test: `kitchen_test` (108 denetim).
+
 ## Eksikler ve durum
 
 Durum sütunu koda bakılarak yazıldı. "Ölçülmedi" yazan yerde henüz deneme yapılmadı.
@@ -91,7 +100,8 @@ oynanabilir; haritada en az iki bekleyen görev ve bir rastlantı görülür.
 Kamp, oyuncunun orada kalmak istediği yer olmalı. Tespitler, beş seviye ve K0–K8 sırası:
 [`KAMPCILIK.md`](KAMPCILIK.md). 3.0.13 ile K0 (altı hata), 3.0.14 ile K1 (araçta yaşam: içeride hareket, tavan lambası,
 arka kapak, radyo, içeriden yağmur, katalogda kamp satırı, ayarlanır sürüş kamerası), 3.0.15 ile K2 (elle yerleşen
-yedi eşya) bitti; sıradaki K3, kahve ve mutfak. Kabul ölçüsü tek cümle: oyuncu
+yedi eşya), 3.0.16 ile K3 (kahve ve mutfak: dokuz tarif, termos, içerken manzaraya dönen kamera) bitti; sıradaki K4,
+yalnız kamp yerleri. Kabul ölçüsü tek cümle: oyuncu
 hiçbir görev yapmadan 45 dakika kendi kampında keyifle kalabiliyor mu. Telefonda oynanarak ölçülür; henüz ölçülmedi.
 
 ### Adım 2 · Dünya kendi kurallarıyla işler

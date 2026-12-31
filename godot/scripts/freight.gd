@@ -146,8 +146,9 @@ func start_north() -> String:
 
 
 const LOAD := 6.0; const UNLOAD := 5.0; const STOP := .7; const LOG := 70.0; const KNOCK := 2.2; const HURT := 9.0; const UPRIGHT := .5; const OFFERS := 3
-const SHOP := {canvas = 350, nails = 25, axe = 180, rod = 120, battery = 12, saw = 950, mix = 35, chair = 140, lantern = 90, table = 260, stove = 420, chest = 320, rug = 180, hammock = 480}
-const ONCE := ["rod", "axe", "saw", "chest"] ## one is enough
+const SHOP := {canvas = 350, nails = 25, axe = 180, rod = 120, battery = 12, saw = 950, mix = 35, chair = 140, lantern = 90, table = 260, stove = 420, chest = 320, rug = 180, hammock = 480,
+	cezve = 90, moka = 320, dripper = 180, teapot = 240, pan = 210, grate = 160, thermos = 280, coffee = 18, tea = 9, breakfast = 28, meat = 55, veg = 14, tin = 22}
+const ONCE := ["rod", "axe", "saw", "chest", "cezve", "moka", "dripper", "teapot", "pan", "grate", "thermos"] ## one is enough
 const CATCH := {fish = 18, smokedFish = 45} ## what the shop pays
 ## What is carried. Logs from a cutting to a sawmill; from the start of the trade also goods between village shops, and
 ## later glass, which pays best and forgives least. kg a piece, how much a knock hurts, pay, how many trips open it.
@@ -372,8 +373,13 @@ static func lira(n: int) -> String:
 	return ("-" if n < 0 else "") + s + " ₺"
 static func clock(s: float) -> String: return "%d:%02d" % [int(s) / 60, int(s) % 60]
 
-func buy(id: String, bag: Bag, trunk: Bag) -> String:
+func buy(id: String, bag: Bag, trunk: Bag, galley: Bag = null) -> String:
 	var title: String = Bag.ITEMS[id][0]
+	if id in Kitchen.TOOLS or id in Kitchen.FOOD: # the kitchen has a box of its own in the truck
+		if id in ONCE and galley.count(id): return title + " zaten var"
+		if not galley.room(id): return "Mutfak kutusu dolu"
+		if money < SHOP[id]: return "Paran yetmiyor · " + lira(SHOP[id])
+		money -= SHOP[id]; galley.add(id); return "%s mutfak kutusunda · -%s" % [title, lira(SHOP[id])]
 	if id in ONCE and bag.count(id) + trunk.count(id): return title + " zaten var"
 	var big := Outfit.model(id) != "" # camp gear is too big for a back: it is carried out to the truck
 	if not (trunk if big else bag).room(id): return "Bagaj dolu" if big else "Çanta dolu"
