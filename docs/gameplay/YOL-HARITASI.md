@@ -48,7 +48,7 @@ Durum sütunu koda bakılarak yazıldı. "Ölçülmedi" yazan yerde henüz denem
 | 10 | Kıtlık görevleri ve ücreti etkilemiyor | Yüksek | `stock` ve `unmet` yalnız günlükte ve rehberde görünüyor; ücrete girmiyor. | Adım 2 |
 | 11 | Dinamik olaylar | Sıradaki | **İlk sürüm geldi (3.0.12):** yol kenarı rastlantıları. Araç arızası, devrilen ağaç, hayvan sürüsü yok. | Adım 1 ve 2 |
 | 12 | Anlatı yönetmeni doğrulanmadı | — | **İlk sürüm geldi:** belirlenimci, sessizlik süresi var, tekrar etmiyor. Oyuncunun son başarısızlıklarına bakmıyor. | Adım 2 |
-| 13 | Web ve Godot eşitliği | — | Web donduruldu; yalnız Godot geliştiriliyor. `chapters.json` iki tarafta aynı dosya. | Karar bekliyor |
+| 13 | Web ve Godot eşitliği | — | Web donduruldu; yalnız Godot geliştiriliyor. Godot'un `chapters.json` dosyası yeni görevleri taşıyor, web kopyası eski. `tests/story.test.mjs` ikisinin aynı olmasını istediği için CI'daki `foundation` işi kırmızı (196 testten 1). | Karar bekliyor |
 
 ## Sıra
 
@@ -94,7 +94,8 @@ Gri kutuların hepsi (insanlar, şantiyeler, iskele, tünel ağzı) sanat yönü
 1. **Harita.** "Haritayı büyütme" kuralı ile "dört ayrı ana kara" isteği çakışıyor. İki yol var: eldeki vadiyi
    dağ sırtı, nehir ve gölle dört parçaya bölmek (harita büyümez) ya da haritayı büyütmek. Öneri: bölmek.
 2. **CLAUDE.md.** "Oyunda insan karakter (NPC) yok" satırı artık doğru değil. Düzeltilsin mi?
-3. **Web.** Web oyunu yeni hikâye düzenini almıyor. Böyle mi kalsın?
+3. **Web.** Web oyunu yeni hikâye düzenini almıyor ve CI bu yüzden kırmızı. İki yol var: web kopyasını Godot'a eşitlemek
+   (web oyununda görevler değişir) ya da eşitlik kontrolünü testten çıkarmak (web eski hikâyesiyle kalır).
 
 ## Ölçüm
 
