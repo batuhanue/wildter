@@ -52,7 +52,7 @@ static func begin(tree: SceneTree) -> void:
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS; process_physics_priority = -100; set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE
 	foot_shape.radius = .3; foot_shape.height = 1.7
-	game = main.game; active = true; resume_save = again and not game.fresh
+	game = main.game; game.story.roam = false; active = true; resume_save = again and not game.fresh
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--bot-seconds="): limit = maxf(1, float(a.trim_prefix("--bot-seconds="))); diagnostic = true
 		if a.begins_with("--bot-frames="): limit_frames = maxi(1, int(a.trim_prefix("--bot-frames="))); diagnostic = true

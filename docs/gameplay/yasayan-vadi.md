@@ -1,5 +1,25 @@
 # Wildter · Yaşayan vadi yol haritası
 
+## Serbest dolaşım ve rastlantılar (3.0.12)
+
+Prologdan sonra oyun görev kovalatmaz. İlk görev (Barınak) elden verilir; sonrasında hiçbir görev kendiliğinden öne
+geçmez. Açık görevler haritada ve küçük haritada içi boş baklava işaretiyle bekler. İşarete gelip durunca görev başlar.
+Görev listesinde (J ya da üstteki liste düğmesi) açık bir göreve dokununca o görev öne geçer; öndeki göreve bir daha
+dokununca bırakılır. Bırakılan görev haritada beklemeye devam eder, yanından geçmek onu yeniden başlatmaz.
+Hiçbir görev önde değilken ekranda hedef yazısı durmaz. Yapılan her şey (toplanan boru, satın alınan yakıt, bulunan
+seyir noktası) görev önde olmasa da sayılır.
+
+Yol kenarında zaman zaman derdi olan biri bekler: mazotu biten, susayan, odunu kalmayan. 260 metre yakına gelince
+haritada el işaretiyle görünür. Önce derdini dinlersin, sonra istersen verirsin. Geçip gidersen hiçbir şey olmaz;
+altı oyun saati sonra yoluna devam eder. Yardım edersen para, eşya ya da bilmediğin bir seyir noktasının yeri gelir
+ve olay vadi günlüğüne yazılır. Kim, nerede ve ne zaman çıkacağını gün ve saat belirler; zar atılmaz. Her
+karşılaşmadan sonra dört oyun saati kimse çıkmaz, son dört kişi tekrar gelmez. Kişiler `godot/data/encounters.json`
+içindedir.
+
+Eksikler ve sıradaki adımlar: `docs/gameplay/YOL-HARITASI.md`.
+
+Testler: `roam_test`, `chance_test`.
+
 ## Sıradaki ana geliştirme · Dinamik olaylar ve rastlantısal karşılaşmalar
 
 NPC’lerin günlük rotalarında oyuncunun müdahale edebildiği olaylar başlayacak. Olaylar oyuncu uzaklaşsa da ilerleyecek. Yardım etme, geç kalma ve müdahale etmeme sonuçları karakterin sonraki konuşmasına ve Vadi günlüğüne yansıyacak. Görsel çalışma ayrı bir yan geliştirmedir.
@@ -67,7 +87,7 @@ Park etmiş araç yolu keserse karakter iki yanındaki geçişleri kontrol eder.
 
 ### Mahalle sakinleri ve günlük rutinler
 
-18 bölgede toplam 512 erkek karakter var. Kişiler rehberinde 12 ana karakter yer alıyor. Diğer 500 sakinle sokakta konuşabilirsin. İlk tanışmalar kayda yazılıyor. Cem ve Murat görev rotalarını koruyor. Rehberdeki diğer 10 kişi 12.00–12.20 arasında mola veriyor. Örneğin Çamlıgöl’de Salih ile Ahmet’in yanına yürüyerek gidersen sohbetlerini duyabilirsin. Mahalle sakinlerinin mesaileri ve molaları farklı saatlerde başlıyor. Ev içleri ve mesleğe bağlı üretim simüle edilmiyor.
+18 bölgede toplam 512 karakter var. 500 sakinin yarısı kadın adı taşır; 12 ana karakter henüz erkektir. Kişiler rehberinde 12 ana karakter yer alıyor. Diğer 500 sakinle sokakta konuşabilirsin. İlk tanışmalar kayda yazılıyor. Cem ve Murat görev rotalarını koruyor. Rehberdeki diğer 10 kişi 12.00–12.20 arasında mola veriyor. Örneğin Çamlıgöl’de Salih ile Ahmet’in yanına yürüyerek gidersen sohbetlerini duyabilirsin. Mahalle sakinlerinin mesaileri ve molaları farklı saatlerde başlıyor. Ev içleri ve mesleğe bağlı üretim simüle edilmiyor.
 
 `godot/data/footpaths.json` bölge adı, sınırlar ve ikili rotalar içerir. Her çift için rehber kimliği (veya -1), iş yeri türü ve iki kişinin evden işe ve işten buluşma noktasına giden x,z yolları tutulur. Sıra, mevcut kayıtların kimliklerini belirler. Yeni rotaları sona ekle. Uzak bölgelerin sakinleri her karede güncellenmez. Yaklaşınca günün saatinden konumları hesaplanır.
 

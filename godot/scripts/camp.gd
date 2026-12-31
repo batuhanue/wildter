@@ -9,6 +9,7 @@ const COST := 3
 const WATER := {can = 5.0, sip = .5, pot = 3.0, boil = 24.0, start = 1.0} ## litres, and seconds over the fire
 const TORCH_MINUTES := 240.0
 var locals: Array[Node3D] = []
+var strangers: Array = [] ## whoever waits by the road with a trouble: {at, title, e}
 var plots: Plots; var shops := []; var boards := []
 var fuel := Fuel.new(); var barns: Barns; var hangar: Hangar; var things: Things; var needs: Needs; var truck: Truck
 var bag := Bag.new(8); var trunk := Bag.new(12); var trunk_open := false; var hood_open := false; var pitched := false ## the roof of a camper is up (Cars.at.roost)
@@ -249,6 +250,7 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 		p = hangar.at(Hangar.DESK.x, Hangar.DESK.y, Hangar.DESK.z); if _see(p, 3.4, .35): _take("catalogue", p, "WILDTER araç kataloğu", "log", "Kataloğa bak")
 	for f in taps: var p := Vector3(f.x, f.y + .8, f.z); if absf(p.x - eye.x) < 4 and _see(p, 2.8, .2): _take("tap", p, "Su tankı", "water", "İç, doldur", "Yıkan", "clean")
 	for k in racks: var p := Vector3(k.x, k.y + .9, k.z); if absf(p.x - eye.x) < 4 and _see(p, 2.6, .2): _take("rack", p, "Odunluğun · %d/%d" % [k.left, RACK.full] if k.own else "Odunluk · %d odun" % k.left if k.left else "Odunluk boş", "wood", "Diz" if k.own and wood and k.left < RACK.full else "Odun al" if k.left else "", "Kucakla" if k.left and arm_room("wood") > 0 else "", "hand", {rack = k})
+	for s in strangers: var chest_: Vector3 = s.at + Vector3.UP * 1.35; if absf(chest_.x - eye.x) < 5 and _see(chest_, 3.4, .6): _take("stranger", chest_, s.title, "hand", s.e)
 	for id in locals.size():
 		var person := locals[id]
 		if person.visible:

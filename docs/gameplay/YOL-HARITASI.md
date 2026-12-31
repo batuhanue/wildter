@@ -1,0 +1,102 @@
+# Yaşayan dünya · yol haritası
+
+Bu belge "Kopmuş Yollar" tasarımındaki eksikleri, sırasını ve her adımın kabul ölçüsünü tutar.
+Görsel işler bu sürede bekler: yeni her şey gri kutu (greybox) ile kurulur, sonra hepsi birlikte yeniden tasarlanır.
+Yalnız Godot oyunu geliştirilir.
+
+## Yön
+
+1. **Oyuncu dünyada yaşar, görev kovalamaz.** Hiçbir görev kendiliğinden öne geçmez. Görev haritada bir yerde bekler;
+   oyuncu ne zaman isterse oraya gider. Gitmezse hiçbir şey kaybetmez.
+2. **Dünya oyuncuyu beklemez.** İnsanlar işine gider, stoklar tükenir, hava yolu kapatır, biri yol kenarında kalır.
+   Oyuncu bunlara rastlar; ekrana yazıyla çağrılmaz.
+3. **Hikâye yük taşımak değildir.** Her yeni içerik bir insanın derdinden doğar ve dünyada kalıcı bir iz bırakır.
+4. **Rastgelelik yok, yönetmen var.** Kim, nerede, ne zaman: gün, saat ve o ana kadar olanlar belirler. Aynı oyun
+   aynı sonucu verir, bu yüzden test edilebilir. Üretken yapay zekâ kullanılmaz.
+
+## Her yeni içerik için yedi soru
+
+Yedisine de "evet" denmeyen iş yapılmaz:
+oyuncu bunu neden istesin · gerçek bir karar var mı · anlamı mekanikten mi geliyor · sonuç dünyayı değiştiriyor mu ·
+bir saat sonra hatırlanır mı · birden fazla yolu var mı · eldeki mekaniklerle çalışıyor mu.
+
+## 3.0.12 ile gelenler
+
+| Ne | Nasıl çalışır | Kod | Test |
+|---|---|---|---|
+| Serbest dolaşım | Prologdan sonra ilk görev (Barınak) elden verilir, sonra hiçbir görev kendiliğinden öne geçmez. Açık görevler haritada ve küçük haritada içi boş baklava ile bekler. Oyuncu işarete gelip durunca görev başlar. Listeden seçilir, aynı satıra bir daha dokununca bırakılır. Yapılan her şey görev önde olmasa da sayılır. Ekranda hedef yazısı yalnız bir görev öndeyken durur. | `story.gd` (`roam`, `WAITS`, `release`), `guide.gd` (`waits`, `spot`), `game.gd` (`_waits`) | `roam_test` · 23 kontrol |
+| Rastlantılar | Yol kenarında derdi olan biri bekler (8 kişi: mazot, su, odun, elma, balık, çalı, metal boru, sohbet). 260 m yakına gelince haritada el işareti çıkar. Önce derdini dinlersin, sonra istersen verirsin. Geçip gidersen bir şey kaybetmezsin; yardım edersen para, eşya ya da bilmediğin bir seyir noktasının yeri gelir ve vadi günlüğüne yazılır. Her karşılaşmadan sonra dört oyun saati sessizlik olur, son dört kişi tekrar çıkmaz. | `director.gd`, `data/encounters.json` | `chance_test` |
+| Kadın sakinler | 500 sakinin yarısı kadın adı taşır; yol kenarındaki sekiz kişinin altısı kadın. 12 ana karakter henüz erkek. | `neighborhood.gd` | `population_test` |
+
+Test sürücüsü (bot) ve eski testler görevleri eski sıralı düzende oynar; serbest dolaşım yalnız gerçek oyunda açıktır.
+
+## Eksikler ve durum
+
+Durum sütunu koda bakılarak yazıldı. "Ölçülmedi" yazan yerde henüz deneme yapılmadı.
+
+| # | Eksik | Önem | Koddaki durum | Plan |
+|---|---|---|---|---|
+| 1 | Ana hikâye hâlâ çoğunlukla nakliye | Kritik | Çamlıgöl bölümünün 29 görevinden köprü, Karadere, Akdağ, Gölhisar ve tünel işleri panodan alınan yük seferi. | Adım 3 ve 5 |
+| 2 | Güçlü çatışma ve duygusal final yok | Kritik | Bölüm sonu yok; son görev bir konvoy seferi. | Adım 5 |
+| 3 | Dört ayrı ana kara yok | Kritik | Tek vadi ve tek yol ağı; köprü, feribot ve tünel yalnız iş sırasında anlam taşıyor. | Adım 6 · önce karar gerekli (aşağıda) |
+| 4 | Akdağ'da kar ve kaya, gerçek havadan bağımsız | Yüksek | `akdag.gd` · `mode = gün % 3`. `weather.gd` ile bağı yok. | Adım 2 |
+| 5 | Akdağ engelleri yalnız iş açıkken var | Yüksek | Engel düğümü yalnız `day` doluyken (iş alınmışken) yolu kapatıyor. | Adım 2 |
+| 6 | Tünel yalnız konvoy işinde kullanılıyor | Yüksek | Geçiş `freight.active.tunnel` ile başlıyor; serbest geçiş yok. | Adım 2 |
+| 7 | Feribot geçişi otomatik | Orta | Araçla üç saniye durunca kendiliğinden kalkıyor. | Adım 4 |
+| 8 | 512 sakinin hepsi erkek | Yüksek | **Kısmen giderildi (3.0.12):** 500 sakinin yarısı kadın. 12 ana karakter erkek. | Adım 3 · iki kadın ana karakter |
+| 9 | Meslek var, üretim yok | Yüksek | `valley.gd` yalnız erzak kasasını sayıyor (06, 12, 18). Marangoz, sütçü, balıkçı bir şey üretmiyor. | Adım 4 |
+| 10 | Kıtlık görevleri ve ücreti etkilemiyor | Yüksek | `stock` ve `unmet` yalnız günlükte ve rehberde görünüyor; ücrete girmiyor. | Adım 2 |
+| 11 | Dinamik olaylar | Sıradaki | **İlk sürüm geldi (3.0.12):** yol kenarı rastlantıları. Araç arızası, devrilen ağaç, hayvan sürüsü yok. | Adım 1 ve 2 |
+| 12 | Anlatı yönetmeni doğrulanmadı | — | **İlk sürüm geldi:** belirlenimci, sessizlik süresi var, tekrar etmiyor. Oyuncunun son başarısızlıklarına bakmıyor. | Adım 2 |
+| 13 | Web ve Godot eşitliği | — | Web donduruldu; yalnız Godot geliştiriliyor. `chapters.json` iki tarafta aynı dosya. | Karar bekliyor |
+
+## Sıra
+
+Her adımın sonunda testler geçer ve bir APK çıkar.
+
+### Adım 1 · Serbest yaşam (bu sürüm, bitti)
+Görevler bekler, rastlantılar başlar. Kabul: yeni oyunda prologdan sonra ekranda hedef yazısı olmadan yarım saat
+oynanabilir; haritada en az iki bekleyen görev ve bir rastlantı görülür.
+
+### Adım 2 · Dünya kendi kurallarıyla işler
+- Akdağ geçidi gerçek havaya bağlanır: kar yağdıysa kar, sağanak sonrası kaya. İş alınmasa da yol kapalıdır.
+- Tünel açıldıktan sonra her zaman geçilir; konvoy yalnız ilk açılış seferidir.
+- Kıtlık ücrete girer: deposu boş köye giden sefer daha çok kazandırır, pano bunu yazar. Üst üste iki akşam erzak
+  yetmeyen köyde sakinler bunu konuşur.
+- Yönetmen oyuncunun hâline bakar: son yarım saatte araç kurtarıldıysa ya da yakıt bittiyse yeni dert çıkarmaz.
+- Üç yeni rastlantı türü: yola devrilen ağaç (balta ya da testere), çamura saplanan komşu aracı (vinç), yoldan geçen sürü (bekle).
+
+Kabul: `peak_test`, `north_test` güncellenir; yeni `weather_road_test`; aynı kayıtla iki koşu aynı olayları verir.
+
+### Adım 3 · İnsanlar
+- İlişki defteri: her ana karakterle tanışıklık, yapılan iyilik, verilen söz. Diyalog ve fiyat buna bakar.
+- İki kadın ana karakter (öneri: Karadere kamp şefi, Gölhisar iskele sorumlusu) ve her birinin üç adımlık kendi derdi.
+  Dert haritada bekler; yük taşıma içermez.
+- Kamp ateşi sohbeti koşula bağlanır: o gün ne olduysa o anlatılır.
+
+### Adım 4 · Üretim ve ekonomi
+Marangoz kereste ister ve sıra, kapı üretir; sütçü süt, balıkçı balık getirir. Stok yalnız erzak değil, beş mal olur.
+Feribotu oyuncu kaldırır ve yanaştırır.
+
+### Adım 5 · Omurga: "Kopmuş Yollar"
+Beş bölümün çatışması, Çamlıgöl'ün üç perdesi ve final. Final büyük bir teslimat olmaz; oyuncunun yol boyunca
+verdiği kararların toplandığı bir akşam olur. Yazım önce belge olarak onaya sunulur.
+
+### Adım 6 · Dört ana kara
+Karadere, Akdağ ve Gölhisar'ı gerçekten ayıran geçitler: hasarlı köprü, kapalı geçit, feribot, tünel. Bağlantı
+grafiği ve her bağlantının coğrafi, ekonomik, toplumsal ve anlatısal sonucu.
+
+### Adım 7 · Yeniden tasarım
+Gri kutuların hepsi (insanlar, şantiyeler, iskele, tünel ağzı) sanat yönüne göre baştan yapılır.
+
+## Karar bekleyenler
+
+1. **Harita.** "Haritayı büyütme" kuralı ile "dört ayrı ana kara" isteği çakışıyor. İki yol var: eldeki vadiyi
+   dağ sırtı, nehir ve gölle dört parçaya bölmek (harita büyümez) ya da haritayı büyütmek. Öneri: bölmek.
+2. **CLAUDE.md.** "Oyunda insan karakter (NPC) yok" satırı artık doğru değil. Düzeltilsin mi?
+3. **Web.** Web oyunu yeni hikâye düzenini almıyor. Böyle mi kalsın?
+
+## Ölçüm
+
+Bu sürüm yeni görsel katman eklemez. Yol kenarındaki kişi tek gri kutu modeldir: bir çizim çağrısı, 108 üçgen,
+yalnız 240 m içinde görünür; yeni ışık yok. Telefonda henüz ölçülmedi.

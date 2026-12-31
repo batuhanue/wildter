@@ -23,6 +23,7 @@ var drawn: Array[Transform3D] = [] ## truck and axles as drawn this frame
 var walker: Walker; var afloat := Afloat.new() ## the truck in water
 var scenery: Scenery
 var residents := preload("res://scripts/residents.gd").new()
+var director := Director.new() ## chance meetings by the road
 var gait := Gait.new()
 var camp: Camp; var works := CampView.new(); var tools := GearView.new(); var boat := Boat.new(); var gates := BarnView.new(); var hall := HangarView.new(); var vents := VentView.new(); var mill := MillView.new(); var diesel := FuelView.new() ## what the player does by hand, and how it looks
 var freight: Freight; var plots: Plots; var winch := Winch.new(); var trade := TradeView.new(); var kick := Kick.new(); var felt := 0; var air := Air.new(); var rain := Rain.new(); var hook := false; var riding := Vector2i(-1, -1) ## work, land, the cable, and what is on the roof
@@ -54,7 +55,7 @@ var needs := Needs.new(); var quick := 1.0
 func _ready() -> void:
 	add_child(ground); truck.ruts = ground.ruts; add_child(truck); add_child(view); add_child(fx); add_child(brush); sound.game = self; add_child(sound); add_child(herds); crows.game = self; add_child(crows); life.game = self; add_child(life)
 	var things := Things.new(); things.scenery = scenery; things.ground = ground; things.brush = brush; camp = Camp.new(things, needs, truck); works.game = self; add_child(works); tools.game = self; add_child(tools); boat.game = self; add_child(boat); camp.sail = boat.sail; gates.game = self; add_child(gates); hall.game = self; add_child(hall); vents.game = self; add_child(vents); mill.game = self; add_child(mill); diesel.game = self; add_child(diesel); roofs.game = self; add_child(roofs); yard.game = self; add_child(yard); freight = Freight.new(); plots = Plots.new(freight); camp.plots = plots; camp.fuel.purse = freight; trade.game = self; add_child(trade); add_child(air); rain.game = self; add_child(rain); camp.tell = story.tell; story.pay = func(n: int) -> void: freight.money += n
-	add_child(residents)
+	add_child(residents); add_child(director)
 	camp.locals = residents.actors.duplicate()
 	for slot in residents.town.pool: camp.locals.append(slot.actor)
 	cinema.game = self; add_child(cinema); story.fact = _fact
@@ -165,6 +166,20 @@ func _watch() -> void:
 	if story.step().get("on", "") == "summit": var c: Array = World.t.campgrounds[1]; if Vector2(truck.global_position.x - c[1], truck.global_position.z - c[2]).length() < 32: story.tell("summit")
 	story.look()
 	if n % 30 == 0: guide = Guide.find(self)
+	if n % 60 == 15: _waits()
+	if n % 60 == 45: director.tick(self)
+## Missions that wait in the world, and the one the player has just come to. Coming to a stop inside a mark starts it;
+## whoever is already there when the game opens, or lets a mission go on the spot, has to come back for it.
+var waits: Array = []; var inside := {}; var primed := false
+func _waits() -> void:
+	waits = Guide.waits(self); var me := place(); var slow := walker != null or truck.linear_velocity.length() < 2.0; var here: Array = []
+	for w in waits: if Vector2(w.at.x - me.x, w.at.z - me.z).length() < (5.0 if walker else 9.0): here.append(w)
+	for id in inside.keys(): if not here.any(func(w: Dictionary) -> bool: return w.id == id): inside.erase(id)
+	var fresh := here.filter(func(w: Dictionary) -> bool: return not inside.has(w.id) and not story.off.has(w.id))
+	if not primed: primed = true; for w in here: inside[w.id] = true
+	elif slow and fresh and story.now().is_empty() and not cinema.on:
+		for w in here: inside[w.id] = true
+		story.choose(fresh[0].id); story.news.append({kind = "start", text = fresh[0].name, pay = 0, note = "Görev başladı" if fresh.size() == 1 else "Görev başladı · burada %d görev daha var" % (fresh.size() - 1)}); guide = Guide.find(self); waits = Guide.waits(self)
 func place() -> Vector3: return walker.global_position if walker else truck.global_position
 func say(text: String, seconds := 2.2) -> void: said.emit(text, seconds)
 
@@ -256,6 +271,7 @@ func act() -> void:
 			walker.seat = camp.enter(t.tent)
 		"den": asked.emit("sleep", {tent = camp.den})
 		"resident", "neighbor": asked.emit(t.kind, t)
+		"stranger": director.talk(self)
 		"shop": asked.emit("shop", t)
 		"board": story.tell("board"); asked.emit("jobs", t)
 		"plot":
