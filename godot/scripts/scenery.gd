@@ -31,9 +31,10 @@ var looks := [] ## each model's lists together
 var edits: Array[Callable] = [] ## changes wait until the packing thread is idle
 
 ## Where a thing is drawn, as MultiMesh wants it.
+const WET := [1.0, .84, .68] ## how much of its colour a dry, a damp and a wet thing keeps
 static func row(s: Dictionary) -> PackedFloat32Array:
-	var c := cos(s.yaw); var n := sin(s.yaw); var u := cos(s.get("tilt", 0.0)); var v := sin(s.get("tilt", 0.0))
-	return PackedFloat32Array([c * u * s.w, -c * v * s.h, n * s.d, s.x, v * s.w, u * s.h, 0, s.y, -n * u * s.w, n * v * s.h, c * s.d, s.z, s.tint[0], s.tint[1], s.tint[2], 1])
+	var c := cos(s.yaw); var n := sin(s.yaw); var u := cos(s.get("tilt", 0.0)); var v := sin(s.get("tilt", 0.0)); var k: float = WET[Climate.level(s.get("wet", 0.0))] # wet cloth and wood are darker and a shade cooler
+	return PackedFloat32Array([c * u * s.w, -c * v * s.h, n * s.d, s.x, v * s.w, u * s.h, 0, s.y, -n * u * s.w, n * v * s.h, c * s.d, s.z, s.tint[0] * k, s.tint[1] * k, s.tint[2] * lerpf(1.0, k, .7), 1])
 
 func edit(f: Callable) -> void:
 	edits.append(f); last_eye.x = 1e9

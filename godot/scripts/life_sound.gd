@@ -70,7 +70,8 @@ func _rain(dt: float) -> void:
 	var roof: AudioStream = game.sound.clips.drum if cabin or game.camp.den.is_empty() and not game.camp.shelter.done() else game.sound.clips.drum_tent # tin, or canvas
 	if drum.stream != roof and not (drum.playing and drum.volume_db > -50): drum.stop(); drum.stream = roof
 	var hush := 1.0 if not cabin else .7 if game.walker != null and game.camp.trunk_open else .45 # shut in, the rain outside is far off; with the tailgate up it comes in
-	for o in [[rain, .42 * sqrt(w.y) * hush], [drum, .4 * w.y if under else 0.0]]:
+	var soft := 1 - game.day.snowy # snow falls without a sound: over the snow line the rain's voice dies away
+	for o in [[rain, .42 * sqrt(w.y) * hush * soft], [drum, .4 * w.y * soft if under else 0.0]]:
 		var p: AudioStreamPlayer = o[0]; if o[1] < .002 and not p.playing: continue
 		p.volume_db = linear_to_db(maxf(1e-4, lerpf(db_to_linear(p.volume_db), o[1], 1 - exp(-dt * 2)))); if not p.playing: p.play(randf() * 4)
 		elif o[1] < .002 and p.volume_db < -55: p.stop()

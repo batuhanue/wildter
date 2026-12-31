@@ -70,6 +70,10 @@ func put(s: Dictionary, solid := false) -> void:
 	if ground and solid: ground.put([2, s.x, s.y + s.h * .455, s.z, s.w * .88, s.h * .91, s.d * .88, s.yaw])
 	if scenery: scenery.show_thing(s)
 
+## The same thing where it stands, drawn again: its look has changed (wet, dry).
+func redraw(s: Dictionary) -> void:
+	if scenery and placed.has(s): scenery.hide_thing(s, null); scenery.show_thing(s)
+
 ## Same thing, another look (a rack with less wood on it).
 func swap(s: Dictionary, id: String) -> void:
 	if s.id == id: return

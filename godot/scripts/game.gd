@@ -469,13 +469,19 @@ func _physics_process(dt: float) -> void:
 	if camp.hand.get("id", "") == "nozzle" and fuel.nozzle.is_empty(): camp.hand = {}
 	if phase == "RUNNING": fuel.burn(dt, truck.lab.et * truck.lab.e / 1000); phase = "RUNNING" if fuel.tank > 0 else "OFF"
 	truck.running = phase == "RUNNING"
-	if camp.rain == 0 and day.weather.y > 0 and day.hold == null: camp.messages.append("Yağmur başladı · yerler kayganlaşır")
-	camp.rain = day.weather.y; truck.wetness = Weather.ground(day.weather); needs.heat(dt, day, walker == null or camp.den.get("id", "hammock") != "hammock", walker == null and truck.running, walker != null and camp.burning(place(), Camp.FIRE.warm), 0.0 if walker and camp.roofed(walker.global_position.x, walker.global_position.z) else day.weather.y)
+	if camp.rain == 0 and day.weather.y > 0 and day.hold == null: camp.messages.append("Kar yağıyor · hava soğudu" if day.snowy > .5 else "Yağmur başladı · yerler kayganlaşır")
+	camp.rain = day.weather.y; camp.snowy = day.snowy; camp.daylight = day.state.daylight; camp.dewy = day.dewy; truck.wetness = Weather.ground(day.weather)
+	# What the sky does to whoever is out in it (climate.gd): rain wets through, a roof keeps dry, a fire dries; wet clothes and the snow line are colder.
+	var out := place(); var housed: bool = walker == null or camp.den.get("id", "hammock") != "hammock"; var covered: bool = walker != null and camp.roofed(out.x, out.z); var warm: bool = walker != null and camp.burning(out, Camp.FIRE.warm); var was := needs.wet
+	needs.wet = Climate.soak(was, dt, 0.0 if housed or covered else day.weather.y, day.snowy, warm, walker == null, housed or covered, day.state.daylight)
+	if was < Climate.WET and needs.wet >= Climate.WET: needs.soaked = true; camp.messages.append("Islandın · ateşin başında ya da örtü altında kurursun")
+	if needs.soaked and needs.wet < Climate.DAMP: needs.soaked = false; camp.messages.append("Kurudun")
+	needs.heat(dt, day, housed, walker == null and truck.running, warm, 0.0 if covered else day.weather.y, Climate.chill(day.snowy, needs.wet))
 	var gas := key(KEY_W, KEY_UP) + float(held.get("gas", 0)) - key(KEY_S, KEY_DOWN) - float(held.get("back", 0)); gas = clampf(gas, -1, 1)
 	if cinema.on: gas = 0; stick = Vector2.ZERO; wheel = NAN; held.clear()
 	if walker:
 		walker.forward = gas if gas != 0 else -stick.y; walker.strafe = key(KEY_D, KEY_D) - key(KEY_A, KEY_A) + stick.x; walker.yaw = yaw
-		walker.run = (sprint or Input.is_physical_key_pressed(KEY_SHIFT)) and not needs.weak(); needs.step(day, walker.run and walker.speed > 3.5); walker.jump = held.has("jump") or Input.is_physical_key_pressed(KEY_SPACE); needs.resting = walker.seat != Vector3.INF and (camp.lying and not camp.den.is_empty() or camp.burning(place(), 6))
+		walker.run = (sprint or Input.is_physical_key_pressed(KEY_SHIFT)) and not needs.weak(); needs.step(day, walker.run and walker.speed > 3.5); walker.jump = held.has("jump") or Input.is_physical_key_pressed(KEY_SPACE); needs.resting = walker.seat != Vector3.INF and (camp.lying and not camp.den.is_empty() or camp.burning(place(), 6) or camp.sheltered(place()))
 		if walker.seat == Vector3.INF and camp.seated: camp.seated = {}
 		walker.bound = walker.seat != Vector3.INF and camp.den.get("id", "") == "berth"; if walker.bound: var f := Vector3(sin(yaw), 0, cos(yaw)); camp.shift(f * walker.forward + Vector3(-f.z, 0, f.x) * walker.strafe, dt)
 		if walker.seat == Vector3.INF and camp.den: camp.den = {}; _aim()

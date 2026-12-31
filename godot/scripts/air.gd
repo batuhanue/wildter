@@ -50,8 +50,17 @@ func hit(kind: int) -> void:
 	var life: float = h[1] * randf_range(.75, 1.25); var c := Color.hex((h[5].pick_random() << 8) | 255); var k := randf()
 	glass.multimesh.set_instance_transform(next, Transform3D(Basis(Vector3(p.x, p.y, lerpf(h[2], h[3], k * k)), Vector3(clock, life, h[4]), Vector3(randf(), randf() * TAU, 0)), Vector3(c.r, c.g, c.b))); next = (next + 1) % N; until = maxf(until, clock + life)
 
+## One's breath in the cold (climate.gd): a small cloud before the face each time one breathes out, quicker after a
+## run. It is written into the smoke that is drawn anyway, so it costs no draw of its own.
+var breath := 0.0; var breaths := 0
+func _breathe(g: Game, dt: float, cabin: bool) -> void:
+	if g.walker == null or cabin or not g.camp.den.is_empty(): breath = 1.2; return
+	var p := g.walker.global_position; var cold := Climate.breath(Climate.air(g.day.state, 0.0 if g.camp.roofed(p.x, p.z) else g.day.weather.y, Climate.chill(g.day.snowy, g.needs.wet)))
+	breath -= dt * (1.8 if g.walker.run and g.walker.speed > 3.5 else 1.0); if breath > 0 or cold < .05: return
+	breath = 3.6; breaths += 1; var f := -g.cam.global_basis.z; g.fx._puff(3, g.cam.global_position + f * .32 - g.cam.global_basis.y * .11, (f + Vector3.DOWN * .12).normalized(), g.walker.velocity * .6, dt, [.7, .97, .1 * cold, .05, .3, 1.5, .1])
+
 func update(g: Game, dt: float, chase: bool, cabin: bool) -> void:
-	shine(g.day, g.cam.global_position, g.scenery.forest); clock += dt; var light: float = g.day.state.daylight; bugs.multimesh.visible_instance_count = roundi(bugs.multimesh.instance_count * maxf(0, 1 - 3 * g.day.weather.y)); bug.set_shader_parameter("u_eye", g.cam.global_position); bug.set_shader_parameter("u_day", light); bug.set_shader_parameter("u_near", 2.6 if cabin else .7); bug.set_shader_parameter("u_sun", g.day.sun.global_basis.z)
+	shine(g.day, g.cam.global_position, g.scenery.forest); clock += dt; var light: float = g.day.state.daylight; bugs.multimesh.visible_instance_count = roundi(bugs.multimesh.instance_count * maxf(0, 1 - 3 * g.day.weather.y)); bug.set_shader_parameter("u_flies", Climate.fireflies(g.day.watery, g.day.weather.x, g.day.snowy)); _breathe(g, dt, cabin); bug.set_shader_parameter("u_eye", g.cam.global_position); bug.set_shader_parameter("u_day", light); bug.set_shader_parameter("u_near", 2.6 if cabin else .7); bug.set_shader_parameter("u_sun", g.day.sun.global_basis.z)
 	var t := g.truck; var k := g.kick
 	if chase and k.amount > 0:
 		for j in 2:
