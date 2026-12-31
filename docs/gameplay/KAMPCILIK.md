@@ -219,7 +219,7 @@ Kod: `retreat.gd` (yerler, bulma, yalnızlık ölçüsü, kareye yayılan sayım
   hesabı yalnız üstünde kap olan ocakta çalışır; bakış yönü yalnız "İç" denince bir kez hesaplanır (24 yön, 10 nokta).
 - K4 (3.0.17): yeni model, yeni ışık, yeni doku, yeni ses yok. Her yerde eldeki iki model durur (taş ocak, kütük).
   Aynı yerden aynı bakışla (Ultra, 1300×600), Nehir Çayırı: ocak ve kütük yokken 516 çizim çağrısı, 2.146.112 üçgen;
-  varken 522 çağrı, 2.148.650 üçgen (+6 çağrı, +2.538 üçgen, %0,12). İlk seçilen noktada aynı ölçüm +7 çağrı, +2.886
-  üçgendi. Uzaktaki yerler çizilmez. Bulma denetimi saniyede dört kez altı uzaklık hesabıdır. Ev sayımı yalnız kamp
+  varken 522 çağrı, 2.148.650 üçgen (+6 çağrı, +2.538 üçgen, %0,12). İkinci koşuda 511 → 517 çağrı, +2.164 üçgen; ilk
+  seçilen noktada +7 çağrı, +2.886 üçgendi. Uzaktaki yerler çizilmez. Bulma denetimi saniyede dört kez altı uzaklık hesabıdır. Ev sayımı yalnız kamp
   kurma hayaleti açıkken çalışır, kareye yayılır: 14 evli en ağır noktada 11 kare, karede en çok 0,7 ms (bilgisayarda).
 - Telefonda henüz ölçülmedi.
