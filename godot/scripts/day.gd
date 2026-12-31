@@ -30,6 +30,7 @@ var aloft := 0.0 ## on the big map: how thick its air is. The hour then stays in
 var doze := 99.0 ## seconds since waking began: eyes that were shut take the morning in slowly
 const ROUSE := 6.0
 var mist := 0.0; var shade := 0.0; var base := NAN ## ground mist: strength, floor; how dark the clouds' shade is
+var place := Vector2.INF; var thick := 1.0; var pooled := 0.0; var held_thick := 1.0; var snowy := 0.0; var dewy := 0.0; var watery := 0.0 ## the weather of the place (climate.gd): asked where the eye last stood; how much more mist it holds, where its cold air rests, how much of what falls is snow, the dew
 
 ## The gust of air.gdshaderinc on the processor, for the sound of it.
 static func wind(x: float, z: float, t: float) -> float:
@@ -141,9 +142,17 @@ func tick(dt: float, eye: Vector3) -> void:
 	var rs := RenderingServer
 	rs.global_shader_parameter_set("w_eye", eye); rs.global_shader_parameter_set("w_time", clock())
 	rs.global_shader_parameter_set("w_fog", v3(fog)); rs.global_shader_parameter_set("w_fog_density", aloft if aloft else q.fog + gold * P.thick * c.daylight + c.twilight * .0008 + c.night * .0016 + .0014 * weather.y)
-	# Mist, the clouds' shade and the glow of the haze towards the sun (air.ts).
+	# Mist, the clouds' shade and the glow of the haze towards the sun (air.ts). Dew makes the ground a little darker and
+	# smoother about sunrise (w_rain below); the tyres' grip asks Weather.ground, not this.
 	var up_: bool = c.elevation >= -.14; # the afterglow stands where the sun went down
-	var to: Vector3 = Vector3(c.sun.x, maxf(.05, c.sun.y), c.sun.z).normalized() if up_ and c.elevation < -.02 else dir; mist = 0.0 if aloft else mist_at(c.hours, c.night, weather.y); shade = .36 * c.daylight * (1 - grey); var land := World.height(eye.x, eye.z) + (1.5 if World.kind(eye.x, eye.z) == 6 else 0.0)
+	var to: Vector3 = Vector3(c.sun.x, maxf(.05, c.sun.y), c.sun.z).normalized() if up_ and c.elevation < -.02 else dir; mist = 0.0 if aloft else mist_at(c.hours, c.night, weather.y); shade = .36 * c.daylight * (1 - grey); var land := Climate.ground(eye.x, eye.z)
+	# Mist lies where the cold air comes to rest: thicker in a hollow and by still water, and seen from a ridge it is
+	# down in the low ground. The thin haze of noon stays as it was. The place is asked again only when the eye has moved.
+	var here := Vector2(eye.x, eye.z)
+	if not aloft and (place == Vector2.INF or place.distance_squared_to(here) > 36):
+		var far := place == Vector2.INF or place.distance_squared_to(here) > 3600; place = here; thick = Climate.mist(eye.x, eye.z); pooled = Climate.pool(eye.x, eye.z); snowy = Climate.snow(eye.x, eye.z); watery = Climate.lake(eye.x, eye.z)
+		if far: held_thick = thick # set down somewhere else: the mist of that place at once
+	var lying := Climate.lying(mist); held_thick += (thick - held_thick) * (1 - exp(-maxf(dt, 0.0) * .25)); land = lerpf(land, maxf(pooled, land - Climate.SINK), lying); mist *= lerpf(1.0, held_thick, lying); dewy = Climate.dew(c.hours, weather.x)
 	if not aloft: base = land if is_nan(base) or absf(land - base) > 60 else base + (land - base) * (1 - exp(-maxf(dt, 0.0) * .25))
 	rs.global_shader_parameter_set("w_mist", Vector4(mist, base, 9, clock())); rs.global_shader_parameter_set("w_sunny", Vector4(to.x, to.y, to.z, shade))
 	var shine: Color = (col if c.elevation >= -.02 else lin(0xff7a3c) if up_ else lin(0x88a8dc)).linear_to_srgb() * (lerpf(P.shine[0], P.shine[1], gold) * c.daylight + .5 * c.twilight if up_ else .1) * (1 - .8 * grey); var haze := Color(fog.r / gain, fog.g / gain, fog.b / gain)
@@ -154,7 +163,7 @@ func tick(dt: float, eye: Vector3) -> void:
 	var h: float = c.hours; rs.global_shader_parameter_set("w_homes", Vector2(maxf(.1, .9 - h * .55) if h < 4.5 else .1 + (h - 4.5) * .2 if h < 7 else .9 if h > 20 else .78, maxf(smoothstep(.12, .50, c.night), golden_hour * .25) * 1.05))
 	dome.position = eye
 	var mid: Color = lin(0x362f88).lerp(lin(P.mid[0]).lerp(lin(P.mid[1]), gold), c.daylight).lerp(lin(0xae74a5), c.twilight * .75).lerp(pale, .75 * grey) # the colour the water mirrors greys with the sky
-	rs.global_shader_parameter_set("w_rain", weather.z); rs.global_shader_parameter_set("w_sky", Vector4(mid.r * gain, mid.g * gain, mid.b * gain, weather.y)); sky.set_shader_parameter("uCloud", grey)
+	rs.global_shader_parameter_set("w_rain", maxf(weather.z, .12 * dewy)); rs.global_shader_parameter_set("w_sky", Vector4(mid.r * gain, mid.g * gain, mid.b * gain, weather.y)); sky.set_shader_parameter("uCloud", grey)
 	for p in [["uSunDir", c.sun], ["uMoonDir", c.moon], ["uNight", c.night], ["uGold", gold], ["uHorizon", v3(fog) / gain], ["uMid", v3(mid)],
 		["uZenith", v3(lin(0x181d62).lerp(lin(P.zenith[0]).lerp(lin(P.zenith[1]), gold), c.daylight).lerp(lin(0x64478a), c.twilight * .75))], ["uSunColor", v3(lin(0xffe6b3).lerp(lin(0xffcd85), gold).lerp(lin(0xff8754), c.twilight))]]: sky.set_shader_parameter(p[0], p[1])
 	for m in vista:

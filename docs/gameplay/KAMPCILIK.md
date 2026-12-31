@@ -17,7 +17,7 @@ Bu, telefonda oynanarak ölçülür. Henüz ölçülmedi.
 6. Görüntü kalitesi ve 60 kare hedefi aynı kalır. Karavan içi yalnız girilince çizilir, uzak kamp eşyası tek
    çağrıda toplanır, etkileşimler her karede değil olay geldiğinde çalışır. Işık sayısı oyun içinde değişmez.
 
-## Tespitler ve durum (3.0.17)
+## Tespitler ve durum (3.0.18)
 
 | Tespit | Kök neden | Durum |
 | --- | --- | --- |
@@ -49,17 +49,19 @@ Hedeflenen beş seviye bunun üstüne oturur; hiçbiri silinmez.
 - **K1 · Araçta yaşam** (3.0.14, ilk sürümü bitti): aşağıdaki "K1 ile gelenler" bölümüne bakın. Kalanlar: perde, yan
   kapının açılma hareketi, merdiveni tırmanma, iç mekânın eşyası (K2 ile birlikte), radyoda müzik.
 - **K2 · Elle yerleşen eşya** (3.0.15, ilk sürümü bitti): aşağıdaki "K2 ile gelenler" bölümüne bakın. Kalanlar: araç
-  içine eşya koymak, tente ve rüzgârlık, eşyanın yağmurda ıslanması (K5).
+  içine eşya koymak, tente ve rüzgârlık. Eşyanın yağmurda ıslanması K5 ile geldi.
 - **K3 · Kahve ve mutfak** (3.0.16, ilk sürümü bitti): aşağıdaki "K3 ile gelenler" bölümüne bakın. Kalanlar: buzdolabı
   ve yiyeceğin bozulması, araç içinde termostan içmek, yudum ve pişme sesleri (gerçek kayıt bulununca), kupayı masaya
   bırakmak.
 - **K4 · Yalnız kamp yerleri** (3.0.17, ilk sürümü bitti): aşağıdaki "K4 ile gelenler" bölümüne bakın. Her yerin kendi
   karakteri var (gün batımı, nehir sesi, yıldız, orman). Orman ve sırt köyü görüşten saklar. Hedef sürüş süreleri:
   tesisli kamp 2–4 dk, göl kıyısı 5–8 dk, orman 7–12 dk, dağ 10–15 dk, uzak keşif 15–20 dk. Ölçülen süreler 2,6–4,9 dk:
-  hedeflerin altında, çünkü harita küçük (karar bekliyor). Kalanlar: şelale (modeli ve gerçek ses kaydı yok), sisin
-  çukurda tutması (K5), ilk kampın yeri, sürüş süreleri.
-- **K5 · Hava ve atmosfer:** tentede damla, ıslak eşya, kar birikmesi, nefes buharı, göl sisi, çiy, ateş böceği; rüzgârın
-  yönüne göre duman ve bez.
+  hedeflerin altında, çünkü harita küçük (karar bekliyor). Kalanlar: şelale (modeli ve gerçek ses kaydı yok), ilk
+  kampın yeri, sürüş süreleri. Sisin çukurda tutması K5 ile geldi.
+- **K5 · Hava ve atmosfer** (3.0.18, ilk sürümü bitti): aşağıdaki "K5 ile gelenler" bölümüne bakın. Tentede damla,
+  ıslak eşya, kar, nefes buharı, çukur ve göl sisi, çiy, ateş böceği geldi. Kalanlar: eşyanın üstünde kar birikmesi,
+  otta çiy pırıltısı, yönü değişen rüzgâr, seviye çadırının bezinde damla, gece hayvanı sesi (gerçek kayıt bulununca),
+  eşya ıslaklığının kaydı.
 - **K6 · Kamp dükkânı ve ilerleme:** eşya ekonomisi, beş seviyenin açılması.
 - **K7 · Serbest zaman:** dürbün, fotoğraf ve albüm, yıldız izleme, yürüyüş yolları, mantar ve meyve, yüzme, kano,
   kitap, gitar, seyahat günlüğü, araç ve eşya temizliği, yağmur suyu.
@@ -188,8 +190,8 @@ takılı kaldığı süre ayrı yazıldı. "Net" sütunu aracın gerçekten gitt
 - Bu süreler bilgisayardaki bot sürüşüdür. Elle ve telefonda sürülerek henüz ölçülmedi.
 
 Bilinen eksikler: tasarımdaki "şelale sesi" yerine nehir sesi var, çünkü oyunda şelale modeli ve gerçek şelale kaydı
-yok (üretilmiş ses kuralı). Sis bugün saate bağlı ve her yerde aynı koyulukta; Sisli Çukur'da sabah sisi görünür ama
-çukurda daha koyu durmaz. Çukurun sis tutması K5'in işidir.
+yok (üretilmiş ses kuralı). K4'te sis saate bağlıydı ve her yerde aynı koyuluktaydı; çukurun sis tutması 3.0.18'de K5
+ile geldi.
 
 Ses, ışık, model: yeni ses yok, yeni ışık yok, yeni model yok. Nehir ve göl sesi eldeki su sesidir; suya yakınlıkla
 kendiliğinden duyulur.
@@ -198,6 +200,49 @@ Kod: `retreat.gd` (yerler, bulma, yalnızlık ölçüsü, kareye yayılan sayım
 (hazır ocak ve kütük, kamp ipucu), `game.gd`, `big_map.gd`, `kitchen.gd` (bakış), `director.gd` (söylenti),
 `save_game.gd`. Test: `retreat_test` (102 denetim). Ölçüm aracı: `tests/retreat_drive.tscn` ve
 `tests/retreat_ways.json` (yoldan ayrılınca izlenen arazi yolu); takımın parçası değildir.
+
+## K5 ile gelenler (3.0.18)
+
+Aynı kamp yerine ikinci gelişte hava başka olsun diye, hava artık yalnız göğe değil yere de bağlı: sis çukurda ve
+gölde toplanır, kar hattında yağmur kar olur, açıkta kalan ıslanır, örtünün altı kuru kalır. Kuralların hepsi tek
+dosyada durur (`climate.gd`, "yerin havası"): yere ve saate bağlı saf hesaptır, kendisi bir şey çizmez. Hiçbiri
+zorunlu değildir: ıslanmak can götürmez, yalnız üşütür.
+
+| Ne | Nasıl çalışır | Kanıt |
+| --- | --- | --- |
+| Çukur sisi | Sabah, akşam, gece ve yağmur sisi çukurda toplanır. Bir yerin çevresindeki 24 noktanın (40, 90, 160 m) ortalaması o yerden 12 m yüksekse orası tam çukurdur ve sis 1,9 kat olur. Sisli Çukur ve Kuzey Kuytusu 1,9 kat. Sis katsayısı yürürken yumuşak geçer. | `climate_test`; görüntü |
+| Göl sisi | Durgun suyun (göl, bataklık, gölet) üstünde ve kıyısından 110 m'ye kadar sis artar: suyun üstünde +0,7 kat. Sazlık Koyu 2,05 kat, Çamlıgöl 2,3 kat, Dağ gölü 2,6 kat. Nehir akar, sis tutmaz (Nehir Çayırı 1,33 kat, yalnız çukurluğundan). | `climate_test`; görüntü |
+| Sırt sisin üstünde | Sisin tabanı artık ayağın altında değil, çevredeki en alçak zeminde durur (en çok 14 m aşağıda). Akşam Sırtı'nda (74 m) taban 60 m'ye iner: sırt açık kalır, sis aşağıda vadide yatar. | `climate_test`; görüntü |
+| Öğle aynı | Öğlenin ince pusu hiçbir yerde değişmedi; yeni kural yalnız yerde yatan sise uygulanır. | `climate_test` |
+| Kar | Kar zemininde (haritanın kuzeybatı tepesi) yağmur kar olarak yağar: aynı çizimde damla yerine tane. Sessizdir (yağmur ve tavan sesi kısılır); sıçrama, oluk ve cam damlası olmaz. Hava 7 derece soğur. Kar, yağmurun dörtte biri hızında ıslatır. Bildirim: "Kar yağıyor · hava soğudu". | `climate_test`; görüntü |
+| Nefes buharı | Hava 9 derecenin altındayken yaya oyuncunun önünde 3,6 saniyede bir küçük buhar çıkar; koşunca sıklaşır. Vadide gece her yerde, kar yağarken gündüz de görünür. Araçta ve çadırda çıkmaz. | `climate_test`; görüntü |
+| Islanmak | Açıkta, yağmurda oyuncu ıslanır: en sert yağmurda 100 saniyede sırılsıklam olur ("Islandın · ateşin başında ya da örtü altında kurursun"). Islak giysi havayı 4 dereceye kadar daha soğuk hissettirir. Ateş başında 28, araçta 55, güneşte 110, örtü altında 240 saniyede kurur ("Kurudun"). | `climate_test` |
+| Islak eşya | Açıkta bırakılan kamp eşyası ıslanır: rengi koyulaşır (nemli %16, ıslak %32), adı "Kamp sandalyesi · ıslak" olur. Islak oturağa oturanın üstü nemlenir. Örtü altındaki eşya kuru kalır. Yanan ateşin 3,5 m yakınındaki ıslak eşya kurur ve kururken buhar çıkarır. Islaklık eşya ele alınıp bırakılınca da korunur. | `climate_test`; görüntü |
+| Örtü altında | Brandanın, kamp tentesinin, çadırın, ambarın ve hangarın altında yağmur ıslatmaz. Yağmurda örtü altında kuru bir oturağa oturmak dinlenme sayılır: "Yağmur dışarıda kaldı · kuru yerde dinleniyorsun" (yağış başına bir kez). | `climate_test`; görüntü |
+| Tentede damla | Elle gerilen brandanın ve kamp tentesinin üstüne düşen damlalar bezin üstünde patlar. Branda, suyunu alçak kenarından üç ince ip halinde yere süzer. Kuru alan artık göze en yakın örtüye göre hesaplanır. | `climate_test`; görüntü |
+| Çiy | Açık havada gün doğumu çevresinde (yaklaşık 04.40–07.05) açıkta kalan eşya nemlenir ama ıslanmaz; zemin hafif ıslak görünür. Lastik tutuşu değişmez. | `climate_test` |
+| Ateş böceği | Önceden de vardı. Artık açık gecede durgun suyun kıyısında sıklaşır; kapalı havada ve karda görünmez. | `climate_test` |
+| Kayıt | Oyuncunun ıslaklığı kayda yazılır. Eski kayıtlar kuru açılır, bozulmaz. | `climate_test` |
+
+Bilinen eksikler:
+
+- **Kar birikmesi yapılmadı.** Eşyanın ve çadırın üstünde kar birikmez. Kar yağan yerin zemini zaten kardır; üstüne
+  yalnız tane yağar.
+- Otta çiy pırıltısı yok; çiy yalnız eşyayı nemlendirir ve zemine hafif ıslak görünüm verir.
+- Rüzgârın yönü değişmez: haritada tek bir hâkim rüzgâr var. Duman ve bez zaten ona göre hareket ediyordu; K5 buna
+  dokunmadı.
+- Seviye çadırının bezinde damla patlamaz; yalnız branda ve kamp tentesinde.
+- Gece hayvanı sesi yok: elde gerçek kayıt yok (üretilmiş ses kullanılmaz).
+- Eşyanın ıslaklığı kayda yazılmaz; oyun yeniden açılınca eşya kurudur.
+- Dünyadaki hazır oturaklar (kütük, bank) ıslanmaz.
+
+Ses, ışık, model: yeni ses yok, yeni ışık yok, yeni model yok, yeni doku yok. Yeni olan tek çizim malzemesi kar
+tanesi gölgelendiricisidir (`snow.gdshader`); yağmur damlasının çizimini devralır.
+
+Kod: `climate.gd` (kurallar), `day.gd` (sisin katsayısı ve tabanı, çiy), `rain.gd` ve `shaders/snow.gdshader` (kar,
+bezde damla, brandadan süzülen su, en yakın örtü), `game.gd` ve `needs.gd` (ıslanma, üşüme), `camp.gd` (eşyanın
+ıslanması, örtü altında dinlenme, kayıt), `scenery.gd` ve `things.gd` (ıslak renk), `air.gd` (nefes, ateş böceği),
+`camp_view.gd` (kuruyan eşyanın buharı), `life_sound.gd` (karda sessizlik). Test: `climate_test` (93 denetim).
 
 ## Ölçüm
 
@@ -222,4 +267,13 @@ Kod: `retreat.gd` (yerler, bulma, yalnızlık ölçüsü, kareye yayılan sayım
   varken 522 çağrı, 2.148.650 üçgen (+6 çağrı, +2.538 üçgen, %0,12). İkinci koşuda 511 → 517 çağrı, +2.164 üçgen; ilk
   seçilen noktada +7 çağrı, +2.886 üçgendi. Uzaktaki yerler çizilmez. Bulma denetimi saniyede dört kez altı uzaklık hesabıdır. Ev sayımı yalnız kamp
   kurma hayaleti açıkken çalışır, kareye yayılır: 14 evli en ağır noktada 11 kare, karede en çok 0,7 ms (bilgisayarda).
+- K5 (3.0.18): yeni model, yeni ışık, yeni doku, yeni ses yok. Aynı yerden aynı bakışla (Ultra, 1300×600):
+  sis kuralı çizimi değiştirmez (Sisli Çukur 631 → 630 çağrı, 2.357.885 → 2.357.883 üçgen; Sazlık Koyu 687 → 687,
+  2.158.843 → 2.158.843; Akşam Sırtı 490 → 490, 1.299.650 → 1.299.650). Kar, yağmurun çizimini devralır: aynı yerde
+  yağmur 692 çağrı, kar iki koşuda 691 ve 692 çağrı; karda sıçrama olmadığı için üçgen yaklaşık 180 az. Brandadan
+  süzülen su yalnız brandaya yağmur yağarken çizilir: +1 çağrı, +84 üçgen (594 ↔ 593 çağrı; ikinci bakışta 517 ↔ 516).
+  Nefes ve eşya buharı eldeki duman halkasına yazılır, ayrı çizim açmaz; halka o an boşsa çizime girer (iki koşuda 0
+  ve +2 çağrı, +1.118 ve +1.122 üçgen). Yerin sis hesabı yalnız göz 6 m yer değiştirince sorulur (sis katsayısı ve
+  taban birlikte 61 µs, bilgisayarda). Eşyanın ıslanması saniyede bir, kurulu eşya başına tek hesaptır; eşya yalnız
+  kuru, nemli, ıslak arasında geçerken yeniden çizilir.
 - Telefonda henüz ölçülmedi.

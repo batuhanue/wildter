@@ -77,6 +77,18 @@ tasarım hedeflerinin (5–20 dk) altında, çünkü harita küçük. Tablo ve k
 "K4 ile gelenler". Kod: `retreat.gd`, `data/camps.json`, `camp.gd`, `game.gd`, `big_map.gd`, `kitchen.gd`,
 `director.gd`. Test: `retreat_test` (102 denetim).
 
+## 3.0.18 ile gelenler · hava ve atmosfer (K5)
+
+Hava artık yere de bağlı. Sabah sisi çukurda ve durgun suyun üstünde toplanır (Sisli Çukur 1,9 kat, Sazlık Koyu 2
+kat); Akşam Sırtı sisin üstünde kalır ve sisi aşağıda vadide görür. Kar zemininde yağmur kar olarak, sessizce yağar ve
+hava 7 derece soğur. Soğukta nefes buharı görünür. Açıkta kalan oyuncu ve kamp eşyası ıslanır, eşyanın rengi koyulaşır
+ve adı "ıslak" olur; brandanın, tentenin, çadırın altı kuru kalır, ateş kurutur. Damlalar bezin üstünde patlar, branda
+suyunu alçak kenarından süzer. Sabah çiyi eşyayı nemlendirir; ateş böcekleri açık gecede su kıyısında sıklaşır.
+Hiçbiri zorunlu değildir. Yapılmayanlar: eşyanın üstünde kar birikmesi, otta çiy pırıltısı, yönü değişen rüzgâr,
+gece hayvanı sesi. Tablo ve kanıtlar: [`KAMPCILIK.md`](KAMPCILIK.md) · "K5 ile gelenler". Kod: `climate.gd`,
+`day.gd`, `rain.gd`, `shaders/snow.gdshader`, `game.gd`, `needs.gd`, `camp.gd`, `air.gd`. Test: `climate_test`
+(93 denetim).
+
 ## Eksikler ve durum
 
 Durum sütunu koda bakılarak yazıldı. "Ölçülmedi" yazan yerde henüz deneme yapılmadı.
@@ -111,7 +123,8 @@ Kamp, oyuncunun orada kalmak istediği yer olmalı. Tespitler, beş seviye ve K0
 [`KAMPCILIK.md`](KAMPCILIK.md). 3.0.13 ile K0 (altı hata), 3.0.14 ile K1 (araçta yaşam: içeride hareket, tavan lambası,
 arka kapak, radyo, içeriden yağmur, katalogda kamp satırı, ayarlanır sürüş kamerası), 3.0.15 ile K2 (elle yerleşen
 yedi eşya), 3.0.16 ile K3 (kahve ve mutfak: dokuz tarif, termos, içerken manzaraya dönen kamera), 3.0.17 ile K4
-(evden ve telden uzak altı yalnız kamp yeri) bitti; sıradaki K5, hava ve atmosfer. Açık harita kararı: sürüş süresi
+(evden ve telden uzak altı yalnız kamp yeri), 3.0.18 ile K5 (hava ve atmosfer: çukur ve göl sisi, kar, nefes buharı,
+ıslanan eşya, tentede damla) bitti; sıradaki K6, kamp dükkânı ve ilerleme. Açık harita kararı: sürüş süresi
 hedefleri (5–20 dk) bu haritada tutmuyor, ölçülen 2,6–4,9 dk. Kabul ölçüsü tek cümle: oyuncu
 hiçbir görev yapmadan 45 dakika kendi kampında keyifle kalabiliyor mu. Telefonda oynanarak ölçülür; henüz ölçülmedi.
 

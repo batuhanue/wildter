@@ -5,7 +5,7 @@ const FLAMES := 4
 const SAY := {cast = ["whip", .8, 1.0], plop = ["plop", .55, 1.0], nibble = ["plop", .16, 1.5], bite = ["gulp", .75, 1.0], hook = ["splash", .8, 1.0], land = ["splash", 1.0, 1.0], run = ["run", .4, 1.0], early = ["plop", .4, 1.0], reel = ["reel", .3, 1.0], snap = ["twang", .8, 1.0], slip = ["plop", .3, .8], gone = ["plop", .3, .8],
 	peg = ["peg", .8, 1.0], stone = ["glance", .5, .7], glance = ["glance", .4, 1.0], canvas = ["canvas", .4, 1.0], best = ["crack", .5, 1.1]}
 var game: Game; var kick := 0.0; var tongues: Array[MeshInstance3D] = []; var glass: Array[MeshInstance3D] = []; var held := Node3D.new(); var shown := {}; var ring := MeshInstance3D.new(); var refused := false ## the blue flame of the camp stove; the piece in the hand has no room where it is
-var axe: Node3D; var stack := MultiMeshInstance3D.new(); var chair: Node3D; var trees := {}; var lift := 0.0; var sway := 0.0; var turn := 0.0; var smoke := 0.0; var strokes := 0; var fallen := 0; var steam := 0.0; var torch := SpotLight3D.new(); var pot: Node3D; var vessels := {}; var wisp := 0.0; var rod := FishView.new(); var rings := WaterRings.new(); var cuts := ChopView.new(); var saw := SawView.new(); ## the ring, the notch and the pieces
+var axe: Node3D; var stack := MultiMeshInstance3D.new(); var chair: Node3D; var trees := {}; var lift := 0.0; var sway := 0.0; var turn := 0.0; var smoke := 0.0; var strokes := 0; var fallen := 0; var steam := 0.0; var torch := SpotLight3D.new(); var pot: Node3D; var vessels := {}; var wisp := 0.0; var damp := 0.0; var rod := FishView.new(); var rings := WaterRings.new(); var cuts := ChopView.new(); var saw := SawView.new(); ## the ring, the notch and the pieces
 
 func _ready() -> void:
 	cuts.game = game; add_child(cuts); saw.game = game; add_child(saw); rod.game = game; rod.rings = rings; rings.game = game; add_child(rings); add_child(rod)
@@ -60,6 +60,10 @@ func update(dt: float) -> void:
 		var d := eye.distance_to(tongues[0].position); game.sound.fire = clampf(1.2 - d / 11, 0, 1) * .6; smoke += dt * 5
 		while smoke > 1: smoke -= 1; game.fx._puff(1, tongues[0].position + Vector3(0, .75, 0), Vector3.UP, Vector3.ZERO, dt, [.75, .62, .09, .16, .32, 3.4, .22])
 	else: game.sound.fire = 0
+	# Wet gear by a fire steams as it dries (climate.gd): a wisp off one piece at a time.
+	var steamy := c.kit.filter(func(t: Dictionary) -> bool: return t.get("steam", false))
+	if steamy: damp += dt * minf(3, steamy.size()) * 1.2
+	while steamy and damp > 1: damp -= 1; var t: Dictionary = steamy.pick_random(); game.fx._puff(1, Vector3(t.x + randf_range(-.3, .3) * t.w, t.y + t.h * .85, t.z + randf_range(-.3, .3) * t.d), Vector3.UP, Vector3.ZERO, dt, [.3, .92, .07, .07, .17, 1.7, .12])
 	# The pot on two stones of the ring, steaming before it boils.
 	var over := c.fires.filter(func(f: Dictionary) -> bool: return f.has("pot")); pot.visible = over.size() > 0
 	if over:
