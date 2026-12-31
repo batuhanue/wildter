@@ -73,6 +73,8 @@ func update(dt: float) -> void:
 		var more: bool = hand.get("id", "") == "armful" and shown.get("id", "") == "armful"; shown = hand.duplicate(); lift = .7 if more else 0.0; for o in held.get_children(): o.queue_free()
 		if hand and hand.id == "armful": _bundle(hand)
 		elif hand and hand.id != "jerrycan": held.add_child(game.scenery.loose(hand.id, hand.tint)) # the can is fuel_view.gd's
+	# The bulb under a camper's roof: for whoever is inside, or when nothing nearer burns.
+	if c.cabin_lit and Cars.at.lamp != Vector3.ZERO: var q: Vector3 = game.view.global_transform * Cars.at.lamp; var far := eye.distance_to(q); if c.den.get("id", "") == "berth" or far < best: best = far; light = q; power = 2.2
 	held.visible = not hand.is_empty(); lift = minf(1, lift + dt * 3.4); var up := 1 - pow(1 - lift, 3); var g := game.gait
 	if hand:
 		var arms: bool = hand.id == "armful"; var stone := Things.kind(hand) == "stone"; var size := Vector3(hand.w, hand.h, hand.d)

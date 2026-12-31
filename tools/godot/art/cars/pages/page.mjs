@@ -14,7 +14,9 @@ for(const id of ids){const c=cars[id],[price,cls,plate,desc,call]=BOOK[id],i=ord
  const put=(x0,y0,x1,y1,t,fs_,wt,al,o='')=>T.push(`<div class="x ${al} ${o}" style="left:${X(x0)}px;top:${Y(y0)}px;width:${(x1-x0)*q}px;height:${(y1-y0)*q}px;font-size:${fs_*q}px;font-weight:${wt};color:${wt>=700?ink:body}"><span>${t}</span></div>`)
  put(140,127,1070,167,`WILDTER ARAÇ KATALOĞU – ${up(cls)}`,35,700,'c');put(466,207,742,262,upn(c.brand),50,700,'c')
  put(105,266,1102,334,upn(c.name),72,700,'c');put(205,1128,1002,1184,`₺${price.toLocaleString('tr')},00 – ${up(plate)}`,62,700,'c')
- put(104,1206,858,1318,desc,31,400,'l','wrap')
+ // what it is to camp with: a bed inside, a roof that rises. The words are the vehicle's own (cars.json).
+ const camp=[c.berth&&c.berth[2],c.camp&&c.camp[2]].filter(Boolean)
+ put(104,1206,858,camp.length?1284:1318,desc,31,400,'l','wrap');if(camp.length)put(104,1288,858,1324,`<b>Kamp:</b> ${camp.join(' · ')}`,29,400,'l')
  const st=[['Güç',`${c.hp} BG`],['Ağırlık',`${c.kg.toLocaleString('tr')} kg`],['Çekiş',drive(c)],['Vites',box(c)]];[196,438,682,922].forEach((x,k)=>put(x,1350,x+[140,140,162,186][k],1416,`<b>${st[k][0]}:</b><br>${st[k][1]}`,29,400,'l'))
  // 3 callouts: words in the free corner, a pencilled arrow to the part
  const C=JSON.parse(fs.readFileSync(`${D}illo/${id}.json`)),ox=X(80),oy=Y(400)

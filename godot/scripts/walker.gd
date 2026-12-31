@@ -3,6 +3,7 @@ const PERSON_LAYER := 4
 ## On-foot player (walker.ts): a capsule 1.7 m tall, eyes at 1.62 m. The origin is at the feet.
 var forward := 0.0; var strafe := 0.0; var run := false; var jump := false; var yaw := 0.0
 var seat := Vector3.INF ## sitting: the eye rests here and the feet stay
+var bound := false ## inside a vehicle: the stick moves the seat itself (Camp.shift), only a jump gets one out
 var vx := 0.0; var vz := 0.0 ## a body takes a moment to start and to stop
 var speed := 0.0; var vy := 0.0; var grounded := false
 const FLOAT := 1.28
@@ -23,7 +24,7 @@ func eye() -> Vector3: return seat if seat != Vector3.INF else global_position +
 func step(dt: float, slow := 0.0) -> void:
 	if seat != Vector3.INF:
 		speed = 0; vx = 0; vz = 0
-		if absf(forward) > .35 or absf(strafe) > .35 or jump: seat = Vector3.INF
+		if not bound and (absf(forward) > .35 or absf(strafe) > .35) or jump: seat = Vector3.INF
 		return
 	var f := Vector3(sin(yaw), 0, cos(yaw)); var r := Vector3(-f.z, 0, f.x); var d := f * forward + r * strafe
 	if d.length() > 1: d = d.normalized()

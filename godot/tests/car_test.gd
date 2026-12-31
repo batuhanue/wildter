@@ -32,7 +32,19 @@ func _ready() -> void:
 				var bp := Vector3(e * (side + .05), Cars.at.berth.y + .75, Cars.at.berth.z); a = await offered(Vector3(e * (side + 1.1), 0, Cars.at.berth.z), bp); check(k + "yatak %d %s" % [e, a.get("kind", "-")], a.get("kind", "") == "berth" and a.e == "İçeri gir")
 			g.aim = a; g.act(); await wait(3); var inv := g.truck.global_transform.affine_inverse(); var le := inv * g.walker.eye(); var roof: float = s.high
 			check(k + "içeride oturur %s tavan %.2f" % [le, roof], c.den.get("id", "") == "berth" and absf(le.x) < s.wide - .25 and le.y < roof - .12 and le.y > Cars.at.berth.y + .5 and le.z < front - 1.0 and le.z > back + .3)
+			var head := atan2(g.truck.global_basis.z.x, g.truck.global_basis.z.z); var ai: Vector3 = Cars.at.aisle; g.yaw = head + PI / 2; g.pitch = 0
 			g._aim(); check(k + "yatağın düğmeleri", g.aim.get("kind", "") == "den" and g.aim.e == "Uyu" and g.aim.name == Cars.at.cabin)
+			# Inside, the stick moves one along the aisle and no further, and does not put one out.
+			g.walker.forward = 1.0; g.walker.step(.016); g.walker.forward = 0.0; check(k + "kol dışarı atmaz", g.walker.seat != Vector3.INF and g.walker.bound)
+			c.shift(g.truck.global_basis.z, 9.0); le = inv * c.enter(c.den, false); check(k + "koridorun önü %.2f" % le.z, absf(le.z - ai.z) < .02 and le.z < s.eye[2] - .1)
+			c.shift(-g.truck.global_basis.z, 9.0); le = inv * c.enter(c.den, false); check(k + "koridorun arkası %.2f" % le.z, absf(le.z - ai.y) < .02 and le.z > back + .15 and ai.z - ai.y > .5)
+			c.shift(g.truck.global_basis.x, 9.0); le = inv * c.enter(c.den, false); check(k + "koridorun yanı %.2f" % le.x, absf(le.x) <= ai.x + .01 and ai.x < side - .4)
+			check(k + "lamba tavanın altında %.2f" % Cars.at.lamp.y, Cars.at.lamp.y < roof - .05 and Cars.at.lamp.y > Cars.at.berth.y + .76)
+			# What is looked at is what the button does: the bulb overhead, the tailgate behind, the radio in front.
+			g.pitch = .9; g._aim(); check(k + "tavana bakınca lamba", g.aim.get("does", "") == "lamp" and g.aim.e == "Yak"); g.act(); g._aim(); check(k + "lamba yanar", c.cabin_lit and g.aim.e == "Söndür"); g.act(); check(k + "lamba söner", not c.cabin_lit)
+			g.pitch = 0; g.yaw = head + PI; g._aim()
+			if Cars.at.shut: check(k + "arkaya bakınca kapak", g.aim.get("does", "") == "tail" and g.aim.e == "Aç"); g.act(); check(k + "kapak açılır", c.trunk_open and c.den.get("id", "") == "berth"); g._aim(); g.act(); check(k + "kapak kapanır", not c.trunk_open)
+			g.yaw = head; g._aim(); check(k + "öne bakınca radyo", g.aim.get("does", "") == "radio"); g.yaw = head + PI / 2; g._aim(); check(k + "yana bakınca uyku", g.aim.e == "Uyu" and not g.aim.has("does"))
 			g.walker.seat = c.enter(c.den, true); await wait(2); le = inv * g.walker.eye(); check(k + "içeride uzanır %s" % le, c.lying and le.y > Cars.at.berth.y + .15 and le.y < roof - .3)
 			var t0 := g.day.day * 1440 + g.day.minutes; c.needs.energy = 20; c.sleep(g.day, c.den, 7); check(k + "içeride uyur", c.needs.energy > 25 and g.day.day * 1440 + g.day.minutes > t0)
 			g.walker.seat = Vector3.INF; await wait(3); check(k + "dışarı çıkar", c.den.is_empty())

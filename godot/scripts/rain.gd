@@ -57,8 +57,8 @@ func update(dt: float, hard: float, cab: bool) -> void:
 		look = .7; _pipes(eye); var b := game.camp.barns.near(eye.x, eye.z, 22); var roof := Vector3.ZERO
 		if b: var s: Dictionary = b.site; var p := Barns.spot(s, 0, 0); roof = Vector3(4.45 * s.w / Barns.BOX.w, 6.5 * s.d / Barns.BOX.d, s.y + 7.8 * s.h / Barns.BOX.h); mats[0].set_shader_parameter("u_dry", Vector4(p.x, p.y, sin(s.yaw), cos(s.yaw)))
 		var shed := game.camp.hangar; if shed.near(eye.x, eye.z, 22): roof = Vector3(6.6, 7.6, shed.site.y + 8.0); mats[0].set_shader_parameter("u_dry", Vector4(shed.site.x, shed.site.z, sin(shed.site.yaw), cos(shed.site.yaw)))
-		var d: Dictionary = game.camp.den # the canvas over the player's own head
-		if d: var y: float = d.get("yaw", d.site.yaw if d.has("site") else 0.0); roof = Vector3(1.6, 1.6, d.y + 2.3); mats[0].set_shader_parameter("u_dry", Vector4(d.x, d.z, sin(y), cos(y)))
+		var d: Dictionary = game.camp.den # the canvas over the player's own head, or the whole body of the van one sits in
+		if d: var y: float = d.get("yaw", d.site.yaw if d.has("site") else 0.0); roof = Vector3(1.15, 2.9, d.y + 2.6) if d.id == "berth" else Vector3(1.6, 1.6, d.y + 2.3); mats[0].set_shader_parameter("u_dry", Vector4(d.x, d.z, sin(y), cos(y)))
 		mats[0].set_shader_parameter("u_roof", roof)
 	due += minf(.05, dt) * hard * 330; var f := -cam.global_basis.z; var way := atan2(f.x, f.z)
 	while due >= 1:
