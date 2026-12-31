@@ -11,6 +11,7 @@ import * as trade from './trade.ts'
 import * as goods from './wares.ts'
 import * as yard from './yard.ts'
 import * as hangar from './hangar.ts'
+import * as gear from './gear.ts'
 import {forge,hearths,FIREWOOD,LIFE,lives,lone,mow,places,slabs,tidy,wares,wayside,within} from './places.mjs'
 import * as cosy from './cosy.ts'
 import {HOMES} from './skins.mjs'
@@ -21,6 +22,7 @@ import {occlusion} from './occlusion.mjs'
 const SIZE={split_logs:FIREWOOD,dock:[3.2,.55,15],bench:[1.57,.96,.76],picnic_table:[1.8,.78,1.6],barn:[11.8,7.6,13.5],market:[11.4,8.3,10.8],repair_shop:[15.6,7.6,10.2],workshop:[12.7,6.2,8.3],lumber_mill:[20.3,10,12.5],wooden_cabin:[6.7,7.1,7.1],chapel:[7.3,18,12.45],church:[7.6,13.4,13],manor:[15.88,16.6,12.42],watermill:[10.3,9.5,10.3],mill_wheel:[1,1,1],
  mossy_rock:[1.39,.9,1.36],mossy_rock_2:[1.39,.9,1.36],mossy_rock_3:[1.39,.9,1.36],pebble:[1,.5,1],boulder:[1.5,1,1.3],tree_stump:[.88,.65,.88],tree_stump_2:[.88,.65,.88],fallen_log:[1.89,.54,.55],fallen_log_2:[1.89,.54,.55],
  wood_crate:[.85,.85,.8],oil_drum:[.62,.88,.62],water_tank:[1.05,1.25,1.1],camp_chair:[.68,.94,.62],concrete_barrier:[2.4,1,.76],oil_lantern:[.2,.38,.18],utility_pole:[3.2,9.2,.55],rowboat:[4.2,.97,1.87],
+ fold_table:[1.1,.72,.62],camp_stove:[.46,.28,.32],camp_chest:[.9,.44,.46],camp_rug:[2.05,.03,1.3],hammock:[3.1,1.25,.9],
  hangar:[13.4,9.4,15.4],hangar_door:[1,1,1],hangar_inside:[1,1,1],shed:[3.8,2.9,3.05],silo:[3.6,8.8,3.7],mailbox:[.26,1.37,.46],dumpster:[1.8,1.2,1.12],stone_wall:[3.3,.9,.56],...LIFE,
  ...Object.fromEntries(['','_10','_8','_6','_4','_2','_0'].map(n=>['wood_rack'+n,[2.1,1.8,1.02]]))}
 // Plants: the boxes the game stretches them with (SHAPE in cover.gd), and how the shore's reeds stand.
@@ -62,7 +64,7 @@ export async function apply(dir){
   })
  }
  model('fuel_station',fuel_station(),[13.3,8.2,14.5])
- for(const [id,size] of Object.entries(SIZE))model(id,(hangar[id]??cosy[id]??trade[id]??homes[id]??nature[id]??props[id]??yard[id]??goods[id])(),size)
+ for(const [id,size] of Object.entries(SIZE))model(id,(hangar[id]??gear[id]??cosy[id]??trade[id]??homes[id]??nature[id]??props[id]??yard[id]??goods[id])(),size)
  for(const [id,size] of Object.entries(PLANTS))model(id,flora[id](),size,{...mat,side:2,rough:1})
  // What this pass has put away is not in the file yet.
  const data=fs.readFileSync(bin),f32=a=>{const b=a.n?laid.get(a.o)??data.subarray(a.o,a.o+a.n*4):Buffer.alloc(0);return new Float32Array(Uint8Array.from(b).buffer)}

@@ -50,6 +50,14 @@ verir. İçerideyken yağmur tavanda çalar, dışarısı kısılır. Katalogda 
 kanıtlar: [`KAMPCILIK.md`](KAMPCILIK.md) · "K1 ile gelenler". Kod: `camp.gd` (`shift`, `within`), `game.gd`, `camp_view.gd`,
 `life_sound.gd`, `rain.gd`, `menu.gd`, `tools/godot/art/cars/room.mjs`. Test: `camping_test`, `car_test`.
 
+## 3.0.15 ile gelenler · elle yerleşen eşya (K2)
+
+Markette "Kamp" sekmesi: sandalye, gaz lambası, katlanır masa, kamp ocağı, kamp sandığı, kilim, hamak. Eşya bagaja
+gider, elde taşınır, bakılan yere konur, döndürülür, geri toplanır. Lamba ve ocak masanın üstüne konur; ocakta su
+kaynar, balık pişer; sandık eşya saklar; kilimde oturulur, hamakta uzanılır. Düzen kayda yazılır. Tablo ve kanıtlar:
+[`KAMPCILIK.md`](KAMPCILIK.md) · "K2 ile gelenler". Kod: `outfit.gd`, `camp.gd` (`set_down`, `take_up`, `_stove`),
+`camp_view.gd`, `sheet.gd`, `tools/godot/art/gear.ts`. Test: `outfit_test` (90 denetim).
+
 ## Eksikler ve durum
 
 Durum sütunu koda bakılarak yazıldı. "Ölçülmedi" yazan yerde henüz deneme yapılmadı.
@@ -82,7 +90,8 @@ oynanabilir; haritada en az iki bekleyen görev ve bir rastlantı görülür.
 
 Kamp, oyuncunun orada kalmak istediği yer olmalı. Tespitler, beş seviye ve K0–K8 sırası:
 [`KAMPCILIK.md`](KAMPCILIK.md). 3.0.13 ile K0 (altı hata), 3.0.14 ile K1 (araçta yaşam: içeride hareket, tavan lambası,
-arka kapak, radyo, içeriden yağmur, katalogda kamp satırı, ayarlanır sürüş kamerası) bitti; sıradaki K2, elle yerleşen eşya. Kabul ölçüsü tek cümle: oyuncu
+arka kapak, radyo, içeriden yağmur, katalogda kamp satırı, ayarlanır sürüş kamerası), 3.0.15 ile K2 (elle yerleşen
+yedi eşya) bitti; sıradaki K3, kahve ve mutfak. Kabul ölçüsü tek cümle: oyuncu
 hiçbir görev yapmadan 45 dakika kendi kampında keyifle kalabiliyor mu. Telefonda oynanarak ölçülür; henüz ölçülmedi.
 
 ### Adım 2 · Dünya kendi kurallarıyla işler

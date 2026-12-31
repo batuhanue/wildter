@@ -16,7 +16,7 @@ var last_dir := Vector3.ZERO
 var was := {at = 0, eye = Vector3.ZERO, dir = Vector3.FORWARD}; var slip := 3.5; var swing := .1; var wide := 0.0
 
 const TREES := ["spruce", "fir", "scots_pine", "larch", "birch", "birch_bent", "oak"]
-const CAMP := ["camp_tent", "tent_gear", "backpack", "camp_fire", "log_seat", "log_stack", "chop_block", "felled_trunk", "felled_birch", "bough_fir", "bough_leaf", "camp_table", "lantern_post", "smoke_rack", "smoke_rack_full", "water_barrel", "camp_awning", "camp_sign"]
+const CAMP := ["camp_tent", "tent_gear", "backpack", "camp_fire", "log_seat", "log_stack", "chop_block", "felled_trunk", "felled_birch", "bough_fir", "bough_leaf", "camp_table", "lantern_post", "smoke_rack", "smoke_rack_full", "water_barrel", "camp_awning", "camp_sign", "fold_table", "camp_chest", "hammock"]
 const STONES := ["boulder", "felled_trunk", "felled_birch"] ## the others are cut in whole facets and bring their own planes
 const CLOTH := ["stall", "stall_green", "stall_yellow", "parasol", "flagpole", "clothesline", "camp_awning"]
 const GLAZED := ["green_cabin", "stone_house"]

@@ -1,7 +1,7 @@
 class_name StoryHud extends Control
 ## What the screen says about the story and the bag (storyHud.ts): the step at hand under the clock, a tick where
 ## the clock is when a mission is done, the list on the right and the strip of things at the bottom.
-const ORDER := ["can", "cookedFish", "smokedFish", "fruit", "flashlight", "matches", "brush", "wood", "metal", "nails", "canvas", "tarp", "pot", "axe", "saw", "mix", "rod", "fish", "chair", "lantern", "battery"]
+const ORDER := ["can", "cookedFish", "smokedFish", "fruit", "flashlight", "matches", "brush", "wood", "metal", "nails", "canvas", "tarp", "pot", "axe", "saw", "mix", "rod", "fish", "chair", "lantern", "table", "stove", "chest", "rug", "hammock", "battery"]
 const NOTE := Color("f2c98f"); const DONE := Color("86c95f"); const OPEN := Color("d8574a"); const NIGHT := Color("0b110e")
 var game: Game; var hud: Hud
 var goal := Layer.new(); var toast := Layer.new(); var strip := Layer.new(); var list := Layer.new(); var mark := Layer.new()

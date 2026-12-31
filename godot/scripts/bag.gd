@@ -5,7 +5,8 @@ const ITEMS := {can = ["Su Bidonu", 1, "bidon", "5 litre içme suyu alır. Çeş
 	fruit = ["Elma", 6, "food", "Biraz doyurur, biraz da susuzluğu alır."], flashlight = ["El Feneri", 1, "torch", "Karanlıkta önünü aydınlatır."],
 	matches = ["Kibrit", 1, "match", "Ateşi yakmak için."], brush = ["Çalı Çırpı", 8, "twig", "Ateşi tutuşturur, çabuk yanar."], wood = ["Odun", 6, "wood", "Uzun yanar. Odunluğa dizilir, evde kullanılır."], metal = ["Metal Boru", 6, "pipe", "Barınak direği, ev iskeleti."],
 	tarp = ["Branda", 1, "tarp", "Dört direğin arasına gerilince barınak olur."], pot = ["Tencere", 1, "pot", "Göl suyunu ateşte kaynatmak için."], axe = ["Balta", 1, "axe", "Ağaç keser, kütük kırar."], saw = ["Motorlu Testere", 1, "saw", "Baltadan hızlı keser. Devri yeşilde tut, bastırıp boğma."], mix = ["Testere Yakıtı", 4, "mix", "Benzin ve yağ karışımı. Testerenin deposu bitince kendiliğinden konur."], rod = ["Olta", 1, "rod", "Su kenarında kullanılır."], fish = ["Çiğ Balık", 4, "fish", "Ateşte pişir ya da markette sat."],
-	chair = ["Sandalye", 1, "chair", "Elde taşınır."], lantern = ["Gaz Lambası", 1, "lantern", "Elde taşınır."], battery = ["Yedek Pil", 6, "battery", "Fener bitince takılır."]}
+	chair = ["Sandalye", 1, "chair", "Bagajdan ele alınır, bakılan yere kurulur."], lantern = ["Gaz Lambası", 1, "lantern", "Elde taşınır, masaya konur."],
+	table = ["Katlanır Masa", 1, "table", "Üstüne lamba ve ocak konur."], stove = ["Kamp Ocağı", 1, "stove", "Ateş yakmadan su kaynatır, balık pişirir."], chest = ["Kamp Sandığı", 1, "chest", "Kampta kalır, eşya saklar."], rug = ["Kilim", 1, "rug", "Yere serilir, üstünde oturulur."], hammock = ["Hamak", 1, "hammock", "Sehpasıyla kurulur, içinde uzanılır."], battery = ["Yedek Pil", 6, "battery", "Fener bitince takılır."]}
 var slots := []
 func _init(n: int) -> void: slots.resize(n)
 func clear() -> void: slots.fill(null)

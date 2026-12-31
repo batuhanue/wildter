@@ -271,6 +271,16 @@ Aynalanmış parçalar (sağ kapı) pişirilirken üçgen yönü ters çevrilmez
   yukarıda açılır, kuzey düğmesi durur. Yol çizgisi geride kalan yol noktasına dönmez, oyuncunun yanından başlar (`route.gd`).
 - Testler: `godot/tests/hands_test.gd`, `hud_test.gd`, `joy_test.gd` (iki harita dört yönde gerçek kamerayla karşılaştırılır).
 
+## Elle yerleşen kamp eşyası (yalnız Android; `outfit.gd`, `camp.gd`, `tools/godot/art/gear.ts`)
+
+- **Yeni bir eşya eklemek**: modeli `gear.ts` içine, ölçüsünü `apply.mjs` · `SIZE` içine, türünü `things.gd` · `KINDS` içine,
+  çanta adını `bag.gd` · `ITEMS` ve fiyatını `freight.gd` · `SHOP` içine, ölçü satırını `outfit.gd` · `KIT` içine yaz. Simge `icons.gd`.
+- **Yön kuralı**: eşya oyuncunun baktığı yöne konur, önü (−Z) oyuncuya bakar. Hamak kendi X ekseni boyunca uzanır.
+- **Eşya bir "thing"dir** (`things.gd`): kayıt, gölge, uzak görünüm ve çarpışma oradan gelir; `camp.kit` yalnız kurulu eşyanın listesidir.
+- **Zemin**: `campsite_view.gd` · `_tread` eşyanın oturduğu yerde bitkiyi kaldırır (`Cover.trodden`, `rx`/`rz`); çim kalır.
+- `gear.gd` başka bir şeydir: lastik pompası, tamir ve kurtarma levhaları.
+- Test: `godot/tests/outfit_test.gd`.
+
 ## Hangar, katalog, sinematik ve prolog (yalnız Android; `hangar.gd`, `catalogue.gd`, `cinema.gd`, `prologue.gd`)
 
 - **Araç alınan yer** Çamlıgöl'deki hangardır (`tools/godot/art/hangar.ts`). Sahiplik `camp.hangar.owned` listesindedir. Kayıtta liste yoksa
