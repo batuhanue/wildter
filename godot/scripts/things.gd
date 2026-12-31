@@ -78,7 +78,7 @@ func swap(s: Dictionary, id: String) -> void:
 	if scenery: scenery.show_thing(s)
 
 func snapshot() -> Dictionary:
-	return {gone = gone.map(func(g: Array) -> Array: return [g[0], snappedf(g[1], .001), snappedf(g[2], .001)]), placed = (placed.filter(func(s: Dictionary) -> bool: return not s.has("own")) + ([out] if out else [])).map(func(s: Dictionary) -> Array: return [s.id, s.x, s.y, s.z, s.yaw, s.w, s.h, s.d, s.tint, int(s.lit), snappedf(s.get("tilt", 0.0), .001)])}
+	return {gone = gone.map(func(g: Array) -> Array: return [g[0], snappedf(g[1], .001), snappedf(g[2], .001)]), placed = (placed.filter(func(s: Dictionary) -> bool: return not s.has("own") and not s.has("land")) + ([out] if out else [])).map(func(s: Dictionary) -> Array: return [s.id, s.x, s.y, s.z, s.yaw, s.w, s.h, s.d, s.tint, int(s.lit), snappedf(s.get("tilt", 0.0), .001)])}
 
 static func number(v: Variant) -> bool: return (v is float or v is int) and is_finite(v) and absf(v) <= 1e7
 func restore(q: Variant) -> void:

@@ -17,7 +17,7 @@ Bu, telefonda oynanarak ölçülür. Henüz ölçülmedi.
 6. Görüntü kalitesi ve 60 kare hedefi aynı kalır. Karavan içi yalnız girilince çizilir, uzak kamp eşyası tek
    çağrıda toplanır, etkileşimler her karede değil olay geldiğinde çalışır. Işık sayısı oyun içinde değişmez.
 
-## Tespitler ve durum (3.0.16)
+## Tespitler ve durum (3.0.17)
 
 | Tespit | Kök neden | Durum |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ Bu, telefonda oynanarak ölçülür. Henüz ölçülmedi.
 | Süspansiyon parçaları uzuyor | Amortisörün gövdesi de çubuğu gibi iki ucu arasında orantıyla çekiliyordu; teker boşa düşünce gövde lastik gibi uzuyordu. | **Giderildi.** Gövde aksla, körük şasiyle tek parça gider; yalnız aradaki çubuk kayar. Wildter'ın arka amortisöründe asılı araçla önce/sonra görüntüsü çekildi. Model yeniden üretilmedi, sürüş fiziği değişmedi. Diğer 50 araç aynı gölgelendiriciyi kullanır; tek tek bakılmadı. |
 | Uyandıktan sonra aşırı parlama | Karartı 0,9 saniyede kalkıyor, göz karanlıktan tam sabah ışığına bir anda çıkıyordu. | **Giderildi.** Perde 2,4 saniyede açılır; pozlama %55'ten başlayıp 6 saniyede tam değerine gelir. |
 | Yakın ve uzak kamera mesafeleri | İki sabit mesafe vardı. | **Giderildi (3.0.14).** Ayarlar → Kamera: uzaklık, yükseklik ve görüş açısı ayrı ayrı ayarlanır; %100 eski görüntüdür. Kamera ile araç arasına bir şey girerse kamera öne gelir, gövdenin içinden geçmez. |
-| Kamp yerleşime çok yakın | İlk kamp Çamlıgöl kıyısında, evler gölün karşısında görünüyor. | Sırada (K4). Haritayla birlikte ele alınır. |
+| Kamp yerleşime çok yakın | İlk kamp Çamlıgöl kıyısında, evler gölün karşısında görünüyor. Ölçüldü: göz hizasından 14 ev ve elektrik teli görünüyor, en yakın ev 56 m. | **Kısmen giderildi (3.0.17).** Hiçbir evin ve hiçbir telin görünmediği altı yalnız kamp yeri eklendi (K4). Çamlıgöl Kampı yerinde duruyor; onu taşımak ya da ağaçla perdelemek harita kararıdır, yapılmadı. |
 
 ## Beş seviye
 
@@ -53,9 +53,11 @@ Hedeflenen beş seviye bunun üstüne oturur; hiçbiri silinmez.
 - **K3 · Kahve ve mutfak** (3.0.16, ilk sürümü bitti): aşağıdaki "K3 ile gelenler" bölümüne bakın. Kalanlar: buzdolabı
   ve yiyeceğin bozulması, araç içinde termostan içmek, yudum ve pişme sesleri (gerçek kayıt bulununca), kupayı masaya
   bırakmak.
-- **K4 · Yalnız kamp yerleri:** her birinin kendi karakteri olur (gün batımı, şelale sesi, yıldız, sisli orman). Orman ve
-  sırt köyü görüşten saklar. Hedef sürüş süreleri: tesisli kamp 2–4 dk, göl kıyısı 5–8 dk, orman 7–12 dk, dağ 10–15 dk,
-  uzak keşif 15–20 dk. Bunlar başlangıç hedefidir; gerçek süreler sürülerek ölçülür.
+- **K4 · Yalnız kamp yerleri** (3.0.17, ilk sürümü bitti): aşağıdaki "K4 ile gelenler" bölümüne bakın. Her yerin kendi
+  karakteri var (gün batımı, nehir sesi, yıldız, orman). Orman ve sırt köyü görüşten saklar. Hedef sürüş süreleri:
+  tesisli kamp 2–4 dk, göl kıyısı 5–8 dk, orman 7–12 dk, dağ 10–15 dk, uzak keşif 15–20 dk. Ölçülen süreler 2,6–4,9 dk:
+  hedeflerin altında, çünkü harita küçük (karar bekliyor). Kalanlar: şelale (modeli ve gerçek ses kaydı yok), sisin
+  çukurda tutması (K5), ilk kampın yeri, sürüş süreleri.
 - **K5 · Hava ve atmosfer:** tentede damla, ıslak eşya, kar birikmesi, nefes buharı, göl sisi, çiy, ateş böceği; rüzgârın
   yönüne göre duman ve bez.
 - **K6 · Kamp dükkânı ve ilerleme:** eşya ekonomisi, beş seviyenin açılması.
@@ -129,6 +131,74 @@ Kod: `kitchen.gd` (tarifler, kutu, termos, yudum, bakış yönü), `camp.gd`, `c
 `game.gd` (kameranın dönüşü), `sheet.gd` ("Mutfak" penceresi ve market sekmesi), `freight.gd`, `icons.gd`,
 `tools/godot/art/galley.ts` (on iki model). Test: `kitchen_test` (108 denetim).
 
+## K4 ile gelenler (3.0.17)
+
+Altı yalnız kamp yeri var. Hiçbirinden ev görünmez, hiçbirinden elektrik teli görünmez. Hiçbiri görev değildir ve
+hiçbiri zorunlu değildir: bulan bir manzara ve hazır bir ocak kazanır.
+
+**Yalnızlık ölçüsü.** "Yalnız" bir his değil, bir sayıdır: bir noktadan göz hizasında (1,6 m) 900 m içinde kaç evin
+görüldüğü. Her eve, çatısının beşte dördü yüksekliğine doğru bir bakış çizilir; araya arazi girerse ya da bakış üç kez
+ağaç tacından geçerse o ev görünmez sayılır. Teller için aynı hesap 600 m içinde yapılır; tel uzakta da bir piksel
+kalınlığında çizildiği için ufukta ev kadar göze batar. Aynı ölçüyle eski kamp alanları: Çamlıgöl Kampı 14 ev ve tel,
+Nehir Kampı 9 ev ve tel, Dağ Gölü Kampı 2 ev.
+
+| Yer | Tür | Karakteri | Görüntünün saati | Görünen ev (900 m / 2,2 km) | En yakın ev | Sayıyla |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sazlık Koyu | Göl kıyısı | Güneş suyun üstünde batar | 18.42 | 0 / 0 | 235 m | Bakış yönü batan güneşe 0,2 radyandan yakın; önünde 14–74 m arasında bakılan on bir noktanın çoğu su. |
+| Nehir Çayırı | Nehir kıyısı | Nehrin sesi on adım ötede | 14.00 | 0 / 0 | 343 m | Akan su 14 m'den yakın: nehir sesi burada duyulur. |
+| Sisli Çukur | Orman | Sabah sisi ağaçların arasında kalır | 06.12 | 0 / 0 | 410 m | Çevresinden 12,9 m alçakta; ufkun yalnız sekizde biri açık. |
+| Akşam Sırtı | Dağ | Bütün vadi ayağının altında | 18.30 | 0 / 4 | 422 m | 74 m yükseklikte; ufkun on altı yönü de açık, batan güneşin önünü kesen bir şey yok. |
+| Yıldız Düzlüğü | Yayla | Gece gök ufuktan ufka açık | 23.30 | 0 / 0 | 518 m | Ufkun 16 yönünden 15'i açık; 9 m içinde tepede dal yok. |
+| Kuzey Kuytusu | Uzak keşif | Yolun bittiği yerde, ormanın dibinde | 09.00 | 0 / 0 | 514 m | Yolu en uzun olan (2,1 km); çevresinden 18,8 m alçakta. |
+
+"Görüntünün saati", kanıt görüntüsünün çekildiği ve o yerin en iyi göründüğü saattir (`camps.json` içinde `hour`). Oyun
+bu saati ayrıca söylemez; yerin karakter cümlesi sezdirir.
+
+Akşam Sırtı'ndan 900 m içinde ev görünmez; vadinin öbür ucunda, 2,2 km içinde dört çatı seçilir. Bu yerin karakteri
+zaten vadiyi görmesidir.
+
+| Ne | Nasıl çalışır | Kanıt |
+| --- | --- | --- |
+| Bulmak | Yerler haritada baştan görünmez. Oraya varıp durunca (1,4 saniye) "Sazlık Koyu · Yalnız kamp yeri 1/6 · Güneş suyun üstünde batar" bildirimi gelir, yer büyük haritaya adıyla işlenir. Geçerken bulunmaz. | `retreat_test`; görüntü |
+| Duymak | Yolda karşılaşılan yabancının "söylenti" hediyesi artık bulunmamış bir kamp yerini de haritada gösterebilir. | `retreat_test` |
+| Hazır ocak | Her yerde taş ocak ve bir kütük bekler: kütük, ocağın manzaraya uzak yanında durur. Ocak sönüktür; odunla yakılır, üstünde yemek ve kahve pişer, kütüğe oturulur. İkisi de eldeki modellerdir. | `retreat_test`: düz zemin, kuru, yolun dışında; ağaç ve kaya yok |
+| Bakış | Bu yerlerde içilen ilk yudumda kamera, o yerin kendi manzarasına döner (K3'teki genel hesap yerine). | `retreat_test` |
+| Kendi yerini seçmek | Kendi kampını kurarken ipucu artık "Kamp yeri · ev görünmüyor" ya da "Kamp yeri · 3 ev görünüyor" yazar. Yasak koymaz, yalnız söyler. Sayım kareye yayılır. | `retreat_test`: 14 ev, 11 karede, karede en çok 0,7 ms |
+| Kayıt | Bulunan yerler ve ocakların durumu kayda yazılır. Eski kayıtlar bozulmaz. | `retreat_test`: kayıttan sonra aynı |
+
+**Sürüş süreleri.** Çamlıgöl'deki evden her yere, test sürücüsü (bot) araçla götürüldü: önce yollardan, sonra yoldan
+ayrılıp aracın çıkabileceği en az dik araziden. Hız 43 km/s'i geçmedi. Bot köy içinde ve çamurda sık sık takıldı;
+takılı kaldığı süre ayrı yazıldı. "Net" sütunu aracın gerçekten gittiği süredir.
+
+| Yer | Yol + arazi | En dik yer | Net sürüş | Takılmayla | Hedef |
+| --- | --- | --- | --- | --- | --- |
+| Nehir Çayırı | 1.129 + 137 m | 9,9° | 2,6 dk | 4,4 dk | 5–8 dk |
+| Sisli Çukur | 1.375 + 72 m | 11,2° | 3,0 dk | 9,8 dk | 7–12 dk |
+| Sazlık Koyu | 1.492 + 46 m | 2,1° | 3,4 dk | 10,6 dk | 5–8 dk |
+| Yıldız Düzlüğü | 1.967 + 239 m | 11,6° | 3,8 dk | 5,6 dk | 7–12 dk |
+| Kuzey Kuytusu | 2.136 + 160 m | 11,4° | 4,0 dk | 5,3 dk | 15–20 dk |
+| Akşam Sırtı | 1.542 + 448 m | 11,5° | 4,9 dk | 13,3 dk | 10–15 dk |
+
+- **Hedefler tutmuyor ve bu haritada tutamaz.** Harita 2,9 km kenarlı; en uzak yer evden 2,3 km. 25 km/s ortalamayla
+  bile 5,5 dakikadır. Hedeflere varmak için ya harita büyümeli ya da bu yerlere giden yollar çok daha bozuk olmalı.
+  İkisi de harita kararıdır; K4'te dokunulmadı.
+- Sazlık yolundaki çamurda bot beş kez saplandı. Oyuncu için de orası 4L ve kilit ister; onun süresi net süreden uzun
+  olur.
+- Yıldız Düzlüğü'nde bot son 15 m'de takıldı; oraya araç 15 m kala bırakılıp yürünerek varıldı sayılmalı.
+- Bu süreler bilgisayardaki bot sürüşüdür. Elle ve telefonda sürülerek henüz ölçülmedi.
+
+Bilinen eksikler: tasarımdaki "şelale sesi" yerine nehir sesi var, çünkü oyunda şelale modeli ve gerçek şelale kaydı
+yok (üretilmiş ses kuralı). Sis bugün saate bağlı ve her yerde aynı koyulukta; Sisli Çukur'da sabah sisi görünür ama
+çukurda daha koyu durmaz. Çukurun sis tutması K5'in işidir.
+
+Ses, ışık, model: yeni ses yok, yeni ışık yok, yeni model yok. Nehir ve göl sesi eldeki su sesidir; suya yakınlıkla
+kendiliğinden duyulur.
+
+Kod: `retreat.gd` (yerler, bulma, yalnızlık ölçüsü, kareye yayılan sayım), `data/camps.json` (altı yer), `camp.gd`
+(hazır ocak ve kütük, kamp ipucu), `game.gd`, `big_map.gd`, `kitchen.gd` (bakış), `director.gd` (söylenti),
+`save_game.gd`. Test: `retreat_test` (102 denetim). Ölçüm aracı: `tests/retreat_drive.tscn` ve
+`tests/retreat_ways.json` (yoldan ayrılınca izlenen arazi yolu); takımın parçası değildir.
+
 ## Ölçüm
 
 - Yeni ışık yok, yeni çizim çağrısı yok: karavan ve tavan çadırı gözü eldeki araç modelinin içine koyar.
@@ -147,4 +217,9 @@ Kod: `kitchen.gd` (tarifler, kutu, termos, yudum, bakış yönü), `camp.gd`, `c
   çağrı, 2.349.160 üçgen. Aynı bakış kareden kareye 286–296 çağrı arasında oynadı (parçacık, rüzgâr); fark bu oynamanın
   içinde kalıyor. Yeni ışık, yeni doku, yeni ses yok. Buhar eldeki duman halkasına yazılır, ayrı çizim açmaz. Pişme
   hesabı yalnız üstünde kap olan ocakta çalışır; bakış yönü yalnız "İç" denince bir kez hesaplanır (24 yön, 10 nokta).
+- K4 (3.0.17): yeni model, yeni ışık, yeni doku, yeni ses yok. Her yerde eldeki iki model durur (taş ocak, kütük).
+  Aynı yerden aynı bakışla (Ultra, 1300×600), Nehir Çayırı: ocak ve kütük yokken 516 çizim çağrısı, 2.146.112 üçgen;
+  varken 522 çağrı, 2.148.650 üçgen (+6 çağrı, +2.538 üçgen, %0,12). İkinci koşuda 511 → 517 çağrı, +2.164 üçgen; ilk
+  seçilen noktada +7 çağrı, +2.886 üçgendi. Uzaktaki yerler çizilmez. Bulma denetimi saniyede dört kez altı uzaklık hesabıdır. Ev sayımı yalnız kamp
+  kurma hayaleti açıkken çalışır, kareye yayılır: 14 evli en ağır noktada 11 kare, karede en çok 0,7 ms (bilgisayarda).
 - Telefonda henüz ölçülmedi.

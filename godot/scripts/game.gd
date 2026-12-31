@@ -30,7 +30,7 @@ var freight: Freight; var plots: Plots; var winch := Winch.new(); var trade := T
 var aim := {} ## what the eye is on
 var mark := Vector3.INF ## place put on the map
 var cinema := Cinema.new(); var hud: Hud; var fresh := false ## filmed moments; the screen; nobody has pressed start on a new game yet
-var story := Story.new(); var sights := Sights.new(); var roofs := ShelterView.new(); var yard := CampsiteView.new(); var guide := Vector3.INF; var heard: Array[String] = [] ## the missions, the roof as it is built, where the step at hand is, sounds the screen asks for
+var story := Story.new(); var sights := Sights.new(); var retreats := Retreat.new(); var roofs := ShelterView.new(); var yard := CampsiteView.new(); var guide := Vector3.INF; var heard: Array[String] = [] ## the missions, the roof as it is built, where the step at hand is, sounds the screen asks for
 var _seen := {running = false, job = "", load = false, trips = 0, litres = 0.0}
 var cam: Camera3D
 var day: Day
@@ -164,6 +164,8 @@ func _watch() -> void:
 	if n % 15: return
 	var seen_ := sights.step(.25, place(), 0.0 if walker else truck.linear_velocity.length())
 	if seen_: story.tell("discover"); story.news.append({kind = "sight", text = seen_.name, pay = 0, note = "Seyir noktası %d/%d" % [sights.found.size(), sights.list().size()]})
+	var quiet := retreats.step(.25, place(), 0.0 if walker else truck.linear_velocity.length()) # a quiet place to camp, come upon (K4)
+	if quiet: story.news.append({kind = "sight", text = quiet.name, pay = 0, note = "Yalnız kamp yeri %d/%d · %s" % [retreats.found.size(), Retreat.list().size(), quiet.mood]})
 	if story.step().get("on", "") == "summit": var c: Array = World.t.campgrounds[1]; if Vector2(truck.global_position.x - c[1], truck.global_position.z - c[2]).length() < 32: story.tell("summit")
 	story.look()
 	if n % 30 == 0: guide = Guide.find(self)

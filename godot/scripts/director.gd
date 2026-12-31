@@ -57,7 +57,7 @@ func talk(g: Game) -> void:
 		match k:
 			"money": g.freight.money += int(c.gift[k]); note = " · +" + Freight.lira(int(c.gift[k]))
 			"rumour":
-				var s := Guide.near(g.sights.left(), at())
+				var s := Guide.near(g.sights.left() + g.retreats.left(), at()) # a view, or a quiet place to camp
 				if s: g.mark = Vector3(s.x, World.height(s.x, s.z), s.z); note = " · Haritana bir yer işaretlendi"
 				else: g.freight.money += 120; note = " · +" + Freight.lira(120)
 			_: var got: int = g.camp.bag.add(k, int(c.gift[k])); note = " · +%d %s" % [got, NAMES.get(k, k)] if got else ""

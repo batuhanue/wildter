@@ -98,7 +98,7 @@ static func _give(c: Camp, of: String, part: float, warm: bool) -> void:
 ## The first sip: the eye is offered the widest view there is from here.
 static func begin(c: Camp, yaw: float) -> String:
 	if c.sip or not SERVE.has(c.hand.get("id", "")): return ""
-	c.sip = {t = FIRST}; if c.den.is_empty(): c.gaze = vista(c.feet.x, c.feet.z, yaw)
+	c.sip = {t = FIRST}; if c.den.is_empty(): var q := Retreat.at(c.feet.x, c.feet.z); c.gaze = q.yaw if q else vista(c.feet.x, c.feet.z, yaw) # a quiet place has a view of its own
 	return ""
 static func sip(c: Camp, dt: float) -> void:
 	if c.sip.is_empty(): return

@@ -113,6 +113,7 @@ func list() -> Array:
 	if game.camp.campsite.at: var own_ := game.camp.campsite.at; res.append(["camp", own_.x, own_.z])
 	for s in game.sights.list(): if game.sights.found.has(s.id): res.append(["view", s.x, s.z, s.name])
 	for q in World.t.campgrounds: res.append(["camp", q[1], q[2], q[0]])
+	for q in Retreat.list(): if game.retreats.found.has(q.id): res.append(["camp", q.x, q.z, q.name])
 	for f in c.shops: res.append(["shop", f.x, f.z])
 	for f in c.fuel.pumps: res.append(["fuel", f.at.x, f.at.z])
 	for p in game.plots.list: res.append(["home" if p.owned else "sale", p.x, p.z])
