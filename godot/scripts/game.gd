@@ -291,12 +291,16 @@ func act() -> void:
 			if camp.hands_full(): say("Önce elindekini bırak"); return
 			walker.seat = camp.enter(camp.bed(false, t.get("side", 1.0)))
 		"trunk": camp.trunk_open = true; asked.emit("bag", t)
+		"chest": camp.chest_open = true; asked.emit("bag", t)
+		"hammock":
+			if camp.hands_full(): say("Önce elindekini bırak"); return
+			var s: Dictionary = t.site; walker.seat = camp.enter({id = "hammock", x = s.x, y = s.y, z = s.z, yaw = s.yaw, site = s}, true)
 		_: _told(camp.use(t))
 	_aim()
 
 func _aim() -> void:
 	if walker and camp.line: aim = {kind = "rod", name = "", icon = "rod", e = "", x = "Kaldır", x_icon = "rod"}; return
-	if walker and camp.den: aim = {kind = "den", name = "Barınak" if camp.den.id == "shelter" else Cars.at.cabin if camp.den.id == "berth" else Cars.at.bed if camp.den.id == "roost" else "Çadır", icon = "moon", e = "Uyu", x = "Otur" if camp.lying else "Uzan", x_icon = "tent" if camp.lying else "bed"}.merged(camp.within(yaw, pitch), true); return
+	if walker and camp.den: aim = {kind = "den", name = "Hamak" if camp.den.id == "hammock" else "Barınak" if camp.den.id == "shelter" else Cars.at.cabin if camp.den.id == "berth" else Cars.at.bed if camp.den.id == "roost" else "Çadır", icon = "moon", e = "Uyu", x = "Otur" if camp.lying else "Uzan", x_icon = "tent" if camp.lying else "bed"}.merged(camp.within(yaw, pitch), true); return
 	if boat.aboard: aim = {kind = "boat", name = "", icon = "boat", e = "Kayıktan in" if boat.ashore else "", x = "Olta at" if camp.bag.count("rod") else "", x_icon = "rod"}; return
 	aim = camp.target(eye_next, yaw, pitch) if walker and not camp.work else {}; if walker and walker.seat != Vector3.INF and (aim.is_empty() or not aim.e): aim = {kind = "stand", name = "", icon = "chair", e = "Kalk", x = "", x_icon = ""}
 
@@ -325,7 +329,7 @@ func stand(p: Vector3, h: float) -> void:
 
 func leave_walk() -> void:
 	if not walker: return
-	boat.moor(); walker.queue_free(); walker = null; aim = {}; camp.den = {}; camp.work = null; camp.line = null; camp.trunk_open = false; camp.cabin_lit = false; camp.hood_open = false; camp.pitched = false; camp.torch_on = false; yaw = 0; pitch = 0; door = .65; snap = true; held.clear(); stick = Vector2.ZERO
+	boat.moor(); walker.queue_free(); walker = null; aim = {}; camp.den = {}; camp.work = null; camp.line = null; camp.trunk_open = false; camp.chest_open = false; camp.cabin_lit = false; camp.hood_open = false; camp.pitched = false; camp.torch_on = false; yaw = 0; pitch = 0; door = .65; snap = true; held.clear(); stick = Vector2.ZERO
 
 func look(d: Vector2, k: float) -> void:
 	if not walker and mode != 1: return
@@ -459,7 +463,7 @@ func _physics_process(dt: float) -> void:
 	if phase == "RUNNING": fuel.burn(dt, truck.lab.et * truck.lab.e / 1000); phase = "RUNNING" if fuel.tank > 0 else "OFF"
 	truck.running = phase == "RUNNING"
 	if camp.rain == 0 and day.weather.y > 0 and day.hold == null: camp.messages.append("Yağmur başladı · yerler kayganlaşır")
-	camp.rain = day.weather.y; truck.wetness = Weather.ground(day.weather); needs.heat(dt, day, walker == null or not camp.den.is_empty(), walker == null and truck.running, walker != null and camp.burning(place(), Camp.FIRE.warm), 0.0 if walker and camp.roofed(walker.global_position.x, walker.global_position.z) else day.weather.y)
+	camp.rain = day.weather.y; truck.wetness = Weather.ground(day.weather); needs.heat(dt, day, walker == null or camp.den.get("id", "hammock") != "hammock", walker == null and truck.running, walker != null and camp.burning(place(), Camp.FIRE.warm), 0.0 if walker and camp.roofed(walker.global_position.x, walker.global_position.z) else day.weather.y)
 	var gas := key(KEY_W, KEY_UP) + float(held.get("gas", 0)) - key(KEY_S, KEY_DOWN) - float(held.get("back", 0)); gas = clampf(gas, -1, 1)
 	if cinema.on: gas = 0; stick = Vector2.ZERO; wheel = NAN; held.clear()
 	if walker:
@@ -469,6 +473,7 @@ func _physics_process(dt: float) -> void:
 		walker.bound = walker.seat != Vector3.INF and camp.den.get("id", "") == "berth"; if walker.bound: var f := Vector3(sin(yaw), 0, cos(yaw)); camp.shift(f * walker.forward + Vector3(-f.z, 0, f.x) * walker.strafe, dt)
 		if walker.seat == Vector3.INF and camp.den: camp.den = {}; _aim()
 		if walker.seat != Vector3.INF and camp.den.has("car"): walker.seat = camp.enter(camp.den, camp.lying) # the bed rides with the vehicle
+		if walker.seat != Vector3.INF and camp.lying and camp.den.get("id", "") == "hammock": var a: float = camp.den.yaw; walker.seat = camp.enter(camp.den, true) + Vector3(sin(a), 0, cos(a)) * sin(Time.get_ticks_msec() * .0012) * .03 * kick.amount # it swings a little, as far as the shake setting lets it
 		if walker.seat != Vector3.INF and camp.den.get("id", "") == "shelter": var to := camp.under(walker.seat); walker.seat.y = minf(walker.seat.y, to.y) if to.y < walker.seat.y else move_toward(walker.seat.y, minf(to.y, World.height(to.x, to.z) + (.42 if camp.lying else .88)), dt * .4)
 		# Work with the axe is put away by walking off, once the stick has been let go of.
 		if camp.work: var going := Vector2(walker.forward, walker.strafe).length() > .35; walker.jump = false; if not going: camp.work.still = true

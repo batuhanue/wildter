@@ -87,7 +87,11 @@ func at_plot(q: Dictionary, look := false) -> Variant:
 
 # --- Inside a tent: sitting or lying, dry whatever falls outside ---
 var den := {}; var lying := false; var cabin_lit := false ## the bulb under a camper's roof
+var kit: Array[Dictionary] = []; var laid := 0; var setting := {}; var store := Bag.new(8); var chest_open := false ## `laid` counts every change of the layout; the gear set out (outfit.gd); where the piece in the hand would stand; what the chest holds
 func enter(t: Dictionary, lie := false) -> Vector3:
+	if t.id == "hammock": # one lies along it, head to its far end, or sits up across it
+		if not is_same(den, t): face = t.yaw + PI / 2
+		den = t; lying = lie; return Vector3(t.x, t.y + (Outfit.LIE if lie else Outfit.SIT), t.z) - Vector3(cos(t.yaw), 0, -sin(t.yaw)) * (Outfit.HEAD if lie else 0.0)
 	var low: bool = t.id == "shelter"; var y: float = t.get("yaw", t.site.yaw if t.has("site") else 0.0); var f := Vector3(sin(y), 0, cos(y)); var side := Vector3(f.z, 0, -f.x)
 	if t.has("car"): # a bed that travels: inside a camper, or up in its roof tent
 		# Sitting up in a roof tent is sitting in its doorway over the ladder, the country below; lying is inside.
@@ -134,7 +138,7 @@ func burning(p: Vector3, r: float) -> bool: return fires.any(func(f: Dictionary)
 var rain := 0.0 ## how hard it rains now, 0 to 1 (Weather)
 var sail: Callable ## a boat on the shore is pushed off, one on the water carries the player, {} steps out of it (boat.gd)
 ## Under the canvas the player tied, or under the awning of the camp.
-func roofed(x: float, z: float) -> bool: return not den.is_empty() and Vector2(x - den.x, z - den.z).length() < 2 or shelter.done() and not shelter.at.is_empty() and Cover.trodden([shelter.at, false], x, z) or campsite.roofed(x, z) or barns.roofed(x, z) or hangar.roofed(x, z)
+func roofed(x: float, z: float) -> bool: return not den.is_empty() and den.id != "hammock" and Vector2(x - den.x, z - den.z).length() < 2 or shelter.done() and not shelter.at.is_empty() and Cover.trodden([shelter.at, false], x, z) or campsite.roofed(x, z) or barns.roofed(x, z) or hangar.roofed(x, z)
 ## Points on the truck and the player's own place: no gate may shut on them.
 func _bodies() -> Array:
 	var o := [_eye]
@@ -177,6 +181,9 @@ func step(dt: float, now: float, on_foot: bool) -> void:
 			if f.pot >= WATER.boil: messages.append("Su kaynadı · bidona doldur"); tell.call("boil")
 		# Rain eats an open fire three times as fast; under a roof it burns as always.
 		f.fuel = maxf(0, f.fuel - dt * (1 + 2 * rain if rain > .05 and not roofed(f.x, f.z) else 1.0)); if f.fuel <= 0: f.lit = false
+	for t in kit: if t.id == "camp_stove" and t.lit and t.get("pot", WATER.boil) < WATER.boil:
+		t.pot += dt
+		if t.pot >= WATER.boil: messages.append("Su kaynadı · bidona doldur"); tell.call("boil")
 	# The barrel stands open to the sky: a shower fills it.
 	if rain > .05 and campsite.done.has("barrel"): campsite.water = minf(Campsite.BARREL, campsite.water + rain * dt * .16)
 	if line: _line(dt)
@@ -245,8 +252,9 @@ func nearby(eye: Vector3, yaw: float, pitch: float) -> Array[Dictionary]:
 	_marks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return eye.distance_squared_to(a.at) < eye.distance_squared_to(b.at)); return _marks
 func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 	_eye = eye; _way = Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)); _score = 1e9; _best = {}; var held: String = hand.get("id", ""); var full := hands_full(); var axe := bag.count("axe") + bag.count("saw") > 0; var wood := have("wood")
-	var tp := spot(Cars.at.trunk)
-	if held in ["camp_chair", "oil_lantern", "armful"]:
+	var tp := spot(Cars.at.trunk); setting = {}
+	if Outfit.KIT.has(held): setting = Outfit.aim(self, eye, yaw, pitch); setting.why = Outfit.why(self, setting)
+	if Outfit.KIT.has(held) or held == "armful":
 		if _see(tp, REACH.trunk + .3, .2): _take("stow", tp, "Bagaj", "bag", "Bagaja koy")
 	elif _see(tp, REACH.trunk, .28): _take("trunk", tp, "Bagaj", "bag", "Bagaja bak")
 	if not held and truck.linear_velocity.length() < .3: var hp := spot(Cars.at.hood); if _see(hp, 1.9, .55): _take("hood", hp, "Kaput", "truck", "Kapat" if hood_open else "Aç")
@@ -317,7 +325,14 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 				if hand or s.h < .16: continue
 				var p := Vector3(s.x, s.y + s.h * .6, s.z); var kg := Things.kg(s)
 				if _see(p, 2 + r, .55): _take("stone", p, "Taş" if kg < Things.LIFT.hand else "Kaya", "stone", "Kaldır" if kg < Things.LIFT.hand else "Yuvarla" if kg < Things.LIFT.roll else "", "", "", {site = s})
-			"seat": if not full: var p := Vector3(s.x, s.y + .5, s.z); if _see(p, 1.9 + r, .3): _take("seat", p, Things.NAMES[s.id], "chair", "Otur", "Eline al" if s.id == "camp_chair" and hand.is_empty() else "", "hand", {site = s})
+			"seat": if not full: var p := Vector3(s.x, s.y + .5, s.z); if _see(p, 1.9 + r, .3): _take("seat", p, Things.NAMES[s.id], "chair", "Otur", "Eline al" if Outfit.KIT.has(s.id) and hand.is_empty() else "", "hand", {site = s})
+			"table": if hand.is_empty(): var p := Vector3(s.x, s.y + s.h, s.z); if _see(p, 2.2 + r, .3): _take("gear", p, "Katlanır masa", "table", "Eline al", "", "", {site = s})
+			"chest": if not full: var p := Vector3(s.x, s.y + s.h, s.z); if _see(p, 2.4, .3): _take("chest", p, "Kamp sandığı", "chest", "Aç", "Eline al" if hand.is_empty() else "", "hand", {site = s})
+			"hammock": if not full: var p := Vector3(s.x, s.y + .6, s.z); if _see(p, 3.2, .3): _take("hammock", p, "Hamak", "hammock", "Uzan", "Eline al" if hand.is_empty() else "", "hand", {site = s})
+			"stove":
+				if full and held != "pot": continue
+				var p := Vector3(s.x, s.y + .15, s.z); var on: bool = s.lit; var hot: bool = s.get("pot", 0.0) >= WATER.boil; var over: bool = s.has("pot")
+				if _see(p, 2.4, .3): _take("stove", p, "Su kaynadı" if hot else "Su ısınıyor · %%%d" % roundi(100 * s.pot / WATER.boil) if over and on else "Kamp ocağı · tencere üstünde" if over else "Kamp ocağı", "bidon" if hot else "stove", "Bidona doldur" if hot else "Yak" if not on else "Ocağa koy" if held == "pot" else "Balık pişir" if bag.count("fish") and not over else "Söndür", "Eline al" if hand.is_empty() else "", "hand", {site = s})
 			"lantern": if hand.is_empty(): var p := Vector3(s.x, s.y + .2, s.z); if _see(p, 2.6, .3): _take("lantern", p, "Gaz lambası", "lantern", "Eline al", "Söndür" if s.lit else "Yak", "fire", {site = s})
 			"lamp": if not full: var p := Vector3(s.x, s.y + 1.5, s.z); if _see(p, 2.7, .3): _take("lamp", p, "Fener direği", "lantern", "Söndür" if s.lit else "Yak", "", "", {site = s})
 			"smoker":
@@ -335,8 +350,10 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 		var p := Vector3(s.x, s.y + .18, s.z); if not _see(p, REACH.find, .22): continue
 		var id: String = "wood" if s.kind == "pallet" else s.kind; var fits := bag.room(id) > 0; var arms := arm_room(id) > 0; var first := arms and (not fits or armful(id) > 0) # with an armful begun, or a full bag, the arms come first
 		_take("find", p, ("Palet" if s.kind == "pallet" else Bag.ITEMS[id][0]) + ("" if fits or arms else " · çanta da elin de dolu"), Bag.ITEMS[id][2], ("Kır" if s.kind == "pallet" else "Kucakla" if first else "Topla") if fits or arms else "", ("Çantaya" if first else "Kucakla") if fits and arms and s.kind != "pallet" else "", "bag" if first else "hand", {find = s, arms = first})
+	if held == "oil_lantern" and setting.get("on", {}) and setting.why == "": _best = {} # a free corner of a table under the eye: the lamp goes there, whatever else stands on it
+	if _best.is_empty() and setting and held != "oil_lantern": _take("hand", Vector3.INF, Outfit.KIT[held][1] + (" · " + setting.why if setting.why else ""), "down", "" if setting.why else "Buraya kur", "Döndür", "turn")
 	if _best.is_empty() and hand:
-		var lamp: bool = held == "oil_lantern"; _take("hand", Vector3.INF, "Gaz lambası" if lamp else "Kucağında %d %s" % [hand.n, HUG[hand.of]] if held == "armful" else "Göl suyu · ateşte kaynat" if held == "pot" else "Levhalar" if held == "boards" else "Bidon %s L" % Fuel.litres(fuel.can) if held == "jerrycan" else "Mazot tabancası" if held == "nozzle" else "Sandalye" if held == "camp_chair" else "Taş", "down", "" if held == "nozzle" else "Dök" if held == "pot" else "Yere bırak" if held != "camp_chair" else "Buraya kur", ("Söndür" if hand.lit else "Yak") if lamp else "", "fire")
+		var lamp: bool = held == "oil_lantern"; _take("hand", Vector3.INF, "Gaz lambası" if lamp else "Kucağında %d %s" % [hand.n, HUG[hand.of]] if held == "armful" else "Göl suyu · ateşte kaynat" if held == "pot" else "Levhalar" if held == "boards" else "Bidon %s L" % Fuel.litres(fuel.can) if held == "jerrycan" else "Mazot tabancası" if held == "nozzle" else "Sandalye" if held == "camp_chair" else "Taş", "down", "" if held == "nozzle" else "Dök" if held == "pot" else "Üstüne koy" if setting.get("on", {}) else "Yere bırak", ("Söndür" if hand.lit else "Yak") if lamp else "", "fire")
 	if (_best.is_empty() or _best.kind == "hand" and held != "pot" and not full) and near_water(eye): _take("water", Vector3.INF, "Göl", "pot", "Su al", "Olta at" if bag.count("rod") else "Yıkan", "rod" if bag.count("rod") else "clean")
 	if _best.is_empty() and shelter.ghost: _take("shelter", Vector3.INF, "Barınak" if shelter.ghost.ok else shelter.ghost.why, "tarp", "Buraya kur" if shelter.ghost.ok else "", "", "", {what = "site", i = 0})
 	if campsite.ghost: # the camp comes before the first roof once there is canvas for it, and before what lies about: that is picked up looking down
@@ -583,9 +600,9 @@ func use(t: Dictionary) -> String:
 		"stow":
 			if armful():
 				var of: String = hand.of; var got := trunk.add(of, hand.n); spend(of, got); return "%d %s bagajda" % [got, HUG[of]] if got else "Bagaj dolu"
-			var id := "chair" if hand.id == "camp_chair" else "lantern"
+			var id: String = Outfit.KIT[hand.id][0]
 			if not trunk.add(id): return "Bagaj dolu"
-			hand = {}; return "Sandalye bagajda" if id == "chair" else "Gaz lambası bagajda"
+			hand = {}; return Outfit.KIT[Outfit.model(id)][1] + " bagajda"
 		"roof":
 			var n := mini(have("wood"), ROOF.max - roof); if n <= 0: return "Tavan dolu" if roof >= ROOF.max else "Odunun yok"
 			spend("wood", n); roof += n; return "%d odun tavana bağlandı" % n
@@ -657,15 +674,21 @@ func use(t: Dictionary) -> String:
 			if not got: return "Çanta da elin de dolu"
 			_picked(t.find); if armful(id): return ""
 			return "%s · %d" % [Bag.ITEMS[id][0], bag.count(id)]
-		"hand": return put_down(feet, atan2(_way.x, _way.z))
+		"hand": return set_down(setting) if setting else put_down(feet, atan2(_way.x, _way.z))
+		"gear": return take_up(t.site)
+		"chest": chest_open = true
+		"stove": return _stove(t.site)
 	return ""
 
 func alt(t: Dictionary) -> String:
 	match t.get("kind", ""):
-		"seat": if hand.is_empty() and t.site.id == "camp_chair": _pick(t.site)
+		"seat": if hand.is_empty() and Outfit.KIT.has(t.site.id): return take_up(t.site)
+		"chest", "hammock", "stove": return take_up(t.site)
 		"wheel": if hand.is_empty() and truck.kit.mending.is_empty() and truck.kit.spare.job.is_empty() and not truck.kit.hole[t.wheel]: return truck.kit.turn(t.wheel, true)
 		"lantern": t.site.lit = not t.site.lit; changed += 1
-		"hand": hand.lit = not hand.lit
+		"hand":
+			if hand.id == "oil_lantern": hand.lit = not hand.lit
+			elif Outfit.KIT.has(hand.id): hand.turn = wrapf(hand.get("turn", 0.0) + Outfit.TURN, -PI, PI); sounds.append("glance")
 		"roost": pitched = false
 		"roof": var got := bag.add("wood", mini(6, roof)); roof -= got; return "%d odun indirildi" % got if got else "Çanta dolu"
 		"find": return hug(t.find) if not t.arms else use(t.merged({arms = false}, true))
@@ -697,7 +720,32 @@ func _from_rack(k: Dictionary, got: int) -> String:
 	if not got: got = _arm("wood", mini(RACK.wood, k.left)); if not got: return "Çanta da elin de dolu"
 	if k.left >= (4 if k.own else RACK.full): k.at = clock
 	k.left -= got; _dress(k); return "" if armful("wood") else "+%d odun" % got
-func _pick(s: Dictionary) -> void: things.take(s); hand = {id = s.id, w = s.w, h = s.h, d = s.d, yaw = s.yaw, tint = s.tint, lit = s.lit}; changed += 1
+func _pick(s: Dictionary) -> void: kit.erase(s); laid += 1; things.take(s); hand = {id = s.id, w = s.w, h = s.h, d = s.d, yaw = s.yaw, tint = s.tint, lit = s.lit}; changed += 1
+## A piece of gear back into the hand: not a table with a lamp still on it, and a pot on the stove comes off first.
+func take_up(s: Dictionary) -> String:
+	if hand: return "Elin dolu"
+	if Outfit.TOP.has(s.id) and kit.any(func(t: Dictionary) -> bool: var l := Outfit.local(s, t.x, t.z); return t.id in Outfit.SMALL and absf(t.y - s.y - Outfit.TOP[s.id]) < .05 and absf(l.x) < s.w / 2 and absf(l.y) < s.d / 2): return "Önce üstündekileri al"
+	var spilt := s.has("pot"); if spilt: s.erase("pot"); _put_away("pot")
+	_pick(s); hand.lit = hand.lit and s.id == "oil_lantern"; hand.turn = 0.0; return "Su döküldü · tencere çantada" if spilt else ""
+## The piece in the hand stands where outfit.gd found room for it.
+func set_down(q: Dictionary) -> String:
+	if q.why: return q.why
+	var h := hand; var s := {id = h.id, x = q.x, y = q.y, z = q.z, yaw = q.yaw, w = h.w, h = h.h, d = h.d, tint = h.tint, lit = h.lit}
+	things.put(s, h.id in Outfit.SOLID); kit.append(s); laid += 1; hand = {}; setting = {}; changed += 1; sounds.append("stone" if h.id in Outfit.SOLID else "glance"); tell.call("gear"); return ""
+## The camp stove: lit with a match, it boils the pot and cooks the catch as a fire does, without wood.
+func _stove(s: Dictionary) -> String:
+	if s.get("pot", 0.0) >= WATER.boil:
+		if not bag.count("can"): return "Su bidonu bagajda"
+		if can > WATER.can - .1: return "Bidon dolu"
+		s.erase("pot"); _put_away("pot"); var say := "Kaynamış su dolduruldu" + _fill(WATER.pot); tell.call("pour"); return say
+	if not s.lit:
+		if not bag.count("matches"): return "Kibrit bagajda"
+		s.lit = true; changed += 1; return "Ocak yandı"
+	if hand.get("id", "") == "pot": hand = {}; s.pot = 0.0; return "Tencere ocakta"
+	if bag.count("fish") and not s.has("pot"):
+		var n := bag.count("fish"); bag.remove("fish", n); var got := bag.add("cookedFish", n); if got < n: bag.add("fish", n - got)
+		tell.call("cook", got); return "%d balık pişti" % got if got else "Çanta dolu"
+	s.lit = false; changed += 1; return "Ocak söndü"
 func _fill(n: float) -> String:
 	if not bag.count("can"): return ""
 	var got := minf(n, WATER.can - can); can += got; return " · bidon %s L" % litres(can) if got > .05 else ""
@@ -747,7 +795,8 @@ func put_down(p: Vector3, yaw: float) -> String:
 	var h := hand; var r := .75 + maxf(h.w, h.d) / 2; var x := p.x + sin(yaw) * r; var z := p.z + cos(yaw) * r; var stone := Things.kind(h) == "stone"
 	if maxf(absf(x), absf(z)) > World.HALF - 4: return "Buraya bırakılmaz"
 	if blocked(x, z, maxf(h.w, h.d) * .3): return "Burada yer yok"
-	things.put({id = h.id, x = x, y = World.height(x, z) - (h.h * .12 if stone else 0.0), z = z, yaw = h.yaw if stone else yaw, w = h.w, h = h.h, d = h.d, tint = h.tint, lit = h.lit}); hand = {}; changed += 1; return ""
+	things.put({id = h.id, x = x, y = World.height(x, z) - (h.h * .12 if stone else 0.0), z = z, yaw = h.yaw if stone else yaw, w = h.w, h = h.h, d = h.d, tint = h.tint, lit = h.lit}); if Outfit.KIT.has(h.id): kit.append(things.placed[-1]); laid += 1
+	hand = {}; changed += 1; return ""
 
 ## The player strikes: now, wherever the needle is (chop.gd).
 func strike() -> bool: return work != null and work.hit()
@@ -809,13 +858,14 @@ func _give(id: String, n: int, s: Dictionary) -> void:
 
 # --- Trunk window ---
 func swap_slot(from_bag: bool, i: int) -> String:
-	if from_bag: return "" if bag.move(i, trunk) or not bag.slots[i] else "Bagaj dolu"
-	if not trunk.slots[i]: return ""
-	var id: String = trunk.slots[i][0]
-	if id in ["chair", "lantern"]:
+	var side := store if chest_open else trunk # the sheet shows the bag beside one of them
+	if from_bag: return "" if bag.move(i, side) or not bag.slots[i] else "Sandık dolu" if chest_open else "Bagaj dolu"
+	if not side.slots[i]: return ""
+	var id: String = side.slots[i][0]
+	if Outfit.model(id): # camp gear goes from the trunk into the hands, not onto a back
 		if hand: return "Elin dolu"
-		trunk.remove(id); var one := {id = "camp_chair", w = .68, h = .94, d = .62} if id == "chair" else {id = "oil_lantern", w = .2, h = .38, d = .18}; hand = one.merged({yaw = 0.0, tint = [1.0, 1.0, 1.0], lit = id == "lantern"}); return ""
-	if not trunk.move(i, bag): return "Çanta dolu"
+		side.remove(id); hand = Outfit.one(Outfit.model(id), id == "lantern"); return ""
+	if not side.move(i, bag): return "Çanta dolu"
 	took(id); return ""
 
 # --- Building ---
@@ -865,14 +915,14 @@ func snapshot() -> Dictionary:
 		var supplied: bool = rack.own and plots != null and plots.purse.wood_share == "camp"
 		if supplied or rack.left != (0 if rack.own else RACK.full):
 			racks_.append([i, rack.left, clock - rack.at])
-	return {barns = barns.snapshot(), hangar = hangar.snapshot(), campsite = campsite.snapshot(), stash = racks.filter(func(k: Dictionary) -> bool: return k.has("camp")).reduce(func(_n: int, k: Dictionary) -> int: return k.left, stash), can = can, record = record, shelter = shelter.snapshot(), bag = bag.save(), trunk = trunk.save(), things = things.snapshot(), hand = hand, gear = truck.kit.snapshot(), fuel = fuel.snapshot(), roof = roof, racks = racks_, charge = charge, tank = tank,
+	return {barns = barns.snapshot(), hangar = hangar.snapshot(), campsite = campsite.snapshot(), stash = racks.filter(func(k: Dictionary) -> bool: return k.has("camp")).reduce(func(_n: int, k: Dictionary) -> int: return k.left, stash), can = can, record = record, shelter = shelter.snapshot(), bag = bag.save(), trunk = trunk.save(), store = store.save(), things = things.snapshot(), hand = hand, gear = truck.kit.snapshot(), fuel = fuel.snapshot(), roof = roof, racks = racks_, charge = charge, tank = tank,
 		fires = fires.filter(func(f: Dictionary) -> bool: return not f.fixed).map(func(f: Dictionary) -> Array: return [f.x, f.z, f.yaw, f.fuel, int(f.lit)]), tents = tents.filter(func(f: Dictionary) -> bool: return not f.fixed and f.id != "shelter").map(func(f: Dictionary) -> Array: return [f.x, f.z, f.yaw]),
 		camps = fires.filter(func(f: Dictionary) -> bool: return f.fixed and (f.lit or f.fuel > 0)).map(func(f: Dictionary) -> Array: return [f.id, f.fuel, int(f.lit)]), found = fresh.keys(), drops = finds.filter(func(s: Dictionary) -> bool: return s.n < 0).map(func(s: Dictionary) -> Array: return [s.kind, s.x, s.z, s.yaw]),
 		axe = things.all("block").filter(func(s: Dictionary) -> bool: return s.id == "chop_block_bare").map(func(s: Dictionary) -> Array: return [s.x, s.z]), fruit = fruit.map(func(t: Dictionary) -> float: return maxf(0, t.ready - clock)), needs = [needs.hunger, needs.thirst, needs.hygiene, needs.energy, needs.warmth]}
 
 ## Into a fresh valley only: the game is started again for another save.
 func restore(d: Dictionary, now: float) -> void:
-	clock = now; bag.restore(d.get("bag")); trunk.restore(d.get("trunk")); things.restore(d.get("things")); barns.restore(d.get("barns")); hangar.restore(d.get("hangar")); truck.kit.restore(d.get("gear"), truck.setup); fuel.restore(d.get("fuel")); roof = clampi(int(d.get("roof", 0)), 0, ROOF.max); charge = clampf(float(d.get("charge", 100)), 0, 100); tank = clampf(float(d.get("tank", 1)), 0, 1)
+	clock = now; bag.restore(d.get("bag")); trunk.restore(d.get("trunk")); store.restore(d.get("store")); things.restore(d.get("things")); kit.assign(things.placed.filter(func(q: Dictionary) -> bool: return Outfit.KIT.has(q.id))); laid += 1; barns.restore(d.get("barns")); hangar.restore(d.get("hangar")); truck.kit.restore(d.get("gear"), truck.setup); fuel.restore(d.get("fuel")); roof = clampi(int(d.get("roof", 0)), 0, ROOF.max); charge = clampf(float(d.get("charge", 100)), 0, 100); tank = clampf(float(d.get("tank", 1)), 0, 1)
 	var ok := func(e: Variant, n: int) -> bool: return e is Array and e.size() == n and e.slice(1 if e[0] is String else 0).all(Things.number)
 	var h: Variant = d.get("hand"); if h is Dictionary and Things.KINDS.has(h.get("id", "")) and [h.get("w"), h.get("h"), h.get("d"), h.get("yaw")].all(Things.number) and h.get("tint") is Array and h.tint.size() == 3: hand = {id = h.id, w = h.w, h = h.h, d = h.d, yaw = h.yaw, tint = h.tint, lit = bool(h.get("lit", false))}
 	if h is Dictionary and h.get("id") == "armful" and ARMS.has(h.get("of")) and Things.number(h.get("n")) and h.n >= 1: _arm(h.of, int(h.n))

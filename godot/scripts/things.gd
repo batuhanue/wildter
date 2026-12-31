@@ -4,14 +4,15 @@ class_name Things
 const KINDS := {mossy_rock = "stone", mossy_rock_2 = "stone", mossy_rock_3 = "stone", boulder = "stone", pebble = "stone", fallen_log = "timber", fallen_log_2 = "timber", log_stack = "timber", tree_stump = "timber", tree_stump_2 = "timber", log_pile = "timber",
 	spruce = "tree", fir = "tree", scots_pine = "tree", larch = "tree", birch = "tree", birch_bent = "tree", oak = "tree", felled_trunk = "trunk", felled_birch = "trunk", bough_fir = "bough", bough_leaf = "bough", bench = "seat", camp_chair = "seat", log_seat = "seat", picnic_table = "seat",
 	camp_fire = "fire", fire_pit = "fire", camp_tent = "tent", oil_lantern = "lantern", wood_rack = "rack", chop_block = "block", chop_block_bare = "block",
-	camp_table = "seat", lantern_post = "lamp", smoke_rack = "smoker", smoke_rack_full = "smoker", water_barrel = "barrel", camp_sign = "sign", camp_deck = "part", camp_awning = "part", tyre_stack = "tyres", rowboat = "boat"}
+	camp_table = "seat", lantern_post = "lamp", smoke_rack = "smoker", smoke_rack_full = "smoker", water_barrel = "barrel", camp_sign = "sign", camp_deck = "part", camp_awning = "part", tyre_stack = "tyres", rowboat = "boat",
+	fold_table = "table", camp_stove = "stove", camp_chest = "chest", camp_rug = "seat", hammock = "hammock"}
 const RACKS := ["wood_rack_10", "wood_rack_8", "wood_rack_6", "wood_rack_4", "wood_rack_2", "wood_rack_0"]
 const FINDS := ["pickup_brush", "pickup_wood", "pickup_metal", "pickup_pallet"]
-const SEAT := {bench = .47, camp_chair = .43, log_seat = .55, picnic_table = .46, camp_table = .44}
+const SEAT := {bench = .47, camp_chair = .43, log_seat = .55, picnic_table = .46, camp_table = .44, camp_rug = .05}
 const TIMBER := {fallen_log = 3, fallen_log_2 = 3, log_stack = 6, tree_stump = 1, tree_stump_2 = 1, log_pile = 15} ## clean strokes each piece takes; a single log loses a length of CUT.long with each
 const CUT := {long = .65, wood = 2}
 const NAMES := {fallen_log = "Devrik kütük", fallen_log_2 = "Devrik kütük", log_stack = "Kütük yığını", tree_stump = "Ağaç kütüğü", tree_stump_2 = "Ağaç kütüğü", log_pile = "Tomruk istifi", felled_trunk = "Devrilen gövde", felled_birch = "Devrilen gövde", bough_fir = "Dal", bough_leaf = "Dal",
-	spruce = "Ladin", fir = "Köknar", scots_pine = "Sarıçam", larch = "Karaçam", birch = "Huş", birch_bent = "Huş", oak = "Meşe", bench = "Bank", camp_chair = "Kamp sandalyesi", log_seat = "Kütük", picnic_table = "Piknik masası", camp_table = "Masa"}
+	spruce = "Ladin", fir = "Köknar", scots_pine = "Sarıçam", larch = "Karaçam", birch = "Huş", birch_bent = "Huş", oak = "Meşe", bench = "Bank", camp_chair = "Kamp sandalyesi", camp_rug = "Kilim", log_seat = "Kütük", picnic_table = "Piknik masası", camp_table = "Masa"}
 const LIFT := {hand = 45.0, roll = 1600.0}
 var scenery: Scenery; var ground: Ground; var brush: Brush ## what has to know; tests may leave them out
 var sites := {} ## id -> the world's own instances
@@ -59,7 +60,7 @@ func take(s: Dictionary) -> void:
 	var i := placed.find(s)
 	if i >= 0: placed.remove_at(i)
 	else: gone.append([s.home, s.x, s.z]); if s.has("i"): taken[s.key] = true
-	if ground: ground.lift(s.x, s.z)
+	if ground and not s.id in Outfit.SMALL: ground.lift(s.x, s.z) # a lamp on a table has no body of its own, and must not take the table's
 	if scenery: scenery.hide_thing(s, brush)
 
 ## `solid`: a piece of the player's camp the truck stops at (campsite.gd); such pieces are saved by the camp itself.
@@ -89,7 +90,7 @@ func restore(q: Variant) -> void:
 		if hit: take(hit[0])
 	for e in q.get("placed", []).slice(0, 3000):
 		if not (e is Array and e.size() in [10, 11] and KINDS.has(e[0]) and e.slice(1, 8).all(number)) or maxf(absf(e[1]), absf(e[3])) > World.HALF or maxf(e[5], maxf(e[6], e[7])) > 12 or minf(e[5], minf(e[6], e[7])) < .02 or absf(e[2] - World.height(e[1], e[3])) > 4: continue
-		if e[8] is Array and e[8].size() == 3 and e[8].all(number): put({id = e[0], x = e[1], y = e[2], z = e[3], yaw = e[4], w = e[5], h = e[6], d = e[7], tint = e[8], lit = e[9] == 1, tilt = clampf(e[10], -1, 1) if e.size() > 10 and number(e[10]) else 0.0})
+		if e[8] is Array and e[8].size() == 3 and e[8].all(number): put({id = e[0], x = e[1], y = e[2], z = e[3], yaw = e[4], w = e[5], h = e[6], d = e[7], tint = e[8], lit = e[9] == 1, tilt = clampf(e[10], -1, 1) if e.size() > 10 and number(e[10]) else 0.0}, e[0] in Outfit.SOLID and absf(e[2] - World.height(e[1], e[3])) < .1)
 
 ## Lays a thing `long` metres long along the ground: how high it lies and how it leans.
 static func lay(x: float, z: float, yaw: float, long: float) -> Vector2:

@@ -4,7 +4,7 @@ class_name CampView extends Node3D
 const FLAMES := 4
 const SAY := {cast = ["whip", .8, 1.0], plop = ["plop", .55, 1.0], nibble = ["plop", .16, 1.5], bite = ["gulp", .75, 1.0], hook = ["splash", .8, 1.0], land = ["splash", 1.0, 1.0], run = ["run", .4, 1.0], early = ["plop", .4, 1.0], reel = ["reel", .3, 1.0], snap = ["twang", .8, 1.0], slip = ["plop", .3, .8], gone = ["plop", .3, .8],
 	peg = ["peg", .8, 1.0], stone = ["glance", .5, .7], glance = ["glance", .4, 1.0], canvas = ["canvas", .4, 1.0], best = ["crack", .5, 1.1]}
-var game: Game; var kick := 0.0; var tongues: Array[MeshInstance3D] = []; var glass: Array[MeshInstance3D] = []; var held := Node3D.new(); var shown := {}
+var game: Game; var kick := 0.0; var tongues: Array[MeshInstance3D] = []; var glass: Array[MeshInstance3D] = []; var held := Node3D.new(); var shown := {}; var ring := MeshInstance3D.new(); var refused := false ## the blue flame of the camp stove; the piece in the hand has no room where it is
 var axe: Node3D; var stack := MultiMeshInstance3D.new(); var chair: Node3D; var trees := {}; var lift := 0.0; var sway := 0.0; var turn := 0.0; var smoke := 0.0; var strokes := 0; var fallen := 0; var steam := 0.0; var torch := SpotLight3D.new(); var pot: Node3D; var rod := FishView.new(); var rings := WaterRings.new(); var cuts := ChopView.new(); var saw := SawView.new(); ## the ring, the notch and the pieces
 
 func _ready() -> void:
@@ -17,6 +17,7 @@ func _ready() -> void:
 	for i in FLAMES:
 		var f := MeshInstance3D.new(); f.mesh = card; var m := ShaderMaterial.new(); m.shader = load("res://shaders/flame.gdshader"); m.set_shader_parameter("grain", grain); m.set_shader_parameter("seed", i * .37); f.material_override = m; tongues.append(f)
 		var g := MeshInstance3D.new(); g.mesh = bead; g.material_override = m.duplicate(); var hot := StandardMaterial3D.new(); hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; hot.albedo_color = Color("ffd48a"); g.material_override = hot; glass.append(g)
+	var jet := CylinderMesh.new(); jet.top_radius = .034; jet.bottom_radius = .052; jet.height = .022; jet.radial_segments = 10; jet.rings = 0; jet.cap_bottom = false; ring.mesh = jet; var blue := StandardMaterial3D.new(); blue.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; blue.albedo_color = Color("6fb4ff"); ring.material_override = blue; ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; ring.visible = false; add_child(ring)
 	for o in tongues + glass: o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; o.visible = false; add_child(o)
 	add_child(held); torch.light_color = Color("fff3d6"); torch.spot_range = 34; torch.spot_angle = 24; torch.spot_attenuation = 1.1; torch.spot_angle_attenuation = .7; torch.visible = false; add_child(torch)
 
@@ -63,6 +64,15 @@ func update(dt: float) -> void:
 	if over:
 		var f: Dictionary = over[0]; var hot := clampf((f.pot / Camp.WATER.boil - .45) / .55, 0, 1); var b := Basis(Vector3.UP, f.site.yaw); pot.transform = Transform3D(b * Basis(Vector3.BACK, sin(now * 31) * .008 if hot >= 1 and f.lit else 0.0), Vector3(f.x, f.y, f.z) + b * Vector3(.36, .3, .34)); steam += dt * 4 * hot
 		while steam > 1: steam -= 1; game.fx._puff(1, pot.position + Vector3(0, .24, 0), Vector3.UP, Vector3.ZERO, dt, [.4, .8, .05, .08, .14, 1.5, .3])
+	# The camp stove: its flame, and the pot on its ring when no fire has it.
+	ring.visible = false
+	for s in c.kit:
+		if s.id != "camp_stove" or not (s.lit or s.has("pot")): continue
+		var at := Outfit.world(s, Outfit.BURNER)
+		if s.has("pot") and not pot.visible:
+			var hot := clampf((s.pot / Camp.WATER.boil - .45) / .55, 0, 1) if s.lit else 0.0; pot.visible = true; pot.transform = Transform3D(Basis(Vector3.UP, s.yaw) * Basis(Vector3.BACK, sin(now * 31) * .008 if hot >= 1 else 0.0), at + Vector3(0, .012, 0)); steam += dt * 4 * hot
+			while steam > 1: steam -= 1; game.fx._puff(1, pot.position + Vector3(0, .24, 0), Vector3.UP, Vector3.ZERO, dt, [.4, .8, .05, .08, .14, 1.5, .3])
+		if s.lit and (not ring.visible or eye.distance_squared_to(at) < eye.distance_squared_to(ring.position)): ring.visible = true; ring.position = at + Vector3(0, .014, 0); ring.scale = Vector3.ONE * (1 + .07 * sin(now * 23))
 	var lamps := c.things.placed.filter(func(s: Dictionary) -> bool: return s.id in ["oil_lantern", "lantern_post"] and s.lit); for s in c.things.live.values(): if s.lit and s.id == "oil_lantern" and not c.things.taken.has(s.key): lamps.append(s)
 	var hand := c.hand if w else {}; kick *= exp(-dt * 11); turn = game.yaw if not w else turn; sway += (clampf(angle_difference(turn, game.yaw) * 2.2, -.12, .12) - sway) * (1 - exp(-dt * 9)); turn = game.yaw
 	for i in FLAMES:
@@ -70,15 +80,20 @@ func update(dt: float) -> void:
 		if i < lamps.size(): var s: Dictionary = lamps[i]; var arm: float = s.w * .4 if s.id == "lantern_post" else 0.0; var p := Vector3(s.x + cos(s.yaw) * arm, s.y + s.h * (.775 if arm else .45), s.z - sin(s.yaw) * arm); glass[i].position = p; if eye.distance_to(p) < best: best = eye.distance_to(p); light = p + Vector3(0, .15, 0); power = 5 + sin(now * 9) * .2
 	# In the hands.
 	if hand != shown:
-		var more: bool = hand.get("id", "") == "armful" and shown.get("id", "") == "armful"; shown = hand.duplicate(); lift = .7 if more else 0.0; for o in held.get_children(): o.queue_free()
-		if hand and hand.id == "armful": _bundle(hand)
-		elif hand and hand.id != "jerrycan": held.add_child(game.scenery.loose(hand.id, hand.tint)) # the can is fuel_view.gd's
+		var more: bool = hand.get("id", "") == "armful" and shown.get("id", "") == "armful"; var same: bool = hand.get("id", "") == shown.get("id", "") and Outfit.KIT.has(hand.get("id", "")) and hand.merged({turn = 0.0}, true) == shown.merged({turn = 0.0}, true); shown = hand.duplicate()
+		if not same: # turned in the hand, it is still the same piece
+			refused = false; lift = .7 if more else 0.0; for o in held.get_children(): o.queue_free()
+			if hand and hand.id == "armful": _bundle(hand)
+			elif hand and hand.id != "jerrycan": held.add_child(game.scenery.loose(hand.id, hand.tint)) # the can is fuel_view.gd's
 	# The bulb under a camper's roof: for whoever is inside, or when nothing nearer burns.
 	if c.cabin_lit and Cars.at.lamp != Vector3.ZERO: var q: Vector3 = game.view.global_transform * Cars.at.lamp; var far := eye.distance_to(q); if c.den.get("id", "") == "berth" or far < best: best = far; light = q; power = 2.2
 	held.visible = not hand.is_empty(); lift = minf(1, lift + dt * 3.4); var up := 1 - pow(1 - lift, 3); var g := game.gait
 	if hand:
 		var arms: bool = hand.id == "armful"; var stone := Things.kind(hand) == "stone"; var size := Vector3(hand.w, hand.h, hand.d)
-		if stone and Things.kg(hand) >= Things.LIFT.hand: # too heavy to carry: it rolls along in front of the feet
+		if Outfit.KIT.has(hand.id) and hand.id != "oil_lantern": # camp gear waits where it would stand, a hand's breadth off the ground, and reddens where it may not
+			var q := Outfit.aim(c, eye, game.yaw, game.pitch); var no: bool = c.setting.get("why", "") != ""; held.transform = Transform3D(Basis(Vector3.UP, q.yaw) * Basis.from_scale(size), Vector3(q.x, q.y + .04 + .012 * sin(now * 3) + (1 - up) * .2, q.z))
+			if no != refused: refused = no; for o in held.find_children("*", "MeshInstance3D", true, false): var m: ShaderMaterial = o.material_override; if not o.has_meta("c"): o.set_meta("c", m.get_shader_parameter("color")); m.set_shader_parameter("color", o.get_meta("c") * (Vector3(1.5, .5, .45) if no else Vector3.ONE))
+		elif stone and Things.kg(hand) >= Things.LIFT.hand: # too heavy to carry: it rolls along in front of the feet
 			var r: float = .75 + maxf(hand.w, hand.d) / 2; var x := eye.x + sin(game.yaw) * r; var z := eye.z + cos(game.yaw) * r; held.transform = Transform3D(Basis.from_euler(Vector3(sin(g.x * 40) * .05, hand.yaw, sin(g.y * 30) * .05)) * Basis.from_scale(size), Vector3(x, World.height(x, z) - hand.h * .08, z))
 		else:
 			var lamp: bool = hand.id == "oil_lantern"; var full: bool = hand.id == "pot"; var p := Vector3(-sway * .3, -.47, -.52) if full else Vector3(.36, -.42, -.74) if lamp else Vector3(0, -.3 - hand.h * .5, -.72 - hand.d * .45) if stone else Vector3(-sway * .2, -.5, -.66) if arms else Vector3(.02, -.98, -1); p.x -= sway * .35 + g.x * 1.2; p.y += g.y * .9 - (1 - up) * .5

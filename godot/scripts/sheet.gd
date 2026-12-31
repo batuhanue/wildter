@@ -41,7 +41,7 @@ func close() -> void:
 	if asleep: return
 	game.residents.talking = -1
 	game.residents.town.speaking = -1
-	visible = false; hud.visible = true; game.camp.trunk_open = false
+	visible = false; hud.visible = true; game.camp.trunk_open = false; game.camp.chest_open = false
 
 func _put(c: Control, at: Vector2, size_ := Vector2.ZERO) -> Control: body.add_child(c); c.position = at; c.size = size_ if size_ else c.get_combined_minimum_size(); return c
 func draw_() -> void:
@@ -60,9 +60,15 @@ func _sheet(w: float, h: float, title: String, more: String) -> Vector2:
 	var s := get_viewport_rect().size; var o := Vector2((s.x - w) * .5, (s.y - h) * .5); var p := Panel.new(); p.add_theme_stylebox_override("panel", Ui.box(Color("1b1f16ee"), 20, Ui.EDGE, 0)); _put(p, o, Vector2(w, h)); _put(Ui.label(title, 32), o + Vector2(32, 20)); _put(Ui.label(more, 20, Ui.FADED), o + Vector2(34, 62))
 	var b := Ui.button("", close, false, "close", 28, Vector2(58, 54), true); b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(b, o + Vector2(w - 90, 24)); b.position.x = o.x + w - 32 - maxf(58, b.get_combined_minimum_size().x); return o + Vector2(32, 106)
 
+## A tap on a slot: the thing changes sides. Camp gear comes into the hands, and the sheet makes way for it.
+func _tap(both: bool, from_bag: bool, i: int) -> void:
+	if not both: return
+	var c := game.camp; var was := c.hand; _say(c.swap_slot(from_bag, i))
+	if c.hand and not is_same(was, c.hand): close()
+	else: draw_()
 func _slots(b: Bag, from_bag: bool, o: Vector2, across: int, both: bool) -> void:
 	for i in b.slots.size():
-		var s: Variant = b.slots[i]; var at := o + Vector2(i % across, i / across) * 112; var c := Ui.button("", func() -> void: if both: _say(game.camp.swap_slot(from_bag, i)); draw_(), false, "", 16, Vector2(104, 104), true); c.disabled = not s or not both
+		var s: Variant = b.slots[i]; var at := o + Vector2(i % across, i / across) * 112; var c := Ui.button("", _tap.bind(both, from_bag, i), false, "", 16, Vector2(104, 104), true); c.disabled = not s or not both
 		_put(c, at, Vector2(104, 104))
 		if not s: c.modulate.a = .45; continue
 		var t := TextureRect.new(); t.texture = Ui.icon(Bag.ITEMS[s[0]][2], 72); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.mouse_filter = MOUSE_FILTER_IGNORE; _put(t, at + Vector2(30, 12), Vector2(44, 44))
@@ -72,8 +78,8 @@ func _slots(b: Bag, from_bag: bool, o: Vector2, across: int, both: bool) -> void
 func _say(s: String) -> void: if s: game.say(s); note = s
 var note := ""
 func _bag() -> void:
-	var c := game.camp; var both := c.trunk_open; var o := _sheet(980 if both else 504, 540 if both else 484, "Çanta", note if note else "Taşımak için eşyaya dokun" if both else "Fener pili %%%d" % roundi(c.charge) if c.bag.count("flashlight") else ""); note = ""; _slots(c.bag, true, o, 4, both)
-	if both: _put(Ui.label("Bagaj", 24), o + Vector2(476, -42)); _slots(c.trunk, false, o + Vector2(476, 0), 4, true)
+	var c := game.camp; var both := c.trunk_open or c.chest_open; var o := _sheet(980 if both else 504, 540 if both else 484, "Çanta", note if note else "Taşımak için eşyaya dokun" if both else "Fener pili %%%d" % roundi(c.charge) if c.bag.count("flashlight") else ""); note = ""; _slots(c.bag, true, o, 4, both)
+	if both: _put(Ui.label("Sandık" if c.chest_open else "Bagaj", 24), o + Vector2(476, -42)); _slots(c.store if c.chest_open else c.trunk, false, o + Vector2(476, 0), 4, true)
 	var x := 0.0; var y := 344.0 if both else 254.0
 	for r in [["Ye", "eat", func() -> void: _say(c.eat()); draw_(), c.bag.count("fruit") + c.bag.count("cookedFish") + c.bag.count("smokedFish") > 0], ["İç", "water", func() -> void: _say(c.drink()); draw_(), c.bag.count("can") > 0], ["Ateş kur", "fire", _build, maxi(c.bag.count("wood"), c.bag.count("brush")) >= Camp.COST]]:
 		var b := Ui.button(r[0], r[2], false, r[1], 21, Vector2(172 if r[1] == "fire" else 124, 58)); b.disabled = not r[3]; b.modulate.a = 1.0 if r[3] else .4; _put(b, o + Vector2(x, y)); x += b.size.x + 10
@@ -487,16 +493,27 @@ func _land(o: Vector2) -> void:
 	_put(Ui.label("Ev: %d odun, %d metal ve %s usta ücreti." % [Plots.WOOD, Plots.METAL, Freight.lira(Plots.FEE)], 19, Ui.FADED), o + Vector2(2, 420))
 
 func _shop() -> void:
-	var c := game.camp; var f := game.freight; var o := _sheet(990, 610, "Market", note if note else "Kasada " + Freight.lira(f.money)); note = ""; _tabs(o + Vector2(500, -82), ["Raf", "Araç"])
+	var c := game.camp; var f := game.freight; var o := _sheet(990, 610, "Market", note if note else "Kasada " + Freight.lira(f.money)); note = ""; _tabs(o + Vector2(340, -82), ["Raf", "Araç", "Kamp"])
 	if tab == 1: _parts(o); return
+	if tab == 2: _camp_gear(o); return
 	tab = 0; var x := 0.0; var y := 8.0; _put(Ui.label("Testere", 24), o + Vector2(0, 236))
 	for id in Freight.SHOP:
+		if Outfit.model(id): continue # camp gear has a shelf of its own
 		if id == "saw": x = 0; y = 276 # the saw and its fuel stand in a corner of their own
 		var own: int = c.bag.count(id) + c.trunk.count(id); var once: bool = id in Freight.ONCE and own > 0
 		_ware(id, "sende %d" % own, o + Vector2(x, y), "Var" if once else Freight.lira(Freight.SHOP[id]), once or f.money < Freight.SHOP[id], func() -> void: _act(f.buy(id, c.bag, c.trunk))); x += 187
 	x = 561; _put(Ui.label("Sat", 24), o + Vector2(x, 236))
 	for id in Freight.CATCH:
 		var n := c.bag.count(id); _ware(id, "%d adet · tanesi %s" % [n, Freight.lira(Freight.CATCH[id])], o + Vector2(x, 276), "Sat · " + Freight.lira(n * Freight.CATCH[id]) if n else "Yok", n == 0, func() -> void: _act(c.sell(f, id))); x += 187
+## Camp gear: carried out to the truck, set out by hand.
+func _camp_gear(o: Vector2) -> void:
+	var c := game.camp; var f := game.freight; var x := 0.0; var y := 8.0
+	for id in Freight.SHOP:
+		var m := Outfit.model(id); if not m: continue
+		var own: int = c.bag.count(id) + c.trunk.count(id) + c.store.count(id) + c.kit.filter(func(t: Dictionary) -> bool: return t.id == m).size() + int(c.hand.get("id", "") == m); var once: bool = id in Freight.ONCE and own > 0
+		_ware(id, "sende %d" % own, o + Vector2(x, y), "Var" if once else Freight.lira(Freight.SHOP[id]), once or f.money < Freight.SHOP[id], func() -> void: _act(f.buy(id, c.bag, c.trunk))); x += 187
+		if x > 800: x = 0; y += 228
+	_put(Ui.label("Eşya bagaja konur. Bagajdan eline al, baktığın yere kur; istediğin zaman topla.", 19, Ui.FADED), o + Vector2(2, 470))
 ## What makes the truck better: a line each, fitted at once.
 func _parts(o: Vector2) -> void:
 	var f := game.freight; var y := 8.0

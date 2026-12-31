@@ -32,7 +32,7 @@ func _grow(n: Dictionary, k: float) -> void:
 
 ## Where the ground is trodden no plant and no grass grows: the undergrowth is planted again there, the turf reads a small picture.
 func _tread() -> void:
-	var c := game.camp; var s := c.shelter; var o := c.campsite; var roof: Dictionary = s.at if s.done() else {}; var key := "%s|%s" % [roof, o.at]
+	var c := game.camp; var s := c.shelter; var o := c.campsite; var roof: Dictionary = s.at if s.done() else {}; var key := "%s|%s|%d" % [roof, o.at, c.laid]
 	if key == trod: return
 	trod = key; var was := cells; cells = []; var yards := []; var img := Image.create_empty(YARD * 2, YARD, false, Image.FORMAT_R8); var at := [Vector2(1e6, 0), Vector2(1e6, 0)]; var i := 0
 	for q in [[roof, false], [o.at, true]]:
@@ -40,7 +40,13 @@ func _tread() -> void:
 			yards.append([q[0].duplicate(), q[1]]); at[i] = Vector2(q[0].x, q[0].z); var k := Vector2i(floori(q[0].x / Cover.CELL), floori(q[0].z / Cover.CELL)); for j in 9: cells.append(k + Vector2i(j % 3 - 1, j / 3 - 1))
 			for y in YARD: for x in YARD: if Cover.trodden(yards.back(), q[0].x + (x + .5 - YARD / 2) * .2, q[0].z + (y + .5 - YARD / 2) * .2): img.set_pixel(i * YARD + x, y, Color.WHITE)
 		i += 1
-	var cover: Cover = game.scenery.cover; var both := was + cells; game.scenery.edit(func() -> void: cover.bare = yards; for k in both: cover.cells.erase(k))
+	# Camp gear stands on the ground, not in the flowers: nothing grows up through a rug, a table or a hammock. The turf stays.
+	var spots := yards.duplicate()
+	for t in c.kit:
+		if t.id in Outfit.SMALL: continue
+		spots.append([{x = t.x, z = t.z, yaw = t.yaw, rx = t.w / 2 + .08, rz = t.d / 2 + .08}, false]); var r: float = maxf(t.w, t.d) / 2 + .2
+		for kx in range(floori((t.x - r) / Cover.CELL), floori((t.x + r) / Cover.CELL) + 1): for kz in range(floori((t.z - r) / Cover.CELL), floori((t.z + r) / Cover.CELL) + 1): if not Vector2i(kx, kz) in cells: cells.append(Vector2i(kx, kz))
+	var cover: Cover = game.scenery.cover; var both := was + cells; game.scenery.edit(func() -> void: cover.bare = spots; for k in both: cover.cells.erase(k))
 	RenderingServer.global_shader_parameter_set("w_yards", Vector4(at[0].x, at[0].y, at[1].x, at[1].y)); if turf: turf.set_shader_parameter("yard", ImageTexture.create_from_image(img))
 
 func update() -> void:

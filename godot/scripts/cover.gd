@@ -45,7 +45,7 @@ static func size(id: String, open: bool, g: float) -> float:
 static func trodden(q: Array, x: float, z: float) -> bool:
 	var s: Dictionary = q[0]; if absf(x - s.x) > 8 or absf(z - s.z) > 8: return false
 	if q[1]: return Campsite.bare(s, x, z)
-	var c := cos(s.yaw); var n := sin(s.yaw); var dx: float = x - s.x; var dz: float = z - s.z; return absf(dx * c - dz * n) < 1.35 and absf(dx * n + dz * c) < 1.3
+	var c := cos(s.yaw); var n := sin(s.yaw); var dx: float = x - s.x; var dz: float = z - s.z; return absf(dx * c - dz * n) < s.get("rx", 1.35) and absf(dx * n + dz * c) < s.get("rz", 1.3) # a bed, or a piece of camp gear with its own measure
 
 func plant(k: Vector2i) -> Array:
 	var out := []; for i in 16: out.append({})
