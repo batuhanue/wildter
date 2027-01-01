@@ -146,7 +146,7 @@ func _ready() -> void:
 	# The talk by the fire: what the day was, the weightiest first, and a quiet day told as one.
 	var h := g.hearth; clock(80, 1200); h.log.clear(); var said := h.lines(g); check("sakin gün: %s" % [said], said.size() >= 1 and (said == [Hearth.LINES.quiet] or g.day.weather.y > .2 or not f.valley.hungry_towns().is_empty()))
 	h.mark(80, "sefer", "1"); h.mark(80, "sefer", "2"); h.mark(80, "patika"); h.mark(80, "erzak", "Karadere"); h.mark(80, "erzak", "Karadere"); h.mark(79, "isik"); h.mark(80, "yok"); said = h.lines(g)
-	check("o gün olanı anlatır: %s" % [said], said[0].begins_with("Karadere’den haber geldi") and said[1].begins_with("Karadere’e erzak") and said.any(func(t: String) -> bool: return t.begins_with("Bugün 2 sefer")) and not said.any(func(t: String) -> bool: return t.contains("feneri")) and not said.has(Hearth.LINES.quiet))
+	check("o gün olanı anlatır: %s" % [said], said[0].begins_with("Karadere’den haber geldi") and said[1].begins_with("Karadere bugün erzağına kavuşmuş") and said.any(func(t: String) -> bool: return t.begins_with("Bugün 2 sefer")) and not said.any(func(t: String) -> bool: return t.contains("feneri")) and not said.has(Hearth.LINES.quiet))
 	var first := h.tell(g); var second := h.tell(g); check("sırayla anlatır", first == said[0] and second == said[1]); for k in said.size() - 2: h.tell(g)
 	check("bitince söyler, sonra susar", h.tell(g) == Hearth.LAST and h.tell(g) == ""); clock(81, 1200); check("ertesi akşam yeni gün", h.tell(g) != "" and h.night == 81)
 	g.residents.stations[0] = "camp"; g.residents.walking[0] = false; clock(82, 1200); h.mark(82, "isik"); var cem := g.residents.dialogue(0, f); check("Cem Usta ateş başında anlatır: " + cem, cem.begins_with("Gölhisar’ın feneri"))
