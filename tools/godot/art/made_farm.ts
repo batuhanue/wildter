@@ -17,10 +17,11 @@ export const clothesline=made(560,()=>{
  g.push(wash(-1.7,-1.25,Y(-1.5),.36,.5,E.mustard,2),wash(-1.05,-.45,Y(-.75),.36,.72,C.cream,2),wash(-.2,.3,Y(0),.36,.85,C.indigo,2),wash(.5,1.0,Y(.75),.36,.6,E.cream,2),wash(1.2,1.9,Y(1.5),.36,.78,mix(E.sage,C.cream,.3),2))
  return g
 },[4.7,1.95,.95])
-/** 1.84 x 7.5 x .6: the flagpole of the square: a white mast on a stone foot, a plain madder flag (no country's colours; the valley has its own). */
-export const flagpole=made(562,()=>[box([0,.09,0],[.5,.18,.5],S.chalk,{r:.03}),box([0,.24,0],[.32,.14,.32],S.sand,{r:.03}),tube([[0,.3,0],[0,3.8,0],[0,7.36,0]],(i)=>[.06,.05,.035][i],E.white,{n:8}),pod([0,7.42,0],[.13,.13,.13],M.brass,{round:.95,nu:8,nv:5}),
- sheet(5,3,(u,v)=>[.04+u*.86,7.26-v*1.02-u*u*.1,.05*Math.sin(u*6+v*1.2)*u],C.madder,{two:true,keep:true,sway:(u)=>u*1.3}),
- fine(()=>[rope([.05,7.2,0],[.05,1.2,.02],0,.004,C.rope,2),box([.05,1.2,.02],[.04,.08,.03],M.iron,{r:.006})])],[1.84,7.5,.6])
+/** 1.84 x 7.5 x .6: the flagpole of the square: a white mast on a stone foot, a plain madder flag (no country's colours; the valley has its own).
+ *  The mast stands .615 to the left of the middle and the flag fills the rest, as in the model it replaces: the game's wall is round that foot. */
+export const flagpole=made(562,()=>([box([0,.09,0],[.62,.18,.6],S.chalk,{r:.03}),box([0,.24,0],[.44,.14,.44],S.sand,{r:.03}),tube([[0,.3,0],[0,3.8,0],[0,7.36,0]],(i)=>[.06,.05,.035][i],E.white,{n:8}),pod([0,7.42,0],[.13,.13,.13],M.brass,{round:.95,nu:8,nv:5}),
+ sheet(5,3,(u,v)=>[.04+u*1.5,7.225-v*.95-u*u*.1,.06*Math.sin(u*6+v*1.2)*u],C.madder,{two:true,keep:true,sway:(u)=>u*1.3}),
+ fine(()=>[rope([.05,7.2,0],[.05,1.2,.02],0,.004,C.rope,2),box([.05,1.2,.02],[.04,.08,.03],M.iron,{r:.006})])] as any[]).flat(9).filter(Boolean).map((g:G)=>g.translate(-.615,0,0)),[1.84,7.5,.6])
 /** 3.1 x 2.55 x 3.1: the fountain of the square: an eight-sided basin, a pillar with four spouts, flowers on top. */
 export const fountain=made(564,()=>{
  const g:G[]=[lathe([[0,0],[1.55,0],[1.57,.04],[1.57,.14],[1.5,.18],[1.32,.18]],8,S.mid,{crease:30,turn:PI/8}),lathe([[1.32,.18],[1.34,.2],[1.36,.72],[1.42,.78],[1.42,.88],[1.12,.88],[1.1,.84],[1.1,.3],[0,.3]],8,k=>k===3||k===4?S.chalk:k>5?S.deep:S.sand,{crease:30,turn:PI/8})]
