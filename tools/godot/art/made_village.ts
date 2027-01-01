@@ -103,11 +103,11 @@ export const millstone=made(516,()=>{
 })
 /** 1.5 x 1.5 x .6: a net hung up to dry with its floats, and a basket. */
 export const net_rack=made(518,()=>{
- const g:G[]=[],net=plain(0x6f8f8a)
+ const g:G[]=[],net=plain(0x557470)
  for(const s of [-1,1])g.push(log([s*.68,0,0],[s*.66,1.46,0],.032,{peel:true,n:6,bark:W.tan}),log([s*.68,.02,.28],[s*.67,.9,0],.024,{peel:true,n:5,bark:W.tan}))
  g.push(log([-.75,1.4,0],[.75,1.42,0],.028,{peel:true,n:6,bark:W.tan}))
  const P=(u:number,v:number):V=>[-.6+u*1.2,1.38-v*(.95+.1*Math.sin(u*7)),.03*Math.sin(u*9)+v*.1]
- const n=near()?9:4;for(let i=0;i<=n;i++){g.push(tube([0,.33,.66,1].map(v=>P(Math.min(1,i/n+v*.28),v)),.0045,net,{n:3}),tube([0,.33,.66,1].map(v=>P(Math.max(0,i/n-v*.28),v)),.0045,net,{n:3}))}
+ const n=near()?9:4,th=near()?.011:.02;for(let i=0;i<=n;i++){g.push(tube([0,.33,.66,1].map(v=>P(Math.min(1,i/n+v*.28),v)),th,net,{n:3}),tube([0,.33,.66,1].map(v=>P(Math.max(0,i/n-v*.28),v)),th,net,{n:3}))} // strands thick enough to read as a net from the road
  g.push(tube([0,.25,.5,.75,1].map(u=>P(u,0)),.007,C.rope,{n:4}),tube([0,.25,.5,.75,1].map(u=>P(u,1)),.007,C.rope,{n:4}))
  for(let i=0;i<6;i++){const p=P((i+.5)/6,1);g.push(pod([p[0],p[1]-.03,p[2]],[.07,.055,.07],i%2?E.red:E.cream,{round:.9,nu:5,nv:3}))}
  g.push(lathe([[0,0],[.13,0],[.15,.02],[.19,.24],[.2,.26],[.18,.26],[.14,.03],[0,.03]],10,(k)=>k%2?C.straw:mix(C.straw,C.leather,.4),{crease:40}).translate(.2,0,.18))

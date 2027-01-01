@@ -1,6 +1,6 @@
 // The roadside and the wood's floor, by the hand of atelier.ts. The many of them stand a thousand times in the valley, so they
 // are drawn with few triangles and a sure outline. Metres; front towards +z; long things lie along x.
-import {band,beam,board,box,C,drum,E,fine,type G,lathe,loft,M,made,mix,N,near,own,type Paint,plain,plank,pod,rnd,rock,rod,S,skin,tone,torus,tube,turn,type V,W} from './atelier.ts'
+import {band,beam,board,box,C,drum,E,fine,type G,lathe,loft,M,made,mix,N,near,own,type Paint,pick,plain,plank,pod,rnd,rock,rod,S,skin,tone,torus,tube,turn,type V,W} from './atelier.ts'
 import {log} from './parts.ts'
 const PI=Math.PI,TAU=PI*2
 const tar=W.dark,porcelain=plain(0xd9d4c4),galv=mix(M.steel,M.tin,.5),white=plain(0xd8d5cb)
@@ -31,10 +31,10 @@ export const guardrail=made(626,()=>{
  for(const x of [-1.6,0,1.6])g.push(box([x,.36,0],[.09,.72,.11],mix(galv,M.iron,.25),{r:.01}),fine(()=>box([x,.65,.118],[.07,.05,.01],own(x?E.white:E.orange),{r:.004})))
  return g
 },[4.0,.82,.3])
-/** 2.4 x 1.0 x .76: a concrete barrier, cast in one piece, chipped at its foot. */
+/** 2.4 x 1.0 x .76: a concrete barrier of the road service, cast in one piece, chipped at its foot, with its red bands. */
 export const concrete_barrier=made(628,()=>{
  const P=(x:number,k:number):V[]=>[[x,0,.36*k],[x,.08,.36*k],[x,.28,.18*k],[x,.93,.1*k],[x,.95,.08*k],[x,.95,-.08*k],[x,.93,-.1*k],[x,.28,-.18*k],[x,.08,-.36*k],[x,0,-.36*k]].map(p=>p as V)
- return [...loft([P(-1.2,.96),P(-1.17,1),P(1.17,1),P(1.2,.96)],(k,i)=>i===3||i===5?S.light:i===4?S.chalk:tone(S.mid,.02),{caps:true,cap:S.mid,crease:40}),fine(()=>[-.6,.6].map(x=>box([x,.12,.345],[.16,.07,.03],S.deep,{r:.01}))),fine(()=>[-1,1].map(s=>box([s*.5,.5,0],[.5,.012,.21],own(plain(0xc9a347)))))]
+ return [...loft([P(-1.2,.96),P(-1.17,1),P(1.17,1),P(1.2,.96)],(k,i)=>i===3||i===5?S.light:i===4?S.chalk:tone(S.mid,.02),{caps:true,cap:S.mid,crease:40}),fine(()=>[-.6,.6].map(x=>box([x,.12,.345],[.16,.07,.03],S.deep,{r:.01}))),fine(()=>[-1,1].flatMap(s=>[-.744,-.149,.446,1.03].map(x=>turn(box([x,.605,s*.147],[.28,.64,.012],own(E.red),{r:0}),-s*.1225,0,0,[x,.605,s*.147]))))]
 })
 /** A trunk along x from `-L` to `L`, `r` thick, that narrows a little; stubs of broken branches; moss where the rain stands. */
 function trunk(L:number,r:number,o:{n?:number,bark?:Paint,moss?:number,stubs?:[number,number,number][],peel?:[number,number]}={}):G[]{
@@ -62,10 +62,15 @@ function stump(h:number,roots:number[],o:{old?:boolean}={}):G[]{
 export const tree_stump=made(634,()=>stump(.6,[.3,1.5,2.55,3.8,5.1]))
 /** .88 x .6 x .88: sawn long ago: grey wood, moss on top, toadstools at its foot. */
 export const tree_stump_2=made(636,()=>stump(.56,[.9,2.2,3.5,4.9],{old:true}))
-/** 2.94 x .9 x .55: a dry-stone wall: big stones below, flat ones on top, moss in the joints. */
+/** 2.94 x .9 x .55: a dry-stone wall: fitted stones in three courses with broken joints, flat coping stones, moss on top. */
 export const stone_wall=made(638,()=>{
- const g:G[]=[box([0,.34,0],[2.8,.66,.24],mix(S.deep,E.black,.35),{r:.03})],row=(y:number,n:number,h:number,d:number,off:number,moss:number,detail:number)=>{for(let i=0;i<n;i++){const w=2.94/n;g.push(rock([-1.47+(i+.5+off)*w,Math.max(0,y-h/2),rnd(-.02,.02)],[w*1.06,h,d*1.75],{detail:near()?detail:Math.min(1,detail+1)-1+1,rough:.1,moss,seed:i*5+n,flat:.3,crease:30}))}}
- row(.2,4,.42,.34,0,.12,1);row(.56,5,.36,.32,.1,.05,1);row(.84,near()?6:3,.16,.3,-.05,.3,0)
+ const g:G[]=[box([0,.38,0],[2.84,.74,.34],mix(S.deep,E.black,.45),{r:0})],tones=[S.light,S.mid,S.dark,S.warm,S.sand,S.mid]
+ const course=(y:number,h:number,cuts:number[],d:number,cope=false)=>{for(let i=0;i+1<cuts.length;i++){const a=cuts[i],b=cuts[i+1],hh=h*rnd(.9,1),x=(a+b)/2,z=rnd(-.012,.012),base=cope?mix(pick([S.chalk,S.sand,S.light]),S.mid,rnd(0,.4)):tone(pick(tones),.06)
+  g.push(turn(box([x,y+hh/2,z],[b-a-.014,hh,d+rnd(-.03,.03)],base,{r:cope?.03:.04,wear:.16,taper:cope?1:rnd(.95,1),top:cope&&i%2===0?mix(base,N.moss,.32):undefined}),0,rnd(-.03,.03),rnd(-.012,.012),[x,y,z]))}}
+ course(0,.3,[-1.47,-.98,-.42,.02,.6,1.0,1.47],.5)
+ course(.3,.26,[-1.47,-1.16,-.7,-.2,.26,.82,1.2,1.47],.47)
+ course(.56,.22,[-1.47,-.9,-.5,.04,.44,.96,1.47],.44)
+ course(.78,.12,[-1.47,-.78,-.16,.5,1.02,1.47],.54,true)
  return g
 })
 /** .95 x 1.05 x .9: a cairn where the path forks. */
