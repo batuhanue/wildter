@@ -30,5 +30,17 @@
   {"id": "romork", "who": "Naciye Usta", "trouble": "Römorku kırıldı", "coat": "c08a3a", "scarf": "5a4632",
    "ask": "Römorkun kolu kırıldı. İki metal borun varsa bağlayıp yola çıkarım.", "need": {"metal": 2},
    "thanks": "Oldu bu iş. Atölyeye uğrarsan çayım hazır.", "gift": {"money": 180},
-   "log": "Naciye Usta’nın römorkunu iki boruyla onardın."}
+   "log": "Naciye Usta’nın römorkunu iki boruyla onardın."},
+  {"id": "agac", "kind": "tree", "who": "Devrilen çam", "trouble": "Yolu kapattı", "coat": "", "scarf": "",
+   "ask": "", "need": {},
+   "thanks": "Yol açıldı. Arkandan gelenler sana dua edecek.", "gift": {},
+   "log": "Yola devrilen çamı doğrayıp yolu açtın.", "left": "Köylüler yola devrilen çamı kaldırdı."},
+  {"id": "camur", "kind": "car", "who": "Nuri", "trouble": "Çamura saplandı", "coat": "7d6a4f", "scarf": "", "paint": "8c98a2",
+   "ask": "Tekerler boşa dönüyor, kendi başıma çıkamıyorum. Vincinin kancasını arabama tak, beni bir çekiver.", "need": {},
+   "thanks": "Çıktı! Eline sağlık, bu iyiliği unutmam.", "gift": {"money": 260},
+   "log": "Nuri’nin çamura saplanan aracını vinçle çektin.", "left": "Nuri’nin aracını köyün traktörü çamurdan çıkardı."},
+  {"id": "suru", "kind": "herd", "who": "Dursun Çoban", "trouble": "Sürüsünü geçiriyor", "coat": "6b6254", "scarf": "",
+   "ask": "Koyunları karşı otlağa geçiriyorum. Az bekleyiver, motor sesinden ürkmesinler.", "need": {},
+   "thanks": "Sağ ol beklediğin için. Sana güzel bir yer söyleyeyim.", "gift": {"rumour": 1},
+   "log": "Dursun Çoban’ın sürüsü yoldan geçene kadar bekledin."}
 ]

@@ -13,6 +13,8 @@ Yalnız Godot oyunu geliştirilir.
 3. **Hikâye yük taşımak değildir.** Her yeni içerik bir insanın derdinden doğar ve dünyada kalıcı bir iz bırakır.
 4. **Rastgelelik yok, yönetmen var.** Kim, nerede, ne zaman: gün, saat ve o ana kadar olanlar belirler. Aynı oyun
    aynı sonucu verir, bu yüzden test edilebilir. Üretken yapay zekâ kullanılmaz.
+5. **Aşk, sevgi, romantik ilişki yok.** Oyunun hiçbir yerinde yer almaz: hikâyede, konuşmada, görevde, rastlantıda,
+   sakinlerin kendi aralarındaki sözlerde. İnsanlar arasındaki bağ komşuluk, tanışıklık, iyilik ve verilen sözdür.
 
 ## Her yeni içerik için yedi soru
 
@@ -124,6 +126,24 @@ Yapılmayanlar: internet üzerinden buluşma (aracı sunucu ister, karar bekliyo
 mutfağı, ad ve yazışma. Telefonda denenmedi. Tablo ve kanıtlar: [`KAMPCILIK.md`](KAMPCILIK.md) · "K8 ile gelenler".
 Kod: `together.gd`, `together_view.gd`, `camp.gd`, `sheet.gd`. Test: `together_test` (79 denetim).
 
+## 3.0.22 ile gelenler · dünya kendi kurallarıyla işler (Adım 2)
+
+Dünya artık oyuncunun aldığı işe bakmadan işler. Yeni görsel katman yok; yeni her şey gri kutu.
+
+| Ne | Nasıl çalışır | Kod | Test |
+|---|---|---|---|
+| Akdağ geçidi havaya bağlı | Geçidin hâli saatin saf bir fonksiyonu: yağış başladıktan 25 dakika sonra yol kapanır. Yağış bitince kar 8 saat kalır; sert yağışın (şiddet 0,9 üstü) düşürdüğü kaya 10 saat kalır. 240 gün üzerinden ölçülen pay: açık %52, kar %28, kaya %19. İş alınmasa da yığın yoldadır ve yolu keser. Oyuncu 90 m içindeyken yol değişmez: gözünün önünde ne kar düşer ne kaya kalkar. Pano önümüzdeki saatleri söyler ("Kar 14:30 gibi kalkar"), radyo kuzeye varınca geçidi de anar. | `akdag.gd` · `left`, `turn`, `outlook`; `trade_view.gd` · `_slide` | `weather_road_test` (24), `peak_test` (51) |
+| Tünel her zaman geçilir | Konvoy yalnız ilk açılış seferidir. Tünel açıldıktan sonra ağzına araçla gelip duran herkes geçer; iş gerekmez. | `tunnel.gd`, `freight.gd`, `game.gd` | `tunnel_test` (67) |
+| Kıtlık ücrete girer | Deposu boş, yolu açık köye giden erzak seferi %30 fazla öder; o köy üst üste iki akşam aç kaldıysa %50. İşler listesinde fiyatın altında "kıtlık +%30", özel kartlarda "kıtlık primi %30" yazar. Prim iş alınırken sabitlenir ve kayda girer. Yalnız erzak kasası için geçerlidir; kereste için değil. | `valley.gd` · `premium`, `short`; `freight.gd` · `worth`, `wanted` | `valley_test` (46) |
+| Sakinler kıtlığı konuşur | İki akşam üst üste erzak yetmeyen köyde yedi ana karakter bunu söyler, sokakta kulak misafiri olunan konuşma da buna döner. Depo dolunca söz biter. | `population.gd` · `HUNGRY`, `neighborhood.gd` · `SCARCE` | `routine_test` (2080) |
+| Yönetmen oyuncunun hâline bakar | Araç kurtarıldıysa ya da depo boşaldıysa yarım saat (gerçek süre) yeni dert çıkmaz. Kayda girer. | `director.gd` · `hardship` | `trouble_test` (54) |
+| Devrilen çam | Kuru, düz bir yol kesiminde yolu enine kapatır. Balta ya da testereyle dalları, gövdesi ve kütükleri kaldırılınca yol açılır; odun oyuncuda kalır. Dokunulmazsa köylüler kaldırır. | `director.gd` · `_fell`, `_work` | `trouble_test` |
+| Çamura saplanan araç | Yol kenarında saplı araç ve sahibi (Nuri). Konuşmak kurtarmaz; vinç halatı araca takılır. Halat 1,5 kN'u geçince araç gelmeye başlar, 3 m çekilince kurtulur. Ölçülen: 7,2 saniye, en çok 3,4 kN, kamyon 0,67 m kaydı. Teşekkür 260 ₺. Çekilen yol kayda girer. | `director.gd` · `step`, `_car` | `trouble_test` |
+| Yoldan geçen sürü | Çoban (Dursun) yedi koyunu yoldan karşıya geçirir. Beklersen teşekkür eder ve bir söylenti verir. 22 m içinde 3 m/sn'den hızlı gelirsen koyunlar ürker, teşekkür olmaz. | `director.gd` · `_work`, `_sheep`; `herds.gd` | `trouble_test` |
+
+Üç yeni rastlantı da aynı kurala uyar: geçip gidersen bir şey kaybetmezsin. Aynı kayıt aynı beş karşılaşmayı verir
+(`trouble_test`). Toplam rastlantı: 11.
+
 ## Eksikler ve durum
 
 Durum sütunu koda bakılarak yazıldı. "Ölçülmedi" yazan yerde henüz deneme yapılmadı.
@@ -133,15 +153,15 @@ Durum sütunu koda bakılarak yazıldı. "Ölçülmedi" yazan yerde henüz denem
 | 1 | Ana hikâye hâlâ çoğunlukla nakliye | Kritik | Çamlıgöl bölümünün 29 görevinden köprü, Karadere, Akdağ, Gölhisar ve tünel işleri panodan alınan yük seferi. | Adım 3 ve 5 |
 | 2 | Güçlü çatışma ve duygusal final yok | Kritik | Bölüm sonu yok; son görev bir konvoy seferi. | Adım 5 |
 | 3 | Dört ayrı ana kara yok | Kritik | Tek vadi ve tek yol ağı; köprü, feribot ve tünel yalnız iş sırasında anlam taşıyor. | Adım 6 · önce karar gerekli (aşağıda) |
-| 4 | Akdağ'da kar ve kaya, gerçek havadan bağımsız | Yüksek | `akdag.gd` · `mode = gün % 3`. `weather.gd` ile bağı yok. | Adım 2 |
-| 5 | Akdağ engelleri yalnız iş açıkken var | Yüksek | Engel düğümü yalnız `day` doluyken (iş alınmışken) yolu kapatıyor. | Adım 2 |
-| 6 | Tünel yalnız konvoy işinde kullanılıyor | Yüksek | Geçiş `freight.active.tunnel` ile başlıyor; serbest geçiş yok. | Adım 2 |
+| 4 | Akdağ'da kar ve kaya, gerçek havadan bağımsız | Yüksek | **Giderildi (3.0.22):** geçidin hâli `weather.gd` yağışlarından hesaplanır. | — |
+| 5 | Akdağ engelleri yalnız iş açıkken var | Yüksek | **Giderildi (3.0.22):** yığın iş alınmasa da yoldadır. | — |
+| 6 | Tünel yalnız konvoy işinde kullanılıyor | Yüksek | **Giderildi (3.0.22):** açıldıktan sonra her zaman geçilir. | — |
 | 7 | Feribot geçişi otomatik | Orta | Araçla üç saniye durunca kendiliğinden kalkıyor. | Adım 4 |
 | 8 | 512 sakinin hepsi erkek | Yüksek | **Kısmen giderildi (3.0.12):** 500 sakinin yarısı kadın. 12 ana karakter erkek. | Adım 3 · iki kadın ana karakter |
 | 9 | Meslek var, üretim yok | Yüksek | `valley.gd` yalnız erzak kasasını sayıyor (06, 12, 18). Marangoz, sütçü, balıkçı bir şey üretmiyor. | Adım 4 |
-| 10 | Kıtlık görevleri ve ücreti etkilemiyor | Yüksek | `stock` ve `unmet` yalnız günlükte ve rehberde görünüyor; ücrete girmiyor. | Adım 2 |
-| 11 | Dinamik olaylar | Sıradaki | **İlk sürüm geldi (3.0.12):** yol kenarı rastlantıları. Araç arızası, devrilen ağaç, hayvan sürüsü yok. | Adım 1 ve 2 |
-| 12 | Anlatı yönetmeni doğrulanmadı | — | **İlk sürüm geldi:** belirlenimci, sessizlik süresi var, tekrar etmiyor. Oyuncunun son başarısızlıklarına bakmıyor. | Adım 2 |
+| 10 | Kıtlık görevleri ve ücreti etkilemiyor | Yüksek | **Giderildi (3.0.22):** boş depoya sefer %30, iki akşam aç köye %50 fazla öder; pano yazar, sakinler konuşur. Yeni görev doğurmuyor (Adım 4). | Adım 4 |
+| 11 | Dinamik olaylar | — | **Geldi (3.0.12, 3.0.22):** 11 rastlantı; devrilen çam, çamura saplanan araç, yoldan geçen sürü dahil. | — |
+| 12 | Anlatı yönetmeni doğrulanmadı | — | **Geldi (3.0.22):** belirlenimci, sessizlik süresi var, tekrar etmiyor; kurtarma ya da boş depodan sonra yarım saat dert çıkarmıyor. Telefonda uzun oyunla denenmedi. | — |
 | 13 | Web ve Godot eşitliği | — | Web donduruldu; yalnız Godot geliştiriliyor. Godot'un `chapters.json` dosyası yeni görevleri taşıyor, web kopyası eski. `tests/story.test.mjs` ikisinin aynı olmasını istediği için CI'daki `foundation` işi kırmızı (196 testten 1). | Karar bekliyor |
 
 ## Sıra
@@ -163,11 +183,11 @@ yedi eşya), 3.0.16 ile K3 (kahve ve mutfak: dokuz tarif, termos, içerken manza
 buzluk), 3.0.20 ile K7 (serbest zaman: dürbün, fotoğraf ve albüm, yıldızlar, mantar, günlük, yağmur suyu, araç
 yıkama), 3.0.21 ile K8 (birlikte kamp: aynı ağda buluşma, ortak ateş, arkadaşın kampı, elden ele verme, birlikte
 uyku) bitti. Kampçılık sırası (K0–K8) böylece tamamlandı; her adımın kalanları `KAMPCILIK.md` içinde yazılı. Sıradaki:
-Adım 2. Açık harita kararı: sürüş süresi
+Adım 3. Açık harita kararı: sürüş süresi
 hedefleri (5–20 dk) bu haritada tutmuyor, ölçülen 2,6–4,9 dk. Kabul ölçüsü tek cümle: oyuncu
 hiçbir görev yapmadan 45 dakika kendi kampında keyifle kalabiliyor mu. Telefonda oynanarak ölçülür; henüz ölçülmedi.
 
-### Adım 2 · Dünya kendi kurallarıyla işler
+### Adım 2 · Dünya kendi kurallarıyla işler (3.0.22, bitti)
 - Akdağ geçidi gerçek havaya bağlanır: kar yağdıysa kar, sağanak sonrası kaya. İş alınmasa da yol kapalıdır.
 - Tünel açıldıktan sonra her zaman geçilir; konvoy yalnız ilk açılış seferidir.
 - Kıtlık ücrete girer: deposu boş köye giden sefer daha çok kazandırır, pano bunu yazar. Üst üste iki akşam erzak
@@ -176,9 +196,11 @@ hiçbir görev yapmadan 45 dakika kendi kampında keyifle kalabiliyor mu. Telefo
 - Üç yeni rastlantı türü: yola devrilen ağaç (balta ya da testere), çamura saplanan komşu aracı (vinç), yoldan geçen sürü (bekle).
 
 Kabul: `peak_test`, `north_test` güncellenir; yeni `weather_road_test`; aynı kayıtla iki koşu aynı olayları verir.
+Sonuç: üçü de sağlandı (`peak_test` 51, `north_test` 28, `weather_road_test` 24, `trouble_test` 54 denetim).
 
-### Adım 3 · İnsanlar
-- İlişki defteri: her ana karakterle tanışıklık, yapılan iyilik, verilen söz. Diyalog ve fiyat buna bakar.
+### Adım 3 · İnsanlar (sıradaki)
+- Tanışıklık defteri: her ana karakterle tanışıklık, yapılan iyilik, verilen söz. Diyalog ve fiyat buna bakar.
+  Romantik hiçbir şey içermez (Yön · 5).
 - İki kadın ana karakter (öneri: Karadere kamp şefi, Gölhisar iskele sorumlusu) ve her birinin üç adımlık kendi derdi.
   Dert haritada bekler; yük taşıma içermez.
 - Kamp ateşi sohbeti koşula bağlanır: o gün ne olduysa o anlatılır.
@@ -212,3 +234,16 @@ Gri kutuların hepsi (insanlar, şantiyeler, iskele, tünel ağzı) sanat yönü
 
 Bu sürüm yeni görsel katman eklemez. Yol kenarındaki kişi tek gri kutu modeldir: bir çizim çağrısı, 108 üçgen,
 yalnız 240 m içinde görünür; yeni ışık yok. Telefonda henüz ölçülmedi.
+
+3.0.22 (Adım 2), Ultra, 1300×600 (bilgisayarda), aynı yer ve aynı bakış, önce → sonra. Aynı anda yalnız bir rastlantı
+vardır; hiçbiri yeni ışık ya da yeni ses eklemez. Sayılar gölge geçişlerini de içerir.
+
+| Sahne | Çizim çağrısı | Üçgen |
+|---|---|---|
+| Yola devrilen çam (gövde, dallar) | 898 → 908 (+10) | 2.290.650 → 2.294.474 (+3.824) |
+| Yoldan geçen sürü (7 koyun, çoban) | 898 → 908 (+10) | 2.290.650 → 2.294.942 (+4.292) |
+| Çamura saplanan araç (gövde, çamur, sahibi) | 855 → 873 (+18) | 2.343.236 → 2.344.472 (+1.236) |
+| Akdağ'da kar yığını ve bariyer (iş alınmadan) | 539 → 542 (+3) | 2.159.500 → 2.161.576 (+2.076) |
+
+Koyunlar vadinin kendi sürü ağını (tek MultiMesh) kullanır. Akdağ yığını önceden de vardı; yalnız artık işe değil
+havaya bağlı duruyor. Telefonda henüz ölçülmedi.

@@ -38,8 +38,19 @@ const STOPS := {
 	pier=["Gölbaşı iskele yolu",Vector2(1062,105),Vector2(1066,105)]
 }
 
+## What each says when their place has gone two evenings without enough and tonight's share is still not in (Adım 2).
+const HUNGRY := {
+	vedat=[1,"İki akşamdır Nehirköy’de sofraya erzak çıkmadı. Kasa getirene bu sefer fazlasını öderler."],
+	halil=[1,"Atölyeyi erken kapattık. Depoya iki akşamdır kasa girmedi, aç karnına rende tutulmuyor."],
+	yusuf=[2,"İki akşamdır kazan boş kaynıyor. Kuzey Yayla’dan kasa getirene prim veriyorlar."],
+	bekir=[2,"Vardiya iki akşam üst üste aç yattı. Erzak gelmezse yarın baltayı kaldıran olmaz."],
+	ibrahim=[3,"Yaylada iki akşamdır erzak yetmiyor. Sütle peynir var, gerisi yok."],
+	osman=[3,"İki akşamdır market rafı boş. Yol açıkken sefer yapana ücreti artırdılar."],
+	ali=[4,"Pazarda iki akşamdır satacak erzak yok. Balık var da ekmek yok."]
+}
 static func news(key: String, f: Freight) -> String:
 	var stock := f.valley.stock
+	if HUNGRY.has(key) and f.valley.hungry(HUNGRY[key][0]): return HUNGRY[key][1]
 	match key:
 		"salih":
 			return "Depoda %d kasa var. Öğlen sevkiyatının kapasitesi %d kasa." % [stock[0],f.valley.capacity()] if stock[0] > 1 else "Akşama ancak kendimize yeter. Sabah yeni erzak hazırlayacağız."
@@ -61,7 +72,7 @@ static func news(key: String, f: Freight) -> String:
 			return "İlk vardiyayı bitirdik. Tomrukları her seferinde Çamlıgöl’e yolluyoruz." if f.north.cycles else "Önce köprünün kirişleri, sonra bağlantı parçaları gerekiyor. Murat yükleri ayırdı mı?"
 		"ibrahim":
 			if f.tunnel.opened: return "Tünel açıldı. Gölhisar’dan dönen araçlar artık balık da getiriyor."
-			return "Yukarıdan haber geldi. " + f.peak.TITLES[f.peak.mode(f.today)] + "."
+			return "Yukarıdan haber geldi. " + f.peak.TITLES[f.peak.now] + "."
 		"osman":
 			return "Yayla marketinde %d kasa kaldı. Yolu açık bulursan Gölhisar’a da uğra." % stock[3] if f.peak.last else "İlk erzak kamyonunu bekliyoruz. Karadere’den buraya tırmanmak kolay iş değil."
 		"ali":

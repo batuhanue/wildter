@@ -310,7 +310,7 @@ func dialogue(id: int, f: Freight) -> String:
 		if f.ferry.supplied: return "Üç kasa balığı Gölbaşı’na götür. Kasa başına %d lira söz verdiler." % f.ferry.price
 		return "Gölbaşı’ndan dört kasa erzak al. İskelede araçla dur, seni karşıya geçirsinler."
 	if id == 1 and f.peak.day:
-		match f.peak.mode(f.today):
+		match f.peak.now:
 			Freight.Peak.SNOW: return "Doğu sırtına kar yığılmış. Batı orman yolundan dolan, yola çıkmadan depoyu doldur."
 			Freight.Peak.ROCK: return "Yaylanın altındaki viraja kaya düştü. Taşlık yan yoldan geçebilirsin."
 		return "Bugün doğu sırtı açık. Dört kasayı Yukarıyayla Marketi’ne bırak."

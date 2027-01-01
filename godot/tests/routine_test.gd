@@ -33,6 +33,10 @@ func _ready() -> void:
 	var id: int = t.shifts[2].mate
 	check(t.live.has(id) and r.actors[2].visible,"Salih and partner")
 	check(t.overhear(100,eye,r.actors,1)!="" and t.overhear(104,eye,r.actors,1)!="" and t.exchanges==1,"exchange")
+	# Where the depot stood empty two evenings running the neighbours talk of that and of nothing else (Adım 2).
+	var town: String = t.citizens[t.exchange].town; var scarce := []; for pair in t.SCARCE: scarce.append_array(pair)
+	var one := t.overhear(200,eye,r.actors,1,[town]); var two := t.overhear(204,eye,r.actors,1,[town]); var other := t.overhear(300,eye,r.actors,1,["Başka yer"])
+	check(one.get_slice(" · ",1) in scarce and two.get_slice(" · ",1) in scarce and not other.get_slice(" · ",1) in scarce and other != "","neighbours talk of the empty depot")
 	var intro := t.talk(id,f)
 	var save := r.conversations()
 	r.restore({},null)

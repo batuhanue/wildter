@@ -21,6 +21,11 @@ const SOCIAL := [
 	["Pazardan bir şey lazım mı?", "İki ekmek ayırırsan sevinirim."],
 	["Dün yağmur sana da yetişti mi?", "Sırılsıklam döndüm eve."]
 ]
+## What neighbours say to each other where the depot has been empty two evenings running (valley.gd).
+const SCARCE := [
+	["İki akşamdır depoya erzak gelmedi.", "Kileri böldük, yarına ancak yeter."],
+	["Çamlıgöl’den kamyon ne zaman gelir?", "Yol açılsa bugün gelirdi."]
+]
 var zones := []
 var citizens := {}
 var shifts := {}
@@ -311,7 +316,7 @@ func talk(id: int, f: Freight) -> String:
 	if person.activity == "Eve dönüyor": return "Bugünlük işi bitirdim. Evdekiler bekler, yarın yine konuşalım."
 	return "Öğle sevkiyatına %d kasa sığıyor. Kimin neye ihtiyacı olduğunu panodaki Vadi günlüğünden görebilirsin." % f.valley.capacity()
 
-func overhear(clock: float, feet: Vector3, actors: Array, day: int) -> String:
+func overhear(clock: float, feet: Vector3, actors: Array, day: int, hungry := []) -> String:
 	if clock < next_line or speaking >= 0 or not feet.is_finite(): return ""
 	var id := exchange if reply else -1
 	if not reply:
@@ -325,7 +330,8 @@ func overhear(clock: float, feet: Vector3, actors: Array, day: int) -> String:
 		next_line = clock+1
 		return ""
 	var mate: int = citizens[id].mate
-	var phrase: String = SOCIAL[(mini(id,mate)+day)%SOCIAL.size()][int(reply)]
+	var lines: Array = SCARCE if citizens[id].town in hungry else SOCIAL
+	var phrase: String = lines[(mini(id,mate)+day)%lines.size()][int(reply)]
 	var speaker: String = citizens[mate if reply else id].title
 	exchange = id
 	if reply: exchanges += 1

@@ -48,7 +48,7 @@ static func load_into(g: Game) -> bool:
 	if not d is Dictionary or d.get("v") != 1.0 or not d.get("truck") is Array or d.truck.size() != 5 or not d.truck.slice(0, 3).all(Things.number) or not d.get("time") is Array or d.time.size() != 2 or not d.time.all(Things.number): return false
 	migrate(d); if d.get("garage") is Dictionary: g.garage = d.garage
 	if d.get("car") is String and d.car != g.truck.id and Cars.has(d.car): g.drive(d.car)
-	g.day.day = maxi(1, int(d.time[0])); g.day.minutes = clampf(d.time[1], 0, 1439.9); g.freight.today = g.day.day; g.freight.restore(d.get("work")) # first: the parts it has fitted decide how much the tank holds
+	g.day.day = maxi(1, int(d.time[0])); g.day.minutes = clampf(d.time[1], 0, 1439.9); g.freight.today = g.day.day; g.freight.minutes = g.day.minutes; g.freight.shift = g.day.shift; g.freight.restore(d.get("work")) # first: the parts it has fitted decide how much the tank holds
 	g.freight.valley.restore(d.get("valley"),g.day.day,g.day.minutes,g.freight)
 	g.residents.restore(d.get("conversations"), d.get("evening"))
 	g.residents.restore_trip(d.get("driver_trip"), (g.day.day - 1) * 1440 + g.day.minutes, g.freight)

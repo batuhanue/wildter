@@ -103,9 +103,9 @@ func list() -> Array:
 		var line := game.freight.ferry
 		for dock in [line.east, line.market]: res.append(["town",dock.x,dock.z,dock.name])
 	var peak := game.freight.peak
-	if peak.blocked() >= 0:
+	if peak.blocked() >= 0 and game.freight.north.open(): # the road is shut whoever hears of it; the map shows it once the north is reached
 		var q := Route.net().p[peak.blocked()]
-		res.append(["town",q.x,q.y,"Akdağ · " + peak.TITLES[peak.mode(peak.day)]])
+		res.append(["town",q.x,q.y,"Akdağ · " + peak.TITLES[peak.now]])
 	for f in c.taps: res.append(["water", f.x, f.z])
 	for f in c.racks: res.append(["wood", f.x, f.z])
 	for f in c.tents: if not f.fixed: res.append(["tent", f.x, f.z])

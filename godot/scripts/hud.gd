@@ -274,15 +274,18 @@ func _marks() -> void:
 	prompts.feed(list)
 
 func _task() -> void:
-	var f := game.freight; var s := f.target(); var p := game.truck.global_position; var on := f.here(p); var far: float = way.length if way and game.mark == Vector3.INF else Vector2(game.focus.x - s.x, game.focus.z - s.z).length()
+	var f := game.freight
+	if f.tunnel.moving: # a convoy's ride and anyone's own look the same
+		var ratio := f.tunnel.seconds / f.tunnel.TRIP
+		task.show_it(f.tunnel.landing().name, "%s · %d m kaldı" % ["Tünel" if f.tunnel.free else "Konvoy", roundi((1-ratio)*f.tunnel.MOUNTAIN.distance_to(f.tunnel.LAKE))], ratio, false)
+		return
+	if f.mouth and not walking: task.show_it([f.tunnel.north, f.tunnel.south][f.mouth - 1].name, "Karşıya geçmek için 3 saniye dur", f.wait, false); return
+	if f.active.is_empty(): return
+	var s := f.target(); var p := game.truck.global_position; var on := f.here(p); var far: float = way.length if way and game.mark == Vector3.INF else Vector2(game.focus.x - s.x, game.focus.z - s.z).length()
 	var low := ("Boşaltılıyor" if f.logs else "Yükleniyor") if f.progress > 0 else ("Araca bin" if walking else "Burada dur") if on else "%s · %s" % [Route.metres(far), "%s / %s · %%%d" % [Freight.clock(f.elapsed), Freight.clock(f.active.par), roundi(f.condition)] if f.logs else "%d %s" % [f.active.logs, Freight.spec(f.active).name]]
 	if f.active.get("crossing", false) and not on:
 		low = "%s · %d/4 kasa" % [Route.metres(far), f.crossing.crates]
 		if s == f.crossing.fork: low = "%s · Virajdan geç" % Route.metres(far)
-	if f.tunnel.moving:
-		var ratio := f.tunnel.seconds / f.tunnel.TRIP
-		task.show_it(s.name, "Konvoy · %d m kaldı" % roundi((1-ratio)*f.tunnel.MOUNTAIN.distance_to(f.tunnel.LAKE)), ratio, false)
-		return
 	if f.at_pass() and on and not walking: low = "Araçla dur" if f.active.tunnel == "detour" else "Konvoy · 3 saniye dur"
 	if f.ferry.sailing:
 		task.show_it(s.name, "Feribot · %d sn" % ceili(f.ferry.TRIP - f.ferry.seconds), f.ferry.seconds / f.ferry.TRIP, false)
@@ -320,7 +323,7 @@ func _frame(dt: float) -> void:
 	if Engine.get_process_frames() % 8 == 0: var p_ := game.plight(); if down != p_: down = p_; show_set()
 	if housed != not game.camp.den.is_empty(): housed = not housed; show_set()
 	if rowed != game.boat.aboard: rowed = not rowed; show_set()
-	if auto != game.truck.box.auto or hauling != game.winch.attached() or hooked != game.hook or busy == game.freight.active.is_empty(): auto = game.truck.box.auto; hauling = game.winch.attached(); hooked = game.hook; busy = not game.freight.active.is_empty(); show_set()
+	if auto != game.truck.box.auto or hauling != game.winch.attached() or hooked != game.hook or busy != game.freight.shown(): auto = game.truck.box.auto; hauling = game.winch.attached(); hooked = game.hook; busy = game.freight.shown(); show_set()
 	if busy: _task()
 	_offer()
 	var mm := map.material as ShaderMaterial; var p := game.focus; var h := game.yaw if walking else game.truck.global_basis.get_euler().y

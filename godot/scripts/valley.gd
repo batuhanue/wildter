@@ -6,6 +6,8 @@ const LIMIT := 12
 const KEEP := 48
 const LINKS := ["","","north","peak","port"]
 const HOURS := [360,720,1080]
+const TOWNS := ["Çamlıgöl","Nehirköy","Karadere","Yukarıyayla","Gölhisar"] ## where the people of each place live (footpaths.json)
+const EMPTY := 1.3; const SHORT := 1.5 ## what a crate run pays to a place whose depot is empty, and to one that also went two evenings without (Adım 2)
 const MILESTONES := {
 	camp="Cem Usta odun payını kampa ayırdı.",
 	village="Cem Usta odun payını köylere ayırdı.",
@@ -28,6 +30,7 @@ var recent: Array[Dictionary] = []
 var runs := 0
 var sent := 0
 var unmet := 0
+var short := [0,0,0,0,0] ## evenings in a row a place went without enough, counted to two
 var revision := 0
 
 static func stamp(at: int) -> String:
@@ -65,15 +68,32 @@ func _add(i: int, count: int) -> int:
 	stock[i] += accepted
 	return accepted
 
-func receive(job: Dictionary, count: int) -> void:
-	if minute < 0 or job.load != "crate": return
-	var i := -1
+## The place a load of crates is for: 1 to 4; -1: none of them.
+static func place(job: Dictionary) -> int:
+	if job.get("load") != "crate": return -1
+	if job.get("crossing",false): return 1
 	match job.to.id:
-		"kd-camp": i = 2
-		"shop-yukarıyayla": i = 3
-		"fish": i = 4
-		"shop-nehirköy": i = 1
-	if job.get("crossing",false): i = 1
+		"kd-camp": return 2
+		"shop-yukarıyayla": return 3
+		"fish": return 4
+		"shop-nehirköy": return 1
+	return -1
+## Crates a place eats of an evening.
+static func ration(i: int) -> int: return 2 if i == 2 else 1
+## How much more a crate run pays where it is wanted: a place on the road whose depot is empty, more so after two evenings without.
+func premium(job: Dictionary) -> float:
+	var i := place(job); if i < 1 or minute < 0 or not connected(i) or stock[i] > 0: return 1.0
+	return SHORT if short[i] >= 2 else EMPTY
+## Two evenings without, and tonight's share still not in the depot: the people of the place talk of it.
+func hungry(i: int) -> bool: return i > 0 and connected(i) and short[i] >= 2 and stock[i] < ration(i)
+func hungry_towns() -> Array:
+	var out := []
+	for i in range(1, PLACES.size()): if hungry(i): out.append(TOWNS[i])
+	return out
+
+func receive(job: Dictionary, count: int) -> void:
+	if minute < 0: return
+	var i := place(job)
 	if i < 0: return
 	var accepted := _add(i,count)
 	var note := "%s · Depoya %d kasa bıraktın." % [PLACES[i],accepted] if accepted else "%s · Depo dolu." % PLACES[i]
@@ -116,11 +136,12 @@ func _shift(at: int, hour: int) -> void:
 			var used := 0
 			for i in PLACES.size():
 				if not connected(i): continue
-				var need := 2 if i == 2 else 1
+				var need := ration(i)
 				var amount := mini(stock[i],need)
 				used += amount
 				stock[i] -= amount
 				unmet += need-amount
+				short[i] = mini(2, short[i] + 1) if amount < need else 0
 				if amount < need: missing.append(PLACES[i])
 			_log(at,"Akşam · %d kasa tüketildi." % used if missing.is_empty() else "Akşam · Erzak yetmedi: " + ", ".join(missing))
 
@@ -136,7 +157,7 @@ func sync(day: int, minutes: float, f: Freight) -> void:
 			# A long time jump may repeat a complete stock/rotation cycle.
 			# Skip whole cycles only, leaving enough days to rebuild the log.
 			if d > minute/1440 and last-d > KEEP:
-				var key := str(d%4,stock)
+				var key := str(d%4,stock,short)
 				if seen.has(key):
 					var prev: Array = seen[key]
 					var period: int = d - prev[0]
@@ -154,7 +175,7 @@ func sync(day: int, minutes: float, f: Freight) -> void:
 	observe(f)
 
 func snapshot() -> Dictionary:
-	return {version=1,minute=minute,stock=stock.duplicate(),first=first.duplicate(),recent=recent.duplicate(true),runs=runs,sent=sent,unmet=unmet}
+	return {version=1,minute=minute,stock=stock.duplicate(),first=first.duplicate(),recent=recent.duplicate(true),runs=runs,sent=sent,unmet=unmet,short=short.duplicate()}
 
 func restore(data: Variant, day: int, minutes: float, f: Freight) -> void:
 	minute = (day-1)*1440 + floori(minutes)
@@ -164,6 +185,7 @@ func restore(data: Variant, day: int, minutes: float, f: Freight) -> void:
 	runs = 0
 	sent = 0
 	unmet = 0
+	short.fill(0)
 	revision += 1
 	# Progress belongs to the mission save. Never unlock a route from a stale journal.
 	observe(f,true)
@@ -186,3 +208,5 @@ func restore(data: Variant, day: int, minutes: float, f: Freight) -> void:
 	if Things.number(data.get("runs")): runs = maxi(0,int(data.runs))
 	if Things.number(data.get("sent")): sent = maxi(0,int(data.sent))
 	if Things.number(data.get("unmet")): unmet = maxi(0,int(data.unmet))
+	if data.get("short") is Array and data.short.size() == short.size() and data.short.all(Things.number):
+		for i in short.size(): short[i] = clampi(int(data.short[i]),0,2)
