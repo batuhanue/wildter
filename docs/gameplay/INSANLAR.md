@@ -24,7 +24,8 @@ On dört kişi için tutulur: on iki eski ana karakter, Feride ve Seher. Zar yok
 | Güvenilen | 8 puan ve bekleyen söz yok | %10 |
 
 - **Fiyat**: bir markete girildiğinde, o marketin 350 m çevresinde çalışan kişiler içinde en iyi basamak geçerlidir.
-  İçlerinden birine söz borcu varsa o markette indirim olmaz. Market başlığı kimin hatırına indirim yapıldığını yazar.
+  İçlerinden birine söz borcu varsa o markette indirim olmaz. Market başlığında sekmelerin altındaki satır nedenini yazar:
+  "Feride ahbabın · %5 indirim", "Seher sana güveniyor · %10 indirim" ya da "Feride sözünü bekliyor · indirim yok".
 - **Söz**: bir iş için, bir saate kadar verilir (defterde "Söz: … · yarın 20.00"). Vaktinde yapılırsa tutulmuş sayılır.
   Vakti geçerse haber düşer, kişi ilk sözünde bunu söyler. Geç de olsa yapılırsa borç kapanır ama puan gelmez.
 - **Tutulmayan söz**: iş başkası tarafından yapılırsa söz artık tutulamaz. Bir iyilik unutturur; yoksa beş gün sonra
@@ -137,3 +138,7 @@ saniyede bir kez çalışan birkaç karşılaştırmadır; kare süresine ölç�
   konuşma verisinin denetimi, yasak sözcük taraması, bütün hâllerde konuşmaların yürütülmesi.
 - `godot/tests/people_test` (134 denetim): oyunun içinde iki ana karakter, iki derdin bütün yolları, market indirimi,
   Kişiler sayfası, harita işaretleri, ateş başı, kayıt ve geri yükleme.
+- Bütün zincir (3.0.25): 58 test, 11.745 denetim, 0 hata. Önceki sürümde 56 test, 11.556 denetim.
+- Üç eski test yeni dünyaya uyduruldu, beklediği davranış değişmedi: `camp_test` ve `trouble_test` yerde kalan
+  gövde ve dalları sayarken patikadaki çamı saymaz; `trade_test` odunluk süresini tam dakikadan başlatır (saat kare
+  sürelerinin toplamıdır, kesirli başlangıçta son basamak oynuyordu).
