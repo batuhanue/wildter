@@ -52,6 +52,7 @@ func _screens(layer: CanvasLayer) -> void:
 	if not shot:
 		Bot.wake()
 		game.fresh = not SaveGame.load_into(game)
+		if game.fresh: game.day.minutes = Prologue.DAWN # the picture behind the first menu is the morning the story opens on
 		if Bot.on: var bot := Bot.new(); bot.main = self; bot.menu = menu; bot.report = report; bot.sheet = sheet; bot.book = book; bot.chart = chart; bot.tour = tour; layer.add_child(bot)
 		elif Menu.anew: Menu.anew = false; game.fresh = true; menu.anew_.call_deferred()
 		else: menu.start()
@@ -113,6 +114,19 @@ func _script() -> void:
 			"stand": # feet x z, then what to look at: x z and how high
 				var p := Vector3(s[2], World.height(s[2], s[3]) + .05, s[3]); var d := Vector3(s[4], World.height(s[4], s[5]) + s[6], s[5]) - p - Vector3(0, 1.62, 0); game.leave_walk(); game.stand(p, atan2(d.x, d.z)); game.pitch = atan2(d.y, Vector2(d.x, d.z).length()); game.snap = true
 			"do": var x := Expression.new(); if x.parse(s[2]) == OK: x.execute([], game)
+			"meet": # stands two steps before somebody and looks at them: "resident" and which, "neighbor" (the nearest in sight) or "stranger"
+				var to := Vector3.INF; var me := game.place()
+				match s[2]:
+					"resident": to = game.residents.actors[int(s[3])].position
+					"stranger": if game.camp.strangers: to = game.camp.strangers[0].at
+					_: for o in game.camp.locals: if o.visible and o.has_meta("citizen") and (to == Vector3.INF or o.position.distance_squared_to(me) < to.distance_squared_to(me)): to = o.position
+				if to != Vector3.INF:
+					var d := me - to; d.y = 0; d = d.normalized() * 2.2 if d.length() > .1 else Vector3(0, 0, 2.2); var p := to + d; p.y = World.height(p.x, p.z) + .05
+					game.leave_walk(); game.stand(p, atan2(-d.x, -d.z)); game.pitch = -.12; game.snap = true
+				print("meet ", s[2], " ", to)
+			"eye": # a still look for the film maker: the eye x, height over the ground or the water, z; what it looks at the same way; lens; seconds
+				var e := Vector3(s[2], maxf(World.height(s[2], s[4]), World.water_level(s[2], s[4])) + s[3], s[4]); var to := Vector3(s[5], maxf(World.height(s[5], s[7]), World.water_level(s[5], s[7])) + s[6], s[7]); var lens: float = s[8]
+				game.cinema.play([{s = float(s[9]), at = func(_k: float, _t: float) -> Array: return [e, to, lens]}], [], func() -> void: pass, Callable(), false)
 			"menu": for o in find_children("*", "", true, false): if o is Menu: o.start()
 			"map": # opens the big map; then x z zoom turn of its eye
 				for c in find_children("*", "", true, false): if c is BigMap:

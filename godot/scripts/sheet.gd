@@ -29,10 +29,12 @@ func open(what: String, t: Dictionary) -> void:
 		if not town.live.has(t.citizen): close(); return
 		town.speaking = t.citizen
 		speech = town.talk(t.citizen,game.freight)
+		for o in game.camp.locals: if o.visible and o.has_meta("citizen") and o.get_meta("citizen") == t.citizen: game.cinema.meet(o.position + Vector3.UP * 1.35)
 		SaveGame.store(game)
 	if what == "resident":
 		game.residents.talking = t.resident
 		speech = game.residents.dialogue(t.resident, game.freight)
+		game.cinema.meet(game.residents.actors[t.resident].position + Vector3.UP * 1.35)
 		game.story.look()
 		SaveGame.store(game)
 	if what == "kitchen": heat = t.get("fire", t.get("site", {}))
@@ -40,6 +42,7 @@ func open(what: String, t: Dictionary) -> void:
 	draw_()
 func close() -> void:
 	if asleep: return
+	game.cinema.bye()
 	game.residents.talking = -1
 	game.residents.town.speaking = -1
 	visible = false; hud.visible = true; game.camp.trunk_open = false; game.camp.chest_open = false; game.together.seek(false)
@@ -329,35 +332,36 @@ func _crossing(o: Vector2) -> void:
 	elif f.active:
 		_put(Ui.label("Önce açık işi bitir ya da bırak.", 19, Ui.AMBER), o + Vector2(0, y))
 
+## Somebody speaks, and the picture is theirs: nothing lies over its middle. Low on it their name, who they are and
+## what they say, as tall as the words need; the answers at the right, the one that leads on outermost.
+func _words(title: String, more: String, answers: Array) -> void:
+	var s := get_viewport_rect().size; var col := Cinema.column(s, float(game.cinema.talk.get("side", 1.0))); var x := col.x; var across := col.y; var base := s.y - s.y * Cinema.bar(s) - 24; var foot := 74.0 if answers else 0.0
+	var dark := TextureRect.new(); dark.texture = Cinema.dusk(); dark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; dark.stretch_mode = TextureRect.STRETCH_SCALE; dark.mouse_filter = MOUSE_FILTER_IGNORE; _put(dark, Vector2(0, s.y * .40), Vector2(s.x, s.y * .60))
+	var letters := 25; var line := Ui.label(speech, letters); line.vertical_alignment = VERTICAL_ALIGNMENT_TOP; line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _put(line, Vector2(x, base - foot - 144), Vector2(across, 144))
+	while line.get_line_count() * (line.get_line_height() + 3.0) + 2.0 > 144 and letters > 19: letters -= 2; line.add_theme_font_size_override("font_size", letters) # a long say: smaller letters, never a cut line
+	var tall := minf(144.0, line.get_line_count() * (line.get_line_height() + 3.0) + 2.0); var top := base - foot - tall; line.position.y = top; line.size.y = tall
+	var who := Ui.label(more, 20, Color("f0dcb4")); _put(who, Vector2(x, top - 34), Vector2(across, 28)); var mark := ColorRect.new(); mark.color = Ui.AMBER; _put(mark, Vector2(x, top - 43), Vector2(56, 3)); var name_ := Ui.label(title, 34); _put(name_, Vector2(x, top - 95), Vector2(across, 46))
+	for l: Label in [line, who, name_]: l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, .55)); l.add_theme_constant_override("shadow_outline_size", 10)
+	for b: Button in answers: _put(b, Vector2(x, base - 60)); x += b.custom_minimum_size.x + 14 # the answers stand under what was said
+	# In from below, one after the other; the stroke grows.
+	var order := [name_, who, line]; order.append_array(answers); for i in order.size(): _enter(order[i], i + 2, Vector2(0, 12))
+	dark.modulate.a = 0; dark.create_tween().tween_property(dark, "modulate:a", 1.0, .4); mark.size.x = 0; mark.create_tween().tween_property(mark, "size:x", 56.0, .5).set_delay(.12).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
 func _neighbor() -> void:
 	var town := game.residents.town
 	var person = town.citizens[town.speaking]
-	var o := _sheet(850,396,person.title,person.job+" · "+person.town+" · "+person.activity)
-	var line := Ui.label(speech,25)
-	line.size = Vector2(778,144)
-	line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	line.clip_text = true
-	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_put(line,o,Vector2(778,144))
-	_put(Ui.button("Görüşürüz",close,true,"",22,Vector2(210,60)),o+Vector2(0,186))
+	_words(person.title, person.job + " · " + person.town + " · " + person.activity, [Ui.button("Görüşürüz", close, true, "", 22, Vector2(210, 60))])
 
 func _conversation() -> void:
 	var people := game.residents
 	var id := people.talking
-	var o := _sheet(850, 396, people.PEOPLE[id].name, people.PEOPLE[id].role + " · " + people.PEOPLE[id].home)
-	var line := Ui.label(speech, 25)
-	line.size = Vector2(778, 144)
-	line.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	line.clip_text = true
-	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_put(line, o, Vector2(778, 144))
-	_put(Ui.button("Görüşürüz", close, false, "", 22, Vector2(210, 60)), o + Vector2(0, 186))
 	var title := "Odun payını seç" if id == 0 and game.freight.wood_share == "pending" else "İşleri aç" if id == 0 else "Geçide bak"
 	if id >= 2: title = "Kişiler"
 	if id == 1 and game.freight.peak.day: title = "Akdağ seferi"
-	_put(Ui.button(title, _talk_jobs.bind(id), true, "", 22, Vector2(284, 60)), o + Vector2(490, 186))
+	_words(people.PEOPLE[id].name, people.PEOPLE[id].role + " · " + people.PEOPLE[id].home, [Ui.button(title, _talk_jobs.bind(id), true, "", 22, Vector2(284, 60)), Ui.button("Görüşürüz", close, false, "", 22, Vector2(210, 60))])
 
 func _talk_jobs(id: int) -> void:
+	game.cinema.bye()
 	game.residents.talking = -1
 	page = "jobs"
 	if id >= 2:
