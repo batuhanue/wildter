@@ -75,6 +75,26 @@ hemzemin geçit direkleri, korkulukları ve sinyal fenerleri. Hepsi `scenery.add
 Mahalle sakinlerinin gölgelendiricisi (`neighbors.gdshader`) gökten ve güneşten ışık almıyordu; gölgede
 simsiyah kalıyorlardı. Hayvanlarla aynı ışık hesabına bağlandı. Figürlerin biçimi değişmedi.
 
+## İkinci geçiş: önce/sonra karelerinde çıkanlar
+
+İlk gönderimden sonra aynı on altı sıra nesne eski ve yeni sürümde yan yana çekildi; beş kusur çıktı ve düzeltildi:
+
+- **Beton bariyer:** yol servisinin kırmızı uyarı bantları düşmüş, yerine istenmemiş iki sarı plaka gelmişti.
+  Bantlar eski dizilişle geri geldi (iki yüzde dörder bant, yalnız yakın hâlde). 256 → 264 üçgen.
+- **Meydan bayrağı:** kırmızı-krem-kırmızı şeritler gerçek bir ülke bayrağına benziyordu. Eskisi gibi düz kırmızı,
+  eski ölçüsünde (1,5 × 0,95 m, yatay).
+- **Bayrak direğinin yeri:** eski modelde direk kutunun solunda, bayrak sağındaydı; yenisinde direk ortadaydı ve
+  dünyada 0,6 m kaymıştı (çarpışma duvarı boş yerde kalıyordu). Direk ve taş ayağı eski yerine alındı.
+- **Balık ağı:** ipler 9 mm idi, yoldan bakınca boş çerçeve gibi duruyordu. Yakın hâlde 22 mm, uzak hâlde 40 mm.
+- **Kuru taş duvar (313 yerde):** koyu bir çekirdeğe yapışmış iri kayalar gibi duruyordu. Üç sıra alıştırılmış taş,
+  şaşırtmalı derzler, üstte yosunlu kapak taşları. 884 → 1.068 üçgen (uzak 252 → 300); ölçüsü ve kutusu aynı.
+
+Kural: yeniden üretilen nesne eskisinin **ne olduğunu** ve **nerede durduğunu** değiştirmez. Uyarı rengi, bayrak,
+yazı gibi anlam taşıyan parçalar eski kaynağa bakılarak korunur; gerçek ülke, marka ya da kurum simgesi kullanılmaz.
+Ölçüsü yazılı her nesnenin yeni kutusu eski kutuyla `node tools/godot/art/boxcheck.mjs` ile karşılaştırılır
+(74 nesne; kalan altı fark bilinçli: baltasız kütük alçak, ateş ve kütük yığını biraz küçük, korkuluk ince).
+Her nesne sürümden önce eski ve yeni hâliyle yan yana çekilip gözle karşılaştırılır.
+
 ## Ölçüm (3.0.23)
 
 Ultra, 1300×600 (bilgisayarda), aynı yer ve aynı bakış, 3.0.22 → 3.0.23. Sayılar gölge geçişlerini de içerir.
@@ -82,13 +102,14 @@ Telefonda henüz ölçülmedi.
 
 | Sahne | Çizim çağrısı | Üçgen |
 |---|---|---|
-| Köy içi (−81, 430) | 797 → 796 | 2.699.254 → 2.714.477 (+%0,6) |
-| Meydan (20, −26) | 990 → 990 | 2.472.912 → 2.465.183 (−%0,3) |
-| Orman içi (338, 811) | 480 → 478 | 2.423.168 → 2.422.986 (≈0) |
-| Eşyası tam kamp (4 sıra eşya) | 941 → 941 | 2.261.994 → 2.273.405 (+%0,5) |
+| Köy içi (−81, 430) | 797 → 798 | 2.699.254 → 2.719.204 (+%0,7) |
+| Meydan (20, −26) | 990 → 989 | 2.472.912 → 2.465.200 (−%0,3) |
+| Orman içi (338, 811) | 480 → 481 | 2.423.168 → 2.422.948 (≈0) |
+| Eşyası tam kamp (4 sıra eşya) | 941 → 941 | 2.261.994 → 2.273.294 (+%0,5) |
 
-- Çizim çağrısı artmadı: her nesne eskisi gibi tek malzeme, tek ağ; aynı türler tek toplu çizimde.
-- 129 nesnenin yakın hâli toplam 115.104 üçgen (yenilenenlerin eskisi 89.525), uzak hâli 41.776. En çok
+- Çizim çağrısı artmadı (yeni sürüm üç ayrı ölçümde köyde 796–798, ormanda 478–481 verdi; bu oynama sürü, kuş ve
+  parçacık gibi hareketli şeylerden gelir): her nesne eskisi gibi tek malzeme, tek ağ; aynı türler tek toplu çizimde.
+- 129 nesnenin yakın hâli toplam 115.296 üçgen (yenilenenlerin eskisi 89.525), uzak hâli 41.824. En çok
   dizilen türler ucuzladı ya da yerinde kaldı: korkuluk 704 → 284, yol tabelası 298 → 184, tel çit 241 → 164,
   yarılmış odun 1.995 → 972, bahçe yatağı 1.656 → 620. Kütük, devrik kütük ve çit türlerinin yakın hâli
   10–200 üçgen arttı (uzak hâlleri ayrı tutuldu).
