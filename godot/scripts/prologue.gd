@@ -3,6 +3,7 @@ class_name Prologue
 ## it as far as the camp, where a tyre lets go. Three filmed moments (cinema.gd) and what they leave behind.
 const WHEEL := 1 ## front left, the side the camp is on
 const NEAR := 15.0 ## metres from its place at the camp where the tyre goes
+const DAWN := 348.0 ## a new game wakes at 05:48: the sun is just up over the lake, straight before the camp, and the mist still lies on the water
 static func fact(g: Game, what: String) -> float:
 	match what:
 		"own": return float(not g.camp.hangar.owned.is_empty())
@@ -15,7 +16,7 @@ static func on(g: Game) -> bool: return Story.book[g.story.chapter].id == "prolo
 ## A new game.
 static func begin(g: Game) -> void:
 	var h := g.camp.hangar; h.owned.clear(); g.garage.clear(); if g.truck.id != Cars.FIRST: g.drive(Cars.FIRST)
-	h.put(0); bay(g); g.go_home(); g.story.start("prolog"); morning(g)
+	h.put(0); bay(g); g.go_home(); g.day.minutes = DAWN; g.story.start("prolog"); morning(g)
 ## How far the nose of the vehicle in use reaches beyond the Wildter's, and how much taller it stands.
 static func more(g: Game) -> Vector2: var c := Cars.of(g.truck.id); return Vector2(c.spots.ends[0] - 2.06, maxf(0, c.spots.high - 1.2)) if c else Vector2.ZERO
 ## Puts the truck into the hall, looking out, its nose always at the same line. Whoever is on foot stays where they are.
@@ -32,28 +33,41 @@ static func ordered(g: Game, id: String) -> void:
 	g.camp.hangar.own(id); g.change(id); g.camp.hangar.put(0); bay(g); g.story.look(); reveal(g)
 static func fetched(g: Game, id: String) -> void: g.change(id); g.camp.hangar.put(0); bay(g); reveal(g)
 
+## A point so high over the ground there, or over the water.
+static func over(x: float, h: float, z: float) -> Vector3: return Vector3(x, maxf(World.height(x, z), World.water_level(x, z)) + h, z)
+## Dawn, in five looks: the lake, with the sun over the village across it; the camp from the water's side, gold on it
+## and nobody in it; the empty chair that looks at the lake; the kettle over the cold fire against the glitter; and up
+## from the bed to one's feet, where the player's own eye takes over.
 static func morning(g: Game) -> void:
-	var w := g.walker; var e := w.eye(); var y := g.yaw; var way := Vector3(sin(y), 0, cos(y)); var side := Vector3(cos(y), 0, -sin(y)); var c := g.cinema
-	c.play([ # in over the lake to the camp with nobody and no car in it, then up from the grass by the fire
-		{s = 6.2, at = func(k: float, _t: float) -> Array: var q := 1 - pow(1 - k, 1.8); return [e + way * lerpf(41, 21, q) + side * lerpf(-11, 4, q) + Vector3(0, lerpf(9.5, 2.6, q), 0), e + way * lerpf(2, 4, q) + Vector3(0, lerpf(2.6, .1, q), 0), lerpf(50, 42, q)]},
-		{s = 3.4, dip = true, cut = true, at = func(k: float, _t: float) -> Array: var q := ease_(k); return [e + side * .5 * (1 - q) - Vector3(0, .75 * (1 - q), 0), e + way * 6 + Vector3(0, lerpf(-.5, 0, q), 0), lerpf(62, 70, q)]}],
-		[[1.0, func() -> void: c.say("PROLOG", "Araçsız bir sabah", 4.2)]], func() -> void: g.yaw = y; g.pitch = 0)
+	var w := g.walker; var e := w.eye(); var y := g.yaw; var way := Vector3(sin(y), 0, cos(y)); var side := Vector3(cos(y), 0, -sin(y)); var c := g.cinema; var fire := Vector3(Game.HOME.x - 6.4, 0, Game.HOME.z + .7)
+	c.play([
+		{s = 4.2, rise = 1.7, at = func(k: float, _t: float) -> Array: return [over(lerpf(84.8, 83.6, k), lerpf(.42, .52, k), lerpf(45.4, 47.6, k)), over(10, 6.4, 40), 32.0]},
+		{s = 2.5, at = func(k: float, _t: float) -> Array: return [over(fire.x - 4.5, 1.25, fire.z + lerpf(-1.5, -.3, k)), over(fire.x + 1.5, .7, fire.z - .8), 34.0]},
+		{s = 2.8, at = func(k: float, _t: float) -> Array: var q := ease_(k); return [over(fire.x + lerpf(4.35, 3.7, q), lerpf(1.0, .94, q), fire.z + lerpf(-2.2, -2.08, q)), over(fire.x + 1.4, .72, fire.z - 1.6), 30.0]},
+		{s = 2.1, at = func(k: float, _t: float) -> Array: return [over(fire.x + lerpf(3.0, 2.6, k), lerpf(1.05, 1.0, k), fire.z + .62), over(fire.x, .80, fire.z + .1), 26.0]},
+		{s = 3.6, cut = true, at = func(k: float, _t: float) -> Array: var q := ease_(k); return [e + side * .5 * (1 - q) - Vector3(0, .78 * (1 - q), 0), e + way * 6 + Vector3(0, lerpf(-.5, 0, q), 0), lerpf(60, 70, q)]}],
+		[[1.3, func() -> void: c.say("PROLOG", "Araçsız bir sabah", 2.8, 1.0)]], func() -> void: g.yaw = y; g.pitch = 0)
 
-## From the ground before the doors: they roll apart, the lamps strike, and there it stands.
+## Inside, in the dark behind it, when the doors part and the day comes in; then from before the doors, in their very
+## middle, as the lamps strike and its own come on; close on its face; and the whole of it, low, from where the player
+## will stand. Cut where the music strikes (3.05, 5.55, 7.55), and the one lamp of the hall is set anew for every look.
 static func reveal(g: Game) -> void:
-	var h := g.camp.hangar; var v := g.hall; var c := g.cinema; var o := Hangar.OUT; var was := g.lamps; g.lamps = 0; v.burn = 0; v.spot = Vector3(1.7, 3.2, 2.7); var up := more(g).y; var car := Cars.of(g.truck.id); var words := [str(car.brand).to_upper(), str(car.name)] if car else ["WILDTER", "Alp Temel Modeli"]
+	var h := g.camp.hangar; var v := g.hall; var c := g.cinema; var o := Hangar.OUT; var was := g.lamps; g.lamps = 0; v.burn = 0; v.spot = Vector3(0, 3.7, 2.4); var up := more(g).y; var car := Cars.of(g.truck.id); var words := [str(car.brand).to_upper(), str(car.name)] if car else ["WILDTER", "Alp Temel Modeli"]
 	var lit := func(t: float) -> void:
 		var u := t - 3.35; v.burn = 0.0 if u < 0 else 1.5 if u < .07 else .15 if u < .19 else 1.1 if u < .25 else .3 if u < .36 else lerpf(.4, 1.25, smoothstep(.36, 1.3, u))
+		v.spot = Vector3(0, 3.7, 2.4) if t < 5.55 else Vector3(2.3, 2.6, 2.9) if t < 7.55 else Vector3(-2.2, 3.4, 3.1) # from above its face; across it from the far side; over its far shoulder
 	c.play([
-		{s = 6.9, at = func(k: float, _t: float) -> Array: var q := ease_(k); return [h.at(lerpf(2.7, 1.25, q), .24, o + lerpf(8.6, 1.5, q)), h.at(lerpf(.5, -.05, q), lerpf(2.75, 1.12 + up * .4, ease_(minf(1, k * 1.25))), lerpf(o, .6, q)), lerpf(50, 38, q) + up * 5 * q]},
-		{s = 2.9, at = func(k: float, _t: float) -> Array: return [h.at(lerpf(-1.55, -.75, k), .40, lerpf(3.35, 3.15, k)), h.at(lerpf(.10, .30, k), .78, 1.1), 40.0]},
-		{s = 4.0, at = func(k: float, _t: float) -> Array: var q := ease_(k); return [h.at(lerpf(1.9, 2.5, q), lerpf(.5, .95, q), lerpf(4.7, 6.1, q)), h.at(-.1, .98 + up * .45, -.3), lerpf(46, 44, q) + up * 7]}],
-		[[0.0, func() -> void: c.music("score_reveal", .75)], [.9, func() -> void: h.slide(1)], [3.33, func() -> void: g.sound.ui("lamp", .8)], [5.0, func() -> void: g.lamps = 1; g.sound.ui("lamp", .3, 1.5)], [10.1, func() -> void: c.say(words[0], words[1], 3.4)]],
+		{s = 3.05, rise = 1.1, at = func(k: float, _t: float) -> Array: var q := ease_(k); return [h.at(-2.5, lerpf(1.18, 1.32, q) + up * .3, lerpf(-5.9, -5.1, q)), h.at(.3, 1.05 + up * .3, o), 40.0]},
+		{s = 2.5, at = func(k: float, _t: float) -> Array: var q := ease_(k); return [h.at(0, .55, o + lerpf(9.2, 6.6, q)), h.at(0, lerpf(2.0, 1.5, q) + up * .4, lerpf(o, 2.0, q)), lerpf(44, 38, q) + up * 4 * q]},
+		{s = 2.0, at = func(k: float, _t: float) -> Array: return [h.at(lerpf(-.9, -.5, k), .56, lerpf(3.2, 3.0, k)), h.at(lerpf(.06, .14, k), .90, 1.16), 36.0]},
+		{s = 5.05, at = func(k: float, _t: float) -> Array: var q := 1 - pow(1 - k, 2.0); return [h.at(lerpf(2.8, 2.45, q), lerpf(.50, .78, q), lerpf(4.1, 5.25, q)), h.at(-.15, 1.0 + up * .45, -.1), 33.0 + up * 7]}],
+		[[0.0, func() -> void: c.music("score_reveal", .75)], [.35, func() -> void: h.slide(1)], [3.33, func() -> void: g.sound.ui("lamp", .8)], [5.0, func() -> void: g.lamps = 1; g.sound.ui("lamp", .3, 1.5)], [8.3, func() -> void: c.say(words[0], words[1], 3.8)]],
 		func() -> void: # the player stands before the open doors
 			h.put(1); v.burn = 1; v.spot = Vector3(0, 3.4, 1.2); g.lamps = was; var p := h.at(1.7, 0, o + 2.4); p.y = World.height(p.x, p.z) + .05; g.leave_walk(); var d := g.truck.global_position - p; g.stand(p, atan2(d.x, d.z)), lit)
 
 ## Almost home. A sound wheel rolls beside the eye, bursts before it and folds up on its rim; the truck goes down on that
-## corner, and the film goes on when the jack is already under the bumper.
+## corner, and the film goes on when the jack is already under the bumper. Whatever stands in the way while it rolls, a trunk,
+## a wall, the eye comes nearer and sees the wheel; the three looks at the jack change on the notes of its tune.
 static func arrive(g: Game) -> void:
 	var c := g.cinema; var kit := g.truck.kit; var home := {}; var done := [false]
 	var tear := func() -> void: kit.spare.reset(); kit.spare.torn[WHEEL] = true; kit.hole[WHEEL] = true; kit.cold[WHEEL] = 0.0
@@ -64,11 +78,11 @@ static func arrive(g: Game) -> void:
 		return (home.t as Transform3D) * v
 	var by := hub(g); var near := by + Vector3(1.0, 0, .55) # always the same look at the wheel, whatever stands on it
 	c.play([
-		{s = 2.7, clear = true, at = func(k: float, _t: float) -> Array: var t := g.drawn[0]; var q := ease_(k); return [t * (by + Vector3(lerpf(2.5, 1.55, q), lerpf(.12, -.10, q), lerpf(1.7, .95, q))), t * (by + Vector3(0, -.04, 0)), lerpf(38, 34, q)]},
-		{s = 2.3, clear = true, at = func(k: float, _t: float) -> Array: var t := g.drawn[0]; return [t * Vector3(lerpf(1.35, 1.10, k), by.y + .14, by.z + lerpf(3.9, 3.5, k)), t * Vector3(.18, by.y + .10, by.z), 40.0]},
-		{s = 2.6, dip = true, hold = .3, clear = true, at = func(k: float, _t: float) -> Array: return [local.call(by + (near - by) * lerpf(1.55, 1.25, k) + Vector3(0, lerpf(.20, .02, k), 0)), local.call(by + Vector3(-.05, -.08, 0)), lerpf(46, 42, k)]},
-		{s = 3.6, clear = true, at = func(k: float, _t: float) -> Array: return [local.call(Vector3(lerpf(2.35, 2.0, k), by.y - .20, by.z + lerpf(2.3, 2.0, k))), local.call(Vector3(by.x - .16, lerpf(-.42, -.16, k), by.z + .35)), lerpf(46, 42, k)]},
-		{s = 2.6, clear = true, at = func(k: float, _t: float) -> Array: var q := ease_(k); return [local.call(Vector3(lerpf(3.7, 4.2, q), lerpf(-.35, .10, q), by.z + lerpf(1.9, 2.4, q))), local.call(Vector3(.1, .2, .5)), 46.0]}],
+		{s = 2.7, clear = true, free = true, at = func(k: float, _t: float) -> Array: var t := g.drawn[0]; var q := ease_(k); return [t * (by + Vector3(lerpf(2.5, 1.55, q), lerpf(.12, -.10, q), lerpf(1.7, .95, q))), t * (by + Vector3(0, -.04, 0)), lerpf(38, 34, q)]},
+		{s = 2.3, clear = true, free = true, at = func(k: float, _t: float) -> Array: var t := g.drawn[0]; return [t * Vector3(lerpf(1.35, 1.10, k), by.y + .02, by.z + lerpf(3.9, 3.3, k)), t * Vector3(.18, by.y + .12, by.z), 40.0]},
+		{s = 2.65, dip = true, hold = .3, clear = true, at = func(k: float, _t: float) -> Array: return [local.call(by + (near - by) * lerpf(1.55, 1.25, k) + Vector3(0, lerpf(.20, .02, k), 0)), local.call(by + Vector3(-.05, -.08, 0)), lerpf(46, 42, k)]},
+		{s = 2.2, clear = true, at = func(k: float, _t: float) -> Array: return [local.call(Vector3(lerpf(2.35, 2.0, k), by.y - .20, by.z + lerpf(2.3, 2.0, k))), local.call(Vector3(by.x - .16, lerpf(-.42, -.16, k), by.z + .35)), lerpf(46, 42, k)]},
+		{s = 3.75, clear = true, at = func(k: float, _t: float) -> Array: var q := 1 - pow(1 - k, 2.0); return [local.call(Vector3(lerpf(3.6, 4.3, q), lerpf(-.38, .10, q), by.z + lerpf(1.8, 2.5, q))), local.call(Vector3(.1, .2, .5)), 46.0]}],
 		[[0.0, func() -> void: c.brake = .10], [.85, func() -> void: tear.call(); g.sound.ui("tyre_burst", 1.0); kit.pops.append(WHEEL); g.fx.rip(g, WHEEL); c.shake = 1.0; if g.kick.amount > 0: Input.vibrate_handheld(160, .8)], [1.5, func() -> void: c.brake = .42; c.say("LASTİK PATLADI", "Sol ön lastik", 3.4)], [2.7, func() -> void: c.brake = .8],
 			[5.0, set_], [5.35, func() -> void: c.music("score_jack", .7)], [7.7, func() -> void: kit.spare.job = {wheel = WHEEL, stage = 1, t = 0.0, wait = false}]],
 		func() -> void:

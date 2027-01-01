@@ -13,6 +13,9 @@ func finger(at: Vector2, down: bool, i := 0) -> void:
 func pull(at: Vector2, by: Vector2, i := 0) -> void:
 	var e := InputEventScreenDrag.new(); e.index = i; e.position = at; e.relative = by; Input.parse_input_event(e.xformed_by(get_viewport().get_final_transform())); Input.flush_buffered_events()
 func wait(frames := 3) -> void: for k in frames: await get_tree().physics_frame
+func real(ms: int) -> void: # what the game times by the clock on the wall (the report, the touch that opened the map): frames alone pass in no time on a fast machine
+	var till := Time.get_ticks_msec() + ms
+	while Time.get_ticks_msec() < till: await wait(1)
 func mid(p: String) -> Vector2: return hud.pads[p].position + hud.pads[p].size * .5
 func tap(p: String) -> void: finger(mid(p), true); await wait(2); finger(mid(p), false); await wait(2)
 func button(menu: Menu, text: String) -> void:
@@ -80,7 +83,7 @@ func _ready() -> void:
 	Quality.lines = 1080; check("1080p ölçeği", is_equal_approx(Quality.scale_3d(1440), .75) and is_equal_approx(Quality.scale_3d(1080), 1.0)); Quality.lines = 720; check("720p ölçeği", is_equal_approx(Quality.scale_3d(1440), .5)); Quality.lines = 0
 	await button(menu, "Oyun"); await button(menu, "40 dk"); await button(menu, "Uygula"); check("gün süresi", is_equal_approx(game.day.speed, .6))
 	# The report: switched on in the settings, it fills while the game runs and comes out as one JSON file.
-	var rp: Report = menu.report; check("rapor kapalı başlar", not rp.on); draft_report(menu, true); await wait(2); check("rapor açılır", rp.on); menu.close(); rp._sum = 9; await get_tree().create_timer(2.4).timeout
+	var rp: Report = menu.report; check("rapor kapalı başlar", not rp.on); draft_report(menu, true); await wait(2); check("rapor açılır", rp.on); menu.close(); rp._sum = 9; await real(2400)
 	rp._jolt(80, 1, 1); var told := rp.whole(); var line_: Dictionary = told.satirlar[0] if told.satirlar else {}; check("rapor satırı", line_.get("fps", 0) > 0 and line_.has("cizim") and line_.has("nerede") and line_.has("ayar")); check("ayar özeti", told.ayarlar.size() == 1 and told.ayarlar[0].fps_dusuk1 <= told.ayarlar[0].fps_ortalama * 1.05 and told.takilmalar.size() >= 1)
 	# Why a frame was late, in words: once for real, then every kind by its figures.
 	rp.calm = 5; await get_tree().process_frame; Lap.start(); OS.delay_msec(130); Lap.mark("deneme işi"); await wait(3)
@@ -99,7 +102,7 @@ func _ready() -> void:
 	menu.back_key(); await wait(2); menu.back_key(); await wait(4); check("oyuna döner", not menu.visible and not game.frozen and hud.visible)
 	finger(mid("left"), true); await wait(20); check("sol ok", game.wheel > .3); finger(mid("left"), false); await wait(40); check("ok bırakılır", is_nan(game.wheel))
 	var before := _look(main); finger(hud.map.position + Vector2(90, 70), true); finger(hud.map.position + Vector2(90, 70), false); await wait(2); var chart: BigMap; for o in main.find_children("*", "", true, false): if o is BigMap: chart = o
-	check("harita açılır", game.frozen and chart.visible and main.above.on and get_viewport().get_camera_3d() == main.above.cam); await get_tree().create_timer(.2).timeout; chart.settle(); await wait(4)
+	check("harita açılır", game.frozen and chart.visible and main.above.on and get_viewport().get_camera_3d() == main.above.cam); await real(200); chart.settle(); await wait(4)
 	check("gerçek dünya görünür", main.above.lists.any(func(l: Dictionary) -> bool: return l.tree and l.node.visible and l.mm.instance_count > 50) and not main.scenery.visible)
 	# A clear bit of ground: a tap close to a sign would mean the sign.
 	var free_ := Vector2(700, 300); for u_ in range(300, 1300, 50): for v_ in range(150, 600, 50): if chart.shown.all(func(m: Array) -> bool: return chart.on_screen(Vector2(m[1], m[2])).distance_to(Vector2(u_, v_)) > 120): free_ = Vector2(u_, v_)

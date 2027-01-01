@@ -696,6 +696,7 @@ func pose(dt: float) -> void:
 	snap = false; var first := inside or walker != null; cam.near = .04 if first else .15; cam.fov = (70.0 if first else 54.0 if mode == 0 else 63.0) * (1.0 if walker else zoom.x) + (0.0 if walker else (kick.fov + (2.2 * chase.drift if not first else 0.0)) * (.4 if inside else 1.0))
 	if cinema.on: cam.near = .08; cam.fov = cinema.fov
 	elif walker and raised > 0: cam.fov = lerpf(cam.fov, lens, raised * raised * (3 - 2 * raised))
+	if cinema.talk and not cinema.on: cinema.gaze(0.0 if frozen else dt, cam) # somebody speaks: the eye goes over to them
 	_leisure(dt)
 	view.visible = true
 	view.soften(low, truck.normal, truck.tyre.twist, dt); var hung := t.slice(1); var hubs := truck.hubs(t[0], hung); tools.change(t[0], hubs); view.pose(cam.position, hubs, inside or walker != null and camp.den.get("id", "") == "berth", sin(PI * door / .65) * .82 if door > 0 else 0.0, smoothstep(0, 1, tail) * 1.75, truck.handwheel, [t[0].affine_inverse() * truck.beam(0, hung), t[0].affine_inverse() * truck.beam(1, hung)])

@@ -156,6 +156,23 @@ Oynanış değişmedi: oturma, yatma, ocak, fener ve tel noktaları eski yerinde
 İkinci geçiş: eski ve yeni sürüm yan yana çekilince beş kusur çıktı ve düzeltildi (bariyerin kırmızı bantları, meydan
 bayrağının rengi ve direğin yeri, balık ağının ipleri, kuru taş duvarın örgüsü). Ayrıntı ve bundan çıkan kural: `docs/art/PROPS.md`.
 
+## 3.0.24 ile gelenler · sinematik yönetmenliği (Adım 3'ten önce)
+
+Oyundaki üç film (açılış, aracın teslimi, patlak lastik) ve bütün konuşma anları (köylü, komşu, yolda rastlanan kişi)
+tek tek çekildi ve ışık, renk, açı, konum ve günün saati bakımından baştan düzenlendi. Hikâyenin metni değişmedi.
+
+- **Yeni oyun 05:48'de başlar** (eskiden 09:00): güneş gölün üstünde alçak, kamp altın ışıkta. İlk menünün arkası da o sabah.
+- **Açılış filmi** beş çekim: göl ve gün doğumu, boş kamp, göle bakan boş sandalye, soğuk ateşin üstündeki tencere,
+  yataktan ayağa kalkış.
+- **Hangar filmi** içeriden açılan kapıyla başlar; lambalar, farlar ve aracın adı eldeki ezginin vuruşlarına oturur.
+  Hangarın tek lambası çekimden çekime yer değiştirir; ışık sayısı aynı.
+- **Patlak lastik filmi**: kamera artık ağaç gövdesinin içinde kalmaz, yazı boş tarafta durur.
+- **Konuşmalar**: ekranın ortasındaki kutu kalktı. Kamera konuşana döner (güneşi arkasına alan yandan), konuşan resmin
+  bir üçte birinde durur, adı ve sözü öbür yarıda yazılır. Yolda rastlanan kişi de aynı dille konuşur.
+- **Film dili**: perde oranı ekrana göre hesaplanır, yazılar alt üçte birde, kenar kararması yalnız film ve konuşmada.
+
+Kurallar, çekim listeleri ve ölçüm: `docs/art/SINEMATIK.md`. İnsan figürleri hâlâ kutu; Adım 3'te yenilenecek.
+
 ## Eksikler ve durum
 
 Durum sütunu koda bakılarak yazıldı. "Ölçülmedi" yazan yerde henüz deneme yapılmadı.
@@ -210,12 +227,12 @@ hiçbir görev yapmadan 45 dakika kendi kampında keyifle kalabiliyor mu. Telefo
 Kabul: `peak_test`, `north_test` güncellenir; yeni `weather_road_test`; aynı kayıtla iki koşu aynı olayları verir.
 Sonuç: üçü de sağlandı (`peak_test` 51, `north_test` 28, `weather_road_test` 24, `trouble_test` 54 denetim).
 
-### Sinematik yönetmenliği (sıradaki oturum)
-- Oyundaki bütün sinematikler ve diyalog anları tek tek ekran görüntüsüyle çekilir; her birinin kamera açısı, konumu,
-  günün saati, ışığı ve rengi bir yönetmen gözüyle yeniden düzenlenir. Önce/sonra kareleri verilir.
-- Hikâye kurgusu bu işten sonra ele alınır. Romantik hiçbir şey içermez (Yön · 5). Işık sayısı değişmez.
+### Sinematik yönetmenliği (3.0.24, bitti)
+- Oyundaki bütün sinematikler ve diyalog anları tek tek ekran görüntüsüyle çekildi; her birinin kamera açısı, konumu,
+  günün saati, ışığı ve rengi bir yönetmen gözüyle yeniden düzenlendi. Önce/sonra kareleri verildi.
+- Hikâye kurgusu bu işten sonra ele alınır. Romantik hiçbir şey içermez (Yön · 5). Işık sayısı değişmedi.
 
-### Adım 3 · İnsanlar (ondan sonra)
+### Adım 3 · İnsanlar (sıradaki)
 - Tanışıklık defteri: her ana karakterle tanışıklık, yapılan iyilik, verilen söz. Diyalog ve fiyat buna bakar.
   Romantik hiçbir şey içermez (Yön · 5).
 - İki kadın ana karakter (öneri: Karadere kamp şefi, Gölhisar iskele sorumlusu) ve her birinin üç adımlık kendi derdi.
@@ -252,6 +269,11 @@ nesneleri 3.0.23'te yapıldı (`docs/art/PROPS.md`).
 
 Bu sürüm yeni görsel katman eklemez. Yol kenarındaki kişi tek gri kutu modeldir: bir çizim çağrısı, 108 üçgen,
 yalnız 240 m içinde görünür; yeni ışık yok. Telefonda henüz ölçülmedi.
+
+3.0.24 (sinematik yönetmenliği), Ultra, 1300×600 (bilgisayarda). Film katmanı (şeritler, kenar kararması, yazının
+altındaki koyu geçiş) yalnız film ya da konuşma sürerken vardır ve 2 çizim çağrısı, 8 üçgen ekler. Filmlerin kendisi
+eskisinden ağır değil (açılışın ilk dört çekimi 664–688 → 532–606 çağrı; hangar 606–682 → 524–669; lastik aynı).
+Yeni ışık, doku, model ya da ses yok. Ayrıntı: `docs/art/SINEMATIK.md`. Telefonda henüz ölçülmedi.
 
 3.0.23 (nesne yenileme), Ultra, 1300×600 (bilgisayarda), aynı yer ve aynı bakış, 3.0.22 → 3.0.23. Çizim çağrısı
 artmadı (ölçümden ölçüme ±2 oynar), üçgen ±%0,7 içinde kaldı; yeni ışık, doku ya da malzeme yok. Ayrıntı: `docs/art/PROPS.md`. Telefonda henüz ölçülmedi.

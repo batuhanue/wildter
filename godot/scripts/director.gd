@@ -66,7 +66,7 @@ func lack(g: Game) -> String:
 ## The hand: first the trouble is heard, then, if the player has it and wants to, it is given.
 func talk(g: Game) -> void:
 	var c := case(now.get("id", "")); if c.is_empty() or now.get("done", false): return
-	if not now.get("told", false) or c.get("kind", "person") != "person": now.told = true; g.say(c.ask, 6.0); _sync(g); return # a car is pulled and a flock waited for: talking only says so
+	if not now.get("told", false) or c.get("kind", "person") != "person": now.told = true; g.say(c.ask, 6.0); _face(g, c, c.ask); _sync(g); return # a car is pulled and a flock waited for: talking only says so
 	var miss := lack(g); if miss: g.say(miss, 3.0); return
 	for k in c.need:
 		var n := float(c.need[k])
@@ -75,6 +75,9 @@ func talk(g: Game) -> void:
 			"water": g.camp.can -= n
 			_: g.camp.bag.remove(k, int(n))
 	_thank(g, c)
+## What they say, they say to the player's face: the eye goes over to them for as long as the words take to read.
+func _face(g: Game, c: Dictionary, text: String) -> void:
+	if actor.visible: g.cinema.line(actor.position + Vector3.UP * 1.35, c.who, c.trouble, text, clampf(1.6 + text.length() * .055, 3.2, 6.0))
 ## The trouble is over: thanks, what is given for it, a line in the valley's diary.
 func _thank(g: Game, c: Dictionary) -> void:
 	var note := ""
@@ -86,7 +89,7 @@ func _thank(g: Game, c: Dictionary) -> void:
 				if s: g.mark = Vector3(s.x, World.height(s.x, s.z), s.z); note = " · Haritana bir yer işaretlendi"
 				else: g.freight.money += 120; note = " · +" + Freight.lira(120)
 			_: var got: int = g.camp.bag.add(k, int(c.gift[k])); note = " · +%d %s" % [got, NAMES.get(k, k)] if got else ""
-	helped += 1; now.done = true; now.until = minf(now.until, _clock(g) + 25); g.say(c.thanks + note, 6.0); g.story.tell("help"); g.heard.append("done")
+	helped += 1; now.done = true; now.until = minf(now.until, _clock(g) + 25); g.say(c.thanks + note, 6.0); _face(g, c, c.thanks); g.story.tell("help"); g.heard.append("done")
 	var v = g.freight.valley; if v.minute >= 0: v._log(v.minute, c.log)
 	_sync(g)
 
