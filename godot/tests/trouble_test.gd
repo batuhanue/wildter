@@ -64,7 +64,7 @@ func _ready() -> void:
 			list.append([d.now.id, snappedf(d.now.x, .01), snappedf(d.now.z, .01), clock()]); on(Director.STAY + 130); d.tick(g)
 		runs.append(list)
 	check("aynı kayıt aynı olayları verir %s" % str(runs[0].map(func(r: Array) -> String: return r[0])), runs[0].size() == 5 and runs[0] == runs[1])
-	check("giden ağaç yolda bir şey bırakmaz", g.camp.things.placed.filter(func(t: Dictionary) -> bool: return Things.kind(t) in ["trunk", "timber", "bough"]).is_empty())
+	check("giden ağaç yolda bir şey bırakmaz", g.camp.things.placed.filter(func(t: Dictionary) -> bool: return Things.kind(t) in ["trunk", "timber", "bough"] and Vector2(t.x, t.z).distance_to(Troubles.PINE) > 12).is_empty())
 
 	# 3 · A tree across the road: it is there whether anybody comes or not, and the axe's work clears it.
 	var l := road(d); check("yakında uygun yol var", not l.is_empty()); var crown: Vector2 = l[0]
@@ -85,7 +85,7 @@ func _ready() -> void:
 	on(40); d.tick(g); check("biten iş kapanır", d.now.is_empty())
 	# Left alone it is the village that clears it: nothing stays on the road for ever.
 	put(d, "agac", l); d._fell(g); check("yeniden devrilir", d._timber(g, 5.0).size() == 1); d.now.until = clock() + 10; on(30); d.tick(g)
-	check("kimse gelmezse köylü kaldırır", d.now.is_empty() and g.camp.things.placed.filter(func(t: Dictionary) -> bool: return Things.kind(t) in ["trunk", "timber", "bough"]).is_empty())
+	check("kimse gelmezse köylü kaldırır", d.now.is_empty() and g.camp.things.placed.filter(func(t: Dictionary) -> bool: return Things.kind(t) in ["trunk", "timber", "bough"] and Vector2(t.x, t.z).distance_to(Troubles.PINE) > 12).is_empty())
 
 	# 4 · A neighbour's car in the mud: the winch line pulled taut brings it out.
 	var f: Vector2 = l[1]; var out := Vector2(-f.y, f.x) * float(l[2]); var pit := crown + out * 6.5; stand_at(pit - out * 9.0, atan2(out.x, out.y)); await wait(30)

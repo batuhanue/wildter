@@ -115,11 +115,12 @@ func _script() -> void:
 			"stand": # feet x z, then what to look at: x z and how high
 				var p := Vector3(s[2], World.height(s[2], s[3]) + .05, s[3]); var d := Vector3(s[4], World.height(s[4], s[5]) + s[6], s[5]) - p - Vector3(0, 1.62, 0); game.leave_walk(); game.stand(p, atan2(d.x, d.z)); game.pitch = atan2(d.y, Vector2(d.x, d.z).length()); game.snap = true
 			"do": var x := Expression.new(); if x.parse(s[2]) == OK: x.execute([], game)
-			"meet": # stands two steps before somebody and looks at them: "resident" and which, "neighbor" (the nearest in sight) or "stranger"
+			"meet": # stands two steps before somebody and looks at them: "resident" and which, "citizen" and which, "neighbor" (the nearest in sight) or "stranger"
 				var to := Vector3.INF; var me := game.place()
 				match s[2]:
 					"resident": to = game.residents.actors[int(s[3])].position
 					"stranger": if game.camp.strangers: to = game.camp.strangers[0].at
+					"citizen": for o in game.camp.locals: if o.visible and o.has_meta("citizen") and o.get_meta("citizen") == int(s[3]): to = o.position
 					_: for o in game.camp.locals: if o.visible and o.has_meta("citizen") and (to == Vector3.INF or o.position.distance_squared_to(me) < to.distance_squared_to(me)): to = o.position
 				if to != Vector3.INF:
 					var d := me - to; d.y = 0; d = d.normalized() * 2.2 if d.length() > .1 else Vector3(0, 0, 2.2); var p := to + d; p.y = World.height(p.x, p.z) + .05

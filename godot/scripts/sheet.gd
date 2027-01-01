@@ -558,7 +558,9 @@ func _land(o: Vector2) -> void:
 	_put(Ui.label("Ev: %d odun, %d metal ve %s usta ücreti." % [Plots.WOOD, Plots.METAL, Freight.lira(Plots.FEE)], 19, Ui.FADED), o + Vector2(2, 420))
 
 func _shop() -> void:
-	var c := game.camp; var f := game.freight; var o := _sheet(990, 640, "Market", note if note else "Kasada " + Freight.lira(f.money) + (" · %s’in hatırına %%%d indirim" % [Bonds.NAMES[patron.key], roundi(patron.cut * 100)] if patron.cut > 0 else " · %s sözünü bekliyor, indirim yok" % Bonds.NAMES[patron.key] if patron.get("owed", false) else "")); note = ""; _tabs(o + Vector2(300, -82), ["Raf", "Araç", "Kamp", "Mutfak", "Gezi"], 100, true)
+	var c := game.camp; var f := game.freight; var o := _sheet(990, 640, "Market", note if note else "Kasada " + Freight.lira(f.money)); note = ""; _tabs(o + Vector2(300, -82), ["Raf", "Araç", "Kamp", "Mutfak", "Gezi"], 100, true)
+	# Whose standing makes the price, on a line of its own under the tabs.
+	if patron.key: var known: String = Bonds.NAMES[patron.key]; var why := ("%s sana güveniyor · %%%d indirim" if patron.cut >= .1 else "%s ahbabın · %%%d indirim") % [known, roundi(patron.cut * 100)] if patron.cut > 0 else "%s sözünü bekliyor · indirim yok" % known if patron.get("owed", false) else ""; if why: _put(Ui.label(why, 18, Ui.AMBER), o + Vector2(302, -28))
 	if tab == 1: _parts(o); return
 	if tab == 2: _camp_gear(o); return
 	if tab == 3: _galley(o); return

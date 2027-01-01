@@ -171,7 +171,28 @@ tek tek çekildi ve ışık, renk, açı, konum ve günün saati bakımından ba
   bir üçte birinde durur, adı ve sözü öbür yarıda yazılır. Yolda rastlanan kişi de aynı dille konuşur.
 - **Film dili**: perde oranı ekrana göre hesaplanır, yazılar alt üçte birde, kenar kararması yalnız film ve konuşmada.
 
-Kurallar, çekim listeleri ve ölçüm: `docs/art/SINEMATIK.md`. İnsan figürleri hâlâ kutu; Adım 3'te yenilenecek.
+Kurallar, çekim listeleri ve ölçüm: `docs/art/SINEMATIK.md`. İnsan figürleri hâlâ kutu; Adım 7'de yenilenecek.
+
+## 3.0.25 ile gelenler · insanlar (Adım 3)
+
+Vadinin adı olan insanları artık oyuncuyu tanır. Hiçbir yerinde aşk ya da romantik ilişki yoktur (Yön · 5).
+
+- **Tanışıklık defteri**: on dört kişiyle (on iki eski ana karakter, Feride, Seher) tanışıklık, yapılan iyilik ve
+  verilen söz tutulur. Dört basamak: Yabancı, Tanış, Ahbap, Güvenilen. Ahbabın çalıştığı markette %5, güvenilenin
+  markette %10 indirim olur; söz borcu varken indirim olmaz. Konuşma da buna bakar.
+- **Söz**: bir iş için bir saate kadar verilir. Tutulursa puan, geçerse borç olur; kişi ilk sözünde bunu söyler.
+  İş başkasınca yapılırsa söz tutulamaz olur; bir iyilik unutturur ya da beş gün sonra konuşulmaz.
+- **İki yeni ana karakter**: Karadere kamp şefi **Feride** ve Gölhisar iskele sorumlusu **Seher**. İkisi de köyün
+  sakinidir, mesaisi vardır, kalabalıkta kaybolmaz.
+- **Sırt patikası** (Feride): patikaya devrilen çam. Söz verilir ya da verilmez, balta ile açılır; kalan odun ocağa
+  gider (her akşam bir tabak sıcak yemek) ya da patika başına bank olur. Üç gün açılmazsa ekip açar.
+- **Kıyı feneri** (Seher): sönük fener direği. Kendi lambanı ver, 90 ₺ bırak ya da söz ver; akşam direğe gidip yak.
+  O geceden sonra her akşam yanar. İlk yakan oyuncuysa her gün bir balık payı var. Işık sayısı değişmez.
+- **Ateş başı**: Cem Usta akşam o gün ne olduysa onu anlatır (geciken söz, açılan patika, yanan fener, yetişen erzak,
+  yolda yardım, aç kalan köy, bulunan seyir yeri, balık, sefer, yağmur); bir şey olmadıysa sakin günü.
+- İşler > Kişiler sayfası on dört kişiyi, basamağını, iyiliğini ve bekleyen sözünü gösterir.
+
+Kurallar, konuşma verisinin biçimi, yedi soru ve ölçüm: `docs/gameplay/INSANLAR.md`.
 
 ## Eksikler ve durum
 
@@ -179,14 +200,14 @@ Durum sütunu koda bakılarak yazıldı. "Ölçülmedi" yazan yerde henüz denem
 
 | # | Eksik | Önem | Koddaki durum | Plan |
 |---|---|---|---|---|
-| 1 | Ana hikâye hâlâ çoğunlukla nakliye | Kritik | Çamlıgöl bölümünün 29 görevinden köprü, Karadere, Akdağ, Gölhisar ve tünel işleri panodan alınan yük seferi. | Adım 3 ve 5 |
+| 1 | Ana hikâye hâlâ çoğunlukla nakliye | Kritik | Çamlıgöl bölümünün 29 görevinden köprü, Karadere, Akdağ, Gölhisar ve tünel işleri panodan alınan yük seferi. **3.0.25:** yük taşımayan iki dert (sırt patikası, kıyı feneri) zincirin dışında haritada bekliyor. | Adım 5 |
 | 2 | Güçlü çatışma ve duygusal final yok | Kritik | Bölüm sonu yok; son görev bir konvoy seferi. | Adım 5 |
 | 3 | Dört ayrı ana kara yok | Kritik | Tek vadi ve tek yol ağı; köprü, feribot ve tünel yalnız iş sırasında anlam taşıyor. | Adım 6 · önce karar gerekli (aşağıda) |
 | 4 | Akdağ'da kar ve kaya, gerçek havadan bağımsız | Yüksek | **Giderildi (3.0.22):** geçidin hâli `weather.gd` yağışlarından hesaplanır. | — |
 | 5 | Akdağ engelleri yalnız iş açıkken var | Yüksek | **Giderildi (3.0.22):** yığın iş alınmasa da yoldadır. | — |
 | 6 | Tünel yalnız konvoy işinde kullanılıyor | Yüksek | **Giderildi (3.0.22):** açıldıktan sonra her zaman geçilir. | — |
 | 7 | Feribot geçişi otomatik | Orta | Araçla üç saniye durunca kendiliğinden kalkıyor. | Adım 4 |
-| 8 | 512 sakinin hepsi erkek | Yüksek | **Kısmen giderildi (3.0.12):** 500 sakinin yarısı kadın. 12 ana karakter erkek. | Adım 3 · iki kadın ana karakter |
+| 8 | 512 sakinin hepsi erkek | Yüksek | **Giderildi (3.0.12, 3.0.25):** 500 sakinin yarısı kadın; iki kadın ana karakter (Feride, Seher) kendi dertleriyle geldi. Eski 12 ana karakter erkek. | — |
 | 9 | Meslek var, üretim yok | Yüksek | `valley.gd` yalnız erzak kasasını sayıyor (06, 12, 18). Marangoz, sütçü, balıkçı bir şey üretmiyor. | Adım 4 |
 | 10 | Kıtlık görevleri ve ücreti etkilemiyor | Yüksek | **Giderildi (3.0.22):** boş depoya sefer %30, iki akşam aç köye %50 fazla öder; pano yazar, sakinler konuşur. Yeni görev doğurmuyor (Adım 4). | Adım 4 |
 | 11 | Dinamik olaylar | — | **Geldi (3.0.12, 3.0.22):** 11 rastlantı; devrilen çam, çamura saplanan araç, yoldan geçen sürü dahil. | — |
@@ -232,12 +253,14 @@ Sonuç: üçü de sağlandı (`peak_test` 51, `north_test` 28, `weather_road_tes
   günün saati, ışığı ve rengi bir yönetmen gözüyle yeniden düzenlendi. Önce/sonra kareleri verildi.
 - Hikâye kurgusu bu işten sonra ele alınır. Romantik hiçbir şey içermez (Yön · 5). Işık sayısı değişmedi.
 
-### Adım 3 · İnsanlar (sıradaki)
+### Adım 3 · İnsanlar (3.0.25, bitti)
 - Tanışıklık defteri: her ana karakterle tanışıklık, yapılan iyilik, verilen söz. Diyalog ve fiyat buna bakar.
   Romantik hiçbir şey içermez (Yön · 5).
-- İki kadın ana karakter (öneri: Karadere kamp şefi, Gölhisar iskele sorumlusu) ve her birinin üç adımlık kendi derdi.
-  Dert haritada bekler; yük taşıma içermez.
-- Kamp ateşi sohbeti koşula bağlanır: o gün ne olduysa o anlatılır.
+- İki kadın ana karakter (Karadere kamp şefi Feride, Gölhisar iskele sorumlusu Seher) ve her birinin üç adımlık kendi
+  derdi. Dert haritada bekler; yük taşıma içermez.
+- Kamp ateşi sohbeti koşula bağlandı: o gün ne olduysa o anlatılır.
+
+Sonuç: `bonds_test` 66, `people_test` 134 denetim. Ayrıntı `docs/gameplay/INSANLAR.md`.
 
 ### Adım 4 · Üretim ve ekonomi
 Marangoz kereste ister ve sıra, kapı üretir; sütçü süt, balıkçı balık getirir. Stok yalnız erzak değil, beş mal olur.
