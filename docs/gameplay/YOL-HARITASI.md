@@ -144,6 +144,18 @@ Dünya artık oyuncunun aldığı işe bakmadan işler. Yeni görsel katman yok;
 Üç yeni rastlantı da aynı kurala uyar: geçip gidersen bir şey kaybetmezsin. Aynı kayıt aynı beş karşılaşmayı verir
 (`trouble_test`). Toplam rastlantı: 11.
 
+## 3.0.23 ile gelenler · nesne yenileme (Adım 3'ten önce)
+
+Hikâye adımlarında görsel kenarda duruyordu; bu sürüm bilerek bir istisna. Evler, yapılar, araçlar ve karakterler
+dışındaki bütün 3B nesneler tek bir parça kitiyle ve tek bir boya kutusuyla baştan üretildi; kodla çizilen kutular
+(yük kasaları, arsa kazıkları, heyelan kayaları, bariyer, geçit direkleri, depo ve pazar malları) gerçek modele çevrildi;
+karavan içleri (dolap, evye, ocak, sedir, yatak) yeniden yapıldı. Kurallar ve liste: `docs/art/PROPS.md`.
+
+Oynanış değişmedi: oturma, yatma, ocak, fener ve tel noktaları eski yerinde; çarpışma kutuları aynı.
+
+İkinci geçiş: eski ve yeni sürüm yan yana çekilince beş kusur çıktı ve düzeltildi (bariyerin kırmızı bantları, meydan
+bayrağının rengi ve direğin yeri, balık ağının ipleri, kuru taş duvarın örgüsü). Ayrıntı ve bundan çıkan kural: `docs/art/PROPS.md`.
+
 ## Eksikler ve durum
 
 Durum sütunu koda bakılarak yazıldı. "Ölçülmedi" yazan yerde henüz deneme yapılmadı.
@@ -198,7 +210,12 @@ hiçbir görev yapmadan 45 dakika kendi kampında keyifle kalabiliyor mu. Telefo
 Kabul: `peak_test`, `north_test` güncellenir; yeni `weather_road_test`; aynı kayıtla iki koşu aynı olayları verir.
 Sonuç: üçü de sağlandı (`peak_test` 51, `north_test` 28, `weather_road_test` 24, `trouble_test` 54 denetim).
 
-### Adım 3 · İnsanlar (sıradaki)
+### Sinematik yönetmenliği (sıradaki oturum)
+- Oyundaki bütün sinematikler ve diyalog anları tek tek ekran görüntüsüyle çekilir; her birinin kamera açısı, konumu,
+  günün saati, ışığı ve rengi bir yönetmen gözüyle yeniden düzenlenir. Önce/sonra kareleri verilir.
+- Hikâye kurgusu bu işten sonra ele alınır. Romantik hiçbir şey içermez (Yön · 5). Işık sayısı değişmez.
+
+### Adım 3 · İnsanlar (ondan sonra)
 - Tanışıklık defteri: her ana karakterle tanışıklık, yapılan iyilik, verilen söz. Diyalog ve fiyat buna bakar.
   Romantik hiçbir şey içermez (Yön · 5).
 - İki kadın ana karakter (öneri: Karadere kamp şefi, Gölhisar iskele sorumlusu) ve her birinin üç adımlık kendi derdi.
@@ -218,7 +235,8 @@ Karadere, Akdağ ve Gölhisar'ı gerçekten ayıran geçitler: hasarlı köprü,
 grafiği ve her bağlantının coğrafi, ekonomik, toplumsal ve anlatısal sonucu.
 
 ### Adım 7 · Yeniden tasarım
-Gri kutuların hepsi (insanlar, şantiyeler, iskele, tünel ağzı) sanat yönüne göre baştan yapılır.
+Kalan gri kutular (insanlar, şantiyeler, iskele, tünel ağzı) sanat yönüne göre baştan yapılır. Eşya ve yük
+nesneleri 3.0.23'te yapıldı (`docs/art/PROPS.md`).
 
 ## Karar bekleyenler
 
@@ -234,6 +252,16 @@ Gri kutuların hepsi (insanlar, şantiyeler, iskele, tünel ağzı) sanat yönü
 
 Bu sürüm yeni görsel katman eklemez. Yol kenarındaki kişi tek gri kutu modeldir: bir çizim çağrısı, 108 üçgen,
 yalnız 240 m içinde görünür; yeni ışık yok. Telefonda henüz ölçülmedi.
+
+3.0.23 (nesne yenileme), Ultra, 1300×600 (bilgisayarda), aynı yer ve aynı bakış, 3.0.22 → 3.0.23. Çizim çağrısı
+artmadı (ölçümden ölçüme ±2 oynar), üçgen ±%0,7 içinde kaldı; yeni ışık, doku ya da malzeme yok. Ayrıntı: `docs/art/PROPS.md`. Telefonda henüz ölçülmedi.
+
+| Sahne | Çizim çağrısı | Üçgen |
+|---|---|---|
+| Köy içi | 797 → 798 | 2.699.254 → 2.719.204 |
+| Meydan | 990 → 989 | 2.472.912 → 2.465.200 |
+| Orman içi | 480 → 481 | 2.423.168 → 2.422.948 |
+| Eşyası tam kamp | 941 → 941 | 2.261.994 → 2.273.294 |
 
 3.0.22 (Adım 2), Ultra, 1300×600 (bilgisayarda), aynı yer ve aynı bakış, önce → sonra. Aynı anda yalnız bir rastlantı
 vardır; hiçbiri yeni ışık ya da yeni ses eklemez. Sayılar gölge geçişlerini de içerir.

@@ -1,4 +1,5 @@
 import * as K from './kin.mjs'
+import * as C from './camper.mjs'
 const {rect,round,lerp,bend}=K,Q=Math.PI/2
 /** The big short-nosed van; 40 and 45 stand on it too. */
 export const van={brand:'Braddock',wb:3.17,hw:.985,R:.365,tw:.225,rr:.205,track:.83,
@@ -47,8 +48,8 @@ export default {...van,id:'05',name:'Nomad 250',colours:{paint:CREAM,paint2:BROW
  within(k,s,r){ // the engine's cover between the seats, a map on it, curtains, the bed and cupboards behind
   k.on('hard',0x6b5038).box(.44,.44,.86,[0,r.fl+.24,1.10],.05);k.box(.40,.05,.50,[0,r.fl+.475,1.05],.02);k.at([.03,r.fl+.503,1.06],[0,.35,0],()=>K.chart(k,.30,.30))
   k.both(()=>{k.on('canvas',0xb59c74).loft(Array.from({length:9},(_,i)=>{const z=1.40+.018*(i%2),x=.79-.0*i;return [[x-.02*(i%2)-.035,1.905,1.045+i*.012],[x-.02*(i%2)-.02,1.80,1.16+i*.012],[x-.02*(i%2)+.02,1.45,1.34+i*.010],[x-.02*(i%2)+.04,1.22,1.44+i*.012]]}),{closed:false,flip:false})});k.on('inchrome').rod([-.79,1.908,1.09],[.79,1.908,1.09],.006,8)
-  k.on('inwood',0x9a7347).box(.46,.80,1.15,[-.62,r.deckY+.40,-.45],.012);k.on('hard2',0xc7bfae).box(.48,.035,1.17,[-.62,r.deckY+.82,-.45],.008);k.on('steel');k.lathe([[.12,.002],[.13,.006],[.13,0]],20,[-.62,r.deckY+.838,-.70]);k.on('inblack');for(const z of [-.12,-.36])k.lathe([[.07,0],[.07,.012],[.05,.014],[0,.014]],16,[-.62,r.deckY+.838,z]);for(const z of [-.85,-.45,-.08])k.box(.006,.60,.34,[-.387,r.deckY+.38,z],.004)
-  k.on('inwood',0x8a6540).box(1.12,.40,1.0,[0,r.deckY+.20,-1.90],.012);k.on('cloth',0x8d7650).box(1.62,.14,1.02,[0,r.deckY+.49,-1.90],.045);k.on('cloth',0xcab78e).box(1.50,.05,.60,[0,r.deckY+.57,-1.75],.02);k.on('liner',0xe6dcc2).box(.55,.12,.34,[-.36,r.deckY+.60,-2.22],.05);k.box(.55,.12,.34,[.36,r.deckY+.60,-2.22],.05)},
+  C.cupboard(k,[-.62,r.deckY,-.45],[1.15,.8375,.46],{yaw:Q,wood:0x9a7347,top:0xc7bfae,doors:3,sink:.25,hob:-.21,pot:-.315,mugs:[.50]})
+  C.base(k,[0,r.deckY,-1.90],[1.12,.42,1.0],{yaw:0,wood:0x8a6540,board:1.60});C.bed(k,[0,r.deckY+.42,-1.90],[1.62,.14,1.02],{cloth:0x8d7650,linen:0xe6dcc2,blanket:C.INDIGO})},
  body(k,s){
   const f=k.far,sg=[1,-1],flip=(L,q)=>q>0?L:L.map(([x,...r])=>[-x,...r]).reverse(),sk=(z,y)=>s.skin(...s.at(z,y))
   const M=K.front(k,s,s.mouth),N=M.nose,T=M.tail,FACE=[[-.812,.900,.045],[.812,.900,.045],[.812,1.146,.045],[-.812,1.146,.045]],BARS=[[-.498,.917,.012],[.498,.917,.012],[.498,1.128,.012],[-.498,1.128,.012]]

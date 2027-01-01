@@ -83,9 +83,16 @@ func loose(id: String, tint := [1.0, 1.0, 1.0]) -> Node3D:
 		o.material_override = m; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; o.extra_cull_margin = 2; n.add_child(o)
 	return n
 
+## What work puts into the valley (tools/godot/art/made_work.ts): each fills a box of one metre, to be stretched.
+const WORK := ["cargo_crate", "cargo_crate_glass", "cargo_strap", "supply_crate", "plot_stake", "road_closed", "road_rail", "gate_post", "signal_red", "signal_amber", "signal_green", "slide_rock", "snow_lump"]
+## Adds the model `id` to a mesh under way: its foot at `at`, stretched to `size`, turned by `yaw`.
+func add(st: SurfaceTool, id: String, at: Vector3, size: Vector3, yaw := 0.0) -> void: st.append_from(shapes[id][0][0], 0, Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(size), at))
+## The paint for such a mesh: what one hand made brings its own normals.
+func fine() -> ShaderMaterial: var m := plain(); m.set_shader_parameter("facet", -1.0); return m
+
 ## The paint for vertex-coloured pieces that stand alone; `life` as in the shader.
 func plain(life := 0) -> ShaderMaterial:
-	var m: ShaderMaterial = shapes.firewood[0][1].duplicate(); m.set_shader_parameter("color", Vector3.ONE); m.set_shader_parameter("single", true); m.set_shader_parameter("band", Vector4(-2, -1, 900, 1000)); m.set_shader_parameter("sway", 0.0); m.set_shader_parameter("life", life); return m
+	var m: ShaderMaterial = shapes.firewood[0][1].duplicate(); m.set_shader_parameter("color", Vector3.ONE); m.set_shader_parameter("single", true); m.set_shader_parameter("band", Vector4(-2, -1, 900, 1000)); m.set_shader_parameter("sway", 0.0); m.set_shader_parameter("life", life); m.set_shader_parameter("facet", .5); return m
 
 static func _bind_albedo(material: ShaderMaterial, texture: Texture2D) -> void:
 	if texture:
@@ -100,6 +107,7 @@ func dress(s: Dictionary, p: Dictionary, band: Vector4, invert: bool, solid := f
 	if p.normal: m.set_shader_parameter("bump", p.normal)
 	m.set_shader_parameter("color", Vector3(p.color[0], p.color[1], p.color[2])); m.set_shader_parameter("cut", p.cut); m.set_shader_parameter("painted", p.tint)
 	m.set_shader_parameter("band", band); m.set_shader_parameter("invert", invert); look(s.id, m)
+	if p.get("hand", false): m.set_shader_parameter("facet", -1.0)
 	if p.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2: m.set_shader_parameter("grain", true); m.set_shader_parameter("uSkins", load("res://textures/skins.png")); m.set_shader_parameter("uFinish", load("res://textures/skins_orm.png"))
 	return m
 
@@ -144,6 +152,7 @@ func _ready() -> void:
 	for id in Things.KINDS.keys() + Things.RACKS + Things.FINDS + ["barn_inside", "hangar_inside", "hangar_door"]:
 		if not by.has(id) and models.has(id): by[id] = {id = id, station = false, buffer = PackedFloat32Array(), cells = {}, high = 1.2 if Things.KINDS.get(id, "") in ["trunk", "bough", "lamp", "smoker", "barrel", "part", "sign"] else 1.0, big = 1.0}; World.t.sites.append(by[id])
 	for id in ["axe", "pole", "mallet", "pot", "bedroll", "firewood", "rod_piece", "rod_ring", "rod_grip", "float", "fish_perch", "fish_trout", "fish_carp", "fish_pike", "compressor", "recovery_board", "plug_tool", "jack_bar", "jack_runner", "jack_handle", "cross_wrench", "oar", "rowlock", "motor_saw", "saw_link", "vent", "mill_wheel", "plug_kit", "jerrycan", "fuel_nozzle", "fuel_holster", "fuel_holster_bare"]: shapes[id] = _plain(models[id][0])
+	for id: String in WORK: if models.has(id): shapes[id] = _plain(models[id][0]) # what the day's work sets down (trade_view.gd)
 	for id: String in Kitchen.SIZE.keys() + Kitchen.SERVE.keys(): if id != "pot" and models.has(id): shapes[id] = _plain(models[id][0]) # the camp kitchen: pots on the heat, a cup in the hand
 	for s in World.t.sites:
 		var parts: Array = models[s.id]; var tall: bool = s.high > 5 or s.id in TREES; var end: float = (260 if s.station else 215 if tall else 135 if s.high > 1 else 48 if Things.KINDS.get(s.id, "") == "mushroom" else 85) * k # a mushroom is a hand high: beyond fifty metres it is less than a pixel
@@ -173,7 +182,7 @@ func _ready() -> void:
 	add_child(o)
 
 func _plain(p: Dictionary) -> Array:
-	var m := ShaderMaterial.new(); m.shader = load("res://shaders/scenery.gdshader"); m.set_shader_parameter("grain", true); m.set_shader_parameter("uSkins", load("res://textures/skins.png")); m.set_shader_parameter("uFinish", load("res://textures/skins_orm.png")); m.set_shader_parameter("color", Vector3(p.color[0], p.color[1], p.color[2])); m.set_shader_parameter("painted", true); m.set_shader_parameter("facet", .5); return [[p.mesh, m]]
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/scenery.gdshader"); m.set_shader_parameter("grain", true); m.set_shader_parameter("uSkins", load("res://textures/skins.png")); m.set_shader_parameter("uFinish", load("res://textures/skins_orm.png")); m.set_shader_parameter("color", Vector3(p.color[0], p.color[1], p.color[2])); m.set_shader_parameter("painted", true); m.set_shader_parameter("facet", -1.0 if p.get("hand", false) else .5); return [[p.mesh, m]] # what one hand made brings its own normals
 
 ## Fills every list with what can be seen until the next filling: the eye may have moved `slip` metres by then and
 ## turned by an angle of which `swing` is the sine. No shadow is seen beyond `bare` metres. A square that lies wholly in view and wholly inside a band goes

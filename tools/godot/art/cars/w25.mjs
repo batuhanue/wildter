@@ -1,4 +1,5 @@
 import * as K from './kin.mjs'
+import * as C from './camper.mjs'
 const {rect,round,lerp,bend}=K,Q=Math.PI/2
 const mix=(a,b,t)=>[16,8,0].reduce((o,q)=>o|Math.round(lerp(a>>q&255,b>>q&255,t))<<q,0)
 /** The box with its engine behind; 30 and 50 are its brothers. */
@@ -16,9 +17,10 @@ export const t3in=(o={})=>({sz:0.887,back:-2.0,fl:.53,deckZ:-1.02,deckY:.86,tunn
  wheel:{kind:'two',hub:'bar',r:.222,t:.0135,badge:.022},mid:{box:0,gear:{ribs:4,h:.30,x:.0,z:.34},transfer:null,brake:{x:.02,z:.98,kind:'dash'}},...o})
 /** The camper's furniture behind the front seats. */
 export function berth(k,s,r,{wood=0xa07a4c,cloth=0xb79a6a,top=0xcfc6b0}={}){
- const f=k.far,D=r.fl,x=s.hw-.30;k.on('inwood',wood).box(.44,.72,1.36,[x-.01,D+.36,-.20],.012);k.on('hard2',top).box(.46,.035,1.40,[x-.01,D+.735,-.20],.008);if(!f){k.on('steel').lathe([[.13,.002],[.14,.006],[.14,0]],20,[x-.02,D+.752,.18]);k.on('inblack');for(const z of [-.18,-.40])k.lathe([[.075,0],[.075,.012],[.05,.014],[0,.014]],16,[x-.02,D+.752,z]);for(const z of [.24,-.20,-.64])k.box(.006,.56,.38,[x-.233,D+.34,z],.004);k.on('inchrome');for(const z of [.12,-.32,-.76])k.box(.012,.012,.07,[x-.238,D+.56,z],.003)}
- k.on('inwood',wood).box(1.0,.34,.50,[-.26,D+.17,-.76],.012);k.on('cloth',cloth).at([-.26,D+.41,-.76],[0,0,0],()=>K.pillow(k,1.02,.14,.52,3));k.at([-.26,D+.48,-1.00],[Q-.16,0,0],()=>{k.on('cloth',cloth).at([0,-.03,-.29],[0,0,0],()=>K.pillow(k,1.02,.12,.58,3))})
- k.on('cloth',mix(cloth,0x6b5234,.35)).box(1.56,.12,.92,[0,r.deckY+.07,-1.50],.045);if(!f){k.on('liner',0xe4d9bd);for(const q of [-.36,.36])k.at([q,r.deckY+.18,-1.74],[.2,0,0],()=>K.pillow(k,.52,.13,.34,1));k.on('cloth',0x8a4f2c).box(1.10,.05,.46,[0,r.deckY+.145,-1.30],.02)}
+ const D=r.fl,x=s.hw-.30
+ C.cupboard(k,[x-.01,D,-.20],[1.36,.7525,.44],{yaw:-Q,wood,top,doors:3,sink:.38,hob:-.09,pot:-.195,mugs:[-.50,-.58]})
+ C.settee(k,[-.26,D,-.76],[1.0,.41,.50],{wood,cloth})
+ C.bed(k,[0,r.deckY+.01,-1.50],[1.56,.12,.92],{cloth:mix(cloth,0x6b5234,.35)})
  k.both(()=>{for(const [z,w] of [[.62,.13],[-.34,.12],[-.56,.12],[-1.72,.12]]){const p=s.cabin(z,1.74);K.curtain(k,[p[0]-.055,1.78,z],1.20,{hex:0xc2a678,w,ax:[0,0,1]})}})
 }
 /** Its face: upper grille with the lamps, the lower one, bumper. */

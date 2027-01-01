@@ -27,7 +27,7 @@ function kind(lr,lg,lb,area,long,n,house){
 export function skins(w,f32,put){
  let marked=0,panes=0,boxes=0
  for(const id in w.models){
-  const m=w.models[id][0];if(SKIP.test(id)||!m?.col||!m.proc&&!w.models[id][0].proc)continue
+  const m=w.models[id][0];if(SKIP.test(id)||m?.hand||!m?.col||!m.proc&&!w.models[id][0].proc)continue
   const s=w.sites.find(s=>s.id===id),row=s?f32(s.data):null,[W,H,D]=row&&row.length?row.subarray(4,7):[1,1,1]
   const P=f32(m.pos),N=f32(m.nor),C=f32(m.col),U=m.uv?f32(m.uv):new Float32Array(P.length/3*2),I=m.idx.t==='u32'?new Uint32Array(f32(m.idx).buffer):f32(m.idx),n=I.length
   const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3),uv=new Float32Array(n*2),uv2=new Float32Array(n*2),glass=[]

@@ -1,4 +1,5 @@
 import * as K from './kin.mjs'
+import * as C from './camper.mjs'
 import {van,vanunder,vanin} from './w05.mjs'
 import {hard} from './w44.mjs'
 const {rect,round,lerp,bend}=K,Q=Math.PI/2,D=.07
@@ -24,8 +25,8 @@ export default {...van,id:'45',name:'Lakeside Camper',R:.376,wb:2.84,hw:.905,tw:
    k.on('soft');for(let i=0;i<5;i++)k.lathe([[.066-i*.010,0],[.066-i*.010,.012],[.052-i*.010,.020]],16,[.17,y+.02+i*.019,.60-D]);k.on('inchrome').tube([[.17,y+.10,.60-D],[.165,y+.30,.62-D],[.165,y+.42,.62-D]],.007,8);k.on('black').lathe([[0,-.02],[.017,-.012],[.023,.006],[.016,.022],[0,.026]],14,[.165,y+.44,.62-D])}
   // Curtains by the screen; the kitchen, the bench and the bed.
   k.both(()=>k.on('canvas',0xb59f78).loft(Array.from({length:9},(_,i)=>[[.77-.02*(i%2),1.80,1.16-D+i*.012],[.79-.02*(i%2),1.45,1.34-D+i*.010],[.81-.02*(i%2),1.22,1.44-D+i*.012]]),{closed:false,flip:false}))
-  const Y=r.deckY;k.on('inwood',0x75512f).box(.44,.72,1.05,[-.60,Y+.36,-.52],.012);k.on('hard2',0xd2c8b2).box(.46,.034,1.07,[-.60,Y+.74,-.52],.008);if(!f){k.on('steel').lathe([[.12,.002],[.13,.006],[.13,0]],20,[-.60,Y+.758,-.78]);k.on('inblack');for(const z of [-.20,-.42])k.lathe([[.07,0],[.07,.012],[.05,.014],[0,.014]],16,[-.60,Y+.758,z]);k.on('inwood',0x64421f);for(const z of [-.86,-.52,-.18])k.box(.010,.60,.30,[-.375,Y+.35,z],.005);k.on('inchrome');for(const z of [-.74,-.40,-.06])k.box(.012,.05,.012,[-.365,Y+.48,z],.003)}
-  k.on('inwood',0x75512f).box(1.10,.36,.92,[0,Y+.18,-1.80],.012);k.on('cloth',0x4d8086).box(1.58,.13,.94,[0,Y+.44,-1.80],.045);k.on('cloth',0xd8cbac).box(1.46,.05,.52,[0,Y+.52,-1.66],.02);k.on('liner',0xe9e1cc);k.both(()=>k.box(.52,.12,.30,[.36,Y+.56,-2.08],.05))
+  const Y=r.deckY;C.cupboard(k,[-.60,Y,-.52],[1.05,.757,.44],{yaw:Q,wood:0x75512f,top:0xd2c8b2,doors:3,sink:.26,hob:-.21,pot:-.105,mugs:[.47]})
+  C.base(k,[0,Y,-1.80],[1.10,.375,.92],{wood:0x75512f,board:1.56});C.bed(k,[0,Y+.375,-1.80],[1.58,.13,.94],{cloth:0x4d8086,linen:0xe9e1cc,blanket:C.CREAM,stripe:C.MADDER})
   for(const [x,w] of [[.525,.17],[-.525,.17],[.13,.07],[-.13,.07]])K.curtain(k,[x,1.490,-2.205],1.968,{hex:0xc9cbc4,w,ax:[1,0,0],loose:1});k.both(()=>{for(const z of [.185,-.700])K.curtain(k,[.735,1.52,z],1.955,{hex:0xc9cbc4,w:.12,loose:1})})},
  body(k,s){const f=k.far,sg=[1,-1],out=K.raised
   // The face: bars of dull metal between two broad lamps, a shell of bright metal round them all.
