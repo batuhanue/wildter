@@ -11,9 +11,11 @@ const MENU := {
 	grill = ["Izgara", "grate", {meat = 1, veg = 1}, 0.0, 22.0, 1, "grill_plate", true],
 	soup = ["Çorba", "pot", {veg = 2}, 1.0, 34.0, 3, "camp_bowl", false],
 	stew = ["Güveç", "pot", {meat = 1, veg = 1}, .5, 42.0, 3, "camp_bowl", false],
-	tin = ["Konserve", "", {tin = 1}, 0.0, 10.0, 1, "camp_bowl", false]}
+	tin = ["Konserve", "", {tin = 1}, 0.0, 10.0, 1, "camp_bowl", false],
+	saute = ["Mantar sote", "pan", {mushroom = 3}, 0.0, 20.0, 1, "grill_plate", false]}
+const WILD := ["mushroom"] ## what is gathered, not bought: it is in the bag, not in the kitchen box (K7)
 ## What a whole serving gives: hunger, thirst, warmth, energy.
-const GOOD := {turk = [0, 8, 10, 10], moka = [0, 8, 10, 8], filter = [0, 12, 10, 7], tea = [0, 14, 14, 3], breakfast = [55, 0, 4, 5], grill = [62, 0, 4, 0], soup = [34, 16, 14, 0], stew = [58, 0, 10, 0], tin = [40, 0, 8, 0]}
+const GOOD := {turk = [0, 8, 10, 10], moka = [0, 8, 10, 8], filter = [0, 12, 10, 7], tea = [0, 14, 14, 3], breakfast = [55, 0, 4, 5], grill = [62, 0, 4, 0], soup = [34, 16, 14, 0], stew = [58, 0, 10, 0], tin = [40, 0, 8, 0], saute = [46, 4, 8, 4]}
 ## The pot on the heat, as a model; and what is carried away: model -> [width, height, depth, how it is called, the button that fills it, the word for one, a drink]
 const POTS := {"cezve": "cezve", "moka": "moka_pot", "dripper": "drip_jug", "teapot": "tea_pot", "pan": "fry_pan", "grate": "grill_grate", "pot": "pot", "": "food_tin"}
 const SIZE := {cezve = Vector3(.25, .1, .09), moka_pot = Vector3(.15, .2, .1), tea_pot = Vector3(.29, .21, .18), drip_jug = Vector3(.16, .2, .125), fry_pan = Vector3(.46, .06, .25), grill_grate = Vector3(.43, .06, .3), food_tin = Vector3(.08, .13, .08), pot = Vector3.ONE}
@@ -30,7 +32,9 @@ static func drink(of: String) -> bool: return SERVE[MENU[of][6]][5]
 static func at_hand(c: Camp) -> bool: return c.feet.distance_to(c.truck.global_position) < NEAR or c.kit.any(func(t: Dictionary) -> bool: return t.id == "cooler" and Vector2(t.x - c.feet.x, t.z - c.feet.z).length() < NEAR)
 ## Water for a dish: the small can, and the keg when it is at hand.
 static func water(c: Camp) -> float: return c.can + (c.keg if c.keg_near() else 0.0)
-static func stock(c: Camp, id: String) -> int: return c.bag.count(id) + c.trunk.count(id) if id == "pot" else c.galley.count(id) if id == "thermos" or at_hand(c) else 0
+static func stock(c: Camp, id: String) -> int: return c.bag.count(id) if id in WILD else c.bag.count(id) + c.trunk.count(id) if id == "pot" else c.galley.count(id) if id == "thermos" or at_hand(c) else 0
+## A dish of gathered things is not on the list until one has gathered some: the pan learns it from the first mushroom.
+static func shown(c: Camp, of: String) -> bool: return not MENU[of][2].keys().any(func(id: String) -> bool: return id in WILD) or c.bag.count("mushroom") > 0 or Leisure.MUSHROOMS.keys().any(func(id: String) -> bool: return Leisure.MUSHROOMS[id][1] and c.leisure.found.has(id))
 static func stocked(c: Camp) -> bool: return at_hand(c) and FOOD.any(func(id: String) -> bool: return c.galley.count(id) > 0)
 static func heats(c: Camp) -> Array: return c.fires + c.kit.filter(func(t: Dictionary) -> bool: return t.id == "camp_stove")
 ## The one cezve cannot stand on two fires.
@@ -49,7 +53,7 @@ static func start(c: Camp, of: String, heat: Dictionary) -> String:
 	if heat.has("pot") or heat.has("brew"): return "Üstü dolu"
 	if not heat.lit: return "Önce yak"
 	var why := lacks(c, of, heat); if why: return why[0].to_upper() + why.substr(1)
-	var m: Array = MENU[of]; for id in m[2]: c.galley.remove(id, m[2][id])
+	var m: Array = MENU[of]; for id in m[2]: (c.bag if id in WILD else c.galley).remove(id, m[2][id])
 	var own := minf(c.can, m[3]); c.can -= own; c.keg = maxf(0, c.keg - (m[3] - own)); heat.brew = {of = of, t = 0.0, left = m[5]}; c.changed += 1; c.sounds.append("glance"); return "%s %s" % [m[0], "ateşte" if heat.has("fuel") else "ocakta"]
 static func ready(heat: Dictionary) -> bool: return heat.has("brew") and heat.brew.t >= MENU[heat.brew.of][4]
 static func step(c: Camp, heat: Dictionary, dt: float) -> void:

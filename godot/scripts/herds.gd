@@ -7,6 +7,7 @@ class Beast:
 	var kind: String; var size: float; var tint: Color; var seed_: float; var spots: Array[Vector2] = []
 	var at: Vector2; var yaw := 0.0; var speed := 0.0; var phase := 0.0; var graze := 0.0; var to := 0; var wait := 0.0; var down := false; var fear := 0.0
 var all: Array[Beast] = []; var near: Array[Beast] = []; var sets := {}; var look := 0.0
+var reach := REACH ## through binoculars the far herds are there as well (K7)
 
 func _ready() -> void:
 	var d: Dictionary = (load("res://world/life.res") as Pack).data; var count := {}
@@ -24,7 +25,7 @@ func step(dt: float, game: Game) -> void:
 	var eye := game.place(); look -= dt
 	if look <= 0:
 		look = .5; near.clear()
-		for b in all: if b.at.distance_squared_to(Vector2(eye.x, eye.z)) < REACH * REACH: near.append(b)
+		for b in all: if b.at.distance_squared_to(Vector2(eye.x, eye.z)) < reach * reach: near.append(b)
 	var t := game.truck; var v := t.linear_velocity; var threats := [[Vector2(t.global_position.x, t.global_position.z), Vector2(v.x, v.z), true]]
 	if game.walker: threats.append([Vector2(eye.x, eye.z), Vector2(game.walker.speed, 0), false])
 	for b in near: one(b, dt, threats)

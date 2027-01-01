@@ -140,6 +140,7 @@ func near_water(p: Vector3) -> bool:
 func burning(p: Vector3, r: float) -> bool: return fires.any(func(f: Dictionary) -> bool: return f.lit and Vector2(f.x - p.x, f.z - p.z).length() < r)
 
 var rain := 0.0 ## how hard it rains now, 0 to 1 (Weather)
+var leisure := Leisure.new(); var catching := false ## free time (K7): the notebook; whether a keg is filling with rain
 var snowy := 0.0; var daylight := 1.0; var dewy := 0.0; var aired := 0.0; var dry_spell := false ## the weather of the place (climate.gd); seconds since the gear was last looked at; whether one has been told that the rain stays outside
 var sail: Callable ## a boat on the shore is pushed off, one on the water carries the player, {} steps out of it (boat.gd)
 ## Under the canvas the player tied, or under the awning of the camp.
@@ -193,6 +194,7 @@ func step(dt: float, now: float, on_foot: bool) -> void:
 			t.pot += dt
 			if t.pot >= WATER.boil: messages.append("Su kaynadı · bidona doldur"); tell.call("boil")
 	Kitchen.sip(self, dt); _air(dt)
+	_catch(dt)
 	# The barrel stands open to the sky: a shower fills it.
 	if rain > .05 and campsite.done.has("barrel"): campsite.water = minf(Campsite.BARREL, campsite.water + rain * dt * .16)
 	if line: _line(dt)
@@ -270,7 +272,7 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 	if Outfit.KIT.has(held) or held == "armful":
 		if _see(tp, REACH.trunk + .3, .2): _take("stow", tp, "Bagaj", "bag", "Bagaja koy")
 	elif _see(tp, REACH.trunk, .28): _take("trunk", tp, "Bagaj", "bag", "Bagaja bak")
-	if not held and truck.linear_velocity.length() < .3: var hp := spot(Cars.at.hood); if _see(hp, 1.9, .55): _take("hood", hp, "Kaput", "truck", "Kapat" if hood_open else "Aç")
+	if not held and truck.linear_velocity.length() < .3: var hp := spot(Cars.at.hood); if _see(hp, 1.9, .55): _take("hood", hp, "Kaput", "truck", "Kapat" if hood_open else "Aç", "Yıka" if washable() else "", "clean")
 	if Cars.at.roost != Vector3.ZERO and truck.linear_velocity.length() < .3 and not busy: for s in [-1, 1]:
 		var q := spot(Cars.at.roost * Vector3(s, 1, 1)); if _see(q, 2.7, .5): _take("roost", q, Cars.at.bed, "tent", "Çık" if pitched else "Aç", "Topla" if pitched else "", "tent", {side = float(s)})
 	if Cars.at.berth != Vector3.ZERO and truck.linear_velocity.length() < .3 and not busy: for s in [-1, 1]:
@@ -323,6 +325,7 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 		if s == seated: continue
 		var kind := Things.kind(s); var r := maxf(s.w, s.d) / 2
 		match kind:
+			"mushroom": if not full: var m: Array = Leisure.MUSHROOMS[s.id]; var known: bool = leisure.found.has(s.id); var p := Vector3(s.x, s.y + s.h * .5, s.z); if _see(p, 2.3, .3): _take("mushroom", p + Vector3(0, s.h * .5 + .18, 0), (m[0] if m[1] else m[0] + " · zehirli") if known else "Mantar", "mushroom", "Topla" if m[1] else "" if known else "Bak", "", "", {site = s})
 			"boat": if not full: var p := Vector3(s.x, s.y + .6, s.z); if _see(p, 1.6 + r, .2): _take("boat", p, "Kayık", "boat", "Bin" if World.kind(s.x, s.z) == 6 else "Suya it", "", "", {site = s})
 			"tyres": var worn := truck.kit.worn(); var p := Vector3(s.x, s.y + .5, s.z); if worn and not full and _see(p, 2.4, .35): _take("tyres", p, "Lastikçi · %s" % Freight.lira(worn * Spare.JACK.price), "tyre", "Yeni lastik" if worn == 1 else "%d yeni lastik" % worn) # only a truck with a torn tyre has any business here
 			"tree": if axe and not full and not _is_fruit(s): var p := Vector3(s.x, s.y + 1.2, s.z); if _see(p, 2.1, .45): _take("chop", p, Things.NAMES[s.id], "axe", "Kes", "", "", {site = s})
@@ -678,6 +681,7 @@ func use(t: Dictionary) -> String:
 				var n := mini(have("wood"), RACK.full - k.left); spend("wood", n); k.left += n; _dress(k); tell.call("stack", n); return "Odunluğun %d/%d" % [k.left, RACK.full]
 			if k.left <= 0: return "Odunluk boş" if k.own else "Odunluk boş · zamanla dolar"
 			return _from_rack(k, bag.add("wood", mini(RACK.wood, k.left)))
+		"mushroom": return gather(t.site)
 		"fruit":
 			if clock < t.tree.ready: return "Olgun elma kalmadı"
 			var got := bag.add("fruit", 3); if not got: return "Çanta dolu"
@@ -734,6 +738,7 @@ func alt(t: Dictionary) -> String:
 			if bag.room("metal") < COST: return "Çantada yer yok"
 			bag.add("metal", COST); tents.erase(t.tent); _unbuild(t.tent); return "Çadır toplandı"
 		"tap": needs.hygiene = 100; return "Yıkandın"
+		"hood": return wash()
 		"sign": return _strike_camp()
 		"barrel":
 			if campsite.water < 3: return "Fıçıda yıkanacak kadar su yok"
@@ -801,6 +806,46 @@ func _fill(n: float) -> String:
 static func litres(v: float) -> String: return ("%.1f" % v).replace(".", ",")
 func _put_away(id: String) -> void: if not bag.add(id): trunk.add(id)
 ## The keg is at hand in the hands, set down a few steps away, or in the truck standing near.
+## Free time (K7). A mushroom goes into the bag and its place stands empty for three days; the red one stays where it is.
+func gather(s: Dictionary) -> String:
+	var m: Array = Leisure.MUSHROOMS[s.id]
+	if m[1] and not bag.room("mushroom"): return "Çanta dolu"
+	leisure.pick(s.id, s.key, int(clock / 1440) + 1, fmod(clock, 1440), Leisure.where(s.x, s.z))
+	if not m[1]: return m[0] + " · zehirli, yerinde kalır"
+	bag.add("mushroom"); _bare(s.key, true); changed += 1; return "+1 mantar · " + m[0]
+func _bare(key: String, yes: bool) -> void:
+	var at := key.rsplit("/", true, 1); if at.size() != 2 or not things.sites.has(at[0]) or not at[1].is_valid_int() or int(at[1]) < 0 or int(at[1]) >= things.sites[at[0]].buffer.size() / 16: return
+	var s := things._site(at[0], int(at[1]))
+	if yes: things.taken[key] = true
+	elif things.under(s.x, s.z): things.taken[key] = "under"; return # it came up again under the tent: not to be seen till that is gone
+	else: things.taken.erase(key)
+	if things.scenery and yes: things.scenery.hide_thing(s, null)
+	elif things.scenery: things.scenery.show_thing(s)
+func regrow(keys: Array) -> void: for k: String in keys: _bare(k, false)
+## After a load: what was picked lately is still gone.
+func picked() -> void: for k: String in leisure.grown: _bare(k, true)
+## Washing the truck (K7): four litres from the keg, or the lake when one stands at its edge. One wash takes half
+## the dirt off; it runs down in a few seconds. `grime` is the truck's dirt as the game tells it, `rinse` what was
+## just washed off and is still to go.
+const WASH := 4.0
+var grime := 0.0; var rinse := 0.0
+func washable() -> bool: return grime > .12 and (near_water(feet) or keg_near() and keg >= WASH)
+func wash() -> String:
+	if grime <= .12: return "Araç temiz"
+	var lake := near_water(feet)
+	if not lake and not (keg_near() and keg >= WASH): return "Yıkamak için su gerek: dolu bir su deposu ya da göl kıyısı"
+	if not lake: keg -= WASH
+	rinse += .5; changed += 1; tell.call("wash"); return "Araç yıkanıyor" + ("" if lake else " · depodan %s L" % litres(WASH))
+## A keg left out under the sky catches the rain; at the dripping edge of a stretched canvas it fills four times as fast.
+const CATCH := [.0125, .05]
+func _catch(dt: float) -> void:
+	if rain <= .05 or snowy > .5 or keg >= WATER.keg: catching = false; return
+	for t in kit: if t.id == "water_keg" and not roofed(t.x, t.z):
+		var edge: bool = shelter.done() and not shelter.at.is_empty() and Vector2(t.x - shelter.at.x, t.z - shelter.at.z).length() < 4.5
+		if not catching: catching = true; messages.append("Tenteden süzülen su depoya doluyor" if edge else "Yağmur depoya doluyor · tentenin ucunda daha çabuk dolar")
+		keg = minf(WATER.keg, keg + rain * dt * CATCH[int(edge)])
+		if keg >= WATER.keg: messages.append("Depo yağmur suyuyla doldu"); tell.call("rain")
+		return
 func keg_near() -> bool:
 	if hand.get("id", "") == "water_keg" or kit.any(func(t: Dictionary) -> bool: return t.id == "water_keg" and Vector2(t.x - feet.x, t.z - feet.z).length() < Kitchen.NEAR): return true
 	return trunk.count("keg") > 0 and feet.distance_to(truck.global_position) < Kitchen.NEAR

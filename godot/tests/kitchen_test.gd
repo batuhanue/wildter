@@ -15,11 +15,17 @@ func out(item: String) -> void:
 	g._aim()
 func piece(id: String) -> Dictionary: var l := c.kit.filter(func(t: Dictionary) -> bool: return t.id == id); return l[0] if l else {}
 func pass_(seconds: float) -> void: for i in int(seconds * 2): c.step(.5, c.clock, true)
+## A mushroom is no obstacle to a camp; the ones on the chosen ground are gathered first, as a camper would, so that none of them is what a look lands on.
+func bare(p: Vector2, r: float) -> bool:
+	var l: Array = c.things.near(p.x, p.y, r)
+	if l.any(func(s: Dictionary) -> bool: return Things.KINDS.get(s.id, "") != "mushroom"): return false
+	for s in l: c._bare(s.key, true)
+	return true
 func meadow(from: Vector3) -> Vector2:
 	for r in range(8, 400, 4): for a in 16:
 		var p := Vector2(from.x + sin(a * PI / 8) * r, from.z + cos(a * PI / 8) * r); var lo := INF; var hi := -INF; var bad_ := false
 		for u in range(-9, 13, 3): for v in range(-6, 7, 3): var y := World.height(p.x + u, p.y + v); lo = minf(lo, y); hi = maxf(hi, y); bad_ = bad_ or World.kind(p.x + u, p.y + v) == 6 or c.blocked(p.x + u, p.y + v, .8)
-		if hi - lo < .4 and not bad_ and c.things.near(p.x, p.y, 14).is_empty(): return p
+		if hi - lo < .4 and not bad_ and bare(p, 14): return p
 	return Vector2.INF
 func boot() -> void:
 	main = load("res://main.tscn").instantiate(); add_child(main); g = main.game; c = g.camp; await wait(5)

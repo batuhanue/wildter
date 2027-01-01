@@ -9,6 +9,7 @@ var knob := Lines.Stick.new(); var prompts := Prompts.new(); var picked := {} ##
 var map := ColorRect.new(); var marks := Marks.new(); var strip := Strip.new(); var clock := Clock.new(); var gate := Gate.new(); var dot := Dot.new(); var bars := Bars.new(); var gauge := Panel.new(); var what := Label.new() ## what the hand would take
 var tip := Label.new(); var tip_time := 0.0
 var train := TrainHud.new()
+var free_time := LeisureView.new() ## the binoculars, the camera and the lines of the stars (K7)
 var task := Task.new(); var arc := ChopArc.new(); var reel := FishBar.new(); var tapped := 0.0; var since := 0; ## a short tap on the resting float
 var story := StoryHud.new(); var inset := 0.0; var early := false; var ebrake_hold := false ## how far the right edge is from the screen's; momentary handbrake hold at speed
 var pad_on := false ## a controller is in use: the touch controls step aside
@@ -159,7 +160,7 @@ func _ready() -> void:
 	pad("enter", "main", Vector2(160, 160), 60, "Araca bin", 4); pads.enter.name_ = "door"; pad("run", "round", Vector2(92, 92), 50, "Koş", 6); pad("jump", "round", Vector2(92, 92), 50, "Zıpla", 6)
 	pad("rescue", "main", Vector2(160, 160), 60, "Doğrult", 4); pads.rescue.loud = true
 	pad("act", "main", Vector2(160, 160), 72, "", 4); pad("alt", "round", Vector2(104, 104), 48, "", 5); pad("torch", "bare", Vector2(64, 56), 38); pad("bag", "bare", Vector2(64, 56), 38); pad("quests", "bare", Vector2(64, 56), 38); pads.quests.name_ = "list"
-	frame.set_anchors_and_offsets_preset(PRESET_FULL_RECT); frame.mouse_filter = MOUSE_FILTER_IGNORE; frame.draw.connect(_frames); add_child(frame); arc.game = game; reel.game = game; story.game = game; story.hud = self; add_child(story)
+	frame.set_anchors_and_offsets_preset(PRESET_FULL_RECT); frame.mouse_filter = MOUSE_FILTER_IGNORE; frame.draw.connect(_frames); add_child(frame); arc.game = game; reel.game = game; story.game = game; story.hud = self; add_child(story); free_time.game = game; add_child(free_time); move_child(free_time, 0)
 	game.said.connect(func(t: String, s: float) -> void: tip.text = t; tip_time = s)
 	get_viewport().size_changed.connect(arrange); recall()
 

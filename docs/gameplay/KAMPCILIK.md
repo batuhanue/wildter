@@ -17,7 +17,7 @@ Bu, telefonda oynanarak ölçülür. Henüz ölçülmedi.
 6. Görüntü kalitesi ve 60 kare hedefi aynı kalır. Karavan içi yalnız girilince çizilir, uzak kamp eşyası tek
    çağrıda toplanır, etkileşimler her karede değil olay geldiğinde çalışır. Işık sayısı oyun içinde değişmez.
 
-## Tespitler ve durum (3.0.19)
+## Tespitler ve durum (3.0.20)
 
 | Tespit | Kök neden | Durum |
 | --- | --- | --- |
@@ -68,8 +68,10 @@ ahşap ev olduğu gibi duruyor. Kurallar tek dosyada: `camping.gd`.
   rafı, ikinci el geri verme, kamp defteri (beş yol), su deposu ve buzluk geldi. Kalanlar: yardımcı akü ve güneş
   paneli (önce elektrik harcayan bir şey gerekir), Wildter için tavan çadırı, garaj ve iskele, karavanda ısıtma ve
   yemek, eşyanın yıpranması, kazancın oynanarak ölçülmesi.
-- **K7 · Serbest zaman:** dürbün, fotoğraf ve albüm, yıldız izleme, yürüyüş yolları, mantar ve meyve, yüzme, kano,
-  kitap, gitar, seyahat günlüğü, araç ve eşya temizliği, yağmur suyu.
+- **K7 · Serbest zaman** (3.0.20, ilk sürümü bitti): aşağıdaki "K7 ile gelenler" bölümüne bakın. Dürbün, fotoğraf
+  makinesi ve albüm, yıldız izleme, mantar toplama ve mantar sote, seyahat günlüğü, yağmur suyu ve araç yıkama geldi.
+  Yüzme, kürekli kayık, olta, radyo, hamak ve ateş başında oturma zaten vardı. Kalanlar: yürüyüş yolları, meyve,
+  kitap, gitar, eşya temizliği, şelale ve mağara, közde patates.
 - **K8 · Birlikte kamp:** arkadaşlar aynı alanda farklı araçlarla buluşur; ortak ateş, eşya paylaşımı. Aynı görevi yapmak
   zorunda değillerdir.
 
@@ -296,6 +298,62 @@ düğmeler, kayıt), `kitchen.gd` (suyun depodan gitmesi, buzluğun yanında mut
 `things.gd`, `scenery.gd`, `icons.gd` (iki eşya, üç simge), `game.gd` (bildirim), `save_game.gd` (eski kayıt).
 Test: `campshop_test` (122 denetim).
 
+## K7 ile gelenler (3.0.20)
+
+Hiçbir işin istemediği, yalnız can istediği için yapılan şeyler. Hiçbiri görev değildir, hiçbiri para kazandırmaz,
+hiçbiri bir şeyin kilidini açmaz; yaptıkça kamp defteri kendiliğinden dolar. Kuralların hepsi `leisure.gd` içindedir;
+`leisure_view.gd` yalnız çizer.
+
+| Ne | Nasıl çalışır | Kanıt |
+| --- | --- | --- |
+| Dürbün (540 ₺) | Marketin yeni "Gezi" sekmesinden alınır, çantada durur. Çantadan seçilince göze kalkar: görüş 70°'den 10°'ye iner (sekiz kat), bakış aynı oranda yavaşlar, çevresi yuvarlak kararır. 520 m içinde bakılan hayvanın adı ve uzaklığı yazar; üstünde 1,1 saniye durunca gözlem defterine geçer (inek, koyun, ren geyiği, karga). Araya tepe, ev, ambar, sera, baraka ya da kaya girerse görmez. Eli doluyken kalkmaz; "İndir" ile iner. | `leisure_test`: görüş açısı, ad ve uzaklık, bir kez bildirim, yavaş bakış, araya giren ambar, alçak çit, evin ve seranın arkası; görüntü |
+| Fotoğraf makinesi (720 ₺) | Göze kalkar (38°), ekranda üçe iki bir kadraj çıkar. "Çek" yalnız o kadrajı, arayüz olmadan kaydeder (640 piksel, telefonun kendi klasöründe). Altına yer, gün, saat, hava ve varsa o an görülen hayvan yazılır. Albüm 24 kare tutar; dolunca en eskisi yerini yenisine bırakır. Deklanşör sessizdir: ekran bir an beyazlar. | `leisure_test`: 38°, çekimde arayüz gizli, bir kare, albüm yaprağı ve yakından bakış; görüntü |
+| Kamp defteri | Dört yaprak oldu: Yollar (K6), Günlük, Gözlem, Albüm. Günlük son 60 satırı tutar: geceyi geçirmek, balık, kamp kurmak, tente, tütsü, ocakta pişirmek, ağaç kesmek, yağmur suyu, araç yıkamak ve ilk kez görülen her şey; yapılacak iş listesi değildir. Gözlem dört hayvanı, üç mantarı, yedi takımyıldızı gösterir; bilinmeyen "?" durur. Albümde sekizli sayfa, yakından bakış ve silme var. | `leisure_test`: yapraklar, satırlar, "?" sayısı; görüntü |
+| Yıldızlar | Açık gecede vadinin kendi yedi takımyıldızı görünür: Pusula, Çadır, Balta, Geyik, Kanca, Kazan, Olta. Bulut kapandıkça solar, yağışta hiç görünmez. Göz birinin üstünde 1,4 saniye durunca çizgileri sırayla çizilir, adı ve bir satırı yazılır, deftere geçer. Pusula'nın parlak ucu kuzeyi gösterir; yerleri her gece aynıdır. Şekil çıplak gözle (ya da fotoğraf makinesiyle) okunur; dürbün kalkıkken okunmaz, çünkü sekiz kat büyütmede şeklin ancak onda biri görünür. | `leisure_test`: 37 yıldız tek toplu çizim, yalnız açık gecede görünür, takımyıldızlar birbirinden en az 28° uzak, Kanca okunur ve yazılır, dürbünle okunmaz ve çizgisi kalmaz; görüntü |
+| Mantar | Üç tür, her biri kendi yerinde: çam mantarı ladin, göknar ve sarıçam dibinde (598 yer), çayır mantarı ineklerin ve koyunların otladığı çimde (212), sinek mantarı huş ve ladin dibinde (342). Yolda, derede, gölde, dik yamaçta, çakılda, bir eşyanın ya da evin içinde çıkmaz. Bakınca "Mantar · Topla": yenen ikisi çantaya girer ve üç gün sonra aynı yerde yeniden çıkar. Sinek mantarı zehirlidir: toplanmaz, bakınca deftere yazılır. Simge mantarın bir karış üstünde durur, üstünü örtmez. Çayır mantarı öbek öbek çıkar; üstüne kilim, çadır ya da başka bir eşya konunca altında kalan mantar görünmez, eşya kalkınca yerindedir (`things.gd`). | `leisure_test`: sayılar, zemin, su, yükseklik ve ağaç denetimi, toplama, zehirli olan, üç günde geri gelme; görüntü |
+| Mantar sote | Üç mantar, tavada, ocakta ya da ateşte. Tarif, ilk yenen mantar bulunana kadar mutfak listesinde görünmez; görününce liste on tarife sığacak biçimde sıkışır. | `leisure_test`: liste, "3 mantar gerek", on düğme, alttaki düğmelere binmez; `kitchen_test` dokuz tarifle aynı |
+| Yağmur suyu | Açıkta duran su deposu yağmurda dolar; gerili tentenin ucunda (4,5 m içinde) dört kat çabuk. Çatı altında ve karda dolmaz. Dolunca günlüğe yazılır. | `leisure_test`: açıkta, tente ucunda, dolunca durur |
+| Araç yıkama | Araç kirliyken ve su varken kaputa bakınca ikinci düğme "Yıka" olur. Yakındaki ya da bagajdaki depodan 4 litre gider; göl kıyısında su harcanmaz. Kirin yarısı birkaç saniyede akar. Temiz araçta düğme çıkmaz. | `leisure_test`: susuz, depoyla, dört litre, kirin akması, temiz araç |
+| Kayıt | Görülenler, bulunanlar, takımyıldızlar, günlük, albüm ve toplanmış mantarların yeri kayda yazılır. Eski kayıt boş defterle açılır. | `leisure_test`: kayıt, bozuk veri, eski kayıt |
+
+Bilinen eksikler:
+
+- Yürüyüş yolu ve taş kule (cairn) yok. Meyve toplanmaz (çalılardaki meyve süs). Şelale ve mağara haritada yok.
+- Kitap ve gitar yok: ikisi de gerçek içerik ve gerçek kayıt ister; üretilmiş ses kullanılmadı.
+- Eşya temizlenmez; yalnız araç yıkanır. Közde patates yok.
+- Ürkek bir yaban hayvanı (karaca, tilki) yok: dürbünle görülenler sürü hayvanları ve kargalardır.
+- Deklanşörün sesi yok: eldeki kayıtların gerçek kayıt olduğu doğrulanamadığı için sessiz bırakıldı.
+- Görüş hesabı her yapıyı (ev, ambar, sera, baraka, samanlık) bütün bir kutu sayar: açık kapıdan ya da sundurmanın
+  altından görünen hayvanı görmez. Ağaç gövdesi ve tabela görüşü kesmez.
+- Yeni oyuna başlanınca eski albümün dosyaları telefonda kalır; silinmez.
+- Mantarın uzak gövdesi yakın gövdesiyle aynıdır (48 m ötesinde çizilmez). Otun içinde seçilebilsin diye gerçeğinin
+  iki katı boydadır; yine de sık orman otunun ve çiçeklerin arasında gözle zor seçilir, yaklaşınca üstünde beliren
+  küçük simgeyle bulunur. Otlağın kısa çiminde rahat görünür.
+- Fotoğraf başka uygulamaya aktarılamaz; yalnız oyunun albümünde durur.
+
+Ses, ışık, model: yeni ses yok, yeni ışık yok, yeni doku yok. Üç yeni model (`tools/godot/art/forage.ts`): çam mantarı
+384, çayır mantarı 384, sinek mantarı 540 üçgen. Yerleri `tools/godot/art/forage.mjs` haritadan hesaplar; gölge
+haritasına girmezler.
+
+Kod: `leisure.gd` (kurallar, takımyıldızlar, defterin verisi), `leisure_view.gd` (dürbün yuvarlağı, kadraj, yıldızlar,
+çizgiler), `shaders/binoculars.gdshader`, `shaders/starcard.gdshader`, `game.gd` (göze kaldırma, çekim, günlük),
+`ground.gd` (görüşü kesenler), `camp.gd` (mantar, yağmur suyu, yıkama), `effects.gd` (kirin akması), `kitchen.gd`
+(mantar sote), `sheet.gd` (Gezi sekmesi, defterin yaprakları), `herds.gd`, `things.gd`, `scenery.gd`, `bag.gd`,
+`freight.gd`, `icons.gd`, `story_hud.gd`, `hud.gd`, `save_game.gd`. Test: `leisure_test` (99 denetim).
+
+Yolda bulunan ve düzeltilen bir tuzak: GDScript'te tek satırlık bir `if`in içinde ikinci bir tek satırlık `if` varsa,
+alt satırdaki `else` içtekine bağlanır. Bu yüzden (1) bulunan takımyıldızın çizgileri gökte hiç silinmiyordu (K7'nin
+kendi hatası, yayımlanmadan düzeltildi), (2) test modunun raporundaki "oyun işleri" ve "fizik işleri" tabloları
+başından beri boş çıkıyordu (`telemetry.gd`; `bot_test` artık bunu denetler), (3) pencere kapatılırken kayıt
+yazılmıyordu (`menu.gd`; yalnız bilgisayarda, telefonda uygulama arkaya alınınca zaten yazılıyor). Bütün betikler bu
+kalıp için tarandı; başka yerde yok.
+
+Mantarlar eski testleri de oynattı: kıyafet, mutfak ve kamp dükkânı testlerinin kamp kurduğu düz çayır artık çayır
+mantarının çıktığı yer (14 m içinde 12 mantar) ve testler "çevrede hiçbir şey olmasın" diyordu. Mantar kampa engel
+değildir; testlerin yer seçimi artık mantarı engel saymaz ve seçtiği yerdekileri bir kampçı gibi önce toplar. Aynı
+turda hamağın sallanması duvar saatinden oyunun kendi zamanına alındı (his aynı; test artık makinenin hızına bağlı
+değil).
+
 ## Ölçüm
 
 - Yeni ışık yok, yeni çizim çağrısı yok: karavan ve tavan çadırı gözü eldeki araç modelinin içine koyar.
@@ -334,4 +392,17 @@ Test: `campshop_test` (122 denetim).
   dahil). Yeni ışık, yeni doku, yeni ses yok. Yolların denetimi saniyede dört kez çalışır: hiçbir yol açık değilken
   çağrı başına 50 µs (bilgisayarda), beş yol da açıkken hiç hesap yapmaz. Kamp rafı ve defter yalnız pencere açıkken
   çizilir.
+- K7 (3.0.20), Ultra, 1300×600 (bilgisayarda), aynı yer ve aynı bakış, önce/sonra:
+  - Mantar, ormanda (70 m içindekiler gizli / görünür): 579 → 581 çizim çağrısı, 2.701.703 → 2.702.465 üçgen
+    (+2, +762). Tekrarı: 579 → 581, +933 üçgen.
+  - Yıldızlar, açık gecede çayırda (gizli / görünür): 392 → 393 çizim çağrısı, 2.509.502 → 2.509.576 üçgen
+    (+1, +74: 37 kart, tek toplu çizim). Tekrarında sahnenin kendi oynaması (ateş böcekleri; ±1 çağrı, yaklaşık bin
+    üçgen) bu farktan büyüktü.
+  - Dürbün kalkıkken görüş 10°'ye indiği için çizilen azalır: aynı yerde 882 → 441 çizim çağrısı. Uzak sürüler
+    (520 m'ye kadar) yalnız dürbün kalkıkken çizilir.
+  - Görüş hesabı (araya giren ev, kaya, tepe): saniyede en çok dört kez, yalnız dürbün ya da makine kalkıkken ve
+    ortada bir hayvan varken çalışır. İlk çağrıda 891 yapı kutusu bir kez kurulur (1,9 ms); sonraki her çağrı 424 metrelik bir bakış için 58 µs sürer
+    (başsız ölçüm, bilgisayarda).
+  - Kamp defteri, albüm ve Gezi rafı yalnız pencere açıkken çizilir. Fotoğraf çekimde bir kez diske yazılır
+    (640 piksel JPEG).
 - Telefonda henüz ölçülmedi.

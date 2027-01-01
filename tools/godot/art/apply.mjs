@@ -12,6 +12,8 @@ import * as goods from './wares.ts'
 import * as yard from './yard.ts'
 import * as hangar from './hangar.ts'
 import * as gear from './gear.ts'
+import * as wild from './forage.ts'
+import {forage,SIZE as WILD} from './forage.mjs'
 import * as galley from './galley.ts'
 import {forge,hearths,FIREWOOD,LIFE,lives,lone,mow,places,slabs,tidy,wares,wayside,within} from './places.mjs'
 import * as cosy from './cosy.ts'
@@ -65,7 +67,7 @@ export async function apply(dir){
   })
  }
  model('fuel_station',fuel_station(),[13.3,8.2,14.5])
- for(const [id,size] of Object.entries(SIZE))model(id,(hangar[id]??gear[id]??galley[id]??cosy[id]??trade[id]??homes[id]??nature[id]??props[id]??yard[id]??goods[id])(),size)
+ for(const [id,size] of Object.entries({...SIZE,...WILD}))model(id,(wild[id]??hangar[id]??gear[id]??galley[id]??cosy[id]??trade[id]??homes[id]??nature[id]??props[id]??yard[id]??goods[id])(),size)
  for(const [id,size] of Object.entries(PLANTS))model(id,flora[id](),size,{...mat,side:2,rough:1})
  // What this pass has put away is not in the file yet.
  const data=fs.readFileSync(bin),f32=a=>{const b=a.n?laid.get(a.o)??data.subarray(a.o,a.o+a.n*4):Buffer.alloc(0);return new Float32Array(Uint8Array.from(b).buffer)}
@@ -73,7 +75,7 @@ export async function apply(dir){
  const reeds=await meadow(dir,w,fresh,f32,spots),r=w.sites.find(s=>s.id==='cattail_reeds'),old_=[...f32(r.data)]
  for(let i=0;i<old_.length;i+=8){const h=old_[i+5];old_[i+4]=h*.52;old_[i+6]=h*.52}
  r.data=put([...old_,...reeds.flatMap(([x,y,z,a,h])=>[x,y,z,a,h*.52,h,h*.52,0xffffff])],'f32')
- skins(w,f32,put)
+ forage(w,f32,put,dir);skins(w,f32,put)
  fs.appendFileSync(bin,Buffer.concat(tail));fs.writeFileSync(file,JSON.stringify(w))
  await (await import('./wildter/make.mjs')).make(dir)
  await (await import('./cars/make.mjs')).make(dir+'/cars')

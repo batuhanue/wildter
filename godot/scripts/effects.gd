@@ -19,6 +19,7 @@ var heads := PackedVector3Array(); var lights: Array[OmniLight3D] = []; var pool
 var halos: ShaderMaterial; var flares := MultiMesh.new() ## round the street lamps; and on the truck (two tail lights, two head lights) and the nearest fire
 var phase := ""; var since := 99.0; var warmth := 0.0; var throttle := 0.0; var acc := 0.0; var dust := [0.0, 0.0, 0.0, 0.0]; var carry := [0.0, 0.0, 0.0, 0.0]; var stamp := [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
 var normal := [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]; var dark := [0.0, 0.0, 0.0, 0.0]; var under := 0.0
+var rinse := 0.0 ## dirt a wash by hand is still taking off (K7)
 var dirt := .22; var dirt_color := Color.hex(0x6a5840ff).srgb_to_linear()
 
 func mat(file: String, order := 0) -> ShaderMaterial: var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % file); m.render_priority = order; return m
@@ -189,6 +190,9 @@ func _wheels(game: Game, t: Truck, body: Transform3D, v: Vector3, light: float, 
 	if seen:
 		dirt = clampf(dirt + rate / 4 * dt * .12, 0, 1); dirt_color = dirt_color.lerp(goal, dt * .4)
 		for m in game.view.mats.values(): m.set_shader_parameter("dirt", dirt); m.set_shader_parameter("dirt_color", Vector3(dirt_color.r, dirt_color.g, dirt_color.b))
+	if rinse > 0: # washed by hand: the dirt runs off in a few seconds, not at once
+		var d := minf(rinse, dt * .2); rinse -= d; dirt = maxf(0, dirt - d)
+		for m in game.view.mats.values(): m.set_shader_parameter("dirt", dirt)
 	under += ((.42 + .07 * down if down >= 2 else 0.0) - under) * settle; var up := ((foot[3] - foot[0]) as Vector3).cross(foot[2] - foot[1]).normalized()
 	if up.y < 0: up = -up
 	shade.mm.set_instance_transform(4, Transform3D(lay(up, fw) * Basis.from_scale(Vector3(Cars.at.under.x, 1, Cars.at.under.y)), (foot[0] + foot[1] + foot[2] + foot[3]) * .25 + up * low_)); shade.mm.set_instance_custom_data(4, Color(under * dim, 1, 0, 0))

@@ -100,6 +100,18 @@ araçtan uzağa taşır). Yapılmayanlar: yardımcı akü (elektrik harcayan şe
 iskele, karavanda ısıtma; kazanç dengesi oynanarak ölçülmedi. Tablo ve kanıtlar: [`KAMPCILIK.md`](KAMPCILIK.md) ·
 "K6 ile gelenler". Kod: `camping.gd`, `sheet.gd`, `camp.gd`, `kitchen.gd`. Test: `campshop_test` (122 denetim).
 
+## 3.0.20 ile gelenler · serbest zaman (K7)
+
+Zorunlu olmayan, oyuncunun yalnız canı istediği için yaptığı şeyler geldi. Marketin "Gezi" sekmesinde iki eşya var:
+dürbün (sekiz kat yaklaştırır, bakılan hayvanın adını ve uzaklığını yazar) ve fotoğraf makinesi (kadrajı arayüzsüz
+kaydeder, 24 karelik albüm). Açık gecede vadinin kendi yedi takımyıldızı görünür; göz üstünde durunca şekil kendini
+çizer. Ormanda ve çayırda üç tür mantar çıkar, her biri kendi ağacının ya da otlağının dibinde; yenen ikisi toplanır,
+üç günde geri gelir, tavada sote olur; kırmızı olan zehirlidir. Açıkta bırakılan su deposu yağmurda dolar, tentenin
+ucunda dört kat çabuk; o suyla araç yıkanır. Kamp defteri dört yaprak oldu: Yollar, Günlük, Gözlem, Albüm. Hiçbiri
+görev değil, hiçbiri para ya da kilit değil. Yapılmayanlar: yürüyüş yolu, meyve, kitap, gitar, eşya temizliği, şelale
+ve mağara, ürkek yaban hayvanı. Tablo ve kanıtlar: [`KAMPCILIK.md`](KAMPCILIK.md) · "K7 ile gelenler". Kod:
+`leisure.gd`, `leisure_view.gd`, `camp.gd`, `sheet.gd`, `tools/godot/art/forage.*`. Test: `leisure_test` (99 denetim).
+
 ## Eksikler ve durum
 
 Durum sütunu koda bakılarak yazıldı. "Ölçülmedi" yazan yerde henüz deneme yapılmadı.
@@ -136,7 +148,8 @@ arka kapak, radyo, içeriden yağmur, katalogda kamp satırı, ayarlanır sürü
 yedi eşya), 3.0.16 ile K3 (kahve ve mutfak: dokuz tarif, termos, içerken manzaraya dönen kamera), 3.0.17 ile K4
 (evden ve telden uzak altı yalnız kamp yeri), 3.0.18 ile K5 (hava ve atmosfer: çukur ve göl sisi, kar, nefes buharı,
 ıslanan eşya, tentede damla), 3.0.19 ile K6 (kamp dükkânı ve ilerleme: beş yol, kamp defteri, geri verme, su deposu,
-buzluk) bitti; sıradaki K7, serbest zaman. Açık harita kararı: sürüş süresi
+buzluk), 3.0.20 ile K7 (serbest zaman: dürbün, fotoğraf ve albüm, yıldızlar, mantar, günlük, yağmur suyu, araç
+yıkama) bitti; sıradaki K8, birlikte kamp. Açık harita kararı: sürüş süresi
 hedefleri (5–20 dk) bu haritada tutmuyor, ölçülen 2,6–4,9 dk. Kabul ölçüsü tek cümle: oyuncu
 hiçbir görev yapmadan 45 dakika kendi kampında keyifle kalabiliyor mu. Telefonda oynanarak ölçülür; henüz ölçülmedi.
 
