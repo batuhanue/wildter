@@ -21,7 +21,7 @@ const BACK := .5 ## what the shop gives for gear brought back in the truck: half
 ## set out at the camp, in the hand; the tarp also as the roof it was tied into, the pot also on a fire.
 static func count(c: Camp, item: String) -> int:
 	var m := Outfit.model(item); var held: String = c.hand.get("id", ""); var n := c.bag.count(item) + c.trunk.count(item) + c.store.count(item) + c.galley.count(item)
-	if m: n += c.kit.filter(func(t: Dictionary) -> bool: return t.id == m).size() + int(held == m)
+	if m: n += c.kit.filter(func(t: Dictionary) -> bool: return t.id == m and not t.has("guest")).size() + int(held == m)
 	if item == "tarp": n += int(c.shelter.out)
 	if item == "pot": n += int(held == "pot") + Kitchen.heats(c).filter(func(h: Dictionary) -> bool: return h.has("pot") or h.has("brew") and Kitchen.MENU[h.brew.of][1] == "pot").size()
 	return n

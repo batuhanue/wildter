@@ -44,7 +44,7 @@ func _ready() -> void:
 func _screens(layer: CanvasLayer) -> void:
 	var report := Report.new(); report.game = game; add_child(report); var meter := Meter.new(); meter.report = report; meter.position = Vector2(24, 262); layer.add_child(meter); meter.show_it(Prefs.read("meter")); var tour := Tour.new(); tour.main = self; tour.report = report; var pace := Pace.new(); pace.report = report; report.pace = pace; tour.pace = pace; add_child(pace); tour.meter = meter; tour.position = Vector2(560, 150); layer.add_child(tour)
 	above.day = day; above.land = land; above.scenery = scenery; above.game = game; above.eye = cam; add_child(above)
-	var chart := BigMap.new(); chart.above = above; chart.game = game; chart.hud = hud; layer.add_child(chart); var sheet := Sheet.new(); sheet.game = game; sheet.hud = hud; layer.add_child(sheet); game.asked.connect(sheet.open); hud.chart.connect(chart.open)
+	var chart := BigMap.new(); chart.above = above; chart.game = game; chart.hud = hud; layer.add_child(chart); var sheet := Sheet.new(); sheet.game = game; sheet.hud = hud; layer.add_child(sheet); game.asked.connect(sheet.open); hud.chart.connect(chart.open); game.together.slept.connect(sheet.nap); game.together.changed.connect(sheet.company)
 	var menu := Menu.new(); menu.game = game; menu.hud = hud; menu.meter = meter; menu.report = report; menu.tour = tour; layer.add_child(menu); hud.menu.connect(menu.open)
 	var joy := Joy.new(); joy.game = game; joy.hud = hud; joy.menu = menu; joy.sheet = sheet; joy.chart = chart; add_child(joy)
 	var book := Catalogue.new(); book.game = game; book.hud = hud; layer.add_child(book); layer.move_child(book, menu.get_index()); game.browse.connect(book.open); joy.book = book; game.hud = hud

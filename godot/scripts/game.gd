@@ -31,6 +31,7 @@ var aim := {} ## what the eye is on
 var mark := Vector3.INF ## place put on the map
 var cinema := Cinema.new(); var hud: Hud; var fresh := false ## filmed moments; the screen; nobody has pressed start on a new game yet
 var story := Story.new(); var sights := Sights.new(); var retreats := Retreat.new(); var roofs := ShelterView.new(); var yard := CampsiteView.new(); var guide := Vector3.INF; var heard: Array[String] = [] ## the missions, the roof as it is built, where the step at hand is, sounds the screen asks for
+var together := Together.new(); var friends := TogetherView.new() ## camping together (K8): who is here, and how they look
 var leisure := Leisure.new(); var raised := 0.0; var lens := 70.0; var seeing := {}; var reading := {}; var shot := -1; var snapped := 0.0 ## free time (K7): how far the glass or the camera is up; its angle; what the glass is on; the stars being read; frames until the picture is taken; when the last one was
 var _seen := {running = false, job = "", load = false, trips = 0, litres = 0.0}
 var cam: Camera3D
@@ -62,6 +63,7 @@ func _ready() -> void:
 	camp.locals = residents.actors.duplicate()
 	for slot in residents.town.pool: camp.locals.append(slot.actor)
 	cinema.game = self; add_child(cinema); story.fact = _fact
+	together.game = self; add_child(together); friends.game = self; add_child(friends); camp.give = together.give; together.told.connect(func(s: String) -> void: say(s, 3.2))
 	reset(Vector3(NAN, 0, 0)); go_home(); recall()
 
 func recall() -> void: Freight.demo = Prefs.read("demo") and not Bot.on; quick = Prefs.read("pedal"); day.speed = Prefs.read("day_speed"); kick.amount = Prefs.read("shake"); zoom = Vector3(Prefs.read("cam_wide"), Prefs.read("cam_high"), Prefs.read("cam_far")); sound.recall()
@@ -285,7 +287,7 @@ func act() -> void:
 			match t.get("does", ""):
 				"lamp": camp.cabin_lit = not camp.cabin_lit; sound.ui("lamp", .5)
 				"tail": camp.trunk_open = not camp.trunk_open
-				"radio": sound.shot("radio", .5, 1, "Tyres"); say("Radyo: " + Weather.forecast(day.day, day.minutes), 4)
+				"radio": sound.shot("radio", .5, 1, "Tyres"); say("Radyo: " + Weather.forecast(day.day + day.shift, day.minutes), 4)
 				"sip": Kitchen.begin(camp, yaw)
 				_: asked.emit("sleep", {tent = camp.den})
 		"resident", "neighbor": asked.emit(t.kind, t)
@@ -518,7 +520,7 @@ func _physics_process(dt: float) -> void:
 			elif clock >= 1.35: phase = "CATCHING"; clock = 0; truck.lab.e = maxf(truck.lab.e, 1000 * TAU / 60)
 		"CATCHING": if clock >= .55:
 			phase = "RUNNING"; var t := day.day * 1440 + day.minutes
-			if absf(t - radio) >= 180: radio = t; sound.shot("radio", .5, 1, "Tyres"); camp.messages.append("Radyo: " + Weather.forecast(day.day, day.minutes)) # a word about the sky, not more than every three hours
+			if absf(t - radio) >= 180: radio = t; sound.shot("radio", .5, 1, "Tyres"); camp.messages.append("Radyo: " + Weather.forecast(day.day + day.shift, day.minutes)) # a word about the sky, not more than every three hours
 	var fuel := camp.fuel; fuel.step(dt, place() if walker else Vector3.INF, camp.beside(Fuel.FILLER.x, Fuel.FILLER.z), truck.linear_velocity.length())
 	if camp.hand.get("id", "") == "nozzle" and fuel.nozzle.is_empty(): camp.hand = {}
 	if phase == "RUNNING": fuel.burn(dt, truck.lab.et * truck.lab.e / 1000); phase = "RUNNING" if fuel.tank > 0 else "OFF"
@@ -691,6 +693,7 @@ func pose(dt: float) -> void:
 	view.soften(low, truck.normal, truck.tyre.twist, dt); var hung := t.slice(1); var hubs := truck.hubs(t[0], hung); tools.change(t[0], hubs); view.pose(cam.position, hubs, inside or walker != null and camp.den.get("id", "") == "berth", sin(PI * door / .65) * .82 if door > 0 else 0.0, smoothstep(0, 1, tail) * 1.75, truck.handwheel, [t[0].affine_inverse() * truck.beam(0, hung), t[0].affine_inverse() * truck.beam(1, hung)])
 	var rips := truck.kit.spare.torn; view.cut = view.cut + (Vector4(float(rips[0]), float(rips[1]), float(rips[2]), float(rips[3])) - view.cut).clampf(0, dt * 5) if rips.has(true) else Vector4.ZERO
 	view.lights((.72 if cinema.on else maxf(day.state.night, .5)) if lamps == 1 else 0.0 if lamps == 0 else day.state.night, phase == "RUNNING" or cinema.on)
+	if together.mates or friends.shown: friends.look(dt, cam.position)
 	RenderingServer.global_shader_parameter_set("w_car", at); RenderingServer.global_shader_parameter_set("w_car_way", Vector3(sin(heading), 0, cos(heading)))
 	Lap.mark("kamera ve araç"); fx.town(cam.position, day.state.night, dt, day.low); Lap.mark("kasaba ışıkları")
 	var go := 0.0 if frozen else dt

@@ -16,15 +16,19 @@ const GATE := {0: Vector2(0, 0), 1: Vector2(-1, 1), 2: Vector2(-1, -1), 3: Vecto
 ## What the Wildter does not say of itself: the shape of its tyres, its lamps, its dials, how far things open.
 const OWN := {tyre = [.24, .16, .43], tail = -1.9, lamps = [[.61, .18, .09615, .09615]], dome = [0, 1.0, -.7], beam = [0, .32, 2.12], box = [[-2.6, -1.7, -3.6], [2.6, 2.5, 2.8]]}
 var car := "" ## the one that is drawn
+var beams := true; var lidded := false ## false for a friend's car (K8): it brings no lamp of its own into the valley; its boot has a lid
 var parts: Array[Node] = []; var tale := {} ## the full numbers of it
 static func file(id: String) -> String: return "res://world/truck.res" if id == Cars.FIRST else "res://world/cars/%s.res" % id
 
 func _ready() -> void:
 	rows.resize(141); for k in ["paint", "glass", "shade"]: var m := ShaderMaterial.new(); m.shader = load("res://shaders/wildter%s.gdshader" % ("_glass" if k == "glass" else "")); mats[k] = m
 	var l := SpotLight3D.new(); l.light_color = Color("fff1d0"); l.spot_range = 62; l.spot_angle = rad_to_deg(.7); l.spot_attenuation = 1.2; l.spot_angle_attenuation = .8; l.visible = false # one wide beam stands in for the pair, as on the web
-	add_child(l); lamps.append(l); rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; rim.visible = false; add_child(hinge); hinge.add_child(rim)
+	if beams: add_child(l); lamps.append(l)
+	else: l.free()
+	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; rim.visible = false; add_child(hinge); hinge.add_child(rim)
 	var glow := StandardMaterial3D.new(); glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; glow.cull_mode = BaseMaterial3D.CULL_DISABLED; glow.albedo_color = Color("ffe6ae"); rim.material_override = glow
-	mats.shade.set_shader_parameter("thin", .014); wear(Cars.FIRST)
+	mats.shade.set_shader_parameter("thin", .014)
+	if beams: wear(Cars.FIRST)
 
 ## Draws another car from now on. The materials stay, so nothing is compiled anew; `pack` when it has been read already.
 func wear(id: String, pack: Resource = null) -> void:
@@ -38,7 +42,8 @@ func wear(id: String, pack: Resource = null) -> void:
 	for k in mats: mats[k].set_shader_parameter("tyre", v.call(tale.tyre)); mats[k].set_shader_parameter("age", v.call(tale.get("age", [.15, .35, 0]))); var c: Array = tale.get("crust", [0, 0, 0, -9]); mats[k].set_shader_parameter("crust", Vector4(c[0], c[1], c[2], c[3])); mats[k].set_shader_parameter("axles", Vector3(data.rig.hub0.at.y, data.rig.hub0.at.z, data.rig.hub2.at.z))
 	mats.paint.set_shader_parameter("lamp", lit); mats.paint.set_shader_parameter("tail", tale.tail); mats.paint.set_shader_parameter("dome", v.call(tale.dome))
 	var lo: Vector3 = v.call(tale.box[0]); var box := AABB(lo, v.call(tale.box[1]) - lo); var beam: Vector3 = v.call(Cars.of(id).spots.beam if Cars.of(id) else tale.beam)
-	lamps[0].transform = Transform3D(Basis.looking_at(Vector3(0, -.77, 12.08)), beam)
+	if lamps: lamps[0].transform = Transform3D(Basis.looking_at(Vector3(0, -.77, 12.08)), beam)
+	lidded = Cars.of(id).spots.has("boot") if Cars.of(id) else false
 	for id_ in data.meshes:
 		var o := MeshInstance3D.new(); o.mesh = data.meshes[id_]; var glass: bool = id_.ends_with("glass"); o.material_override = mats.glass if glass else mats.paint; o.custom_aabb = box; add_child(o); parts.append(o)
 		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -117,7 +122,7 @@ func pose(eye: Vector3, hubs: Array, inside := false, door := 0.0, trunk := 0.0,
 	if not other: gate = swing("gate", smoothstep(0, .62, trunk / 1.75) * 1.82); swing("hatch", smoothstep(.38, 1, trunk / 1.75) * 1.22)
 	else: # a window or a lid lifts first, the flap below it falls after
 		var both: bool = data.rig.gate.open != 0 and data.rig.hatch.open != 0; var k := trunk / 1.75; swing("hatch", smoothstep(0, .62 if both else 1.0, k) * data.rig.hatch.open); gate = swing("gate", smoothstep(.38 if both else 0.0, 1, k) * data.rig.gate.open)
-		if Cars.at.lidded or not data.carried or data.rig.gate.open == 0 or data.rig.spare.at.z > data.rig.gate.at.z + .25: gate = Transform3D()
+		if lidded or not data.carried or data.rig.gate.open == 0 or data.rig.spare.at.z > data.rig.gate.at.z + .25: gate = Transform3D()
 	move("spare", spare * Transform3D(Spare.rest().inverse(), Vector3.ZERO) * Transform3D(Basis(), -data.spare) if loose else gate); move("cargo", Transform3D() if cargo else GONE); move("cap", GONE if uncapped else Transform3D())
 	if camp != _camp: _pitch()
 	var steer := 0.0

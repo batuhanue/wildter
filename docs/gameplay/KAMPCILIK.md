@@ -17,7 +17,7 @@ Bu, telefonda oynanarak ölçülür. Henüz ölçülmedi.
 6. Görüntü kalitesi ve 60 kare hedefi aynı kalır. Karavan içi yalnız girilince çizilir, uzak kamp eşyası tek
    çağrıda toplanır, etkileşimler her karede değil olay geldiğinde çalışır. Işık sayısı oyun içinde değişmez.
 
-## Tespitler ve durum (3.0.20)
+## Tespitler ve durum (3.0.21)
 
 | Tespit | Kök neden | Durum |
 | --- | --- | --- |
@@ -72,8 +72,10 @@ ahşap ev olduğu gibi duruyor. Kurallar tek dosyada: `camping.gd`.
   makinesi ve albüm, yıldız izleme, mantar toplama ve mantar sote, seyahat günlüğü, yağmur suyu ve araç yıkama geldi.
   Yüzme, kürekli kayık, olta, radyo, hamak ve ateş başında oturma zaten vardı. Kalanlar: yürüyüş yolları, meyve,
   kitap, gitar, eşya temizliği, şelale ve mağara, közde patates.
-- **K8 · Birlikte kamp:** arkadaşlar aynı alanda farklı araçlarla buluşur; ortak ateş, eşya paylaşımı. Aynı görevi yapmak
-  zorunda değillerdir.
+- **K8 · Birlikte kamp** (3.0.21, ilk sürümü bitti): aşağıdaki "K8 ile gelenler" bölümüne bakın. Aynı ağdaki en çok
+  dört arkadaş aynı vadide buluşur: herkes kendi aracıyla görünür, ateşler ortaktır, herkesin kurduğu kamp herkeste
+  durur, eldeki eşya elden ele verilir, herkes yatınca sabah olur. Kimse aynı işi yapmak zorunda değildir. Kalanlar:
+  internet üzerinden buluşma (aracı sunucu ister), arkadaşın ocağı ve mutfağı, çarpışma, ad ve yazışma.
 
 ## K1 ile gelenler (3.0.14)
 
@@ -354,6 +356,61 @@ değildir; testlerin yer seçimi artık mantarı engel saymaz ve seçtiği yerde
 turda hamağın sallanması duvar saatinden oyunun kendi zamanına alındı (his aynı; test artık makinenin hızına bağlı
 değil).
 
+## K8 ile gelenler (3.0.21)
+
+Arkadaşlar aynı vadide, aynı kamp yerinde buluşur. Herkes kendi oyununu oynar: hikâye, para, ihtiyaçlar, çanta ve kamp
+seviyesi kimseyle paylaşılmaz; biri odun toplarken öteki kahve demler. Paylaşılan yalnız yerdir: kimin nerede olduğu,
+gök, bütün ateşler, herkesin kurduğu kamp ve elden ele verilen şey. Ortada sunucu yoktur: telefonlar aynı ağda (aynı
+Wi-Fi ya da birinin hotspot'u) doğrudan konuşur. Ad, hesap, kişisel veri gönderilmez; herkes ötekine "Arkadaşın" diye
+görünür. Kuralların hepsi `together.gd` içindedir; `together_view.gd` yalnız çizer.
+
+| Ne | Nasıl çalışır | Kanıt |
+| --- | --- | --- |
+| Buluşma | Kamp defterinin beşinci yaprağı "Birlikte". Biri "Kampı aç" der; ekranda kamp kodu çıkar (telefonun ev ağındaki adresinin sesli söylenebilen hâli, örneğin "1 00517"). Öteki aynı ağdaysa kampı "Yakındaki kamplar" listesinde aracıyla birlikte görür ve "Katıl" der; görmezse kodu yazar. En çok dört kişi. Kampı açan, ötekilerin söylediğini birbirine aktarır. Kod yalnız Wi-Fi ya da hotspot adresinden çıkar; mobil veri ağının adresi kullanılmaz. | `together_test`: kod gidiş dönüş, ev ağı dışındaki adres kodsuz, mobil ağ adresi kodsuz, yayının duyulması, sayfanın ekrana sığması, sayfa kapanınca dinlemenin durması |
+| Arkadaşın aracı | Herkes kendi aracıyla görünür (50 araçtan hangisindeyse). Yer saniyede 12 kez söylenir, arası yumuşatılır; paket gecikirse araç biraz ileri yürütülür. Direksiyon açısı, tekerin dönüşü, bagaj kapağı, tavan çadırı ve farın camı da gelir. Gece arkadaşın farının camı parlar ama yeri aydınlatmaz: ışık sayısı değişmez. | `together_test`: araç çizilir, ışık eklenmez; iki ayrı oyun sürecinde misafirin aracı doğru kimlikle görünür |
+| Arkadaşın kendisi | Araçtan inince kutulardan kurulu bir figür olur: yürürken kolu bacağı sallanır, sandalyeye oturunca kalçası oturağa gelir ve dizi bükülür, çadırda ve hamakta uzanır. Araçtayken gizlidir. Üstüne bakınca "Arkadaşın" yazar. | Görüntü: oturan ve ayakta duran iki arkadaş |
+| Haritada | Arkadaşın yeri büyük haritada sarı araç işaretiyle, "Arkadaşın" adıyla durur. | `together_test`: işaret listede; görüntü |
+| Ortak gök | Saat, gün hızı ve o günün havası kampı açanınkidir; katılan kendi takvimini kaybetmez, ayrılınca kendi havasına döner. Gece yarısını birlikte geçerler. | `together_test`: göğün izlenmesi, gece yarısı, kamp kapanınca kendi göğü |
+| Ortak ateş | Her ateş herkesindir: biri yakar, hepsi yanar görür; atılan odun herkeste artar, söndürülen herkeste söner. Buluşma anında birinde yanıp ötekinde olmayan ateş de söylenir, kimsenin odunu kaybolmaz. İki kişi aynı ateşe aynı anda dokunursa sonraki değişiklik geçer; tam aynı andaysa kampı açanınki. | `together_test`: iki yönde yakma ve odun, çakışma kuralı, hazır ocak taşı ve kurulan ateş |
+| Arkadaşın kampı | Kurduğu her şey (sandalye, masa, ocak, lamba, sandık, hamak, çadır, ateş yeri, kamp seviyesinin parçaları) herkeste aynı yerde durur, en çok 96 parça. Sandalyesine oturulur, çadırında yatılır, ateşinde ısınılır. Toplanmaz, ele alınmaz, lambası yakılıp söndürülmez: bakınca "Arkadaşının · Katlanır masa" yazar. Kayda girmez, kamp dükkânındaki sayıma girmez; arkadaş ayrılınca onunla gider. Vadinin ağacı, taşı bu yolla yerinden oynatılamaz. | `together_test`: kamp burada durur, kayda girmez, toplanmaz, masa kalkınca sandalye yerinde kalır, ağaç içeren düzen reddedilir |
+| Elden ele | Eldeki kamp eşyası, bir kucak odun ya da fincan ve tabak, arkadaşa bakıp "Ver" denince ona geçer. Eli doluysa düğme çıkmaz ("Arkadaşın · eli dolu"); yine de gönderilmişse ya da dört saniyede yanıt gelmezse eşya geri gelir. Hiçbir şey kaybolmaz, hiçbir şey çoğalmaz. | `together_test`: iki yönde verme, ret, süre aşımı; iki oyun sürecinde sandalye elden ele |
+| Birlikte uyku | Biri yatınca "Arkadaşın da yatınca sabah olur" yazar ve bekler; herkes yatınca gece herkes için birlikte geçer, kampı açanın istediği kadar. Kalkan beklemeyi bırakır. Yalnızken uyku eskisi gibidir. | `together_test`: tek kişi yatınca gece geçmez, herkes yatınca geçer; iki oyun sürecinde birlikte uyku |
+| Ayrılma | "Ayrıl" ya da "Kampı kapat". Kampı açan kapatırsa herkes "Kamp kapandı" görür; hat koparsa "Bağlantı koptu". Ana menüye dönmek de ayrılmaktır. Ayrılınca arkadaşların kampı ve araçları gider, kendi oyunun olduğu gibi kalır. | `together_test`: ayrılma temizliği, kamp kapanması, bulunamayan kampta süre aşımı |
+| Paket denetimi | Gelen her paket açılmadan önce biçim ve sınır denetiminden geçer: yer haritanın içinde, eşya listede, boyut ve sayı sınırlı, araç katalogda. Geçmeyen okunmadan atılır; başkasının adına konuşan paket sayılmaz; yirmiden çok bozuk paket yollayan hattan çıkarılır. Sürüm ayrıysa "Sürümler farklı" denir. | `together_test`: sahte, bozuk ve yetkisiz paketler, çöp yollayanın çıkarılması, sürüm reddi |
+
+Bilinen eksikler:
+
+- Yalnız aynı ağda çalışır (aynı Wi-Fi ya da birinin hotspot'u). İnternet üzerinden buluşmak için arada bir sunucu
+  gerekir; yapılmadı, karar bekliyor.
+- Telefonda denenmedi. Test, bilgisayarda iki ayrı oyun sürecini birbirine bağlar. Kimi ağlar ve kimi telefonlar
+  yayın paketini geçirmez; o zaman kamp listede çıkmaz, kod yazılır. Misafir ağı gibi cihazları birbirinden ayıran
+  ağlarda hiç bağlanmaz.
+- Arkadaşın aracı ve figürü çarpışmaz, içinden geçilir. Süspansiyonun hareketi gelmez: tekerler durma yüksekliğinde
+  döner. Arkadaşın motorunun sesi duyulmaz.
+- Ateş dışındaki eşya durumu eşitlenmez: arkadaşın ocağındaki tencere, sandığının içi, hamağının sallanması yalnız
+  onda görünür.
+- Dünyadaki değişiklikler kişiye özel kalır: birinin kestiği ağacı öteki ayakta görür; mantarlar, taşlar, yükler
+  ve hayvanların yeri de öyle.
+- Birlikte balık tutmak, yan yana durup herkesin kendi oltasını atmasıdır; göldeki balıklar ortak değildir.
+- Ad, yazışma, ses yok. Figür gri kutudur ve herkeste aynı renktedir.
+- Uygulama artık ağ izni ister (dört izin, yalnız yerel ağ için). Oyun hiçbir sunucuya bağlanmaz.
+
+Ses, ışık, model: yeni ses yok (verip alırken eldeki "göz atma" sesi çalar), yeni ışık yok, yeni model ve doku yok.
+Figür yedi parçadır (gövde ve baş tek parça, iki uyluk, iki baldır, iki kol; toplam 15 kutu, 180 üçgen), eldeki düz
+gölgelendiriciyle çizilir.
+
+Kod: `together.gd` (buluşma, paketler ve denetimi, gök, ateş, kamp düzeni, verme, uyku), `together_view.gd`
+(arkadaşın aracı ve figürü), `truck_view.gd` (farsız misafir aracı), `day.gd` (gün kayması), `camp.gd` (arkadaşa
+bakma ve verme, arkadaşın eşyası), `things.gd`, `camping.gd` (misafir eşyası kayda ve sayıma girmez), `sheet.gd`
+(Birlikte yaprağı, birlikte uyku), `big_map.gd` (işaret), `game.gd`, `main.gd`, `menu.gd`, `export_presets.cfg`
+(ağ izinleri). Test: `together_test` (79 denetim).
+
+Yolda öğrenilenler: (1) ENet hattı, kendi `poll()` çağrısının içinden gelen bir işaretin içinde kapatılırsa oyun
+çöker; gelenler ve gidenler önce sıraya yazılır, okuma bittikten sonra işlenir. (2) Kampı açan "kapandı" deyip hattı
+aynı anda kapatırsa söz yola çıkmadan hat düşer ve misafir "Bağlantı koptu" görür; hat yarım saniye sonra kapanır.
+(3) Oturan oyuncunun ayağı kalktığı yerde kalır, gözü oturağa gider; arkadaşa söylenen yer gözün yeridir, yoksa
+oturan arkadaş sandalyenin yanında ayakta görünür.
+
 ## Ölçüm
 
 - Yeni ışık yok, yeni çizim çağrısı yok: karavan ve tavan çadırı gözü eldeki araç modelinin içine koyar.
@@ -405,4 +462,16 @@ değil).
     (başsız ölçüm, bilgisayarda).
   - Kamp defteri, albüm ve Gezi rafı yalnız pencere açıkken çizilir. Fotoğraf çekimde bir kez diske yazılır
     (640 piksel JPEG).
+- K8 (3.0.21), Ultra, 1300×600 (bilgisayarda), Çamlıgöl Kampı, aynı yer ve aynı bakış, önce/sonra:
+  - Gündüz (17:00), yalnızken: 827 çizim çağrısı, 2.614.331 üçgen. İki arkadaşın kampı (çadır, ateş yeri, sandalye,
+    masa) ve iki figür gelince, araçları daha yüklenmeden: 859 çağrı, 2.618.580 üçgen (+32, +4.249). İki araç da
+    görüntüye girince: 868 çağrı, 3.182.309 üçgen (+41, +567.978; iki koşuda aynı).
+  - Gece (21:30), aynı sahne: 821–822 → 876 çağrı, 2.626.485 → 3.194.585 üçgen (+54, +568.100).
+  - Üçgenlerin neredeyse hepsi iki aracın kendi modelidir: arkadaşın aracı, oyuncunun kendi aracıyla aynı modelle ve
+    aynı ayrıntıyla çizilir, uzaklaştıkça motorun kendi ayrıntı kademeleriyle hafifler. Dört kişilik kampta en kötü
+    durumda üç araç daha demektir. Figür yedi çizim, 180 üçgendir.
+  - Yeni ışık yok: arkadaşın farı açıkken yalnız camı parlar. Işık sayısı buluşunca da, ayrılınca da değişmez
+    (`together_test` bunu denetler).
+  - Ağ: her oyuncu yerini saniyede 12 kez söyler (180 baytlık paket); ateş, kamp düzeni, verme ve uyku yalnız
+    değişince gider. Yalnızken hiçbir ağ işi çalışmaz; yayın yalnız Birlikte yaprağı açıkken dinlenir.
 - Telefonda henüz ölçülmedi.
