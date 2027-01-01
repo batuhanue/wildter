@@ -159,5 +159,9 @@ func _ready() -> void:
 	t2.restore({road = 2, lamp = 9, gift = "altın", lit_by = 4, laid = "evet", road_at = "x"}); check("bozuk kayıt reddedilir", t2.road == 0 and t2.lamp == 0 and t2.gift == "" and t2.lit_by == "" and not t2.laid and t2.road_at == -1)
 	t2.restore({road = 4, lamp = 3}); check("teşekkürü seçilmemişse yine sorar", t2.road == 3); h2.restore({log = [[1, "patika", ""], [2, "yalan", ""], "x", [3, "erzak", 5]], night = "x"}); check("ateş başı bozuk kaydı almaz", h2.log.size() == 2 and h2.night == 0)
 	t2.restore(null); check("eski kayıtta çam henüz serilmemiş sayılır", not t2.laid or t2.road == 0)
+	# The game's own second hand calls it: nobody in this file does from here on.
+	b.who.clear(); tr.restore({laid = true, road = 5, lamp = 5}); g.freight.wood_share = "camp"; clock(70, 1200); await wait(75)
+	check("oyunun kendi sayacı defteri işletir", "kereste" in b.of("cem").deeds and tr.post.lit)
+	clock(71, 600); await wait(75); check("fener sabah kendi söner", not tr.post.lit)
 	print("%d kontrol, %d hata" % [n, bad]); get_tree().quit(1 if bad else 0)
 const Population_ := preload("res://scripts/population.gd")

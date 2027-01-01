@@ -183,7 +183,7 @@ func _watch() -> void:
 	if n % 60 == 15: _waits()
 	if n % 60 == 30: camp.regrow(leisure.regrown((day.day - 1) * 1440 + day.minutes))
 	if n % 60 == 45: director.tick(self)
-	if n % 60 == 50: _people()
+	if n % 60 == 0: _people() # only every fifteenth frame gets this far: 0, 15, 30 and 45 are the slots there are
 func _hearth() -> String: return hearth.tell(self) ## what Cem Usta tells by the fire tonight
 ## Once a second: the good turns the valley has seen of the player, and the two troubles (Adım 3).
 func _people() -> void:
