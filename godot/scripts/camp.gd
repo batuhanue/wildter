@@ -22,6 +22,7 @@ var can := WATER.start; var keg := 0.0; var ways := {}; var tank := 1.0; var hol
 var campsite := Campsite.new(); var nailing := {}; var handy := false; var armed := 0.0; var stash := 0; var _spotted := {x = INF, z = 0.0, yaw = 0.0, why = ""} ## the own camp; its piece on the arc; the truck stands by; a second press strikes it; logs of a rack taken down
 var tell := func(_what: String, _n := 1.0) -> void: pass ## what was done, for the story
 var fresh := {} ## the finds as the valley first had them
+var mates: Array = []; var give := func(_to: String) -> String: return "" ## camping together (K8): the friends about {uid, at, foot, hold, car}; how a thing is handed to one
 
 func _init(t: Things, n: Needs, car: Truck) -> void:
 	things = t; needs = n; truck = car; barns = Barns.new(t.ground); hangar = Hangar.new(t.ground); for id in ["matches", "tarp", "pot", "rod"]: trunk.add(id)
@@ -253,6 +254,10 @@ func _see(p: Vector3, reach: float, least: float) -> bool:
 	if s >= _score: return false
 	_score = s; return true
 func _take(kind: String, p: Vector3, name_: String, icon: String, e: String, x := "", x_icon := "", more := {}) -> void:
+	if more.get("site", {}).has("guest"): # a friend's gear (K8): used where it stands, never taken up or switched
+		name_ = "Arkadaşının · " + name_
+		if e == "Eline al": e = ""
+		if x == "Eline al" or kind == "lantern": x = ""
 	if _scan: # a tyre can always be let down and every rock lifted: those only when looked at
 		if p != Vector3.INF and (e or x) and icon != "minus" and kind != "roof" and not _marks.any(func(m: Dictionary) -> bool: return p.distance_squared_to(m.at) < .3): _marks.append({kind = kind, at = p, icon = icon if e else x_icon, main = false})
 		return
@@ -296,6 +301,9 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 		elif f.lit: _take("fire", p, "Kamp ateşi · " + clock_text(f.fuel), "fire", "Pişir" if cooks else "Balık pişir" if bag.count("fish") else "Söndür", stoke, s_icon, {fire = f})
 		elif f.fuel <= 0: _take("fire", p, "Ocak boş" if stoke else "Ocak boş · çalı gerek", "fire", "", stoke, s_icon, {fire = f})
 		else: _take("fire", p, "Kamp ateşi" if match_ else "Kibrit bagajda", "fire", "Yak" if match_ else "", stoke, s_icon, {fire = f})
+	for m: Dictionary in mates: # a friend on foot: what is in the hand can be handed over
+		if not m.foot or absf(m.at.x - eye.x) > 4 or absf(m.at.z - eye.z) > 4: continue
+		var p: Vector3 = m.at + Vector3(0, 1.15, 0); if _see(p, Together.REACH, .3): _take("mate", p, "Arkadaşın · eli dolu" if m.hold else "Arkadaşın", "hand", "Ver" if hand and not m.hold else "", "", "", {mate = m.uid})
 	for t in tents:
 		var d := Vector2(eye.x - t.x, eye.z - t.z); var l := maxf(.001, d.length()); if l > 6: continue
 		var in_ := minf(l, 1.45) / l if t.fixed else 0.0; var p := Vector3(t.x + d.x * in_, t.y + .65, t.z + d.y * in_)
@@ -593,6 +601,7 @@ func _fuel(eye: Vector3, held: String) -> void:
 ## The main action. Sitting, sleeping and the trunk window belong to the game (it asks for `kind`).
 func use(t: Dictionary) -> String:
 	match t.get("kind", ""):
+		"mate": return give.call(t.mate)
 		"hood": hood_open = not hood_open; return ""
 		"roost":
 			var at := truck.global_position
@@ -775,6 +784,7 @@ func sheltered(p: Vector3) -> bool:
 	return true
 ## A piece of gear back into the hand: not a table with a lamp still on it, and a pot on the stove comes off first.
 func take_up(s: Dictionary) -> String:
+	if s.has("guest"): return "Arkadaşının eşyası · kullanabilirsin, toplayamazsın"
 	if hand: return "Elin dolu"
 	if Outfit.TOP.has(s.id) and kit.any(func(t: Dictionary) -> bool: var l := Outfit.local(s, t.x, t.z); return t.id in Outfit.SMALL and absf(t.y - s.y - Outfit.TOP[s.id]) < .05 and absf(l.x) < s.w / 2 and absf(l.y) < s.d / 2): return "Önce üstündekileri al"
 	if s.has("brew"): return "Önce üstündekini al"
@@ -1020,7 +1030,7 @@ func snapshot() -> Dictionary:
 			racks_.append([i, rack.left, clock - rack.at])
 	return {barns = barns.snapshot(), hangar = hangar.snapshot(), campsite = campsite.snapshot(), stash = racks.filter(func(k: Dictionary) -> bool: return k.has("camp")).reduce(func(_n: int, k: Dictionary) -> int: return k.left, stash), can = can, keg = keg, ways = ways.keys(), record = record, shelter = shelter.snapshot(), bag = bag.save(), trunk = trunk.save(), store = store.save(), galley = galley.save(), flask = [flask.of, flask.n, clock - flask.at] if flask else [], things = things.snapshot(), hand = {} if Kitchen.SERVE.has(hand.get("id", "")) else hand, gear = truck.kit.snapshot(), fuel = fuel.snapshot(), roof = roof, racks = racks_, charge = charge, tank = tank,
 		fires = fires.filter(func(f: Dictionary) -> bool: return not f.fixed).map(func(f: Dictionary) -> Array: return [f.x, f.z, f.yaw, f.fuel, int(f.lit)]), tents = tents.filter(func(f: Dictionary) -> bool: return not f.fixed and f.id != "shelter").map(func(f: Dictionary) -> Array: return [f.x, f.z, f.yaw]),
-		camps = fires.filter(func(f: Dictionary) -> bool: return f.fixed and (f.lit or f.fuel > 0)).map(func(f: Dictionary) -> Array: return [f.id, f.fuel, int(f.lit)]), found = fresh.keys(), drops = finds.filter(func(s: Dictionary) -> bool: return s.n < 0).map(func(s: Dictionary) -> Array: return [s.kind, s.x, s.z, s.yaw]),
+		camps = fires.filter(func(f: Dictionary) -> bool: return f.fixed and not f.has("guest") and (f.lit or f.fuel > 0)).map(func(f: Dictionary) -> Array: return [f.id, f.fuel, int(f.lit)]), found = fresh.keys(), drops = finds.filter(func(s: Dictionary) -> bool: return s.n < 0).map(func(s: Dictionary) -> Array: return [s.kind, s.x, s.z, s.yaw]),
 		axe = things.all("block").filter(func(s: Dictionary) -> bool: return s.id == "chop_block_bare").map(func(s: Dictionary) -> Array: return [s.x, s.z]), fruit = fruit.map(func(t: Dictionary) -> float: return maxf(0, t.ready - clock)), needs = [needs.hunger, needs.thirst, needs.hygiene, needs.energy, needs.warmth, snappedf(needs.wet, .01)]}
 
 ## Into a fresh valley only: the game is started again for another save.

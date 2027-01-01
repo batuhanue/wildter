@@ -112,6 +112,18 @@ görev değil, hiçbiri para ya da kilit değil. Yapılmayanlar: yürüyüş yol
 ve mağara, ürkek yaban hayvanı. Tablo ve kanıtlar: [`KAMPCILIK.md`](KAMPCILIK.md) · "K7 ile gelenler". Kod:
 `leisure.gd`, `leisure_view.gd`, `camp.gd`, `sheet.gd`, `tools/godot/art/forage.*`. Test: `leisure_test` (99 denetim).
 
+## 3.0.21 ile gelenler · birlikte kamp (K8)
+
+Kampçılık sırasının son adımı. Aynı ağdaki (aynı Wi-Fi ya da birinin hotspot'u) en çok dört arkadaş aynı vadide
+buluşur: biri kamp defterinin "Birlikte" yaprağından kampı açar, ötekiler onu listede görür ya da kodunu yazar.
+Herkes kendi aracıyla görünür, araçtan inince bir figür olur; haritada yeri durur. Gök ortaktır (kampı açanın saati
+ve havası), bütün ateşler ortaktır, herkesin kurduğu kamp herkeste durur ve kullanılır, eldeki eşya arkadaşa
+verilir, herkes yatınca sabah olur. Hikâye, para, ihtiyaçlar ve çanta kişiye özel kalır: kimse aynı işi yapmak
+zorunda değildir. Sunucu yoktur, ad ve kişisel veri gönderilmez, birlikte oynanan hiçbir şey kayda girmez.
+Yapılmayanlar: internet üzerinden buluşma (aracı sunucu ister, karar bekliyor), çarpışma, arkadaşın ocağı ve
+mutfağı, ad ve yazışma. Telefonda denenmedi. Tablo ve kanıtlar: [`KAMPCILIK.md`](KAMPCILIK.md) · "K8 ile gelenler".
+Kod: `together.gd`, `together_view.gd`, `camp.gd`, `sheet.gd`. Test: `together_test` (79 denetim).
+
 ## Eksikler ve durum
 
 Durum sütunu koda bakılarak yazıldı. "Ölçülmedi" yazan yerde henüz deneme yapılmadı.
@@ -149,7 +161,9 @@ yedi eşya), 3.0.16 ile K3 (kahve ve mutfak: dokuz tarif, termos, içerken manza
 (evden ve telden uzak altı yalnız kamp yeri), 3.0.18 ile K5 (hava ve atmosfer: çukur ve göl sisi, kar, nefes buharı,
 ıslanan eşya, tentede damla), 3.0.19 ile K6 (kamp dükkânı ve ilerleme: beş yol, kamp defteri, geri verme, su deposu,
 buzluk), 3.0.20 ile K7 (serbest zaman: dürbün, fotoğraf ve albüm, yıldızlar, mantar, günlük, yağmur suyu, araç
-yıkama) bitti; sıradaki K8, birlikte kamp. Açık harita kararı: sürüş süresi
+yıkama), 3.0.21 ile K8 (birlikte kamp: aynı ağda buluşma, ortak ateş, arkadaşın kampı, elden ele verme, birlikte
+uyku) bitti. Kampçılık sırası (K0–K8) böylece tamamlandı; her adımın kalanları `KAMPCILIK.md` içinde yazılı. Sıradaki:
+Adım 2. Açık harita kararı: sürüş süresi
 hedefleri (5–20 dk) bu haritada tutmuyor, ölçülen 2,6–4,9 dk. Kabul ölçüsü tek cümle: oyuncu
 hiçbir görev yapmadan 45 dakika kendi kampında keyifle kalabiliyor mu. Telefonda oynanarak ölçülür; henüz ölçülmedi.
 
@@ -191,6 +205,8 @@ Gri kutuların hepsi (insanlar, şantiyeler, iskele, tünel ağzı) sanat yönü
 2. **CLAUDE.md.** "Oyunda insan karakter (NPC) yok" satırı artık doğru değil. Düzeltilsin mi?
 3. **Web.** Web oyunu yeni hikâye düzenini almıyor ve CI bu yüzden kırmızı. İki yol var: web kopyasını Godot'a eşitlemek
    (web oyununda görevler değişir) ya da eşitlik kontrolünü testten çıkarmak (web eski hikâyesiyle kalır).
+4. **İnternet üzerinden birlikte kamp.** K8 yalnız aynı ağda çalışır. Ayrı evlerdeki arkadaşların buluşması için arada
+   bir sunucu gerekir (yalnız paketleri aktaran küçük bir sunucu yeter). Kurulsun mu?
 
 ## Ölçüm
 

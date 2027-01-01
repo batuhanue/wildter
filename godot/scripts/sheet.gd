@@ -42,7 +42,7 @@ func close() -> void:
 	if asleep: return
 	game.residents.talking = -1
 	game.residents.town.speaking = -1
-	visible = false; hud.visible = true; game.camp.trunk_open = false; game.camp.chest_open = false
+	visible = false; hud.visible = true; game.camp.trunk_open = false; game.camp.chest_open = false; game.together.seek(false)
 
 func _put(c: Control, at: Vector2, size_ := Vector2.ZERO) -> Control: body.add_child(c); c.position = at; c.size = size_ if size_ else c.get_combined_minimum_size(); return c
 func draw_() -> void:
@@ -55,7 +55,7 @@ func draw_() -> void:
 		"neighbor": _neighbor()
 		"shop": _shop()
 		"kitchen": _kitchen()
-		"ways": _book(_sheet(990, 650, "Kamp defteri", _camper() if leaf == 0 else game.leisure.brief(leaf)))
+		"ways": _book(_sheet(990, 650, "Kamp defteri", _camper() if leaf == 0 else _company() if leaf == 4 else game.leisure.brief(leaf)))
 		"setup": _setup()
 		_: _bag()
 
@@ -568,13 +568,52 @@ var leaf := 0; var turn := 0; var big := -1 ## which leaf, which page of it, whi
 func _book(o: Vector2) -> void:
 	var cross := body.get_child(body.get_child_count() - 1) as Control
 	var b := Ui.button("Geri", func() -> void: page = back; draw_(), false, "", 21, Vector2(104, 54), true); _put(b, cross.position); b.position.x = cross.position.x - 10 - b.size.x
-	var names := ["Yollar", "Günlük", "Gözlem", "Albüm"]
-	for i in names.size(): _put(Ui.button(names[i], func() -> void: leaf = i; turn = 0; big = -1; draw_(), leaf == i, "", 21, Vector2(118, 50)), o + Vector2(236 + i * 124, -80))
+	var names := ["Yollar", "Günlük", "Gözlem", "Albüm", "Birlikte"]
+	for i in names.size():
+		var t := Ui.button(names[i], func() -> void: leaf = i; turn = 0; big = -1; draw_(), leaf == i, "", 19, Vector2(94, 50))
+		for k in ["normal", "hover", "pressed", "disabled", "focus"]: var e := t.get_theme_stylebox(k); e.content_margin_left = 5; e.content_margin_right = 5
+		_put(t, o + Vector2(236 + i * 98, -80), Vector2(94, 50))
+	if leaf != 4: game.together.seek(false)
 	match leaf:
 		1: _diary(o)
 		2: _seen(o)
 		3: _album(o)
+		4: _mates(o)
 		_: _ways(o)
+
+## Camping together (K8): open the camp, find one on the network or by its code, and see who is here.
+var _code := ""
+func _company() -> String:
+	var t := game.together; var n := t.mates.size()
+	return ("Kampın açık · %d arkadaş" % n if n else "Kampın açık") if t.phase == "open" else "Birlikte · %d kişi" % (n + 1) if t.phase == "joined" else "Kampa gidiliyor…" if t.phase == "joining" else "Aynı ağda buluşulur" # short: the leaves' tabs begin beside it
+func company() -> void:
+	if visible and page == "ways" and leaf == 4 and not get_viewport().gui_get_focus_owner() is LineEdit: draw_()
+func _meet(s: String) -> void:
+	if s: _say(s)
+	draw_()
+func _mates(o: Vector2) -> void:
+	var t := game.together; t.seek(t.phase == "")
+	if t.phase == "joining": _put(Ui.label("Kampa gidiliyor…", 28), o + Vector2(0, 40)); _put(Ui.button("Vazgeç", func() -> void: t.leave(); draw_(), false, "", 22, Vector2(170, 56)), o + Vector2(0, 100)); return
+	if t.phase == "":
+		_card(o, Vector2(452, 232)); _pic("tent", o + Vector2(20, 20), 40, Ui.AMBER); _put(Ui.label("Kampını aç", 26), o + Vector2(76, 22)); var l := Ui.label("Aynı Wi-Fi ya da birinizin hotspot'u gerekir. Arkadaşın kampı listede görür.", 19, Ui.FADED); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.vertical_alignment = VERTICAL_ALIGNMENT_TOP; l.clip_text = true; _put(l, o + Vector2(20, 72), Vector2(412, 84))
+		_put(Ui.button("Kampı aç", func() -> void: _meet(t.open()), true, "", 22, Vector2(200, 56)), o + Vector2(20, 160))
+		var r := o + Vector2(474, 0); _card(r, Vector2(452, 232)); _pic("map", r + Vector2(20, 20), 40); _put(Ui.label("Bir kampa katıl", 26), r + Vector2(76, 22)); var w := Ui.label("Arkadaşının ekranındaki kamp kodunu yaz.", 19, Ui.FADED); _put(w, r + Vector2(20, 72))
+		var e := LineEdit.new(); e.placeholder_text = "Kamp kodu"; e.text = _code; e.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER; e.max_length = 15; e.add_theme_font_size_override("font_size", 24); e.text_changed.connect(func(s: String) -> void: _code = s); _put(e, r + Vector2(20, 160), Vector2(230, 56))
+		_put(Ui.button("Katıl", func() -> void: _meet(t.join(_code)), false, "", 22, Vector2(150, 56)), r + Vector2(262, 160))
+		_put(Ui.label("Yakındaki kamplar", 22), o + Vector2(0, 254)); var y := 292.0
+		if t.found.is_empty(): _put(Ui.label("Aranıyor… Açık bir kamp bulununca burada görünür.", 19, Ui.FADED), o + Vector2(0, y))
+		for ip: String in t.found.keys().slice(0, 3):
+			var f: Dictionary = t.found[ip]; var at := o + Vector2(0, y); _card(at, Vector2(926, 64)); _pic("truck", at + Vector2(16, 14), 36); _put(Ui.label("%s · %d kişi" % [Cars.title(f.car), f.n], 22), at + Vector2(66, 8)); _put(Ui.label("Kod " + Together.pretty(f.code), 18, Ui.FADED), at + Vector2(66, 36))
+			_put(Ui.button("Katıl", func() -> void: _meet(t.join(ip)), true, "", 21, Vector2(140, 48)), at + Vector2(772, 8)); y += 74
+		return
+	var mine := t.phase == "open"; var c := Together.code(Together.home()); _card(o, Vector2(926, 112), true); _pic("tent", o + Vector2(20, 34), 44, Ui.AMBER)
+	_put(Ui.label("Kamp kodu  " + Together.pretty(c) if mine and c else "Kampın açık" if mine else "Birlikte kamptasınız", 30), o + Vector2(84, 18)); _put(Ui.label(("Arkadaşın bu kodu yazar ya da kampı listede görür" if c else "Wi-Fi ya da hotspot yok · arkadaşın bu kampı bulamaz") if mine else "Ateşler ortak · elindekini ver · herkes yatınca sabah olur", 19, Ui.FADED), o + Vector2(84, 64))
+	_put(Ui.button("Kampı kapat" if mine else "Ayrıl", func() -> void: t.leave("Kamp kapandı" if mine else "Kamptan ayrıldın"); draw_(), false, "", 21, Vector2(170, 52)), o + Vector2(738, 30))
+	var y := 132.0; var here := game.place(); var rows := [["Sen", Cars.title(game.truck.id), ""]]
+	for m: Dictionary in t.mates.values(): var s: Dictionary = t.pose(m) if m.b else {}; rows.append(["Arkadaşın", Cars.title(m.car), "%d m" % roundi(here.distance_to(s.foot if s.flags & Together.FOOT else s.at.origin)) if s else "geliyor…"])
+	for r: Array in rows:
+		var at := o + Vector2(0, y); _card(at, Vector2(926, 60)); _pic("truck", at + Vector2(16, 12), 36); _put(Ui.label(r[0], 22), at + Vector2(66, 14)); _put(Ui.label(r[1], 20, Ui.FADED), at + Vector2(220, 16)); var d := Ui.label(r[2], 20, Ui.FADED); d.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _put(d, at + Vector2(700, 16), Vector2(206, 28)); y += 68
+	if mine: _put(Ui.label("Ateşler ortak · elindekini arkadaşına ver · herkes yatınca sabah olur", 19, Ui.FADED), o + Vector2(2, y + 6))
 ## Rows and cards of the notebook come in one after the other.
 func _enter(n: Control, i: int, from := Vector2(26, 0)) -> void:
 	var to := n.position; n.modulate.a = 0; n.position = to + from; var t := n.create_tween().set_parallel(); t.tween_property(n, "modulate:a", 1.0, .22).set_delay(i * .045); t.tween_property(n, "position", to, .34).set_delay(i * .045).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -753,8 +792,15 @@ func _sleep() -> void:
 	_put(Ui.label("Uyku süresi", 21), o + Vector2(0, 170)); _put(Ui.slider(clampf(roundf(gone / 60), 1, 23), 1, 23, 1, func(v: float) -> void: hours = v; n.text = "%d saat uyku" % v, 470), o + Vector2(180, 156)).drag_ended.connect(func(_c: bool) -> void: draw_())
 	_put(Ui.button("Uyu", rest, true, "moon", 26, Vector2(200, 62)), o + Vector2(456, 236)); _put(Ui.button("Vazgeç", close, false, "", 24, Vector2(160, 62)), o + Vector2(282, 236))
 
-func rest() -> void:
+## A night together (K8): everybody asked for it, and it passes for all at once.
+func nap(t: Dictionary, h: float) -> void:
 	if asleep: return
+	tent = t; hours = h; until = 0.0; page = "sleep"; visible = true; hud.visible = false; hud.let_go()
+	for c in body.get_children(): body.remove_child(c); c.queue_free()
+	rest(true)
+func rest(all := false) -> void:
+	if asleep: return
+	if not all and game.together.lie(tent, until, hours): close(); game.say("Arkadaşın da yatınca sabah olur", 4); return
 	asleep = true; words.text = "Uyunuyor…"; var t := create_tween(); t.tween_property(veil, "modulate:a", 1.0, .7); await t.finished
 	var v := game.freight.valley
 	v.sync(game.day.day,game.day.minutes,game.freight)

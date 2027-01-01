@@ -15,7 +15,7 @@ func _ready() -> void:
 ## The first screen: the cover, the name and two choices, laid out like the web game's. The world draws a few
 ## frames behind it, so its shaders are ready before anyone moves.
 func start() -> void:
-	_finish_warm()
+	_finish_warm(); if game and game.together.phase: game.together.leave()
 	hud.visible = false; game.frozen = true; visible = true; title = true; back.texture = load("res://ui/cover.webp"); back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; back.move_to_front(); body.move_to_front(); go("main")
 	if DisplayServer.get_name() == "headless": return
 	var omni := OmniLight3D.new(); omni.omni_range = 85.0; omni.light_energy = .001; omni.visible = false

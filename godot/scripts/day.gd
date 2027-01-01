@@ -12,7 +12,7 @@ static var P := {
 	zenith = [0x4a94c0, 0x63aebd],
 	power = [1.58, 1.55], force = [4.35, 5.25], shine = [.32, .48], thick = .0009}
 var minutes := 9.0 * 60.0
-var day := 1
+var day := 1; var shift := 0 ## camping together (K8) the sky is that of whoever opened the camp: so many days from one's own
 var sun := DirectionalLight3D.new()
 var env := Environment.new()
 var dome := MeshInstance3D.new()
@@ -99,7 +99,7 @@ func tick(dt: float, eye: Vector3) -> void:
 	if minutes >= 1440.0: minutes -= 1440.0; day += 1
 	var c := calc(clampf(minutes, 480, 1044) if aloft else minutes); state = c; var q := Quality.current()
 	if hold != null: weather = hold
-	elif asked <= 0 or dt > 1: asked = 6; weather = Weather.at(day, minutes)
+	elif asked <= 0 or dt > 1: asked = 6; weather = Weather.at(day + shift, minutes)
 	asked -= 1; var grey := 0.0 if aloft else weather.x
 	# Two suns share the day: the clear one of noon and the golden one either side of it (`gold`); dusk is redder still.
 	var gold: float = c.gold * (1 - .85 * grey); low = smoothstep(.60, .78, c.gold)
