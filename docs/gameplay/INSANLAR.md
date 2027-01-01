@@ -136,9 +136,10 @@ saniyede bir kez çalışan birkaç karşılaştırmadır; kare süresine ölç�
 
 - `godot/tests/bonds_test` (66 denetim): defter kuralları, söz (tutulan, geciken, tutulamayan, unutulan), fiyat, kayıt,
   konuşma verisinin denetimi, yasak sözcük taraması, bütün hâllerde konuşmaların yürütülmesi.
-- `godot/tests/people_test` (134 denetim): oyunun içinde iki ana karakter, iki derdin bütün yolları, market indirimi,
-  Kişiler sayfası, harita işaretleri, ateş başı, kayıt ve geri yükleme.
-- Bütün zincir (3.0.25): 58 test, 11.745 denetim, 0 hata. Önceki sürümde 56 test, 11.556 denetim.
+- `godot/tests/people_test` (137 denetim): oyunun içinde iki ana karakter, iki derdin bütün yolları, market indirimi,
+  Kişiler sayfası, harita işaretleri, ateş başı, kayıt ve geri yükleme. Son üç denetim kuralları elle çağırmaz:
+  oyunun kendi saniyelik sayacının defteri, feneri ve ateş başını işlettiğini sınar.
+- Bütün zincir (3.0.25): 58 test, 11.761 denetim, 0 hata. Önceki sürümde 56 test, 11.556 denetim.
 - Üç eski test yeni dünyaya uyduruldu, beklediği davranış değişmedi: `camp_test` ve `trouble_test` yerde kalan
   gövde ve dalları sayarken patikadaki çamı saymaz; `trade_test` odunluk süresini tam dakikadan başlatır (saat kare
   sürelerinin toplamıdır, kesirli başlangıçta son basamak oynuyordu).
