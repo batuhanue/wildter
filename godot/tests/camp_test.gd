@@ -27,8 +27,8 @@ func _ready() -> void:
 	# The camp's own fire, with its pot.
 	var f: Dictionary = near.call(c.fires.duplicate()); await face(f.x, f.z, .35, 1.6); check("ocak boş başlar: " + kind(), kind() == "fire" and g.aim.e == "" and f.fuel == 0); c.bag.add("brush", 3); c.bag.add("matches"); g._aim(); check("çalı atılır", g.aim.x == "Çalı at"); for i in 3: g.press("alt")
 	check("yakılır: " + g.aim.e, g.aim.e == "Yak"); g.press("act"); check("kazanlı ateş yanar", f.lit)
-	# Its tent: sleep until seven.
-	var t: Dictionary = near.call(c.tents.duplicate()); await face(t.x, t.z, .6, 2.4); check("kurulu çadır: " + kind(), kind() == "tent" and g.aim.e == "İçeri gir"); var day := g.day.day; g.needs.energy = 20; c.sleep(g.day, t, 7); check("sabah yedi", g.day.day == day + 1 and is_equal_approx(g.day.minutes, 420) and g.needs.energy > 90)
+	# Its tent: sleep until seven. It is nine in the morning (a new game opens before six now), so seven is tomorrow's.
+	var t: Dictionary = near.call(c.tents.duplicate()); await face(t.x, t.z, .6, 2.4); check("kurulu çadır: " + kind(), kind() == "tent" and g.aim.e == "İçeri gir"); g.day.minutes = 540.0; var day := g.day.day; g.needs.energy = 20; c.sleep(g.day, t, 7); check("sabah yedi", g.day.day == day + 1 and is_equal_approx(g.day.minutes, 420) and g.needs.energy > 90)
 	# Seats: a bench or a log, then the camp chair into the trunk and out again.
 	var seats := c.things.all("seat"); check("oturulacak yerler %d" % seats.size(), seats.size() > 20)
 	for id in ["bench", "camp_chair", "log_seat", "picnic_table"]:
