@@ -38,6 +38,9 @@ var north := North.new()
 const Peak = preload("res://scripts/akdag.gd")
 var peak := Peak.new()
 var today := 1
+var minutes := 0.0; var shift := 0 ## the hour, and how many days the shared sky runs ahead (day.gd): the pass reads the weather by them
+var _minute := -1
+var mouth := 0; var wait := 0.0 ## the open tunnel's mouth the truck stands in with no tunnel manifest to take it through (tunnel.gd), and how long it has waited there, 0 to 1
 var valley := preload("res://scripts/valley.gd").new()
 var ferry := preload("res://scripts/ferry.gd").new()
 
@@ -106,15 +109,18 @@ func boarding() -> bool:
 	return logs > 0 and active.has("ferry") and ferry.built and not ferry.crossed
 
 
+## The road the north has shut: the unbuilt bridge first (nothing beyond it is reached by road), else what lies on the pass.
 func northern_block() -> int:
-	return peak.blocked() if peak.day else north.blocked()
+	var n := north.blocked(); return n if n >= 0 else peak.blocked()
+## Looks at the pass again. True: the road changed.
+func survey() -> bool: _minute = int(minutes); return peak.look(today + shift, minutes)
 
 func peak_job() -> Dictionary:
-	var i := peak.mode(today)
+	var i := peak.now
 	var j := job(north.camp, peak.market, 4, false, "crate")
 	j.peak = true
 	j.distance = peak.distance(north.camp, i)
-	j.pay = Peak.PAY[i]
+	j.pay = Peak.PAY[peak.met if peak.day else i]
 	j.par = roundf(j.distance / 6.5 + 60)
 	return j
 
@@ -122,9 +128,10 @@ func start_peak() -> String:
 	if active: return "Önce açık işi bitir ya da bırak"
 	if north.cycles < 1 or peak.market.is_empty(): return "Önce Karadere’de ilk vardiyayı tamamla"
 	if today <= peak.last: return "Bugünkü erzak teslim edildi"
-	var j := peak_job()
+	survey(); var j := peak_job()
 	if not is_finite(j.distance): return "Yaylaya açık yol yok"
 	peak.day = today
+	peak.met = peak.now
 	peak.passed = false
 	return accept(j)
 
@@ -170,13 +177,15 @@ var deliveries := 0; var offers: Array[Dictionary] = []; var active := {}; var l
 var round_ := 0; var last := Vector3.INF; var at := Vector3.INF; var goods := 0; var gear := {}
 
 func _init() -> void: refresh(); fit()
+## The strip over the road has something to say: a job, or the open tunnel one stands in or rides through.
+func shown() -> bool: return not active.is_empty() or mouth > 0 or tunnel.moving
 ## Where to drive next, or nothing.
 func target() -> Dictionary:
 	if active.is_empty(): return {}
 	if not logs: return active.from
 	if at_pass(): return tunnel.west if active.tunnel == "detour" else tunnel.portal(tunnel.moving)
 	if boarding(): return ferry.pier(ferry.sailing)
-	if active.has("peak") and not peak.passed: return peak.markers[peak.mode(today)]
+	if active.has("peak") and not peak.passed: return peak.markers[peak.now]
 	if active.get("crossing", false) and crossing.plan == "forest" and not crossing.passed_fork:
 		return crossing.fork
 	return active.to
@@ -243,7 +252,12 @@ func accept(j: Dictionary) -> String:
 		offers = offers.filter(func(o: Dictionary) -> bool: return not o.has("north"))
 		j = north_job()
 	elif offers.size() >= OFFERS and not offers.has(j): offers.pop_back()
-	active = j; offers.erase(j); progress = 0; elapsed = 0; logs = 0; return "%s: %d %s yükle" % [j.from.name, j.logs, spec(j).name]
+	var k := valley.premium(j); if k > 1: j.pay = worth(j, k); j.premium = k # what the board promised an empty depot is what the run pays
+	active = j; offers.erase(j); progress = 0; elapsed = 0; logs = 0; return "%s: %d %s yükle%s" % [j.from.name, j.logs, spec(j).name, " · kıtlık primi" if k > 1 else ""]
+## What the board quotes for a job: more for crates to a place that has none (valley.gd).
+func worth(j: Dictionary, k := 0.0) -> int: return j.pay if is_same(j, active) else roundi(j.pay * (k if k else valley.premium(j)) / 5) * 5
+## The word the board puts beside such a job.
+func wanted(j: Dictionary) -> String: var k: float = j.get("premium", 1.0) if is_same(j, active) else valley.premium(j); return " · kıtlık primi %%%d" % roundi((k - 1) * 100) if k > 1 else ""
 func abandon() -> String:
 	if travelling(): return "Önce geçişin bitmesini bekle"
 	var lost := logs > 0; _clear(); return "İş bırakıldı · yük geri gönderildi" if lost else "İş bırakıldı"
@@ -269,7 +283,13 @@ func _clear(delivered := false) -> void:
 	refresh()
 
 func step(dt: float, p: Vector3, v: Vector3, up: float, on_foot: bool) -> void:
+	if int(minutes) != _minute and survey() and active.has("peak"): # the sky changed the road under a loaded manifest: it goes the way that is open and is paid for the hardest it met
+		active.pay = roundi(Peak.PAY[peak.met] * active.get("premium", 1.0) / 5) * 5; active.distance = peak.distance(north.camp, peak.now)
+		if not peak.passed: said.append("Akdağ · %s · %s · %s" % [Peak.TITLES[peak.now], Peak.ROUTES[peak.now], lira(active.pay)])
 	if travelling(): return
+	# The open tunnel takes anyone through: stopped in a mouth for three seconds, once the truck has been out of it since it last came through.
+	var m := tunnel.mouth(p) if tunnel.opened and not on_foot else 0; if not m: tunnel.out = true
+	mouth = m if tunnel.out and not at_pass() else 0; wait = minf(1, wait + dt / 3.0) if mouth and Vector2(v.x, v.z).length() < STOP and up > .85 else 0.0
 	var was := last; last = v; at = p
 	if active.is_empty(): return
 	if logs:
@@ -388,7 +408,7 @@ func buy(id: String, bag: Bag, trunk: Bag, galley: Bag = null) -> String:
 
 func snapshot() -> Dictionary:
 	var d := {tunnel = tunnel.snapshot(), ferry = ferry.snapshot(), peak = peak.snapshot(), north = north.snapshot(), chapter_stats = {seconds = chapter_seconds, decision = decision_seconds, stops = interruptions, returns = returns, outside = outside}, money = till, deliveries = deliveries, round = round_, goods = goods, gear = gear.keys(), wood_share = wood_share, crossing = crossing.snapshot()}
-	if active: d.job = [active.from.id, active.to.id, active.logs, active.express, logs > 0, condition, elapsed, active.load, active.get("crossing", false), active.get("north", 0), active.has("peak"), active.get("ferry",""), active.get("tunnel","")]
+	if active: d.job = [active.from.id, active.to.id, active.logs, active.express, logs > 0, condition, elapsed, active.load, active.get("crossing", false), active.get("north", 0), active.has("peak"), active.get("ferry",""), active.get("tunnel",""), active.get("premium", 1.0)]
 	return d
 func restore(d: Variant) -> void:
 	if not d is Dictionary: return
@@ -411,8 +431,8 @@ func restore(d: Variant) -> void:
 	ferry.restore(d.get("ferry") if peak.last else null)
 	tunnel.restore(d.get("tunnel") if ferry.rounds else null)
 	var dispatch := peak.day
-	var through := peak.passed
-	peak.cancel()
+	var through := peak.passed; var hardest := peak.met
+	peak.cancel(); survey()
 	# A job from before 3.0 has no kind: logs.
 	var j: Variant = d.get("job"); if not j is Array or j.size() < 7 or not [j[2], j[5], j[6]].all(Things.number): return
 	var kind: String = j[7] if j.size() > 7 and j[7] is String and LOADS.has(j[7]) else "log"; var from: Array = (World.t.yards + World.t.shops).filter(func(y: Dictionary) -> bool: return y.id == j[0]); var to: Array = (World.t.depots + World.t.shops).filter(func(y: Dictionary) -> bool: return y.id == j[1])
@@ -432,7 +452,7 @@ func restore(d: Variant) -> void:
 		if offers.size() >= OFFERS: offers.pop_back()
 	elif j.size() > 10 and j[10] == true:
 		if dispatch <= 0 or j[0] != north.camp.id or j[1] != peak.market.id or kind != "crate": return
-		peak.day = dispatch
+		peak.day = dispatch; peak.met = hardest; survey()
 		peak.passed = through and j[4] == true
 		active = peak_job()
 		if offers.size() >= OFFERS: offers.pop_back()
@@ -450,6 +470,7 @@ func restore(d: Variant) -> void:
 	elif from and to:
 		active = _offer(from[0], to[0], clampi(int(j[2]), 2, 8), j[3] == true, kind)
 	else: return
+	if j.size() > 13 and Things.number(j[13]) and j[13] > 1: active.premium = valley.SHORT if j[13] > 1.4 else valley.EMPTY; active.pay = roundi(active.pay * active.premium / 5) * 5
 	logs = active.logs if j[4] == true else 0
 	condition = clampf(j[5], 0, 100)
 	elapsed = maxf(0, j[6])

@@ -52,7 +52,7 @@ var depot_crates := -1
 var supply_view: MeshInstance3D
 var depot: StaticBody3D
 
-var slide_node := -1
+var slide_node := -2 ## the node the slide lies on; -1: none; -2: not looked yet
 var slide: StaticBody3D
 
 func _on_road(point: Vector3) -> Vector3:
@@ -81,6 +81,9 @@ func _slide() -> void:
 	var p := game.freight.peak
 	var node := p.blocked()
 	if node == slide_node: return
+	var here := game.place()
+	for n: int in [node, slide_node]: # nothing falls or melts before one's eyes: the road changes while nobody is by
+		if slide_node > -2 and n >= 0 and Vector2(here.x, here.z).distance_to(Route.net().p[n]) < 90: return
 	slide_node = node
 	if slide:
 		slide.collision_layer = 0
@@ -90,7 +93,7 @@ func _slide() -> void:
 	var net := Route.net()
 	var center := net.p[node]
 	var dir := net.p[net.links[node][0]] - center
-	var snow := p.mode(p.day) == Freight.Peak.SNOW
+	var snow := p.now == Freight.Peak.SNOW
 	slide = StaticBody3D.new()
 	slide.position = Vector3(center.x, World.height(center.x,center.y), center.y)
 	slide.rotation.y = atan2(dir.x, dir.y)

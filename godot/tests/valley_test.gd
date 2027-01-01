@@ -148,5 +148,27 @@ func _ready() -> void:
 	g._physics_process(3600)
 	check(v.minute == now,"paused game")
 	g.frozen = false
+	# Adım 2 · scarcity: an empty depot on the road pays more, the board says so, and two evenings without make people talk.
+	var fish := {load="crate",to=line.market,pay=600}
+	v.stock = [5,3,4,3,2]; v.short.fill(0)
+	check(v.connected(4) and v.premium(fish) == 1.0 and f.worth(fish) == 600 and f.wanted(fish) == "" and not v.hungry(4),"a stocked place pays the plain fare")
+	v.stock[4] = 0
+	check(v.premium(fish) == v.EMPTY and f.worth(fish) == 780 and f.wanted(fish) == " · kıtlık primi %30","an empty depot pays a third more, and the board says so")
+	check(v.premium({load="log",to=line.market,pay=600}) == 1.0 and v.place({load="log",to=line.market}) == -1,"only food is wanted")
+	var eve := func(left: int) -> void: # the next day's evening, with so many crates on the Gölhisar stalls after the noon run
+		var d0: int = v.minute / 1440 + 2; v.sync(d0, 800, f); v.stock = [5,3,4,3,left]; v.sync(d0, 1085, f)
+	v.sync(v.minute / 1440 + 2, 800, f); v.short.fill(0)
+	eve.call(0)
+	check(v.short[4] == 1 and v.short[3] == 0 and not v.hungry(4) and v.premium(fish) == v.EMPTY,"one evening without is not yet a famine")
+	eve.call(0)
+	check(v.short[4] == 2 and v.hungry(4) and v.hungry_towns() == ["Gölhisar"] and v.premium(fish) == v.SHORT and f.worth(fish) == 900,"two evenings without: half as much again")
+	var folk := preload("res://scripts/population.gd"); check(folk.news("ali",f).contains("iki akşamdır") and not folk.news("ibrahim",f).contains("iki akşam"),"the fisherman talks of it, the dairyman does not")
+	var kept: Dictionary = JSON.parse_string(JSON.stringify(v.snapshot())); var v2 = v.get_script().new(); v2.restore(kept, v.minute / 1440 + 1, v.minute % 1440, f)
+	check(v2.short == v.short,"a save keeps the count")
+	v2.restore({version=1,stock=[5,3,0,0,0],short=[0,9,"x",0,0]}, 1, 400, f); check(v2.short == [0,0,0,0,0],"rubbish is refused")
+	v.receive(fish,4)
+	check(not v.hungry(4) and v.premium(fish) == 1.0 and v.short[4] == 2,"the crates are in: nobody goes without tonight")
+	eve.call(3)
+	check(v.short[4] == 0,"one full evening ends it")
 	print("%d kontrol, %d hata" % [checks, failures])
 	get_tree().quit(1 if failures else 0)

@@ -168,15 +168,16 @@ func _tunnel(o: Vector2) -> void:
 	_put(Ui.label("Akdağ – Gölhisar  ·  " + title, 27, Ui.AMBER),o)
 	_put(Ui.label("%s → %s   ·   %d %s" % [j.from.name,j.to.name,j.logs,Freight.spec(j).name],22),o+Vector2(0,50))
 	_card(o+Vector2(0,100),Vector2(916,160))
-	_put(Ui.label("Tünel hattı  ·  %s   ·   %s" % [Route.metres(j.distance), Freight.lira(j.pay)],24,Ui.AMBER),o+Vector2(18,118))
+	_put(Ui.label("Tünel hattı  ·  %s   ·   %s%s" % [Route.metres(j.distance), Freight.lira(f.worth(j)), f.wanted(j)],24,Ui.AMBER),o+Vector2(18,118))
 	var tip := "İki sandığı teslim et. Tünel açılınca yayladan erzak al." if not bore.opened else "Girişte 3 saniye dur. Konvoyda gaz ve frenle hızını ayarla."
 	_put(Ui.label(tip,20),o+Vector2(18,178))
+	if bore.opened: _put(Ui.label("Tünel açık: iş almadan da geçilir.",20,Ui.FADED),o+Vector2(18,212))
 	var take := Ui.button("Seferi al",_begin_tunnel.bind(false),true,"",22,Vector2(180,58))
 	take.disabled = not f.active.is_empty()
 	_put(take,o+Vector2(710,116))
 	if j.tunnel != "fish":
 		var alt := f.tunnel_job(true)
-		_put(Ui.label("Batı yolu  ·  %s   ·   %s" % [Route.metres(alt.distance),Freight.lira(alt.pay)],24),o+Vector2(18,290))
+		_put(Ui.label("Batı yolu  ·  %s   ·   %s%s" % [Route.metres(alt.distance),Freight.lira(f.worth(alt)), f.wanted(alt)],24),o+Vector2(18,290))
 		_put(Ui.label("Yayladan pazara 4 kasa erzak. Bu sefer tüneli açmaz.",20),o+Vector2(18,345))
 		var other := Ui.button("Batıdan git",_begin_tunnel.bind(true),false,"",22,Vector2(180,58))
 		other.disabled = take.disabled
@@ -206,7 +207,7 @@ func _port(o: Vector2) -> void:
 	_put(Ui.label("Yüklü araçla iskelede 3 saniye dur. Karşı kıyıda el frenini indir.", 20), o + Vector2(20,222))
 	var tag := "Sabit fiyat" if line.supplied else "Bugün"
 	_put(Ui.label("%s  ·  %d ₺ / kasa balık     ·     %d tur tamamlandı" % [tag,line.rate(f.today),line.rounds], 22, Ui.FADED), o + Vector2(0,304))
-	_put(Ui.label("Bu teslimat  ·  " + Freight.lira(j.pay) if not f.active else "Açık işi İşler sekmesinden takip et.", 21), o + Vector2(0,390))
+	_put(Ui.label("Bu teslimat  ·  " + Freight.lira(f.worth(j)) + f.wanted(j) if not f.active else "Açık işi İşler sekmesinden takip et.", 21), o + Vector2(0,390))
 	var button := Ui.button("Seferi al", _begin_port, true, "", 22, Vector2(212,62))
 	button.disabled = not f.active.is_empty()
 	_put(button, o + Vector2(696,373))
@@ -225,8 +226,8 @@ func _peak(o: Vector2) -> void:
 	var f := game.freight
 	var p := f.peak
 	bulletin_day = game.day.day
-	f.today = bulletin_day
-	var i := p.mode(bulletin_day)
+	f.today = bulletin_day; f.minutes = game.day.minutes; f.shift = game.day.shift; f.survey()
+	var i := p.now
 	var taken := f.active.has("peak")
 	var done := p.last >= bulletin_day
 	var title := "Sefer sürüyor" if taken else "Teslim edildi" if done else "Yayla ikmali"
@@ -234,11 +235,12 @@ func _peak(o: Vector2) -> void:
 	_put(Ui.label("Karadere Kampı → Yukarıyayla Marketi   ·   4 kasa erzak", 22), o + Vector2(0,50))
 	_card(o + Vector2(0,106), Vector2(916,168))
 	_put(Ui.label(p.TITLES[i], 26, Ui.AMBER), o + Vector2(20,123))
-	_put(Ui.label("%s   ·   %s   ·   %s" % [p.ROUTES[i], Route.metres(p.distance(f.north.camp,i)), Freight.lira(p.PAY[i])], 23), o + Vector2(20,174))
+	var j := f.active if taken else f.peak_job()
+	_put(Ui.label("%s   ·   %s   ·   %s%s" % [p.ROUTES[i], Route.metres(p.distance(f.north.camp,i)), Freight.lira(f.worth(j)), f.wanted(j)], 23), o + Vector2(20,174))
 	var hints := ["Doğu sırtındaki işareti geçip markete in.", "Sırt kapalı. Batıdan dolaşmadan önce yakıtını kontrol et.", "Düşen kayaları geçmek için taşlık yan yolu kullan."]
 	_put(Ui.label(hints[i], 20), o + Vector2(20,222))
-	_put(Ui.label("Yarın  ·  " + p.TITLES[(bulletin_day + 1) % 3], 21, Ui.FADED), o + Vector2(0,304))
-	var note_ := "Günde bir teslimat. Sefer boyunca rota ve ücret değişmez."
+	_put(Ui.label(p.outlook(bulletin_day + f.shift, f.minutes), 21, Ui.FADED), o + Vector2(0,304))
+	var note_ := "Günde bir teslimat. Yol havaya bakar: yolda kapanırsa ücret zor yola göre ödenir."
 	if taken: note_ = "İşler sekmesinden yükünü takip edebilirsin."
 	elif done: note_ = "Yaylanın erzağı tamam. Yarın tekrar uğra."
 	elif f.active: note_ = "Önce açık işi tamamla veya bırak."
@@ -271,7 +273,7 @@ func _north(o: Vector2) -> void:
 		Freight.North.EXPORT: msg = "Murat  ·  Vardiya bitti. Dört tomruğu Çamlıgöl’e götürebilirsin."
 	_put(Ui.label(msg, 19), o + Vector2(18, 58))
 	_put(Ui.label(j.from.name + " → " + j.to.name, 22), o + Vector2(18, 108))
-	_put(Ui.label("%d %s · %s · %s" % [j.logs, Freight.spec(j).name, Route.metres(j.distance), Freight.lira(j.pay)], 21), o + Vector2(18, 144))
+	_put(Ui.label("%d %s · %s · %s%s" % [j.logs, Freight.spec(j).name, Route.metres(j.distance), Freight.lira(f.worth(j)), f.wanted(j)], 21), o + Vector2(18, 144))
 	var hint := "İlk dört sefer birbirini izler. Her teslimatta ödeme alırsın." if not n.cycles else "Tamamlanan vardiya  ·  %d" % n.cycles
 	if f.active: hint = "Sefer sürüyor. İşler sekmesinden takip et." if f.active.has("north") else "Önce açık işi tamamla veya bırak."
 	_put(Ui.label(hint, 19, Ui.FADED), o + Vector2(18, 227))
@@ -496,10 +498,12 @@ func _jobs() -> void:
 		var kind := Freight.spec(j); var more := "%d %s · %s · %s içinde %%20 prim%s" % [j.logs, kind.name, Route.metres(j.distance), Freight.clock(j.par), " · ekspres" if j.express else ""]
 		if on and f.logs: more = "Yük %%%d · süre %s / %s" % [roundi(f.condition), Freight.clock(f.elapsed), Freight.clock(j.par)]
 		if j.has("tunnel") or j.has("ferry"): more = "%d %s · %s · Sabit ücret" % [j.logs,kind.name,Route.metres(j.distance)]
-		if j.has("peak"): more = "Akdağ · %s · 4 kasa · Sabit ücret" % f.peak.ROUTES[f.peak.mode(f.today)]
+		if j.has("peak"): more = "Akdağ · %s · 4 kasa · Sabit ücret" % f.peak.ROUTES[f.peak.now]
 		if j.has("north"): more = "Karadere · %d %s · %s · Sabit ücret" % [j.logs, kind.name, Route.metres(j.distance)]
 		if j.get("crossing", false): more = "Geçit · %d %s · %d/4 kasa teslim" % [j.logs, kind.name, f.crossing.crates]
-		_put(Ui.label(more, 19, Ui.FADED), o + Vector2(86, y + 52)); _pays(f.quote() if on and f.logs else j.pay, o + Vector2(610, y + 31))
+		var want := "" if on and f.logs else f.wanted(j).replace(" · kıtlık primi %", "kıtlık +%") # under the fare: the line beside it has no room left
+		if want: var w := Ui.label(want, 16, Ui.AMBER); w.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _put(w, o + Vector2(560, y + 64), Vector2(180, 22))
+		_put(Ui.label(more, 19, Ui.FADED), o + Vector2(86, y + 52)); _pays(f.quote() if on and f.logs else f.worth(j), o + Vector2(610, y + 31))
 		if on: _put(Ui.button("Bırak", func() -> void: _act(f.abandon()); SaveGame.store(game), false, "", 22, Vector2(136, 56), true), o + Vector2(762, y + 21))
 		else: var b := Ui.button("Al", func() -> void: var s := f.accept(j); game.mark = Vector3.INF; SaveGame.store(game); close(); game.say(s, 4), true, "", 22, Vector2(136, 56)); b.disabled = not f.active.is_empty(); b.modulate.a = .4 if b.disabled else 1.0; _put(b, o + Vector2(762, y + 21))
 		y += 104

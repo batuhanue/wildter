@@ -3,6 +3,7 @@ class_name Herds extends Node3D
 const KINDS := { ## walk, run, stride, how shy, half length
 	cow = [.75, 4.6, 1.5, 2.6, 1.1], sheep = [.7, 5.4, .8, 4.5, .6], reindeer = [1.0, 8.0, 1.3, 9.0, .9]}
 const REACH := 170.0
+const SPARE := 8 ## sheep a shepherd may bring across a road for a while (director.gd): room for them, drawn only when there
 class Beast:
 	var kind: String; var size: float; var tint: Color; var seed_: float; var spots: Array[Vector2] = []
 	var at: Vector2; var yaw := 0.0; var speed := 0.0; var phase := 0.0; var graze := 0.0; var to := 0; var wait := 0.0; var down := false; var fear := 0.0
@@ -18,7 +19,7 @@ func _ready() -> void:
 	for k in KINDS:
 		var m := ShaderMaterial.new(); m.shader = load("res://shaders/beast.gdshader"); var j: Array = d.joints[k]
 		m.set_shader_parameter("hip", Vector3(j[0], j[1], j[2])); m.set_shader_parameter("neck", Vector3(j[3], j[4], j[5]))
-		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = d.beasts[k]; mm.instance_count = maxi(1, count.get(k, 0)); mm.visible_instance_count = 0
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = d.beasts[k]; mm.instance_count = maxi(1, count.get(k, 0) + (SPARE if k == "sheep" else 0)); mm.visible_instance_count = 0
 		var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = m; o.custom_aabb = AABB(Vector3.ONE * -5000, Vector3.ONE * 10000); o.visible = false; add_child(o); sets[k] = o
 
 func step(dt: float, game: Game) -> void:

@@ -8,6 +8,7 @@ Tarayıcıda çalışan 4x4 arazi, kamp ve yaşam oyunu. three.js 0.180 (`WebGLR
 - Görsel kalite ve çözünürlükten asla taviz verilmez. Hiçbir ayar çözünürlüğü ya da kaliteyi kendiliğinden
   düşürmez; hız, görüntüyü değiştirmeyen yerlerden kazanılır (çizim çağrısı, görünmeyeni çizmemek, işlemci yükü).
 - Oyunda insan karakter (NPC) yok. Nesneler gerçekte nerede olursa orada durur, rastgele dizilmez.
+- Oyunda aşk, sevgi, romantik ilişki hiçbir koşulda yer almaz (hikâye, konuşma, görev, rastlantı).
 - Arayüz sade kalır. Işık sayısı oyun sırasında değişmez, çünkü değişince tüm gölgelendiriciler
   yeniden derlenir.
 - Araç fiziğinin tek kaynağı `src/simulation/dynamics.mjs`.

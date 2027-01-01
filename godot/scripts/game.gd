@@ -104,6 +104,8 @@ func reset(at: Vector3, heading := 0.0) -> void:
 	_capture(); _capture()
 
 func go_home() -> void: phase = "OFF"; stand(Vector3(HOME.x, World.height(HOME.x, HOME.z), HOME.z), HOME.yaw)
+## The radio's word about the sky, and about the pass once the north is reached.
+func radio_says() -> String: return "Radyo: " + Weather.forecast(day.day + day.shift, day.minutes) + (["", " · Akdağ’da kar geçidi kapattı", " · Akdağ yolunda kaya düşmesi var"][freight.peak.now] if freight.north.open() else "")
 ## Where the line on the map leads.
 func blocked_road() -> int:
 	var crossing := freight.crossing
@@ -245,7 +247,7 @@ func rescue() -> void:
 	if camp.hangar.owned.is_empty(): return
 	if walker and camp.hands_full(): say("Önce elindekini bırak"); return
 	var wet := drowned(); var p := truck.global_position; var h := atan2(truck.global_basis.z.x, truck.global_basis.z.z)
-	truck.kit.rescue(); camp.fuel.rescue(); freight.spill("Araç kurtarıldı · yük geride kaldı")
+	truck.kit.rescue(); camp.fuel.rescue(); freight.spill("Araç kurtarıldı · yük geride kaldı"); director.hardship(self)
 	if wet: var t := _bank(p); p = t.origin; h = t.basis.get_euler().y
 	camp.den = {}; mired = 0; reset(p, h); say("Araç sudan çıkarıldı" if wet else "Araç kurtarıldı")
 	if phase == "OFF": press("ignition")
@@ -287,7 +289,7 @@ func act() -> void:
 			match t.get("does", ""):
 				"lamp": camp.cabin_lit = not camp.cabin_lit; sound.ui("lamp", .5)
 				"tail": camp.trunk_open = not camp.trunk_open
-				"radio": sound.shot("radio", .5, 1, "Tyres"); say("Radyo: " + Weather.forecast(day.day + day.shift, day.minutes), 4)
+				"radio": sound.shot("radio", .5, 1, "Tyres"); say(radio_says(), 4)
 				"sip": Kitchen.begin(camp, yaw)
 				_: asked.emit("sleep", {tent = camp.den})
 		"resident", "neighbor": asked.emit(t.kind, t)
@@ -420,9 +422,13 @@ func _depart() -> void:
 	winch.release()
 	held.clear()
 	freight.progress = 0
-	if freight.at_pass():
-		freight.tunnel.seconds = 0
-		freight.tunnel.moving = true
+	var bore := freight.tunnel
+	if freight.at_pass() or freight.mouth:
+		bore.free = not freight.at_pass(); bore.back = freight.mouth == 2 if bore.free else bore.leg() == "fish"
+		freight.wait = 0; freight.mouth = 0
+		bore.seconds = 0
+		bore.moving = true
+		if bore.free: say("Tünel · Gazla hızlan, frenle yavaşla", 4)
 	else:
 		freight.ferry.seconds = 0
 		freight.ferry.sailing = true
@@ -457,12 +463,13 @@ func _sail(dt: float) -> void:
 			truck.axles[i].global_transform = pose * Transform3D(Basis(), truck.hook(i) - Vector3.UP * Truck.REST)
 		_capture()
 		return
-	var landing := bore.portal(true) if road else line.pier(true)
+	var landing := bore.landing() if road else line.pier(true)
 	if road:
 		bore.moving = false
-		bore.passed = true
+		if not bore.free: bore.passed = true
+		bore.free = false; bore.out = false
 		held.clear()
-		heading = 0.0 if bore.leg() == "fish" else PI
+		heading = 0.0 if bore.back else PI
 	else:
 		line.sailing = false
 		line.crossed = true
@@ -489,14 +496,14 @@ func _physics_process(dt: float) -> void:
 	if Engine.get_physics_frames() % 6 == 0:
 		residents.update_stops(day.minutes, freight, place(), day.day)
 		if walker and residents.talking < 0:
-			var words := residents.town.overhear(clock,place(),residents.actors,day.day)
+			var words := residents.town.overhear(clock,place(),residents.actors,day.day,freight.valley.hungry_towns())
 			if words: say(words,3)
 		if Engine.get_physics_frames() % 12 == 0:
 			if walker and not camp.work and not camp.line and camp.den.is_empty() and not boat.aboard: about = camp.nearby(eye_next, yaw, pitch)
 			elif about: about.clear()
 		_aim(); Lap.mark("çevredeki nesneleri tarama")
 	residents.step(dt, place() if walker else Vector3.INF, day.speed, truck)
-	freight.today = day.day
+	freight.today = day.day; freight.minutes = day.minutes; freight.shift = day.shift
 	var bore_open := freight.tunnel.opened
 	var bore_trips := freight.tunnel.trips
 	var via := freight.tunnel.passed
@@ -520,7 +527,7 @@ func _physics_process(dt: float) -> void:
 			elif clock >= 1.35: phase = "CATCHING"; clock = 0; truck.lab.e = maxf(truck.lab.e, 1000 * TAU / 60)
 		"CATCHING": if clock >= .55:
 			phase = "RUNNING"; var t := day.day * 1440 + day.minutes
-			if absf(t - radio) >= 180: radio = t; sound.shot("radio", .5, 1, "Tyres"); camp.messages.append("Radyo: " + Weather.forecast(day.day + day.shift, day.minutes)) # a word about the sky, not more than every three hours
+			if absf(t - radio) >= 180: radio = t; sound.shot("radio", .5, 1, "Tyres"); camp.messages.append(radio_says()) # a word about the sky, not more than every three hours
 	var fuel := camp.fuel; fuel.step(dt, place() if walker else Vector3.INF, camp.beside(Fuel.FILLER.x, Fuel.FILLER.z), truck.linear_velocity.length())
 	if camp.hand.get("id", "") == "nozzle" and fuel.nozzle.is_empty(): camp.hand = {}
 	if phase == "RUNNING": fuel.burn(dt, truck.lab.et * truck.lab.e / 1000); phase = "RUNNING" if fuel.tank > 0 else "OFF"
@@ -584,6 +591,7 @@ func _physics_process(dt: float) -> void:
 	Lap.mark("yürüyüş ve ihtiyaçlar"); ground.update(place()); Lap.mark("zeminin katı yüzeyi"); brush.step(truck, fx, sound, walker == null, place()); Lap.mark("çalı ve taş teması"); truck.tethered = winch.attached()
 	if not away and afloat.step(truck, dt): phase = "OFF"; truck.running = false; say("Motor su aldı · vinç aküyle çekmeye devam eder" if winch.attached() else "Motor su aldı · araç sudan çıkınca yeniden çalıştır", 4)
 	if not away: truck.drive(); winch.step(truck, 0 if walker else int(held.has("reel") or Input.is_physical_key_pressed(KEY_Z)) - int(held.has("pay") or Input.is_physical_key_pressed(KEY_X)), dt)
+	director.step(self, dt)
 	Lap.mark("araç fiziği")
 	if not Prologue.on(self) and not story.done.has("donus"):
 		freight.chapter_tick(dt, place())
@@ -593,7 +601,7 @@ func _physics_process(dt: float) -> void:
 	if route_changed: story.look()
 	if route_changed or delivered != freight.crossing.crates or bridge_built != freight.crossing.built:
 		SaveGame.store(self)
-	if (freight.boarding() or freight.at_pass()) and freight.progress >= 1:
+	if ((freight.boarding() or freight.at_pass()) and freight.progress >= 1) or freight.wait >= 1:
 		_depart()
 	fallen = fallen + dt if truck.global_basis.y.y < .45 and truck.linear_velocity.length() < 1.5 else 0.0
 	var p := truck.global_position
