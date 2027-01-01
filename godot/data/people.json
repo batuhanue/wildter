@@ -1,0 +1,121 @@
+{
+ "note": "Adım 3 · iki ana karakterin konuşmaları. Bir düğüm ya yönlendirir (route), ya konuşur (line). Koşullar 'değişken işleç sayı' biçiminde, hepsi birden tutmalı. Etkiler (do) troubles.gd içindeki beyaz listeden gelir. Bedel her zaman seçimin üstündedir.",
+ "vars": ["met", "level", "owed", "word", "hungry", "tip", "road", "seen", "gift", "fed", "mealtime", "told", "lamp", "have", "money", "ordered", "fish", "dusk", "byher"],
+ "effects": ["hear", "promise", "meal", "bench", "eat", "give", "pay", "fish", "tip", "told"],
+ "people": {
+  "feride": {
+   "start": "root",
+   "nodes": {
+    "root": {"route": [
+     {"if": ["met == 0"], "to": "intro"},
+     {"to": "hub"}]},
+    "intro": {"line": "Ben Feride, bu kampın şefiyim. Kırk kişinin yatağı, kazanı, yolu benden sorulur. Sen Çamlıgöl’den gelen sürücü olmalısın.", "next": "hub"},
+    "hub": {"route": [
+     {"if": ["road == 3"], "to": "cleared"},
+     {"if": ["road == 5", "told == 0", "owed == 1"], "to": "missed_owed"},
+     {"if": ["road == 5", "told == 0"], "to": "missed"},
+     {"if": ["road == 0", "seen == 1"], "to": "ask_seen"},
+     {"if": ["road == 0"], "to": "ask"},
+     {"if": ["road == 1", "owed == 1"], "to": "late"},
+     {"if": ["road == 1"], "to": "waiting"},
+     {"if": ["gift == 1", "mealtime == 1", "fed == 0"], "to": "plate"},
+     {"if": ["hungry == 1"], "to": "hungry"},
+     {"if": ["level >= 3", "tip == 0"], "to": "tip"},
+     {"if": ["gift == 2"], "to": "idle_bench"},
+     {"if": ["gift == 1"], "to": "idle_meal"},
+     {"to": "idle"}]},
+    "ask": {"line": "Sırt patikasına fırtınada bir çam devrildi. Ekip iki gündür kesim yerine çamurdan dolanıyor. Testereciler köprüde, ben kamptan ayrılamıyorum. Patika köyün batı ucundan ormana girer. Bir bakar mısın?", "choices": [
+     {"text": "Söz, yarın akşama açılır", "to": "word", "do": ["hear", "promise"]},
+     {"text": "Bir bakarım", "to": "look", "do": ["hear"]},
+     {"text": "Şimdi olmaz", "to": "later", "do": ["hear"]}]},
+    "ask_seen": {"line": "Patikadaki çamı görmüşsün. Ekip iki gündür çamurdan dolanıyor, testereciler de köprüde. Elin baltaya yatkınsa o yolu sen açabilirsin.", "choices": [
+     {"text": "Söz, yarın akşama açılır", "to": "word", "do": ["hear", "promise"]},
+     {"text": "Uğrayınca bakarım", "to": "look", "do": ["hear"]},
+     {"text": "Şimdi olmaz", "to": "later", "do": ["hear"]}]},
+    "word": {"line": "Sözünü deftere yazdım. Baltanı al, dallarını temizle, gövde kütüklere ayrılsın yeter. Yarın akşam ekip o yoldan dönsün.", "end": true},
+    "look": {"line": "Bakman yeter. Yerini haritana işaretledim. Dallarını temizleyince gövde kütüklere ayrılır, gerisini ekip yuvarlar. Baltan yanında olsun.", "end": true},
+    "later": {"line": "Olsun. Üç güne kadar testereciler döner, onlar açar. O zamana kadar çamurdan dolanırız.", "end": true},
+    "waiting": {"line": "Çam hâlâ patikada yatıyor. Ekip bu akşam da çamurdan dönecek.", "choices": [
+     {"text": "Söz, yarın akşama açılır", "to": "word", "if": ["word == 0"], "do": ["promise"]},
+     {"text": "Uğraşıyorum", "to": "bye"}]},
+    "late": {"line": "Yarın akşam demiştin. Ekip yine çamurdan döndü. Gün söyleme bana, yapınca gel.", "end": true},
+    "cleared": {"line": "Patika açılmış, ekip sabah oradan geçti. Eline sağlık. Çamdan kalan odunu ne yapalım? Kampın ocağına gider, Yusuf akşamları sana da bir tabak ayırır. Ya da patikanın başına bir bank çakarız, geçen soluklanır.", "choices": [
+     {"text": "Ocağa gitsin", "to": "meal_set", "do": ["meal"]},
+     {"text": "Bank olsun", "to": "bench_set", "do": ["bench"]}]},
+    "meal_set": {"line": "Akşam altıyla dokuz arası kazan ocakta olur. Gel, tabağın hazır.", "end": true},
+    "bench_set": {"line": "Bekir bugün çakar. Patikanın başında, yol ayrımında. Haritana da yazdım.", "end": true},
+    "missed": {"line": "Çamı testereciler dönünce kaldırdı. Patika açık artık.", "do": ["told"], "end": true},
+    "missed_owed": {"line": "Çamı testereciler kaldırdı. Sen söz vermiştin ama. Bir dahakine gün söyleme, yapınca gel.", "do": ["told"], "end": true},
+    "plate": {"line": "Kazan ocakta. Tabağın şurada, sıcakken ye.", "choices": [
+     {"text": "Eline sağlık", "to": "ate", "do": ["eat"]},
+     {"text": "Sonra", "to": "bye"}]},
+    "ate": {"line": "Afiyet olsun. Yarın da gel, kazan her akşam iner.", "end": true},
+    "hungry": {"line": "İki akşamdır kazan boş kaynıyor. Kırk kişiyi çayla doyuramam. Kuzey Yayla’dan kasa gelirse herkesin yüzü güler.", "end": true},
+    "tip": {"line": "Sana bir yer söyleyeyim. Ekibin pazar günleri gittiği bir yer var, kimseye göstermezler. Haritana işaretledim.", "do": ["tip"], "end": true},
+    "idle_bench": {"line": "Banka sabah ilk Bekir oturmuş. Çayını artık orada içiyor.", "end": true},
+    "idle_meal": {"line": "Akşam altıda kazan iner. Geç kalma, ekip tencerenin dibini bırakmaz.", "end": true},
+    "idle": {"line": "Vardiya altıda çıkar, beşte döner. Arada kamp bana kalır.", "end": true},
+    "bye": {"end": true}
+   }
+  },
+  "seher": {
+   "start": "root",
+   "nodes": {
+    "root": {"route": [
+     {"if": ["met == 0"], "to": "intro"},
+     {"to": "hub"}]},
+    "intro": {"line": "Ben Seher. Gölhisar’ın iskelesi, kıyısı, kayıkların gidişi dönüşü benden sorulur. Buraya yabancı araç pek gelmez, hoş geldin.", "next": "hub"},
+    "hub": {"route": [
+     {"if": ["lamp == 3", "told == 0", "byher == 1"], "to": "lit_self"},
+     {"if": ["lamp == 3", "told == 0"], "to": "lit"},
+     {"if": ["lamp == 5", "told == 0", "owed == 1"], "to": "missed_owed"},
+     {"if": ["lamp == 5", "told == 0"], "to": "missed"},
+     {"if": ["lamp == 0"], "to": "ask"},
+     {"if": ["lamp == 1", "ordered == 1"], "to": "ordered_wait"},
+     {"if": ["lamp == 1", "owed == 1"], "to": "late"},
+     {"if": ["lamp == 1"], "to": "waiting"},
+     {"if": ["lamp == 2", "dusk == 1"], "to": "hung_dusk"},
+     {"if": ["lamp == 2"], "to": "hung_wait"},
+     {"if": ["lamp == 3", "byher == 0", "fish == 0"], "to": "share"},
+     {"if": ["hungry == 1"], "to": "hungry"},
+     {"if": ["level >= 3", "tip == 0"], "to": "tip"},
+     {"if": ["lamp >= 3"], "to": "idle_lit"},
+     {"to": "idle"}]},
+    "ask": {"line": "Kıyı fenerimiz söndü. Camı çatladı, fitili bitti. Geçen hafta Ali siste iskeleyi bulamadı, kayığın burnunu taşa vurdu. Pazarda fener yok, ben kıyıdan ayrılamıyorum. Direk şurada, suyun başında.", "choices": [
+     {"text": "Benim fenerimi as", "to": "hung", "if": ["have == 1"], "do": ["hear", "give"]},
+     {"text": "Söz, yarın akşama getiririm", "to": "word", "do": ["hear", "promise"]},
+     {"text": "Parasını bırakayım · 90 ₺", "to": "ordered", "if": ["money >= 90"], "do": ["hear", "pay"]},
+     {"text": "Şimdi olmaz", "to": "later", "do": ["hear"]}]},
+    "hung": {"line": "Ellerine sağlık, direğe astım. Akşam hava kararırken gel, ilk sen yak. Kayıklar o ışığa dönecek.", "end": true},
+    "word": {"line": "Sözünü yazdım. Yarın akşam kayıklar dönmeden direkte olsun.", "end": true},
+    "ordered": {"line": "Doksan lira, tamam. Gölbaşı’ndan kayıkla getirtirim. Yarın öğlene direkte olur.", "end": true},
+    "later": {"line": "Olsun. Üç güne kadar Kemal Kaptan karşıdan bir tane yollar. O zamana kadar kayıklar gün batmadan döner.", "end": true},
+    "waiting": {"line": "Fener hâlâ sönük. Kayıklar gün batmadan dönüyor, ağlar yarı boş.", "choices": [
+     {"text": "Benim fenerimi as", "to": "hung", "if": ["have == 1"], "do": ["give"]},
+     {"text": "Söz, yarın akşama getiririm", "to": "word", "if": ["word == 0"], "do": ["promise"]},
+     {"text": "Parasını bırakayım · 90 ₺", "to": "ordered", "if": ["money >= 90"], "do": ["pay"]},
+     {"text": "Bakacağım", "to": "bye"}]},
+    "late": {"line": "Dün akşam demiştin. Kayıklar yine karanlıkta döndü. Fener nerede?", "choices": [
+     {"text": "Benim fenerimi as", "to": "hung", "if": ["have == 1"], "do": ["give"]},
+     {"text": "Parasını bırakayım · 90 ₺", "to": "ordered", "if": ["money >= 90"], "do": ["pay"]},
+     {"text": "Getireceğim", "to": "bye"}]},
+    "ordered_wait": {"line": "Fener yolda. Yarın öğlene direkte olur.", "end": true},
+    "hung_dusk": {"line": "Hava kararıyor. Direk şurada, yak da kayıklar görsün.", "end": true},
+    "hung_wait": {"line": "Fener direkte. Akşam hava kararırken gel, ilk sen yak.", "end": true},
+    "lit": {"line": "Dün gece üç kayık da ışığa döndü. Ali ağını iki kere attı. Akşam balığından payın var artık, uğradıkça al.", "do": ["told"], "next": "hub"},
+    "lit_self": {"line": "Gelmedin, feneri ben yaktım. Kayıklar ışığa döndü. Fener için sağ ol.", "do": ["told"], "end": true},
+    "missed": {"line": "Feneri Kemal Kaptan karşıdan yolladı, dün astık. Işık yanıyor artık.", "do": ["told"], "end": true},
+    "missed_owed": {"line": "Feneri Kemal Kaptan yolladı, dün astık. Sen söz vermiştin ama. Kıyıda söz, halat gibidir, tutmazsa kayık gider.", "do": ["told"], "end": true},
+    "share": {"line": "Akşam balığından payın şurada. Taze, bu sabahın.", "choices": [
+     {"text": "Sağ ol", "to": "took", "do": ["fish"]},
+     {"text": "Sonra", "to": "bye"}]},
+    "took": {"line": "Afiyet olsun. Ateşte çevir, tuzunu sonra at.", "end": true},
+    "hungry": {"line": "Pazarda iki akşamdır ekmek yok. Balıkla karın doyar ama çocuklar ekmek soruyor.", "end": true},
+    "tip": {"line": "Sana bir yer söyleyeyim. Kayıkçılar suyun durulduğu günlerde oraya çıkar. Haritana işaretledim.", "do": ["tip"], "end": true},
+    "idle_lit": {"line": "Fener her akşam yanıyor. Karşı kıyıdan bile seçiliyormuş.", "end": true},
+    "idle": {"line": "Kayıklar sabah beşte çıkar. Ben de o saatte kıyıdayım, dönüşlerini sayarım.", "end": true},
+    "bye": {"end": true}
+   }
+  }
+ }
+}

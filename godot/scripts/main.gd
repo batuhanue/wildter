@@ -56,6 +56,7 @@ func _screens(layer: CanvasLayer) -> void:
 		if Bot.on: var bot := Bot.new(); bot.main = self; bot.menu = menu; bot.report = report; bot.sheet = sheet; bot.book = book; bot.chart = chart; bot.tour = tour; layer.add_child(bot)
 		elif Menu.anew: Menu.anew = false; game.fresh = true; menu.anew_.call_deferred()
 		else: menu.start()
+	game.troubles.setup(game) # after the save was read: the pine on the ridge path, the shore lamp, the bench (Adım 3)
 	Quality.changed.connect(_video); get_tree().quit_on_go_back = false
 
 func _scale() -> void: get_viewport().scaling_3d_scale = 1.0 if shot else Quality.scale_3d()

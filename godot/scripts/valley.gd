@@ -31,6 +31,7 @@ var runs := 0
 var sent := 0
 var unmet := 0
 var short := [0,0,0,0,0] ## evenings in a row a place went without enough, counted to two
+var arrived: Array = [] ## what the player brought where, for whoever keeps count of good turns: [place, crates, was the depot short]
 var revision := 0
 
 static func stamp(at: int) -> String:
@@ -95,6 +96,7 @@ func receive(job: Dictionary, count: int) -> void:
 	if minute < 0: return
 	var i := place(job)
 	if i < 0: return
+	arrived.append([i, count, stock[i] < ration(i)])
 	var accepted := _add(i,count)
 	var note := "%s · Depoya %d kasa bıraktın." % [PLACES[i],accepted] if accepted else "%s · Depo dolu." % PLACES[i]
 	if accepted < count: note += " %d kasa halka dağıtıldı." % (count-accepted)

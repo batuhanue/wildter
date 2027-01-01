@@ -138,6 +138,7 @@ func _init() -> void:
 					var seed_ := (id-12)*137%512
 					shift.title = FIRST[seed_%32]+" "+LAST[seed_/32]
 					shift.job = JOBS[pair[1]][k]
+					if Profiles.LEADS.has(id): var lead: Dictionary = Profiles.LEADS[id]; shift.title = lead.name; shift.job = lead.role; shift.begin = lead.start; shift.end = lead.end
 					people.append(shift)
 					number += 1
 				citizens[id] = shift
@@ -220,7 +221,7 @@ func refresh(minute: float, eye: Vector3, jump: bool) -> void:
 		if person.activity == "Evde": continue
 		var d := person.point.distance_to(p)
 		if d > reach: continue
-		options.append([d-(3 if live.has(person.id) else 0),person.id])
+		options.append([d-(3 if live.has(person.id) else 0)-(1000 if Profiles.LEADS.has(person.id) else 0),person.id]) # whoever has a name is never the one left out
 	options.sort_custom(func(a,b):return a[0]<b[0])
 	var keep := {}
 	if speaking >= 0 and live.has(speaking): keep[speaking] = true

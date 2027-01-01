@@ -25,6 +25,13 @@ const PEOPLE := [
 		work="pier",start=6,end=22,intro="Kemal Kaptan derler. Bu gölü ilk kez babamın kayığıyla geçtim."}
 ]
 
+## The two who were neighbours among the five hundred until Adım 3 and have a name, a post and a trouble of their own
+## now (troubles.gd). The neighbourhood still walks and draws them; their hours are their own.
+const LEADS := {
+	481: {key="feride",name="Feride",role="Kamp şefi",home="Karadere",start=300,end=1230},
+	507: {key="seher",name="Seher",role="İskele sorumlusu",home="Gölhisar",start=330,end=1290}
+}
+
 const STOPS := {
 	shop=["Çamlıgöl Marketi",Vector2(17,-12),Vector2(20,-12)],
 	garage=["Çamlıgöl akaryakıt istasyonu",Vector2(-28,-11),Vector2(-24,-11)],

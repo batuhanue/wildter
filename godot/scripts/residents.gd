@@ -24,6 +24,7 @@ const CAMP_NOTES := {
 	forest = "Köprü kapalı ama erzak ulaştı. Murat yarın da batı yolunu kullanacak."
 }
 var evening := ""
+var hearth: Callable ## what the day was, for the talk by the camp fire (hearth.gd); set by the game
 var talking := -1
 var destinations: Array[Vector3] = []
 var stride: Array[float] = []
@@ -71,6 +72,19 @@ func station(id: int, minute: float, f: Freight) -> String:
 	if c.needs_timber(): return "site"
 	if c.built: return "mill"
 	return "market"
+
+## Everybody with a name, for the people page: the twelve, then the two who have a trouble of their own (Adım 3).
+func roster(minute: float, f: Freight) -> Array:
+	var out := []
+	for i in PEOPLE.size():
+		var r: Dictionary = PEOPLE[i]; var stop: String = stations[i]; var status := "Mesai dışında" if stop.is_empty() else "Yolda" if walking[i] else "İş başında"
+		if i >= 2: status = town.shifts[i].activity
+		out.append({key = r.key, name = r.name, role = r.role, home = r.home, status = status, plan = schedule(i, f), at = Vector3.INF if stop.is_empty() else actors[i].position if actors[i].visible else destinations[i]})
+	for id: int in Population.LEADS:
+		var r: Dictionary = Population.LEADS[id]; var s = town.citizens[id]; s.evaluate(minute); var w: Vector2 = s.pause.get_point_position(0)
+		out.append({key = r.key, name = r.name, role = r.role, home = r.home, status = s.activity, plan = "%02d.%02d–%02d.%02d · %s" % [int(s.begin) / 60, int(s.begin) % 60, int(s.end) / 60, int(s.end) % 60, "Karadere Kampı" if r.key == "feride" else "Gölhisar kıyısı"],
+			at = Vector3.INF if s.activity == "Evde" else Vector3(s.point.x, World.road_height(s.point.x, s.point.y), s.point.y), work = w})
+	return out
 
 func schedule(id: int, f: Freight) -> String:
 	if id == 0:
@@ -301,6 +315,9 @@ func dialogue(id: int, f: Freight) -> String:
 	if id == 0 and stations[0] == "camp" and not walking[0] and c.complete() and evening != c.plan and c.plan in CAMP_NOTES:
 		evening = c.plan
 		return CAMP_NOTES[evening]
+	if id == 0 and stations[0] == "camp" and not walking[0] and hearth.is_valid(): # by the fire of an evening he tells what the day was (Adım 3)
+		var told: String = hearth.call()
+		if told: return told
 	if id == 1 and f.active.has("tunnel"):
 		if f.active.tunnel == "repair": return "Yayladan iki sandık parça getir. Tünelin havalandırmasını onaralım."
 		if f.active.tunnel == "detour": return "Batı yol ayrımında dur. Sonra doğuya, göle in."

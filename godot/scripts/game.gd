@@ -24,6 +24,8 @@ var walker: Walker; var afloat := Afloat.new() ## the truck in water
 var scenery: Scenery
 var residents := preload("res://scripts/residents.gd").new()
 var director := Director.new() ## chance meetings by the road
+var hearth := Hearth.new(); var _counted := {trips = -1, helped = -1} ## what the day was, for the talk by the fire; what of it was already counted
+var bonds := Bonds.new(); var troubles := Troubles.new() ## who knows the player how well, and the two troubles that wait in the valley (Adım 3)
 var gait := Gait.new()
 var camp: Camp; var works := CampView.new(); var tools := GearView.new(); var boat := Boat.new(); var gates := BarnView.new(); var hall := HangarView.new(); var vents := VentView.new(); var mill := MillView.new(); var diesel := FuelView.new() ## what the player does by hand, and how it looks
 var _swing := 0.0; var freight: Freight; var plots: Plots; var winch := Winch.new(); var trade := TradeView.new(); var kick := Kick.new(); var felt := 0; var air := Air.new(); var rain := Rain.new(); var hook := false; var riding := Vector2i(-1, -1) ## work, land, the cable, and what is on the roof
@@ -57,7 +59,7 @@ var needs := Needs.new(); var quick := 1.0
 
 func _ready() -> void:
 	add_child(ground); truck.ruts = ground.ruts; add_child(truck); add_child(view); add_child(fx); add_child(brush); sound.game = self; add_child(sound); add_child(herds); crows.game = self; add_child(crows); life.game = self; add_child(life)
-	var things := Things.new(); things.scenery = scenery; things.ground = ground; things.brush = brush; camp = Camp.new(things, needs, truck); camp.leisure = leisure; works.game = self; add_child(works); tools.game = self; add_child(tools); boat.game = self; add_child(boat); camp.sail = boat.sail; gates.game = self; add_child(gates); hall.game = self; add_child(hall); vents.game = self; add_child(vents); mill.game = self; add_child(mill); diesel.game = self; add_child(diesel); roofs.game = self; add_child(roofs); yard.game = self; add_child(yard); freight = Freight.new(); plots = Plots.new(freight); camp.plots = plots; camp.fuel.purse = freight; trade.game = self; add_child(trade); add_child(air); rain.game = self; add_child(rain); camp.tell = func(what: String, n := 1.0) -> void: story.tell(what, n); _diary(what)
+	var things := Things.new(); things.scenery = scenery; things.ground = ground; things.brush = brush; camp = Camp.new(things, needs, truck); camp.leisure = leisure; camp.troubles = troubles; residents.hearth = _hearth; works.game = self; add_child(works); tools.game = self; add_child(tools); boat.game = self; add_child(boat); camp.sail = boat.sail; gates.game = self; add_child(gates); hall.game = self; add_child(hall); vents.game = self; add_child(vents); mill.game = self; add_child(mill); diesel.game = self; add_child(diesel); roofs.game = self; add_child(roofs); yard.game = self; add_child(yard); freight = Freight.new(); plots = Plots.new(freight); camp.plots = plots; camp.fuel.purse = freight; trade.game = self; add_child(trade); add_child(air); rain.game = self; add_child(rain); camp.tell = func(what: String, n := 1.0) -> void: story.tell(what, n); _diary(what)
 	story.pay = func(n: int) -> void: freight.money += n
 	add_child(residents); add_child(director)
 	camp.locals = residents.actors.duplicate()
@@ -181,6 +183,27 @@ func _watch() -> void:
 	if n % 60 == 15: _waits()
 	if n % 60 == 30: camp.regrow(leisure.regrown((day.day - 1) * 1440 + day.minutes))
 	if n % 60 == 45: director.tick(self)
+	if n % 60 == 50: _people()
+func _hearth() -> String: return hearth.tell(self) ## what Cem Usta tells by the fire tonight
+## Once a second: the good turns the valley has seen of the player, and the two troubles (Adım 3).
+func _people() -> void:
+	var f := freight; var b := bonds; var now := (day.day - 1) * 1440.0 + day.minutes
+	if f.wood_share != "": b.deed("cem", "kereste")
+	if f.wood_share == "village": b.deed("cem", "odun")
+	if residents.evening != "": b.deed("cem", "ates")
+	if f.crossing.complete(): b.deed("murat", "gecit")
+	if f.north.open(): for k in ["yusuf", "bekir"]: b.deed(k, "kopru")
+	if f.tunnel.opened: for k in ["ibrahim", "osman"]: b.deed(k, "tunel")
+	if f.ferry.built: for k in ["ali", "kemal"]: b.deed(k, "iskele")
+	for a: Array in f.valley.arrived: # crates brought to a depot that was short: everybody who eats from it remembers
+		for k: String in Bonds.FED.get(a[0], []):
+			if b.keep(k, "erzak", now) == "kept": hearth.mark(day.day, "tutuldu", Bonds.NAMES[k]); story.news.append({kind = "way", text = "Sözünü tuttun", pay = 0, note = Bonds.NAMES[k] + " · " + f.valley.PLACES[a[0]]})
+			if a[2]: b.deed(k, "erzak%d" % day.day); hearth.mark(day.day, "erzak", f.valley.PLACES[a[0]])
+	f.valley.arrived.clear()
+	if _counted.trips >= 0 and f.deliveries > _counted.trips: for i in f.deliveries - _counted.trips: hearth.mark(day.day, "sefer", str(_counted.trips + i))
+	if _counted.helped >= 0 and director.helped > _counted.helped: hearth.mark(day.day, "yardim", director.case(director.now.get("id", "")).get("who", "yolcu"))
+	_counted.trips = f.deliveries; _counted.helped = director.helped
+	troubles.tick()
 ## Missions that wait in the world, and the one the player has just come to. Coming to a stop inside a mark starts it;
 ## whoever is already there when the game opens, or lets a mission go on the spot, has to come back for it.
 var waits: Array = []; var inside := {}; var primed := false

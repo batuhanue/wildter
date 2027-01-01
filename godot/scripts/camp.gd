@@ -21,6 +21,7 @@ var seated := {}; var face := NAN; var feet := Vector3.ZERO; var changed := 0 ##
 var can := WATER.start; var keg := 0.0; var ways := {}; var tank := 1.0; var holding := false; var shelter := Shelter.new(); var stakes: Array[StaticBody3D] = [] ## drinking water; the use button is down; the roof under way and its poles
 var campsite := Campsite.new(); var nailing := {}; var handy := false; var armed := 0.0; var stash := 0; var _spotted := {x = INF, z = 0.0, yaw = 0.0, why = ""} ## the own camp; its piece on the arc; the truck stands by; a second press strikes it; logs of a rack taken down
 var tell := func(_what: String, _n := 1.0) -> void: pass ## what was done, for the story
+var troubles: Troubles ## the two troubles that wait in the valley (Adım 3): the shore lamp is used through it
 var fresh := {} ## the finds as the valley first had them
 var mates: Array = []; var give := func(_to: String) -> String: return "" ## camping together (K8): the friends about {uid, at, foot, hold, car}; how a thing is handed to one
 
@@ -324,7 +325,7 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 				if person.has_meta("citizen"):
 					_take("neighbor",chest,person.get_meta("title"),"hand","Konuş","","",{citizen=person.get_meta("citizen")})
 				else: _take("resident", chest, person.name, "hand", "Konuş", "", "", {resident = id})
-	for s in shops: var p := Vector3(s.x, s.y + 1.1, s.z); if absf(p.x - eye.x) < 4 and _see(p, 3, .2): _take("shop", p, "Market · " + Freight.lira(plots.purse.money), "shop", "Alışveriş")
+	for s in shops: var p := Vector3(s.x, s.y + 1.1, s.z); if absf(p.x - eye.x) < 4 and _see(p, 3, .2): _take("shop", p, "Market · " + Freight.lira(plots.purse.money), "shop", "Alışveriş", "", "", {shop = Vector2(s.x, s.z)})
 	for s in boards: var p := Vector3(s.x, s.y + 1.3, s.z); if absf(p.x - eye.x) < 4 and _see(p, 2.8, .25): _take("board", p, "İlan panosu", "board", "İşlere bak")
 	for q in plots.list: if absf(q.x - eye.x) < Plots.REACH + 3.1 and absf(q.z - eye.z) < Plots.REACH + 3.1:
 		var home: bool = q.stage >= Plots.DONE; var p := Vector3(q.x, q.y + (1.2 if home else .9), q.z); if _see(p, Plots.REACH, .2 if home else .3): var o: Array = at_plot(q, true); _take("plot", p, o[0], o[2], o[1], "", "", {plot = q})
@@ -363,6 +364,7 @@ func target(eye: Vector3, yaw: float, pitch: float) -> Dictionary:
 					if _see(p, 2.4, .3): var k := Kitchen.prompt(self, s); _take("stove", p, k[0], k[1], k[2] if on or Kitchen.ready(s) else "Yak", k[3] if k[3] else "" if Kitchen.ready(s) else "Dök", "flask" if k[3] else "down", {site = s}) # what will not be finished can be poured out, so the stove is never stuck
 				elif _see(p, 2.4, .3): _take("stove", p, "Su kaynadı" if hot else "Su ısınıyor · %%%d" % roundi(100 * s.pot / WATER.boil) if over and on else "Kamp ocağı · tencere üstünde" if over else "Kamp ocağı", "bidon" if hot else "stove", "Bidona doldur" if hot else "Yak" if not on else "Ocağa koy" if held == "pot" else "Pişir" if cooks and not over else "Balık pişir" if bag.count("fish") and not over else "Söndür", "Eline al" if hand.is_empty() else "", "hand", {site = s})
 			"lantern": if hand.is_empty(): var p := Vector3(s.x, s.y + .2, s.z); if _see(p, 2.6, .3): _take("lantern", p, "Gaz lambası", "lantern", "Eline al", "Söndür" if s.lit else "Yak", "fire", {site = s})
+			"lamp" when s.has("world"): if troubles and troubles.g: var p := Vector3(s.x, s.y + 1.5, s.z); if _see(p, 3.0, .3): var q := troubles.prompt(s); _take("lamp", p, q.name, "lantern", q.e, "", "", {site = s}) # the shore lamp at Gölhisar (troubles.gd)
 			"lamp": if not full: var p := Vector3(s.x, s.y + 1.5, s.z); if _see(p, 2.7, .3): _take("lamp", p, "Fener direği", "lantern", "Söndür" if s.lit else "Yak", "", "", {site = s})
 			"smoker":
 				if full: continue
@@ -657,6 +659,7 @@ func use(t: Dictionary) -> String:
 			f.lit = true; tell.call("light"); return "Ateş yandı"
 		"shelter": _use_roof(t.what, t.i)
 		"camp": return _use_camp(t.part)
+		"lamp" when t.site.has("world"): return troubles.use(t.site)
 		"lamp": t.site.lit = not t.site.lit; campsite.lit = t.site.lit; changed += 1
 		"sign": return "Sıradaki · " + " · ".join(campsite.open().map(func(p: Dictionary) -> String: var l := campsite.lack(p); return p.name + ": " + (", ".join(l.map(func(e: Array) -> String: return "%d %s" % [e[1], NEED[e[0]]])) if l else "kur")))
 		"smoker":

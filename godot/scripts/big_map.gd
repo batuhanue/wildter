@@ -123,6 +123,7 @@ func list() -> Array:
 	else: for y in game.freight.offers.map(func(o: Dictionary) -> Dictionary: return o.from): if not res.any(func(m: Array) -> bool: return m[0] == "offer" and m[1] == y.x): res.append(["offer", y.x, y.z])
 	if game.walker and game.camp.hangar.owned: var p := game.truck.global_position; res.append(["truck", p.x, p.z])
 	if game.director.now.get("seen", false) and not game.director.now.get("done", false): res.append(["stranger", game.director.now.x, game.director.now.z, game.director.title()])
+	res.append_array(game.troubles.marks()) # the two who have a trouble, and where it lies (Adım 3)
 	var held: Array = [] # missions that wait at one place share one mark
 	for w in game.waits:
 		var same := held.filter(func(o: Array) -> bool: return Vector2(o[1] - w.at.x, o[2] - w.at.z).length() < 14)
