@@ -5,7 +5,7 @@ const KINDS := {mossy_rock = "stone", mossy_rock_2 = "stone", mossy_rock_3 = "st
 	spruce = "tree", fir = "tree", scots_pine = "tree", larch = "tree", birch = "tree", birch_bent = "tree", oak = "tree", felled_trunk = "trunk", felled_birch = "trunk", bough_fir = "bough", bough_leaf = "bough", bench = "seat", camp_chair = "seat", log_seat = "seat", picnic_table = "seat",
 	camp_fire = "fire", fire_pit = "fire", camp_tent = "tent", oil_lantern = "lantern", wood_rack = "rack", chop_block = "block", chop_block_bare = "block",
 	camp_table = "seat", lantern_post = "lamp", smoke_rack = "smoker", smoke_rack_full = "smoker", water_barrel = "barrel", camp_sign = "sign", camp_deck = "part", camp_awning = "part", tyre_stack = "tyres", rowboat = "boat",
-	fold_table = "table", camp_stove = "stove", camp_chest = "chest", camp_rug = "seat", hammock = "hammock", water_keg = "keg", cooler = "cooler"}
+	fold_table = "table", camp_stove = "stove", camp_chest = "chest", camp_rug = "seat", hammock = "hammock", water_keg = "keg", cooler = "cooler", mushroom_pine = "mushroom", mushroom_field = "mushroom", mushroom_fly = "mushroom"}
 const RACKS := ["wood_rack_10", "wood_rack_8", "wood_rack_6", "wood_rack_4", "wood_rack_2", "wood_rack_0"]
 const FINDS := ["pickup_brush", "pickup_wood", "pickup_metal", "pickup_pallet"]
 const SEAT := {bench = .47, camp_chair = .43, log_seat = .55, picnic_table = .46, camp_table = .44, camp_rug = .05}
@@ -58,7 +58,7 @@ func all(of: String) -> Array:
 ## Out of the world: into a hand, or chopped up.
 func take(s: Dictionary) -> void:
 	var i := placed.find(s)
-	if i >= 0: placed.remove_at(i)
+	if i >= 0: placed.remove_at(i); _uncover()
 	else: gone.append([s.home, s.x, s.z]); if s.has("i"): taken[s.key] = true
 	if ground and not s.id in Outfit.SMALL: ground.lift(s.x, s.z) # a lamp on a table has no body of its own, and must not take the table's
 	if scenery: scenery.hide_thing(s, brush)
@@ -69,6 +69,21 @@ func put(s: Dictionary, solid := false) -> void:
 	if ground and kind(s) in ["stone", "timber", "trunk"]: ground.put([1, s.x, s.y + s.h * .455, s.z, s.w * .88, s.h * .91, s.d * .88, s.yaw], s.get("tilt", 0.0))
 	if ground and solid: ground.put([2, s.x, s.y + s.h * .455, s.z, s.w * .88, s.h * .91, s.d * .88, s.yaw])
 	if scenery: scenery.show_thing(s)
+	for m in near(s.x, s.z, Vector2(s.w, s.d).length() * .5 + .2, ["mushroom"]):
+		if m.has("i") and under(m.x, m.z): taken[m.key] = "under"; if scenery: scenery.hide_thing(m, null)
+
+## Nothing grows through a groundsheet: a mushroom under what was put down is not there while that stands, and is
+## back when it is lifted. Whether something stands on this spot of ground:
+func under(x: float, z: float) -> bool:
+	for p in placed:
+		var dx: float = x - p.x; var dz: float = z - p.z; var c := cos(p.yaw); var n := sin(p.yaw)
+		if absf(dx * c - dz * n) < p.w * .5 + .15 and absf(dx * n + dz * c) < p.d * .5 + .15: return true
+	return false
+func _uncover() -> void:
+	for k: String in taken.keys():
+		if not taken[k] is String: continue
+		var at := k.rsplit("/", true, 1); var m := _site(at[0], int(at[1]))
+		if not under(m.x, m.z): taken.erase(k); if scenery: scenery.show_thing(m)
 
 ## The same thing where it stands, drawn again: its look has changed (wet, dry).
 func redraw(s: Dictionary) -> void:

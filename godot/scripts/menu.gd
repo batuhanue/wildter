@@ -187,8 +187,10 @@ func _controls() -> void:
 func _notification(what: int) -> void:
 	if Bot.on: return # the test mode has its own way out (bot.gd)
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST: back_key()
-	elif what == NOTIFICATION_APPLICATION_PAUSED and hud and game: SaveGame.store(game); if not visible: open()
-	elif what == NOTIFICATION_WM_CLOSE_REQUEST and game: SaveGame.store(game)
+	elif what == NOTIFICATION_APPLICATION_PAUSED and hud and game:
+		SaveGame.store(game)
+		if not visible: open()
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST and game: SaveGame.store(game) # on its own line: after a one-line `if` it belonged to that `if` and never ran
 func back_key() -> void:
 	if not visible: open()
 	elif page == "controls": draft.clear(); go("settings")

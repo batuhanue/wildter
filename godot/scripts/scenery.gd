@@ -146,7 +146,7 @@ func _ready() -> void:
 	for id in ["axe", "pole", "mallet", "pot", "bedroll", "firewood", "rod_piece", "rod_ring", "rod_grip", "float", "fish_perch", "fish_trout", "fish_carp", "fish_pike", "compressor", "recovery_board", "plug_tool", "jack_bar", "jack_runner", "jack_handle", "cross_wrench", "oar", "rowlock", "motor_saw", "saw_link", "vent", "mill_wheel", "plug_kit", "jerrycan", "fuel_nozzle", "fuel_holster", "fuel_holster_bare"]: shapes[id] = _plain(models[id][0])
 	for id: String in Kitchen.SIZE.keys() + Kitchen.SERVE.keys(): if id != "pot" and models.has(id): shapes[id] = _plain(models[id][0]) # the camp kitchen: pots on the heat, a cup in the hand
 	for s in World.t.sites:
-		var parts: Array = models[s.id]; var tall: bool = s.high > 5 or s.id in TREES; var end: float = (260 if s.station else 215 if tall else 135 if s.high > 1 else 85) * k
+		var parts: Array = models[s.id]; var tall: bool = s.high > 5 or s.id in TREES; var end: float = (260 if s.station else 215 if tall else 135 if s.high > 1 else 48 if Things.KINDS.get(s.id, "") == "mushroom" else 85) * k # a mushroom is a hand high: beyond fifty metres it is less than a pixel
 		var lod: bool = parts.size() > 1; var split := (44.0 if s.id in TREES else 52.0 if s.high > 1 else 38.0) * float(Quality.current().split) if lod else end; var fade := end * .82
 		var casts: bool = s.station or s.high > 3 or s.id in CAMP
 		for i in parts.size():

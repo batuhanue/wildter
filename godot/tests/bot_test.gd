@@ -61,6 +61,7 @@ func _ready() -> void:
 	check("report includes chapter observations", bot.last_report.camligol.has("ilk_karar_sn") and bot.last_report.camligol.has("kampa_donus"))
 	check("no stale resume marker", not FileAccess.file_exists(Bot.FLAG))
 	check("report includes frame and coverage data", bot.last_report.ozet.toplam_kare > 0 and bot.last_report.kapsama.gezilen_hucre > 0)
+	check("report names what the game's own work cost: %d parts, %d physics parts" % [bot.last_report.oyun_isleri.size(), bot.last_report.fizik_isleri.size()], bot.last_report.oyun_isleri.size() > 3 and bot.last_report.fizik_isleri.size() > 0 and bot.last_report.oyun_isleri[0].kare_basina_ms > 0)
 	print("BOT_TEST ", checks, " checks, ", bad, " failures")
 	main.queue_free(); await frames(3)
 	get_tree().quit(1 if bad else 0)

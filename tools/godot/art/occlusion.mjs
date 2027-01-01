@@ -10,7 +10,7 @@ const TREES={spruce:.5,fir:.5,scots_pine:.5,larch:.36,birch:.36,birch_bent:.36,o
 // Things on legs or wheels, and open halls: light comes in under them. The number is the sky left in the middle.
 const OPEN={fuel_station:.5,lumber_mill:.42,bench:.5,picnic_table:.45,stall:.5,stall_green:.5,stall_yellow:.5,parasol:.75,camp_awning:.6,camp_table:.5,hay_cart:.35,trailer:.35,tractor:.35,car_hatch:.25,car_pickup:.25,
  parked_car:.25,log_truck:.25,wood_shelter:.35,wood_rack:.35,pallet:.4,stone_bridge:.9,camp_deck:.4,dock:.6}
-const NONE=/^(utility_pole|flagpole|clothesline|radio_mast|cattail_reeds|hay_rows|quay|barn_door|sign|guardrail|power|camp_fire|stone_bridge|wood_bridge)/
+const NONE=/^(utility_pole|flagpole|clothesline|radio_mast|cattail_reeds|hay_rows|quay|barn_door|sign|guardrail|power|camp_fire|stone_bridge|wood_bridge|mushroom)/
 const THIN=/^(fence|lake_rail|mailbox|notice_board|lantern|camp_sign)/
 export function occlusion(dir){
  const w=JSON.parse(fs.readFileSync(dir+'/world.json')),bin=fs.readFileSync(dir+'/world.bin')

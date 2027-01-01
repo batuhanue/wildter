@@ -94,6 +94,48 @@ static func rock(s: Vector3, at: Transform3D) -> CollisionShape3D:
 		_unit_rock = ConvexPolygonShape3D.new(); _unit_rock.points = p; _unit_rock.margin = .01
 	var c := CollisionShape3D.new(); c.shape = _unit_rock; c.transform = at * Transform3D(Basis.from_scale(s), Vector3.ZERO); return c
 
+## Whether something solid stands between two points: a house, a barn, a boulder. Trunks, signs and what is lower
+## than a man's chest do not count: one sees past and over them. For the eye only (K7): the bodies the physics knows
+## exist only round the truck, this goes over the same blocks anywhere. What is built counts as one whole box, as
+## the eye sees it: a house's blocks are walls and posts, a greenhouse has none, and neither is looked through.
+const OPEN := ["wood_bridge", "stone_bridge", "radio_mast", "derrick", "parasol", "gazebo", "water_tower", "lookout_tower", "kayak_rack", "camp_fire", "well"]
+var walls := PackedFloat32Array(); var walled := {}; var _walls := false
+func _built() -> void:
+	_walls = true
+	for s in World.t.sites:
+		if s.high < 1.6 or s.id in Scenery.TREES or s.id in OPEN or s.id.begins_with("mossy_rock"): continue
+		var b: PackedFloat32Array = s.buffer
+		for i in b.size() / 16:
+			var o := i * 16; var w := Vector2(b[o], b[o + 8]).length(); var d := Vector2(b[o + 2], b[o + 10]).length(); var h := b[o + 5]
+			if h < 1.6 or w < 1.2 or d < 1.2: continue
+			var k := Vector2i(floori(b[o + 3] / CELL), floori(b[o + 11] / CELL)); if not walled.has(k): walled[k] = PackedInt32Array()
+			walled[k].append(walls.size()); walls.append_array(PackedFloat32Array([2, b[o + 3], b[o + 7] + h * .5 - 1.0, b[o + 11], w, h + 2.0, d, atan2(b[o + 2] / d, b[o] / w)]))
+func hides(a: Vector3, b: Vector3) -> bool:
+	var d := b - a; var far := Vector2(d.x, d.z).length(); var seen := {}
+	if not _walls: _built()
+	for s in ceili(far / 16.0) + 1:
+		var p := a + d * minf(1.0, s * 16.0 / maxf(far, .01))
+		for u in range(-1, 2): for v in range(-1, 2):
+			var k := Vector2i(floori(p.x / CELL) + u, floori(p.z / CELL) + v)
+			if seen.has(k): continue
+			seen[k] = true
+			for i in index.get(k, PackedInt32Array()):
+				var q: int = i * 8
+				if blocks[q] != 0 and blocks[q] != 4 and blocks[q + 5] >= 1.4 and _crosses(a, d, blocks, q): return true
+			for q in walled.get(k, PackedInt32Array()): if _crosses(a, d, walls, q): return true
+	return false
+func _crosses(a: Vector3, d: Vector3, of: PackedFloat32Array, q: int) -> bool:
+	var c := cos(of[q + 7]); var s := sin(of[q + 7]); var o := a - Vector3(of[q + 1], of[q + 2] - (of[q + 5] * .5 if of[q] == 1 else 0.0), of[q + 3])
+	var lo := Vector3(o.x * c - o.z * s, o.y, o.x * s + o.z * c); var ld := Vector3(d.x * c - d.z * s, d.y, d.x * s + d.z * c) # into the box's own frame
+	var half := Vector3(of[q + 4], of[q + 5], of[q + 6]) * .5; var t0 := 0.0; var t1 := 1.0
+	for k in 3:
+		if absf(ld[k]) < 1e-6:
+			if absf(lo[k]) > half[k]: return false
+		else:
+			var x := (-half[k] - lo[k]) / ld[k]; var y := (half[k] - lo[k]) / ld[k]; t0 = maxf(t0, minf(x, y)); t1 = minf(t1, maxf(x, y))
+			if t0 > t1: return false
+	return true
+
 func cell(k: Vector2i) -> StaticBody3D:
 	var o := StaticBody3D.new(); o.physics_material_override = solid; var b := blocks; var rocks: StaticBody3D
 	for i in index.get(k, PackedInt32Array()):

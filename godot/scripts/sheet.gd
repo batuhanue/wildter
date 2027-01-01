@@ -55,7 +55,7 @@ func draw_() -> void:
 		"neighbor": _neighbor()
 		"shop": _shop()
 		"kitchen": _kitchen()
-		"ways": _ways(_sheet(990, 650, "Kamp defteri", _camper()))
+		"ways": _book(_sheet(990, 650, "Kamp defteri", _camper() if leaf == 0 else game.leisure.brief(leaf)))
 		"setup": _setup()
 		_: _bag()
 
@@ -82,7 +82,7 @@ func _say(s: String) -> void: if s: game.say(s); note = s
 var note := ""
 func _bag() -> void:
 	var c := game.camp; var both := c.trunk_open or c.chest_open; var o := _sheet(980 if both else 504, 540 if both else 520 if c.galley.count("thermos") else 484, "Çanta", note if note else "Taşımak için eşyaya dokun" if both else "Fener pili %%%d" % roundi(c.charge) if c.bag.count("flashlight") else ""); note = ""; _slots(c.bag, true, o, 4, both)
-	var book := Ui.button("", func() -> void: back = "bag"; page = "ways"; draw_(), false, "book", 28, Vector2(58, 54), true); book.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(book, o + Vector2(0, -82)); book.position.x = o.x - 64 + (980 if both else 504) - 2 * maxf(58, book.get_combined_minimum_size().x) - 10 # the camp notebook (K6), beside the cross
+	var book := Ui.button("", func() -> void: back = "bag"; page = "ways"; leaf = 0; draw_(), false, "book", 28, Vector2(58, 54), true); book.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(book, o + Vector2(0, -82)); book.position.x = o.x - 64 + (980 if both else 504) - 2 * maxf(58, book.get_combined_minimum_size().x) - 10 # the camp notebook (K6), beside the cross
 	if both: _put(Ui.label("Sandık" if c.chest_open else "Bagaj", 24), o + Vector2(476, -42)); _slots(c.store if c.chest_open else c.trunk, false, o + Vector2(476, 0), 4, true)
 	var x := 0.0; var y := 344.0 if both else 254.0
 	for r in [["Ye", "eat", func() -> void: _say(c.eat()); draw_(), c.bag.count("fruit") + c.bag.count("cookedFish") + c.bag.count("smokedFish") + Kitchen.stock(c, "tin") > 0], ["İç", "water", func() -> void: _say(c.drink()); draw_(), c.bag.count("can") > 0], ["Ateş kur", "fire", _build, maxi(c.bag.count("wood"), c.bag.count("brush")) >= Camp.COST]]:
@@ -98,12 +98,13 @@ func _pour() -> void:
 ## What can go on this fire or stove: every dish, and what is missing for the ones that cannot.
 func _kitchen() -> void:
 	var c := game.camp; var fire := heat.has("fuel"); var o := _sheet(990, 610, "Mutfak", note if note else "Kamp ateşi" if fire else "Kamp ocağı"); note = ""; var i := 0
-	for of: String in Kitchen.MENU:
-		var m: Array = Kitchen.MENU[of]; var at := o + Vector2(i % 2 * 468, i / 2 * 84); var why := Kitchen.lacks(c, of, heat); i += 1; var ok := why == ""
-		_card(at, Vector2(458, 76)); _pic(Bag.ITEMS[m[1] if m[1] else "tin"][2], at + Vector2(14, 19), 38, Ui.INK if ok else Ui.FADED)
-		var name_ := Ui.label(m[0], 21, Ui.INK if ok else Ui.FADED); _put(name_, at + Vector2(64, 9)); _put(Ui.label(Kitchen.takes(of) if ok else why[0].to_upper() + why.substr(1), 15, Ui.FADED if ok else Ui.AMBER), at + Vector2(64, 41))
-		var b := Ui.button("Koy", func() -> void: var s := Kitchen.start(c, of, heat); close(); game.say(s), ok, "", 19, Vector2(84, 48)); b.disabled = not ok; b.modulate.a = 1.0 if ok else .35; _put(b, at + Vector2(362, 14))
-	var x := 468.0; var y := 4 * 84.0 + 10
+	var list: Array = Kitchen.MENU.keys().filter(func(of: String) -> bool: return Kitchen.shown(c, of)); var step := 84.0 if list.size() < 10 else 76.0 # a tenth dish takes the last free place: the rows close up
+	for of: String in list:
+		var m: Array = Kitchen.MENU[of]; var at := o + Vector2(i % 2 * 468, i / 2 * step); var why := Kitchen.lacks(c, of, heat); i += 1; var ok := why == ""
+		_card(at, Vector2(458, step - 8)); _pic(Bag.ITEMS[m[1] if m[1] else "tin"][2], at + Vector2(14, step * .5 - 23), 38, Ui.INK if ok else Ui.FADED)
+		var name_ := Ui.label(m[0], 21, Ui.INK if ok else Ui.FADED); _put(name_, at + Vector2(64, step * .5 - 33)); _put(Ui.label(Kitchen.takes(of) if ok else why[0].to_upper() + why.substr(1), 15, Ui.FADED if ok else Ui.AMBER), at + Vector2(64, step * .5 - 1))
+		var b := Ui.button("Koy", func() -> void: var s := Kitchen.start(c, of, heat); close(); game.say(s), ok, "", 19, Vector2(84, 48)); b.disabled = not ok; b.modulate.a = 1.0 if ok else .35; _put(b, at + Vector2(362, step * .5 - 28))
+	var x := 468.0; var y := 4 * 84.0 + 10 if list.size() < 10 else 5 * step + 2
 	if c.bag.count("fish"): var b := Ui.button("Balık pişir", func() -> void: var s := c.use({kind = "fire", fire = heat}) if fire else c._stove(heat); close(); game.say(s), false, "eat", 19, Vector2(206, 56)); _put(b, o + Vector2(x, y)); x += 216
 	_put(Ui.button("Söndür", func() -> void: heat.lit = false; c.changed += 1; close(); game.say("Ateş söndü" if fire else "Ocak söndü"), false, "fire", 19, Vector2(150, 56)), o + Vector2(x, y))
 	_put(Ui.label(Kitchen.shelf(c), 17, Ui.FADED), o + Vector2(2, 446))
@@ -113,17 +114,17 @@ func _build() -> void: var s := game.camp.build(game.place(), game.yaw); close()
 func _act(s: String) -> void: note = s; game.say(s); draw_()
 func _card(at: Vector2, size_: Vector2, on := false) -> void: var p := Panel.new(); p.add_theme_stylebox_override("panel", Ui.box(Ui.GLASS, 14, Ui.AMBER if on else Ui.EDGE, 2 if on else 0)); p.mouse_filter = MOUSE_FILTER_IGNORE; _put(p, at, size_)
 func _pic(name: String, at: Vector2, px: float, c := Ui.INK) -> void: var t := TextureRect.new(); t.texture = Ui.icon(name, int(px * 1.5)); t.modulate = c; t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.mouse_filter = MOUSE_FILTER_IGNORE; _put(t, at, Vector2(px, px))
-func _tabs(o: Vector2, names: Array, wide := 150) -> void:
-	var width := 70 if names.size() == 8 else 82 if names.size() == 7 else 97 if names.size() == 6 else 119 if names.size() == 5 else wide
+func _tabs(o: Vector2, names: Array, wide := 150, own := false) -> void:
+	var width := wide if own else 70 if names.size() == 8 else 82 if names.size() == 7 else 97 if names.size() == 6 else 119 if names.size() == 5 else wide
 	for i in names.size():
 		var button := Ui.button(names[i], func() -> void: tab = i; draw_(), tab == i, "", 21, Vector2(width, 50))
-		if names.size() >= 6:
+		if names.size() >= 6 or own:
 			if names.size() == 8: button.add_theme_font_size_override("font_size",18)
 			for style in ["normal","hover","pressed","disabled","focus"]:
 				var box := button.get_theme_stylebox(style)
 				box.content_margin_left = 4
 				box.content_margin_right = 4
-		_put(button, o + Vector2((width + 10) * i, 0))
+		_put(button, o + Vector2((width + (8 if own else 10)) * i, 0))
 func _pays(n: int, at: Vector2) -> void: var l := Ui.label(Freight.lira(n), 25, Ui.AMBER); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _put(l, at, Vector2(130, 36))
 var tab := 0; var live: Label
 
@@ -516,19 +517,34 @@ func _land(o: Vector2) -> void:
 	_put(Ui.label("Ev: %d odun, %d metal ve %s usta ücreti." % [Plots.WOOD, Plots.METAL, Freight.lira(Plots.FEE)], 19, Ui.FADED), o + Vector2(2, 420))
 
 func _shop() -> void:
-	var c := game.camp; var f := game.freight; var o := _sheet(990, 640, "Market", note if note else "Kasada " + Freight.lira(f.money)); note = ""; _tabs(o + Vector2(340, -82), ["Raf", "Araç", "Kamp", "Mutfak"], 116)
+	var c := game.camp; var f := game.freight; var o := _sheet(990, 640, "Market", note if note else "Kasada " + Freight.lira(f.money)); note = ""; _tabs(o + Vector2(300, -82), ["Raf", "Araç", "Kamp", "Mutfak", "Gezi"], 100, true)
 	if tab == 1: _parts(o); return
 	if tab == 2: _camp_gear(o); return
 	if tab == 3: _galley(o); return
+	if tab == 4: _outing(o); return
 	tab = 0; var x := 0.0; var y := 8.0; _put(Ui.label("Testere", 24), o + Vector2(0, 236))
 	for id in Freight.SHOP:
-		if Outfit.model(id) or id in Kitchen.TOOLS or id in Kitchen.FOOD: continue # camp gear and the kitchen have shelves of their own
+		if Outfit.model(id) or id in Kitchen.TOOLS or id in Kitchen.FOOD or Leisure.WARES.has(id): continue # camp gear and the kitchen have shelves of their own
 		if id == "saw": x = 0; y = 276 # the saw and its fuel stand in a corner of their own
 		var own: int = c.bag.count(id) + c.trunk.count(id); var once: bool = id in Freight.ONCE and own > 0
 		_ware(id, "sende %d" % own, o + Vector2(x, y), "Var" if once else Freight.lira(Freight.SHOP[id]), once or f.money < Freight.SHOP[id], func() -> void: _act(f.buy(id, c.bag, c.trunk))); x += 187
 	x = 561; _put(Ui.label("Sat", 24), o + Vector2(x, 236))
 	for id in Freight.CATCH:
 		var n := c.bag.count(id); _ware(id, "%d adet · tanesi %s" % [n, Freight.lira(Freight.CATCH[id])], o + Vector2(x, 276), "Sat · " + Freight.lira(n * Freight.CATCH[id]) if n else "Yok", n == 0, func() -> void: _act(c.sell(f, id))); x += 187
+## The shelf of free time (K7): two things for the bag, each with what it is for, and the way to the notebook they fill.
+func _outing(o: Vector2) -> void:
+	var c := game.camp; var f := game.freight; var i := 0
+	for id: String in Leisure.WARES:
+		var at := o + Vector2(i * 318, 8); i += 1; var own: bool = c.bag.count(id) + c.trunk.count(id) > 0; var off: bool = own or f.money < Freight.SHOP[id]
+		_card(at, Vector2(304, 300), own); _pic(Bag.ITEMS[id][2], at + Vector2(118, 26), 68, Ui.AMBER if own else Ui.INK)
+		var name_ := Ui.label(Bag.ITEMS[id][0], 23); name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(name_, at + Vector2(0, 104), Vector2(304, 30))
+		var use := Ui.label(Leisure.WARES[id], 16, Ui.FADED); use.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; use.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; use.vertical_alignment = VERTICAL_ALIGNMENT_TOP; use.clip_text = true; _put(use, at + Vector2(18, 140), Vector2(268, 88))
+		var b := Ui.button("Var" if own else Freight.lira(Freight.SHOP[id]), func() -> void: _act(f.buy(id, c.bag, c.trunk)), not off, "", 21, Vector2(268, 48)); b.disabled = off; b.modulate.a = .4 if off else 1.0; _put(b, at + Vector2(18, 236))
+	var at := o + Vector2(i * 318, 8); _card(at, Vector2(290, 300), true); _pic("book", at + Vector2(111, 26), 68, Ui.AMBER)
+	var who := Ui.label("Kamp defteri", 23); who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(who, at + Vector2(0, 104), Vector2(290, 30))
+	var tl := game.leisure.tally().split(" · "); var said := Ui.label("%s · %s\n%s · %s" % [tl[0], tl[1], tl[2], tl[3]], 16, Ui.FADED); said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; said.vertical_alignment = VERTICAL_ALIGNMENT_TOP; _put(said, at + Vector2(18, 140), Vector2(254, 92))
+	_put(Ui.button("Bak", func() -> void: back = "shop"; page = "ways"; leaf = 2; turn = 0; big = -1; draw_(), false, "", 21, Vector2(254, 48)), at + Vector2(18, 236))
+	_put(Ui.label("İkisi de çantada durur: çantadan seç, göze kalkar. Hiçbir iş bunları istemez; canın isterse.", 18, Ui.FADED), o + Vector2(2, 478))
 ## The camp shop (K6): every piece with what it is for. Bought into the truck, set out by hand; what the truck brings
 ## back is taken at half the price.
 func _camp_gear(o: Vector2) -> void:
@@ -545,15 +561,101 @@ func _camp_gear(o: Vector2) -> void:
 	var at := o + Vector2(i % 5 * 187, 8 + i / 5 * 232); _card(at, Vector2(176, 224), true); _pic("book", at + Vector2(66, 24), 44, Ui.AMBER); _put(Ui.label("Kamp defteri", 14, Ui.AMBER), at + Vector2(12, 7))
 	var who := Ui.label(Camping.who(c), 17); who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(who, at + Vector2(0, 68), Vector2(176, 24))
 	var said := Ui.label("Beş yol: neyin var, neyin eksik.", 15, Ui.FADED); said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; said.vertical_alignment = VERTICAL_ALIGNMENT_TOP; said.clip_text = true; _put(said, at + Vector2(8, 93), Vector2(160, 50))
-	_put(Ui.button("Bak", func() -> void: back = "shop"; page = "ways"; draw_(), false, "", 20, Vector2(152, 42)), at + Vector2(12, 146))
+	_put(Ui.button("Bak", func() -> void: back = "shop"; page = "ways"; leaf = 0; draw_(), false, "", 20, Vector2(152, 42)), at + Vector2(12, 146))
 	_put(Ui.label("Eşya bagaja konur; eline al, baktığın yere kur. Bagajla geri getirdiğini market yarı fiyatına alır.", 18, Ui.FADED), o + Vector2(2, 478))
+## The notebook has four leaves (K7): the ways of camping, the diary, what was watched and found, and the album.
+var leaf := 0; var turn := 0; var big := -1 ## which leaf, which page of it, which picture is looked at
+func _book(o: Vector2) -> void:
+	var cross := body.get_child(body.get_child_count() - 1) as Control
+	var b := Ui.button("Geri", func() -> void: page = back; draw_(), false, "", 21, Vector2(104, 54), true); _put(b, cross.position); b.position.x = cross.position.x - 10 - b.size.x
+	var names := ["Yollar", "Günlük", "Gözlem", "Albüm"]
+	for i in names.size(): _put(Ui.button(names[i], func() -> void: leaf = i; turn = 0; big = -1; draw_(), leaf == i, "", 21, Vector2(118, 50)), o + Vector2(236 + i * 124, -80))
+	match leaf:
+		1: _diary(o)
+		2: _seen(o)
+		3: _album(o)
+		_: _ways(o)
+## Rows and cards of the notebook come in one after the other.
+func _enter(n: Control, i: int, from := Vector2(26, 0)) -> void:
+	var to := n.position; n.modulate.a = 0; n.position = to + from; var t := n.create_tween().set_parallel(); t.tween_property(n, "modulate:a", 1.0, .22).set_delay(i * .045); t.tween_property(n, "position", to, .34).set_delay(i * .045).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+func _box(at: Vector2, size_: Vector2, on := false) -> Control:
+	var row := Control.new(); row.mouse_filter = MOUSE_FILTER_IGNORE; _put(row, at, size_); var p := Panel.new(); p.add_theme_stylebox_override("panel", Ui.box(Ui.GLASS, 14, Ui.AMBER if on else Ui.EDGE, 2 if on else 0)); p.mouse_filter = MOUSE_FILTER_IGNORE; row.add_child(p); p.size = size_; return row
+func _in(row: Control, n: Control, at: Vector2, size_ := Vector2.ZERO) -> Control: row.add_child(n); n.position = at; n.size = size_ if size_ else n.get_combined_minimum_size(); return n
+func _art(name: String, px: float, c := Ui.INK) -> TextureRect: var t := TextureRect.new(); t.texture = Ui.icon(name, int(px * 1.5)); t.modulate = c; t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.mouse_filter = MOUSE_FILTER_IGNORE; return t
+func _pager(o: Vector2, pages: int) -> void:
+	if pages < 2: return
+	turn = clampi(turn, 0, pages - 1)
+	var a := Ui.button("‹", func() -> void: turn -= 1; draw_(), false, "", 24, Vector2(58, 46), true); a.disabled = turn == 0; a.modulate.a = .35 if turn == 0 else 1.0; _put(a, o + Vector2(770, 498))
+	var z := Ui.button("›", func() -> void: turn += 1; draw_(), false, "", 24, Vector2(58, 46), true); z.disabled = turn >= pages - 1; z.modulate.a = .35 if turn >= pages - 1 else 1.0; _put(z, o + Vector2(868, 498))
+	var l := Ui.label("%d/%d" % [turn + 1, pages], 18, Ui.FADED); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(l, o + Vector2(828, 498), Vector2(40, 46))
+## The diary: what one would tell of a day, newest first. Nobody writes in it but the days themselves.
+const MARK := {star = "star", beast = "paw", mushroom = "mushroom", photo = "photo", sight = "view", sleep = "moon", sleephome = "home", fish = "fish", camp = "tent", tarp = "tarp", smoke = "smoked", brewed = "pot", fell = "axe", rain = "keg", wash = "clean"}
+func _diary(o: Vector2) -> void:
+	var d: Array = game.leisure.diary.duplicate(); d.reverse(); var per := 10
+	if d.is_empty(): _put(Ui.label("Günlük boş. Bir yer bul, bir hayvana bak, bir gece dışarıda kal: kendiliğinden dolar.", 20, Ui.FADED), o + Vector2(2, 20)); return
+	_pager(o, ceili(d.size() / float(per)))
+	_put(Ui.label("Günlüğü günler yazar. Yapılacak iş listesi değildir.", 18, Ui.FADED), o + Vector2(2, 506))
+	for i in mini(per, d.size() - turn * per):
+		var e: Array = d[turn * per + i]; var row := _box(o + Vector2(0, 2 + i * 49), Vector2(926, 44))
+		_in(row, _art(MARK.get(e[2], "book"), 26, Ui.AMBER), Vector2(14, 9), Vector2(26, 26)); _in(row, Ui.label("Gün %d · %s" % [e[0], Leisure.hour(e[1])], 17, Ui.FADED), Vector2(54, 0), Vector2(150, 44)); _in(row, Ui.label(e[3], 20), Vector2(204, 0), Vector2(470, 44)).clip_text = true
+		var at := Ui.label(e[4], 17, Ui.FADED); at.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; at.clip_text = true; _in(row, at, Vector2(680, 0), Vector2(230, 44)); _enter(row, i)
+## What was watched and found: the animals, the mushrooms, the shapes in the sky. What is not known yet is a question mark.
+func _seen(o: Vector2) -> void:
+	var l := game.leisure; var i := 0; var k := 0
+	_put(Ui.label("Hayvanlar", 20, Ui.AMBER), o + Vector2(2, -2)); _put(Ui.label("Mantarlar", 20, Ui.AMBER), o + Vector2(2, 162)); _put(Ui.label("Takımyıldızlar", 20, Ui.AMBER), o + Vector2(2, 300))
+	for id: String in Leisure.ANIMALS:
+		var a: Array = Leisure.ANIMALS[id]; var got: bool = l.seen.has(id); var row := _box(o + Vector2(k * 233, 28), Vector2(226, 126), got); k += 1
+		_in(row, _art("paw", 30, Ui.AMBER if got else Ui.FADED), Vector2(14, 12), Vector2(30, 30)); _in(row, Ui.label(a[0] if got else "?", 22, Ui.INK if got else Ui.FADED), Vector2(54, 10), Vector2(160, 30))
+		var t := Ui.label(a[1] if got else "Dürbünle bakınca yazılır.", 14, Ui.FADED); t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; t.vertical_alignment = VERTICAL_ALIGNMENT_TOP; t.clip_text = true; _in(row, t, Vector2(14, 44), Vector2(200, 58))
+		if got: var n := Ui.label("Gün %d · %d kez" % [l.seen[id][0], l.seen[id][1]], 14, Ui.AMBER); _in(row, n, Vector2(14, 102), Vector2(200, 20))
+		_enter(row, i, Vector2(0, 18)); i += 1
+	k = 0
+	for id: String in Leisure.MUSHROOMS:
+		var m: Array = Leisure.MUSHROOMS[id]; var got: bool = l.found.has(id); var row := _box(o + Vector2(k * 311, 192), Vector2(304, 100), got); k += 1
+		_in(row, _art("mushroom", 30, (Ui.AMBER if m[1] else StoryHud.OPEN) if got else Ui.FADED), Vector2(14, 12), Vector2(30, 30)); _in(row, Ui.label(m[0] if got else "?", 22, Ui.INK if got else Ui.FADED), Vector2(54, 10), Vector2(150, 30))
+		if got: var n := Ui.label(("yenir · %d" % l.found[id]) if m[1] else "zehirli", 15, Ui.AMBER if m[1] else StoryHud.OPEN); n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _in(row, n, Vector2(190, 12), Vector2(100, 26))
+		var t := Ui.label(m[2] if got else "Ağaç diplerine ve çayıra bak.", 14, Ui.FADED); t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; t.vertical_alignment = VERTICAL_ALIGNMENT_TOP; t.clip_text = true; _in(row, t, Vector2(14, 48), Vector2(276, 46))
+		_enter(row, i, Vector2(0, 18)); i += 1
+	k = 0
+	for c: Dictionary in Leisure.SKY:
+		var got: bool = l.sky.has(c.id); var row := _box(o + Vector2(k * 133, 330), Vector2(126, 150), got); k += 1
+		var fig := Control.new(); fig.mouse_filter = MOUSE_FILTER_IGNORE; _in(row, fig, Vector2(13, 10), Vector2(100, 92))
+		fig.draw.connect(func() -> void:
+			if not got: Ui.write(fig, Vector2(50, 46), "?", 40, Ui.FADED); return
+			var pts := []; for s: Array in c.stars: pts.append(Vector2(50 + s[0] * 4.2, 46 - s[1] * 4.2))
+			for a: Array in c.lines: fig.draw_line(pts[a[0]], pts[a[1]], Color(Ui.INK, .55), 1.4, true)
+			for j in pts.size(): fig.draw_circle(pts[j], 1.6 + 1.6 * c.stars[j][2], Ui.AMBER))
+		var n := Ui.label(c.name if got else "?", 18, Ui.INK if got else Ui.FADED); n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _in(row, n, Vector2(0, 104), Vector2(126, 24))
+		if got: var dd := Ui.label("Gün %d" % l.sky[c.id], 14, Ui.AMBER); dd.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _in(row, dd, Vector2(0, 126), Vector2(126, 20))
+		_enter(row, i, Vector2(0, 18)); i += 1
+	_put(Ui.label("Açık bir gecede başını göğe kaldır: gözün durduğu şekil kendini çizer.", 18, Ui.FADED), o + Vector2(2, 506))
+## The album: the pictures the camera took, newest first; a tap looks at one closely.
+func _shot(p: Dictionary) -> Texture2D:
+	var path := Leisure.ALBUM + str(p.file); if not FileAccess.file_exists(path): return null
+	var img := Image.load_from_file(path); return ImageTexture.create_from_image(img) if img else null
+func _album(o: Vector2) -> void:
+	var l := game.leisure; var d: Array = l.photos.duplicate(); d.reverse(); var per := 8
+	if d.is_empty(): _put(Ui.label("Albüm boş. Marketten bir fotoğraf makinesi al, çantandan eline al, beğendiğin yeri çek.", 20, Ui.FADED), o + Vector2(2, 20)); return
+	if big >= 0 and big < d.size():
+		var p: Dictionary = d[big]; var row := _box(o + Vector2(63, 0), Vector2(800, 440), true); var pic := TextureRect.new(); pic.texture = _shot(p); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; pic.clip_contents = true; pic.mouse_filter = MOUSE_FILTER_IGNORE; _in(row, pic, Vector2(8, 8), Vector2(784, 372))
+		_in(row, Ui.label(l.caption(p), 21), Vector2(18, 386), Vector2(560, 28)); _in(row, Ui.label(p.air + (" · " + Leisure.ANIMALS[p.of][0] if p.of else ""), 17, Ui.FADED), Vector2(18, 412), Vector2(560, 22))
+		row.pivot_offset = Vector2(400, 220); row.scale = Vector2(.94, .94); row.modulate.a = 0; var t := row.create_tween().set_parallel(); t.tween_property(row, "scale", Vector2.ONE, .3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); t.tween_property(row, "modulate:a", 1.0, .18)
+		_put(Ui.button("Albüme dön", func() -> void: big = -1; draw_(), false, "", 20, Vector2(170, 50)), o + Vector2(63, 452))
+		_put(Ui.button("Sil", func() -> void: var gone: Dictionary = l.photos[l.photos.size() - 1 - big]; l.photos.erase(gone); DirAccess.remove_absolute(Leisure.ALBUM + str(gone.file)); big = -1; draw_(), false, "", 20, Vector2(110, 50), true), o + Vector2(753, 452))
+		return
+	_pager(o, ceili(d.size() / float(per)))
+	_put(Ui.label("%d/%d kare. Dolunca en eskisi yerini yenisine bırakır." % [d.size(), Leisure.KEPT], 18, Ui.FADED), o + Vector2(2, 506))
+	for i in mini(per, d.size() - turn * per):
+		var at := turn * per + i; var p: Dictionary = d[at]; var row := _box(o + Vector2(i % 4 * 233, 4 + i / 4 * 244), Vector2(226, 232))
+		var pic := TextureRect.new(); pic.texture = _shot(p); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED; pic.clip_contents = true; pic.mouse_filter = MOUSE_FILTER_IGNORE; _in(row, pic, Vector2(8, 8), Vector2(210, 130))
+		var name_ := Ui.label(p.place, 18); name_.clip_text = true; _in(row, name_, Vector2(12, 142), Vector2(202, 26)); _in(row, Ui.label("Gün %d · %s" % [p.day, Leisure.hour(p.minutes)], 15, Ui.FADED), Vector2(12, 166), Vector2(202, 22))
+		var bt := Ui.button("Bak", func() -> void: big = at; draw_(), false, "", 17, Vector2(202, 32), true); _in(row, bt, Vector2(12, 192), Vector2(202, 32)); _enter(row, i, Vector2(0, 18))
 func _camper() -> String: var c := game.camp; return "%s · %d/%d yol açık" % [Camping.who(c), Camping.state(c).filter(func(w: Dictionary) -> bool: return w.open).size(), Camping.WAYS.size()]
 ## The camp notebook (K6), a page of its own reached from the bag and from the camp shelf: the five ways, what of each
 ## is had, and what the rest would cost. Nothing here is a task: it only shows where one stands. The rows come in one
 ## after the other; "Geri" leads back to where one came from.
 func _ways(o: Vector2) -> void:
-	var c := game.camp; var st := Camping.state(c); var cross := body.get_child(body.get_child_count() - 1) as Control
-	var b := Ui.button("Geri", func() -> void: page = back; draw_(), false, "", 21, Vector2(104, 54), true); _put(b, cross.position); b.position.x = cross.position.x - 10 - b.size.x
+	var c := game.camp; var st := Camping.state(c)
 	_put(Ui.label("Hiçbiri zorunlu değil. Üstteki yol alttakini kapatmaz: karavanın olsa da çadır kurulur.", 18, Ui.FADED), o + Vector2(2, 506))
 	for i in st.size():
 		var w: Dictionary = Camping.WAYS[i]; var s: Dictionary = st[i]; var row := Control.new(); row.mouse_filter = MOUSE_FILTER_IGNORE; _put(row, o + Vector2(0, 2 + i * 100), Vector2(926, 94))

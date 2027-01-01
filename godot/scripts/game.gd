@@ -26,11 +26,12 @@ var residents := preload("res://scripts/residents.gd").new()
 var director := Director.new() ## chance meetings by the road
 var gait := Gait.new()
 var camp: Camp; var works := CampView.new(); var tools := GearView.new(); var boat := Boat.new(); var gates := BarnView.new(); var hall := HangarView.new(); var vents := VentView.new(); var mill := MillView.new(); var diesel := FuelView.new() ## what the player does by hand, and how it looks
-var freight: Freight; var plots: Plots; var winch := Winch.new(); var trade := TradeView.new(); var kick := Kick.new(); var felt := 0; var air := Air.new(); var rain := Rain.new(); var hook := false; var riding := Vector2i(-1, -1) ## work, land, the cable, and what is on the roof
+var _swing := 0.0; var freight: Freight; var plots: Plots; var winch := Winch.new(); var trade := TradeView.new(); var kick := Kick.new(); var felt := 0; var air := Air.new(); var rain := Rain.new(); var hook := false; var riding := Vector2i(-1, -1) ## work, land, the cable, and what is on the roof
 var aim := {} ## what the eye is on
 var mark := Vector3.INF ## place put on the map
 var cinema := Cinema.new(); var hud: Hud; var fresh := false ## filmed moments; the screen; nobody has pressed start on a new game yet
 var story := Story.new(); var sights := Sights.new(); var retreats := Retreat.new(); var roofs := ShelterView.new(); var yard := CampsiteView.new(); var guide := Vector3.INF; var heard: Array[String] = [] ## the missions, the roof as it is built, where the step at hand is, sounds the screen asks for
+var leisure := Leisure.new(); var raised := 0.0; var lens := 70.0; var seeing := {}; var reading := {}; var shot := -1; var snapped := 0.0 ## free time (K7): how far the glass or the camera is up; its angle; what the glass is on; the stars being read; frames until the picture is taken; when the last one was
 var _seen := {running = false, job = "", load = false, trips = 0, litres = 0.0}
 var cam: Camera3D
 var day: Day
@@ -55,7 +56,8 @@ var needs := Needs.new(); var quick := 1.0
 
 func _ready() -> void:
 	add_child(ground); truck.ruts = ground.ruts; add_child(truck); add_child(view); add_child(fx); add_child(brush); sound.game = self; add_child(sound); add_child(herds); crows.game = self; add_child(crows); life.game = self; add_child(life)
-	var things := Things.new(); things.scenery = scenery; things.ground = ground; things.brush = brush; camp = Camp.new(things, needs, truck); works.game = self; add_child(works); tools.game = self; add_child(tools); boat.game = self; add_child(boat); camp.sail = boat.sail; gates.game = self; add_child(gates); hall.game = self; add_child(hall); vents.game = self; add_child(vents); mill.game = self; add_child(mill); diesel.game = self; add_child(diesel); roofs.game = self; add_child(roofs); yard.game = self; add_child(yard); freight = Freight.new(); plots = Plots.new(freight); camp.plots = plots; camp.fuel.purse = freight; trade.game = self; add_child(trade); add_child(air); rain.game = self; add_child(rain); camp.tell = story.tell; story.pay = func(n: int) -> void: freight.money += n
+	var things := Things.new(); things.scenery = scenery; things.ground = ground; things.brush = brush; camp = Camp.new(things, needs, truck); camp.leisure = leisure; works.game = self; add_child(works); tools.game = self; add_child(tools); boat.game = self; add_child(boat); camp.sail = boat.sail; gates.game = self; add_child(gates); hall.game = self; add_child(hall); vents.game = self; add_child(vents); mill.game = self; add_child(mill); diesel.game = self; add_child(diesel); roofs.game = self; add_child(roofs); yard.game = self; add_child(yard); freight = Freight.new(); plots = Plots.new(freight); camp.plots = plots; camp.fuel.purse = freight; trade.game = self; add_child(trade); add_child(air); rain.game = self; add_child(rain); camp.tell = func(what: String, n := 1.0) -> void: story.tell(what, n); _diary(what)
+	story.pay = func(n: int) -> void: freight.money += n
 	add_child(residents); add_child(director)
 	camp.locals = residents.actors.duplicate()
 	for slot in residents.town.pool: camp.locals.append(slot.actor)
@@ -163,14 +165,17 @@ func _watch() -> void:
 	Prologue.step(self); s.running = on and not walker; s.job = job; s.load = f.logs > 0; s.trips = f.deliveries; s.litres = l
 	if n % 15: return
 	var seen_ := sights.step(.25, place(), 0.0 if walker else truck.linear_velocity.length())
+	if seen_: leisure.note(day.day, day.minutes, "sight", seen_.name + " seyir noktasını buldun", seen_.name)
 	if seen_: story.tell("discover"); story.news.append({kind = "sight", text = seen_.name, pay = 0, note = "Seyir noktası %d/%d" % [sights.found.size(), sights.list().size()]})
 	var quiet := retreats.step(.25, place(), 0.0 if walker else truck.linear_velocity.length()) # a quiet place to camp, come upon (K4)
+	if quiet: leisure.note(day.day, day.minutes, "sight", quiet.name + ": yalnız bir kamp yeri buldun", quiet.name)
 	if quiet: story.news.append({kind = "sight", text = quiet.name, pay = 0, note = "Yalnız kamp yeri %d/%d · %s" % [retreats.found.size(), Retreat.list().size(), quiet.mood]})
 	for way in Camping.look(camp): story.news.append({kind = "way", text = way, pay = 0, note = "Kamp defterinde yeni bir yol açıldı"}) # a way of camping made whole (K6)
 	if story.step().get("on", "") == "summit": var c: Array = World.t.campgrounds[1]; if Vector2(truck.global_position.x - c[1], truck.global_position.z - c[2]).length() < 32: story.tell("summit")
 	story.look()
 	if n % 30 == 0: guide = Guide.find(self)
 	if n % 60 == 15: _waits()
+	if n % 60 == 30: camp.regrow(leisure.regrown((day.day - 1) * 1440 + day.minutes))
 	if n % 60 == 45: director.tick(self)
 ## Missions that wait in the world, and the one the player has just come to. Coming to a stop inside a mark starts it;
 ## whoever is already there when the game opens, or lets a mission go on the spot, has to come back for it.
@@ -206,6 +211,9 @@ func press(what: String) -> void:
 			elif absf(truck.speed) < 1.5: truck.box.shift(-1)
 			else: say("Önce dur")
 		"run": sprint = not sprint
+		"act" when leisure.tool == "camera": shoot()
+		"act" when leisure.tool == "glass": lower()
+		"alt" when leisure.tool != "": lower()
 		"act": act()
 		"alt" when camp.line: camp.line = null; _aim()
 		"alt" when aim.get("kind", "") == "den": walker.seat = camp.enter(camp.den, not camp.lying); _aim()
@@ -304,6 +312,7 @@ func act() -> void:
 	_aim()
 
 func _aim() -> void:
+	if walker and leisure.tool: var g := leisure.tool == "glass"; aim = {kind = "glass", name = "", icon = "binoculars" if g else "photo", e = "İndir" if g else "Çek", x = "" if g else "İndir", x_icon = "" if g else "down"}; return
 	if walker and camp.line: aim = {kind = "rod", name = "", icon = "rod", e = "", x = "Kaldır", x_icon = "rod"}; return
 	if walker and camp.den:
 		aim = {kind = "den", name = "Hamak" if camp.den.id == "hammock" else "Barınak" if camp.den.id == "shelter" else Cars.at.cabin if camp.den.id == "berth" else Cars.at.bed if camp.den.id == "roost" else "Çadır", icon = "moon", e = "Uyu", x = "Otur" if camp.lying else "Uzan", x_icon = "tent" if camp.lying else "bed"}.merged(camp.within(yaw, pitch), true)
@@ -312,6 +321,49 @@ func _aim() -> void:
 	if boat.aboard: aim = {kind = "boat", name = "", icon = "boat", e = "Kayıktan in" if boat.ashore else "", x = "Olta at" if camp.bag.count("rod") else "", x_icon = "rod"}; return
 	aim = camp.target(eye_next, yaw, pitch) if walker and not camp.work else {}; if walker and walker.seat != Vector3.INF and (aim.is_empty() or not aim.e): aim = {kind = "stand", name = "", icon = "chair", e = "Kalk", x = "", x_icon = ""}
 
+## Free time (K7). The binoculars or the camera go up to the eye and come down again; nothing else is in the hands then.
+func raise(what: String) -> void:
+	if not walker or camp.work or camp.line: return
+	if camp.hands_full(): say("Önce elindekini bırak"); return
+	if leisure.tool == what: lower(); return
+	leisure.tool = what; lens = rad_to_deg(2 * atan(tan(deg_to_rad(35.0)) / Leisure.GLASS)) if what == "glass" else Leisure.LENS; herds.reach = Leisure.FAR if what == "glass" else Herds.REACH; herds.look = 0; _aim()
+func lower() -> void: leisure.tool = ""; herds.reach = Herds.REACH; seeing = {}; _aim()
+## The picture is taken two frames on, when the screen's own marks are out of it.
+func shoot() -> void: if shot < 0 and clock - snapped > .6: shot = 2; hud.visible = false
+func _develop() -> void:
+	var p := place(); var img: Image = null; var file := "f%d_%d.jpg" % [day.day, Time.get_ticks_msec() % 100000000]
+	if DisplayServer.get_name() != "headless": img = get_viewport().get_texture().get_image()
+	hud.visible = true; snapped = clock
+	if img: img = img.get_region(Rect2i(LeisureView.frame(Vector2(img.get_size())))); img.resize(640, maxi(1, roundi(640.0 * img.get_height() / img.get_width())), Image.INTERPOLATE_LANCZOS); DirAccess.make_dir_recursive_absolute(Leisure.ALBUM); img.save_jpg(Leisure.ALBUM + file, .88)
+	var old := leisure.keep(file, day.day, day.minutes, Leisure.where(p.x, p.z), Leisure.air(day.weather, day.state.night, day.snowy, day.mist), seeing.get("kind", ""))
+	if old: DirAccess.remove_absolute(Leisure.ALBUM + old)
+	say("Albüme eklendi · %d/%d" % [leisure.photos.size(), Leisure.KEPT], 2.2)
+## Whether the land and what stands on it let the eye reach a place. Asked four times a second: a house does not move.
+var _sight := [-9.0, Vector3.INF, false]
+func _sees(at: Vector3) -> bool:
+	if clock - _sight[0] < .25 and at.distance_squared_to(_sight[1]) < 9: return _sight[2]
+	var e := cam.global_position; var ok := not ground.hides(e, at + Vector3(0, .35, 0))
+	if ok: for i in range(1, 12): var q := e.lerp(at, i / 12.0); if World.height(q.x, q.z) > q.y + .4: ok = false; break
+	_sight = [clock, at, ok]; return ok
+## Each frame: what the glass is on, and which stars the eye rests on in a clear night.
+func _leisure(dt: float) -> void:
+	raised = move_toward(raised, 1.0 if leisure.tool and walker else 0.0, dt * 3.6)
+	if shot >= 0: shot -= 1; if shot < 0: _develop()
+	if leisure.tool and (not walker or camp.work != null or camp.line != null or cinema.on or camp.hands_full()): lower()
+	var way := -cam.global_basis.z
+	if leisure.tool and not frozen:
+		var beasts := []; var e := cam.global_position; var far := Leisure.FAR if leisure.tool == "glass" else 90.0
+		for b in herds.near: if b.at.distance_squared_to(Vector2(e.x, e.z)) < far * far: beasts.append([b.kind, Vector3(b.at.x, World.height(b.at.x, b.at.y) + .7 * b.size, b.at.y)])
+		for k in crows.parties.size(): if crows.gone[k] < 0: var b: Array = crows.parties[k][1]; if Vector2(b[0] - e.x, b[2] - e.z).length_squared() < far * far: beasts.append(["crow", Vector3(b[0], b[1], b[2])])
+		seeing = leisure.watch(dt, e, way, beasts, deg_to_rad(cam.fov * .5), day.day, day.minutes, _sees)
+	elif not seeing.is_empty(): seeing = {}
+	reading = leisure.gaze(dt, way, day.state.night, day.weather, day.day, day.minutes) if walker and not frozen and leisure.tool != "glass" and day.state.night > .3 and way.y > .25 else {} # a shape is for the bare eye: the glass shows a tenth of it
+	if leisure.news: for n: Dictionary in leisure.news: story.news.append({kind = "sight", text = n.text, pay = 0, note = n.note}); leisure.news.clear()
+## What the diary keeps of a day: only what one would tell of it.
+const DIARY := {sleep = "Geceyi geçirdin", sleephome = "Evinde uyudun", fish = "Balık tuttun", camp = "Kamp kurdun", tarp = "Tente gerdin", smoke = "Balık tütsüledin", brewed = "Ocakta bir şey pişirdin", fell = "Ağaç kestin", rain = "Yağmur suyu topladın", wash = "Aracını yıkadın"}
+func _diary(what: String) -> void:
+	if not DIARY.has(what) or day == null: return
+	var p := place(); leisure.note(day.day, day.minutes, what, DIARY[what], Leisure.where(p.x, p.z))
 func toggle_seat() -> void:
 	if freight.travelling(): return
 	if walker:
@@ -341,6 +393,7 @@ func leave_walk() -> void:
 
 func look(d: Vector2, k: float) -> void:
 	if not walker and mode != 1: return
+	if walker and raised > 0: k *= lerpf(1.0, lens / 70.0, raised)
 	yaw -= d.x * k; pitch -= d.y * k; idle = 0; if d.length() * k > .004: camp.gaze = NAN # the view is offered, not held
 	if walker: pitch = clampf(pitch, -1.45, 1.45)
 	else: yaw = clampf(yaw, -2.1, 2.1); pitch = clampf(pitch, -.9, .7)
@@ -471,7 +524,7 @@ func _physics_process(dt: float) -> void:
 	if phase == "RUNNING": fuel.burn(dt, truck.lab.et * truck.lab.e / 1000); phase = "RUNNING" if fuel.tank > 0 else "OFF"
 	truck.running = phase == "RUNNING"
 	if camp.rain == 0 and day.weather.y > 0 and day.hold == null: camp.messages.append("Kar yağıyor · hava soğudu" if day.snowy > .5 else "Yağmur başladı · yerler kayganlaşır")
-	camp.rain = day.weather.y; camp.snowy = day.snowy; camp.daylight = day.state.daylight; camp.dewy = day.dewy; truck.wetness = Weather.ground(day.weather)
+	camp.rain = day.weather.y; camp.grime = fx.dirt; fx.rinse += camp.rinse; camp.rinse = 0; camp.snowy = day.snowy; camp.daylight = day.state.daylight; camp.dewy = day.dewy; truck.wetness = Weather.ground(day.weather)
 	# What the sky does to whoever is out in it (climate.gd): rain wets through, a roof keeps dry, a fire dries; wet clothes and the snow line are colder.
 	var out := place(); var housed: bool = walker == null or camp.den.get("id", "hammock") != "hammock"; var covered: bool = walker != null and camp.roofed(out.x, out.z); var warm: bool = walker != null and camp.burning(out, Camp.FIRE.warm); var was := needs.wet
 	needs.wet = Climate.soak(was, dt, 0.0 if housed or covered else day.weather.y, day.snowy, warm, walker == null, housed or covered, day.state.daylight)
@@ -487,7 +540,7 @@ func _physics_process(dt: float) -> void:
 		walker.bound = walker.seat != Vector3.INF and camp.den.get("id", "") == "berth"; if walker.bound: var f := Vector3(sin(yaw), 0, cos(yaw)); camp.shift(f * walker.forward + Vector3(-f.z, 0, f.x) * walker.strafe, dt)
 		if walker.seat == Vector3.INF and camp.den: camp.den = {}; _aim()
 		if walker.seat != Vector3.INF and camp.den.has("car"): walker.seat = camp.enter(camp.den, camp.lying) # the bed rides with the vehicle
-		if walker.seat != Vector3.INF and camp.lying and camp.den.get("id", "") == "hammock": var a: float = camp.den.yaw; walker.seat = camp.enter(camp.den, true) + Vector3(sin(a), 0, cos(a)) * sin(Time.get_ticks_msec() * .0012) * .03 * kick.amount # it swings a little, as far as the shake setting lets it
+		if walker.seat != Vector3.INF and camp.lying and camp.den.get("id", "") == "hammock": var a: float = camp.den.yaw; walker.seat = camp.enter(camp.den, true) + Vector3(sin(a), 0, cos(a)) * sin(_swing * 1.2) * .03 * kick.amount; _swing += dt # it swings a little, as far as the shake setting lets it; by the game's own time, not the wall clock
 		if walker.seat != Vector3.INF and camp.den.get("id", "") == "shelter": var to := camp.under(walker.seat); walker.seat.y = minf(walker.seat.y, to.y) if to.y < walker.seat.y else move_toward(walker.seat.y, minf(to.y, World.height(to.x, to.z) + (.42 if camp.lying else .88)), dt * .4)
 		# Work with the axe is put away by walking off, once the stick has been let go of.
 		if camp.work: var going := Vector2(walker.forward, walker.strafe).length() > .35; walker.jump = false; if not going: camp.work.still = true
@@ -632,6 +685,8 @@ func pose(dt: float) -> void:
 	if not walker and not frozen and not cinema.on: var m := .4 if inside else 1.0; kick.pose(dt, truck.speed); cam.basis = cam.basis * Basis(Vector3.UP, kick.yaw * m) * Basis(Vector3.RIGHT, kick.pitch * m) * Basis(Vector3.BACK, kick.roll * m); cam.position += cam.basis.x * kick.x * m - cam.basis.z * (0.0 if inside else kick.z) + Vector3(0, kick.y * (.25 if inside else 1.0), 0)
 	snap = false; var first := inside or walker != null; cam.near = .04 if first else .15; cam.fov = (70.0 if first else 54.0 if mode == 0 else 63.0) * (1.0 if walker else zoom.x) + (0.0 if walker else (kick.fov + (2.2 * chase.drift if not first else 0.0)) * (.4 if inside else 1.0))
 	if cinema.on: cam.near = .08; cam.fov = cinema.fov
+	elif walker and raised > 0: cam.fov = lerpf(cam.fov, lens, raised * raised * (3 - 2 * raised))
+	_leisure(dt)
 	view.visible = true
 	view.soften(low, truck.normal, truck.tyre.twist, dt); var hung := t.slice(1); var hubs := truck.hubs(t[0], hung); tools.change(t[0], hubs); view.pose(cam.position, hubs, inside or walker != null and camp.den.get("id", "") == "berth", sin(PI * door / .65) * .82 if door > 0 else 0.0, smoothstep(0, 1, tail) * 1.75, truck.handwheel, [t[0].affine_inverse() * truck.beam(0, hung), t[0].affine_inverse() * truck.beam(1, hung)])
 	var rips := truck.kit.spare.torn; view.cut = view.cut + (Vector4(float(rips[0]), float(rips[1]), float(rips[2]), float(rips[3])) - view.cut).clampf(0, dt * 5) if rips.has(true) else Vector4.ZERO

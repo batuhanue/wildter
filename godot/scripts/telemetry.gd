@@ -116,7 +116,7 @@ func frame(ms: float, did: float, phys: float) -> void:
 		_w[0].append(ms); _w[1].append(g); _w[2].append(c); _w[3].append(did); _w[4].append(phys); _for += ms
 		for l: Array in [[Lap.frame, parts], [Lap.step, steps]]: for k: String in l[0]:
 			var us: float = l[0][k]; var q: Variant = l[1].get(k)
-			if q: q[0] += us; q[1] += 1; q[2] = maxf(q[2], us); if us > 2000: q[3] += 1
+			if q: q[0] += us; q[1] += 1; q[2] = maxf(q[2], us); q[3] += int(us > 2000) # no one-line `if` here: the `else` below would be its own, and no row was ever begun
 			else: l[1][k] = [us, 1, us, int(us > 2000)]
 		var goal := 1000.0 / maxi(1, Quality.fps); if ms > maxf(33.4, goal * 2): _jolt(ms, did, phys, g, c, pipes - _pipes, goal)
 	_pipes = pipes; if _for >= 500: _sort()

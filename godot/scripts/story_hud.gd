@@ -102,6 +102,8 @@ func use(id: String) -> void:
 		"can": game.say(c.drink())
 		"fruit", "cookedFish", "smokedFish": game.say(c.eat())
 		"flashlight" when game.walker: game.press("torch")
+		"binoculars" when game.walker: game.raise("glass"); show_strip(false)
+		"camera" when game.walker: game.raise("camera"); show_strip(false)
 		"metal", "brush", "wood" when not fire and game.walker and c.arm_room(id) > 0: c._arm(id, c.bag.remove(id, c.arm_room(id))); show_strip(false)
 		_: game.say(c.build(game.place(), game.yaw) if fire else Bag.ITEMS[id][3], 2.8); if fire: show_strip(false)
 	key = ""
