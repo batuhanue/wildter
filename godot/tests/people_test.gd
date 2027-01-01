@@ -163,5 +163,6 @@ func _ready() -> void:
 	b.who.clear(); tr.restore({laid = true, road = 5, lamp = 5}); g.freight.wood_share = "camp"; clock(70, 1200); await wait(75)
 	check("oyunun kendi sayacı defteri işletir", "kereste" in b.of("cem").deeds and tr.post.lit)
 	clock(71, 600); await wait(75); check("fener sabah kendi söner", not tr.post.lit)
+	g.director.helped += 1; await wait(75); check("yolda yardım ateş başına düşer", g.hearth.log.any(func(l: Array) -> bool: return l[1] == "yardim"))
 	print("%d kontrol, %d hata" % [n, bad]); get_tree().quit(1 if bad else 0)
 const Population_ := preload("res://scripts/population.gd")
