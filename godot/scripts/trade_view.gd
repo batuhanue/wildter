@@ -2,7 +2,7 @@ class_name TradeView extends Node3D
 ## What work and money put into the valley: the light over the next stop with its stakes, logs on the roof, the
 ## winch cable, and the plots with their cabins (freightView.ts, landView.ts).
 const FAR := 420.0; const AMBER := Color("ffc35a"); const GREEN := Color("8fe08a")
-var game: Game; var beam := MeshInstance3D.new(); var stakes := MeshInstance3D.new(); var rack := MeshInstance3D.new(); var cable := MeshInstance3D.new(); var rope := ImmediateMesh.new(); var paint: ShaderMaterial; var placed := ""; var shown := 0; var homes := {}; var wait := 0.0
+var game: Game; var beam := MeshInstance3D.new(); var stakes := MeshInstance3D.new(); var rack := MeshInstance3D.new(); var cable := MeshInstance3D.new(); var rope := ImmediateMesh.new(); var paint: ShaderMaterial; var fine: ShaderMaterial; var placed := ""; var shown := 0; var homes := {}; var wait := 0.0
 
 func _ready() -> void:
 	var c := CylinderMesh.new(); c.top_radius = 1.3; c.bottom_radius = 2.2; c.height = 70; c.radial_segments = 20; c.rings = 0; c.cap_top = false; c.cap_bottom = false; beam.mesh = c
@@ -18,22 +18,16 @@ static func _box(st: SurfaceTool, size: Vector3, at: Vector3, c: Color) -> void:
 
 func _stakes(s: Dictionary) -> void:
 	placed = s.id; var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 16: var p: Vector3 = Vector3(cos(i * TAU / 16), 0, sin(i * TAU / 16)) * s.radius; p.y = World.height(s.x + p.x, s.z + p.z) - .05 - s.y; _box(st, Vector3(.08, 1.1, .08), p + Vector3(0, .55, 0), Color("e8e4da")); _box(st, Vector3(.1, .22, .1), p + Vector3(0, 1, 0), Color("ff8a1f"))
+	for i in 16: var p: Vector3 = Vector3(cos(i * TAU / 16), 0, sin(i * TAU / 16)) * s.radius; p.y = World.height(s.x + p.x, s.z + p.z) - .05 - s.y; game.scenery.add(st, "plot_stake", p, Vector3(.1, 1.1, .1), i * 1.3)
 	stakes.mesh = st.commit(); stakes.position = Vector3(s.x, s.y, s.z)
 
 const CRATE := Color("9a6f45"); const SLAT := Color("b98a58"); const STRAW := Color("d8bd6a"); const MARK := Color("b5452f")
 ## Crates in two rows on the roof, straw showing in those with glass: four to a layer on the Wildter's short rack, six on the others.
 func _crates(n: int, glass: bool) -> void:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var s := Vector3(.52, .34, .56) if not glass else Vector3(.5, .4, .62); var own: bool = Cars.id == Cars.FIRST; var row := 4 if own else 6; var first := .06 if own else .78
-	for i in n:
-		var at := Vector3((i % 2 - .5) * .62, s.y * .5 + (-.006 if own else .012) + (i / row) * (s.y + .02), first - (i % row) / 2 * .72); var u := s * .5; _box(st, s * Vector3(.93, .9, .95), at, CRATE.darkened(.06 * (i % 3)))
-		for y in [-.36, 0.0, .36]:
-			for k in [-1, 1]: _box(st, Vector3(s.x, s.y * .24, .025), at + Vector3(0, y * s.y, k * u.z), SLAT.darkened(.05 * (i % 2))); _box(st, Vector3(.025, s.y * .24, s.z), at + Vector3(k * u.x, y * s.y, 0), SLAT)
-		for k in [-1, 1]: for l in [-1, 1]: _box(st, Vector3(.05, s.y * 1.02, .05), at + Vector3(k * u.x, 0, l * u.z), CRATE.lightened(.08))
-		if glass: _box(st, Vector3(s.x * .86, .06, s.z * .88), at + Vector3(0, u.y + .01, 0), STRAW); _box(st, Vector3(.028, s.y * .5, .2), at + Vector3(u.x + .008, 0, 0), MARK); _box(st, Vector3(.028, s.y * .5, .2), at - Vector3(u.x + .008, 0, 0), MARK)
-		else: _box(st, Vector3(s.x * .96, .03, s.z * .96), at + Vector3(0, u.y, 0), SLAT.darkened(.08))
-	for k in row / 2: if n > k * 2: var top := s.y + (s.y + .02) * float(n > row + k * 2); _box(st, Vector3(1.16, .012, .05), Vector3(0, top + (.018 if not glass else .046), first - k * .72 + .06), Color("4a4f3a")) # a strap over each pair
-	rack.mesh = st.commit()
+	for i in n: game.scenery.add(st, "cargo_crate_glass" if glass else "cargo_crate", Vector3((i % 2 - .5) * .62, (-.006 if own else .012) + (i / row) * (s.y + .02), first - (i % row) / 2 * .72), s, PI * ((i / 2) % 2))
+	for k in row / 2: if n > k * 2: var top := s.y + (s.y + .02) * float(n > row + k * 2); game.scenery.add(st, "cargo_strap", Vector3(0, top + (.012 if not glass else .04), first - k * .72 + .06), Vector3(1.16, .012, .05)) # a strap over each pair
+	rack.mesh = st.commit(); rack.material_override = fine
 
 func _logs(n: int) -> void:
 	shown = n; rack.visible = n > 0; rack.position = Vector3(0, 1.235, -.80) + Cars.at.load
@@ -42,7 +36,7 @@ func _logs(n: int) -> void:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var parts: Array = (load("res://world/kit.res") as Pack).data.roofLogs
 	for i in parts.size(): if i < n or i >= 5: st.append_from(parts[i].mesh, 0, Transform3D())
 	for i in range(5, n): st.append_from(parts[i - 5].mesh, 0, Transform3D(Basis(), Vector3(.1, .4, 0))) # a second layer on the stronger rack
-	rack.mesh = st.commit()
+	rack.mesh = st.commit(); rack.material_override = paint
 
 var phases := ["", ""]
 var barriers: Array[StaticBody3D] = [null, null]
@@ -60,22 +54,9 @@ func _on_road(point: Vector3) -> Vector3:
 	point.y += World.height(world.x, world.z) - slide.position.y
 	return point
 
-# Irregular rings form a low snow bank or individual chunks of fallen rock.
-func _stone(st: SurfaceTool, at: Vector3, size_: Vector3, color: Color, seed_: int) -> void:
-	var ring := PackedVector3Array()
-	for h in 2:
-		for index in 7:
-			var a := index * TAU / 7 + seed_ + h * .24
-			var r := (.53 if h else 1.0) * (1.0 + sin(index*7 + seed_) * .13)
-			ring.append(_on_road(at + Vector3(cos(a)*r, .71 + .08*sin(a*3) if h else -.45, sin(a)*r) * size_))
-	for index in 7:
-		var j := (index + 1) % 7
-		var top := _on_road(at + Vector3.UP * size_.y)
-		for tri in [[ring[index],ring[j],ring[index+7]], [ring[j],ring[j+7],ring[index+7]], [ring[index+7],ring[j+7],top]]:
-			var normal: Vector3 = (tri[2] - tri[0]).cross(tri[1] - tri[0]).normalized()
-			st.set_normal(normal)
-			st.set_color(color)
-			for v in tri: st.add_vertex(v)
+## What came down lies half in the road: blocks of rock, or lumps of packed snow (made_work.ts), each on the ground where it is.
+func _lump(st: SurfaceTool, snow: bool, at: Vector3, size_: Vector3, turn: float) -> void:
+	game.scenery.add(st, "snow_lump" if snow else "slide_rock", _on_road(at) - Vector3(0, .3 * size_.y, 0), Vector3(size_.x * 1.9, size_.y * 1.3, size_.z * 1.9), turn * 1.7)
 
 func _slide() -> void:
 	var p := game.freight.peak
@@ -108,18 +89,12 @@ func _slide() -> void:
 	for j in 7:
 		var x := j * 1.15 - 3.45
 		var h := 1.35 + .75 * cos(x * .91)
-		var color := Color("dce8ec") if snow else Color("78675e").lightened(.07 * (j % 3))
-		_stone(st, Vector3(x,0,sin(j)*.42),Vector3(1.55,h,1.97) if snow else Vector3(1.05,h+.35,1.48),color,j)
-		_stone(st, Vector3(x,0,1.7 if j%2 else -1.7),Vector3(.85,.55,.83),color,j+12)
-	for side in [-1,1]:
-		var base := _on_road(Vector3(0,0,side*2.8))
-		for x in [-1.35,1.35]:
-			_box(st,Vector3(.14,2.1,.14),base + Vector3(x,.27,0),CRATE)
-		for j in 10:
-			_box(st,Vector3(.36,.37,.12),base + Vector3(.36*j-1.62,1.14,0),MARK if j%2 else Color("fff3cf"))
+		_lump(st, snow, Vector3(x,0,sin(j)*.42),Vector3(1.55,h,1.97) if snow else Vector3(1.05,h+.35,1.48),j)
+		_lump(st, snow, Vector3(x,0,1.7 if j%2 else -1.7),Vector3(.85,.55,.83),j+12)
+	for side in [-1,1]: game.scenery.add(st, "road_closed", _on_road(Vector3(0,0,side*2.8)), Vector3(3.6,1.4,.16), 0.0 if side > 0 else PI)
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = st.commit()
-	mesh.material_override = paint
+	mesh.material_override = fine
 	mesh.visibility_range_end = 300
 	slide.add_child(mesh)
 	add_child(slide)
@@ -151,16 +126,13 @@ func _signal_bridge(index: int, b: Dictionary, phase: String) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var closed := phase == "closed"
-	var stripe := MARK if closed else AMBER if phase == "light" else GREEN
+	var lamp := "signal_red" if closed else "signal_amber" if phase == "light" else "signal_green"
 	for side in [-1, 1]:
 		var edge := Vector3(side * (b.w * .5 - .44), 0, 0)
-		_box(st, Vector3(.17, 1.6, .2), edge + Vector3.UP * .8, CRATE)
-		_box(st, Vector3(.48, .38, .25), edge + Vector3.UP * 1.45, stripe)
+		game.scenery.add(st, "gate_post", edge, Vector3(.2, 1.6, .2))
+		game.scenery.add(st, lamp, edge + Vector3.UP * 1.26, Vector3(.52, .42, .3))
 	if closed:
-		for i in 14:
-			var x: float = b.w * ((i + .5) / 14.0 - .5)
-			for y in [.56, 1.16]:
-				_box(st, Vector3(b.w / 14.0, .32, .18), Vector3(x, y, 0), MARK if i % 2 else Color("ffefca"))
+		for y in [.56, 1.16]: game.scenery.add(st, "road_rail", Vector3(0, y - .16, 0), Vector3(b.w, .32, .18))
 		var barrier := StaticBody3D.new()
 		barriers[index] = barrier
 		var hit := CollisionShape3D.new()
@@ -174,7 +146,7 @@ func _signal_bridge(index: int, b: Dictionary, phase: String) -> void:
 	var crossing_sign := MeshInstance3D.new()
 	signs[index] = crossing_sign
 	crossing_sign.mesh = st.commit()
-	crossing_sign.material_override = paint
+	crossing_sign.material_override = fine
 	crossing_sign.transform = frame
 	crossing_sign.visibility_range_end = 280
 	add_child(crossing_sign)
@@ -208,26 +180,22 @@ func _depot() -> void:
 	_box(st, Vector3(3.7,.21,5.2), Vector3(0,2.66,0), Color("3a6764"))
 	_box(st, Vector3(.14,2.4,4.4), Vector3(1.4,1.4,0), CRATE)
 	for j in 5: _box(st, Vector3(.18,.12,4.4), Vector3(1.38,.4 + j*.45,0), SLAT)
+	var goods := SurfaceTool.new(); goods.begin(Mesh.PRIMITIVE_TRIANGLES); var some := false # what waits under the roof: crates by one hand (made_work.ts)
 	if stock == Freight.North.EXPORT:
-		for j in 4:
-			var at := Vector3(-.65 + (j%2)*.68,.5 + floori(j/2.0)*.66,0)
-			_box(st, Vector3(.63,.63,3.6), at, CRATE)
-			for z in [-1.81,1.81]: _box(st, Vector3(.56,.56,.04), at + Vector3(0,0,z), STRAW)
+		for j in 16: game.scenery.add(goods, "cargo_crate_glass" if j % 5 == 2 else "cargo_crate", Vector3(-.65 + (j%2)*.68, .185 + floori((j%4)/2.0)*.66, -1.35 + (j/4)*.9), Vector3(.63,.63,.86), PI * (j % 2)); some = true
 	elif stock == Freight.North.SUPPLY:
-		for j in depot_crates:
-			var at := Vector3(0,.51 + (j/4)*.72,-1.5 + j%4)
-			_box(st, Vector3(1.3,.65,.9), at, SLAT)
-			_box(st, Vector3(1.34,.1,.96), at+Vector3.UP*.3, GREEN)
+		for j in depot_crates: game.scenery.add(goods, "supply_crate", Vector3(0,.185 + (j/4)*.72,-1.5 + j%4), Vector3(1.3,.65,.9)); some = true
 	supply_view = MeshInstance3D.new()
 	supply_view.mesh = st.commit()
 	supply_view.material_override = paint
 	supply_view.visibility_range_end = 250
+	if some: var g := MeshInstance3D.new(); g.mesh = goods.commit(); g.material_override = fine; g.visibility_range_end = 250; supply_view.add_child(g)
 	depot.add_child(supply_view)
 
 func update(dt: float) -> void:
 	if not paint:
 		if game.scenery.shapes.is_empty(): return
-		paint = game.scenery.plain(); stakes.material_override = paint; rack.material_override = paint
+		paint = game.scenery.plain(); fine = game.scenery.fine(); stakes.material_override = fine; rack.material_override = paint
 	_crossing()
 	_port()
 	_tunnel()
@@ -302,9 +270,8 @@ func _display_market(count: int) -> void:
 		var i := j%3
 		var x := 875+i*6
 		var at := Vector3(x+(j/3-1.5)*.95,World.height(x,117)+1.07,117)
-		_box(st, Vector3(.82,.41,.88), at, CRATE)
-		_box(st, Vector3(.72,.12,.77), at+Vector3.UP*.2, STRAW if i%2 else Color("92baba"))
-	if not produce: produce = _port_mesh(st)
+		game.scenery.add(st, "cargo_crate_glass" if i%2 else "supply_crate", at - Vector3(0,.205,0), Vector3(.82,.47,.88))
+	if not produce: produce = _port_mesh(st); produce.material_override = fine
 	else: produce.mesh = st.commit()
 	produce.visible = true
 

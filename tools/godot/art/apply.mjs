@@ -21,6 +21,8 @@ import {HOMES} from './skins.mjs'
 import {meadow} from './meadow.mjs'
 import {skins} from './skins.mjs'
 import {occlusion} from './occlusion.mjs'
+import {HAND} from './hand.ts'
+const BOXES=JSON.parse(fs.readFileSync(new URL('./boxes.json',import.meta.url)))
 // Boxes of the valley's buildings, as in valleyProps.ts and townPlans.ts; the wheel of the mill is in metres.
 const SIZE={split_logs:FIREWOOD,dock:[3.2,.55,15],bench:[1.57,.96,.76],picnic_table:[1.8,.78,1.6],barn:[11.8,7.6,13.5],market:[11.4,8.3,10.8],repair_shop:[15.6,7.6,10.2],workshop:[12.7,6.2,8.3],lumber_mill:[20.3,10,12.5],wooden_cabin:[6.7,7.1,7.1],chapel:[7.3,18,12.45],church:[7.6,13.4,13],manor:[15.88,16.6,12.42],watermill:[10.3,9.5,10.3],mill_wheel:[1,1,1],
  mossy_rock:[1.39,.9,1.36],mossy_rock_2:[1.39,.9,1.36],mossy_rock_3:[1.39,.9,1.36],pebble:[1,.5,1],boulder:[1.5,1,1.3],tree_stump:[.88,.65,.88],tree_stump_2:[.88,.65,.88],fallen_log:[1.89,.54,.55],fallen_log_2:[1.89,.54,.55],
@@ -71,6 +73,24 @@ export async function apply(dir){
  for(const [id,size] of Object.entries(PLANTS))model(id,flora[id](),size,{...mat,side:2,rough:1})
  // What this pass has put away is not in the file yet.
  const data=fs.readFileSync(bin),f32=a=>{const b=a.n?laid.get(a.o)??data.subarray(a.o,a.o+a.n*4):Buffer.alloc(0);return new Float32Array(Uint8Array.from(b).buffer)}
+ // The loose things of the valley, made anew by one hand (atelier.ts). Each fills the box of the model it replaces, so the
+ // game finds it where and as large as before; its normals and what it is made of come from the maker, not from a guess.
+ for(const [id,make] of Object.entries(HAND)){
+  const D=make.dims,old=w.models[id]??(D?[{idx:{n:0}}]:null),B=D?[[-.5,0,-.5],[.5,1,.5]]:BOXES[id];if(!old||!B){console.log('hand: nothing to replace for',id);continue} // one with a size and no forerunner is new: the game sets it where it wants it
+  const twins=make(),lo=D?[-D[0]/2,0,-D[2]/2]:[1e9,1e9,1e9],hi=D?[D[0]/2,D[1],D[2]/2]:[-1e9,-1e9,-1e9];if(!D)for(const g of twins[0]){const q=g.attributes.position.array;for(let i=0;i<q.length;i++){lo[i%3]=Math.min(lo[i%3],q[i]);hi[i%3]=Math.max(hi[i%3],q[i])}}
+  const k=[0,1,2].map(i=>(B[1][i]-B[0][i])/(hi[i]-lo[i]||1))
+  w.models[id]=twins.slice(0,old.length).map(list=>{
+   const pos=[],nor=[],uv=[],uv2=[],col=[]
+   for(const g of list){const {position:q,normal:n,uv:u,uv2:v,color:c}=g.attributes
+    for(let i=0;i<q.count;i++){
+     pos.push(B[0][0]+(q.getX(i)-lo[0])*k[0],B[0][1]+(q.getY(i)-lo[1])*k[1],B[0][2]+(q.getZ(i)-lo[2])*k[2]);const N=[n.getX(i)/k[0],n.getY(i)/k[1],n.getZ(i)/k[2]],l=Math.hypot(...N)||1;nor.push(N[0]/l,N[1]/l,N[2]/l)
+     uv.push(u.getX(i),u.getY(i));uv2.push(v.getX(i),v.getY(i));col.push(c.getX(i),c.getY(i),c.getZ(i))
+    }}
+   const m=pos.length/3
+   return {pos:{...put(pos,'f32'),k:3},nor:{...put(nor,'f32'),k:3},uv:{...put(uv,'f32'),k:2},uv2:{...put(uv2,'f32'),k:2},col:{...put(col,'f32'),k:3},tan:null,idx:put(Array.from({length:m},(_,i)=>i%3?i-i%3+3-i%3:i),'u32'),mat:{...mat},lod:0,proc:true,hand:true}
+  })
+  console.log('hand',id,twins.map(l=>l.reduce((s,g)=>s+g.attributes.position.count/3,0)).join('/'),'triangles, was',old.map(o=>o.idx.n/3).join('/'))
+ }
  const lot=forge(w,f32,put,hangar.SOLID,SIZE.hangar);await yards(w,f32,put);places(w,f32,put);within(w,f32,put,trade.SOLIDS);kin(w,f32,put);lone(w,f32,put);const spots=lives(w,f32,put);spots.push(...lot,...hearths(w,f32,put,HOMES),...wayside(w,f32,put),...wares(w,f32,put),...tidy(w,f32,put));mow(dir,w,fresh,spots);mouths(w,f32,put);slabs(w,f32,put)
  const reeds=await meadow(dir,w,fresh,f32,spots),r=w.sites.find(s=>s.id==='cattail_reeds'),old_=[...f32(r.data)]
  for(let i=0;i<old_.length;i+=8){const h=old_[i+5];old_[i+4]=h*.52;old_[i+6]=h*.52}

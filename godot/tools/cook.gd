@@ -187,7 +187,7 @@ func _init() -> void:
 			var alb: Texture2D = (picture("%s_%d" % [id, i]) if proc else picture(skin + "_albedo")) if mt.map else null
 			var nrm: Texture2D = picture(skin + "_normal") if mt.normalMap else null
 			parts.append({mesh = mesh(p, {tangents = nrm != null, flip = proc and alb != null, tidy = not grows(id)}), lod = int(p.lod), albedo = alb, normal = nrm, emissive = picture(skin + "_emissive") if mt.emissiveMap else null,
-				color = mt.color, cut = mt.alphaTest, two = mt.side == 2, tint = mt.vertexColors, proc = proc})
+				color = mt.color, cut = mt.alphaTest, two = mt.side == 2, tint = mt.vertexColors, proc = proc, hand = p.get("hand", false)})
 		models[id] = parts
 	keep("models", models)
 	var beasts := {}
