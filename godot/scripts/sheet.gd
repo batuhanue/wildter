@@ -447,7 +447,7 @@ func _people(at: Vector2) -> void:
 		var button := Ui.button("Sonraki" if i else "Önceki",_turn_people.bind(1 if i else -1),false,"",19,Vector2(150,52))
 		button.disabled = people_page == pages-1 if i else people_page == 0
 		_put(button,at+Vector2(602+162*i,352))
-	var tip := "Tanışıklık konuşarak, iyilikle ve tutulan sözle ilerler. Ahbabın olan yerde market fiyatı düşer; tutulmayan söz bunu siler."
+	var tip := "Konuşmak, iyilik ve tutulan söz tanışıklığı ilerletir. Ahbabın olduğu yerde market ucuzlar; tutulmayan söz bunu siler."
 	var note_ := Ui.label(tip,19,Ui.FADED)
 	note_.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_put(note_,at+Vector2(8,416),Vector2(900,72))
@@ -595,7 +595,7 @@ func _outing(o: Vector2) -> void:
 	var who := Ui.label("Kamp defteri", 23); who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(who, at + Vector2(0, 104), Vector2(290, 30))
 	var tl := game.leisure.tally().split(" · "); var said := Ui.label("%s · %s\n%s · %s" % [tl[0], tl[1], tl[2], tl[3]], 16, Ui.FADED); said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; said.vertical_alignment = VERTICAL_ALIGNMENT_TOP; _put(said, at + Vector2(18, 140), Vector2(254, 92))
 	_put(Ui.button("Bak", func() -> void: back = "shop"; page = "ways"; leaf = 2; turn = 0; big = -1; draw_(), false, "", 21, Vector2(254, 48)), at + Vector2(18, 236))
-	_put(Ui.label("İkisi de çantada durur: çantadan seç, göze kalkar. Hiçbir iş bunları istemez; canın isterse.", 18, Ui.FADED), o + Vector2(2, 478))
+	_put(Ui.label("Çantadan seçince göze kalkar. Hiçbir iş için gerekmez.", 18, Ui.FADED), o + Vector2(2, 478))
 ## The camp shop (K6): every piece with what it is for. Bought into the truck, set out by hand; what the truck brings
 ## back is taken at half the price.
 func _camp_gear(o: Vector2) -> void:
@@ -613,7 +613,7 @@ func _camp_gear(o: Vector2) -> void:
 	var who := Ui.label(Camping.who(c), 17); who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(who, at + Vector2(0, 68), Vector2(176, 24))
 	var said := Ui.label("Beş yol: neyin var, neyin eksik.", 15, Ui.FADED); said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; said.vertical_alignment = VERTICAL_ALIGNMENT_TOP; said.clip_text = true; _put(said, at + Vector2(8, 93), Vector2(160, 50))
 	_put(Ui.button("Bak", func() -> void: back = "shop"; page = "ways"; leaf = 0; draw_(), false, "", 20, Vector2(152, 42)), at + Vector2(12, 146))
-	_put(Ui.label("Eşya bagaja konur; eline al, baktığın yere kur. Bagajla geri getirdiğini market yarı fiyatına alır.", 18, Ui.FADED), o + Vector2(2, 478))
+	_put(Ui.label("Eşya bagaja konur. Eline al, baktığın yere kur. Geri getirdiğini market yarı fiyatına alır.", 18, Ui.FADED), o + Vector2(2, 478))
 ## The notebook has four leaves (K7): the ways of camping, the diary, what was watched and found, and the album.
 var leaf := 0; var turn := 0; var big := -1 ## which leaf, which page of it, which picture is looked at
 func _book(o: Vector2) -> void:
@@ -718,7 +718,7 @@ func _seen(o: Vector2) -> void:
 		var n := Ui.label(c.name if got else "?", 18, Ui.INK if got else Ui.FADED); n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _in(row, n, Vector2(0, 104), Vector2(126, 24))
 		if got: var dd := Ui.label("Gün %d" % l.sky[c.id], 14, Ui.AMBER); dd.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _in(row, dd, Vector2(0, 126), Vector2(126, 20))
 		_enter(row, i, Vector2(0, 18)); i += 1
-	_put(Ui.label("Açık bir gecede başını göğe kaldır: gözün durduğu şekil kendini çizer.", 18, Ui.FADED), o + Vector2(2, 506))
+	_put(Ui.label("Açık bir gecede göğe bak. Gözünü tuttuğun takımyıldız çizilir.", 18, Ui.FADED), o + Vector2(2, 506))
 ## The album: the pictures the camera took, newest first; a tap looks at one closely.
 func _shot(p: Dictionary) -> Texture2D:
 	var path := Leisure.ALBUM + str(p.file); if not FileAccess.file_exists(path): return null
@@ -746,7 +746,7 @@ func _camper() -> String: var c := game.camp; return "%s · %d/%d yol açık" % 
 ## after the other; "Geri" leads back to where one came from.
 func _ways(o: Vector2) -> void:
 	var c := game.camp; var st := Camping.state(c)
-	_put(Ui.label("Hiçbiri zorunlu değil. Üstteki yol alttakini kapatmaz: karavanın olsa da çadır kurulur.", 18, Ui.FADED), o + Vector2(2, 506))
+	_put(Ui.label("Hiçbiri zorunlu değil. Karavanın olsa da çadır kurabilirsin.", 18, Ui.FADED), o + Vector2(2, 506))
 	for i in st.size():
 		var w: Dictionary = Camping.WAYS[i]; var s: Dictionary = st[i]; var row := Control.new(); row.mouse_filter = MOUSE_FILTER_IGNORE; _put(row, o + Vector2(0, 2 + i * 100), Vector2(926, 94))
 		var add := func(n: Control, at: Vector2, size_ := Vector2.ZERO) -> void: row.add_child(n); n.position = at; n.size = size_ if size_ else n.get_combined_minimum_size()
@@ -767,7 +767,7 @@ func _galley(o: Vector2) -> void:
 	for id: String in Kitchen.TOOLS + Kitchen.FOOD:
 		var own := c.galley.count(id); var once: bool = id in Freight.ONCE and own > 0; var at := o + Vector2(i % 7 * 133, 8 + i / 7 * 216); i += 1
 		_ware(id, "sende %d" % own, at, "Var" if once else Freight.lira(f.cost(id)), once or f.money < f.cost(id), func() -> void: _act(f.buy(id, c.bag, c.trunk, c.galley)), 125)
-	_put(Ui.label("Mutfak kutusu araçta durur. Yanan ocağa ya da ateşe bakıp “Pişir” de; hiçbiri zorunlu değil.", 19, Ui.FADED), o + Vector2(2, 446))
+	_put(Ui.label("Mutfak kutusu araçta durur. Yanan ocağa ya da ateşe bakıp “Pişir” de.", 19, Ui.FADED), o + Vector2(2, 446))
 ## What makes the truck better: a line each, fitted at once.
 func _parts(o: Vector2) -> void:
 	var f := game.freight; var y := 8.0

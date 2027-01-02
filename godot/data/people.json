@@ -9,7 +9,7 @@
     "root": {"route": [
      {"if": ["met == 0"], "to": "intro"},
      {"to": "hub"}]},
-    "intro": {"line": "Ben Feride, bu kampın şefiyim. Kırk kişinin yatağı, kazanı, yolu benden sorulur. Sen Çamlıgöl’den gelen sürücü olmalısın.", "next": "hub"},
+    "intro": {"line": "Sen Çamlıgöl’den gelen sürücü olmalısın, Murat söylemişti. Kusura bakma, ayakta karşılıyorum. Kırk kişi akşama yemek bekliyor, kazan daha boş.", "next": "hub"},
     "hub": {"route": [
      {"if": ["road == 3"], "to": "cleared"},
      {"if": ["road == 5", "told == 0", "owed == 1"], "to": "missed_owed"},
@@ -54,7 +54,7 @@
     "tip": {"line": "Sana bir yer söyleyeyim. Ekibin pazar günleri gittiği bir yer var, kimseye göstermezler. Haritana işaretledim.", "do": ["tip"], "end": true},
     "idle_bench": {"line": "Banka sabah ilk Bekir oturmuş. Çayını artık orada içiyor.", "end": true},
     "idle_meal": {"line": "Akşam altıda kazan iner. Geç kalma, ekip tencerenin dibini bırakmaz.", "end": true},
-    "idle": {"line": "Vardiya altıda çıkar, beşte döner. Arada kamp bana kalır.", "end": true},
+    "idle": {"line": "Ekip kesimde. Akşama kadar kamp sessiz, ben de defterleri yetiştiriyorum.", "end": true},
     "bye": {"end": true}
    }
   },
@@ -64,7 +64,7 @@
     "root": {"route": [
      {"if": ["met == 0"], "to": "intro"},
      {"to": "hub"}]},
-    "intro": {"line": "Ben Seher. Gölhisar’ın iskelesi, kıyısı, kayıkların gidişi dönüşü benden sorulur. Buraya yabancı araç pek gelmez, hoş geldin.", "next": "hub"},
+    "intro": {"line": "Buraya yabancı araç pek gelmez, hoş geldin. Aracı iskelenin ucuna çekme yalnız. O tahtalar kayık taşır, araba taşımaz.", "next": "hub"},
     "hub": {"route": [
      {"if": ["lamp == 3", "told == 0", "byher == 1"], "to": "lit_self"},
      {"if": ["lamp == 3", "told == 0"], "to": "lit"},
@@ -105,7 +105,7 @@
     "lit": {"line": "Dün gece üç kayık da ışığa döndü. Ali ağını iki kere attı. Akşam balığından payın var artık, uğradıkça al.", "do": ["told"], "next": "hub"},
     "lit_self": {"line": "Gelmedin, feneri ben yaktım. Kayıklar ışığa döndü. Fener için sağ ol.", "do": ["told"], "end": true},
     "missed": {"line": "Feneri Kemal Kaptan karşıdan yolladı, dün astık. Işık yanıyor artık.", "do": ["told"], "end": true},
-    "missed_owed": {"line": "Feneri Kemal Kaptan yolladı, dün astık. Sen söz vermiştin ama. Kıyıda söz, halat gibidir, tutmazsa kayık gider.", "do": ["told"], "end": true},
+    "missed_owed": {"line": "Feneri Kemal Kaptan yolladı, dün astık. Sen söz vermiştin ama. Bir dahakine söz verme, getir.", "do": ["told"], "end": true},
     "share": {"line": "Akşam balığından payın şurada. Taze, bu sabahın.", "choices": [
      {"text": "Sağ ol", "to": "took", "do": ["fish"]},
      {"text": "Sonra", "to": "bye"}]},
@@ -113,7 +113,7 @@
     "hungry": {"line": "Pazarda iki akşamdır ekmek yok. Balıkla karın doyar ama çocuklar ekmek soruyor.", "end": true},
     "tip": {"line": "Sana bir yer söyleyeyim. Kayıkçılar suyun durulduğu günlerde oraya çıkar. Haritana işaretledim.", "do": ["tip"], "end": true},
     "idle_lit": {"line": "Fener her akşam yanıyor. Karşı kıyıdan bile seçiliyormuş.", "end": true},
-    "idle": {"line": "Kayıklar sabah beşte çıkar. Ben de o saatte kıyıdayım, dönüşlerini sayarım.", "end": true},
+    "idle": {"line": "Sabah üç kayık çıktı. Üçü de dönene kadar gözüm suda.", "end": true},
     "bye": {"end": true}
    }
   }

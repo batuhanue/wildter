@@ -158,7 +158,7 @@ Nehir Kampı 9 ev ve tel, Dağ Gölü Kampı 2 ev.
 | Sazlık Koyu | Göl kıyısı | Güneş suyun üstünde batar | 18.42 | 0 / 0 | 235 m | Bakış yönü batan güneşe 0,2 radyandan yakın; önünde 14–74 m arasında bakılan on bir noktanın çoğu su. |
 | Nehir Çayırı | Nehir kıyısı | Nehrin sesi on adım ötede | 14.00 | 0 / 0 | 343 m | Akan su 14 m'den yakın: nehir sesi burada duyulur. |
 | Sisli Çukur | Orman | Sabah sisi ağaçların arasında kalır | 06.12 | 0 / 0 | 410 m | Çevresinden 12,9 m alçakta; ufkun yalnız sekizde biri açık. |
-| Akşam Sırtı | Dağ | Bütün vadi ayağının altında | 18.30 | 0 / 4 | 422 m | 74 m yükseklikte; ufkun on altı yönü de açık, batan güneşin önünü kesen bir şey yok. |
+| Akşam Sırtı | Dağ | Bütün vadi aşağıda görünür | 18.30 | 0 / 4 | 422 m | 74 m yükseklikte; ufkun on altı yönü de açık, batan güneşin önünü kesen bir şey yok. |
 | Yıldız Düzlüğü | Yayla | Gece gök ufuktan ufka açık | 23.30 | 0 / 0 | 518 m | Ufkun 16 yönünden 15'i açık; 9 m içinde tepede dal yok. |
 | Kuzey Kuytusu | Uzak keşif | Yolun bittiği yerde, ormanın dibinde | 09.00 | 0 / 0 | 514 m | Yolu en uzun olan (2,1 km); çevresinden 18,8 m alçakta. |
 

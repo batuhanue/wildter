@@ -7,7 +7,7 @@ const Profiles := preload("res://scripts/population.gd")
 const LIMITS := [6,10,14,20]
 const RANGE := [32,40,48,56]
 ## Every second one a woman: the valley is not a village of men.
-const FIRST := ["Ahmet","Ayşe","Ömer","Fatma","Mehmet","Zeynep","Selim","Hatice","Can","Elif","Recep","Emine","Cihan","Meryem","Eren","Sevgi","Fikret","Gülsüm","Tarık","Hacer","Enes","Nermin","Emre","Sultan","Veli","Şükran","Rıza","Dilek","Nihat","Songül","Burak","Yasemin"]
+const FIRST := ["Ahmet","Ayşe","Ömer","Fatma","Mehmet","Zeynep","Selim","Hatice","Can","Elif","Recep","Emine","Cihan","Meryem","Eren","Selma","Fikret","Gülsüm","Tarık","Hacer","Enes","Nermin","Emre","Sultan","Veli","Şükran","Rıza","Dilek","Nihat","Songül","Burak","Yasemin"]
 const LAST := ["Yılmaz","Çetin","Bulut","Kaya","Arslan","Sönmez","Aydın","Şen","Özdemir","Koç","Güler","Demir","Uçar","Taş","Kaplan","Çelik"]
 ## What two neighbours say to each other over their break, overheard in passing: a line and its answer.
 const SOCIAL := [

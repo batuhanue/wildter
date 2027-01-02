@@ -209,7 +209,7 @@ func _ready() -> void:
 	var probe := Transform3D(Basis.IDENTITY, locals.actors[0].position + Vector3(0,.18,1.0))
 	check(g.walker.test_move(probe, Vector3.FORWARD, hit) and hit.get_collider() == locals.bodies[0], "player blocked by Cem")
 	var first := sheet.speech
-	check(first.contains("Cem"), "intro")
+	check(first.contains("kereste") and not first.begins_with("Ben "), "first words")
 	check(locals.dialogue(0, f) != first, "no repeated intro")
 	f.deliveries = 1
 	f.wood_share = "pending"
@@ -220,7 +220,7 @@ func _ready() -> void:
 	g.reset(Vector3(387, 0, -425))
 	await speak(1, Vector3(388.3, 0, -418.3), 0.0)
 	check(sheet.speech.contains("Nehirköy"), "driver")
-	check(sheet.speech.contains("Murat") and locals.dialogue(1, f) != sheet.speech, "driver intro")
+	check(sheet.speech.contains("Selden beri") and locals.dialogue(1, f) != sheet.speech, "driver intro")
 	sheet.open("jobs", {})
 	sheet.tab = 3
 	sheet.draw_()

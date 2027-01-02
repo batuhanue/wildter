@@ -194,6 +194,24 @@ Vadinin adı olan insanları artık oyuncuyu tanır. Hiçbir yerinde aşk ya da 
 
 Kurallar, konuşma verisinin biçimi, yedi soru ve ölçüm: `docs/gameplay/INSANLAR.md`.
 
+## 3.0.26 ile gelenler · konuşma ve metin temizliği (Adım 4'ten önce)
+
+Yanına gidilen kişi artık kendini tanıtmaz; aklındakini söyler.
+
+- **Sınıflama**: beş yüz sakin dört sınıfa (işçi, yaşlı, genç, gezgin) ve 53 alt sınıfa ayrıldı (33 meslek, 8 emekli,
+  5 genç, 7 gezgin). Her birinin altı mizaçtan biri ve hayatından iki izi var. "Arkadaş" doğuştan bir sınıf değil,
+  kazanılan bir basamaktır: konuşuldukça yabancı tanış, tanış ahbap olur.
+- **Söz seçimi**: 814 kurallık söz kitabı o anın gerçeklerine karşı okunur; en çok şeyi tutan söz söylenir. Gerçekler
+  konuşanı (meslek, mizaç, hayat, o an ne yaptığı), oyuncuyu (gün, oynanan saat, para, seviye, sefer, araç, garaj,
+  arsa, ev, kamp, komşuluk, ıslaklık, açlık, yorgunluk, çamur) ve dünyayı (saat, hava, sis, köprü, geçit, tünel, iskele,
+  kıtlık) kapsar. Rastgelelik yok.
+- **Bellek**: kimse aynı sözü iki kez söylemez; bir konu bir konuşmada bir kez geçer; oyuncuya dair sözden sonra kişi
+  kendi işine döner. Konuşkan dört, ketum iki söz söyler ve kendi vedasını eder.
+- **Metin temizliği**: elli katalog sayfası baştan yazılıp basıldı; "Ben Cem", "Ben Feride" gibi tanıtmalar, rapor
+  ağzıyla haber sözleri, süslü teşekkürler ve uzun arayüz açıklamaları sadeleşti.
+
+Kurallar, söz kitabının biçimi ve ölçüm: `docs/gameplay/KONUSMA.md`.
+
 ## Eksikler ve durum
 
 Durum sütunu koda bakılarak yazıldı. "Ölçülmedi" yazan yerde henüz deneme yapılmadı.
@@ -262,6 +280,10 @@ Sonuç: üçü de sağlandı (`peak_test` 51, `north_test` 28, `weather_road_tes
 
 Sonuç: `bonds_test` 66, `people_test` 134 denetim. Ayrıntı `docs/gameplay/INSANLAR.md`.
 
+### Konuşma ve metin temizliği (3.0.26, bitti)
+Sakinlerin sınıflanması, koşullu söz kitabı, bellek ve tanışıklık; katalog ve arayüz metinlerinin sadeleşmesi.
+Sonuç: `chatter_test` 823 denetim. Ayrıntı `docs/gameplay/KONUSMA.md`.
+
 ### Adım 4 · Üretim ve ekonomi
 Marangoz kereste ister ve sıra, kapı üretir; sütçü süt, balıkçı balık getirir. Stok yalnız erzak değil, beş mal olur.
 Feribotu oyuncu kaldırır ve yanaştırır.
@@ -290,7 +312,10 @@ nesneleri 3.0.23'te yapıldı (`docs/art/PROPS.md`).
 
 ## Ölçüm
 
-Bu sürüm yeni görsel katman eklemez. Yol kenarındaki kişi tek gri kutu modeldir: bir çizim çağrısı, 108 üçgen,
+3.0.26 (konuşma): yeni model, doku, ışık, ses yok; çizim çağrısı ve üçgen sayısı değişmez. Söz seçimi yalnız
+konuşma anında çalışır, bilgisayarda bir söz 1 ms. Telefonda henüz ölçülmedi.
+
+Yol rastlantıları yeni görsel katman eklemez. Yol kenarındaki kişi tek gri kutu modeldir: bir çizim çağrısı, 108 üçgen,
 yalnız 240 m içinde görünür; yeni ışık yok. Telefonda henüz ölçülmedi.
 
 3.0.24 (sinematik yönetmenliği), Ultra, 1300×600 (bilgisayarda). Film katmanı (şeritler, kenar kararması, yazının

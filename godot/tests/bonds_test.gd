@@ -109,7 +109,7 @@ func _ready() -> void:
 	check("parası yetmeyene o cevap görünmez", not t.answers().any(func(a: Dictionary) -> bool: return a.text.begins_with("Benim fenerimi")))
 	var pay: Dictionary = t.answers().filter(func(a: Dictionary) -> bool: return a.text.begins_with("Parasını"))[0]; check("bedel seçimde ödenir", t.pick(pay.i) and f.money == 10 and f.ordered == 1 and f.lamp == 1 and t.at == "ordered" and t.answers().is_empty())
 	t.start(); check("aynı satır yeniden gösterilince bir daha ödenmez", t.at == "ordered_wait" and f.money == 10)
-	f = base.duplicate(); f.merge({met = 0}, true); t = Talk.new("feride", facts, act); t.start(); check("Feride kendini tanıtır", t.at == "intro" and t.line().begins_with("Ben Feride") and t.answers() == [{text = "Devam", i = -1}])
+	f = base.duplicate(); f.merge({met = 0}, true); t = Talk.new("feride", facts, act); t.start(); check("Feride kendini tanıtır", t.at == "intro" and t.line().begins_with("Sen Çamlıgöl’den gelen sürücü") and t.answers() == [{text = "Devam", i = -1}])
 	check("sonra derdini söyler", t.pick(-1) and t.at == "ask" and t.answers().size() == 3); check("söz verilir", t.pick(0) and f.road == 1 and f.word == 1 and t.at == "word")
 	f.merge({met = 1, road = 3}, true); t.start(); check("açılınca sorar", t.at == "cleared" and t.answers().size() == 2); t.pick(1); check("bank seçilir", f.road == 4 and f.gift == 2 and t.at == "bench_set")
 	print("%d kontrol, %d hata" % [n, bad]); get_tree().quit(1 if bad else 0)

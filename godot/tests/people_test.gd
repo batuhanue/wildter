@@ -61,7 +61,7 @@ func _ready() -> void:
 
 	# Feride, the way of a word given and kept.
 	clock(2, 600); await at(-12.5, 519.5); await wait(30); check("adı olan kalabalıkta dışarıda kalmaz", town.live.has(481))
-	check("kendini tanıtır", talk(481).begins_with("Ben Feride") and sheet.visible and sheet.page == "neighbor" and sheet.chat != null and buttons() == ["Devam"]); check("deftere girer", b.met("feride") and b.title("feride") == "Tanış")
+	check("kendini tanıtır", talk(481).begins_with("Sen Çamlıgöl’den gelen sürücü") and sheet.visible and sheet.page == "neighbor" and sheet.chat != null and buttons() == ["Devam"]); check("deftere girer", b.met("feride") and b.title("feride") == "Tanış")
 	sheet._answer(-1); check("derdini anlatır", sheet.speech.begins_with("Sırt patikasına") and buttons().size() == 3 and tr.road == 0)
 	answer("Söz"); check("söz yazılır", tr.road == 1 and b.word("feride").id == "patika" and b.word("feride").due == 2 * 1440.0 + 1200 and sheet.speech.begins_with("Sözünü deftere") and buttons() == ["Görüşürüz"])
 	check("haber düşer", news("Sırt patikası").get("kind", "") == "offer"); sheet.close(); check("konuşma kapanır", town.speaking == -1 and sheet.chat == null and not sheet.visible)
@@ -90,7 +90,7 @@ func _ready() -> void:
 
 	# Feride, the other thanks: the wood goes to the camp's pot.
 	again_road(); check("çam yine yatıyor", tr._pine().size() == 1 and tr.road == 0); limb(); clock(6, 1100); g._people(); check("sormadan da açılır", tr.road == 3 and b.of("feride").kept == 0 and "patika" in b.of("feride").deeds)
-	check("tanışmadan açana da teşekkür eder", talk(481).begins_with("Ben Feride")); sheet._answer(-1); check("sonra sorar", sheet.speech.begins_with("Patika açılmış")); answer("Ocağa")
+	check("tanışmadan açana da teşekkür eder", talk(481).begins_with("Sen Çamlıgöl’den gelen sürücü")); sheet._answer(-1); check("sonra sorar", sheet.speech.begins_with("Patika açılmış")); answer("Ocağa")
 	check("odun ocağa gider", tr.road == 4 and tr.gift == "meal" and tr.bench.is_empty() and near("fallen_log", Troubles.PINE, 7).is_empty() and sheet.speech.begins_with("Akşam altıyla"))
 	g.camp.needs.hunger = 20; check("akşam tabağı hazır", talk(481).begins_with("Kazan ocakta")); answer("Eline"); check("sıcak yemek doyurur", is_equal_approx(g.camp.needs.hunger, 65) and tr.plate == 6 and sheet.speech.begins_with("Afiyet"))
 	check("günde bir tabak", talk(481).begins_with("Akşam altıda")); clock(7, 700); check("gündüz kazan yok", talk(481).begins_with("Akşam altıda")); clock(7, 1100); check("ertesi akşam yine var", talk(481).begins_with("Kazan ocakta")); sheet.close()
@@ -100,7 +100,7 @@ func _ready() -> void:
 	clock(11, 1201); g._people(); check("vakti geçince haber gelir", b.owes("feride") and news("Feride sözünü bekliyor").get("kind", "") == "offer" and tr.road == 1); check("geç kalana gün sordurmaz", talk(481).begins_with("Yarın akşam demiştin") and buttons() == ["Görüşürüz"]); sheet.close()
 	sheet.open("shop", {shop = shop}); check("söz borcu indirimi siler", f.cut == 0.0 and sheet.patron.get("owed", false)); sheet.close()
 	clock(13, 601); g._people(); check("üç gün sonra ekip açar", tr.road == 5 and tr._pine().is_empty() and near("fallen_log", Troubles.PINE, 7).is_empty() and b.word("feride").id == "borc" and b.owes("feride"))
-	check("sitem eder", talk(481).begins_with("Çamı testereciler kaldırdı. Sen söz") and tr.road_told); check("bir kez eder", talk(481).begins_with("Vardiya altıda")); sheet.close()
+	check("sitem eder", talk(481).begins_with("Çamı testereciler kaldırdı. Sen söz") and tr.road_told); check("bir kez eder", talk(481).begins_with("Ekip kesimde")); sheet.close()
 	f.valley.arrived.append([2, 2, true]); g._people(); check("kıtlıkta getirilen erzak borcu unutturur", not b.owes("feride") and "erzak13" in b.of("feride").deeds and "erzak13" in b.of("yusuf").deeds and f.valley.arrived.is_empty())
 	check("ateş başı erzakı bilir", g.hearth.log.any(func(e: Array) -> bool: return e[1] == "erzak" and e[2] == "Karadere"))
 	# Feride, "not now": nothing is owed, the sawyers do it, she only says so.
@@ -108,7 +108,7 @@ func _ready() -> void:
 
 	# Seher: her own lamp given in the talk, then lit at dusk at the post.
 	clock(30, 600); await at(887.5, 107.0); await wait(30); check("Seher de kalabalıkta kalmaz", town.live.has(507)); f.money = 500; g.camp.hand = {id = "oil_lantern", lit = false, turn = 0.0}
-	check("kendini tanıtır", talk(507).begins_with("Ben Seher")); sheet._answer(-1); check("derdini anlatır", sheet.speech.begins_with("Kıyı fenerimiz söndü") and buttons().size() == 4 and buttons()[0] == "Benim fenerimi as")
+	check("kendini tanıtır", talk(507).begins_with("Buraya yabancı araç")); sheet._answer(-1); check("derdini anlatır", sheet.speech.begins_with("Kıyı fenerimiz söndü") and buttons().size() == 4 and buttons()[0] == "Benim fenerimi as")
 	answer("Benim fenerimi"); check("fener direğe asılır", tr.lamp == 2 and g.camp.hand.is_empty() and "fener" in b.of("seher").deeds and tr.hung_at == now() and sheet.speech.begins_with("Ellerine sağlık")); sheet.close()
 	check("gündüz yakılmaz", tr.prompt(tr.post).e == "" and tr.use(tr.post) == "Akşam hava kararırken yakılır" and tr.lamp == 2 and talk(507).begins_with("Fener direkte")); sheet.close()
 	clock(30, 1130); check("akşam yakmaya çağırır", talk(507).begins_with("Hava kararıyor")); sheet.close()

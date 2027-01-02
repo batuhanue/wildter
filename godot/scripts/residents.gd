@@ -368,7 +368,7 @@ func dialogue(id: int, f: Freight, g: Game = null) -> String:
 			"camp": return "Odunluğunda dört parça varsa yenisini bırakmam. Fazlasını kuru tutmak zor." if repeat else "Payını ilk kampa ayırdın. Üç saatte bir uğrayıp eksilen odununu tamamlarım."
 			"village": return "Köy odunluklarını artık kırk beş dakikada bir tamamlıyoruz." if repeat else "Payını köylere bıraktın ya, sabah fırıncı ilk ekmeği bize ayırmış. Sıcak sıcak yedik."
 			"pending": return "Sana ayırdığım odunu nereye göndereyim? İstersen şimdi karar verelim."
-		return "Panoda kesim işi var. Tomrukları indirince uğra, çıkan odunu paylaşırız." if repeat else "Ben Cem. Şu vadide kereste bekleyen çok. İlk yükü getir, sana da bir pay ayırayım."
+		return "Panoda kesim işi var. Tomrukları indirince uğra, çıkan odunu paylaşırız." if repeat else "Yeni sürücü sen misin? İyi. Vadide kereste bekleyen çok. İlk yükü getir, payını ayırırım."
 	if c.complete():
 		match c.plan:
 			"repair": return "Köprü açık. Ağır kamyonu da geçirebiliyorum." if repeat else "Bu sabah köprüden ilk ben geçtim. Dört kasa da sofraya yetişti. Eline sağlık."
@@ -378,7 +378,7 @@ func dialogue(id: int, f: Freight, g: Game = null) -> String:
 	if c.built: return "İskele sağlam. Marketten iki kasa al, ağır gelirse batıdan dolaş." if c.plan == "light" else "Köprü açıldı. Dört kasa erzağı marketten buraya getirebilir misin?"
 	if c.plan == "forest": return "Bu virajı geçince doğuya dön. Depo karşı kıyıda."
 	if c.needs_timber(): return "Usta markete %d tomruk bıraktı. Buradaki şantiyeye getir, geçişi açalım." % c.count()
-	return "Erzak markette bekliyor. Geçit için hangi yolu seçelim?" if repeat else "Ben Murat. Nehirköy'de kereste taşıyorum. Selden beri ekibe erzak götüremedik. Ustaya uğradın mı?"
+	return "Erzak markette bekliyor. Geçit için hangi yolu seçelim?" if repeat else "Selden beri karşıdaki ekibe erzak götüremedik. Kereste de bekliyor. Ustaya uğradın mı?"
 
 func conversations() -> Dictionary:
 	var data := {neighbors=town.met.duplicate()} if town.met else {}
