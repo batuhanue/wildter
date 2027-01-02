@@ -13,7 +13,7 @@
 ["sinif=isci mizac=agirbasli", "Şükür, ekmeğimizi çıkarıyoruz.", "İşini iyi yapan kimseye muhtaç olmaz. Babam öyle derdi.", "Acele işe şeytan karışır. Yavaş ama sağlam."],
 ["aile=esnaf", "Sabahtan beri üç müşteri. Biri de yol sordu."],
 ["aile=esnaf hava=yagmur", "Yağmur yağınca çarşı boşalır. Kepengi yarıya indirip çay içiyorum."],
-["aile=esnaf gun<4", "Yenisin galiba. Burada herkes veresiye yazdırır, alışırsın.", "Yeni müşteri! Eskiler veresiye defterini doldurdu. Sen peşin verirsin herhalde."],
+["aile=esnaf alt!=bakkal gun<4", "Yenisin galiba. Burada herkes veresiye yazdırır, alışırsın.", "Yeni müşteri! Eskiler veresiye defterini doldurdu. Sen peşin verirsin herhalde."],
 ["aile=esnaf iskele=1", "İskele açılalı balık taze geliyor. Eskiden tuzlusundan başkasını görmezdik."],
 ["aile=esnaf kitlik=1", "Mal gelmeyince dükkân açmanın anlamı kalmıyor."],
 ["aile=esnaf vakit=aksam", "Kasayı sayıp kapatacağım. Bugün fena değildi."],

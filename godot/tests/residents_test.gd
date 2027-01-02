@@ -219,7 +219,7 @@ func _ready() -> void:
 	check(locals.station(0, 1190, f) == "camp", "evening")
 	g.reset(Vector3(387, 0, -425))
 	await speak(1, Vector3(388.3, 0, -418.3), 0.0)
-	check(sheet.speech.contains("Nehirköy"), "driver")
+	check(sheet.speech.contains("erzak"), "driver")
 	check(sheet.speech.contains("Selden beri") and locals.dialogue(1, f) != sheet.speech, "driver intro")
 	sheet.open("jobs", {})
 	sheet.tab = 3
