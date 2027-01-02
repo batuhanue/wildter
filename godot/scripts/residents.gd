@@ -304,13 +304,30 @@ func _greybox(actor: Node3D, id: int, material: Material) -> void:
 			[Vector3(.14,.52,.19), Vector3(0,-.22,0), cloth],
 			[Vector3(.13,.15,.14), Vector3(0,-.55,0), head]])
 
-func dialogue(id: int, f: Freight) -> String:
+var told := false ## their own news was given in the talk going on
+## Asked what else there is: their own news once, then what the book has (chatter.gd).
+func more(id: int, f: Freight, g: Game) -> String:
+	if not told:
+		told = true; var news := Population.news(PEOPLE[id].key, f)
+		if news: return news
+	return g.chatter.more(g, who(id))
+
+## One of the twelve, as the book of lines knows them (chatter.gd).
+func who(id: int) -> Dictionary:
+	var person: Dictionary = PEOPLE[id]; var w := Folk.named(person.key); w.key = person.key; w.town = person.home; w.hal = "is"
+	if person.has("work"): w.at = Population.STOPS[person.work][1]
+	return w
+
+## What one of the twelve says when walked up to. With the game at hand it is the book that speaks (chatter.gd): how
+## they take a stranger the first time, after that whatever is most on their mind. Where their place has gone
+## hungry that comes before anything else; their other news is what they answer when asked what else there is.
+func dialogue(id: int, f: Freight, g: Game = null) -> String:
 	if id >= 2:
-		var person: Dictionary = PEOPLE[id]
-		if heard[id].is_empty():
-			heard[id] = "met"
-			return person.intro
-		return Population.news(person.key,f)
+		var person: Dictionary = PEOPLE[id]; var first: bool = heard[id].is_empty(); heard[id] = "met"; told = false
+		if not g: return Population.news(person.key,f)
+		var said := g.chatter.open(g, who(id))
+		if not first and Population.HUNGRY.has(person.key) and f.valley.hungry(Population.HUNGRY[person.key][0]): told = true; return Population.news(person.key, f)
+		return said
 	var c := f.crossing
 	if id == 0 and stations[0] == "camp" and not walking[0] and c.complete() and evening != c.plan and c.plan in CAMP_NOTES:
 		evening = c.plan

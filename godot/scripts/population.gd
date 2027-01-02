@@ -4,25 +4,25 @@ const PEOPLE := [
 	{key="cem",name="Cem Usta",role="Kereste ustası",home="Çamlıgöl",coat="828994",cap="df9944"},
 	{key="murat",name="Murat",role="Kereste sürücüsü",home="Nehirköy",coat="aeb6bb",cap="358d90"},
 	{key="salih",name="Salih",role="Bakkal",home="Çamlıgöl",coat="5e896c",cap="d8bd88",
-		work="shop",start=7,end=21,intro="Ben Salih. Sabah altıda sandıkları sayar, yedide dükkânı açarım."},
+		work="shop",start=7,end=21},
 	{key="orhan",name="Orhan",role="Tamirci",home="Çamlıgöl",coat="49688b",cap="aa5038",
-		work="garage",start=8,end=19,intro="Orhan ben. Babam bu istasyonu kurduğunda burada tek bir toprak yol vardı."},
+		work="garage",start=8,end=19},
 	{key="vedat",name="Vedat",role="Su tesisatçısı",home="Nehirköy",coat="638994",cap="cc9240",
-		work="water",start=6,end=16,intro="Adım Vedat. Köyün suyuna ben bakıyorum. Kışın ilk donan şu çeşmenin borusu."},
+		work="water",start=6,end=16},
 	{key="halil",name="Halil",role="Marangoz",home="Nehirköy",coat="a7744b",cap="634b3c",
-		work="joinery",start=8,end=18,intro="Ben Halil. Şu keresteden geçen yıl okulun sıralarını yaptık."},
+		work="joinery",start=8,end=18},
 	{key="yusuf",name="Yusuf",role="Kamp aşçısı",home="Karadere",coat="e4d6b9",cap="fff3df",
-		work="kitchen",start=5,end=20,intro="Yusuf ben. Kazanın başına benden önce bir tek sabah ayazı gelir."},
+		work="kitchen",start=5,end=20},
 	{key="bekir",name="Bekir",role="Orman işçisi",home="Karadere",coat="537253",cap="e58929",
-		work="forest",start=6,end=17,intro="Ben Bekir. Çamlıgöl’e inen tomruklara şu baltayla işaret koyarım."},
+		work="forest",start=6,end=17},
 	{key="ibrahim",name="İbrahim",role="Sütçü",home="Akdağ",coat="829aab",cap="eece97",
-		work="dairy",start=5,end=14,intro="İbrahim ben. Sabah sağımından sonra ilk işim sütü yayla marketine indirmek."},
+		work="dairy",start=5,end=14},
 	{key="osman",name="Osman",role="Meyve yetiştiricisi",home="Akdağ",coat="9e624c",cap="c9ad69",
-		work="orchard",start=7,end=18,intro="Ben Osman. Şuradaki ilk ağacı dedem dikmiş. Hâlâ en tatlı meyve ondan çıkar."},
+		work="orchard",start=7,end=18},
 	{key="ali",name="Ali",role="Balıkçı",home="Gölhisar",coat="467e86",cap="be6338",
-		work="catch",start=5,end=17,intro="Ben Ali. Turna Gölü’ne sis çökünce kıyıyı kürek sesinden bulurum."},
+		work="catch",start=5,end=17},
 	{key="kemal",name="Kemal",role="Feribot kaptanı",home="Gölbaşı",coat="415573",cap="e2e3dc",
-		work="pier",start=6,end=22,intro="Kemal Kaptan derler. Bu gölü ilk kez babamın kayığıyla geçtim."}
+		work="pier",start=6,end=22}
 ]
 
 ## The two who were neighbours among the five hundred until Adım 3 and have a name, a post and a trouble of their own
@@ -60,31 +60,31 @@ static func news(key: String, f: Freight) -> String:
 	if HUNGRY.has(key) and f.valley.hungry(HUNGRY[key][0]): return HUNGRY[key][1]
 	match key:
 		"salih":
-			return "Depoda %d kasa var. Öğlen sevkiyatının kapasitesi %d kasa." % [stock[0],f.valley.capacity()] if stock[0] > 1 else "Akşama ancak kendimize yeter. Sabah yeni erzak hazırlayacağız."
+			return "Depoda %d kasa bekliyor. Öğlen arabası %d kasa alıyor, gerisi bana kalıyor." % [stock[0],f.valley.capacity()] if stock[0] > 1 else "Raflar dibi gördü. Akşama ancak bize yeter, sabah yenisini hazırlarım."
 		"orhan":
-			return "Çekişi kaybedersen vinci sağlam bir ağaca bağla. Uzun halatı markette bulursun." if not f.gear.has("cable") else "Uzun halatı takmışsın. Artık kırk beş metreye kadar uzanır."
+			return "Saplanırsan gaza yüklenme. Vinci sağlam bir ağaca sar. Halat kısa gelirse uzununu Salih satıyor." if not f.gear.has("cable") else "Uzun halatı almışsın. Kırk beş metre, çoğu çukurdan çıkarır seni."
 		"vedat":
-			return "Nehirköy’de erzak bitti. Su var da tencereye koyacak bir şey kalmadı." if not stock[1] else "Çeşmenin suyu soğuktur. Yola çıkmadan bidonunu doldur."
+			return "Nehirköy’de erzak bitti. Su var da tencereye koyacak bir şey kalmadı." if not stock[1] else "Bidonun boşsa doldur, çeşme akıyor. Yolda su bulamazsın."
 		"halil":
-			if not f.crossing.complete(): return "Karşı yakadaki ekibe erzak lazım. Murat sana geçidi anlatır."
+			if not f.crossing.complete(): return "Karşı yakadaki ekip erzak bekliyor. Geçidi Murat bilir, ona sor."
 			match f.crossing.plan:
 				"light": return "Hafif köprü işi gördü. Ağır kamyonları hâlâ batıdan gönderiyoruz."
 				"forest": return "Batı virajından gelenler keresteyi burada indiriyor. Köprü hâlâ kapalı."
 			return "Köprüyü onardığınızdan beri kereste sabahına yetişiyor."
 		"yusuf":
 			if not f.north.open(): return "Köprü açılınca kampta ilk sıcak yemeği ben çıkaracağım."
-			return "Akşam iki kasa harcıyoruz. Depoda %d kasa kaldı." % stock[2] if stock[2] >= 2 else "Akşama erzak yetmeyecek. Kuzey Yayla’dan dört kasa getirebilir misin?"
+			return "Her akşam kazana iki kasa gidiyor. Depoda %d kasa kaldı." % stock[2] if stock[2] >= 2 else "Akşama erzak yetmeyecek. Kuzey Yayla’dan dört kasa getirebilir misin?"
 		"bekir":
-			if f.north.open() and not f.north.cycles: return "Köprüyü açtık. İlk vardiyanın kerestesi Çamlıgöl’e gidecek."
-			return "İlk vardiyayı bitirdik. Tomrukları her seferinde Çamlıgöl’e yolluyoruz." if f.north.cycles else "Önce köprünün kirişleri, sonra bağlantı parçaları gerekiyor. Murat yükleri ayırdı mı?"
+			if f.north.open() and not f.north.cycles: return "Köprü açıldı. İlk vardiyanın kerestesi Çamlıgöl’e gidecek."
+			return "İlk vardiya bitti. Tomruk Çamlıgöl’e iniyor." if f.north.cycles else "Önce kiriş, sonra bağlantı demiri. Murat yükü ayırdı mı?"
 		"ibrahim":
 			if f.tunnel.opened: return "Tünel açıldı. Gölhisar’dan dönen araçlar artık balık da getiriyor."
 			return "Yukarıdan haber geldi. " + f.peak.TITLES[f.peak.now] + "."
 		"osman":
-			return "Yayla marketinde %d kasa kaldı. Yolu açık bulursan Gölhisar’a da uğra." % stock[3] if f.peak.last else "İlk erzak kamyonunu bekliyoruz. Karadere’den buraya tırmanmak kolay iş değil."
+			return "Markette %d kasa kaldı. Yol açıksa Gölhisar’a da uğra, balık bekliyorlar." % stock[3] if f.peak.last else "İlk erzak kamyonunu bekliyoruz. Karadere’den buraya tırmanmak kolay iş değil."
 		"ali":
 			if not f.ferry.built: return "İskeleye dört tomruk gelirse şu kıyıya yeniden pazar kurarız."
 			return "Pazarda %d kasa erzak var. Gölbaşı balığın kasasına %d lira veriyor." % [stock[4],f.ferry.rate(f.today)]
 		"kemal":
-			return "Yüklü araçla iskelede üç saniye dur. Karşıya geçince el frenini indirmeyi unutma." if f.ferry.built else "İskele onarılana kadar sefer yok. Akdağ’a ilk erzağı götürdükten sonra panoya bak."
+			return "İskelede aracı durdur, üç saniye bekle, tahtalar otursun. Karşıda el frenini unutan çok oldu, sen olma." if f.ferry.built else "İskele onarılmadan sefer yok. Sen önce Akdağ’a erzağı çıkar, sonra panoya bakarsın."
 	return ""

@@ -25,6 +25,7 @@ var scenery: Scenery
 var residents := preload("res://scripts/residents.gd").new()
 var director := Director.new() ## chance meetings by the road
 var hearth := Hearth.new(); var _counted := {trips = -1, helped = -1} ## what the day was, for the talk by the fire; what of it was already counted
+var chatter := Chatter.new() ## what people say when spoken to, and what they have said (chatter.gd)
 var bonds := Bonds.new(); var troubles := Troubles.new() ## who knows the player how well, and the two troubles that wait in the valley (Adım 3)
 var gait := Gait.new()
 var camp: Camp; var works := CampView.new(); var tools := GearView.new(); var boat := Boat.new(); var gates := BarnView.new(); var hall := HangarView.new(); var vents := VentView.new(); var mill := MillView.new(); var diesel := FuelView.new() ## what the player does by hand, and how it looks
@@ -187,7 +188,7 @@ func _watch() -> void:
 func _hearth() -> String: return hearth.tell(self) ## what Cem Usta tells by the fire tonight
 ## Once a second: the good turns the valley has seen of the player, and the two troubles (Adım 3).
 func _people() -> void:
-	var f := freight; var b := bonds; var now := (day.day - 1) * 1440.0 + day.minutes
+	var f := freight; var b := bonds; var now := (day.day - 1) * 1440.0 + day.minutes; chatter.played += 1.0 # how long the valley has been lived in is one of the things people speak to (chatter.gd)
 	if f.wood_share != "": b.deed("cem", "kereste")
 	if f.wood_share == "village": b.deed("cem", "odun")
 	if residents.evening != "": b.deed("cem", "ates")
@@ -519,7 +520,7 @@ func _physics_process(dt: float) -> void:
 	if Engine.get_physics_frames() % 6 == 0:
 		residents.update_stops(day.minutes, freight, place(), day.day)
 		if walker and residents.talking < 0:
-			var words := residents.town.overhear(clock,place(),residents.actors,day.day,freight.valley.hungry_towns())
+			var words := residents.town.overhear(clock,place(),residents.actors,day.day,freight.valley.hungry_towns(),day.weather.z > .3)
 			if words: say(words,3)
 		if Engine.get_physics_frames() % 12 == 0:
 			if walker and not camp.work and not camp.line and camp.den.is_empty() and not boat.aboard: about = camp.nearby(eye_next, yaw, pitch)

@@ -5,6 +5,7 @@ var game: Game; var hud: Hud; var page := ""; var back := "bag"; var body := Con
 
 var speech := ""
 const People := preload("res://scripts/population.gd")
+var speaker := {}; var face := "" ## who is spoken with, as the book of lines knows them (chatter.gd); what the sheet calls them
 var chat: Talk; var patron := {cut = 0.0, key = ""} ## the talk with somebody who has a trouble of their own; whose good word this shop hears (Adım 3)
 
 func _ready() -> void:
@@ -34,13 +35,13 @@ func open(what: String, t: Dictionary) -> void:
 		var lead: Dictionary = People.LEADS.get(t.citizen, {}); chat = null
 		if lead: # one of the two with a trouble of their own: the talk is theirs (talk.gd), and the ledger hears of it
 			chat = Talk.new(lead.key, game.troubles.facts, game.troubles.act); chat.start(); speech = chat.line(); game.bonds.spoke(lead.key, game.day.day); town.met[str(t.citizen)] = true
-		else: speech = town.talk(t.citizen,game.freight)
+		else: face = town.shown(t.citizen); speaker = town.who(t.citizen); speech = game.chatter.open(game, speaker); town.met[str(t.citizen)] = true # who they are is learnt by speaking to them: a trade now, a name the next time
 		for o in game.camp.locals: if o.visible and o.has_meta("citizen") and o.get_meta("citizen") == t.citizen: game.cinema.meet(o.position + Vector3.UP * 1.35)
 		SaveGame.store(game)
 	if what == "resident":
 		game.residents.talking = t.resident
 		var who: String = game.residents.PEOPLE[t.resident].key; var owed := game.bonds.owes(who)
-		speech = game.residents.dialogue(t.resident, game.freight)
+		speaker = game.residents.who(t.resident); speech = game.residents.dialogue(t.resident, game.freight, game)
 		if owed: speech = "Söz vermiştin: %s. Hâlâ bekliyoruz." % game.bonds.word(who).text.to_lower() # a word still owed is spoken of before anything else
 		game.bonds.spoke(who, game.day.day)
 		game.cinema.meet(game.residents.actors[t.resident].position + Vector3.UP * 1.35)
@@ -374,7 +375,13 @@ func _neighbor() -> void:
 		for a: Dictionary in chat.answers(): answers.append(Ui.button(a.text, _answer.bind(a.i), answers.is_empty(), "", 21, Vector2(150, 60)))
 		if answers.is_empty(): answers.append(Ui.button("Görüşürüz", close, true, "", 22, Vector2(210, 60)))
 		_words(person.title, "%s · %s · %s" % [person.job, person.town, game.bonds.title(chat.key)], answers); return
-	_words(person.title, person.job + " · " + person.town + " · " + person.activity, [Ui.button("Görüşürüz", close, true, "", 22, Vector2(210, 60))])
+	var doing := Folk.doing(person.folk.kind, person.folk.sub, person.activity); var more := game.chatter.left()
+	var answers := [Ui.button("Başka ne var?", _more, true, "", 22, Vector2(230, 60))] if more else []
+	answers.append(Ui.button("Görüşürüz", close, not more, "", 22, Vector2(210, 60)))
+	_words(face, "%s · %s" % [person.town, doing] if face == person.job else "%s · %s · %s" % [person.job, person.town, doing], answers)
+
+## What else they have to say: the next thing on their mind, until they have had enough (chatter.gd).
+func _more() -> void: speech = game.residents.more(game.residents.talking, game.freight, game) if speaker.get("kind") == "kisi" else game.chatter.more(game, speaker); SaveGame.store(game); draw_()
 
 ## An answer to somebody with a trouble of their own: what it costs is paid in the picking (talk.gd).
 func _answer(i: int) -> void:
@@ -394,6 +401,7 @@ func _conversation() -> void:
 	if id == 1 and game.freight.peak.day: title = "Akdağ seferi"
 	var key: String = people.PEOPLE[id].key; var answers := [Ui.button(title, _talk_jobs.bind(id), true, "", 22, Vector2(284, 60))]
 	if People.HUNGRY.has(key) and game.freight.valley.hungry(People.HUNGRY[key][0]) and game.bonds.word(key).is_empty(): answers.append(Ui.button("Söz, yarın akşama gelir", _promise.bind(id), false, "", 21, Vector2(150, 60)))
+	if id >= 2 and (game.chatter.left() or not people.told): answers.append(Ui.button("Başka ne var?", _more, false, "", 21, Vector2(150, 60)))
 	answers.append(Ui.button("Görüşürüz", close, false, "", 22, Vector2(210, 60)))
 	_words(people.PEOPLE[id].name, "%s · %s · %s" % [people.PEOPLE[id].role, people.PEOPLE[id].home, game.bonds.title(key)], answers)
 
