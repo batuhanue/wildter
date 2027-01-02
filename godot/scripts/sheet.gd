@@ -4,6 +4,9 @@ class_name Sheet extends Control
 var game: Game; var hud: Hud; var page := ""; var back := "bag"; var body := Control.new(); var tent := {}; var hours := 0.0; var until := 7.0; var veil := ColorRect.new(); var words := Label.new(); var asleep := false; var heat := {}
 
 var speech := ""
+const People := preload("res://scripts/population.gd")
+var speaker := {}; var face := "" ## who is spoken with, as the book of lines knows them (chatter.gd); what the sheet calls them
+var chat: Talk; var patron := {cut = 0.0, key = ""} ## the talk with somebody who has a trouble of their own; whose good word this shop hears (Adım 3)
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); visible = false; mouse_filter = MOUSE_FILTER_STOP; body.set_anchors_and_offsets_preset(PRESET_FULL_RECT); body.mouse_filter = MOUSE_FILTER_IGNORE; add_child(body)
@@ -24,16 +27,23 @@ func open(what: String, t: Dictionary) -> void:
 			"peak_start", "peak_loaded", "peak_pass", "peak_done": tab = 4
 			"north_start", "north_timber", "north_open", "north_supply", "north_export": tab = 2 if not game.freight.active else 0
 			"pass_plan", "pass_crates": tab = 2 if not game.freight.active else 0
+	if what == "shop": patron = game.bonds.patron(t.shop) if t.has("shop") else {cut = 0.0, key = ""}; game.freight.cut = patron.cut
 	if what == "neighbor":
 		var town := game.residents.town
 		if not town.live.has(t.citizen): close(); return
 		town.speaking = t.citizen
-		speech = town.talk(t.citizen,game.freight)
+		var lead: Dictionary = People.LEADS.get(t.citizen, {}); chat = null
+		if lead: # one of the two with a trouble of their own: the talk is theirs (talk.gd), and the ledger hears of it
+			chat = Talk.new(lead.key, game.troubles.facts, game.troubles.act); chat.start(); speech = chat.line(); game.bonds.spoke(lead.key, game.day.day); town.met[str(t.citizen)] = true
+		else: face = town.shown(t.citizen); speaker = town.who(t.citizen); speech = game.chatter.open(game, speaker); town.met[str(t.citizen)] = true # who they are is learnt by speaking to them: a trade now, a name the next time
 		for o in game.camp.locals: if o.visible and o.has_meta("citizen") and o.get_meta("citizen") == t.citizen: game.cinema.meet(o.position + Vector3.UP * 1.35)
 		SaveGame.store(game)
 	if what == "resident":
 		game.residents.talking = t.resident
-		speech = game.residents.dialogue(t.resident, game.freight)
+		var who: String = game.residents.PEOPLE[t.resident].key; var owed := game.bonds.owes(who)
+		speaker = game.residents.who(t.resident); speech = game.residents.dialogue(t.resident, game.freight, game)
+		if owed: speech = "Söz vermiştin: %s. Hâlâ bekliyoruz." % game.bonds.word(who).text.to_lower() # a word still owed is spoken of before anything else
+		game.bonds.spoke(who, game.day.day)
 		game.cinema.meet(game.residents.actors[t.resident].position + Vector3.UP * 1.35)
 		game.story.look()
 		SaveGame.store(game)
@@ -45,6 +55,7 @@ func close() -> void:
 	game.cinema.bye()
 	game.residents.talking = -1
 	game.residents.town.speaking = -1
+	game.freight.cut = 0.0; chat = null
 	visible = false; hud.visible = true; game.camp.trunk_open = false; game.camp.chest_open = false; game.together.seek(false)
 
 func _put(c: Control, at: Vector2, size_ := Vector2.ZERO) -> Control: body.add_child(c); c.position = at; c.size = size_ if size_ else c.get_combined_minimum_size(); return c
@@ -335,14 +346,23 @@ func _crossing(o: Vector2) -> void:
 ## Somebody speaks, and the picture is theirs: nothing lies over its middle. Low on it their name, who they are and
 ## what they say, as tall as the words need; the answers at the right, the one that leads on outermost.
 func _words(title: String, more: String, answers: Array) -> void:
-	var s := get_viewport_rect().size; var col := Cinema.column(s, float(game.cinema.talk.get("side", 1.0))); var x := col.x; var across := col.y; var base := s.y - s.y * Cinema.bar(s) - 24; var foot := 74.0 if answers else 0.0
+	var s := get_viewport_rect().size; var col := Cinema.column(s, float(game.cinema.talk.get("side", 1.0))); var x := col.x; var across := col.y; var base := s.y - s.y * Cinema.bar(s) - 24
+	var rows := [[]]; var used := 0.0
+	for b: Button in answers:
+		_put(b, Vector2.ZERO); if used > 0 and used + b.size.x > across: rows.append([]); used = 0.0
+		rows[-1].append(b); used += b.size.x + 14
+	var foot := 6.0 + 68.0 * rows.size() if answers else 0.0
 	var dark := TextureRect.new(); dark.texture = Cinema.dusk(); dark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; dark.stretch_mode = TextureRect.STRETCH_SCALE; dark.mouse_filter = MOUSE_FILTER_IGNORE; _put(dark, Vector2(0, s.y * .40), Vector2(s.x, s.y * .60))
 	var letters := 25; var line := Ui.label(speech, letters); line.vertical_alignment = VERTICAL_ALIGNMENT_TOP; line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _put(line, Vector2(x, base - foot - 144), Vector2(across, 144))
 	while line.get_line_count() * (line.get_line_height() + 3.0) + 2.0 > 144 and letters > 19: letters -= 2; line.add_theme_font_size_override("font_size", letters) # a long say: smaller letters, never a cut line
 	var tall := minf(144.0, line.get_line_count() * (line.get_line_height() + 3.0) + 2.0); var top := base - foot - tall; line.position.y = top; line.size.y = tall
 	var who := Ui.label(more, 20, Color("f0dcb4")); _put(who, Vector2(x, top - 34), Vector2(across, 28)); var mark := ColorRect.new(); mark.color = Ui.AMBER; _put(mark, Vector2(x, top - 43), Vector2(56, 3)); var name_ := Ui.label(title, 34); _put(name_, Vector2(x, top - 95), Vector2(across, 46))
 	for l: Label in [line, who, name_]: l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, .55)); l.add_theme_constant_override("shadow_outline_size", 10)
-	for b: Button in answers: _put(b, Vector2(x, base - 60)); x += b.custom_minimum_size.x + 14 # the answers stand under what was said
+	var bx := x; var row := rows.size() - 1 # the answers stand under what was said, in as many rows as they need
+	for r: Array in rows:
+		bx = x
+		for b: Button in r: b.position = Vector2(bx, base - 60 - row * 68); bx += b.size.x + 14
+		row -= 1
 	# In from below, one after the other; the stroke grows.
 	var order := [name_, who, line]; order.append_array(answers); for i in order.size(): _enter(order[i], i + 2, Vector2(0, 12))
 	dark.modulate.a = 0; dark.create_tween().tween_property(dark, "modulate:a", 1.0, .4); mark.size.x = 0; mark.create_tween().tween_property(mark, "size:x", 56.0, .5).set_delay(.12).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -350,7 +370,28 @@ func _words(title: String, more: String, answers: Array) -> void:
 func _neighbor() -> void:
 	var town := game.residents.town
 	var person = town.citizens[town.speaking]
-	_words(person.title, person.job + " · " + person.town + " · " + person.activity, [Ui.button("Görüşürüz", close, true, "", 22, Vector2(210, 60))])
+	if chat:
+		var answers := []
+		for a: Dictionary in chat.answers(): answers.append(Ui.button(a.text, _answer.bind(a.i), answers.is_empty(), "", 21, Vector2(150, 60)))
+		if answers.is_empty(): answers.append(Ui.button("Görüşürüz", close, true, "", 22, Vector2(210, 60)))
+		_words(person.title, "%s · %s · %s" % [person.job, person.town, game.bonds.title(chat.key)], answers); return
+	var doing := Folk.doing(person.folk.kind, person.folk.sub, person.activity); var more := game.chatter.left()
+	var answers := [Ui.button("Başka ne var?", _more, true, "", 22, Vector2(230, 60))] if more else []
+	answers.append(Ui.button("Görüşürüz", close, not more, "", 22, Vector2(210, 60)))
+	_words(face, "%s · %s" % [person.town, doing] if face == person.job else "%s · %s · %s" % [person.job, person.town, doing], answers)
+
+## What else they have to say: the next thing on their mind, until they have had enough (chatter.gd).
+func _more() -> void: speech = game.residents.more(game.residents.talking, game.freight, game) if speaker.get("kind") == "kisi" else game.chatter.more(game, speaker); SaveGame.store(game); draw_()
+
+## An answer to somebody with a trouble of their own: what it costs is paid in the picking (talk.gd).
+func _answer(i: int) -> void:
+	var on := chat.pick(i); SaveGame.store(game)
+	if not on: close(); return
+	speech = chat.line(); draw_()
+## A word given to somebody whose place has gone without: crates in their depot by tomorrow evening.
+func _promise(id: int) -> void:
+	var r: Dictionary = game.residents.PEOPLE[id]; var place: String = game.freight.valley.PLACES[People.HUNGRY[r.key][0]]
+	game.bonds.promise(r.key, "erzak", game.day.day * 1440.0 + 1080, place + " deposuna erzak"); speech = "Sözünü yazdım. Yarın akşam sofraya yetişsin."; SaveGame.store(game); draw_()
 
 func _conversation() -> void:
 	var people := game.residents
@@ -358,7 +399,11 @@ func _conversation() -> void:
 	var title := "Odun payını seç" if id == 0 and game.freight.wood_share == "pending" else "İşleri aç" if id == 0 else "Geçide bak"
 	if id >= 2: title = "Kişiler"
 	if id == 1 and game.freight.peak.day: title = "Akdağ seferi"
-	_words(people.PEOPLE[id].name, people.PEOPLE[id].role + " · " + people.PEOPLE[id].home, [Ui.button(title, _talk_jobs.bind(id), true, "", 22, Vector2(284, 60)), Ui.button("Görüşürüz", close, false, "", 22, Vector2(210, 60))])
+	var key: String = people.PEOPLE[id].key; var answers := [Ui.button(title, _talk_jobs.bind(id), true, "", 22, Vector2(284, 60))]
+	if People.HUNGRY.has(key) and game.freight.valley.hungry(People.HUNGRY[key][0]) and game.bonds.word(key).is_empty(): answers.append(Ui.button("Söz, yarın akşama gelir", _promise.bind(id), false, "", 21, Vector2(150, 60)))
+	if id >= 2 and (game.chatter.left() or not people.told): answers.append(Ui.button("Başka ne var?", _more, false, "", 21, Vector2(150, 60)))
+	answers.append(Ui.button("Görüşürüz", close, false, "", 22, Vector2(210, 60)))
+	_words(people.PEOPLE[id].name, "%s · %s · %s" % [people.PEOPLE[id].role, people.PEOPLE[id].home, game.bonds.title(key)], answers)
 
 func _talk_jobs(id: int) -> void:
 	game.cinema.bye()
@@ -383,40 +428,36 @@ func _people(at: Vector2) -> void:
 	var people := game.residents
 	people_clock = floori(game.day.minutes)
 	people.update_stops(game.day.minutes,game.freight,game.place(),game.day.day)
-	var pages := ceili(float(people.PEOPLE.size()) / PAGE_SIZE)
+	var list: Array = people.roster(game.day.minutes, game.freight); var now := (game.day.day - 1) * 1440.0 + game.day.minutes
+	var pages := ceili(float(list.size()) / PAGE_SIZE)
 	people_page = clampi(people_page,0,pages-1)
 	var first := people_page * PAGE_SIZE
-	for i in range(first,mini(first+PAGE_SIZE,people.PEOPLE.size())):
-		var resident: Dictionary = people.PEOPLE[i]
+	for i in range(first,mini(first+PAGE_SIZE,list.size())):
+		var r: Dictionary = list[i]
 		var row := at + Vector2(0,(i-first)*116)
 		_card(row,Vector2(916,106))
-		var stop: String = people.stations[i]
-		var status := "Mesai dışında" if stop.is_empty() else "Yolda" if people.walking[i] else "İş başında"
-		_put(Ui.label(resident.name+"  ·  "+resident.role,23,Ui.INK),row+Vector2(16,9))
-		if i >= 2: status = people.town.shifts[i].activity
-		var known := "   ·   Tanıştınız" if people.heard[i] else ""
-		_put(Ui.label("Ev · "+resident.home+"     "+status+known,18,Ui.AMBER),row+Vector2(16,42))
-		_put(Ui.label(people.schedule(i,game.freight),18,Ui.FADED),row+Vector2(16,70))
+		_put(Ui.label(r.name+"  ·  "+r.role,23,Ui.INK),row+Vector2(16,9))
+		var bond := Ui.label(game.bonds.line(r.key, now), 18, Ui.AMBER if game.bonds.met(r.key) else Ui.FADED); bond.clip_text = true; _put(bond, row + Vector2(16, 42), Vector2(690, 24)) # the ledger: standing, good turns, the word given
+		_put(Ui.label("%s · %s · %s" % [r.home, r.status, r.plan],17,Ui.FADED),row+Vector2(16,72))
 		var pin := Ui.button("Yol göster",_pin_person.bind(i),true,"",20,Vector2(176,56))
-		pin.disabled = stop.is_empty()
+		pin.disabled = r.at == Vector3.INF
 		_put(pin,row+Vector2(716,24))
-	_put(Ui.label("%d kişi   ·   Sayfa %d / %d" % [people.PEOPLE.size(),people_page+1,pages],21,Ui.AMBER),at+Vector2(8,365))
+	_put(Ui.label("%d kişi   ·   Sayfa %d / %d" % [list.size(),people_page+1,pages],21,Ui.AMBER),at+Vector2(8,365))
 	for i in 2:
 		var button := Ui.button("Sonraki" if i else "Önceki",_turn_people.bind(1 if i else -1),false,"",19,Vector2(150,52))
 		button.disabled = people_page == pages-1 if i else people_page == 0
 		_put(button,at+Vector2(602+162*i,352))
-	var tip := "Vadide %d kişi yaşıyor. Diğer sakinlerle de sokakta konuşabilirsin." % (people.town.citizens.size()+2)
-	if people_page == 0 and people.evening: tip = "Cem Usta · " + people.CAMP_NOTES[people.evening]
+	var tip := "Konuşmak, iyilik ve tutulan söz tanışıklığı ilerletir. Ahbabın olduğu yerde market ucuzlar; tutulmayan söz bunu siler."
 	var note_ := Ui.label(tip,19,Ui.FADED)
 	note_.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_put(note_,at+Vector2(8,416),Vector2(900,72))
 
 func _pin_person(id: int) -> void:
-	var people := game.residents
-	if people.stations[id].is_empty(): return
-	game.mark = people.actors[id].position if people.actors[id].visible else people.destinations[id]
+	var r: Dictionary = game.residents.roster(game.day.minutes, game.freight)[id]
+	if r.at == Vector3.INF: return
+	game.mark = r.at
 	close()
-	game.say(people.PEOPLE[id].name + " · Bulunduğu yer işaretlendi", 4)
+	game.say(r.name + " · Bulunduğu yer işaretlendi", 4)
 
 var valley_offset := 0
 var valley_history := false
@@ -526,6 +567,8 @@ func _land(o: Vector2) -> void:
 
 func _shop() -> void:
 	var c := game.camp; var f := game.freight; var o := _sheet(990, 640, "Market", note if note else "Kasada " + Freight.lira(f.money)); note = ""; _tabs(o + Vector2(300, -82), ["Raf", "Araç", "Kamp", "Mutfak", "Gezi"], 100, true)
+	# Whose standing makes the price, on a line of its own under the tabs.
+	if patron.key: var known: String = Bonds.NAMES[patron.key]; var why := ("%s sana güveniyor · %%%d indirim" if patron.cut >= .1 else "%s ahbabın · %%%d indirim") % [known, roundi(patron.cut * 100)] if patron.cut > 0 else "%s sözünü bekliyor · indirim yok" % known if patron.get("owed", false) else ""; if why: _put(Ui.label(why, 18, Ui.AMBER), o + Vector2(302, -28))
 	if tab == 1: _parts(o); return
 	if tab == 2: _camp_gear(o); return
 	if tab == 3: _galley(o); return
@@ -535,7 +578,7 @@ func _shop() -> void:
 		if Outfit.model(id) or id in Kitchen.TOOLS or id in Kitchen.FOOD or Leisure.WARES.has(id): continue # camp gear and the kitchen have shelves of their own
 		if id == "saw": x = 0; y = 276 # the saw and its fuel stand in a corner of their own
 		var own: int = c.bag.count(id) + c.trunk.count(id); var once: bool = id in Freight.ONCE and own > 0
-		_ware(id, "sende %d" % own, o + Vector2(x, y), "Var" if once else Freight.lira(Freight.SHOP[id]), once or f.money < Freight.SHOP[id], func() -> void: _act(f.buy(id, c.bag, c.trunk))); x += 187
+		_ware(id, "sende %d" % own, o + Vector2(x, y), "Var" if once else Freight.lira(f.cost(id)), once or f.money < f.cost(id), func() -> void: _act(f.buy(id, c.bag, c.trunk))); x += 187
 	x = 561; _put(Ui.label("Sat", 24), o + Vector2(x, 236))
 	for id in Freight.CATCH:
 		var n := c.bag.count(id); _ware(id, "%d adet · tanesi %s" % [n, Freight.lira(Freight.CATCH[id])], o + Vector2(x, 276), "Sat · " + Freight.lira(n * Freight.CATCH[id]) if n else "Yok", n == 0, func() -> void: _act(c.sell(f, id))); x += 187
@@ -543,34 +586,34 @@ func _shop() -> void:
 func _outing(o: Vector2) -> void:
 	var c := game.camp; var f := game.freight; var i := 0
 	for id: String in Leisure.WARES:
-		var at := o + Vector2(i * 318, 8); i += 1; var own: bool = c.bag.count(id) + c.trunk.count(id) > 0; var off: bool = own or f.money < Freight.SHOP[id]
+		var at := o + Vector2(i * 318, 8); i += 1; var own: bool = c.bag.count(id) + c.trunk.count(id) > 0; var off: bool = own or f.money < f.cost(id)
 		_card(at, Vector2(304, 300), own); _pic(Bag.ITEMS[id][2], at + Vector2(118, 26), 68, Ui.AMBER if own else Ui.INK)
 		var name_ := Ui.label(Bag.ITEMS[id][0], 23); name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(name_, at + Vector2(0, 104), Vector2(304, 30))
 		var use := Ui.label(Leisure.WARES[id], 16, Ui.FADED); use.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; use.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; use.vertical_alignment = VERTICAL_ALIGNMENT_TOP; use.clip_text = true; _put(use, at + Vector2(18, 140), Vector2(268, 88))
-		var b := Ui.button("Var" if own else Freight.lira(Freight.SHOP[id]), func() -> void: _act(f.buy(id, c.bag, c.trunk)), not off, "", 21, Vector2(268, 48)); b.disabled = off; b.modulate.a = .4 if off else 1.0; _put(b, at + Vector2(18, 236))
+		var b := Ui.button("Var" if own else Freight.lira(f.cost(id)), func() -> void: _act(f.buy(id, c.bag, c.trunk)), not off, "", 21, Vector2(268, 48)); b.disabled = off; b.modulate.a = .4 if off else 1.0; _put(b, at + Vector2(18, 236))
 	var at := o + Vector2(i * 318, 8); _card(at, Vector2(290, 300), true); _pic("book", at + Vector2(111, 26), 68, Ui.AMBER)
 	var who := Ui.label("Kamp defteri", 23); who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(who, at + Vector2(0, 104), Vector2(290, 30))
 	var tl := game.leisure.tally().split(" · "); var said := Ui.label("%s · %s\n%s · %s" % [tl[0], tl[1], tl[2], tl[3]], 16, Ui.FADED); said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; said.vertical_alignment = VERTICAL_ALIGNMENT_TOP; _put(said, at + Vector2(18, 140), Vector2(254, 92))
 	_put(Ui.button("Bak", func() -> void: back = "shop"; page = "ways"; leaf = 2; turn = 0; big = -1; draw_(), false, "", 21, Vector2(254, 48)), at + Vector2(18, 236))
-	_put(Ui.label("İkisi de çantada durur: çantadan seç, göze kalkar. Hiçbir iş bunları istemez; canın isterse.", 18, Ui.FADED), o + Vector2(2, 478))
+	_put(Ui.label("Çantadan seçince göze kalkar. Hiçbir iş için gerekmez.", 18, Ui.FADED), o + Vector2(2, 478))
 ## The camp shop (K6): every piece with what it is for. Bought into the truck, set out by hand; what the truck brings
 ## back is taken at half the price.
 func _camp_gear(o: Vector2) -> void:
 	var c := game.camp; var f := game.freight; var i := 0
 	for id: String in Camping.WARES:
-		var w: Array = Camping.WARES[id]; var at := o + Vector2(i % 5 * 187, 8 + i / 5 * 232); i += 1; var own := Camping.count(c, id); var once: bool = id in Freight.ONCE and own > 0; var off: bool = once or f.money < Freight.SHOP[id]
+		var w: Array = Camping.WARES[id]; var at := o + Vector2(i % 5 * 187, 8 + i / 5 * 232); i += 1; var own := Camping.count(c, id); var once: bool = id in Freight.ONCE and own > 0; var off: bool = once or f.money < f.cost(id)
 		_card(at, Vector2(176, 224)); _pic(Bag.ITEMS[id][2], at + Vector2(66, 24), 44); _put(Ui.label(w[0], 14, Ui.AMBER), at + Vector2(12, 7))
 		if own: var have := Ui.label("sende %d" % own, 14, Ui.FADED); have.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _put(have, at + Vector2(0, 7), Vector2(164, 20))
 		var name_ := Ui.label(Bag.ITEMS[id][0], 19); name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(name_, at + Vector2(0, 68), Vector2(176, 24))
 		var use := Ui.label(w[1], 15, Ui.FADED); use.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; use.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; use.vertical_alignment = VERTICAL_ALIGNMENT_TOP; use.clip_text = true; _put(use, at + Vector2(8, 93), Vector2(160, 50))
-		var b := Ui.button("Var" if once else Freight.lira(Freight.SHOP[id]), func() -> void: _act(f.buy(id, c.bag, c.trunk)), not off, "", 20, Vector2(152, 42)); b.disabled = off; b.modulate.a = .4 if off else 1.0; _put(b, at + Vector2(12, 146))
+		var b := Ui.button("Var" if once else Freight.lira(f.cost(id)), func() -> void: _act(f.buy(id, c.bag, c.trunk)), not off, "", 20, Vector2(152, 42)); b.disabled = off; b.modulate.a = .4 if off else 1.0; _put(b, at + Vector2(12, 146))
 		if c.trunk.count(id): var g := Ui.button("Geri ver · " + Freight.lira(Camping.back(id)), func() -> void: _act(Camping.give_back(c, id)), false, "", 15, Vector2(152, 28), true); _put(g, at + Vector2(12, 192))
 	# The last place on the shelf is the notebook: who one is by now, and the way to the page.
 	var at := o + Vector2(i % 5 * 187, 8 + i / 5 * 232); _card(at, Vector2(176, 224), true); _pic("book", at + Vector2(66, 24), 44, Ui.AMBER); _put(Ui.label("Kamp defteri", 14, Ui.AMBER), at + Vector2(12, 7))
 	var who := Ui.label(Camping.who(c), 17); who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _put(who, at + Vector2(0, 68), Vector2(176, 24))
 	var said := Ui.label("Beş yol: neyin var, neyin eksik.", 15, Ui.FADED); said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; said.vertical_alignment = VERTICAL_ALIGNMENT_TOP; said.clip_text = true; _put(said, at + Vector2(8, 93), Vector2(160, 50))
 	_put(Ui.button("Bak", func() -> void: back = "shop"; page = "ways"; leaf = 0; draw_(), false, "", 20, Vector2(152, 42)), at + Vector2(12, 146))
-	_put(Ui.label("Eşya bagaja konur; eline al, baktığın yere kur. Bagajla geri getirdiğini market yarı fiyatına alır.", 18, Ui.FADED), o + Vector2(2, 478))
+	_put(Ui.label("Eşya bagaja konur. Eline al, baktığın yere kur. Geri getirdiğini market yarı fiyatına alır.", 18, Ui.FADED), o + Vector2(2, 478))
 ## The notebook has four leaves (K7): the ways of camping, the diary, what was watched and found, and the album.
 var leaf := 0; var turn := 0; var big := -1 ## which leaf, which page of it, which picture is looked at
 func _book(o: Vector2) -> void:
@@ -675,7 +718,7 @@ func _seen(o: Vector2) -> void:
 		var n := Ui.label(c.name if got else "?", 18, Ui.INK if got else Ui.FADED); n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _in(row, n, Vector2(0, 104), Vector2(126, 24))
 		if got: var dd := Ui.label("Gün %d" % l.sky[c.id], 14, Ui.AMBER); dd.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _in(row, dd, Vector2(0, 126), Vector2(126, 20))
 		_enter(row, i, Vector2(0, 18)); i += 1
-	_put(Ui.label("Açık bir gecede başını göğe kaldır: gözün durduğu şekil kendini çizer.", 18, Ui.FADED), o + Vector2(2, 506))
+	_put(Ui.label("Açık bir gecede göğe bak. Gözünü tuttuğun takımyıldız çizilir.", 18, Ui.FADED), o + Vector2(2, 506))
 ## The album: the pictures the camera took, newest first; a tap looks at one closely.
 func _shot(p: Dictionary) -> Texture2D:
 	var path := Leisure.ALBUM + str(p.file); if not FileAccess.file_exists(path): return null
@@ -703,7 +746,7 @@ func _camper() -> String: var c := game.camp; return "%s · %d/%d yol açık" % 
 ## after the other; "Geri" leads back to where one came from.
 func _ways(o: Vector2) -> void:
 	var c := game.camp; var st := Camping.state(c)
-	_put(Ui.label("Hiçbiri zorunlu değil. Üstteki yol alttakini kapatmaz: karavanın olsa da çadır kurulur.", 18, Ui.FADED), o + Vector2(2, 506))
+	_put(Ui.label("Hiçbiri zorunlu değil. Karavanın olsa da çadır kurabilirsin.", 18, Ui.FADED), o + Vector2(2, 506))
 	for i in st.size():
 		var w: Dictionary = Camping.WAYS[i]; var s: Dictionary = st[i]; var row := Control.new(); row.mouse_filter = MOUSE_FILTER_IGNORE; _put(row, o + Vector2(0, 2 + i * 100), Vector2(926, 94))
 		var add := func(n: Control, at: Vector2, size_ := Vector2.ZERO) -> void: row.add_child(n); n.position = at; n.size = size_ if size_ else n.get_combined_minimum_size()
@@ -723,8 +766,8 @@ func _galley(o: Vector2) -> void:
 	var c := game.camp; var f := game.freight; var i := 0
 	for id: String in Kitchen.TOOLS + Kitchen.FOOD:
 		var own := c.galley.count(id); var once: bool = id in Freight.ONCE and own > 0; var at := o + Vector2(i % 7 * 133, 8 + i / 7 * 216); i += 1
-		_ware(id, "sende %d" % own, at, "Var" if once else Freight.lira(Freight.SHOP[id]), once or f.money < Freight.SHOP[id], func() -> void: _act(f.buy(id, c.bag, c.trunk, c.galley)), 125)
-	_put(Ui.label("Mutfak kutusu araçta durur. Yanan ocağa ya da ateşe bakıp “Pişir” de; hiçbiri zorunlu değil.", 19, Ui.FADED), o + Vector2(2, 446))
+		_ware(id, "sende %d" % own, at, "Var" if once else Freight.lira(f.cost(id)), once or f.money < f.cost(id), func() -> void: _act(f.buy(id, c.bag, c.trunk, c.galley)), 125)
+	_put(Ui.label("Mutfak kutusu araçta durur. Yanan ocağa ya da ateşe bakıp “Pişir” de.", 19, Ui.FADED), o + Vector2(2, 446))
 ## What makes the truck better: a line each, fitted at once.
 func _parts(o: Vector2) -> void:
 	var f := game.freight; var y := 8.0

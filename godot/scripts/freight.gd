@@ -393,18 +393,20 @@ static func lira(n: int) -> String:
 	return ("-" if n < 0 else "") + s + " ₺"
 static func clock(s: float) -> String: return "%d:%02d" % [int(s) / 60, int(s) % 60]
 
+var cut := 0.0 ## what the shop now stood in takes off for somebody its people know (bonds.gd); nothing anywhere else
+func cost(id: String) -> int: return Bonds.price(SHOP[id], cut)
 func buy(id: String, bag: Bag, trunk: Bag, galley: Bag = null) -> String:
 	var title: String = Bag.ITEMS[id][0]
 	if id in Kitchen.TOOLS or id in Kitchen.FOOD: # the kitchen has a box of its own in the truck
 		if id in ONCE and galley.count(id): return title + " zaten var"
 		if not galley.room(id): return "Mutfak kutusu dolu"
-		if money < SHOP[id]: return "Paran yetmiyor · " + lira(SHOP[id])
-		money -= SHOP[id]; galley.add(id); return "%s mutfak kutusunda · -%s" % [title, lira(SHOP[id])]
+		if money < cost(id): return "Paran yetmiyor · " + lira(cost(id))
+		money -= cost(id); galley.add(id); return "%s mutfak kutusunda · -%s" % [title, lira(cost(id))]
 	if id in ONCE and bag.count(id) + trunk.count(id): return title + " zaten var"
 	var big := Outfit.model(id) != "" # camp gear is too big for a back: it is carried out to the truck
 	if not (trunk if big else bag).room(id): return "Bagaj dolu" if big else "Çanta dolu"
-	if money < SHOP[id]: return "Paran yetmiyor · " + lira(SHOP[id])
-	money -= SHOP[id]; (trunk if big else bag).add(id); return "%s %s · -%s" % [title, "bagajda" if big else "alındı", lira(SHOP[id])]
+	if money < cost(id): return "Paran yetmiyor · " + lira(cost(id))
+	money -= cost(id); (trunk if big else bag).add(id); return "%s %s · -%s" % [title, "bagajda" if big else "alındı", lira(cost(id))]
 
 func snapshot() -> Dictionary:
 	var d := {tunnel = tunnel.snapshot(), ferry = ferry.snapshot(), peak = peak.snapshot(), north = north.snapshot(), chapter_stats = {seconds = chapter_seconds, decision = decision_seconds, stops = interruptions, returns = returns, outside = outside}, money = till, deliveries = deliveries, round = round_, goods = goods, gear = gear.keys(), wood_share = wood_share, crossing = crossing.snapshot()}

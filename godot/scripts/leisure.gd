@@ -17,8 +17,8 @@ const MUSHROOMS := {
 const REGROW := 4320.0
 ## What the market sells for it: thing -> what it is for.
 const WARES := {
-	binoculars = "Uzağı sekiz kat yaklaştırır. Baktığın hayvanın adı ve uzaklığı görünür; biraz bakınca gözlem defterine yazılır.",
-	camera = "Göze kalkar, kare çeker. Fotoğraf albümde durur: neresi, hangi gün, saat kaç, hava nasıl."}
+	binoculars = "Sekiz kat yaklaştırır. Baktığın hayvanın adını ve uzaklığını gösterir, gözlem defterine yazar.",
+	camera = "Kare çeker. Fotoğraf yer, gün, saat ve hava bilgisiyle albüme girer."}
 ## The valley's own constellations, fixed in its sky: where the middle stands (degrees round from the south-facing
 ## axis, degrees up), the stars as [right, up, brightness] in degrees from it, and which are joined.
 const SKY := [

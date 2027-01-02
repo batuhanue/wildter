@@ -1,0 +1,76 @@
+{
+"soz": [
+["kisi=salih n=0 bir tek +3", "Hoş geldin. Yeni yüz görmeyeli çok olmuştu. Ne lazımsa rafta, bulamazsan bağır."],
+["kisi=salih", "Sandıkları saydım sabah. Bir eksik çıktı. Sonra cebimden çıktı."],
+["kisi=salih vakit=sabah", "Kepengi yeni açtım. Çay demleniyor, bekle istersen."],
+["kisi=salih bag>=2", "Sana veresiye açık, bilesin. Defteri bile çıkarmam."],
+["kisi=salih sefer>=10", "Rafları sen dolduruyorsun sayılır. Müşteri bana teşekkür ediyor, ben susuyorum."],
+["kisi=salih para>=15000", "Sende para birikmiş diyorlar. Dükkâna ortak olsana. Ben yoruldum."],
+["kisi=salih islak=1", "Islak ıslak girme, unlar nem kapar. Şaka. Gel, kurulan."],
+["kisi=salih hava=yagmur", "Yağmurda müşteri gelmez. Sen geldin. Demek bir şeyin bitmiş."],
+
+["kisi=orhan n=0 bir tek +3", "Araban sağlam mı diye sormuyorum. Buraya gelen sağlam gelmez. Hoş geldin."],
+["kisi=orhan", "Babam bu istasyonu kurduğunda yol topraktı. Şimdi de pek farklı sayılmaz."],
+["kisi=orhan camur>=0.6", "Çamuru tartıp mazot fiyatına satsam zengin olurdum."],
+["kisi=orhan yeni_arac=1", "Yenisini almışsın. Eskisine ben iyi bakmıştım. Bunu da bozma."],
+["kisi=orhan arac=wildter", "Wildter’ın altına girmeyi severim. Her şey elinin ulaştığı yerde."],
+["kisi=orhan bag>=2", "Senden işçilik almam, parçayı öde yeter. Kimseye söyleme."],
+["kisi=orhan fiyat>=6000", "Buna anahtar vurmaya kıyamam. Ama vururum, para verirsen."],
+
+["kisi=vedat n=0 bir tek +3", "Çeşme bozuk değil, ben de boş değilim. Ne soracaksan çabuk sor."],
+["kisi=vedat", "Kışın ilk donan şu boru. Her sene söylüyorum, her sene ben sarıyorum."],
+["kisi=vedat hava=yagmur", "Yağmur yağınca herkes sudan şikâyet eder. Bulanıkmış. Dere bu, cam değil."],
+["kisi=vedat bag>=2", "Sana kızmıyorum. Yüzüm böyle. Otur."],
+["kisi=vedat susuz=1", "Susamışsın. İç şuradan. Parası yok. Daha."],
+["kisi=vedat hava=kar", "Kar geldi. Gece muslukları açık bırakın dedim. Kimse dinlemez."],
+
+["kisi=halil n=0 bir tek +3", "Hoş geldin. Talaşa basma, kayar. Bir şey mi yaptıracaksın, bakmaya mı geldin?"],
+["kisi=halil", "Okulun sıralarını geçen yıl bu keresteden yaptık. Çocuklar adını kazımış bile."],
+["kisi=halil ev>=1", "Evinin kapısını ben yapsaydım keşke. Neyse, pencere lazım olursa buradayım."],
+["kisi=halil arsa>=1 ev=0", "Arsa almışsın. Temeli acele atma, toprak bir kış görsün."],
+["kisi=halil bag>=2", "Boş vaktimde sana bir tabure yaptım. Giderken götürürsün."],
+["kisi=halil hava=yagmur", "Nemde tahta çalışır. Bugün kesim yok, bileme günü."],
+
+["kisi=yusuf n=0 bir tek +3", "Aç mısın? Değilsen de otur, ben yine koyarım. Kazan büyük."],
+["kisi=yusuf", "Kazanın başına benden önce bir tek ayaz gelir."],
+["kisi=yusuf ac=1", "Gözün kazanda. Al şu kaşığı, tadına bak. Tuzu nasıl?"],
+["kisi=yusuf vakit=sabah", "Çorba hazır, ekmek yolda. Yani fırında. Yani hamur."],
+["kisi=yusuf bag>=2", "Senin tabağı ayrı koyuyorum. Etlisinden."],
+["kisi=yusuf kopru=1", "Köprü açıldı, soğan vaktinde geliyor. Artık sevinçten ağlıyorum."],
+
+["kisi=bekir n=0 bir tek +3", "Baltanın önünde durma."],
+["kisi=bekir", "İşaretli tomruk Çamlıgöl’e iner. İşaretsize dokunma."],
+["kisi=bekir bag>=2", "Sen iyisin. Az konuşuyorsun."],
+["kisi=bekir hava=yagmur", "Yağmurda kesilmez. Bekliyoruz."],
+["kisi=bekir cam=3|4", "Patikadaki çamı sen kaldırmışsın. İyi kesmişsin."],
+["kisi=bekir yorgun=1", "Yorgunsun. Kütüğe otur."],
+
+["kisi=ibrahim n=0 bir tek +3", "Aşağıdan mı geliyorsun? Yol nasıldı, geçit açık mıydı? Dur, önce bir ayran iç."],
+["kisi=ibrahim", "Sağımdan sonra sütü markete indiririm. Yolda kimi görsem durur sorarım. Huyum."],
+["kisi=ibrahim gun<6", "Şehirde süt kutuda satılıyormuş, doğru mu? İnek görmeden büyüyen çocuk varmış."],
+["kisi=ibrahim tunel=1", "Tünelin öbür ucunu gördün mü? Ben daha geçmedim. İnekler bırakmıyor."],
+["kisi=ibrahim bag>=2", "Sana taze kaymak ayırdım. Kimden sakladığımı sorma."],
+["kisi=ibrahim yeni_arac=1", "Bu araba yeni! Kaça aldın? Yok, söyleme. Yok, söyle."],
+
+["kisi=osman n=0 bir tek +3", "Hoş geldin. Dalından bir tane al, ye. Beğenirsen konuşuruz."],
+["kisi=osman", "Şu ilk ağacı dedem dikmiş. En tatlı meyve hâlâ ondan çıkar."],
+["kisi=osman hava=kar", "Çiçekte kar gördüm. Bu sene meyve az olur."],
+["kisi=osman bag>=2", "Sana bir fidan vereyim, evinin önüne dik. Üç yıla meyve verir."],
+["kisi=osman ev>=1", "Evin olmuş. Bahçesine ağaç dikmeyen, evinde oturmuş sayılmaz."],
+["kisi=osman hava=acik vakit=sabah", "Sabah serinliğinde toplarım. Öğlen meyve yorulur."],
+
+["kisi=ali n=0 bir tek +3", "Balık arıyorsan geç kaldın. Sabah biter."],
+["kisi=ali", "Göle sis çökünce kıyıyı kürek sesinden bulurum."],
+["kisi=ali sis=1", "Sis var. Çıkmıyorum."],
+["kisi=ali fener>=3", "Fener yanıyor artık. Gece dönmek kolaylaştı."],
+["kisi=ali bag>=2", "Al şu iki balığı. Parası olmaz."],
+["kisi=ali hava=yagmur", "Yağmurda balık iyi. Balıkçı kötü."],
+
+["kisi=kemal n=0 bir tek +3", "Karşıya mı? Değil mi? Olsun, yine de gel. Göl buradan güzel görünür."],
+["kisi=kemal", "Bu gölü ilk kez babamın kayığıyla geçtim. Kürek bende, dümen ondaydı."],
+["kisi=kemal agir=1", "Bu ağırlıkta aracı ortaya alırım. Kenara koyarsam feribot yan yatar, ben de."],
+["kisi=kemal sis=1", "Siste düdük çalarak giderim. Karşıdan cevap gelmezse dönerim."],
+["kisi=kemal bag>=2", "Senden bilet parası almam. Ama halatı sen atarsın."],
+["kisi=kemal hava=acik", "Göl bugün çarşaf gibi. Böyle günde dümeni çırağa bile veririm."]
+]
+}

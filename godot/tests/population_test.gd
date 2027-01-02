@@ -76,8 +76,9 @@ func _ready() -> void:
 		var pos := Vector3(spot.x,0,spot.y+dz)
 		g.reset(pos+Vector3(0,0,15))
 		await speak(i,pos,0 if dz < 0 else PI)
-		check(sheet.speech == person.intro,"introduction "+person.name)
-		check(locals.dialogue(i,f) != person.intro and locals.dialogue(i,f).length() > 12,"repeat "+person.name)
+		var first: String = sheet.speech # nobody says who they are and when they open: they say what is on their mind (chatter.gd)
+		check(first.length() > 12 and not first.begins_with("Ben ") and not person.name.get_slice(" ", 0) in first,"first words "+person.name)
+		check(locals.dialogue(i,f,g) != first and locals.dialogue(i,f).length() > 12,"repeat "+person.name)
 		check(locals.bodies[i].collision_layer == Walker.PERSON_LAYER,"collider "+person.name)
 		var query := PhysicsShapeQueryParameters3D.new()
 		query.shape = locals.bodies[i].get_child(0).shape

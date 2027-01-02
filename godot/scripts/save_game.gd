@@ -38,7 +38,7 @@ static func store(g: Game) -> void:
 	g.freight.valley.sync(g.day.day,g.day.minutes,g.freight)
 	var t := g.truck.global_position; var p := g.place(); var f := FileAccess.open(path() + ".new", FileAccess.WRITE)
 	if not f: return
-	f.store_string(JSON.stringify({v = 1, world = WORLD, truck = [t.x, t.z, g.truck.global_basis.get_euler().y, g.truck.box.mode, g.truck.handbrake], foot = [p.x, p.z, g.yaw] if g.walker else [], time = [g.day.day, g.day.minutes], valley = g.freight.valley.snapshot(), camp = g.camp.snapshot(), mark = [g.mark.x, g.mark.z] if g.mark != Vector3.INF else [], work = g.freight.snapshot(), conversations = g.residents.conversations(), evening = g.residents.evening, driver_trip = g.residents.driver_trip, land = g.plots.snapshot(), sights = g.sights.snapshot(), retreats = g.retreats.snapshot(), leisure = g.leisure.snapshot(), story = g.story.snapshot(), chance = g.director.snapshot(), car = g.truck.id, garage = g.garage, setup = g.truck.setup, box = [g.truck.box.auto, g.truck.box.lock_front, g.truck.box.lock_rear, g.truck.box.lock_centre]})); f.close(); DirAccess.rename_absolute(path() + ".new", path())
+	f.store_string(JSON.stringify({v = 1, world = WORLD, truck = [t.x, t.z, g.truck.global_basis.get_euler().y, g.truck.box.mode, g.truck.handbrake], foot = [p.x, p.z, g.yaw] if g.walker else [], time = [g.day.day, g.day.minutes], valley = g.freight.valley.snapshot(), camp = g.camp.snapshot(), mark = [g.mark.x, g.mark.z] if g.mark != Vector3.INF else [], work = g.freight.snapshot(), conversations = g.residents.conversations(), evening = g.residents.evening, driver_trip = g.residents.driver_trip, land = g.plots.snapshot(), sights = g.sights.snapshot(), retreats = g.retreats.snapshot(), leisure = g.leisure.snapshot(), story = g.story.snapshot(), chance = g.director.snapshot(), bonds = g.bonds.snapshot(), troubles = g.troubles.snapshot(), hearth = g.hearth.snapshot(), chatter = g.chatter.snapshot(), car = g.truck.id, garage = g.garage, setup = g.truck.setup, box = [g.truck.box.auto, g.truck.box.lock_front, g.truck.box.lock_rear, g.truck.box.lock_centre]})); f.close(); DirAccess.rename_absolute(path() + ".new", path())
 
 ## A game begun anew keeps the old one beside it.
 static func forget() -> void:
@@ -58,7 +58,7 @@ static func load_into(g: Game) -> bool:
 	if d.truck[3] in g.truck.box.modes: g.truck.box.mode = d.truck[3]
 	g.truck.handbrake = d.truck[4] == true; var f: Variant = d.get("foot")
 	if f is Array and f.size() == 3 and f.all(Things.number) and maxf(absf(f[0]), absf(f[1])) < lim: g.phase = "OFF"; g.leave_walk(); g.stand(Vector3(f[0], World.road_height(f[0], f[1]) + .05, f[1]), f[2])
-	g.sights.restore(d.get("sights")); g.retreats.restore(d.get("retreats")); g.leisure.restore(d.get("leisure")); g.camp.picked(); g.plots.restore(d.get("land")); g.story.restore(d.get("story")); g.director.restore(d.get("chance")); g.refit(d.get("box"), d.get("setup"))
+	g.sights.restore(d.get("sights")); g.retreats.restore(d.get("retreats")); g.leisure.restore(d.get("leisure")); g.camp.picked(); g.plots.restore(d.get("land")); g.story.restore(d.get("story")); g.director.restore(d.get("chance")); g.bonds.restore(d.get("bonds")); g.troubles.restore(d.get("troubles")); g.chatter.restore(d.get("chatter")); g.hearth.restore(d.get("hearth")); g.refit(d.get("box"), d.get("setup"))
 	var m: Variant = d.get("mark"); if m is Array and m.size() == 2 and m.all(Things.number): g.mark = Vector3(m[0], World.height(m[0], m[1]), m[1])
 	Camping.look(g.camp) # what an older save already owns is open without a word (K6)
 	return true

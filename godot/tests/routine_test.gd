@@ -37,11 +37,13 @@ func _ready() -> void:
 	var town: String = t.citizens[t.exchange].town; var scarce := []; for pair in t.SCARCE: scarce.append_array(pair)
 	var one := t.overhear(200,eye,r.actors,1,[town]); var two := t.overhear(204,eye,r.actors,1,[town]); var other := t.overhear(300,eye,r.actors,1,["Başka yer"])
 	check(one.get_slice(" · ",1) in scarce and two.get_slice(" · ",1) in scarce and not other.get_slice(" · ",1) in scarce and other != "","neighbours talk of the empty depot")
-	var intro := t.talk(id,f)
+	# Who somebody is comes from what they do and where (folk.gd); their name is learnt by speaking to them.
+	var w: Dictionary = t.who(id); check(w.kind in Folk.KINDS and w.temper in Folk.TEMPERS and t.shown(id) == t.citizens[id].job,"a stranger is known by their trade")
+	t.met[str(id)] = true
 	var save := r.conversations()
 	r.restore({},null)
 	r.restore(save,null)
-	check(t.met.has(str(id)) and t.talk(id,f)!=intro,"memory")
+	check(t.met.has(str(id)) and t.shown(id) == t.citizens[id].title,"memory")
 	Quality.fps = 60
 	for level in Quality.ORDER:
 		Quality.name_ = level

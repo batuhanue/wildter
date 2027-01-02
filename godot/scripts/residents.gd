@@ -24,6 +24,7 @@ const CAMP_NOTES := {
 	forest = "Köprü kapalı ama erzak ulaştı. Murat yarın da batı yolunu kullanacak."
 }
 var evening := ""
+var hearth: Callable ## what the day was, for the talk by the camp fire (hearth.gd); set by the game
 var talking := -1
 var destinations: Array[Vector3] = []
 var stride: Array[float] = []
@@ -71,6 +72,19 @@ func station(id: int, minute: float, f: Freight) -> String:
 	if c.needs_timber(): return "site"
 	if c.built: return "mill"
 	return "market"
+
+## Everybody with a name, for the people page: the twelve, then the two who have a trouble of their own (Adım 3).
+func roster(minute: float, f: Freight) -> Array:
+	var out := []
+	for i in PEOPLE.size():
+		var r: Dictionary = PEOPLE[i]; var stop: String = stations[i]; var status := "Mesai dışında" if stop.is_empty() else "Yolda" if walking[i] else "İş başında"
+		if i >= 2: status = town.shifts[i].activity
+		out.append({key = r.key, name = r.name, role = r.role, home = r.home, status = status, plan = schedule(i, f), at = Vector3.INF if stop.is_empty() else actors[i].position if actors[i].visible else destinations[i]})
+	for id: int in Population.LEADS:
+		var r: Dictionary = Population.LEADS[id]; var s = town.citizens[id]; s.evaluate(minute); var w: Vector2 = s.pause.get_point_position(0)
+		out.append({key = r.key, name = r.name, role = r.role, home = r.home, status = s.activity, plan = "%02d.%02d–%02d.%02d · %s" % [int(s.begin) / 60, int(s.begin) % 60, int(s.end) / 60, int(s.end) % 60, "Karadere Kampı" if r.key == "feride" else "Gölhisar kıyısı"],
+			at = Vector3.INF if s.activity == "Evde" else Vector3(s.point.x, World.road_height(s.point.x, s.point.y), s.point.y), work = w})
+	return out
 
 func schedule(id: int, f: Freight) -> String:
 	if id == 0:
@@ -290,17 +304,37 @@ func _greybox(actor: Node3D, id: int, material: Material) -> void:
 			[Vector3(.14,.52,.19), Vector3(0,-.22,0), cloth],
 			[Vector3(.13,.15,.14), Vector3(0,-.55,0), head]])
 
-func dialogue(id: int, f: Freight) -> String:
+var told := false ## their own news was given in the talk going on
+## Asked what else there is: their own news once, then what the book has (chatter.gd).
+func more(id: int, f: Freight, g: Game) -> String:
+	if not told:
+		told = true; var news := Population.news(PEOPLE[id].key, f)
+		if news: return news
+	return g.chatter.more(g, who(id))
+
+## One of the twelve, as the book of lines knows them (chatter.gd).
+func who(id: int) -> Dictionary:
+	var person: Dictionary = PEOPLE[id]; var w := Folk.named(person.key); w.key = person.key; w.town = person.home; w.hal = "is"
+	if person.has("work"): w.at = Population.STOPS[person.work][1]
+	return w
+
+## What one of the twelve says when walked up to. With the game at hand it is the book that speaks (chatter.gd): how
+## they take a stranger the first time, after that whatever is most on their mind. Where their place has gone
+## hungry that comes before anything else; their other news is what they answer when asked what else there is.
+func dialogue(id: int, f: Freight, g: Game = null) -> String:
 	if id >= 2:
-		var person: Dictionary = PEOPLE[id]
-		if heard[id].is_empty():
-			heard[id] = "met"
-			return person.intro
-		return Population.news(person.key,f)
+		var person: Dictionary = PEOPLE[id]; var first: bool = heard[id].is_empty(); heard[id] = "met"; told = false
+		if not g: return Population.news(person.key,f)
+		var said := g.chatter.open(g, who(id))
+		if not first and Population.HUNGRY.has(person.key) and f.valley.hungry(Population.HUNGRY[person.key][0]): told = true; return Population.news(person.key, f)
+		return said
 	var c := f.crossing
 	if id == 0 and stations[0] == "camp" and not walking[0] and c.complete() and evening != c.plan and c.plan in CAMP_NOTES:
 		evening = c.plan
 		return CAMP_NOTES[evening]
+	if id == 0 and stations[0] == "camp" and not walking[0] and hearth.is_valid(): # by the fire of an evening he tells what the day was (Adım 3)
+		var told: String = hearth.call()
+		if told: return told
 	if id == 1 and f.active.has("tunnel"):
 		if f.active.tunnel == "repair": return "Yayladan iki sandık parça getir. Tünelin havalandırmasını onaralım."
 		if f.active.tunnel == "detour": return "Batı yol ayrımında dur. Sonra doğuya, göle in."
@@ -334,7 +368,7 @@ func dialogue(id: int, f: Freight) -> String:
 			"camp": return "Odunluğunda dört parça varsa yenisini bırakmam. Fazlasını kuru tutmak zor." if repeat else "Payını ilk kampa ayırdın. Üç saatte bir uğrayıp eksilen odununu tamamlarım."
 			"village": return "Köy odunluklarını artık kırk beş dakikada bir tamamlıyoruz." if repeat else "Payını köylere bıraktın ya, sabah fırıncı ilk ekmeği bize ayırmış. Sıcak sıcak yedik."
 			"pending": return "Sana ayırdığım odunu nereye göndereyim? İstersen şimdi karar verelim."
-		return "Panoda kesim işi var. Tomrukları indirince uğra, çıkan odunu paylaşırız." if repeat else "Ben Cem. Şu vadide kereste bekleyen çok. İlk yükü getir, sana da bir pay ayırayım."
+		return "Panoda kesim işi var. Tomrukları indirince uğra, çıkan odunu paylaşırız." if repeat else "Yeni sürücü sen misin? İyi. Vadide kereste bekleyen çok. İlk yükü getir, payını ayırırım."
 	if c.complete():
 		match c.plan:
 			"repair": return "Köprü açık. Ağır kamyonu da geçirebiliyorum." if repeat else "Bu sabah köprüden ilk ben geçtim. Dört kasa da sofraya yetişti. Eline sağlık."
@@ -344,7 +378,7 @@ func dialogue(id: int, f: Freight) -> String:
 	if c.built: return "İskele sağlam. Marketten iki kasa al, ağır gelirse batıdan dolaş." if c.plan == "light" else "Köprü açıldı. Dört kasa erzağı marketten buraya getirebilir misin?"
 	if c.plan == "forest": return "Bu virajı geçince doğuya dön. Depo karşı kıyıda."
 	if c.needs_timber(): return "Usta markete %d tomruk bıraktı. Buradaki şantiyeye getir, geçişi açalım." % c.count()
-	return "Erzak markette bekliyor. Geçit için hangi yolu seçelim?" if repeat else "Ben Murat. Nehirköy'de kereste taşıyorum. Selden beri ekibe erzak götüremedik. Ustaya uğradın mı?"
+	return "Erzak markette bekliyor. Geçit için hangi yolu seçelim?" if repeat else "Selden beri karşıdaki ekibe erzak götüremedik. Kereste de bekliyor. Ustaya uğradın mı?"
 
 func conversations() -> Dictionary:
 	var data := {neighbors=town.met.duplicate()} if town.met else {}

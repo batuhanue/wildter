@@ -2,7 +2,7 @@
 	{"id": "sazlik", "name": "Sazlık Koyu", "kind": "Göl kıyısı", "mood": "Güneş suyun üstünde batar", "hour": 18.7, "x": -722, "z": -804, "yaw": 1.103},
 	{"id": "nehir", "name": "Nehir Çayırı", "kind": "Nehir kıyısı", "mood": "Nehrin sesi on adım ötede", "hour": 14, "x": -372, "z": -573, "yaw": 3.1416},
 	{"id": "sis", "name": "Sisli Çukur", "kind": "Orman", "mood": "Sabah sisi ağaçların arasında kalır", "hour": 6.2, "x": -814, "z": 472, "yaw": 0.785},
-	{"id": "aksam", "name": "Akşam Sırtı", "kind": "Dağ", "mood": "Bütün vadi ayağının altında", "hour": 18.5, "x": -1349, "z": -252, "yaw": 1.103},
+	{"id": "aksam", "name": "Akşam Sırtı", "kind": "Dağ", "mood": "Bütün vadi aşağıda görünür", "hour": 18.5, "x": -1349, "z": -252, "yaw": 1.103},
 	{"id": "yildiz", "name": "Yıldız Düzlüğü", "kind": "Yayla", "mood": "Gece gök ufuktan ufka açık", "hour": 23.5, "x": 1248, "z": -986, "yaw": 0},
 	{"id": "kuytu", "name": "Kuzey Kuytusu", "kind": "Uzak keşif", "mood": "Yolun bittiği yerde, ormanın dibinde", "hour": 9, "x": -528, "z": 1284, "yaw": 2.094}
 ]

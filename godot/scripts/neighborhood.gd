@@ -7,24 +7,38 @@ const Profiles := preload("res://scripts/population.gd")
 const LIMITS := [6,10,14,20]
 const RANGE := [32,40,48,56]
 ## Every second one a woman: the valley is not a village of men.
-const FIRST := ["Ahmet","Ayşe","Ömer","Fatma","Mehmet","Zeynep","Selim","Hatice","Can","Elif","Recep","Emine","Cihan","Meryem","Eren","Sevgi","Fikret","Gülsüm","Tarık","Hacer","Enes","Nermin","Emre","Sultan","Veli","Şükran","Rıza","Dilek","Nihat","Songül","Burak","Yasemin"]
+const FIRST := ["Ahmet","Ayşe","Ömer","Fatma","Mehmet","Zeynep","Selim","Hatice","Can","Elif","Recep","Emine","Cihan","Meryem","Eren","Selma","Fikret","Gülsüm","Tarık","Hacer","Enes","Nermin","Emre","Sultan","Veli","Şükran","Rıza","Dilek","Nihat","Songül","Burak","Yasemin"]
 const LAST := ["Yılmaz","Çetin","Bulut","Kaya","Arslan","Sönmez","Aydın","Şen","Özdemir","Koç","Güler","Demir","Uçar","Taş","Kaplan","Çelik"]
-const JOBS := {
-	market=["Manav","Pazarcı"], repair_shop=["Kaportacı","Lastikçi"], workshop=["Demirci","Kaynakçı"],
-	red_farm=["Çiftçi","Bahçıvan"], barn=["Çoban","Seyis"], hay_store=["Depocu","Harmancı"],
-	fuel_station=["Pompacı","Şoför"], lumber_mill=["Hızarcı","Doğramacı"], chalet_inn=["Hancı","Fırıncı"],
-	wooden_cabin=["Balıkçı","Saz işçisi"]
-}
+## What two neighbours say to each other over their break, overheard in passing: a line and its answer.
 const SOCIAL := [
-	["Akşam çaya gelir misin?", "İşi bitirip uğrarım."],
-	["Yükü birlikte indirelim mi?", "Olur, öğleden sonra yanındayım."],
-	["Pazardan bir şey lazım mı?", "İki ekmek ayırırsan sevinirim."],
-	["Dün yağmur sana da yetişti mi?", "Sırılsıklam döndüm eve."]
+	["Çay demledim, soğutma.", "Şunu bitireyim, geliyorum."],
+	["Seninki yine çalışmadı mı sabah?", "Marşa üçüncüde bastı. Aküsü gitti gidecek."],
+	["Pazara inecek misin?", "İnerim. Sana ne lazım?"],
+	["Bizim oğlan aradı dün.", "Ne diyor, gelecek mi yaza?"],
+	["Ekmek çıkmış mı fırından?", "Çıktı, sıcak sıcak. İki tane ayırttım."],
+	["Dün gece köpekler niye havladı öyle?", "Tilki inmiş yine. Kümesin telini yokladım sabah."],
+	["Şu çatıyı kışa bırakma.", "Kiremit bekliyorum. Gelsin, bir günde biter."],
+	["Elin ne oldu?", "Çekiç kaçtı. Geçer."],
+	["Öğlen ne yedin?", "Kuru fasulye. Sana da ayırdılar, soğumadan git."],
+	["Traktörü ne zaman vereceksin?", "Yarın öğlene senin. Mazotunu koy yeter."],
+	["Bu sene erik olmadı.", "Don vurdu çiçekte. Elma iyi ama."],
+	["Duydun mu, yukarı yola çakıl dökmüşler.", "Bir yağmurda gider o. Görürsün."],
+	["Maç kaç kaç bitti?", "Sorma. Radyoyu kapattım ikinci yarıda."],
+	["Hasta mıydın, dün yoktun?", "Belim tutuldu. Bugün iyiyim."]
+]
+## The same, on a day the ground is wet.
+const WET := [
+	["Çamaşırı içeri aldın mı?", "Aldım da yarısı ıslandı."],
+	["Bu yağmur tarlaya iyi geldi.", "Tarlaya iyi, yola kötü. Dere yolu çamur olmuş."],
+	["Şemsiyen yok mu senin?", "Var, evde duruyor."],
+	["Oluk yine taşmış sizin orada.", "Yaprak tıkamış. Dinsin, çıkıp bakacağım."]
 ]
 ## What neighbours say to each other where the depot has been empty two evenings running (valley.gd).
 const SCARCE := [
-	["İki akşamdır depoya erzak gelmedi.", "Kileri böldük, yarına ancak yeter."],
-	["Çamlıgöl’den kamyon ne zaman gelir?", "Yol açılsa bugün gelirdi."]
+	["Depoya yine kasa inmedi.", "İki akşam oldu. Kilerde ne varsa onu yiyoruz."],
+	["Çamlıgöl’den kamyon gelecek miydi?", "Gelecekti. Yol açılsa bugün buradaydı."],
+	["Un kaldı mı sizde?", "İki tas. Yarına çıkmaz."],
+	["Bakkal veresiyeyi kesmiş.", "Ne yapsın, rafı boş adamın."]
 ]
 var zones := []
 var citizens := {}
@@ -60,6 +74,7 @@ class Shift:
 	var title: String
 	var job: String
 	var town: String
+	var folk := {} ## kind, trade, temper, what they call a stranger, two things of their own (folk.gd)
 	var point := Vector2.ZERO
 	var dist := 0.0
 	var route: Curve2D
@@ -115,7 +130,7 @@ class Shift:
 
 func _init() -> void:
 	var data: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/footpaths.json"))
-	var number := 12
+	var number := 12; var ranks := {} ## how many of each kind of workplace have been given somebody so far (folk.gd)
 	for zone: Array in data:
 		var r: Array = zone[1]
 		var people := []
@@ -133,11 +148,13 @@ func _init() -> void:
 				if id < 12:
 					shift.title = Profiles.PEOPLE[id].name
 					shift.job = Profiles.PEOPLE[id].role
+					shift.folk = Folk.named(Profiles.PEOPLE[id].key)
 					shifts[id] = shift
 				else:
 					var seed_ := (id-12)*137%512
 					shift.title = FIRST[seed_%32]+" "+LAST[seed_/32]
-					shift.job = JOBS[pair[1]][k]
+					if Profiles.LEADS.has(id): var lead: Dictionary = Profiles.LEADS[id]; shift.title = lead.name; shift.job = lead.role; shift.begin = lead.start; shift.end = lead.end; shift.folk = Folk.named(lead.key)
+					else: shift.folk = Folk.of(id, first, pair[1], k, int(ranks.get(pair[1], 0))); shift.job = shift.folk.label; ranks[pair[1]] = int(ranks.get(pair[1], 0)) + 1
 					people.append(shift)
 					number += 1
 				citizens[id] = shift
@@ -220,7 +237,7 @@ func refresh(minute: float, eye: Vector3, jump: bool) -> void:
 		if person.activity == "Evde": continue
 		var d := person.point.distance_to(p)
 		if d > reach: continue
-		options.append([d-(3 if live.has(person.id) else 0),person.id])
+		options.append([d-(3 if live.has(person.id) else 0)-(1000 if Profiles.LEADS.has(person.id) else 0),person.id]) # whoever has a name is never the one left out
 	options.sort_custom(func(a,b):return a[0]<b[0])
 	var keep := {}
 	if speaking >= 0 and live.has(speaking): keep[speaking] = true
@@ -307,16 +324,18 @@ func step(dt: float, feet: Vector3, speed: float, truck: Truck, actors: Array) -
 func stats() -> Dictionary:
 	return {population=citizens.size()+2,active=live.size(),peak=max_active,limit=limit,candidates=sampled,refresh_us=micros/maxi(1,updates),exchanges=exchanges}
 
-func talk(id: int, f: Freight) -> String:
-	var person: Shift = citizens[id]
-	if not met.has(str(id)):
-		met[str(id)] = true
-		return "Ben %s. %s tarafında çalışıyorum. Mesaim %02d.%02d’de başlıyor." % [person.title,person.town,int(person.begin)/60,int(person.begin)%60]
-	if person.activity == "Sohbette": return "%s ile mola verdik. Birazdan iş başına döneceğiz." % citizens[person.mate].title
-	if person.activity == "Eve dönüyor": return "Bugünlük işi bitirdim. Evdekiler bekler, yarın yine konuşalım."
-	return "Öğle sevkiyatına %d kasa sığıyor. Kimin neye ihtiyacı olduğunu panodaki Vadi günlüğünden görebilirsin." % f.valley.capacity()
+## Who this neighbour is, as the book of lines wants to know it (chatter.gd): the person, where they are from, what
+## they are at, where they work and what the other of their pair is called.
+func who(id: int) -> Dictionary:
+	var person: Shift = citizens[id]; var w: Dictionary = person.folk.duplicate()
+	w.key = w.sub if w.kind == "kisi" else str(id); w.town = person.town; w.hal = Folk.AT.get(person.activity, "is"); w.at = person.pause.get_point_position(0)
+	w.mate = str(citizens[person.mate].title).get_slice(" ", 0) if citizens.has(person.mate) else ""
+	return w
 
-func overhear(clock: float, feet: Vector3, actors: Array, day: int, hungry := []) -> String:
+## What the sheet calls them: their trade until they have been spoken to once, their name from then on.
+func shown(id: int) -> String: return citizens[id].title if met.has(str(id)) or id < 12 or Profiles.LEADS.has(id) else citizens[id].job
+
+func overhear(clock: float, feet: Vector3, actors: Array, day: int, hungry := [], wet := false) -> String:
 	if clock < next_line or speaking >= 0 or not feet.is_finite(): return ""
 	var id := exchange if reply else -1
 	if not reply:
@@ -330,9 +349,9 @@ func overhear(clock: float, feet: Vector3, actors: Array, day: int, hungry := []
 		next_line = clock+1
 		return ""
 	var mate: int = citizens[id].mate
-	var lines: Array = SCARCE if citizens[id].town in hungry else SOCIAL
-	var phrase: String = lines[(mini(id,mate)+day)%lines.size()][int(reply)]
-	var speaker: String = citizens[mate if reply else id].title
+	var lines: Array = SCARCE if citizens[id].town in hungry else WET if wet and (mini(id,mate)+day)%3 == 0 else SOCIAL
+	var phrase: String = lines[(mini(id,mate)*7+day)%lines.size()][int(reply)]
+	var speaker: String = shown(mate if reply else id)
 	exchange = id
 	if reply: exchanges += 1
 	next_line = clock + (40 if reply else 3.5)

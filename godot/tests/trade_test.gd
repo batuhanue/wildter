@@ -108,7 +108,7 @@ func wood_share(f: Freight, c: Camp) -> void:
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(f.snapshot()))
 	legacy.restore(saved)
 	check("karar kaydı", legacy.wood_share == "camp")
-	var time := c.clock
+	var time := floorf(c.clock); c.clock = time # a whole minute: the clock is a sum of frame times, and the hours counted below must come out to the last bit
 	c._from_rack(rack, 4)
 	c.clock += 179
 	c._refill_racks()
